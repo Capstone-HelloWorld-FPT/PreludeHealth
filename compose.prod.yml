@@ -1,0 +1,83 @@
+# Production stack, deployed as a Dokploy Compose service. Set these in Dokploy's Environment tab:
+#   APP_KEY            (generate: docker run --rm <backend image> ./backend key:generate --show)
+#   POSTGRES_PASSWORD  (URL-safe, e.g. openssl rand -hex 32)
+#   API_DOMAIN         (e.g. prelude-api.quanphung.dev)
+# Services reach each other by service name on the stack's own network; only the
+# public services join dokploy-network so Traefik can route to them.
+
+services:
+  postgres:
+    image: postgres:latest
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: prelude
+    volumes:
+      # PostgreSQL 18+ keeps its data in a versioned subdirectory of /var/lib/postgresql...
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d prelude"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:latest
+    restart: unless-stopped
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment: &backend-env
+      APP_KEY: ${APP_KEY:?Set APP_KEY}
+      APP_URL: https://${API_DOMAIN:?Set API_DOMAIN}
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/prelude
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - default
+      - dokploy-network
+
+  queue:
+    build: ./backend
+    restart: unless-stopped
+    command: ["./backend", "queue:work"]
+    environment: *backend-env
+    healthcheck:
+      disable: true
+    depends_on:
+      # The backend runs the migrations on start...
+      backend:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    environment:
+      API_UPSTREAM: http://backend:8000
+      API_HOST: ${API_DOMAIN}
+    depends_on:
+      - backend
+    networks:
+      - default
+      - dokploy-network
+
+volumes:
+  postgres-data:
+  redis-data:
+
+networks:
+  dokploy-network:
+    external: true
