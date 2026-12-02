@@ -9,6 +9,8 @@ Private, proprietary monorepo (see `LICENSE`). Never publish code or packages fr
 ├── backend/    REST API — Laravel for Rust (PostgreSQL, Redis). No server-rendered UI.
 ├── frontend/   React 19 + TypeScript + Vite SPA (React Compiler enabled), consumes the backend API
 ├── .agents/    Agent skills for the backend (see "Skills" below)
+├── Makefile    `make dev`: Docker services + backend + frontend. `make up` / `make down`: services only
+├── compose.local.yml  Local PostgreSQL + Redis
 ├── AGENTS.md   This file (CLAUDE.md imports it)
 └── LICENSE
 ```
@@ -29,7 +31,9 @@ Each app is an independent project. Run commands from inside the app's folder, n
 
 ### Commands
 
-- Run server: `cargo run` (queue worker: `cargo run -- queue:work`)
+- Everything (from the repo root): `make dev` — starts PostgreSQL + Redis, then `laravel dev` here and `npm run dev` in `frontend/`
+- Dev (server + queue worker, hot-reloading): `laravel dev` (runs `npm run dev` from `package.json`); needs `watchexec` (`cargo install --locked watchexec-cli`) and `npm install` once
+- Run server alone: `cargo run` (queue worker: `cargo run -- queue:work`)
 - Tests: `cargo test` (filter by name, e.g. `cargo test posts`)
 - App commands: `laravel <command>` (e.g. `laravel migrate`, `laravel route:list`), or `cargo run -- <command>`
 - Lint / format: `cargo clippy --all-targets` / `cargo fmt`

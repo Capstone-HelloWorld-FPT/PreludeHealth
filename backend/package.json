@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "scripts": {
+    "dev": "concurrently --kill-others-on-fail --names server,queue --prefix-colors blue,magenta \"npm:dev:server\" \"npm:dev:queue\"",
+    "dev:server": "watchexec --restart --no-vcs-ignore --stop-signal SIGTERM --debounce 500ms --project-origin . --ignore 'target/**' --ignore 'storage/**' --ignore 'node_modules/**' -- 'cargo run -- migrate --force && exec cargo run'",
+    "dev:queue": "watchexec --restart --no-vcs-ignore --stop-signal SIGTERM --debounce 500ms --project-origin . --ignore 'target/**' --ignore 'storage/**' --ignore 'node_modules/**' -- 'cargo run -- queue:work'"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
