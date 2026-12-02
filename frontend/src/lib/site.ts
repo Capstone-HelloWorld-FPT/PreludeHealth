@@ -1,8 +1,11 @@
-// Site-wide facts used by page metadata. The origin is the production domain,
-// so canonical URLs and share images resolve the same from every environment.
+// Site-wide facts used by page metadata. Builds use the production domain for
+// canonical URLs and share images; the dev server points them at itself so
+// share previews (e.g. in devtools) load the local images.
 export const site = {
   name: "Prelude",
-  origin: "https://prelude.quanphung.dev",
+  origin: import.meta.env.DEV
+    ? "http://localhost:3000"
+    : "https://prelude.quanphung.dev",
   locale: "en_US",
   themeColor: "#ffffff",
 } as const

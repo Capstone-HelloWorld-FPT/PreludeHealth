@@ -76,6 +76,7 @@ export function landingHead() {
       { property: "og:image:height", content: image.height },
       { property: "og:image:alt", content: image.alt },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:url", content: url },
       { name: "twitter:title", content: title },
       { name: "twitter:description", content: description },
       { name: "twitter:image", content: image.url },
