@@ -1,10 +1,13 @@
+import { imageUrl } from "@/lib/images"
 import { absoluteUrl, site } from "@/lib/site"
 
 const title = "Prelude | Rehabilitation answers and care pathways"
 const description =
   "Ask questions about rehabilitation and get clear answers grounded in clinical guidelines. Follow care pathways for stroke, knee replacement and more."
+// The share card is 1200×630; the w1280 preset keeps it at that size. PNG, since
+// not every link-preview crawler reads WebP.
 const image = {
-  url: absoluteUrl("/og.png"),
+  url: imageUrl("site/og.png", { width: 1200, format: "png" }),
   width: "1200",
   height: "630",
   alt: "Prelude helps you understand your recovery.",
@@ -27,7 +30,7 @@ const structuredData = {
       "@id": absoluteUrl("/#organization"),
       name: site.name,
       url: absoluteUrl("/"),
-      logo: absoluteUrl("/icon-512.png"),
+      logo: imageUrl("site/logo.png", { width: 512, format: "png" }),
     },
     {
       "@type": "WebSite",

@@ -4,7 +4,7 @@ name: preludehealth
 
 services:
   postgres:
-    image: postgres:latest
+    image: postgres:18
     environment:
       POSTGRES_USER: postgres
       POSTGRES_DB: laravel

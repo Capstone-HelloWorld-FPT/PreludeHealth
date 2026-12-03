@@ -1,6 +1,6 @@
 // Site-wide facts used by page metadata. Builds use the production domain for
-// canonical URLs and share images; the dev server points them at itself so
-// share previews (e.g. in devtools) load the local images.
+// canonical URLs; the dev server points them at itself. Images come from the
+// image service instead (see lib/images.ts).
 export const site = {
   name: "Prelude",
   origin: import.meta.env.DEV
