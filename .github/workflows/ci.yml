@@ -133,8 +133,9 @@ jobs:
     name: Backend image
     needs: [changes, backend]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.backend == 'true'
-    # Pinned: the image's base (backend/Dockerfile) must match this runner's glibc.
-    runs-on: ubuntu-24.04
+    # The Dokploy server is ARM64, so the binary is built natively on an ARM runner. Pinned: the
+    # image's base (backend/Dockerfile) must match this runner's glibc.
+    runs-on: ubuntu-24.04-arm
     permissions:
       contents: read
       packages: write
@@ -167,6 +168,7 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: backend
+          platforms: linux/arm64
           push: true
           tags: |
             ${{ env.BACKEND_IMAGE }}:${{ github.sha }}

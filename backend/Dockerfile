@@ -1,5 +1,5 @@
 # Packages the release binary CI builds with `cargo build --release` (see .github/workflows/ci.yml),
-# so Rust never compiles inside Docker. The base matches the CI runner (ubuntu-24.04) so the glibc
+# so Rust never compiles inside Docker. The base matches the CI runner (ubuntu-24.04-arm, as the server is ARM64) so the glibc
 # the binary links against is always present: build the binary on that runner, not on a newer host.
 FROM ubuntu:24.04
 # tzdata: the scheduler resolves time zones (even UTC) from the system database.
