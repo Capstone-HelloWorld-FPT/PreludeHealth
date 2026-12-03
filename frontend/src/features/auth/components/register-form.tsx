@@ -224,6 +224,7 @@ export function RegisterPage() {
                 <Field>
                   <FieldLabel htmlFor={field.name}>Biological sex</FieldLabel>
                   <Select
+                    items={biologicalSexOptions}
                     value={field.state.value || null}
                     onValueChange={(value) => field.handleChange(value ?? "")}
                   >
