@@ -11,7 +11,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # mold links far faster than the default rust-lld; `-lld` turns rust-lld off so mold is used.
+  # mold links far faster than the default rust-lld on x86_64; `-lld` turns rust-lld off so mold
+  # is used.
   RUSTFLAGS: -C linker-features=-lld -C link-arg=-fuse-ld=mold
   BACKEND_IMAGE: ghcr.io/capstone-helloworld-fpt/prelude-backend
 
@@ -139,6 +140,9 @@ jobs:
     permissions:
       contents: read
       packages: write
+    env:
+      # rust-lld isn't the default linker on aarch64 (and `-lld` is unstable there), so only pick mold.
+      RUSTFLAGS: -C link-arg=-fuse-ld=mold
     defaults:
       run:
         working-directory: backend
