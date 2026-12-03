@@ -4,16 +4,14 @@ name: preludehealth
 
 services:
   postgres:
-    image: postgres:18
+    image: postgres:19
     environment:
       POSTGRES_USER: postgres
       POSTGRES_DB: laravel
-      # Dev only: passwordless, matching DATABASE_URL in backend/.env.example...
       POSTGRES_HOST_AUTH_METHOD: trust
     ports:
       - "127.0.0.1:${FORWARD_DB_PORT:-5432}:5432"
     volumes:
-      # PostgreSQL 18+ keeps its data in a versioned subdirectory of /var/lib/postgresql...
       - postgres-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d laravel"]

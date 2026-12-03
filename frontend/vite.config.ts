@@ -24,6 +24,10 @@ export default defineConfig({
       // runs after Nitro has sealed its static asset list, so the page would
       // still be server-rendered (TanStack/router#7473).
       prerender: { routes: ["/"], crawlLinks: false, failOnError: true },
+      // Ship .br/.gz next to each static file. Cloudflare passes an already
+      // compressed response through untouched, so the ETag survives and
+      // revalidation gets a 304; when it compresses on its own it drops ETags.
+      compressPublicAssets: true,
       // Prerendered HTML names the hashed assets of its own build, which are
       // gone after the next deploy: browsers must revalidate it (cheap, via
       // ETag and 304) rather than guess a cache lifetime from Last-Modified.
