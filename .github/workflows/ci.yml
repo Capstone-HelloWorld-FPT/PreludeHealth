@@ -15,6 +15,9 @@ env:
   # is used.
   RUSTFLAGS: -C linker-features=-lld -C link-arg=-fuse-ld=mold
   BACKEND_IMAGE: ghcr.io/capstone-helloworld-fpt/prelude-backend
+  # backend/.cargo/config.toml moves cargo's build dir under ~/.cargo, which Swatinem/rust-cache
+  # doesn't save; keep it in target/ so compiled dependencies are cached.
+  CARGO_BUILD_BUILD_DIR: "{workspace-root}/target"
 
 jobs:
   changes:
