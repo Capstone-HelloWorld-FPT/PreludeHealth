@@ -1,0 +1,17 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>Verify your email address</h1>
+    <p>Hi {{ first_name }},</p>
+    <p>
+        Enter the verification code below to confirm your email address and finish creating your
+        account. This code expires in {{ minutes }} minutes.
+    </p>
+
+    {% call mail.panel() %}
+        <strong style="font-size: 28px; letter-spacing: 6px;">{{ code }}</strong>
+    {% endcall %}
+
+    <p>If you did not create an account, you can safely ignore this email.</p>
+{% endblock %}

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react"
+import { Link } from "@tanstack/react-router"
 import { Globe, Menu, Search, UserRound, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Wordmark } from "@/components/layout/wordmark"
+import { useCurrentUser } from "@/features/auth"
 import { cn } from "@/lib/utils"
 
 type MenuLink = { label: string; href: string; text?: string }
@@ -79,6 +81,7 @@ export function SiteHeader() {
   const [openMenu, setOpenMenu] = useState<string | null>(null)
   const [mobileOpen, setMobileOpen] = useState(false)
   const headerRef = useRef<HTMLElement>(null)
+  const { data: user } = useCurrentUser()
   const active = menus.find((menu) => menu.label === openMenu)
 
   useEffect(() => {
@@ -160,9 +163,26 @@ export function SiteHeader() {
               <IconButton label="Language: English">
                 <Globe />
               </IconButton>
-              <IconButton label="Sign in">
-                <UserRound />
-              </IconButton>
+              {user ? (
+                <Button
+                  nativeButton={false}
+                  render={<Link to="/home" onClick={closeAll} />}
+                  variant="outline"
+                  className="ml-1 h-9 rounded-full px-4 text-sm font-normal"
+                >
+                  Home
+                </Button>
+              ) : (
+                <Link
+                  to="/login"
+                  onClick={closeAll}
+                  aria-label="Sign in"
+                  title="Sign in"
+                  className="grid size-10 place-items-center rounded-full text-ink hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&_svg]:size-[19px] [&_svg]:stroke-[1.6]"
+                >
+                  <UserRound />
+                </Link>
+              )}
               <IconButton
                 label={mobileOpen ? "Close menu" : "Open menu"}
                 className="lg:hidden"

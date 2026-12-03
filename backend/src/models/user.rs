@@ -1,21 +1,61 @@
+use laravel::auth::social::Provider;
 use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
+use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::prelude::*;
 use laravel::time::Timestamp;
+use laravel::time::civil::Date;
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum BiologicalSex {
+    Male,
+    Female,
+    Intersex,
+}
 
 #[model]
 #[derive(Authenticatable)]
 pub struct User {
     pub id: i64,
-    pub name: String,
+    pub first_name: String,
+    pub middle_name: Option<String>,
+    pub last_name: String,
+    pub biological_sex: Option<BiologicalSex>,
+    pub date_of_birth: Option<Date>,
     pub email: String,
     pub email_verified_at: Option<Timestamp>,
     #[serde(skip)]
-    pub password: PasswordHash,
+    pub password: Option<PasswordHash>,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
+    pub provider: Option<Provider>,
+    pub provider_id: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+}
+
+impl User {
+    pub fn full_name(&self) -> String {
+        match self.middle_name.as_deref() {
+            Some(middle) if !middle.is_empty() => {
+                format!("{} {} {}", self.first_name, middle, self.last_name)
+            }
+            _ => format!("{} {}", self.first_name, self.last_name),
+        }
+    }
+
+    pub fn has_completed_profile(&self) -> bool {
+        self.biological_sex.is_some() && self.date_of_birth.is_some()
+    }
+}
+
+impl From<&User> for Address {
+    fn from(user: &User) -> Self {
+        Address::new(&user.email).with_name(user.full_name())
+    }
 }
 
 #[factory(User)]
@@ -24,7 +64,10 @@ pub struct UserFactory;
 impl UserFactory {
     fn definition(fake: &mut Faker) -> impl IntoCreate<User> {
         create!(User {
-            name: fake.name(),
+            first_name: fake.first_name(),
+            last_name: fake.last_name(),
+            biological_sex: BiologicalSex::Female,
+            date_of_birth: Date::constant(1995, 6, 15),
             email: fake.unique().email(),
             email_verified_at: laravel::now(),
             password: "password",
@@ -33,5 +76,9 @@ impl UserFactory {
 
     pub fn unverified(self) -> Self {
         self.state(|user, _| user.email_verified_at(None::<Timestamp>))
+    }
+
+    pub fn incomplete_profile(self) -> Self {
+        self.state(|user, _| user.biological_sex(None::<BiologicalSex>).date_of_birth(None::<Date>))
     }
 }
