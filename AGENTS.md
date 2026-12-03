@@ -1,6 +1,6 @@
 # PreludeHealth
 
-Private, proprietary monorepo (see `LICENSE`). Never publish code or packages from this repository.
+Public repository under a proprietary license (see `LICENSE`): the code is visible but not licensed for reuse. Never publish packages from it (crates.io, npm, …); the only published artifact is the backend's public container image on GHCR, which CI pushes.
 
 ## Repository Layout
 
@@ -83,6 +83,9 @@ Stack: TanStack Start (file-based TanStack Router, SSR on a Nitro Node server), 
 ## Deployment
 
 Production runs on Dokploy as separate services; each app's `Dockerfile` builds its image.
+
+- Backend: GitHub Actions (`.github/workflows/ci.yml`) deploys it on a push to `main` that touches `backend/`, once CI passes. It builds the release binary on the `ubuntu-24.04` runner (mold linker, `Swatinem/rust-cache`), packages it with `backend/Dockerfile` (which copies `target/release/backend`, never compiles), pushes `ghcr.io/capstone-helloworld-fpt/prelude-backend:<sha>`, then `.github/scripts/dokploy-deploy.sh` points the Dokploy app at that tag, deploys it and fails the run unless a healthy container runs that image. Dokploy's own autodeploy is off for the backend; to roll back, redeploy an older run. The repository secret `DOKPLOY_API_KEY` holds a Dokploy API key.
+- Frontend: Dokploy builds and deploys it itself on a push to `main` (watch path `frontend/**`).
 
 - `prelude.quanphung.dev` → frontend (Node, port 3000). Traefik routes `prelude.quanphung.dev/api` straight to the backend.
 - `prelude-api.quanphung.dev` → backend (port 8000). Its `TRUSTED_HOSTS` lists both domains, since the backend answers only trusted hosts in production.
