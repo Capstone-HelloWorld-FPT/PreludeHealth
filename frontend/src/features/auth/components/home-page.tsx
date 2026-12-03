@@ -1,6 +1,10 @@
+import { useState } from "react"
 import { useNavigate } from "@tanstack/react-router"
+import { Settings2Icon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { UserAvatar } from "@/components/user-avatar"
+import { AccountSettingsDialog } from "@/features/account"
 
 import { useCurrentUser, useLogout } from "../hooks/use-auth"
 import { AuthShell } from "./auth-shell"
@@ -9,6 +13,7 @@ export function HomePage() {
   const navigate = useNavigate()
   const { data: user, isPending } = useCurrentUser()
   const logoutMutation = useLogout()
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   if (isPending) {
     return (
@@ -33,6 +38,9 @@ export function HomePage() {
   return (
     <AuthShell title={`Welcome, ${user.first_name}`} description={user.email}>
       <div className="flex flex-col gap-4">
+        <div className="flex justify-center">
+          <UserAvatar id={user.id} src={user.avatar_url} className="size-16" />
+        </div>
         <div className="rounded-xl border border-border p-4 text-sm">
           <dl className="grid grid-cols-2 gap-y-2">
             <dt className="text-muted-foreground">Full name</dt>
@@ -45,6 +53,19 @@ export function HomePage() {
             <dd className="text-right font-medium">{user.date_of_birth}</dd>
           </dl>
         </div>
+
+        <Button
+          type="button"
+          className="w-full"
+          onClick={() => setSettingsOpen(true)}
+        >
+          <Settings2Icon aria-hidden />
+          Settings
+        </Button>
+        <AccountSettingsDialog
+          open={settingsOpen}
+          onOpenChange={setSettingsOpen}
+        />
 
         <Button
           type="button"

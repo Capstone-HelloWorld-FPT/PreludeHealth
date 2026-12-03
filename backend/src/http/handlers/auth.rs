@@ -23,6 +23,7 @@ pub struct AuthUser {
     pub email: String,
     pub email_verified: bool,
     pub profile_completed: bool,
+    pub avatar_url: Option<String>,
 }
 
 impl From<User> for AuthUser {
@@ -30,6 +31,7 @@ impl From<User> for AuthUser {
         let full_name = user.full_name();
         let email_verified = user.email_verified_at.is_some();
         let profile_completed = user.has_completed_profile();
+        let avatar_url = user.avatar_url();
 
         Self {
             id: user.id,
@@ -42,6 +44,7 @@ impl From<User> for AuthUser {
             email: user.email,
             email_verified,
             profile_completed,
+            avatar_url,
         }
     }
 }

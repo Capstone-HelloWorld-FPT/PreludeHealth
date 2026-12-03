@@ -1,4 +1,14 @@
+pub mod audit_logs;
 pub mod auth;
+pub mod avatar_uploads;
 pub mod email_verification;
 pub mod google_auth;
-pub mod profile_completions;
+pub mod permission_catalog;
+pub mod profile_avatars;
+pub mod profiles;
+pub mod role_parents;
+pub mod role_permissions;
+pub mod roles;
+pub mod user_permissions;
+pub mod user_roles;
+pub mod users;

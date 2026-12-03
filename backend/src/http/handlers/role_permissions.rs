@@ -1,0 +1,74 @@
+use laravel::http::{Created, NoContent};
+use laravel::prelude::*;
+use laravel::time::Timestamp;
+use serde_json::{Value, json};
+
+use crate::models::{AuditAction, PermissionNode, Role, RolePolicy, Subject, User};
+use crate::services::permissions::{self, KnownNode, NodePattern, NodeSetting, PermissionContext};
+
+#[laravel::input]
+#[validate(authorize(RolePolicy::update, route("role")))]
+pub struct SetRolePermission {
+    #[validate(required, max_length(128), KnownNode)]
+    pub node: NodePattern,
+    pub allowed: Option<bool>,
+    #[serde(default)]
+    pub context: PermissionContext,
+    pub expires_at: Option<Timestamp>,
+}
+
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    role: Role,
+    Valid(input): Valid<SetRolePermission>,
+) -> laravel::Result<Created<Value>> {
+    let subject = Subject::from(&role);
+    let setting = NodeSetting {
+        node: input.node,
+        allowed: input.allowed.unwrap_or(true),
+        context: input.context,
+        expires_at: input.expires_at,
+    };
+    let node = permissions::set_node(subject, setting).await?;
+
+    permissions::record_change(
+        &user,
+        subject,
+        AuditAction::RolePermissionUpserted,
+        json!({
+            "node": node.node,
+            "allowed": node.allowed,
+            "context": node.context,
+            "expires_at": node.expires_at,
+        }),
+    )
+    .await?;
+
+    Ok(Created(json!({ "permission": node })))
+}
+
+pub async fn destroy(
+    Authenticated(user): Authenticated<User>,
+    role: Role,
+    permission_node: PermissionNode,
+) -> laravel::Result<NoContent> {
+    user.authorize(RolePolicy::update, &role).await?;
+
+    let subject = Subject::from(&role);
+    if permission_node.subject() != subject {
+        return Err(laravel::abort(404));
+    }
+
+    let node = permission_node.node.clone();
+    permission_node.delete().await?;
+
+    permissions::record_change(
+        &user,
+        subject,
+        AuditAction::RolePermissionDeleted,
+        json!({ "node": node }),
+    )
+    .await?;
+
+    Ok(NoContent)
+}

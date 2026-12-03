@@ -11,6 +11,8 @@ export interface AuthUser {
   email: string
   email_verified: boolean
   profile_completed: boolean
+  /** Same-origin `/api/profile/avatar?v=…`; the image is private, so never cache it elsewhere. */
+  avatar_url: string | null
 }
 
 export interface RegisterPayload {

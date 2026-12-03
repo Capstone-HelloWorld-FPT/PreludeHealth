@@ -1,5 +1,5 @@
 use laravel::auth::social::Provider;
-use laravel::auth::{Authenticatable, RememberToken};
+use laravel::auth::{Access, Authenticatable, RememberToken, policy};
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
@@ -7,6 +7,9 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
+
+use crate::config::permissions::Permissions;
+use crate::services::permissions::{self, Permission, PermissionContext};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -33,6 +36,8 @@ pub struct User {
     pub remember_token: Option<RememberToken>,
     pub provider: Option<Provider>,
     pub provider_id: Option<String>,
+    #[serde(skip)]
+    pub avatar_path: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -47,8 +52,40 @@ impl User {
         }
     }
 
+    /// The avatar's API URL, versioned by its stored filename so a new upload busts browser caches.
+    pub fn avatar_url(&self) -> Option<String> {
+        let path = self.avatar_path.as_deref()?;
+        let version = path.rsplit('/').next()?.split('.').next()?;
+
+        Some(format!("/api/profile/avatar?v={version}"))
+    }
+
     pub fn has_completed_profile(&self) -> bool {
         self.biological_sex.is_some() && self.date_of_birth.is_some()
+    }
+
+    /// Super admins come from `SUPER_ADMINS`, not the database, and only count once the email is
+    /// verified, so nobody can claim one by registering its address first.
+    pub fn is_super_admin(&self) -> bool {
+        self.email_verified_at.is_some() && laravel::config().section::<Permissions>().lists(&self.email)
+    }
+
+    pub async fn has_permission(&self, permission: Permission, ctx: &PermissionContext) -> laravel::Result<bool> {
+        permissions::check(self, permission, ctx).await
+    }
+}
+
+pub struct UserPolicy;
+
+#[policy]
+impl UserPolicy {
+    pub async fn view_any(user: &User) -> laravel::Result<Access> {
+        permissions::require_any(
+            user,
+            &[Permission::UsersView],
+            "You do not have permission to view users.",
+        )
+        .await
     }
 }
 

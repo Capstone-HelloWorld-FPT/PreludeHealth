@@ -9,7 +9,7 @@ use crate::models::{BiologicalSex, User};
 
 #[laravel::input]
 #[validate(authenticated)]
-pub struct CompleteProfileInput {
+pub struct ProfileInput {
     #[validate(required, max_length(100))]
     pub first_name: String,
     #[validate(max_length(100))]
@@ -22,9 +22,10 @@ pub struct CompleteProfileInput {
     pub date_of_birth: Date,
 }
 
-pub async fn store(
+/// Completes the profile after sign-up and edits it later from settings.
+pub async fn update(
     Authenticated(mut user): Authenticated<User>,
-    Valid(input): Valid<CompleteProfileInput>,
+    Valid(input): Valid<ProfileInput>,
 ) -> laravel::Result<Json<serde_json::Value>> {
     if input.date_of_birth >= laravel::time::today() {
         invalid!(date_of_birth => "The date of birth must be in the past.");

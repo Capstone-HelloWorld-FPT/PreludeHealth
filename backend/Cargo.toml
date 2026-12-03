@@ -10,9 +10,12 @@ publish = false
 name = "app"
 
 [dependencies]
+base64 = "0.22"
 hex = "0.4.3"
+hmac = "0.13"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp"] }
 jsonwebtoken = { version = "12.0.0", features = ["rust_crypto"] }
-laravel-rust = { version = "0.1", features = ["database-postgres", "redis", "sqs"] }
+laravel-rust = { version = "0.1", features = ["database-postgres", "redis", "s3", "sqs"] }
 mimalloc = "0.1"
 rand = "0.10.4"
 serde = { version = "1", features = ["derive"] }

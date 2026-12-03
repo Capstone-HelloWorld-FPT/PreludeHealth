@@ -3,7 +3,10 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::guards::JwtGuard;
-use crate::http::handlers::{auth, email_verification, google_auth, profile_completions};
+use crate::http::handlers::{
+    audit_logs, auth, avatar_uploads, email_verification, google_auth, permission_catalog, profile_avatars, profiles,
+    role_parents, role_permissions, roles, user_permissions, user_roles, users,
+};
 
 pub fn routes(route: &mut Router) {
     route.prefix("/auth").group(|route| {
@@ -29,7 +32,43 @@ pub fn routes(route: &mut Router) {
 
         route.middleware(Authenticate::via::<JwtGuard>()).group(|route| {
             route.get("/me", auth::me);
-            route.post("/complete-profile", profile_completions::store);
+            route.post("/complete-profile", profiles::update);
+        });
+    });
+
+    route.middleware(Authenticate::via::<JwtGuard>()).group(|route| {
+        route.get("/permissions/catalog", permission_catalog::index);
+        route.get("/audit-logs", audit_logs::index);
+
+        route.patch("/profile", profiles::update);
+        route.post("/profile/avatar-uploads", avatar_uploads::store);
+        route.get("/profile/avatar", profile_avatars::show);
+        route.put("/profile/avatar", profile_avatars::update);
+        route.delete("/profile/avatar", profile_avatars::destroy);
+
+        route.prefix("/roles").group(|route| {
+            route.get("/", roles::index);
+            route.post("/", roles::store);
+            route.get("/{role}", roles::show);
+            route.patch("/{role}", roles::update);
+            route.delete("/{role}", roles::destroy);
+
+            route.post("/{role}/permissions", role_permissions::store);
+            route.delete("/{role}/permissions/{permission_node}", role_permissions::destroy);
+
+            route.post("/{role}/parents", role_parents::store);
+            route.delete("/{role}/parents/{role_parent}", role_parents::destroy);
+        });
+
+        route.prefix("/users").group(|route| {
+            route.get("/", users::index);
+
+            route.get("/{user}/permissions", user_permissions::index);
+            route.post("/{user}/permissions", user_permissions::store);
+            route.delete("/{user}/permissions/{permission_node}", user_permissions::destroy);
+
+            route.post("/{user}/roles", user_roles::store);
+            route.delete("/{user}/roles/{user_role}", user_roles::destroy);
         });
     });
 

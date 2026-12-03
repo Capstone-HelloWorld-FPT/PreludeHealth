@@ -32,7 +32,7 @@ Each app is an independent project. Run commands from inside the app's folder, n
 ### Commands
 
 - Everything (from the repo root): `make dev` — starts PostgreSQL + Redis, then `laravel dev` here and `npm run dev` in `frontend/`
-- Dev (server + queue worker, hot-reloading): `laravel dev` (runs `npm run dev` from `package.json`); needs `watchexec` (`cargo install --locked watchexec-cli`) and `npm install` once
+- Dev (server + queue worker + scheduler, hot-reloading): `laravel dev` (runs `npm run dev` from `package.json`); needs `watchexec` (`cargo install --locked watchexec-cli`) and `npm install` once
 - Run server alone: `cargo run` (queue worker: `cargo run -- queue:work`)
 - Tests: `cargo test` (filter by name, e.g. `cargo test posts`)
 - App commands: `laravel <command>` (e.g. `laravel migrate`, `laravel route:list`), or `cargo run -- <command>`

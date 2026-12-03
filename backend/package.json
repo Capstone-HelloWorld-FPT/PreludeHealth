@@ -1,9 +1,10 @@
 {
   "private": true,
   "scripts": {
-    "dev": "concurrently --kill-others-on-fail --names server,queue --prefix-colors blue,magenta \"npm:dev:server\" \"npm:dev:queue\"",
+    "dev": "concurrently --kill-others-on-fail --names server,queue,schedule --prefix-colors blue,magenta,yellow \"npm:dev:server\" \"npm:dev:queue\" \"npm:dev:schedule\"",
     "dev:server": "watchexec --restart --no-vcs-ignore --stop-signal SIGTERM --debounce 500ms --project-origin . --ignore 'target/**' --ignore 'storage/**' --ignore 'node_modules/**' -- 'cargo run -- migrate --force && exec cargo run'",
-    "dev:queue": "watchexec --restart --no-vcs-ignore --stop-signal SIGTERM --debounce 500ms --project-origin . --ignore 'target/**' --ignore 'storage/**' --ignore 'node_modules/**' -- 'cargo run -- queue:work'"
+    "dev:queue": "watchexec --restart --no-vcs-ignore --stop-signal SIGTERM --debounce 500ms --project-origin . --ignore 'target/**' --ignore 'storage/**' --ignore 'node_modules/**' -- 'cargo run -- queue:work'",
+    "dev:schedule": "watchexec --restart --no-vcs-ignore --stop-signal SIGTERM --debounce 500ms --project-origin . --ignore 'target/**' --ignore 'storage/**' --ignore 'node_modules/**' -- 'cargo run -- schedule:work'"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"

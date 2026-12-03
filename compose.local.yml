@@ -31,6 +31,67 @@ services:
       timeout: 5s
       retries: 10
 
+  # S3-compatible object storage, standing in for the SeaweedFS shared with Vedora in production.
+  # Local-only credentials live in docker/seaweedfs/s3.json; the backend's .env uses the same pair.
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    # Browsers upload straight here with presigned URLs, so CORS must allow the frontend.
+    command: server -dir=/data -volume.max=0 -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json -s3.allowedOrigins=http://localhost:3000
+    ports:
+      - "127.0.0.1:${FORWARD_S3_PORT:-8333}:8333"
+    volumes:
+      - seaweedfs-data:/data
+      - ./docker/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/healthz || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Creates the buckets (`make up` runs it after the services are healthy). In a profile so that
+  # `up --wait` doesn't fail on a container that exits; re-running it on existing buckets is harmless.
+  seaweedfs-buckets:
+    image: chrislusf/seaweedfs:latest
+    profiles: [setup]
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        for bucket in prelude-public prelude-private; do
+          echo "s3.bucket.create -name $$bucket" | weed shell -master=seaweedfs:9333 || true
+        done
+    restart: "no"
+
+  # Mirrors prelude-imgproxy-private in production: signed URLs only, reads prelude-private only.
+  # The key and salt are local-only; the backend's .env uses the same pair.
+  imgproxy:
+    image: ghcr.io/imgproxy/imgproxy:v4.0.26
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
+    environment:
+      IMGPROXY_KEY: 1e4034019d87364b43c3e07d8711482e020ce3a554826de1a826783707b44e79
+      IMGPROXY_SALT: 1037329b64167a5627b5516b8a484ddaa7419eeb4c88be595cc2e17aae553bcc
+      IMGPROXY_ALLOWED_PROCESSING_OPTIONS: "rs,resize,s,size,w,width,h,height,g,gravity,q,quality,f,format,dpr"
+      IMGPROXY_USE_S3: "true"
+      IMGPROXY_S3_ENDPOINT: http://seaweedfs:8333
+      IMGPROXY_S3_REGION: us-east-1
+      IMGPROXY_S3_ENDPOINT_USE_PATH_STYLE: "true"
+      IMGPROXY_S3_ALLOWED_BUCKETS: prelude-private
+      IMGPROXY_ALLOWED_SOURCES: "s3://prelude-private/"
+      AWS_ACCESS_KEY_ID: prelude-local
+      AWS_SECRET_ACCESS_KEY: prelude-local-secret
+    ports:
+      - "127.0.0.1:${FORWARD_IMGPROXY_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "imgproxy", "health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
 volumes:
   postgres-data:
   redis-data:
+  seaweedfs-data:
