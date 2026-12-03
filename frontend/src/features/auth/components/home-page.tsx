@@ -31,10 +31,7 @@ export function HomePage() {
   }
 
   return (
-    <AuthShell
-      title={`Welcome, ${user.first_name}`}
-      description={user.email}
-    >
+    <AuthShell title={`Welcome, ${user.first_name}`} description={user.email}>
       <div className="flex flex-col gap-4">
         <div className="rounded-xl border border-border p-4 text-sm">
           <dl className="grid grid-cols-2 gap-y-2">

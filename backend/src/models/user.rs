@@ -74,10 +74,12 @@ impl UserFactory {
         })
     }
 
+    #[must_use]
     pub fn unverified(self) -> Self {
         self.state(|user, _| user.email_verified_at(None::<Timestamp>))
     }
 
+    #[must_use]
     pub fn incomplete_profile(self) -> Self {
         self.state(|user, _| user.biological_sex(None::<BiologicalSex>).date_of_birth(None::<Date>))
     }

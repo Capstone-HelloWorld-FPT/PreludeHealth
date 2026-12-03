@@ -218,9 +218,9 @@ fn base64url_encode(input: &[u8]) -> String {
     const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
     let mut out = String::with_capacity(input.len().div_ceil(3) * 4);
     for chunk in input.chunks(3) {
-        let b0 = chunk[0] as u32;
-        let b1 = chunk.get(1).copied().unwrap_or(0) as u32;
-        let b2 = chunk.get(2).copied().unwrap_or(0) as u32;
+        let b0 = u32::from(chunk[0]);
+        let b1 = u32::from(chunk.get(1).copied().unwrap_or(0));
+        let b2 = u32::from(chunk.get(2).copied().unwrap_or(0));
         let triple = (b0 << 16) | (b1 << 8) | b2;
         out.push(TABLE[((triple >> 18) & 0x3F) as usize] as char);
         out.push(TABLE[((triple >> 12) & 0x3F) as usize] as char);
@@ -235,6 +235,8 @@ fn base64url_encode(input: &[u8]) -> String {
 }
 
 fn percent_encode(input: &str) -> String {
+    use std::fmt::Write as _;
+
     let mut out = String::with_capacity(input.len());
     for byte in input.bytes() {
         match byte {
@@ -242,7 +244,7 @@ fn percent_encode(input: &str) -> String {
                 out.push(byte as char);
             }
             _ => {
-                out.push_str(&format!("%{:02X}", byte));
+                let _ = write!(out, "%{byte:02X}");
             }
         }
     }

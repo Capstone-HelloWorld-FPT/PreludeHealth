@@ -9,7 +9,7 @@ Private, proprietary monorepo (see `LICENSE`). Never publish code or packages fr
 ├── backend/    REST API — Laravel for Rust (PostgreSQL, Redis). No server-rendered UI.
 ├── frontend/   TanStack Start (React 19, TypeScript, SSR, React Compiler enabled), consumes the backend API
 ├── .agents/    Agent skills for the backend (see "Skills" below)
-├── Makefile    `make dev`: Docker services + backend + frontend. `make up` / `make down`: services only
+├── Makefile    `make dev`: Docker services + backend + frontend. `make up` / `make down`: services only. `make check`: all checks. `make hooks`: enable git hooks
 ├── compose.local.yml  Local PostgreSQL + Redis
 ├── AGENTS.md   This file (CLAUDE.md imports it)
 └── LICENSE
@@ -36,7 +36,7 @@ Each app is an independent project. Run commands from inside the app's folder, n
 - Run server alone: `cargo run` (queue worker: `cargo run -- queue:work`)
 - Tests: `cargo test` (filter by name, e.g. `cargo test posts`)
 - App commands: `laravel <command>` (e.g. `laravel migrate`, `laravel route:list`), or `cargo run -- <command>`
-- Lint / format: `cargo clippy --all-targets` / `cargo fmt`
+- Lint / format: `cargo clippy --all-targets -- -D warnings` / `cargo fmt` (or `make check-backend` from the repo root; strict lints are configured in `Cargo.toml` and `clippy.toml`)
 
 ### Conventions
 
@@ -94,7 +94,7 @@ Production runs on Dokploy as separate services; each app's `Dockerfile` builds 
 ## General Rules
 
 - This is a health product: never log, commit, or hard-code patient data, secrets, or credentials. Keep secrets in `.env` (git-ignored); document new keys in `backend/.env.example`.
-- Verify changes with the real test/lint/typecheck commands above before calling work done.
+- Verify changes with `make check-backend`, `make check-frontend`, or `make check` before calling work done. Never suppress lints with `#[allow(...)]` or `eslint-disable` without a brief comment explaining why.
 
 ## Git
 

@@ -1,0 +1,11 @@
+# Keep handlers and services small and readable.
+cognitive-complexity-threshold = 15
+too-many-lines-threshold = 80
+too-many-arguments-threshold = 6
+
+# Allow ergonomic assertions and debugging in tests while keeping production code strict.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-dbg-in-tests = true
+allow-print-in-tests = true
