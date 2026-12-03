@@ -128,7 +128,7 @@ export function LandingPage() {
                             {cover.condition}
                           </span>
                           <span className="flex items-end justify-between">
-                            <span className="text-xs opacity-70">Pathway</span>
+                            <span className="text-xs font-medium">Pathway</span>
                             <ConditionIcon />
                           </span>
                         </a>
