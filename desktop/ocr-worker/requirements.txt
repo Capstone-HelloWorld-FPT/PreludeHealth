@@ -1,0 +1,5 @@
+# MinerU for the OCR worker. The app installs the matching lockfile in
+# locks/ (one per Python 3.11-3.14, Windows x64) so every machine gets the
+# same packages. After changing this file, regenerate them:
+#   uv pip compile requirements.txt --python-version 3.12 \n#     --python-platform x86_64-pc-windows-msvc --only-binary :all: \n#     --no-binary jieba --no-header -o locks/py3.12.txt   (and 3.11, 3.13, 3.14)
+mineru==4.3.0

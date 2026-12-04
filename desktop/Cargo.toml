@@ -1,0 +1,16 @@
+[package]
+name = "prelude-desktop"
+version = "0.2.0"
+edition = "2024"
+description = "PreludeHealth Guideline Studio — Native GPUI desktop app with MinerU Human-in-the-Loop review"
+
+[dependencies]
+gpui-kit = "=0.10.0"
+pdf-inspector = "1.27"
+regex = "1"
+rfd = "0.15"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[build-dependencies]
+embed-resource = "3"

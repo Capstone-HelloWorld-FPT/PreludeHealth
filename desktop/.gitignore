@@ -1,0 +1,5 @@
+target/
+ocr-worker/.venv/
+ocr-worker/__pycache__/
+*.pyc
+.DS_Store

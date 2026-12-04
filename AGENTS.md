@@ -8,6 +8,7 @@ Public repository under a proprietary license (see `LICENSE`): the code is visib
 .
 ├── backend/    REST API — Laravel for Rust (PostgreSQL, Redis). No server-rendered UI.
 ├── frontend/   TanStack Start (React 19, TypeScript, SSR, React Compiler enabled), consumes the backend API
+├── desktop/    Prelude Studio: Windows app (Rust, GPUI) that extracts Bộ Y tế guideline PDFs with MinerU for review (see desktop/README.md)
 ├── .agents/    Agent skills for the backend (see "Skills" below)
 ├── Makefile    `make dev`: Docker services + backend + frontend. `make up` / `make down`: services only. `make check`: all checks. `make hooks`: enable git hooks
 ├── compose.local.yml  Local PostgreSQL + Redis
@@ -86,6 +87,7 @@ Production runs on Dokploy as separate services; each app's `Dockerfile` builds 
 
 - Backend: GitHub Actions (`.github/workflows/ci.yml`) deploys it on a push to `main` that touches `backend/`, once CI passes. It builds the release binary on the `ubuntu-24.04-arm` runner (the Dokploy server is ARM64) (mold linker, `Swatinem/rust-cache`), packages it with `backend/Dockerfile` (which copies `target/release/backend`, never compiles), pushes `ghcr.io/capstone-helloworld-fpt/prelude-backend:<sha>`, then `.github/scripts/dokploy-deploy.sh` points the Dokploy app at that tag, deploys it and fails the run unless a healthy container runs that image. Dokploy's own autodeploy is off for the backend; to roll back, redeploy an older run. The repository secret `DOKPLOY_API_KEY` holds a Dokploy API key.
 - Frontend: Dokploy builds and deploys it itself on a push to `main` (watch path `frontend/**`).
+- Desktop: `.github/workflows/desktop.yml` checks it and builds the Windows installer (Inno Setup) on a push or pull request touching `desktop/`; the installer is a workflow artifact, never a release.
 
 - `prelude.quanphung.dev` → frontend (Node, port 3000). Traefik routes `prelude.quanphung.dev/api` straight to the backend.
 - `prelude-api.quanphung.dev` → backend (port 8000). Its `TRUSTED_HOSTS` lists both domains, since the backend answers only trusted hosts in production.

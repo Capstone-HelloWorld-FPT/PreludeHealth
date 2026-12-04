@@ -1,0 +1,2 @@
+// Resource 1 is the icon GPUI loads for every window and the taskbar.
+1 ICON "brand/app.ico"
