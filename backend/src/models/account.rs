@@ -28,7 +28,8 @@ pub struct Account {
     pub last_name: String,
     pub biological_sex: Option<BiologicalSex>,
     pub date_of_birth: Option<Date>,
-    pub email: String,
+    pub email: Option<String>,
+    pub phone: Option<String>,
     pub email_verified_at: Option<Timestamp>,
     #[serde(skip)]
     pub password: Option<PasswordHash>,
@@ -52,6 +53,13 @@ impl Account {
         }
     }
 
+    /// Where to email the account, if it has an email address.
+    pub fn mail_address(&self) -> Option<Address> {
+        let email = self.email.as_deref()?;
+
+        Some(Address::new(email).with_name(self.full_name()))
+    }
+
     /// The avatar's API URL, versioned by its stored filename so a new upload busts browser caches.
     pub fn avatar_url(&self) -> Option<String> {
         let path = self.avatar_path.as_deref()?;
@@ -67,7 +75,11 @@ impl Account {
     /// Super admins come from `SUPER_ADMINS`, not the database, and only count once the email is
     /// verified, so nobody can claim one by registering its address first.
     pub fn is_super_admin(&self) -> bool {
-        self.email_verified_at.is_some() && laravel::config().section::<Permissions>().lists(&self.email)
+        let Some(email) = self.email.as_deref() else {
+            return false;
+        };
+
+        self.email_verified_at.is_some() && laravel::config().section::<Permissions>().lists(email)
     }
 
     pub async fn has_permission(&self, permission: Permission, ctx: &PermissionContext) -> laravel::Result<bool> {
@@ -86,12 +98,6 @@ impl AccountPolicy {
             "You do not have permission to view accounts.",
         )
         .await
-    }
-}
-
-impl From<&Account> for Address {
-    fn from(account: &Account) -> Self {
-        Address::new(&account.email).with_name(account.full_name())
     }
 }
 

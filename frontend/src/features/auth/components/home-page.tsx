@@ -36,7 +36,10 @@ export function HomePage() {
   }
 
   return (
-    <AuthShell title={`Welcome, ${user.first_name}`} description={user.email}>
+    <AuthShell
+      title={`Welcome, ${user.first_name}`}
+      description={user.email ?? user.phone}
+    >
       <div className="flex flex-col gap-4">
         <div className="flex justify-center">
           <UserAvatar id={user.id} src={user.avatar_url} className="size-16" />

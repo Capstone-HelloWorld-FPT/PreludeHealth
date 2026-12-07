@@ -64,7 +64,8 @@ export interface RoleSummary {
 export interface ManagedUser {
   id: number
   full_name: string
-  email: string
+  email: string | null
+  phone: string | null
   email_verified: boolean
   /** Listed in the server's SUPER_ADMINS: every permission, and read-only here. */
   is_super_admin: boolean
@@ -100,7 +101,7 @@ export interface UserAccess {
   account: {
     id: number
     full_name: string
-    email: string
+    email: string | null
     is_super_admin: boolean
   }
   roles: Array<Membership>
@@ -140,7 +141,7 @@ export interface AuditEntry {
   id: number
   action: AuditAction
   /** `null` once the account that made the change is deleted. */
-  actor: { id: number; full_name: string; email: string } | null
+  actor: { id: number; full_name: string; email: string | null } | null
   target: { type: "account" | "role"; id: number; label: string | null }
   metadata: Record<string, unknown>
   created_at: string

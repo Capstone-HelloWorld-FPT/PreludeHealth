@@ -63,7 +63,7 @@ export function UserAccessSheet({
             <div className="min-w-0">
               <SheetTitle>{user.full_name}</SheetTitle>
               <SheetDescription className="truncate">
-                {user.email}
+                {user.email ?? user.phone}
               </SheetDescription>
             </div>
           </div>

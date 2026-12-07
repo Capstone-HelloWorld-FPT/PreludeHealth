@@ -11,6 +11,10 @@ use crate::services::jwt::sha256_hex;
 const MAX_OTP_ATTEMPTS: i32 = 5;
 
 pub async fn send_verification_otp(account: &Account) -> laravel::Result<()> {
+    let Some(address) = account.mail_address() else {
+        return Ok(());
+    };
+
     clear_codes(account.id).await?;
 
     let config = laravel::config();
@@ -25,7 +29,7 @@ pub async fn send_verification_otp(account: &Account) -> laravel::Result<()> {
     })
     .await?;
 
-    mail::to(account)
+    mail::to(address)
         .queue(VerificationOtpEmail {
             first_name: account.first_name.clone(),
             code,

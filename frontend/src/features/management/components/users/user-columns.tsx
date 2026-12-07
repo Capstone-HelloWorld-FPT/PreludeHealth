@@ -70,7 +70,8 @@ export const userColumns = helper.columns([
     enableHiding: false,
     meta: { label: "User" },
   }),
-  helper.accessor("email", {
+  helper.accessor((user) => user.email ?? user.phone ?? "", {
+    id: "email",
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Email" />
     ),

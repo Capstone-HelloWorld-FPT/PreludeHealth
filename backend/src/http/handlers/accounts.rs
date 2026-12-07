@@ -19,7 +19,8 @@ struct AccountRoleSummary {
 struct AccountListItem {
     id: i64,
     full_name: String,
-    email: String,
+    email: Option<String>,
+    phone: Option<String>,
     email_verified: bool,
     created_at: Timestamp,
     is_super_admin: bool,
@@ -68,6 +69,7 @@ pub async fn index(Authenticated(account): Authenticated<Account>) -> laravel::R
                 full_name: account.full_name(),
                 is_super_admin: account.is_super_admin(),
                 email: account.email,
+                phone: account.phone,
                 email_verified: account.email_verified_at.is_some(),
                 created_at: account.created_at,
                 roles,

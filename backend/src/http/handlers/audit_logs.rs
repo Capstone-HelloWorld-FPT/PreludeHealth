@@ -24,7 +24,7 @@ struct AuditEntry {
 struct Person {
     id: i64,
     full_name: String,
-    email: String,
+    email: Option<String>,
 }
 
 #[derive(Serialize)]
