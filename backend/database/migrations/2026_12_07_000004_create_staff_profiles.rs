@@ -1,7 +1,7 @@
 use laravel::db::AnyTransaction;
 
 // A staff profile shares its account's key. Permissions still come from roles; these rows only
-// hold what each job needs to record...
+// hold what each job needs to record.
 pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
     for profile in ["managers", "receptionists", "curators"] {
         tx.schema()

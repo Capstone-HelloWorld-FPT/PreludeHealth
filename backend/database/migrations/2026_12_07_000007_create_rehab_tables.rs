@@ -96,7 +96,7 @@ async fn create_exercises(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.text("note").nullable();
             table.timestamp("done_at").use_current();
 
-            // Exactly one person marks a session: the patient, a caregiver or a therapist...
+            // Exactly one person marks a session: the patient, a caregiver or a therapist.
             table.check(
                 "exercise_sessions_one_marker_check",
                 col("patient_id").is_not_null() & col("caregiver_id").is_null() & col("therapist_id").is_null()

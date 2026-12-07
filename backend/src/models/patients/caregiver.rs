@@ -47,7 +47,7 @@ pub struct CaregiverLink {
 
 /// What a caregiver may do for the patient. A change adds a new version instead of editing one.
 #[model]
-#[allow(clippy::struct_excessive_bools)] // One column per permission, as the table stores them...
+#[allow(clippy::struct_excessive_bools)] // One flag per permission, mirroring the table's columns.
 pub struct CaregiverPermission {
     pub id: Uuid,
     pub link_id: Uuid,

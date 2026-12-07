@@ -1,6 +1,6 @@
 use laravel::db::{AnyTransaction, col};
 
-// `document_sections.embedding` (pgvector) comes in its own migration once production runs pgvector...
+// `document_sections.embedding` (pgvector) comes in its own migration once production runs pgvector.
 pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
     create_documents(tx).await?;
     create_tests(tx).await?;
