@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::config::auth::AuthConfig;
-use crate::models::{RefreshToken, User};
+use crate::models::{Account, RefreshToken};
 
 pub const ACCESS_TOKEN_COOKIE: &str = "prelude_access_token";
 pub const REFRESH_TOKEN_COOKIE: &str = "prelude_refresh_token";
@@ -26,8 +26,8 @@ struct Claims {
     exp: i64,
 }
 
-pub async fn issue_tokens(user: &User) -> laravel::Result<TokenPair> {
-    issue_tokens_for_family(user, str::uuid7()).await
+pub async fn issue_tokens(account: &Account) -> laravel::Result<TokenPair> {
+    issue_tokens_for_family(account, str::uuid7()).await
 }
 
 pub fn verify_access_token(token: &str) -> Option<i64> {
@@ -46,7 +46,7 @@ pub fn verify_access_token(token: &str) -> Option<i64> {
     Some(data.claims.sub)
 }
 
-pub async fn rotate_refresh_token(raw_token: &str) -> laravel::Result<Option<(User, TokenPair)>> {
+pub async fn rotate_refresh_token(raw_token: &str) -> laravel::Result<Option<(Account, TokenPair)>> {
     let hash = sha256_hex(raw_token);
     let Some(mut record) = RefreshToken::first_where(RefreshToken::token_hash.eq(&hash)).await? else {
         return Ok(None);
@@ -61,7 +61,7 @@ pub async fn rotate_refresh_token(raw_token: &str) -> laravel::Result<Option<(Us
         return Ok(None);
     }
 
-    let Some(user) = User::find(record.user_id).await? else {
+    let Some(account) = Account::find(record.account_id).await? else {
         return Ok(None);
     };
 
@@ -69,9 +69,9 @@ pub async fn rotate_refresh_token(raw_token: &str) -> laravel::Result<Option<(Us
         revoked_at: laravel::now()
     })
     .await?;
-    let pair = issue_tokens_for_family(&user, record.family_id).await?;
+    let pair = issue_tokens_for_family(&account, record.family_id).await?;
 
-    Ok(Some((user, pair)))
+    Ok(Some((account, pair)))
 }
 
 pub async fn revoke_refresh_token(raw_token: &str) -> laravel::Result<()> {
@@ -124,7 +124,7 @@ pub fn sha256_hex(input: &str) -> String {
     hex::encode(Sha256::digest(input.as_bytes()))
 }
 
-async fn issue_tokens_for_family(user: &User, family_id: Uuid) -> laravel::Result<TokenPair> {
+async fn issue_tokens_for_family(account: &Account, family_id: Uuid) -> laravel::Result<TokenPair> {
     let config = laravel::config();
     let auth = config.section::<AuthConfig>();
     let now = laravel::now();
@@ -132,7 +132,7 @@ async fn issue_tokens_for_family(user: &User, family_id: Uuid) -> laravel::Resul
     let refresh_exp = now.plus(auth.refresh_ttl_days.days());
 
     let claims = Claims {
-        sub: user.id,
+        sub: account.id,
         iat: now.timestamp().as_second(),
         exp: access_exp.timestamp().as_second(),
     };
@@ -150,7 +150,7 @@ async fn issue_tokens_for_family(user: &User, family_id: Uuid) -> laravel::Resul
     let token_hash = sha256_hex(&refresh_token);
 
     create!(RefreshToken {
-        user_id: user.id,
+        account_id: account.id,
         family_id,
         token_hash,
         expires_at: refresh_exp.timestamp(),

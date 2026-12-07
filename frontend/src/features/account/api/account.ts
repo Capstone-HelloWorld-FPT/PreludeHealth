@@ -12,7 +12,7 @@ export class AvatarUploadError extends Error {
 }
 
 export async function updateProfile(payload: ProfilePayload) {
-  return apiFetch<{ user: AuthUser }>("/api/profile", {
+  return apiFetch<{ account: AuthUser }>("/api/profile", {
     method: "PATCH",
     body: JSON.stringify(payload),
   })
@@ -43,7 +43,7 @@ export async function uploadAvatar(file: File) {
     throw new AvatarUploadError("The upload failed. Please try again.")
   }
 
-  return apiFetch<{ user: AuthUser }>("/api/profile/avatar", {
+  return apiFetch<{ account: AuthUser }>("/api/profile/avatar", {
     method: "PUT",
     body: JSON.stringify({ key: upload.key }),
   })

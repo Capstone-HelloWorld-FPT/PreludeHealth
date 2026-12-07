@@ -5,7 +5,7 @@ use super::catalog::Permission;
 use super::context::PermissionContext;
 use super::pattern::{Coverage, NodePattern};
 
-/// A permission node that applies to a user, either set on them directly or reached through a role.
+/// A permission node that applies to an account, either set on them directly or reached through a role.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Grant {
     pub pattern: NodePattern,
@@ -20,7 +20,7 @@ pub struct Grant {
 pub enum GrantSource {
     /// Listed in `SUPER_ADMINS`. Never stored as a grant: it only explains a decision.
     SuperAdmin,
-    DirectUser,
+    DirectAccount,
     Role {
         name: String,
         weight: i32,
@@ -88,7 +88,7 @@ impl Grant {
         let coverage = self.pattern.coverage(permission)?;
         let (is_direct, role_weight) = match self.source {
             GrantSource::SuperAdmin => (true, i32::MAX),
-            GrantSource::DirectUser => (true, 0),
+            GrantSource::DirectAccount => (true, 0),
             GrantSource::Role { weight, .. } => (false, weight),
         };
 
@@ -131,7 +131,7 @@ mod tests {
         Grant {
             pattern: NodePattern::new(pattern),
             allowed,
-            source: GrantSource::DirectUser,
+            source: GrantSource::DirectAccount,
             context: PermissionContext::global(),
             expires_at: None,
         }
@@ -153,7 +153,7 @@ mod tests {
     }
 
     #[test]
-    fn direct_user_deny_overrides_role_allow() {
+    fn direct_account_deny_overrides_role_allow() {
         let grants = [
             role_grant("patients.*", true, "doctor", 50),
             direct_grant("patients.records.export", false),
@@ -163,7 +163,7 @@ mod tests {
         let view = global(&grants, Permission::PatientsView);
 
         assert!(!export.allowed);
-        assert_eq!(export.source, Some(GrantSource::DirectUser));
+        assert_eq!(export.source, Some(GrantSource::DirectAccount));
         assert!(view.allowed);
         assert_eq!(view.source, Some(role_source("doctor", 50)));
     }

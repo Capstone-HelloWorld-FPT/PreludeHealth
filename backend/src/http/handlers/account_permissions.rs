@@ -6,7 +6,7 @@ use laravel::time::Timestamp;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::models::{AuditAction, PermissionNode, PermissionPolicy, Role, Subject, User, UserRole};
+use crate::models::{Account, AccountRole, AuditAction, PermissionNode, PermissionPolicy, Role, Subject};
 use crate::services::permissions::{self, KnownNode, NodePattern, NodeSetting, PermissionContext};
 
 #[derive(Serialize)]
@@ -21,7 +21,7 @@ struct AssignedRole {
 }
 
 #[laravel::input]
-#[validate(authorize(PermissionPolicy::manage_user_permissions, route("user")))]
+#[validate(authorize(PermissionPolicy::manage_account_permissions, route("account")))]
 pub struct SetUserPermission {
     #[validate(required, max_length(128), KnownNode)]
     pub node: NodePattern,
@@ -31,15 +31,17 @@ pub struct SetUserPermission {
     pub expires_at: Option<Timestamp>,
 }
 
-pub async fn index(Authenticated(user): Authenticated<User>, target: User) -> laravel::Result<Json<Value>> {
-    user.authorize(PermissionPolicy::view_user_permissions, &target).await?;
+pub async fn index(Authenticated(account): Authenticated<Account>, target: Account) -> laravel::Result<Json<Value>> {
+    account
+        .authorize(PermissionPolicy::view_account_permissions, &target)
+        .await?;
 
     let roles = assigned_roles(&target).await?;
     let direct_permissions = PermissionNode::of(Subject::from(&target)).await?;
     let effective_permissions = permissions::decisions(&target, &PermissionContext::global()).await?;
 
     Ok(Json(json!({
-        "user": {
+        "account": {
             "id": target.id,
             "full_name": target.full_name(),
             "email": target.email,
@@ -52,8 +54,8 @@ pub async fn index(Authenticated(user): Authenticated<User>, target: User) -> la
 }
 
 pub async fn store(
-    Authenticated(user): Authenticated<User>,
-    target: User,
+    Authenticated(account): Authenticated<Account>,
+    target: Account,
     Valid(input): Valid<SetUserPermission>,
 ) -> laravel::Result<Created<Value>> {
     let subject = Subject::from(&target);
@@ -66,9 +68,9 @@ pub async fn store(
     let node = permissions::set_node(subject, setting).await?;
 
     permissions::record_change(
-        &user,
+        &account,
         subject,
-        AuditAction::UserPermissionUpserted,
+        AuditAction::AccountPermissionUpserted,
         json!({
             "node": node.node,
             "allowed": node.allowed,
@@ -82,11 +84,12 @@ pub async fn store(
 }
 
 pub async fn destroy(
-    Authenticated(user): Authenticated<User>,
-    target: User,
+    Authenticated(account): Authenticated<Account>,
+    target: Account,
     permission_node: PermissionNode,
 ) -> laravel::Result<NoContent> {
-    user.authorize(PermissionPolicy::manage_user_permissions, &target)
+    account
+        .authorize(PermissionPolicy::manage_account_permissions, &target)
         .await?;
 
     let subject = Subject::from(&target);
@@ -98,9 +101,9 @@ pub async fn destroy(
     permission_node.delete().await?;
 
     permissions::record_change(
-        &user,
+        &account,
         subject,
-        AuditAction::UserPermissionDeleted,
+        AuditAction::AccountPermissionDeleted,
         json!({ "node": node }),
     )
     .await?;
@@ -108,10 +111,10 @@ pub async fn destroy(
     Ok(NoContent)
 }
 
-async fn assigned_roles(target: &User) -> laravel::Result<Vec<AssignedRole>> {
-    let memberships = UserRole::query()
-        .filter(UserRole::user_id.eq(target.id))
-        .order_by(UserRole::id.asc())
+async fn assigned_roles(target: &Account) -> laravel::Result<Vec<AssignedRole>> {
+    let memberships = AccountRole::query()
+        .filter(AccountRole::account_id.eq(target.id))
+        .order_by(AccountRole::id.asc())
         .get()
         .await?;
 

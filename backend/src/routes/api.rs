@@ -4,8 +4,8 @@ use laravel::prelude::*;
 
 use crate::http::guards::JwtGuard;
 use crate::http::handlers::{
-    audit_logs, auth, avatar_uploads, email_verification, google_auth, permission_catalog, profile_avatars, profiles,
-    role_parents, role_permissions, roles, user_permissions, user_roles, users,
+    account_permissions, account_roles, accounts, audit_logs, auth, avatar_uploads, email_verification, google_auth,
+    permission_catalog, profile_avatars, profiles, role_parents, role_permissions, roles,
 };
 
 pub fn routes(route: &mut Router) {
@@ -60,15 +60,15 @@ pub fn routes(route: &mut Router) {
             route.delete("/{role}/parents/{role_parent}", role_parents::destroy);
         });
 
-        route.prefix("/users").group(|route| {
-            route.get("/", users::index);
+        route.prefix("/accounts").group(|route| {
+            route.get("/", accounts::index);
 
-            route.get("/{user}/permissions", user_permissions::index);
-            route.post("/{user}/permissions", user_permissions::store);
-            route.delete("/{user}/permissions/{permission_node}", user_permissions::destroy);
+            route.get("/{account}/permissions", account_permissions::index);
+            route.post("/{account}/permissions", account_permissions::store);
+            route.delete("/{account}/permissions/{permission_node}", account_permissions::destroy);
 
-            route.post("/{user}/roles", user_roles::store);
-            route.delete("/{user}/roles/{user_role}", user_roles::destroy);
+            route.post("/{account}/roles", account_roles::store);
+            route.delete("/{account}/roles/{account_role}", account_roles::destroy);
         });
     });
 

@@ -5,10 +5,10 @@ use laravel::time::Timestamp;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::models::{Role, User, UserPolicy, UserRole};
+use crate::models::{Account, AccountPolicy, AccountRole, Role};
 
 #[derive(Serialize)]
-struct UserRoleSummary {
+struct AccountRoleSummary {
     id: i64,
     name: String,
     display_name: String,
@@ -16,20 +16,20 @@ struct UserRoleSummary {
 }
 
 #[derive(Serialize)]
-struct UserListItem {
+struct AccountListItem {
     id: i64,
     full_name: String,
     email: String,
     email_verified: bool,
     created_at: Timestamp,
     is_super_admin: bool,
-    roles: Vec<UserRoleSummary>,
+    roles: Vec<AccountRoleSummary>,
 }
 
-pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Value>> {
-    user.authorize(UserPolicy::view_any, ()).await?;
+pub async fn index(Authenticated(account): Authenticated<Account>) -> laravel::Result<Json<Value>> {
+    account.authorize(AccountPolicy::view_any, ()).await?;
 
-    let users = User::query().order_by(User::id.asc()).get().await?;
+    let accounts = Account::query().order_by(Account::id.asc()).get().await?;
     let roles_by_id: HashMap<i64, Role> = Role::query()
         .get()
         .await?
@@ -37,23 +37,23 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .map(|role| (role.id, role))
         .collect();
 
-    let mut role_ids_by_user: HashMap<i64, Vec<i64>> = HashMap::new();
-    for membership in UserRole::query().order_by(UserRole::id.asc()).get().await? {
-        role_ids_by_user
-            .entry(membership.user_id)
+    let mut role_ids_by_account: HashMap<i64, Vec<i64>> = HashMap::new();
+    for membership in AccountRole::query().order_by(AccountRole::id.asc()).get().await? {
+        role_ids_by_account
+            .entry(membership.account_id)
             .or_default()
             .push(membership.role_id);
     }
 
-    let items: Vec<UserListItem> = users
+    let items: Vec<AccountListItem> = accounts
         .into_iter()
         .map(|account| {
-            let mut roles: Vec<UserRoleSummary> = role_ids_by_user
+            let mut roles: Vec<AccountRoleSummary> = role_ids_by_account
                 .remove(&account.id)
                 .unwrap_or_default()
                 .into_iter()
                 .filter_map(|role_id| roles_by_id.get(&role_id))
-                .map(|role| UserRoleSummary {
+                .map(|role| AccountRoleSummary {
                     id: role.id,
                     name: role.name.clone(),
                     display_name: role.display_name.clone(),
@@ -63,7 +63,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
 
             roles.sort_by(|a, b| b.weight.cmp(&a.weight).then_with(|| a.id.cmp(&b.id)));
 
-            UserListItem {
+            AccountListItem {
                 id: account.id,
                 full_name: account.full_name(),
                 is_super_admin: account.is_super_admin(),
@@ -75,5 +75,5 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         })
         .collect();
 
-    Ok(Json(json!({ "users": items })))
+    Ok(Json(json!({ "accounts": items })))
 }

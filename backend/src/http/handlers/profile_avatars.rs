@@ -6,8 +6,8 @@ use laravel::validation::invalid;
 use serde_json::json;
 
 use crate::config::filesystems::PRIVATE_DISK;
-use crate::http::handlers::auth::AuthUser;
-use crate::models::User;
+use crate::http::handlers::auth::AuthAccount;
+use crate::models::Account;
 use crate::services::avatars;
 use crate::services::imgproxy::{self, Format};
 
@@ -27,13 +27,13 @@ pub struct AvatarQuery {
     pub size: Option<u32>,
 }
 
-/// The user's avatar, resized and re-encoded by the private imgproxy for this browser.
+/// The account's avatar, resized and re-encoded by the private imgproxy for this browser.
 pub async fn show(
-    Authenticated(user): Authenticated<User>,
+    Authenticated(account): Authenticated<Account>,
     Query(query): Query<AvatarQuery>,
     request: Request,
 ) -> laravel::Result<Response> {
-    let Some(path) = user.avatar_path.as_deref() else {
+    let Some(path) = account.avatar_path.as_deref() else {
         return Err(laravel::abort(404));
     };
 
@@ -53,10 +53,10 @@ pub async fn show(
 }
 
 pub async fn update(
-    Authenticated(mut user): Authenticated<User>,
+    Authenticated(mut account): Authenticated<Account>,
     Valid(input): Valid<AvatarInput>,
 ) -> laravel::Result<Json<serde_json::Value>> {
-    if !avatars::is_staging_key_of(&user, &input.key) {
+    if !avatars::is_staging_key_of(&account, &input.key) {
         invalid!(key => "This upload does not belong to you.");
     }
 
@@ -75,11 +75,11 @@ pub async fn update(
         invalid!(key => "The file must be a JPEG, PNG, GIF, BMP or WebP image.");
     };
 
-    let path = avatars::stored_key(&user);
-    let previous = user.avatar_path.clone();
+    let path = avatars::stored_key(&account);
+    let previous = account.avatar_path.clone();
 
     disk.put(&path, avatar).await?;
-    update!(user {
+    update!(account {
         avatar_path: Some(path)
     })
     .await?;
@@ -88,15 +88,15 @@ pub async fn update(
         disk.delete(&previous).await?;
     }
 
-    Ok(Json(json!({ "user": AuthUser::from(user) })))
+    Ok(Json(json!({ "account": AuthAccount::from(account) })))
 }
 
-pub async fn destroy(Authenticated(mut user): Authenticated<User>) -> laravel::Result<NoContent> {
-    let Some(path) = user.avatar_path.clone() else {
+pub async fn destroy(Authenticated(mut account): Authenticated<Account>) -> laravel::Result<NoContent> {
+    let Some(path) = account.avatar_path.clone() else {
         return Ok(NoContent);
     };
 
-    update!(user {
+    update!(account {
         avatar_path: None::<String>
     })
     .await?;

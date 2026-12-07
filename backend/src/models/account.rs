@@ -21,7 +21,7 @@ pub enum BiologicalSex {
 
 #[model]
 #[derive(Authenticatable)]
-pub struct User {
+pub struct Account {
     pub id: i64,
     pub first_name: String,
     pub middle_name: Option<String>,
@@ -42,7 +42,7 @@ pub struct User {
     pub updated_at: Timestamp,
 }
 
-impl User {
+impl Account {
     pub fn full_name(&self) -> String {
         match self.middle_name.as_deref() {
             Some(middle) if !middle.is_empty() => {
@@ -75,32 +75,32 @@ impl User {
     }
 }
 
-pub struct UserPolicy;
+pub struct AccountPolicy;
 
 #[policy]
-impl UserPolicy {
-    pub async fn view_any(user: &User) -> laravel::Result<Access> {
+impl AccountPolicy {
+    pub async fn view_any(account: &Account) -> laravel::Result<Access> {
         permissions::require_any(
-            user,
-            &[Permission::UsersView],
-            "You do not have permission to view users.",
+            account,
+            &[Permission::AccountsView],
+            "You do not have permission to view accounts.",
         )
         .await
     }
 }
 
-impl From<&User> for Address {
-    fn from(user: &User) -> Self {
-        Address::new(&user.email).with_name(user.full_name())
+impl From<&Account> for Address {
+    fn from(account: &Account) -> Self {
+        Address::new(&account.email).with_name(account.full_name())
     }
 }
 
-#[factory(User)]
-pub struct UserFactory;
+#[factory(Account)]
+pub struct AccountFactory;
 
-impl UserFactory {
-    fn definition(fake: &mut Faker) -> impl IntoCreate<User> {
-        create!(User {
+impl AccountFactory {
+    fn definition(fake: &mut Faker) -> impl IntoCreate<Account> {
+        create!(Account {
             first_name: fake.first_name(),
             last_name: fake.last_name(),
             biological_sex: BiologicalSex::Female,
@@ -113,11 +113,15 @@ impl UserFactory {
 
     #[must_use]
     pub fn unverified(self) -> Self {
-        self.state(|user, _| user.email_verified_at(None::<Timestamp>))
+        self.state(|account, _| account.email_verified_at(None::<Timestamp>))
     }
 
     #[must_use]
     pub fn incomplete_profile(self) -> Self {
-        self.state(|user, _| user.biological_sex(None::<BiologicalSex>).date_of_birth(None::<Date>))
+        self.state(|account, _| {
+            account
+                .biological_sex(None::<BiologicalSex>)
+                .date_of_birth(None::<Date>)
+        })
     }
 }

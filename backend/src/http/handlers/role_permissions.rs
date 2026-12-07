@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde_json::{Value, json};
 
-use crate::models::{AuditAction, PermissionNode, Role, RolePolicy, Subject, User};
+use crate::models::{Account, AuditAction, PermissionNode, Role, RolePolicy, Subject};
 use crate::services::permissions::{self, KnownNode, NodePattern, NodeSetting, PermissionContext};
 
 #[laravel::input]
@@ -18,7 +18,7 @@ pub struct SetRolePermission {
 }
 
 pub async fn store(
-    Authenticated(user): Authenticated<User>,
+    Authenticated(account): Authenticated<Account>,
     role: Role,
     Valid(input): Valid<SetRolePermission>,
 ) -> laravel::Result<Created<Value>> {
@@ -32,7 +32,7 @@ pub async fn store(
     let node = permissions::set_node(subject, setting).await?;
 
     permissions::record_change(
-        &user,
+        &account,
         subject,
         AuditAction::RolePermissionUpserted,
         json!({
@@ -48,11 +48,11 @@ pub async fn store(
 }
 
 pub async fn destroy(
-    Authenticated(user): Authenticated<User>,
+    Authenticated(account): Authenticated<Account>,
     role: Role,
     permission_node: PermissionNode,
 ) -> laravel::Result<NoContent> {
-    user.authorize(RolePolicy::update, &role).await?;
+    account.authorize(RolePolicy::update, &role).await?;
 
     let subject = Subject::from(&role);
     if permission_node.subject() != subject {
@@ -63,7 +63,7 @@ pub async fn destroy(
     permission_node.delete().await?;
 
     permissions::record_change(
-        &user,
+        &account,
         subject,
         AuditAction::RolePermissionDeleted,
         json!({ "node": node }),

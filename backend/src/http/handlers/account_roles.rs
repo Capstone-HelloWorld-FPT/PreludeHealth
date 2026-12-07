@@ -5,11 +5,11 @@ use laravel::time::Timestamp;
 use laravel::validation::{Field, InputValue, RuleError, ValidationRule};
 use serde_json::{Value, json};
 
-use crate::models::{AuditAction, PermissionPolicy, Role, Subject, User, UserRole};
+use crate::models::{Account, AccountRole, AuditAction, PermissionPolicy, Role, Subject};
 use crate::services::permissions::{self, PermissionContext};
 
 #[laravel::input]
-#[validate(authorize(PermissionPolicy::manage_user_roles, route("user")))]
+#[validate(authorize(PermissionPolicy::manage_account_roles, route("account")))]
 pub struct AssignUserRole {
     #[validate(required, exists(Role::id), NotDefaultRole)]
     pub role_id: i64,
@@ -44,13 +44,15 @@ impl ValidationRule for NotDefaultRole {
 }
 
 pub async fn store(
-    Authenticated(user): Authenticated<User>,
-    target: User,
+    Authenticated(account): Authenticated<Account>,
+    target: Account,
     Valid(input): Valid<AssignUserRole>,
 ) -> laravel::Result<Created<Value>> {
-    let membership = UserRole::update_or_create(
-        UserRole::user_id.eq(target.id) & UserRole::role_id.eq(input.role_id) & UserRole::context.eq(&input.context),
-        create!(UserRole {
+    let membership = AccountRole::update_or_create(
+        AccountRole::account_id.eq(target.id)
+            & AccountRole::role_id.eq(input.role_id)
+            & AccountRole::context.eq(&input.context),
+        create!(AccountRole {
             expires_at: input.expires_at,
             ..
         }),
@@ -58,9 +60,9 @@ pub async fn store(
     .await?;
 
     permissions::record_change(
-        &user,
+        &account,
         Subject::from(&target),
-        AuditAction::UserRoleAssigned,
+        AuditAction::AccountRoleAssigned,
         json!({
             "role_id": membership.role_id,
             "context": membership.context,
@@ -73,20 +75,28 @@ pub async fn store(
 }
 
 pub async fn destroy(
-    Authenticated(user): Authenticated<User>,
-    target: User,
-    user_role: UserRole,
+    Authenticated(account): Authenticated<Account>,
+    target: Account,
+    account_role: AccountRole,
 ) -> laravel::Result<NoContent> {
-    user.authorize(PermissionPolicy::manage_user_roles, &target).await?;
+    account
+        .authorize(PermissionPolicy::manage_account_roles, &target)
+        .await?;
 
-    if user_role.user_id != target.id {
+    if account_role.account_id != target.id {
         return Err(laravel::abort(404));
     }
 
-    let metadata = json!({ "role_id": user_role.role_id, "context": user_role.context });
-    user_role.delete().await?;
+    let metadata = json!({ "role_id": account_role.role_id, "context": account_role.context });
+    account_role.delete().await?;
 
-    permissions::record_change(&user, Subject::from(&target), AuditAction::UserRoleRemoved, metadata).await?;
+    permissions::record_change(
+        &account,
+        Subject::from(&target),
+        AuditAction::AccountRoleRemoved,
+        metadata,
+    )
+    .await?;
 
     Ok(NoContent)
 }

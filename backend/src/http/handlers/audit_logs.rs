@@ -5,7 +5,7 @@ use laravel::time::Timestamp;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::models::{AuditAction, AuditLogPolicy, PermissionAuditLog, Role, SubjectType, User};
+use crate::models::{Account, AuditAction, AuditLogPolicy, PermissionAuditLog, Role, SubjectType};
 
 /// The newest entries returned. The page filters and searches them in the browser.
 const LIMIT: u64 = 1000;
@@ -36,8 +36,8 @@ struct Target {
     label: Option<String>,
 }
 
-pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Value>> {
-    user.authorize(AuditLogPolicy::view_any, ()).await?;
+pub async fn index(Authenticated(account): Authenticated<Account>) -> laravel::Result<Json<Value>> {
+    account.authorize(AuditLogPolicy::view_any, ()).await?;
 
     let logs = PermissionAuditLog::query()
         .order_by(PermissionAuditLog::id.desc())
@@ -45,14 +45,14 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .get()
         .await?;
 
-    let mut user_ids: HashSet<i64> = logs.iter().filter_map(|log| log.actor_id).collect();
-    user_ids.extend(
+    let mut account_ids: HashSet<i64> = logs.iter().filter_map(|log| log.actor_id).collect();
+    account_ids.extend(
         logs.iter()
-            .filter(|log| log.target_type == SubjectType::User)
+            .filter(|log| log.target_type == SubjectType::Account)
             .map(|log| log.target_id),
     );
-    let users: HashMap<i64, User> = User::query()
-        .filter(User::id.is_in(user_ids))
+    let accounts: HashMap<i64, Account> = Account::query()
+        .filter(Account::id.is_in(account_ids))
         .get()
         .await?
         .into_iter()
@@ -69,7 +69,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .into_iter()
         .map(|log| {
             let label = match log.target_type {
-                SubjectType::User => users.get(&log.target_id).map(User::full_name),
+                SubjectType::Account => accounts.get(&log.target_id).map(Account::full_name),
                 SubjectType::Role => roles
                     .get(&log.target_id)
                     .cloned()
@@ -79,7 +79,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
             AuditEntry {
                 id: log.id,
                 action: log.action,
-                actor: log.actor_id.and_then(|id| users.get(&id)).map(|actor| Person {
+                actor: log.actor_id.and_then(|id| accounts.get(&id)).map(|actor| Person {
                     id: actor.id,
                     full_name: actor.full_name(),
                     email: actor.email.clone(),

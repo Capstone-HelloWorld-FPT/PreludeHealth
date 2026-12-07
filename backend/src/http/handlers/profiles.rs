@@ -4,8 +4,8 @@ use laravel::time::civil::Date;
 use laravel::validation::invalid;
 use serde_json::json;
 
-use crate::http::handlers::auth::AuthUser;
-use crate::models::{BiologicalSex, User};
+use crate::http::handlers::auth::AuthAccount;
+use crate::models::{Account, BiologicalSex};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -24,14 +24,14 @@ pub struct ProfileInput {
 
 /// Completes the profile after sign-up and edits it later from settings.
 pub async fn update(
-    Authenticated(mut user): Authenticated<User>,
+    Authenticated(mut account): Authenticated<Account>,
     Valid(input): Valid<ProfileInput>,
 ) -> laravel::Result<Json<serde_json::Value>> {
     if input.date_of_birth >= laravel::time::today() {
         invalid!(date_of_birth => "The date of birth must be in the past.");
     }
 
-    update!(user {
+    update!(account {
         first_name: &input.first_name,
         middle_name: input.middle_name.as_deref(),
         last_name: &input.last_name,
@@ -40,5 +40,5 @@ pub async fn update(
     })
     .await?;
 
-    Ok(Json(json!({ "user": AuthUser::from(user) })))
+    Ok(Json(json!({ "account": AuthAccount::from(account) })))
 }

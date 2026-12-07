@@ -5,18 +5,18 @@ use super::pattern::NodePattern;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Module {
-    Users,
+    Accounts,
     Roles,
     Patients,
     AuditLogs,
 }
 
 impl Module {
-    pub const ALL: [Self; 4] = [Self::Users, Self::Roles, Self::Patients, Self::AuditLogs];
+    pub const ALL: [Self; 4] = [Self::Accounts, Self::Roles, Self::Patients, Self::AuditLogs];
 
     pub const fn key(self) -> &'static str {
         match self {
-            Self::Users => "users",
+            Self::Accounts => "accounts",
             Self::Roles => "roles",
             Self::Patients => "patients",
             Self::AuditLogs => "audit_logs",
@@ -25,7 +25,7 @@ impl Module {
 
     pub const fn label(self) -> &'static str {
         match self {
-            Self::Users => "User management",
+            Self::Accounts => "Account management",
             Self::Roles => "Role management",
             Self::Patients => "Patient management",
             Self::AuditLogs => "Audit log",
@@ -76,24 +76,24 @@ macro_rules! permissions {
 }
 
 permissions! {
-    UsersView = "users.view" in Users {
-        label: "View users",
-        description: "See users' details and the roles they hold.",
+    AccountsView = "accounts.view" in Accounts {
+        label: "View accounts",
+        description: "See accounts' details and the roles they hold.",
         sensitive: false,
     }
-    UsersUpdate = "users.update" in Users {
-        label: "Edit users",
-        description: "Update users' profile details.",
+    AccountsUpdate = "accounts.update" in Accounts {
+        label: "Edit accounts",
+        description: "Update accounts' profile details.",
         sensitive: false,
     }
-    UsersRolesManage = "users.roles.manage" in Users {
-        label: "Assign roles to users",
-        description: "Add or remove a user's roles.",
+    AccountsRolesManage = "accounts.roles.manage" in Accounts {
+        label: "Assign roles to accounts",
+        description: "Add or remove an account's roles.",
         sensitive: true,
     }
-    UsersPermissionsManage = "users.permissions.manage" in Users {
-        label: "Manage user permissions",
-        description: "Grant, deny or remove permissions directly on a user.",
+    AccountsPermissionsManage = "accounts.permissions.manage" in Accounts {
+        label: "Manage account permissions",
+        description: "Grant, deny or remove permissions directly on an account.",
         sensitive: true,
     }
     RolesView = "roles.view" in Roles {

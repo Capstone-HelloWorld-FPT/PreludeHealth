@@ -1,12 +1,12 @@
 use laravel::model::{BelongsTo, model};
 use laravel::time::Timestamp;
 
-use crate::models::User;
+use crate::models::Account;
 
 #[model]
 pub struct EmailVerificationCode {
     pub id: i64,
-    pub user_id: i64,
+    pub account_id: i64,
     #[serde(skip)]
     pub code_hash: String,
     #[default]
@@ -16,5 +16,5 @@ pub struct EmailVerificationCode {
     pub updated_at: Timestamp,
 
     #[belongs_to]
-    pub user: BelongsTo<User>,
+    pub account: BelongsTo<Account>,
 }

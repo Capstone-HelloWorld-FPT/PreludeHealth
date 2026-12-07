@@ -98,7 +98,7 @@ function AccessDetails({
   userId: number
   access: UserAccess
 }) {
-  if (access.user.is_super_admin) return <SuperAdminNotice access={access} />
+  if (access.account.is_super_admin) return <SuperAdminNotice access={access} />
 
   return <EditableAccess userId={userId} access={access} />
 }
@@ -404,7 +404,7 @@ function sourceLabel(decision: PermissionDecision) {
   switch (decision.source?.type) {
     case "super_admin":
       return "Super admin"
-    case "direct_user":
+    case "direct_account":
       return `User permission${via}`
     case "role":
       return `Role ${decision.source.name}${via}`

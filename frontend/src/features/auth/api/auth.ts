@@ -19,8 +19,8 @@ export const authQueries = {
       queryKey: authKeys.me,
       queryFn: async (): Promise<AuthUser | null> => {
         try {
-          const data = await apiFetch<{ user: AuthUser }>("/api/auth/me")
-          return data.user
+          const data = await apiFetch<{ account: AuthUser }>("/api/auth/me")
+          return data.account
         } catch (error) {
           if (error instanceof ApiError && error.status === 401) {
             return null
@@ -44,7 +44,7 @@ export async function registerUser(payload: RegisterPayload) {
 }
 
 export async function loginUser(payload: LoginPayload) {
-  return apiFetch<{ user: AuthUser }>(
+  return apiFetch<{ account: AuthUser }>(
     "/api/auth/login",
     {
       method: "POST",
@@ -55,7 +55,7 @@ export async function loginUser(payload: LoginPayload) {
 }
 
 export async function verifyEmailOtp(payload: VerifyEmailPayload) {
-  return apiFetch<{ user: AuthUser }>(
+  return apiFetch<{ account: AuthUser }>(
     "/api/auth/verify-email",
     {
       method: "POST",
@@ -77,7 +77,7 @@ export async function resendEmailOtp(email: string) {
 }
 
 export async function completeProfile(payload: CompleteProfilePayload) {
-  return apiFetch<{ user: AuthUser }>("/api/auth/complete-profile", {
+  return apiFetch<{ account: AuthUser }>("/api/auth/complete-profile", {
     method: "POST",
     body: JSON.stringify(payload),
   })

@@ -1,5 +1,5 @@
 use app::mail::VerificationOtpEmail;
-use app::models::{BiologicalSex, User};
+use app::models::{Account, BiologicalSex};
 use app::services::jwt::{ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE};
 use laravel::http::client;
 use laravel::mail;
@@ -8,7 +8,7 @@ use laravel::prelude::*;
 use laravel::testing::prelude::*;
 
 #[laravel::test]
-async fn users_can_register_verify_email_with_otp_and_access_me(app: Application) -> laravel::Result<()> {
+async fn accounts_can_register_verify_email_with_otp_and_access_me(app: Application) -> laravel::Result<()> {
     let mail = mail::fake();
 
     let register = app
@@ -28,7 +28,7 @@ async fn users_can_register_verify_email_with_otp_and_access_me(app: Application
     register.assert_created();
 
     app.assert_database_has(
-        "users",
+        "accounts",
         json!({
             "first_name": "Jane",
             "middle_name": "Marie",
@@ -44,7 +44,7 @@ async fn users_can_register_verify_email_with_otp_and_access_me(app: Application
     let code = emails[0].mailable().code.clone();
     assert_eq!(code.len(), 6);
 
-    // Unverified users cannot sign in yet.
+    // Unverified accounts cannot sign in yet.
     app.post("/api/auth/login")
         .json(json!({
             "email": "jane.doe@example.com",
@@ -71,9 +71,9 @@ async fn users_can_register_verify_email_with_otp_and_access_me(app: Application
         .with_cookies_from(&verified)
         .await
         .assert_ok()
-        .assert_json_path("user.email", "jane.doe@example.com")
-        .assert_json_path("user.full_name", "Jane Marie Doe")
-        .assert_json_path("user.profile_completed", true);
+        .assert_json_path("account.email", "jane.doe@example.com")
+        .assert_json_path("account.full_name", "Jane Marie Doe")
+        .assert_json_path("account.profile_completed", true);
 
     Ok(())
 }
@@ -81,10 +81,10 @@ async fn users_can_register_verify_email_with_otp_and_access_me(app: Application
 #[laravel::test]
 async fn invalid_or_expired_otp_is_rejected_and_can_be_resent(app: Application) -> laravel::Result<()> {
     let mail = mail::fake();
-    let user = User::factory().unverified().create().await?;
+    let account = Account::factory().unverified().create().await?;
 
     app.post("/api/auth/verify-email/resend")
-        .json(json!({ "email": user.email }))
+        .json(json!({ "email": account.email }))
         .await
         .assert_ok();
 
@@ -94,7 +94,7 @@ async fn invalid_or_expired_otp_is_rejected_and_can_be_resent(app: Application) 
 
     app.post("/api/auth/verify-email")
         .json(json!({
-            "email": user.email,
+            "email": account.email,
             "code": "000000",
         }))
         .await
@@ -105,7 +105,7 @@ async fn invalid_or_expired_otp_is_rejected_and_can_be_resent(app: Application) 
 
     app.post("/api/auth/verify-email")
         .json(json!({
-            "email": user.email,
+            "email": account.email,
             "code": first_code,
         }))
         .await
@@ -113,7 +113,7 @@ async fn invalid_or_expired_otp_is_rejected_and_can_be_resent(app: Application) 
 
     // Resend a fresh OTP and verify it succeeds.
     app.post("/api/auth/verify-email/resend")
-        .json(json!({ "email": user.email }))
+        .json(json!({ "email": account.email }))
         .await
         .assert_ok();
 
@@ -123,7 +123,7 @@ async fn invalid_or_expired_otp_is_rejected_and_can_be_resent(app: Application) 
 
     app.post("/api/auth/verify-email")
         .json(json!({
-            "email": user.email,
+            "email": account.email,
             "code": fresh_code,
         }))
         .await
@@ -134,7 +134,7 @@ async fn invalid_or_expired_otp_is_rejected_and_can_be_resent(app: Application) 
 
 #[laravel::test]
 async fn login_refresh_rotation_reuse_detection_and_logout(app: Application) -> laravel::Result<()> {
-    let user = create!(User::factory() {
+    let account = create!(Account::factory() {
         email: "alice@example.com",
         password: "Password123!",
     })
@@ -182,7 +182,7 @@ async fn login_refresh_rotation_reuse_detection_and_logout(app: Application) -> 
         .with_cookies_from(&refreshed)
         .await
         .assert_ok()
-        .assert_json_path("user.id", user.id);
+        .assert_json_path("account.id", account.id);
 
     // Reusing the already-rotated refresh token fails and revokes the family.
     app.post("/api/auth/refresh")
@@ -221,7 +221,7 @@ async fn login_refresh_rotation_reuse_detection_and_logout(app: Application) -> 
 }
 
 #[laravel::test]
-async fn google_oauth_redirects_new_users_to_complete_profile(app: Application) -> laravel::Result<()> {
+async fn google_oauth_redirects_new_accounts_to_complete_profile(app: Application) -> laravel::Result<()> {
     let _http = client::fake()
         .with(
             "oauth2.googleapis.com/token",
@@ -260,8 +260,8 @@ async fn google_oauth_redirects_new_users_to_complete_profile(app: Application) 
         .with_cookies_from(&callback)
         .await
         .assert_ok()
-        .assert_json_path("user.email", "alex@example.com")
-        .assert_json_path("user.profile_completed", false);
+        .assert_json_path("account.email", "alex@example.com")
+        .assert_json_path("account.profile_completed", false);
 
     // Complete profile.
     app.post("/api/auth/complete-profile")
@@ -275,10 +275,10 @@ async fn google_oauth_redirects_new_users_to_complete_profile(app: Application) 
         }))
         .await
         .assert_ok()
-        .assert_json_path("user.profile_completed", true)
-        .assert_json_path("user.full_name", "Alex Van Nguyen");
+        .assert_json_path("account.profile_completed", true)
+        .assert_json_path("account.full_name", "Alex Van Nguyen");
 
-    // Returning Google user with completed profile goes straight to /home.
+    // Returning Google account with completed profile goes straight to /home.
     let redirect2 = app.get("/api/auth/google/redirect").await;
     let state2 = extract_query_param(redirect2.header("location").expect("location"), "state").expect("state");
 
@@ -286,10 +286,10 @@ async fn google_oauth_redirects_new_users_to_complete_profile(app: Application) 
         .await
         .assert_redirect_to("/home");
 
-    let user = User::first_where(User::email.eq("alex@example.com"))
+    let account = Account::first_where(Account::email.eq("alex@example.com"))
         .await?
-        .expect("user should exist");
-    assert_eq!(user.biological_sex, Some(BiologicalSex::Male));
+        .expect("account should exist");
+    assert_eq!(account.biological_sex, Some(BiologicalSex::Male));
 
     Ok(())
 }

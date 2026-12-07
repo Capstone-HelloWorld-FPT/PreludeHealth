@@ -68,7 +68,7 @@ export function ProfileForm({
       setServerErrors({})
       setFormError(null)
       try {
-        const { user: saved } = await mutation.mutateAsync({
+        const { account: saved } = await mutation.mutateAsync({
           first_name: value.first_name.trim(),
           middle_name: value.middle_name.trim() || null,
           last_name: value.last_name.trim(),

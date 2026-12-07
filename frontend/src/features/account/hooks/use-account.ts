@@ -14,7 +14,7 @@ export function useUpdateProfile() {
   const setCurrentUser = useSetCurrentUser()
   return useMutation({
     mutationFn: updateProfile,
-    onSuccess: ({ user }) => setCurrentUser(user),
+    onSuccess: ({ account }) => setCurrentUser(account),
   })
 }
 
@@ -22,7 +22,7 @@ export function useUploadAvatar() {
   const setCurrentUser = useSetCurrentUser()
   return useMutation({
     mutationFn: uploadAvatar,
-    onSuccess: ({ user }) => setCurrentUser(user),
+    onSuccess: ({ account }) => setCurrentUser(account),
   })
 }
 

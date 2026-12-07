@@ -5,13 +5,13 @@ use rand::RngExt;
 
 use crate::config::auth::AuthConfig;
 use crate::mail::VerificationOtpEmail;
-use crate::models::{EmailVerificationCode, User};
+use crate::models::{Account, EmailVerificationCode};
 use crate::services::jwt::sha256_hex;
 
 const MAX_OTP_ATTEMPTS: i32 = 5;
 
-pub async fn send_verification_otp(user: &User) -> laravel::Result<()> {
-    clear_codes(user.id).await?;
+pub async fn send_verification_otp(account: &Account) -> laravel::Result<()> {
+    clear_codes(account.id).await?;
 
     let config = laravel::config();
     let auth = config.section::<AuthConfig>();
@@ -19,15 +19,15 @@ pub async fn send_verification_otp(user: &User) -> laravel::Result<()> {
     let expires_at = laravel::now().plus(auth.otp_ttl_minutes.minutes());
 
     create!(EmailVerificationCode {
-        user_id: user.id,
+        account_id: account.id,
         code_hash: sha256_hex(&code),
         expires_at: expires_at.timestamp(),
     })
     .await?;
 
-    mail::to(user)
+    mail::to(account)
         .queue(VerificationOtpEmail {
-            first_name: user.first_name.clone(),
+            first_name: account.first_name.clone(),
             code,
             minutes: auth.otp_ttl_minutes,
         })
@@ -36,9 +36,9 @@ pub async fn send_verification_otp(user: &User) -> laravel::Result<()> {
     Ok(())
 }
 
-pub async fn verify_otp(user: &User, code: &str) -> laravel::Result<bool> {
+pub async fn verify_otp(account: &Account, code: &str) -> laravel::Result<bool> {
     let Some(mut record) = EmailVerificationCode::query()
-        .filter(EmailVerificationCode::user_id.eq(user.id))
+        .filter(EmailVerificationCode::account_id.eq(account.id))
         .order_by(EmailVerificationCode::id.desc())
         .first()
         .await?
@@ -58,13 +58,13 @@ pub async fn verify_otp(user: &User, code: &str) -> laravel::Result<bool> {
         return Ok(false);
     }
 
-    clear_codes(user.id).await?;
+    clear_codes(account.id).await?;
     Ok(true)
 }
 
-async fn clear_codes(user_id: i64) -> laravel::Result<()> {
+async fn clear_codes(account_id: i64) -> laravel::Result<()> {
     let existing = EmailVerificationCode::query()
-        .filter(EmailVerificationCode::user_id.eq(user_id))
+        .filter(EmailVerificationCode::account_id.eq(account_id))
         .get()
         .await?;
 

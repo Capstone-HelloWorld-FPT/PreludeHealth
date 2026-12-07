@@ -10,7 +10,7 @@ use laravel::task;
 use rand::RngExt;
 
 use crate::config::filesystems::PRIVATE_DISK;
-use crate::models::User;
+use crate::models::Account;
 
 pub const MAX_UPLOAD_BYTES: u64 = 5 * 1024 * 1024;
 
@@ -25,19 +25,19 @@ const MAX_SOURCE_SIDE: u32 = 8_000;
 const MAX_DECODE_BYTES: u64 = 256 * 1024 * 1024;
 
 /// Where the browser uploads the raw file. Random, so one presigned URL can't overwrite another...
-pub fn staging_key(user: &User) -> String {
-    format!("{}{}", staging_prefix(user), random_name())
+pub fn staging_key(account: &Account) -> String {
+    format!("{}{}", staging_prefix(account), random_name())
 }
 
-/// Whether `key` is a staging key `staging_key` could have issued to this user, and nothing else.
-pub fn is_staging_key_of(user: &User, key: &str) -> bool {
-    key.strip_prefix(&staging_prefix(user))
+/// Whether `key` is a staging key `staging_key` could have issued to this account, and nothing else.
+pub fn is_staging_key_of(account: &Account, key: &str) -> bool {
+    key.strip_prefix(&staging_prefix(account))
         .is_some_and(|name| name.len() == 32 && name.bytes().all(|byte| byte.is_ascii_hexdigit()))
 }
 
-/// Random rather than the user id, so an old avatar URL never shows a newer image...
-pub fn stored_key(user: &User) -> String {
-    format!("avatars/{}/{}.jpg", user.id, random_name())
+/// Random rather than the account id, so an old avatar URL never shows a newer image...
+pub fn stored_key(account: &Account) -> String {
+    format!("avatars/{}/{}.jpg", account.id, random_name())
 }
 
 /// Deletes uploads the browser never confirmed with `PUT /api/profile/avatar`.
@@ -97,8 +97,8 @@ fn on_white(image: &DynamicImage) -> RgbImage {
     })
 }
 
-fn staging_prefix(user: &User) -> String {
-    format!("{STAGING_DIRECTORY}/{}/", user.id)
+fn staging_prefix(account: &Account) -> String {
+    format!("{STAGING_DIRECTORY}/{}/", account.id)
 }
 
 fn random_name() -> String {

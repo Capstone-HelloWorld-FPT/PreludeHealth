@@ -3,8 +3,8 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 use serde_json::json;
 
-use crate::http::handlers::auth::AuthUser;
-use crate::models::User;
+use crate::http::handlers::auth::AuthAccount;
+use crate::models::Account;
 use crate::services::{jwt, otp};
 
 #[laravel::input]
@@ -26,35 +26,35 @@ pub struct ResendOtpInput {
 }
 
 pub async fn store(Valid(input): Valid<VerifyEmailInput>) -> laravel::Result<Response> {
-    let Some(mut user) = User::first_where(User::email.eq(&input.email)).await? else {
+    let Some(mut account) = Account::first_where(Account::email.eq(&input.email)).await? else {
         invalid!(code => "The verification code is invalid or has expired.");
     };
 
-    if user.email_verified_at.is_some() {
+    if account.email_verified_at.is_some() {
         invalid!(code => "This email address is already verified.");
     }
 
-    if !otp::verify_otp(&user, &input.code).await? {
+    if !otp::verify_otp(&account, &input.code).await? {
         invalid!(code => "The verification code is invalid or has expired.");
     }
 
-    update!(user {
+    update!(account {
         email_verified_at: laravel::now()
     })
     .await?;
-    let tokens = jwt::issue_tokens(&user).await?;
+    let tokens = jwt::issue_tokens(&account).await?;
 
     Ok(jwt::attach_auth_cookies(
-        Json(json!({ "user": AuthUser::from(user) })),
+        Json(json!({ "account": AuthAccount::from(account) })),
         &tokens,
     ))
 }
 
 pub async fn resend(Valid(input): Valid<ResendOtpInput>) -> laravel::Result<Json<serde_json::Value>> {
-    if let Some(user) = User::first_where(User::email.eq(&input.email)).await?
-        && user.email_verified_at.is_none()
+    if let Some(account) = Account::first_where(Account::email.eq(&input.email)).await?
+        && account.email_verified_at.is_none()
     {
-        otp::send_verification_otp(&user).await?;
+        otp::send_verification_otp(&account).await?;
     }
 
     Ok(Json(json!({

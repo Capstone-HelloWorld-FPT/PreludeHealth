@@ -5,7 +5,7 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::models::{SubjectType, User};
+use crate::models::{Account, SubjectType};
 use crate::services::permissions::{self, Permission};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -24,14 +24,14 @@ pub enum AuditAction {
     RoleParentAttached,
     #[serde(rename = "role.parent.detached")]
     RoleParentDetached,
-    #[serde(rename = "user.permission.upserted")]
-    UserPermissionUpserted,
-    #[serde(rename = "user.permission.deleted")]
-    UserPermissionDeleted,
-    #[serde(rename = "user.role.assigned")]
-    UserRoleAssigned,
-    #[serde(rename = "user.role.removed")]
-    UserRoleRemoved,
+    #[serde(rename = "account.permission.upserted")]
+    AccountPermissionUpserted,
+    #[serde(rename = "account.permission.deleted")]
+    AccountPermissionDeleted,
+    #[serde(rename = "account.role.assigned")]
+    AccountRoleAssigned,
+    #[serde(rename = "account.role.removed")]
+    AccountRoleRemoved,
 }
 
 #[model]
@@ -51,9 +51,9 @@ pub struct AuditLogPolicy;
 
 #[policy]
 impl AuditLogPolicy {
-    pub async fn view_any(user: &User) -> laravel::Result<Access> {
+    pub async fn view_any(account: &Account) -> laravel::Result<Access> {
         permissions::require_any(
-            user,
+            account,
             &[Permission::AuditLogsView],
             "You do not have permission to view the audit log.",
         )
