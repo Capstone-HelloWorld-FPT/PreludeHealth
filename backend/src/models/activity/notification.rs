@@ -5,16 +5,16 @@ use laravel::time::Timestamp;
 use crate::models::Account;
 
 #[model]
-pub struct RefreshToken {
-    pub id: i64,
+pub struct Notification {
+    pub id: Uuid,
     pub account_id: i64,
-    pub family_id: Uuid,
-    #[serde(skip)]
-    pub token_hash: String,
-    pub expires_at: Timestamp,
-    pub revoked_at: Option<Timestamp>,
+    #[column("type")]
+    pub kind: String,
+    pub title: String,
+    pub body: String,
+    pub read_at: Option<Timestamp>,
+    #[default]
     pub created_at: Timestamp,
-    pub updated_at: Timestamp,
 
     #[belongs_to]
     pub account: BelongsTo<Account>,

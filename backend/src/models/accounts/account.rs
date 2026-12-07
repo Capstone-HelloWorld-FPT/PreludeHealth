@@ -2,13 +2,14 @@ use laravel::auth::social::Provider;
 use laravel::auth::{Access, Authenticatable, RememberToken, policy};
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
-use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 
 use crate::config::permissions::Permissions;
+use crate::models::Manager;
 use crate::services::permissions::{self, Permission, PermissionContext};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -17,6 +18,13 @@ pub enum BiologicalSex {
     Male,
     Female,
     Intersex,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum AccountStatus {
+    Active,
+    Suspended,
 }
 
 #[model]
@@ -39,8 +47,14 @@ pub struct Account {
     pub provider_id: Option<String>,
     #[serde(skip)]
     pub avatar_path: Option<String>,
+    #[default]
+    pub status: AccountStatus,
+    pub manager_id: Option<i64>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+
+    #[belongs_to(owner_key = "account_id")]
+    pub manager: BelongsTo<Option<Manager>>,
 }
 
 impl Account {

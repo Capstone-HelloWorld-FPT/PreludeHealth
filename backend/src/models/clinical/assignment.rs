@@ -1,0 +1,38 @@
+use laravel::model::{BelongsTo, model};
+use laravel::prelude::*;
+use laravel::str::Uuid;
+use laravel::time::Timestamp;
+use serde::{Deserialize, Serialize};
+
+use crate::models::{Account, Doctor, Therapist, TreatmentEpisode};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum AssignRole {
+    Primary,
+    Support,
+}
+
+/// Puts one doctor or one therapist (never both) on an episode. Only the end may change later.
+#[model]
+pub struct Assignment {
+    pub id: Uuid,
+    pub episode_id: Uuid,
+    pub doctor_id: Option<i64>,
+    pub therapist_id: Option<i64>,
+    pub assign_role: AssignRole,
+    #[default]
+    pub started_at: Timestamp,
+    pub ended_at: Option<Timestamp>,
+    pub end_reason: Option<String>,
+    pub created_by: i64,
+
+    #[belongs_to(foreign_key = "episode_id")]
+    pub episode: BelongsTo<TreatmentEpisode>,
+    #[belongs_to(owner_key = "account_id")]
+    pub doctor: BelongsTo<Option<Doctor>>,
+    #[belongs_to(owner_key = "account_id")]
+    pub therapist: BelongsTo<Option<Therapist>>,
+    #[belongs_to(foreign_key = "created_by")]
+    pub creator: BelongsTo<Account>,
+}
