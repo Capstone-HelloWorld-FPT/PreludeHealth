@@ -19,7 +19,7 @@ pub struct Role {
 
 impl Role {
     /// The name of the role every account holds implicitly. Created by a migration.
-    pub const DEFAULT: &str = "user";
+    pub const DEFAULT: &str = "account";
 
     pub fn is_default(&self) -> bool {
         self.name == Self::DEFAULT
