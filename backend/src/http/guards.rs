@@ -2,16 +2,16 @@ use laravel::auth::RequestGuard;
 use laravel::container::singleton;
 use laravel::prelude::*;
 
-use crate::models::User;
+use crate::models::Account;
 use crate::services::jwt::{self, ACCESS_TOKEN_COOKIE};
 
 #[singleton]
 pub struct JwtGuard;
 
 impl RequestGuard for JwtGuard {
-    type User = User;
+    type User = Account;
 
-    async fn user(&self, request: &Request) -> laravel::Result<Option<User>> {
+    async fn user(&self, request: &Request) -> laravel::Result<Option<Account>> {
         let token = request
             .cookie(ACCESS_TOKEN_COOKIE)
             .or_else(|| request.bearer_token().map(str::to_owned));
@@ -20,10 +20,10 @@ impl RequestGuard for JwtGuard {
             return Ok(None);
         };
 
-        let Some(user_id) = jwt::verify_access_token(&token) else {
+        let Some(account_id) = jwt::verify_access_token(&token) else {
             return Ok(None);
         };
 
-        User::find(user_id).await
+        Account::find(account_id).await
     }
 }

@@ -1,7 +1,7 @@
 use std::io::Cursor;
 
 use app::config::filesystems::PRIVATE_DISK;
-use app::models::User;
+use app::models::Account;
 use app::services::{avatars, jwt};
 use image::{ImageFormat, Rgba, RgbaImage};
 use laravel::http::client;
@@ -10,8 +10,8 @@ use laravel::storage;
 use laravel::testing::prelude::*;
 use serde_json::json;
 
-async fn token_for(user: &User) -> laravel::Result<String> {
-    Ok(jwt::issue_tokens(user).await?.access_token)
+async fn token_for(account: &Account) -> laravel::Result<String> {
+    Ok(jwt::issue_tokens(account).await?.access_token)
 }
 
 fn png(width: u32, height: u32) -> Vec<u8> {
@@ -24,9 +24,9 @@ fn png(width: u32, height: u32) -> Vec<u8> {
 }
 
 #[laravel::test]
-async fn users_can_update_their_profile(app: Application) -> laravel::Result<()> {
-    let user = User::factory().create().await?;
-    let token = token_for(&user).await?;
+async fn accounts_can_update_their_profile(app: Application) -> laravel::Result<()> {
+    let account = Account::factory().create().await?;
+    let token = token_for(&account).await?;
 
     app.patch("/api/profile")
         .token(&token)
@@ -39,9 +39,9 @@ async fn users_can_update_their_profile(app: Application) -> laravel::Result<()>
         }))
         .await
         .assert_ok()
-        .assert_json_path("user.full_name", "Linh Tran")
-        .assert_json_path("user.biological_sex", "intersex")
-        .assert_json_path("user.date_of_birth", "1990-01-31");
+        .assert_json_path("account.full_name", "Linh Tran")
+        .assert_json_path("account.biological_sex", "intersex")
+        .assert_json_path("account.date_of_birth", "1990-01-31");
 
     Ok(())
 }
@@ -50,8 +50,8 @@ async fn users_can_update_their_profile(app: Application) -> laravel::Result<()>
 async fn profile_updates_are_validated(app: Application) -> laravel::Result<()> {
     app.patch("/api/profile").json(json!({})).await.assert_unauthorized();
 
-    let user = User::factory().create().await?;
-    let token = token_for(&user).await?;
+    let account = Account::factory().create().await?;
+    let token = token_for(&account).await?;
 
     app.patch("/api/profile")
         .token(&token)
@@ -83,9 +83,9 @@ async fn profile_updates_are_validated(app: Application) -> laravel::Result<()> 
 #[laravel::test]
 async fn an_uploaded_image_becomes_a_private_square_jpeg_avatar(app: Application) -> laravel::Result<()> {
     let disk = storage::fake(PRIVATE_DISK)?;
-    let user = User::factory().create().await?;
-    let token = token_for(&user).await?;
-    let key = avatars::staging_key(&user);
+    let account = Account::factory().create().await?;
+    let token = token_for(&account).await?;
+    let key = avatars::staging_key(&account);
     disk.put(&key, png(900, 600)).await?;
 
     let response = app
@@ -96,14 +96,14 @@ async fn an_uploaded_image_becomes_a_private_square_jpeg_avatar(app: Application
     response.assert_ok();
 
     disk.assert_missing(&key).await;
-    let avatar_url = response.json()["user"]["avatar_url"]
+    let avatar_url = response.json()["account"]["avatar_url"]
         .as_str()
         .unwrap_or_default()
         .to_owned();
     assert!(avatar_url.starts_with("/api/profile/avatar?v="));
 
-    let user = User::find_or_fail(user.id).await?;
-    let path = user.avatar_path.clone().unwrap_or_default();
+    let account = Account::find_or_fail(account.id).await?;
+    let path = account.avatar_path.clone().unwrap_or_default();
     let stored = image::load_from_memory(&disk.get(&path).await?)
         .unwrap_or_else(|error| unreachable!("the stored avatar is not an image: {error}"));
     assert_eq!((stored.width(), stored.height()), (512, 512));
@@ -133,11 +133,11 @@ async fn an_uploaded_image_becomes_a_private_square_jpeg_avatar(app: Application
 }
 
 #[laravel::test]
-async fn users_cannot_claim_uploads_that_are_not_theirs_or_not_images(app: Application) -> laravel::Result<()> {
+async fn accounts_cannot_claim_uploads_that_are_not_theirs_or_not_images(app: Application) -> laravel::Result<()> {
     let disk = storage::fake(PRIVATE_DISK)?;
-    let user = User::factory().create().await?;
-    let other = User::factory().create().await?;
-    let token = token_for(&user).await?;
+    let account = Account::factory().create().await?;
+    let other = Account::factory().create().await?;
+    let token = token_for(&account).await?;
 
     let others_key = avatars::staging_key(&other);
     disk.put(&others_key, png(64, 64)).await?;
@@ -152,7 +152,7 @@ async fn users_cannot_claim_uploads_that_are_not_theirs_or_not_images(app: Appli
     }
     disk.assert_exists(&others_key).await;
 
-    let text_key = avatars::staging_key(&user);
+    let text_key = avatars::staging_key(&account);
     disk.put(&text_key, "<svg onload=alert(1)>").await?;
 
     app.put("/api/profile/avatar")
@@ -169,8 +169,8 @@ async fn users_cannot_claim_uploads_that_are_not_theirs_or_not_images(app: Appli
 #[laravel::test]
 async fn unconfirmed_uploads_are_pruned_once_stale(_app: Application) -> laravel::Result<()> {
     let disk = storage::fake(PRIVATE_DISK)?;
-    let user = User::factory().create().await?;
-    let key = avatars::staging_key(&user);
+    let account = Account::factory().create().await?;
+    let key = avatars::staging_key(&account);
     disk.put(&key, png(8, 8)).await?;
     disk.put("avatars/1/kept.jpg", png(8, 8)).await?;
 

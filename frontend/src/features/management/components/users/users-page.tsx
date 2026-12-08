@@ -88,7 +88,7 @@ export function UsersPage() {
       selectionActions={(table) => {
         const emails = table
           .getFilteredSelectedRowModel()
-          .rows.map((row) => row.original.email)
+          .rows.flatMap((row) => row.original.email ?? [])
         return (
           <Button
             variant="outline"

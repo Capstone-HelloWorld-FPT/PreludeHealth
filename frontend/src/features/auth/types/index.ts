@@ -8,7 +8,8 @@ export interface AuthUser {
   full_name: string
   biological_sex: BiologicalSex | null
   date_of_birth: string | null
-  email: string
+  email: string | null
+  phone: string | null
   email_verified: boolean
   profile_completed: boolean
   /** Same-origin `/api/profile/avatar?v=…`; the image is private, so never cache it elsewhere. */

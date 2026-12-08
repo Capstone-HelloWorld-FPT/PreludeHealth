@@ -6,7 +6,7 @@ use crate::models::{Role, RoleParent};
 
 use super::context::PermissionContext;
 
-/// A role a user holds, directly or through a chain of parents, with the chain's combined
+/// A role an account holds, directly or through a chain of parents, with the chain's combined
 /// context and earliest expiry.
 pub struct ReachedRole {
     pub role_id: i64,
@@ -14,7 +14,7 @@ pub struct ReachedRole {
     pub expires_at: Option<Timestamp>,
 }
 
-/// Walks up from each role the user holds to every ancestor role. A role reached along several
+/// Walks up from each role the account holds to every ancestor role. A role reached along several
 /// paths appears once per path, since each path may carry a different context or expiry.
 pub async fn reach_roles(held: Vec<ReachedRole>, roles: &HashMap<i64, Role>) -> laravel::Result<Vec<ReachedRole>> {
     let parents = parents_by_role().await?;

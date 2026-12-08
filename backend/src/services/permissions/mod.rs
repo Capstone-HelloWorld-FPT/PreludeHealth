@@ -10,7 +10,7 @@ use laravel::model::create;
 use laravel::time::Timestamp;
 use serde_json::Value;
 
-use crate::models::{AuditAction, PermissionAuditLog, PermissionNode, Subject, User};
+use crate::models::{Account, AuditAction, PermissionAuditLog, PermissionNode, Subject};
 
 use resolver::resolve;
 
@@ -20,7 +20,7 @@ pub use inheritance::would_create_cycle;
 pub use pattern::{Coverage, KnownNode, NodePattern};
 pub use resolver::{Decision, GrantSource};
 
-/// A permission node to set on a user or a role.
+/// A permission node to set on an account or a role.
 pub struct NodeSetting {
     pub node: NodePattern,
     pub allowed: bool,
@@ -28,20 +28,20 @@ pub struct NodeSetting {
     pub expires_at: Option<Timestamp>,
 }
 
-pub async fn check(user: &User, permission: Permission, context: &PermissionContext) -> laravel::Result<bool> {
-    if user.is_super_admin() {
+pub async fn check(account: &Account, permission: Permission, context: &PermissionContext) -> laravel::Result<bool> {
+    if account.is_super_admin() {
         return Ok(true);
     }
-    let grants = grants::of_user(user.id).await?;
+    let grants = grants::of_account(account.id).await?;
 
     Ok(resolve(&grants, permission, context, laravel::now().into()).allowed)
 }
 
-/// Allows the user when they hold any of the permissions globally.
-pub async fn require_any(user: &User, any_of: &[Permission], denial: &str) -> laravel::Result<Access> {
+/// Allows the account when they hold any of the permissions globally.
+pub async fn require_any(account: &Account, any_of: &[Permission], denial: &str) -> laravel::Result<Access> {
     let global = PermissionContext::global();
     for &permission in any_of {
-        if check(user, permission, &global).await? {
+        if check(account, permission, &global).await? {
             return Ok(Access::allow());
         }
     }
@@ -49,15 +49,15 @@ pub async fn require_any(user: &User, any_of: &[Permission], denial: &str) -> la
     Ok(Access::deny(denial))
 }
 
-/// How every catalog permission resolves for the user, and why.
-pub async fn decisions(user: &User, context: &PermissionContext) -> laravel::Result<Vec<Decision>> {
-    if user.is_super_admin() {
+/// How every catalog permission resolves for the account, and why.
+pub async fn decisions(account: &Account, context: &PermissionContext) -> laravel::Result<Vec<Decision>> {
+    if account.is_super_admin() {
         return Ok(Permission::ALL
             .iter()
             .map(|&permission| Decision::super_admin(permission))
             .collect());
     }
-    let grants = grants::of_user(user.id).await?;
+    let grants = grants::of_account(account.id).await?;
     let now = laravel::now().into();
 
     Ok(Permission::ALL
@@ -91,14 +91,14 @@ pub async fn set_node(subject: Subject, setting: NodeSetting) -> laravel::Result
 
 /// Drops the cached grants the change affects and writes it to the audit log.
 pub async fn record_change(
-    actor: &User,
+    actor: &Account,
     subject: Subject,
     action: AuditAction,
     metadata: Value,
 ) -> laravel::Result<()> {
     match subject {
-        Subject::User(user_id) => grants::forget_user(user_id).await?,
-        // Any user may inherit the role, so every cached user goes stale...
+        Subject::Account(account_id) => grants::forget_account(account_id).await?,
+        // Any account may inherit the role, so every cached account goes stale...
         Subject::Role(_) => grants::forget_all().await?,
     }
 

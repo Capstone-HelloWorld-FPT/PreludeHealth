@@ -20,10 +20,10 @@ const ACTION_LABELS: Record<AuditAction, string> = {
   "role.permission.deleted": "Removed role permission",
   "role.parent.attached": "Added parent role",
   "role.parent.detached": "Removed parent role",
-  "user.permission.upserted": "Set user permission",
-  "user.permission.deleted": "Removed user permission",
-  "user.role.assigned": "Assigned role",
-  "user.role.removed": "Removed role",
+  "account.permission.upserted": "Set user permission",
+  "account.permission.deleted": "Removed user permission",
+  "account.role.assigned": "Assigned role",
+  "account.role.removed": "Removed role",
 }
 
 const VIEWS: Array<DataTableView> = [
@@ -38,7 +38,7 @@ const VIEWS: Array<DataTableView> = [
     id: "users",
     label: "Users",
     icon: UsersIcon,
-    columnFilters: [{ id: "target_type", value: "user" }],
+    columnFilters: [{ id: "target_type", value: "account" }],
   },
 ]
 

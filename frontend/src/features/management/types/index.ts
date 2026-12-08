@@ -24,7 +24,7 @@ export interface PermissionCatalog {
 /** A permission node set on a user or a role: an exact node or a wildcard. */
 export interface PermissionNode {
   id: number
-  subject_type: "user" | "role"
+  subject_type: "account" | "role"
   subject_id: number
   node: string
   allowed: boolean
@@ -64,7 +64,8 @@ export interface RoleSummary {
 export interface ManagedUser {
   id: number
   full_name: string
-  email: string
+  email: string | null
+  phone: string | null
   email_verified: boolean
   /** Listed in the server's SUPER_ADMINS: every permission, and read-only here. */
   is_super_admin: boolean
@@ -85,7 +86,7 @@ export interface Membership {
 
 export type DecisionSource =
   | { type: "super_admin" }
-  | { type: "direct_user" }
+  | { type: "direct_account" }
   | { type: "role"; name: string; weight: number }
 
 export interface PermissionDecision {
@@ -97,10 +98,10 @@ export interface PermissionDecision {
 }
 
 export interface UserAccess {
-  user: {
+  account: {
     id: number
     full_name: string
-    email: string
+    email: string | null
     is_super_admin: boolean
   }
   roles: Array<Membership>
@@ -131,17 +132,17 @@ export type AuditAction =
   | "role.permission.deleted"
   | "role.parent.attached"
   | "role.parent.detached"
-  | "user.permission.upserted"
-  | "user.permission.deleted"
-  | "user.role.assigned"
-  | "user.role.removed"
+  | "account.permission.upserted"
+  | "account.permission.deleted"
+  | "account.role.assigned"
+  | "account.role.removed"
 
 export interface AuditEntry {
   id: number
   action: AuditAction
   /** `null` once the account that made the change is deleted. */
-  actor: { id: number; full_name: string; email: string } | null
-  target: { type: "user" | "role"; id: number; label: string | null }
+  actor: { id: number; full_name: string; email: string | null } | null
+  target: { type: "account" | "role"; id: number; label: string | null }
   metadata: Record<string, unknown>
   created_at: string
 }

@@ -1,3 +1,6 @@
+pub mod account_permissions;
+pub mod account_roles;
+pub mod accounts;
 pub mod audit_logs;
 pub mod auth;
 pub mod avatar_uploads;
@@ -9,6 +12,3 @@ pub mod profiles;
 pub mod role_parents;
 pub mod role_permissions;
 pub mod roles;
-pub mod user_permissions;
-pub mod user_roles;
-pub mod users;

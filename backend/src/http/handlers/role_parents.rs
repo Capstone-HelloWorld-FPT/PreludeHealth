@@ -5,7 +5,7 @@ use laravel::time::Timestamp;
 use laravel::validation::invalid;
 use serde_json::{Value, json};
 
-use crate::models::{AuditAction, Role, RoleParent, RolePolicy, Subject, User};
+use crate::models::{Account, AuditAction, Role, RoleParent, RolePolicy, Subject};
 use crate::services::permissions::{self, PermissionContext};
 
 #[laravel::input]
@@ -19,7 +19,7 @@ pub struct AttachRoleParent {
 }
 
 pub async fn store(
-    Authenticated(user): Authenticated<User>,
+    Authenticated(account): Authenticated<Account>,
     role: Role,
     Valid(input): Valid<AttachRoleParent>,
 ) -> laravel::Result<Created<Value>> {
@@ -39,7 +39,7 @@ pub async fn store(
     .await?;
 
     permissions::record_change(
-        &user,
+        &account,
         Subject::from(&role),
         AuditAction::RoleParentAttached,
         json!({
@@ -54,11 +54,11 @@ pub async fn store(
 }
 
 pub async fn destroy(
-    Authenticated(user): Authenticated<User>,
+    Authenticated(account): Authenticated<Account>,
     role: Role,
     role_parent: RoleParent,
 ) -> laravel::Result<NoContent> {
-    user.authorize(RolePolicy::update, &role).await?;
+    account.authorize(RolePolicy::update, &role).await?;
 
     if role_parent.role_id != role.id {
         return Err(laravel::abort(404));
@@ -67,7 +67,13 @@ pub async fn destroy(
     let metadata = json!({ "parent_role_id": role_parent.parent_role_id, "context": role_parent.context });
     role_parent.delete().await?;
 
-    permissions::record_change(&user, Subject::from(&role), AuditAction::RoleParentDetached, metadata).await?;
+    permissions::record_change(
+        &account,
+        Subject::from(&role),
+        AuditAction::RoleParentDetached,
+        metadata,
+    )
+    .await?;
 
     Ok(NoContent)
 }

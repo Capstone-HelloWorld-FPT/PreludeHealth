@@ -15,6 +15,7 @@ import type { ManagedUser } from "../../types"
 
 export function UserRowMenu({ user }: { user: ManagedUser }) {
   const [accessOpen, setAccessOpen] = useState(false)
+  const email = user.email
 
   return (
     <>
@@ -30,16 +31,18 @@ export function UserRowMenu({ user }: { user: ManagedUser }) {
             <KeyRoundIcon aria-hidden />
             Roles & permissions
           </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() =>
-              void navigator.clipboard
-                .writeText(user.email)
-                .then(() => toast.success("Email copied"))
-            }
-          >
-            <CopyIcon aria-hidden />
-            Copy email
-          </DropdownMenuItem>
+          {email && (
+            <DropdownMenuItem
+              onClick={() =>
+                void navigator.clipboard
+                  .writeText(email)
+                  .then(() => toast.success("Email copied"))
+              }
+            >
+              <CopyIcon aria-hidden />
+              Copy email
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
       <UserAccessSheet

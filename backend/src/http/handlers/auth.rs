@@ -8,11 +8,11 @@ use laravel::validation::{ValidRequest, invalid};
 use serde::Serialize;
 use serde_json::json;
 
-use crate::models::{BiologicalSex, User};
+use crate::models::{Account, BiologicalSex};
 use crate::services::{jwt, otp};
 
 #[derive(Serialize)]
-pub struct AuthUser {
+pub struct AuthAccount {
     pub id: i64,
     pub first_name: String,
     pub middle_name: Option<String>,
@@ -20,28 +20,30 @@ pub struct AuthUser {
     pub full_name: String,
     pub biological_sex: Option<BiologicalSex>,
     pub date_of_birth: Option<Date>,
-    pub email: String,
+    pub email: Option<String>,
+    pub phone: Option<String>,
     pub email_verified: bool,
     pub profile_completed: bool,
     pub avatar_url: Option<String>,
 }
 
-impl From<User> for AuthUser {
-    fn from(user: User) -> Self {
-        let full_name = user.full_name();
-        let email_verified = user.email_verified_at.is_some();
-        let profile_completed = user.has_completed_profile();
-        let avatar_url = user.avatar_url();
+impl From<Account> for AuthAccount {
+    fn from(account: Account) -> Self {
+        let full_name = account.full_name();
+        let email_verified = account.email_verified_at.is_some();
+        let profile_completed = account.has_completed_profile();
+        let avatar_url = account.avatar_url();
 
         Self {
-            id: user.id,
-            first_name: user.first_name,
-            middle_name: user.middle_name,
-            last_name: user.last_name,
+            id: account.id,
+            first_name: account.first_name,
+            middle_name: account.middle_name,
+            last_name: account.last_name,
             full_name,
-            biological_sex: user.biological_sex,
-            date_of_birth: user.date_of_birth,
-            email: user.email,
+            biological_sex: account.biological_sex,
+            date_of_birth: account.date_of_birth,
+            email: account.email,
+            phone: account.phone,
             email_verified,
             profile_completed,
             avatar_url,
@@ -63,7 +65,7 @@ pub struct RegisterInput {
     #[validate(required)]
     pub date_of_birth: Date,
     #[transform(lowercase)]
-    #[validate(required, email, max_length(255), unique(User::email))]
+    #[validate(required, email, max_length(255), unique(Account::email))]
     pub email: String,
     #[validate(required, password, confirmed)]
     pub password: Password,
@@ -84,7 +86,7 @@ pub async fn register(Valid(input): Valid<RegisterInput>) -> laravel::Result<Res
         invalid!(date_of_birth => "The date of birth must be in the past.");
     }
 
-    let user = create!(User {
+    let account = create!(Account {
         first_name: &input.first_name,
         middle_name: input.middle_name.as_deref(),
         last_name: &input.last_name,
@@ -95,10 +97,10 @@ pub async fn register(Valid(input): Valid<RegisterInput>) -> laravel::Result<Res
     })
     .await?;
 
-    otp::send_verification_otp(&user).await?;
+    otp::send_verification_otp(&account).await?;
 
     Ok(Created(json!({
-        "email": user.email,
+        "email": account.email,
         "message": "Verification code sent to your email address.",
     }))
     .into_response())
@@ -110,12 +112,12 @@ pub async fn login(input: ValidRequest<LoginInput>) -> laravel::Result<Response>
 
     rate_limit::check(&key, limit).await??;
 
-    let Some(mut user) = User::first_where(User::email.eq(&input.email)).await? else {
+    let Some(mut account) = Account::first_where(Account::email.eq(&input.email)).await? else {
         rate_limit::hit(&key, limit).await?;
         invalid!(email => "These credentials do not match our records.");
     };
 
-    let Some(password_hash) = user.password.as_ref() else {
+    let Some(password_hash) = account.password.as_ref() else {
         rate_limit::hit(&key, limit).await?;
         invalid!(email => "These credentials do not match our records.");
     };
@@ -126,7 +128,7 @@ pub async fn login(input: ValidRequest<LoginInput>) -> laravel::Result<Response>
     }
 
     if hash::needs_rehash(password_hash) {
-        update!(user {
+        update!(account {
             password: &input.password
         })
         .await?;
@@ -134,22 +136,22 @@ pub async fn login(input: ValidRequest<LoginInput>) -> laravel::Result<Response>
 
     rate_limit::clear(&key).await?;
 
-    if user.email_verified_at.is_none() {
+    if account.email_verified_at.is_none() {
         return Ok((
             StatusCode::FORBIDDEN,
             Json(json!({
                 "code": "email_unverified",
-                "email": user.email,
+                "email": account.email,
                 "message": "Please verify your email address before signing in.",
             })),
         )
             .into_response());
     }
 
-    let tokens = jwt::issue_tokens(&user).await?;
+    let tokens = jwt::issue_tokens(&account).await?;
 
     Ok(jwt::attach_auth_cookies(
-        Json(json!({ "user": AuthUser::from(user) })),
+        Json(json!({ "account": AuthAccount::from(account) })),
         &tokens,
     ))
 }
@@ -162,7 +164,7 @@ pub async fn refresh(request: Request) -> laravel::Result<Response> {
         )));
     };
 
-    let Some((user, tokens)) = jwt::rotate_refresh_token(&raw_token).await? else {
+    let Some((account, tokens)) = jwt::rotate_refresh_token(&raw_token).await? else {
         return Ok(jwt::clear_auth_cookies((
             StatusCode::UNAUTHORIZED,
             Json(json!({ "message": "Unauthenticated." })),
@@ -170,7 +172,7 @@ pub async fn refresh(request: Request) -> laravel::Result<Response> {
     };
 
     Ok(jwt::attach_auth_cookies(
-        Json(json!({ "user": AuthUser::from(user) })),
+        Json(json!({ "account": AuthAccount::from(account) })),
         &tokens,
     ))
 }
@@ -183,6 +185,6 @@ pub async fn logout(request: Request) -> laravel::Result<Response> {
     Ok(jwt::clear_auth_cookies(NoContent))
 }
 
-pub async fn me(Authenticated(user): Authenticated<User>) -> Json<serde_json::Value> {
-    Json(json!({ "user": AuthUser::from(user) }))
+pub async fn me(Authenticated(account): Authenticated<Account>) -> Json<serde_json::Value> {
+    Json(json!({ "account": AuthAccount::from(account) }))
 }

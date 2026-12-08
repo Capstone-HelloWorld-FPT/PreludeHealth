@@ -1,4 +1,4 @@
-use app::models::{PermissionNode, Role, RoleParent, SubjectType, User, UserRole};
+use app::models::{Account, AccountRole, PermissionNode, Role, RoleParent, SubjectType};
 use app::services::jwt;
 use app::services::permissions::{self, NodePattern, Permission, PermissionContext};
 use app::testing;
@@ -7,10 +7,10 @@ use laravel::prelude::*;
 use laravel::testing::prelude::*;
 
 /// An ordinary admin: a `*` grant in the database, unlike a super admin from `SUPER_ADMINS`.
-async fn make_admin() -> laravel::Result<(User, String)> {
-    let admin = User::factory().create().await?;
+async fn make_admin() -> laravel::Result<(Account, String)> {
+    let admin = Account::factory().create().await?;
     create!(PermissionNode {
-        subject_type: SubjectType::User,
+        subject_type: SubjectType::Account,
         subject_id: admin.id,
         node: NodePattern::everything(),
         allowed: true,
@@ -22,14 +22,14 @@ async fn make_admin() -> laravel::Result<(User, String)> {
 }
 
 #[laravel::test]
-async fn guests_and_users_without_permissions_cannot_access_permission_endpoints(
+async fn guests_and_accounts_without_permissions_cannot_access_permission_endpoints(
     app: Application,
 ) -> laravel::Result<()> {
     app.get("/api/permissions/catalog").await.assert_unauthorized();
     app.get("/api/roles").await.assert_unauthorized();
-    app.get("/api/users").await.assert_unauthorized();
+    app.get("/api/accounts").await.assert_unauthorized();
 
-    let regular = User::factory().create().await?;
+    let regular = Account::factory().create().await?;
     let token = jwt::issue_tokens(&regular).await?.access_token;
 
     app.get("/api/permissions/catalog")
@@ -38,7 +38,7 @@ async fn guests_and_users_without_permissions_cannot_access_permission_endpoints
         .assert_forbidden();
 
     app.get("/api/roles").token(&token).await.assert_forbidden();
-    app.get("/api/users").token(&token).await.assert_forbidden();
+    app.get("/api/accounts").token(&token).await.assert_forbidden();
 
     Ok(())
 }
@@ -52,7 +52,7 @@ async fn authorized_admin_can_view_permission_catalog(app: Application) -> larav
         .await
         .assert_ok()
         .assert_json_path("super_wildcard", "*")
-        .assert_json_path("modules.0.key", "users");
+        .assert_json_path("modules.0.key", "accounts");
 
     Ok(())
 }
@@ -131,8 +131,8 @@ async fn admin_can_manage_roles_and_inherit_permissions(app: Application) -> lar
         .await
         .assert_created();
 
-    let target = User::factory().create().await?;
-    app.post(format!("/api/users/{}/roles", target.id))
+    let target = Account::factory().create().await?;
+    app.post(format!("/api/accounts/{}/roles", target.id))
         .token(&token)
         .json(json!({ "role_id": doctor_id }))
         .await
@@ -172,11 +172,11 @@ async fn admin_can_manage_roles_and_inherit_permissions(app: Application) -> lar
 }
 
 #[laravel::test]
-async fn direct_user_override_beats_role_wildcard_and_exposes_effective_decisions(
+async fn direct_account_override_beats_role_wildcard_and_exposes_effective_decisions(
     app: Application,
 ) -> laravel::Result<()> {
     let (_admin, token) = make_admin().await?;
-    let target = User::factory().create().await?;
+    let target = Account::factory().create().await?;
 
     let role = Role::factory().create().await?;
     create!(PermissionNode {
@@ -187,8 +187,8 @@ async fn direct_user_override_beats_role_wildcard_and_exposes_effective_decision
     })
     .await?;
 
-    create!(UserRole {
-        user_id: target.id,
+    create!(AccountRole {
+        account_id: target.id,
         role_id: role.id,
     })
     .await?;
@@ -205,9 +205,9 @@ async fn direct_user_override_beats_role_wildcard_and_exposes_effective_decision
             .await?
     );
 
-    // Add individual explicit deny override on target user for patients.records.export.
+    // Add individual explicit deny override on target account for patients.records.export.
     let override_res = app
-        .post(format!("/api/users/{}/permissions", target.id))
+        .post(format!("/api/accounts/{}/permissions", target.id))
         .token(&token)
         .json(json!({
             "node": "patients.records.export",
@@ -228,9 +228,9 @@ async fn direct_user_override_beats_role_wildcard_and_exposes_effective_decision
             .await?
     );
 
-    // Inspecting /api/users/{target}/permissions returns roles, direct overrides, and effective decisions.
+    // Inspecting /api/accounts/{target}/permissions returns roles, direct overrides, and effective decisions.
     let summary = app
-        .get(format!("/api/users/{}/permissions", target.id))
+        .get(format!("/api/accounts/{}/permissions", target.id))
         .token(&token)
         .await;
     summary.assert_ok();
@@ -242,7 +242,7 @@ async fn direct_user_override_beats_role_wildcard_and_exposes_effective_decision
     assert_eq!(export_decision.and_then(|d| d["allowed"].as_bool()), Some(false));
     assert_eq!(
         export_decision.and_then(|d| d["source"]["type"].as_str()),
-        Some("direct_user")
+        Some("direct_account")
     );
 
     let view_decision = decisions.iter().find(|d| d["node"] == "patients.view");
@@ -250,7 +250,7 @@ async fn direct_user_override_beats_role_wildcard_and_exposes_effective_decision
     assert_eq!(view_decision.and_then(|d| d["source"]["type"].as_str()), Some("role"));
 
     // Removing the direct deny restores access from the role immediately.
-    app.delete(format!("/api/users/{}/permissions/{node_id}", target.id))
+    app.delete(format!("/api/accounts/{}/permissions/{node_id}", target.id))
         .token(&token)
         .await
         .assert_no_content();
@@ -267,11 +267,11 @@ async fn direct_user_override_beats_role_wildcard_and_exposes_effective_decision
 #[laravel::test]
 async fn temporary_permissions_expire_automatically_even_when_cached(app: Application) -> laravel::Result<()> {
     let (_admin, token) = make_admin().await?;
-    let target = User::factory().create().await?;
+    let target = Account::factory().create().await?;
 
     let expires_at = (laravel::now() + 1.hour()).timestamp();
 
-    app.post(format!("/api/users/{}/permissions", target.id))
+    app.post(format!("/api/accounts/{}/permissions", target.id))
         .token(&token)
         .json(json!({
             "node": "patients.records.view",
@@ -326,8 +326,8 @@ async fn role_names_must_be_slugs_and_patch_keeps_unsent_fields(app: Application
 #[laravel::test]
 async fn role_assignments_are_unique_per_context_and_removed_one_at_a_time(app: Application) -> laravel::Result<()> {
     let (_admin, token) = make_admin().await?;
-    let target = User::factory().create().await?;
-    let other = User::factory().create().await?;
+    let target = Account::factory().create().await?;
+    let other = Account::factory().create().await?;
     let doctor = Role::factory().create().await?;
     create!(PermissionNode {
         subject_type: SubjectType::Role,
@@ -338,7 +338,7 @@ async fn role_assignments_are_unique_per_context_and_removed_one_at_a_time(app: 
     .await?;
 
     let assign = |clinic_id: i64| {
-        app.post(format!("/api/users/{}/roles", target.id))
+        app.post(format!("/api/accounts/{}/roles", target.id))
             .token(&token)
             .json(json!({ "role_id": doctor.id, "context": { "clinic_id": clinic_id.to_string() } }))
     };
@@ -347,18 +347,18 @@ async fn role_assignments_are_unique_per_context_and_removed_one_at_a_time(app: 
     assign(1).await.assert_created();
     assign(2).await.assert_created();
 
-    let memberships = UserRole::query()
-        .filter(UserRole::user_id.eq(target.id))
+    let memberships = AccountRole::query()
+        .filter(AccountRole::account_id.eq(target.id))
         .count()
         .await?;
     assert_eq!(memberships, 2);
 
     let clinic_1_id = clinic_1.json()["membership"]["id"].as_i64().unwrap_or_default();
-    app.delete(format!("/api/users/{}/roles/{clinic_1_id}", other.id))
+    app.delete(format!("/api/accounts/{}/roles/{clinic_1_id}", other.id))
         .token(&token)
         .await
         .assert_not_found();
-    app.delete(format!("/api/users/{}/roles/{clinic_1_id}", target.id))
+    app.delete(format!("/api/accounts/{}/roles/{clinic_1_id}", target.id))
         .token(&token)
         .await
         .assert_no_content();
@@ -415,13 +415,13 @@ fn app_with_super_admin() -> Application {
         .create()
 }
 
-async fn token_for(user: &User) -> laravel::Result<String> {
-    Ok(jwt::issue_tokens(user).await?.access_token)
+async fn token_for(account: &Account) -> laravel::Result<String> {
+    Ok(jwt::issue_tokens(account).await?.access_token)
 }
 
 #[laravel::test(app = app_with_super_admin)]
 async fn super_admins_from_config_hold_every_permission(app: Application) -> laravel::Result<()> {
-    let root = create!(User::factory() { email: ROOT }).await?;
+    let root = create!(Account::factory() { email: ROOT }).await?;
     let token = token_for(&root).await?;
 
     app.get("/api/roles").token(&token).await.assert_ok();
@@ -430,15 +430,15 @@ async fn super_admins_from_config_hold_every_permission(app: Application) -> lar
             .await?
     );
 
-    let users = app.get("/api/users").token(&token).await.json();
-    assert_eq!(users["users"][0]["is_super_admin"], true);
+    let accounts = app.get("/api/accounts").token(&token).await.json();
+    assert_eq!(accounts["accounts"][0]["is_super_admin"], true);
 
     let access = app
-        .get(format!("/api/users/{}/permissions", root.id))
+        .get(format!("/api/accounts/{}/permissions", root.id))
         .token(&token)
         .await
         .json();
-    assert_eq!(access["user"]["is_super_admin"], true);
+    assert_eq!(access["account"]["is_super_admin"], true);
     assert_eq!(access["effective_permissions"][0]["source"]["type"], "super_admin");
 
     Ok(())
@@ -446,34 +446,34 @@ async fn super_admins_from_config_hold_every_permission(app: Application) -> lar
 
 #[laravel::test(app = app_with_super_admin)]
 async fn nobody_can_change_a_super_admins_access(app: Application) -> laravel::Result<()> {
-    let root = create!(User::factory() { email: ROOT }).await?;
+    let root = create!(Account::factory() { email: ROOT }).await?;
     let (_admin, admin_token) = make_admin().await?;
     let role = Role::factory().create().await?;
 
     for token in [admin_token, token_for(&root).await?] {
-        app.post(format!("/api/users/{}/permissions", root.id))
+        app.post(format!("/api/accounts/{}/permissions", root.id))
             .token(&token)
             .json(json!({ "node": "patients.view", "allowed": false }))
             .await
             .assert_forbidden();
-        app.post(format!("/api/users/{}/roles", root.id))
+        app.post(format!("/api/accounts/{}/roles", root.id))
             .token(&token)
             .json(json!({ "role_id": role.id }))
             .await
             .assert_forbidden();
     }
 
-    // Without the permission to manage users, the answer doesn't reveal who is a super admin...
-    let regular = User::factory().create().await?;
+    // Without the permission to manage accounts, the answer doesn't reveal who is a super admin...
+    let regular = Account::factory().create().await?;
     let denied = app
-        .post(format!("/api/users/{}/roles", root.id))
+        .post(format!("/api/accounts/{}/roles", root.id))
         .token(&token_for(&regular).await?)
         .json(json!({ "role_id": role.id }))
         .await;
     denied.assert_forbidden();
     assert_eq!(
         denied.json()["message"],
-        "You do not have permission to manage user roles."
+        "You do not have permission to manage account roles."
     );
 
     Ok(())
@@ -481,7 +481,7 @@ async fn nobody_can_change_a_super_admins_access(app: Application) -> laravel::R
 
 #[laravel::test(app = app_with_super_admin)]
 async fn an_unverified_account_with_a_listed_email_is_not_a_super_admin(app: Application) -> laravel::Result<()> {
-    let squatter = create!(User::factory().unverified() { email: ROOT }).await?;
+    let squatter = create!(Account::factory().unverified() { email: ROOT }).await?;
 
     app.get("/api/roles")
         .token(&token_for(&squatter).await?)
@@ -493,7 +493,7 @@ async fn an_unverified_account_with_a_listed_email_is_not_a_super_admin(app: App
 
 #[laravel::test]
 async fn removing_an_email_from_super_admins_revokes_it(app: Application) -> laravel::Result<()> {
-    let former = create!(User::factory() { email: ROOT }).await?;
+    let former = create!(Account::factory() { email: ROOT }).await?;
 
     app.get("/api/roles")
         .token(&token_for(&former).await?)
@@ -510,7 +510,7 @@ async fn default_role() -> laravel::Result<Role> {
 #[laravel::test]
 async fn everyone_holds_the_default_role_which_cannot_be_deleted_or_assigned(app: Application) -> laravel::Result<()> {
     let (_admin, token) = make_admin().await?;
-    let member = User::factory().create().await?;
+    let member = Account::factory().create().await?;
     let default = default_role().await?;
     let global = PermissionContext::global();
 
@@ -535,7 +535,7 @@ async fn everyone_holds_the_default_role_which_cannot_be_deleted_or_assigned(app
         .token(&token)
         .await
         .assert_forbidden();
-    app.post(format!("/api/users/{}/roles", member.id))
+    app.post(format!("/api/accounts/{}/roles", member.id))
         .token(&token)
         .json(json!({ "role_id": default.id }))
         .await
@@ -547,7 +547,7 @@ async fn everyone_holds_the_default_role_which_cannot_be_deleted_or_assigned(app
 #[laravel::test]
 async fn the_audit_log_lists_changes_newest_first_for_those_allowed(app: Application) -> laravel::Result<()> {
     let (admin, token) = make_admin().await?;
-    let regular = User::factory().create().await?;
+    let regular = Account::factory().create().await?;
 
     app.get("/api/audit-logs")
         .token(&jwt::issue_tokens(&regular).await?.access_token)

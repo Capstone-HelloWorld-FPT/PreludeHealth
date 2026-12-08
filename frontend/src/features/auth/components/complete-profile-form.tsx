@@ -91,7 +91,7 @@ function CompleteProfileForm({
 
   const mutation = useMutation({
     mutationFn: completeProfile,
-    onSuccess: async ({ user }) => {
+    onSuccess: async ({ account: user }) => {
       queryClient.setQueryData(authKeys.me, user)
       await navigate({ to: "/home" })
     },

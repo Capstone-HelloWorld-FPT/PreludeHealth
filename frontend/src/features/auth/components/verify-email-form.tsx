@@ -36,7 +36,7 @@ export function VerifyEmailPage({
 
   const verifyMutation = useMutation({
     mutationFn: verifyEmailOtp,
-    onSuccess: async ({ user }) => {
+    onSuccess: async ({ account: user }) => {
       queryClient.setQueryData(authKeys.me, user)
       await navigate({
         to: user.profile_completed ? "/home" : "/complete-profile",

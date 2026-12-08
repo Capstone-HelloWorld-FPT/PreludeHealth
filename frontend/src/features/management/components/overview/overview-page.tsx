@@ -71,7 +71,7 @@ export function OverviewPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{user.full_name}</p>
                     <p className="truncate text-xs text-muted-foreground">
-                      {user.email}
+                      {user.email ?? user.phone}
                     </p>
                   </div>
                   <span className="hidden text-sm text-muted-foreground tabular-nums sm:block">

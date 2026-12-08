@@ -8,7 +8,7 @@ use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
 use crate::config::auth::GoogleOAuthConfig;
-use crate::models::User;
+use crate::models::Account;
 use crate::services::jwt;
 
 const GOOGLE_AUTH_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -118,12 +118,12 @@ pub async fn callback(Query(query): Query<GoogleCallbackQuery>) -> laravel::Resu
 
     let profile: GoogleUserInfo = profile_response.json()?;
 
-    let Some(user) = find_or_create_user(&profile).await? else {
+    let Some(account) = find_or_create_account(&profile).await? else {
         return Ok(Redirect::to("/login?error=oauth_unverified_email").into_response());
     };
 
-    let tokens = jwt::issue_tokens(&user).await?;
-    let target = if user.has_completed_profile() {
+    let tokens = jwt::issue_tokens(&account).await?;
+    let target = if account.has_completed_profile() {
         "/home"
     } else {
         "/complete-profile"
@@ -132,9 +132,9 @@ pub async fn callback(Query(query): Query<GoogleCallbackQuery>) -> laravel::Resu
     Ok(jwt::attach_auth_cookies(Redirect::to(target), &tokens))
 }
 
-async fn find_or_create_user(profile: &GoogleUserInfo) -> laravel::Result<Option<User>> {
+async fn find_or_create_account(profile: &GoogleUserInfo) -> laravel::Result<Option<Account>> {
     let provider = Provider::GOOGLE;
-    let linked = User::first_where(User::provider.eq(&provider) & User::provider_id.eq(&profile.sub)).await?;
+    let linked = Account::first_where(Account::provider.eq(&provider) & Account::provider_id.eq(&profile.sub)).await?;
 
     if linked.is_some() {
         return Ok(linked);
@@ -150,29 +150,29 @@ async fn find_or_create_user(profile: &GoogleUserInfo) -> laravel::Result<Option
 
     let normalized_email = email.to_lowercase();
 
-    if let Some(mut user) = User::first_where(User::email.eq(&normalized_email)).await? {
-        if user.email_verified_at.is_none() {
-            update!(user {
+    if let Some(mut account) = Account::first_where(Account::email.eq(&normalized_email)).await? {
+        if account.email_verified_at.is_none() {
+            update!(account {
                 password: None,
                 email_verified_at: laravel::now(),
             })
             .await?;
         }
 
-        if user.provider.is_none() {
-            update!(user {
+        if account.provider.is_none() {
+            update!(account {
                 provider: &provider,
                 provider_id: &profile.sub,
             })
             .await?;
         }
 
-        return Ok(Some(user));
+        return Ok(Some(account));
     }
 
     let (first_name, last_name) = extract_names(profile, &normalized_email);
 
-    let user = create!(User {
+    let account = create!(Account {
         first_name,
         last_name,
         email: normalized_email,
@@ -182,7 +182,7 @@ async fn find_or_create_user(profile: &GoogleUserInfo) -> laravel::Result<Option
     })
     .await?;
 
-    Ok(Some(user))
+    Ok(Some(account))
 }
 
 fn extract_names(profile: &GoogleUserInfo, email: &str) -> (String, String) {

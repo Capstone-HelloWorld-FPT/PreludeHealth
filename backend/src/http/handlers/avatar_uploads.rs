@@ -4,13 +4,13 @@ use laravel::storage;
 use serde_json::json;
 
 use crate::config::filesystems::PRIVATE_UPLOADS_DISK;
-use crate::models::User;
+use crate::models::Account;
 use crate::services::avatars;
 
 /// A presigned URL the browser uploads the raw image to. The file lands in a staging key that only
 /// becomes the avatar once `PUT /api/profile/avatar` has checked and re-encoded it.
-pub async fn store(Authenticated(user): Authenticated<User>) -> laravel::Result<Response> {
-    let key = avatars::staging_key(&user);
+pub async fn store(Authenticated(account): Authenticated<Account>) -> laravel::Result<Response> {
+    let key = avatars::staging_key(&account);
     let upload = storage::disk(PRIVATE_UPLOADS_DISK)?
         .temporary_upload_url(&key, 5.minutes())
         .await?;

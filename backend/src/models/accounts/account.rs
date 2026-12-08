@@ -2,13 +2,14 @@ use laravel::auth::social::Provider;
 use laravel::auth::{Access, Authenticatable, RememberToken, policy};
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
-use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 
 use crate::config::permissions::Permissions;
+use crate::models::Manager;
 use crate::services::permissions::{self, Permission, PermissionContext};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -19,16 +20,24 @@ pub enum BiologicalSex {
     Intersex,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum AccountStatus {
+    Active,
+    Suspended,
+}
+
 #[model]
 #[derive(Authenticatable)]
-pub struct User {
+pub struct Account {
     pub id: i64,
     pub first_name: String,
     pub middle_name: Option<String>,
     pub last_name: String,
     pub biological_sex: Option<BiologicalSex>,
     pub date_of_birth: Option<Date>,
-    pub email: String,
+    pub email: Option<String>,
+    pub phone: Option<String>,
     pub email_verified_at: Option<Timestamp>,
     #[serde(skip)]
     pub password: Option<PasswordHash>,
@@ -38,11 +47,17 @@ pub struct User {
     pub provider_id: Option<String>,
     #[serde(skip)]
     pub avatar_path: Option<String>,
+    #[default]
+    pub status: AccountStatus,
+    pub manager_id: Option<i64>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+
+    #[belongs_to(owner_key = "account_id")]
+    pub manager: BelongsTo<Option<Manager>>,
 }
 
-impl User {
+impl Account {
     pub fn full_name(&self) -> String {
         match self.middle_name.as_deref() {
             Some(middle) if !middle.is_empty() => {
@@ -50,6 +65,13 @@ impl User {
             }
             _ => format!("{} {}", self.first_name, self.last_name),
         }
+    }
+
+    /// Where to email the account, if it has an email address.
+    pub fn mail_address(&self) -> Option<Address> {
+        let email = self.email.as_deref()?;
+
+        Some(Address::new(email).with_name(self.full_name()))
     }
 
     /// The avatar's API URL, versioned by its stored filename so a new upload busts browser caches.
@@ -67,7 +89,11 @@ impl User {
     /// Super admins come from `SUPER_ADMINS`, not the database, and only count once the email is
     /// verified, so nobody can claim one by registering its address first.
     pub fn is_super_admin(&self) -> bool {
-        self.email_verified_at.is_some() && laravel::config().section::<Permissions>().lists(&self.email)
+        let Some(email) = self.email.as_deref() else {
+            return false;
+        };
+
+        self.email_verified_at.is_some() && laravel::config().section::<Permissions>().lists(email)
     }
 
     pub async fn has_permission(&self, permission: Permission, ctx: &PermissionContext) -> laravel::Result<bool> {
@@ -75,32 +101,26 @@ impl User {
     }
 }
 
-pub struct UserPolicy;
+pub struct AccountPolicy;
 
 #[policy]
-impl UserPolicy {
-    pub async fn view_any(user: &User) -> laravel::Result<Access> {
+impl AccountPolicy {
+    pub async fn view_any(account: &Account) -> laravel::Result<Access> {
         permissions::require_any(
-            user,
-            &[Permission::UsersView],
-            "You do not have permission to view users.",
+            account,
+            &[Permission::AccountsView],
+            "You do not have permission to view accounts.",
         )
         .await
     }
 }
 
-impl From<&User> for Address {
-    fn from(user: &User) -> Self {
-        Address::new(&user.email).with_name(user.full_name())
-    }
-}
+#[factory(Account)]
+pub struct AccountFactory;
 
-#[factory(User)]
-pub struct UserFactory;
-
-impl UserFactory {
-    fn definition(fake: &mut Faker) -> impl IntoCreate<User> {
-        create!(User {
+impl AccountFactory {
+    fn definition(fake: &mut Faker) -> impl IntoCreate<Account> {
+        create!(Account {
             first_name: fake.first_name(),
             last_name: fake.last_name(),
             biological_sex: BiologicalSex::Female,
@@ -113,11 +133,15 @@ impl UserFactory {
 
     #[must_use]
     pub fn unverified(self) -> Self {
-        self.state(|user, _| user.email_verified_at(None::<Timestamp>))
+        self.state(|account, _| account.email_verified_at(None::<Timestamp>))
     }
 
     #[must_use]
     pub fn incomplete_profile(self) -> Self {
-        self.state(|user, _| user.biological_sex(None::<BiologicalSex>).date_of_birth(None::<Date>))
+        self.state(|account, _| {
+            account
+                .biological_sex(None::<BiologicalSex>)
+                .date_of_birth(None::<Date>)
+        })
     }
 }

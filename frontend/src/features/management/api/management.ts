@@ -30,12 +30,14 @@ export const managementQueries = {
     queryOptions({
       queryKey: managementKeys.users,
       queryFn: async () =>
-        (await apiFetch<{ users: Array<ManagedUser> }>("/api/users")).users,
+        (await apiFetch<{ accounts: Array<ManagedUser> }>("/api/accounts"))
+          .accounts,
     }),
   userAccess: (userId: number) =>
     queryOptions({
       queryKey: managementKeys.userAccess(userId),
-      queryFn: () => apiFetch<UserAccess>(`/api/users/${userId}/permissions`),
+      queryFn: () =>
+        apiFetch<UserAccess>(`/api/accounts/${userId}/permissions`),
     }),
   roles: () =>
     queryOptions({
@@ -88,13 +90,19 @@ export const detachRoleParent = (roleId: number, linkId: number) =>
 export const assignUserRole = (
   userId: number,
   payload: { role_id: number; expires_at: string | null }
-) => apiFetch(`/api/users/${userId}/roles`, json("POST", payload))
+) => apiFetch(`/api/accounts/${userId}/roles`, json("POST", payload))
 
 export const removeUserRole = (userId: number, membershipId: number) =>
-  apiFetch<void>(`/api/users/${userId}/roles/${membershipId}`, json("DELETE"))
+  apiFetch<void>(
+    `/api/accounts/${userId}/roles/${membershipId}`,
+    json("DELETE")
+  )
 
 export const setUserPermission = (userId: number, payload: NodeGrantPayload) =>
-  apiFetch(`/api/users/${userId}/permissions`, json("POST", payload))
+  apiFetch(`/api/accounts/${userId}/permissions`, json("POST", payload))
 
 export const deleteUserPermission = (userId: number, nodeId: number) =>
-  apiFetch<void>(`/api/users/${userId}/permissions/${nodeId}`, json("DELETE"))
+  apiFetch<void>(
+    `/api/accounts/${userId}/permissions/${nodeId}`,
+    json("DELETE")
+  )

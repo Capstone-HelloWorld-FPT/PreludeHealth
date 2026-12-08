@@ -7,7 +7,7 @@ use laravel::validation::Sometimes;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::models::{AuditAction, PermissionNode, Role, RoleParent, RolePolicy, Subject, SubjectType, User};
+use crate::models::{Account, AuditAction, PermissionNode, Role, RoleParent, RolePolicy, Subject, SubjectType};
 use crate::services::permissions;
 
 #[derive(Serialize)]
@@ -49,8 +49,8 @@ pub struct UpdateRole {
     pub weight: Sometimes<i32>,
 }
 
-pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Value>> {
-    user.authorize(RolePolicy::view_any, ()).await?;
+pub async fn index(Authenticated(account): Authenticated<Account>) -> laravel::Result<Json<Value>> {
+    account.authorize(RolePolicy::view_any, ()).await?;
 
     let roles = Role::query()
         .order_by(Role::weight.desc())
@@ -86,8 +86,8 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     Ok(Json(json!({ "roles": roles })))
 }
 
-pub async fn show(Authenticated(user): Authenticated<User>, role: Role) -> laravel::Result<Json<Value>> {
-    user.authorize(RolePolicy::view, &role).await?;
+pub async fn show(Authenticated(account): Authenticated<Account>, role: Role) -> laravel::Result<Json<Value>> {
+    account.authorize(RolePolicy::view, &role).await?;
 
     let parents = RoleParent::query()
         .filter(RoleParent::role_id.eq(role.id))
@@ -107,13 +107,13 @@ pub async fn show(Authenticated(user): Authenticated<User>, role: Role) -> larav
 }
 
 pub async fn store(
-    Authenticated(user): Authenticated<User>,
+    Authenticated(account): Authenticated<Account>,
     Valid(input): Valid<StoreRole>,
 ) -> laravel::Result<Created<Value>> {
     let role = create!(Role { ..input }).await?;
 
     permissions::record_change(
-        &user,
+        &account,
         Subject::from(&role),
         AuditAction::RoleCreated,
         json!({ "name": role.name, "weight": role.weight }),
@@ -124,14 +124,14 @@ pub async fn store(
 }
 
 pub async fn update(
-    Authenticated(user): Authenticated<User>,
+    Authenticated(account): Authenticated<Account>,
     mut role: Role,
     Valid(input): Valid<UpdateRole>,
 ) -> laravel::Result<Json<Value>> {
     update!(role { ..input }).await?;
 
     permissions::record_change(
-        &user,
+        &account,
         Subject::from(&role),
         AuditAction::RoleUpdated,
         json!({ "display_name": role.display_name, "weight": role.weight }),
@@ -141,8 +141,8 @@ pub async fn update(
     Ok(Json(json!({ "role": role })))
 }
 
-pub async fn destroy(Authenticated(user): Authenticated<User>, role: Role) -> laravel::Result<NoContent> {
-    user.authorize(RolePolicy::delete, &role).await?;
+pub async fn destroy(Authenticated(account): Authenticated<Account>, role: Role) -> laravel::Result<NoContent> {
+    account.authorize(RolePolicy::delete, &role).await?;
 
     let subject = Subject::from(&role);
     let name = role.name.clone();
@@ -154,7 +154,7 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, role: Role) -> la
         .await?;
     role.delete().await?;
 
-    permissions::record_change(&user, subject, AuditAction::RoleDeleted, json!({ "name": name })).await?;
+    permissions::record_change(&account, subject, AuditAction::RoleDeleted, json!({ "name": name })).await?;
 
     Ok(NoContent)
 }
