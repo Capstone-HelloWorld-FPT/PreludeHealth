@@ -29,7 +29,13 @@ const oauthErrorMessages: Record<string, string> = {
   oauth_unverified_email: "We couldn't confirm your Google email address.",
 }
 
-export function LoginPage({ oauthError }: { oauthError?: string }) {
+export function LoginPage({
+  oauthError,
+  redirectTo,
+}: {
+  oauthError?: string
+  redirectTo?: string
+}) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [formError, setFormError] = useState<string | null>(
@@ -41,6 +47,10 @@ export function LoginPage({ oauthError }: { oauthError?: string }) {
     mutationFn: loginUser,
     onSuccess: async ({ user }) => {
       queryClient.setQueryData(authKeys.me, user)
+      if (user.profile_completed && redirectTo) {
+        await navigate({ href: redirectTo })
+        return
+      }
       await navigate({
         to: user.profile_completed ? "/home" : "/complete-profile",
       })
@@ -186,7 +196,7 @@ export function LoginPage({ oauthError }: { oauthError?: string }) {
           <FieldSeparator>Or</FieldSeparator>
 
           <Field>
-            <GoogleAuthButton />
+            <GoogleAuthButton returnTo={redirectTo} />
           </Field>
         </FieldGroup>
       </form>

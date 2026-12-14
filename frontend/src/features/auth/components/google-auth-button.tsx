@@ -2,16 +2,22 @@ import { Button } from "@/components/ui/button"
 
 export function GoogleAuthButton({
   label = "Continue with Google",
+  returnTo,
 }: {
   label?: string
+  returnTo?: string
 }) {
+  const query = returnTo
+    ? `?${new URLSearchParams({ return_to: returnTo })}`
+    : ""
+
   return (
     <Button
       type="button"
       variant="outline"
       className="w-full"
       nativeButton={false}
-      render={<a href="/api/auth/google/redirect" />}
+      render={<a href={`/api/auth/google/redirect${query}`} />}
     >
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden>
         <path

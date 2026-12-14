@@ -9,6 +9,8 @@ pub mod profiles;
 pub mod role_parents;
 pub mod role_permissions;
 pub mod roles;
+pub mod studio_authorizations;
+pub mod studio_sessions;
 pub mod user_permissions;
 pub mod user_roles;
 pub mod users;

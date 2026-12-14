@@ -5,12 +5,17 @@ edition = "2024"
 description = "PreludeHealth Guideline Studio — Native GPUI desktop app with MinerU Human-in-the-Loop review"
 
 [dependencies]
+base64 = "0.22"
+getrandom = "0.4"
 gpui-kit = "=0.10.0"
+keyring = "4"
 pdf-inspector = "1.27"
 regex = "1"
 rfd = "0.15"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = "0.11"
+ureq = { version = "3", features = ["json"] }
 
 [build-dependencies]
 embed-resource = "3"

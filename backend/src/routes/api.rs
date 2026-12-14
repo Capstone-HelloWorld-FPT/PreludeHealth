@@ -4,8 +4,9 @@ use laravel::prelude::*;
 
 use crate::http::guards::JwtGuard;
 use crate::http::handlers::{
-    audit_logs, auth, avatar_uploads, email_verification, google_auth, permission_catalog, profile_avatars, profiles,
-    role_parents, role_permissions, roles, user_permissions, user_roles, users,
+    audit_logs, auth, avatar_uploads, email_verification, google_auth, permission_catalog, profile_avatars,
+    profiles, role_parents, role_permissions, roles, studio_authorizations, studio_sessions, user_permissions,
+    user_roles, users,
 };
 
 pub fn routes(route: &mut Router) {
@@ -28,6 +29,19 @@ pub fn routes(route: &mut Router) {
         route.prefix("/google").group(|route| {
             route.get("/redirect", google_auth::redirect);
             route.get("/callback", google_auth::callback);
+        });
+
+        route.prefix("/studio").group(|route| {
+            route
+                .post("/authorizations", studio_authorizations::store)
+                .middleware(Authenticate::via::<JwtGuard>());
+            route
+                .post("/session", studio_sessions::store)
+                .middleware(Throttle::per_minute(10).bucket("studio-session"));
+            route
+                .post("/refresh", studio_sessions::refresh)
+                .middleware(Throttle::per_minute(30).bucket("studio-refresh"));
+            route.post("/logout", studio_sessions::logout);
         });
 
         route.middleware(Authenticate::via::<JwtGuard>()).group(|route| {

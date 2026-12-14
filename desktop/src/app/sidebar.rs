@@ -12,6 +12,7 @@ use gpui_kit::component::{Icon, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 
+use super::account::Account;
 use super::chrome::{count_badge, menu_action};
 use super::{DocTab, StudioApp};
 use crate::models::{EngineKind, OcrMode};
@@ -81,6 +82,10 @@ impl StudioApp {
                         )
                         .child(view(DocTab::Source, "Mã nguồn", IconName::FileText, cx)),
                 ),
+            )
+            .child(
+                SidebarGroup::new("Tài khoản")
+                    .child(SidebarMenu::new().child(self.account_item(cx))),
             )
             .footer(self.render_sidebar_footer(cx))
     }
@@ -229,6 +234,7 @@ impl StudioApp {
         let ocr_mode = self.ocr_mode;
         let (_, summary) = self.environment_summary();
         let can_setup = !self.setting_up;
+        let signed_in = matches!(self.account, Account::SignedIn(_));
 
         move |menu, window, cx| {
             let engines = this.clone();
@@ -280,6 +286,12 @@ impl StudioApp {
                     .icon(Icon::new(IconName::RefreshCw))
                     .disabled(!can_setup),
                 )
+                .when(signed_in, |menu| {
+                    menu.separator().item(
+                        menu_action(&this, "Đăng xuất", |app, _, cx| app.sign_out(cx))
+                            .icon(Icon::new(IconName::LogOut)),
+                    )
+                })
         }
     }
 

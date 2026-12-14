@@ -1,3 +1,4 @@
+export { AuthShell } from "./components/auth-shell"
 export { CompleteProfilePage } from "./components/complete-profile-form"
 export { HomePage } from "./components/home-page"
 export { LoginPage } from "./components/login-form"

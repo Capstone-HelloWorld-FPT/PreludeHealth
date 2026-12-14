@@ -83,7 +83,7 @@ icon_assets!(
     ExtraIcons,
     [
         ScanText, Layers, FileDown, ListChecks, Sparkles, Pencil, ZoomIn, ZoomOut, RotateCcw, Link,
-        Zap, FileUp, CheckCheck, X, Cpu,
+        Zap, FileUp, CheckCheck, X, Cpu, LogIn, LogOut, CircleUser,
     ]
 );
 

@@ -3,17 +3,27 @@ use laravel::cache;
 use laravel::http::client;
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use rand::RngExt;
-use serde::Deserialize;
-use sha2::{Digest, Sha256};
+use serde::{Deserialize, Serialize};
 
 use crate::config::auth::GoogleOAuthConfig;
 use crate::models::User;
-use crate::services::jwt;
+use crate::services::{jwt, pkce, studio};
 
 const GOOGLE_AUTH_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
 const GOOGLE_USERINFO_URL: &str = "https://openidconnect.googleapis.com/v1/userinfo";
+
+#[laravel::query]
+pub struct GoogleRedirectQuery {
+    pub return_to: Option<String>,
+}
+
+/// What the callback needs back from the redirect that started the sign-in.
+#[derive(Serialize, Deserialize)]
+struct PendingSignIn {
+    code_verifier: String,
+    return_to: Option<String>,
+}
 
 #[laravel::query]
 pub struct GoogleCallbackQuery {
@@ -38,19 +48,23 @@ struct GoogleUserInfo {
     family_name: Option<String>,
 }
 
-pub async fn redirect() -> laravel::Result<Redirect> {
+pub async fn redirect(Query(query): Query<GoogleRedirectQuery>) -> laravel::Result<Redirect> {
     let config = laravel::config();
     let google = config.section::<GoogleOAuthConfig>();
     if !google.is_configured() {
         return Err(laravel::abort(404));
     }
 
-    let state = random_url_token();
-    let code_verifier = random_url_token();
-    let code_challenge = base64url_encode(&Sha256::digest(code_verifier.as_bytes()));
+    let state = pkce::random_token();
+    let code_verifier = pkce::random_token();
+    let code_challenge = pkce::challenge(&code_verifier);
     let redirect_uri = google.resolved_redirect_uri(&config.app.url);
 
-    cache::put(&state_cache_key(&state), &code_verifier, 10.minutes()).await?;
+    let pending = PendingSignIn {
+        code_verifier,
+        return_to: query.return_to.filter(|path| studio::is_authorize_path(path)),
+    };
+    cache::put(&state_cache_key(&state), &pending, 10.minutes()).await?;
 
     let query = [
         ("client_id", google.client_id.as_str()),
@@ -81,7 +95,7 @@ pub async fn callback(Query(query): Query<GoogleCallbackQuery>) -> laravel::Resu
         return Ok(Redirect::to("/login?error=oauth_invalid_state").into_response());
     };
 
-    let Some(code_verifier) = cache::pull::<String>(&state_cache_key(&state)).await? else {
+    let Some(pending) = cache::pull::<PendingSignIn>(&state_cache_key(&state)).await? else {
         return Ok(Redirect::to("/login?error=oauth_invalid_state").into_response());
     };
 
@@ -100,7 +114,7 @@ pub async fn callback(Query(query): Query<GoogleCallbackQuery>) -> laravel::Resu
             ("client_secret", google.client_secret.as_str()),
             ("redirect_uri", redirect_uri.as_str()),
             ("grant_type", "authorization_code"),
-            ("code_verifier", code_verifier.as_str()),
+            ("code_verifier", pending.code_verifier.as_str()),
         ])
         .await?;
 
@@ -124,9 +138,9 @@ pub async fn callback(Query(query): Query<GoogleCallbackQuery>) -> laravel::Resu
 
     let tokens = jwt::issue_tokens(&user).await?;
     let target = if user.has_completed_profile() {
-        "/home"
+        pending.return_to.unwrap_or_else(|| "/home".to_owned())
     } else {
-        "/complete-profile"
+        "/complete-profile".to_owned()
     };
 
     Ok(jwt::attach_auth_cookies(Redirect::to(target), &tokens))
@@ -206,32 +220,6 @@ fn extract_names(profile: &GoogleUserInfo, email: &str) -> (String, String) {
 
 fn state_cache_key(state: &str) -> String {
     format!("oauth:google:{state}")
-}
-
-fn random_url_token() -> String {
-    let mut bytes = [0u8; 32];
-    rand::rng().fill(&mut bytes);
-    base64url_encode(&bytes)
-}
-
-fn base64url_encode(input: &[u8]) -> String {
-    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-    let mut out = String::with_capacity(input.len().div_ceil(3) * 4);
-    for chunk in input.chunks(3) {
-        let b0 = u32::from(chunk[0]);
-        let b1 = u32::from(chunk.get(1).copied().unwrap_or(0));
-        let b2 = u32::from(chunk.get(2).copied().unwrap_or(0));
-        let triple = (b0 << 16) | (b1 << 8) | b2;
-        out.push(TABLE[((triple >> 18) & 0x3F) as usize] as char);
-        out.push(TABLE[((triple >> 12) & 0x3F) as usize] as char);
-        if chunk.len() > 1 {
-            out.push(TABLE[((triple >> 6) & 0x3F) as usize] as char);
-        }
-        if chunk.len() > 2 {
-            out.push(TABLE[(triple & 0x3F) as usize] as char);
-        }
-    }
-    out
 }
 
 fn percent_encode(input: &str) -> String {

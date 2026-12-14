@@ -13,6 +13,9 @@ use crate::models::{
 use crate::theme::{self, INK, PAPER, hex};
 use crate::worker;
 
+use account::Account;
+
+mod account;
 mod chrome;
 mod document;
 mod pdf_pane;
@@ -58,6 +61,7 @@ enum TraceRow {
 }
 
 pub struct StudioApp {
+    account: Account,
     env: Option<EnvironmentInfo>,
     pdf_path: Option<PathBuf>,
     file_name: Option<String>,
@@ -106,7 +110,8 @@ impl StudioApp {
             state
         });
 
-        let app = Self {
+        let mut app = Self {
+            account: Account::Restoring,
             env: None,
             pdf_path: None,
             file_name: None,
@@ -168,6 +173,7 @@ impl StudioApp {
         })
         .detach();
 
+        app.restore_account(cx);
         app
     }
 

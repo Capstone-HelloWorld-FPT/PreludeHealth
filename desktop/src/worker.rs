@@ -79,16 +79,20 @@ fn venv_python_in(venv: &Path) -> PathBuf {
     }
 }
 
-/// Where the app keeps MinerU's Python environment: the user's local app
-/// data, so the app itself can live in a folder it cannot write to.
-fn venv_dir() -> PathBuf {
-    let data = env::var_os("LOCALAPPDATA")
+/// The user's local app data, so the app itself can live in a folder it cannot
+/// write to.
+pub fn data_dir() -> PathBuf {
+    env::var_os("LOCALAPPDATA")
         .map(|dir| PathBuf::from(dir).join("Prelude Studio"))
         .or_else(|| {
             env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share/prelude-studio"))
         })
-        .unwrap_or_else(worker_dir);
-    let venv = data.join("venv");
+        .unwrap_or_else(worker_dir)
+}
+
+/// Where the app keeps MinerU's Python environment.
+fn venv_dir() -> PathBuf {
+    let venv = data_dir().join("venv");
     // Development checkouts may already hold one beside the worker.
     let legacy = worker_dir().join(".venv");
     if !venv_python_in(&venv).exists() && venv_python_in(&legacy).exists() {

@@ -21,6 +21,7 @@ import { Route as ManagementAuditLogsRouteImport } from './routes/management/aud
 import { Route as ManagementPermissionsRouteImport } from './routes/management/permissions'
 import { Route as ManagementRolesRouteImport } from './routes/management/roles'
 import { Route as ManagementUsersRouteImport } from './routes/management/users'
+import { Route as StudioAuthorizeRouteImport } from './routes/studio.authorize'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -82,6 +83,11 @@ const ManagementUsersRoute = ManagementUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => ManagementRoute,
 } as any)
+const StudioAuthorizeRoute = StudioAuthorizeRouteImport.update({
+  id: '/studio/authorize',
+  path: '/studio/authorize',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/management/permissions': typeof ManagementPermissionsRoute
   '/management/roles': typeof ManagementRolesRoute
   '/management/users': typeof ManagementUsersRoute
+  '/studio/authorize': typeof StudioAuthorizeRoute
   '/management/': typeof ManagementIndexRoute
 }
 export interface FileRoutesByTo {
@@ -108,6 +115,7 @@ export interface FileRoutesByTo {
   '/management/permissions': typeof ManagementPermissionsRoute
   '/management/roles': typeof ManagementRolesRoute
   '/management/users': typeof ManagementUsersRoute
+  '/studio/authorize': typeof StudioAuthorizeRoute
   '/management': typeof ManagementIndexRoute
 }
 export interface FileRoutesById {
@@ -123,6 +131,7 @@ export interface FileRoutesById {
   '/management/permissions': typeof ManagementPermissionsRoute
   '/management/roles': typeof ManagementRolesRoute
   '/management/users': typeof ManagementUsersRoute
+  '/studio/authorize': typeof StudioAuthorizeRoute
   '/management/': typeof ManagementIndexRoute
 }
 export interface FileRouteTypes {
@@ -139,6 +148,7 @@ export interface FileRouteTypes {
     | '/management/permissions'
     | '/management/roles'
     | '/management/users'
+    | '/studio/authorize'
     | '/management/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -152,6 +162,7 @@ export interface FileRouteTypes {
     | '/management/permissions'
     | '/management/roles'
     | '/management/users'
+    | '/studio/authorize'
     | '/management'
   id:
     | '__root__'
@@ -166,6 +177,7 @@ export interface FileRouteTypes {
     | '/management/permissions'
     | '/management/roles'
     | '/management/users'
+    | '/studio/authorize'
     | '/management/'
   fileRoutesById: FileRoutesById
 }
@@ -177,6 +189,7 @@ export interface RootRouteChildren {
   ManagementRoute: typeof ManagementRouteWithChildren
   RegisterRoute: typeof RegisterRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
+  StudioAuthorizeRoute: typeof StudioAuthorizeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -265,6 +278,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ManagementUsersRouteImport
       parentRoute: typeof ManagementRoute
     }
+    '/studio/authorize': {
+      id: '/studio/authorize'
+      path: '/studio/authorize'
+      fullPath: '/studio/authorize'
+      preLoaderRoute: typeof StudioAuthorizeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -296,17 +316,8 @@ const rootRouteChildren: RootRouteChildren = {
   ManagementRoute: ManagementRouteWithChildren,
   RegisterRoute: RegisterRoute,
   VerifyEmailRoute: VerifyEmailRoute,
+  StudioAuthorizeRoute: StudioAuthorizeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

@@ -33,6 +33,12 @@ Gỡ cài đặt sẽ xóa luôn `%LOCALAPPDATA%\Prelude Studio`. Model ở `%US
 
 **SmartScreen:** bản cài chưa được ký số, nên lần đầu chạy Windows sẽ hiện "Windows đã bảo vệ máy tính của bạn". Bấm **More info → Run anyway** để tiếp tục.
 
+## Đăng nhập
+
+Bấm **Đăng nhập** ở thanh bên: Studio mở trình duyệt tới trang `/studio/authorize` của Prelude, bạn đăng nhập (Google hoặc mật khẩu) rồi bấm **Continue**. Tài khoản cần quyền `guidelines.view`. Studio chỉ lưu refresh token, trong Windows Credential Manager (mục "Prelude Studio"). Gỡ cài đặt không xóa mục này, nên hãy **Đăng xuất** trước (menu ở cuối thanh bên).
+
+Chưa đăng nhập vẫn trích xuất và lưu Markdown được như trước.
+
 ## Phát triển
 
 ```powershell
@@ -42,7 +48,8 @@ cargo run -- "E:\đường\dẫn\tài-liệu.pdf"   # đường dẫn PDF là t�
 
 - App dùng `ocr-worker/.venv` nếu thư mục này đã có (checkout cũ). Nếu không, app tạo môi trường ở `%LOCALAPPDATA%` như bản đã cài.
 - `MINERU_PYTHON` trỏ tới một Python có sẵn MinerU, dùng thay cho cả hai.
-- Kiểm tra: `cargo fmt` và `cargo clippy --all-targets -- -D warnings`.
+- `PRELUDE_URL` đổi máy chủ để đăng nhập, ví dụ `http://localhost:3000` khi chạy `make dev`. Mặc định là bản production.
+- Kiểm tra: `cargo fmt`, `cargo clippy --all-targets -- -D warnings` và `cargo test`.
 
 ### Đóng gói
 
