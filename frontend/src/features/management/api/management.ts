@@ -5,6 +5,9 @@ import { apiFetch } from "@/features/auth"
 import type {
   AuditLog,
   Guideline,
+  GuidelineAnswer,
+  GuidelineDetails,
+  GuidelineOutline,
   GuidelinePayload,
   ManagedUser,
   NodeGrantPayload,
@@ -25,6 +28,10 @@ export const managementKeys = {
   roles: ["management", "roles"] as const,
   catalog: ["management", "catalog"] as const,
   guidelines: ["management", "guidelines"] as const,
+  guideline: (guidelineId: number) =>
+    ["management", "guidelines", guidelineId] as const,
+  outline: (revisionId: number) =>
+    ["management", "guidelines", "outline", revisionId] as const,
   auditLogs: ["management", "audit-logs"] as const,
 }
 
@@ -59,6 +66,25 @@ export const managementQueries = {
         (await apiFetch<{ guidelines: Array<Guideline> }>("/api/guidelines"))
           .guidelines,
     }),
+  guideline: (guidelineId: number) =>
+    queryOptions({
+      queryKey: managementKeys.guideline(guidelineId),
+      queryFn: () =>
+        apiFetch<GuidelineDetails>(`/api/guidelines/${guidelineId}`),
+      // Publishing goes on in the background...
+      refetchInterval: ({ state }) =>
+        state.data?.revisions.some((revision) => revision.publishing)
+          ? 2000
+          : false,
+    }),
+  outline: (revisionId: number) =>
+    queryOptions({
+      queryKey: managementKeys.outline(revisionId),
+      queryFn: () =>
+        apiFetch<GuidelineOutline>(
+          `/api/guideline-revisions/${revisionId}/outline`
+        ),
+    }),
   auditLogs: () =>
     queryOptions({
       queryKey: managementKeys.auditLogs,
@@ -73,6 +99,44 @@ const json = (method: string, body?: unknown): RequestInit => ({
 
 export const createGuideline = (payload: GuidelinePayload) =>
   apiFetch("/api/guidelines", json("POST", payload))
+
+export const updateGuideline = (
+  guidelineId: number,
+  payload: GuidelinePayload
+) => apiFetch(`/api/guidelines/${guidelineId}`, json("PUT", payload))
+
+export const deleteGuideline = (guidelineId: number) =>
+  apiFetch<void>(`/api/guidelines/${guidelineId}`, json("DELETE"))
+
+export const approveRevision = (revisionId: number) =>
+  apiFetch<void>(
+    `/api/guideline-revisions/${revisionId}/approval`,
+    json("POST")
+  )
+
+export const reopenRevision = (revisionId: number) =>
+  apiFetch<void>(
+    `/api/guideline-revisions/${revisionId}/approval`,
+    json("DELETE")
+  )
+
+export const publishRevision = (revisionId: number) =>
+  apiFetch<void>(
+    `/api/guideline-revisions/${revisionId}/publication`,
+    json("POST")
+  )
+
+export const archiveRevision = (revisionId: number) =>
+  apiFetch<void>(
+    `/api/guideline-revisions/${revisionId}/publication`,
+    json("DELETE")
+  )
+
+export const askGuidelines = (question: string) =>
+  apiFetch<GuidelineAnswer>(
+    "/api/guideline-questions",
+    json("POST", { question })
+  )
 
 export const discardDraft = (revisionId: number) =>
   apiFetch<void>(`/api/guideline-revisions/${revisionId}`, json("DELETE"))

@@ -165,8 +165,88 @@ export interface Guideline {
   issued_on: string
   effective_on: string
   validity: GuidelineValidity
-  /** The revision under review, if any. Excluded blocks are not counted. */
-  draft: { revision_id: number; blocks: number; approved: number } | null
+  /** Ids of the guidelines it replaces. */
+  replaces: Array<number>
+  /** The open revision, if any. Excluded blocks are not counted. */
+  draft: {
+    revision_id: number
+    /** `approved` once its review is closed. */
+    status: "draft" | "approved"
+    blocks: number
+    approved: number
+  } | null
+  /** Search finds it, as long as it is in force. */
+  published: boolean
+}
+
+export type RevisionStatus = "draft" | "approved" | "published" | "archived"
+
+export interface GuidelineRevision {
+  id: number
+  number: number
+  status: RevisionStatus
+  created_at: string
+  created_by: string
+  approved_at: string | null
+  approved_by: string
+  published_at: string | null
+  /** Being prepared for search, in the background. */
+  publishing: boolean
+  publish_error: string | null
+  chunks: number
+  embedded_chunks: number
+}
+
+export interface GuidelineDetails {
+  guideline: Guideline
+  /** Newest first, without discarded ones. */
+  revisions: Array<GuidelineRevision>
+}
+
+export interface OutlineSection {
+  /** Index of the section it is in; a parent always comes first. */
+  parent: number | null
+  level: number
+  kind: "front_matter" | "article" | "section" | "references" | "appendix"
+  title: string
+  first_page: number
+  last_page: number
+}
+
+export interface OutlineChunk {
+  /** Index of its section. */
+  section: number
+  heading: string
+  content: string
+  first_page: number
+  last_page: number
+}
+
+export interface GuidelineOutline {
+  sections: Array<OutlineSection>
+  chunks: Array<OutlineChunk>
+  pending_blocks: number
+  /** How many of the PDF's pages were never extracted. */
+  missing_pages: number
+  page_count: number
+}
+
+export interface GuidelinePassage {
+  /** What the answer cites, such as `[1]`. */
+  number: number
+  document_number: string
+  title: string
+  heading: string
+  content: string
+  first_page: number
+  last_page: number
+  file_id: number
+}
+
+export interface GuidelineAnswer {
+  status: "answered" | "not_found" | "unavailable"
+  answer: string | null
+  passages: Array<GuidelinePassage>
 }
 
 export interface GuidelinePayload {

@@ -1,6 +1,4 @@
-import { useState } from "react"
 import { useForm } from "@tanstack/react-form"
-import { PlusIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -11,7 +9,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -24,11 +21,11 @@ import {
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
 
-import { createGuideline } from "../../api/management"
+import { createGuideline, updateGuideline } from "../../api/management"
 import { useManagementMutation } from "../../hooks/use-management-mutation"
 import { FormFieldError, submitErrors } from "../shared/form"
 import { newGuidelineSchema } from "./guideline-schema"
-import type { Guideline, GuidelineKind } from "../../types"
+import type { Guideline, GuidelineKind, GuidelinePayload } from "../../types"
 
 const DECREE_SUFFIX = "/QĐ-BYT"
 
@@ -41,25 +38,46 @@ const EMPTY_GUIDELINE = {
   replaces: [] as Array<number>,
 }
 
-export function CreateGuidelineDialog({
+const valuesOf = (guideline: Guideline): typeof EMPTY_GUIDELINE => ({
+  number: guideline.document_number.split("/")[0],
+  title: guideline.title,
+  kind: guideline.kind,
+  issued_on: guideline.issued_on,
+  effective_on:
+    guideline.effective_on === guideline.issued_on
+      ? ""
+      : guideline.effective_on,
+  replaces: guideline.replaces,
+})
+
+/** Adds a guideline, or edits `guideline`. */
+export function GuidelineDialog({
   guidelines,
+  guideline,
+  open,
+  onOpenChange,
 }: {
   guidelines: Array<Guideline>
+  guideline?: Guideline
+  open: boolean
+  onOpenChange: (open: boolean) => void
 }) {
-  const [open, setOpen] = useState(false)
-  const create = useManagementMutation({
-    mutationFn: createGuideline,
-    success: "Guideline added",
+  const save = useManagementMutation({
+    mutationFn: (payload: GuidelinePayload) =>
+      guideline
+        ? updateGuideline(guideline.id, payload)
+        : createGuideline(payload),
+    success: guideline ? "Changes saved" : "Guideline added",
   })
 
   const form = useForm({
-    defaultValues: EMPTY_GUIDELINE,
+    defaultValues: guideline ? valuesOf(guideline) : EMPTY_GUIDELINE,
     validators: {
       onSubmit: newGuidelineSchema,
       onSubmitAsync: async ({ value }) => {
         const { number, effective_on, ...rest } = value
         const errors = await submitErrors(
-          create.mutateAsync({
+          save.mutateAsync({
             ...rest,
             document_number: `${number.trim()}${DECREE_SUFFIX}`,
             effective_on: effective_on || null,
@@ -79,35 +97,38 @@ export function CreateGuidelineDialog({
       },
     },
     onSubmit: () => {
+      onOpenChange(false)
       form.reset()
-      setOpen(false)
     },
   })
 
-  const replaceable = guidelines.filter((item) => item.validity !== "replaced")
+  const replaceable = guidelines.filter(
+    (item) =>
+      item.id !== guideline?.id &&
+      (item.validity !== "replaced" || guideline?.replaces.includes(item.id))
+  )
+  const title = guideline
+    ? `Edit ${guideline.document_number}`
+    : "Add guideline"
 
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        setOpen(next)
+        onOpenChange(next)
         if (!next) form.reset()
       }}
     >
-      <DialogTrigger render={<Button size="sm" />}>
-        <PlusIcon aria-hidden />
-        Add guideline
-      </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add guideline</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
             Copy these from the first page of the Ministry of Health decree.
           </DialogDescription>
         </DialogHeader>
 
         <form
-          id="create-guideline"
+          id="guideline-form"
           noValidate
           onSubmit={(event) => {
             event.preventDefault()
@@ -279,10 +300,14 @@ export function CreateGuidelineDialog({
             {(isSubmitting) => (
               <Button
                 type="submit"
-                form="create-guideline"
+                form="guideline-form"
                 disabled={isSubmitting}
               >
-                {isSubmitting ? "Adding…" : "Add guideline"}
+                {isSubmitting
+                  ? "Saving…"
+                  : guideline
+                    ? "Save changes"
+                    : "Add guideline"}
               </Button>
             )}
           </form.Subscribe>

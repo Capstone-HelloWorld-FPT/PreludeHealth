@@ -18,6 +18,7 @@ use gpui_kit::*;
 
 use super::chrome::{button, icon_only_button, menu_action, small_button, toolbar};
 use super::{DocTab, ReviewScope, StudioApp, TraceRow};
+use crate::drafts::BlockChange;
 use crate::models::{QaIssue, QaSeverity, ReviewBlock};
 use crate::qa::run_clinical_qa;
 use crate::theme::{
@@ -27,6 +28,55 @@ use crate::theme::{
 
 /// Reading width of the Markdown column, close to the frontend's prose.
 const PROSE_WIDTH: f32 = 760.;
+
+/// MinerU sometimes takes a title for plain text, so any one-line block may be made a heading.
+fn can_be_heading(block: &ReviewBlock) -> bool {
+    block.heading_level().is_some()
+        || (matches!(block.block_type.as_str(), "text" | "title" | "list")
+            && !block.markdown.trim().is_empty()
+            && !block.markdown.trim().contains('\n'))
+}
+
+/// Heading levels decide how the document is cut into sections for search, so they can be set
+/// without opening the editor.
+fn heading_level_menu(
+    block: &ReviewBlock,
+    saving: bool,
+    cx: &mut Context<StudioApp>,
+) -> impl IntoElement {
+    let level = block.heading_level();
+    let choices: Vec<(&'static str, String)> = [
+        ("Cấp 1: bệnh hoặc kỹ thuật", Some(1)),
+        ("Cấp 2: mục I, II, III", Some(2)),
+        ("Cấp 3", Some(3)),
+        ("Cấp 4", Some(4)),
+        ("Không phải tiêu đề", None),
+    ]
+    .into_iter()
+    .filter(|(_, choice)| *choice != level)
+    .map(|(label, choice)| (label, block.with_heading_level(choice)))
+    .collect();
+    let id = block.id.clone();
+    let this = cx.entity().downgrade();
+
+    small_button("heading-level")
+        .ghost()
+        .dropdown_caret(true)
+        .label(level.map_or_else(|| "Văn bản".to_owned(), |level| format!("Cấp {level}")))
+        .disabled(saving)
+        .dropdown_menu(move |menu, _, _| {
+            choices.iter().fold(menu, |menu, (label, markdown)| {
+                let (id, markdown) = (id.clone(), markdown.clone());
+                menu.item(menu_action(&this, *label, move |app, window, cx| {
+                    let change = BlockChange {
+                        markdown: Some(markdown.clone()),
+                        status: None,
+                    };
+                    app.change_block(&id, change, window, cx);
+                }))
+            })
+        })
+}
 
 impl StudioApp {
     pub(super) fn render_document(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -450,7 +500,10 @@ impl StudioApp {
                 )
             })
             .when(!editing, |el| {
-                el.child(
+                el.when(can_be_heading(block), |el| {
+                    el.child(heading_level_menu(block, saving, cx))
+                })
+                .child(
                     small_button("edit-block")
                         .ghost()
                         .icon(Icon::new(IconName::Pencil))

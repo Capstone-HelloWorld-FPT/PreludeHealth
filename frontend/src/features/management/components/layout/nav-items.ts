@@ -3,6 +3,7 @@ import {
   HistoryIcon,
   KeyRoundIcon,
   LayoutDashboardIcon,
+  MessageCircleQuestionMarkIcon,
   ShieldCheckIcon,
   UsersIcon,
 } from "lucide-react"
@@ -14,6 +15,7 @@ export type ManagementPath =
   | "/management/roles"
   | "/management/permissions"
   | "/management/guidelines"
+  | "/management/ask"
   | "/management/audit-logs"
 
 export type NavItem = {
@@ -48,6 +50,11 @@ export const navSections: Array<NavSection> = [
         to: "/management/guidelines",
         label: "Guidelines",
         icon: BookOpenIcon,
+      },
+      {
+        to: "/management/ask",
+        label: "Ask",
+        icon: MessageCircleQuestionMarkIcon,
       },
     ],
   },

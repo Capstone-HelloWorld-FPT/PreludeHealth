@@ -69,7 +69,7 @@ impl BlockKind {
 
 pub fn block_kind(block_type: &str) -> BlockKind {
     let (label, color) = match block_type {
-        "title" | "paragraph_title" => ("Tiêu đề", 0x2563eb),
+        "title" | "doc_title" | "paragraph_title" => ("Tiêu đề", 0x2563eb),
         "table" => ("Bảng", 0xd97706),
         "image" => ("Hình ảnh", 0x9333ea),
         "equation" => ("Công thức", 0xe11d48),

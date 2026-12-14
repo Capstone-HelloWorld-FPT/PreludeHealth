@@ -17,12 +17,14 @@ import { Route as ManagementRouteImport } from './routes/management'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as ManagementIndexRouteImport } from './routes/management/index'
+import { Route as ManagementAskRouteImport } from './routes/management/ask'
 import { Route as ManagementAuditLogsRouteImport } from './routes/management/audit-logs'
-import { Route as ManagementGuidelinesRouteImport } from './routes/management/guidelines'
 import { Route as ManagementPermissionsRouteImport } from './routes/management/permissions'
 import { Route as ManagementRolesRouteImport } from './routes/management/roles'
 import { Route as ManagementUsersRouteImport } from './routes/management/users'
 import { Route as StudioAuthorizeRouteImport } from './routes/studio.authorize'
+import { Route as ManagementGuidelinesIndexRouteImport } from './routes/management/guidelines.index'
+import { Route as ManagementGuidelinesGuidelineIdRouteImport } from './routes/management/guidelines.$guidelineId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -64,14 +66,14 @@ const ManagementIndexRoute = ManagementIndexRouteImport.update({
   path: '/',
   getParentRoute: () => ManagementRoute,
 } as any)
+const ManagementAskRoute = ManagementAskRouteImport.update({
+  id: '/ask',
+  path: '/ask',
+  getParentRoute: () => ManagementRoute,
+} as any)
 const ManagementAuditLogsRoute = ManagementAuditLogsRouteImport.update({
   id: '/audit-logs',
   path: '/audit-logs',
-  getParentRoute: () => ManagementRoute,
-} as any)
-const ManagementGuidelinesRoute = ManagementGuidelinesRouteImport.update({
-  id: '/guidelines',
-  path: '/guidelines',
   getParentRoute: () => ManagementRoute,
 } as any)
 const ManagementPermissionsRoute = ManagementPermissionsRouteImport.update({
@@ -94,6 +96,18 @@ const StudioAuthorizeRoute = StudioAuthorizeRouteImport.update({
   path: '/studio/authorize',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ManagementGuidelinesIndexRoute =
+  ManagementGuidelinesIndexRouteImport.update({
+    id: '/guidelines/',
+    path: '/guidelines/',
+    getParentRoute: () => ManagementRoute,
+  } as any)
+const ManagementGuidelinesGuidelineIdRoute =
+  ManagementGuidelinesGuidelineIdRouteImport.update({
+    id: '/guidelines/$guidelineId',
+    path: '/guidelines/$guidelineId',
+    getParentRoute: () => ManagementRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -103,13 +117,15 @@ export interface FileRoutesByFullPath {
   '/management': typeof ManagementRouteWithChildren
   '/register': typeof RegisterRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/management/ask': typeof ManagementAskRoute
   '/management/audit-logs': typeof ManagementAuditLogsRoute
-  '/management/guidelines': typeof ManagementGuidelinesRoute
   '/management/permissions': typeof ManagementPermissionsRoute
   '/management/roles': typeof ManagementRolesRoute
   '/management/users': typeof ManagementUsersRoute
   '/studio/authorize': typeof StudioAuthorizeRoute
   '/management/': typeof ManagementIndexRoute
+  '/management/guidelines/$guidelineId': typeof ManagementGuidelinesGuidelineIdRoute
+  '/management/guidelines/': typeof ManagementGuidelinesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -118,13 +134,15 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/management/ask': typeof ManagementAskRoute
   '/management/audit-logs': typeof ManagementAuditLogsRoute
-  '/management/guidelines': typeof ManagementGuidelinesRoute
   '/management/permissions': typeof ManagementPermissionsRoute
   '/management/roles': typeof ManagementRolesRoute
   '/management/users': typeof ManagementUsersRoute
   '/studio/authorize': typeof StudioAuthorizeRoute
   '/management': typeof ManagementIndexRoute
+  '/management/guidelines/$guidelineId': typeof ManagementGuidelinesGuidelineIdRoute
+  '/management/guidelines': typeof ManagementGuidelinesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -135,13 +153,15 @@ export interface FileRoutesById {
   '/management': typeof ManagementRouteWithChildren
   '/register': typeof RegisterRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/management/ask': typeof ManagementAskRoute
   '/management/audit-logs': typeof ManagementAuditLogsRoute
-  '/management/guidelines': typeof ManagementGuidelinesRoute
   '/management/permissions': typeof ManagementPermissionsRoute
   '/management/roles': typeof ManagementRolesRoute
   '/management/users': typeof ManagementUsersRoute
   '/studio/authorize': typeof StudioAuthorizeRoute
   '/management/': typeof ManagementIndexRoute
+  '/management/guidelines/$guidelineId': typeof ManagementGuidelinesGuidelineIdRoute
+  '/management/guidelines/': typeof ManagementGuidelinesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -153,13 +173,15 @@ export interface FileRouteTypes {
     | '/management'
     | '/register'
     | '/verify-email'
+    | '/management/ask'
     | '/management/audit-logs'
-    | '/management/guidelines'
     | '/management/permissions'
     | '/management/roles'
     | '/management/users'
     | '/studio/authorize'
     | '/management/'
+    | '/management/guidelines/$guidelineId'
+    | '/management/guidelines/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -168,13 +190,15 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/verify-email'
+    | '/management/ask'
     | '/management/audit-logs'
-    | '/management/guidelines'
     | '/management/permissions'
     | '/management/roles'
     | '/management/users'
     | '/studio/authorize'
     | '/management'
+    | '/management/guidelines/$guidelineId'
+    | '/management/guidelines'
   id:
     | '__root__'
     | '/'
@@ -184,13 +208,15 @@ export interface FileRouteTypes {
     | '/management'
     | '/register'
     | '/verify-email'
+    | '/management/ask'
     | '/management/audit-logs'
-    | '/management/guidelines'
     | '/management/permissions'
     | '/management/roles'
     | '/management/users'
     | '/studio/authorize'
     | '/management/'
+    | '/management/guidelines/$guidelineId'
+    | '/management/guidelines/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -262,18 +288,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ManagementIndexRouteImport
       parentRoute: typeof ManagementRoute
     }
+    '/management/ask': {
+      id: '/management/ask'
+      path: '/ask'
+      fullPath: '/management/ask'
+      preLoaderRoute: typeof ManagementAskRouteImport
+      parentRoute: typeof ManagementRoute
+    }
     '/management/audit-logs': {
       id: '/management/audit-logs'
       path: '/audit-logs'
       fullPath: '/management/audit-logs'
       preLoaderRoute: typeof ManagementAuditLogsRouteImport
-      parentRoute: typeof ManagementRoute
-    }
-    '/management/guidelines': {
-      id: '/management/guidelines'
-      path: '/guidelines'
-      fullPath: '/management/guidelines'
-      preLoaderRoute: typeof ManagementGuidelinesRouteImport
       parentRoute: typeof ManagementRoute
     }
     '/management/permissions': {
@@ -304,25 +330,43 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudioAuthorizeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/management/guidelines/': {
+      id: '/management/guidelines/'
+      path: '/guidelines'
+      fullPath: '/management/guidelines/'
+      preLoaderRoute: typeof ManagementGuidelinesIndexRouteImport
+      parentRoute: typeof ManagementRoute
+    }
+    '/management/guidelines/$guidelineId': {
+      id: '/management/guidelines/$guidelineId'
+      path: '/guidelines/$guidelineId'
+      fullPath: '/management/guidelines/$guidelineId'
+      preLoaderRoute: typeof ManagementGuidelinesGuidelineIdRouteImport
+      parentRoute: typeof ManagementRoute
+    }
   }
 }
 
 interface ManagementRouteChildren {
+  ManagementAskRoute: typeof ManagementAskRoute
   ManagementAuditLogsRoute: typeof ManagementAuditLogsRoute
-  ManagementGuidelinesRoute: typeof ManagementGuidelinesRoute
   ManagementPermissionsRoute: typeof ManagementPermissionsRoute
   ManagementRolesRoute: typeof ManagementRolesRoute
   ManagementUsersRoute: typeof ManagementUsersRoute
   ManagementIndexRoute: typeof ManagementIndexRoute
+  ManagementGuidelinesGuidelineIdRoute: typeof ManagementGuidelinesGuidelineIdRoute
+  ManagementGuidelinesIndexRoute: typeof ManagementGuidelinesIndexRoute
 }
 
 const ManagementRouteChildren: ManagementRouteChildren = {
+  ManagementAskRoute: ManagementAskRoute,
   ManagementAuditLogsRoute: ManagementAuditLogsRoute,
-  ManagementGuidelinesRoute: ManagementGuidelinesRoute,
   ManagementPermissionsRoute: ManagementPermissionsRoute,
   ManagementRolesRoute: ManagementRolesRoute,
   ManagementUsersRoute: ManagementUsersRoute,
   ManagementIndexRoute: ManagementIndexRoute,
+  ManagementGuidelinesGuidelineIdRoute: ManagementGuidelinesGuidelineIdRoute,
+  ManagementGuidelinesIndexRoute: ManagementGuidelinesIndexRoute,
 }
 
 const ManagementRouteWithChildren = ManagementRoute._addFileChildren(

@@ -36,8 +36,17 @@ pub struct Guideline {
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct DraftProgress {
     pub revision_id: i64,
+    pub status: RevisionStatus,
     pub blocks: usize,
     pub approved: usize,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RevisionStatus {
+    Draft,
+    /// Its review is closed; it can be reopened on the web.
+    Approved,
 }
 
 pub struct NewDraft {
@@ -214,7 +223,7 @@ fn status(block: &ReviewBlock) -> BlockStatus {
 /// MinerU has more block types than a review needs to tell apart.
 fn kind(block_type: &str) -> &str {
     match block_type {
-        "title" | "paragraph_title" => "title",
+        "title" | "doc_title" | "paragraph_title" => "title",
         "list" | "table" | "image" | "equation" | "index" => block_type,
         _ => "text",
     }
@@ -435,6 +444,18 @@ mod tests {
         empty.excluded = true;
         assert_eq!(status(&empty), BlockStatus::Excluded);
         assert_eq!(kind("paragraph_title"), "title");
+        assert_eq!(kind("doc_title"), "title");
         assert_eq!(kind("chart"), "text");
+    }
+
+    #[test]
+    fn heading_levels_change_without_touching_the_text() {
+        let mut title = block(1, 0);
+        assert_eq!(title.heading_level(), None);
+        title.markdown = title.with_heading_level(Some(2));
+        assert_eq!(title.markdown, "## Đại cương");
+        assert_eq!(title.heading_level(), Some(2));
+        assert_eq!(title.with_heading_level(Some(1)), "# Đại cương");
+        assert_eq!(title.with_heading_level(None), "Đại cương");
     }
 }

@@ -13,7 +13,7 @@ use super::StudioApp;
 use super::account::Account;
 use super::chrome::{button, count_badge, menu_action};
 use crate::account::SERVER;
-use crate::drafts::{self, BlockChange, BlockStatus, BlockUpdate, NewDraft};
+use crate::drafts::{self, BlockChange, BlockStatus, BlockUpdate, NewDraft, RevisionStatus};
 use crate::models::{EngineKind, ReviewBlock};
 use crate::theme::{GRAPHITE, SECONDARY};
 
@@ -411,6 +411,7 @@ impl StudioApp {
             .library
             .iter()
             .filter_map(|guideline| Some((guideline, guideline.draft?)))
+            .filter(|(_, draft)| draft.status == RevisionStatus::Draft)
             .fold(SidebarMenu::new(), |menu, (guideline, draft)| {
                 // The open draft is counted here, where changes show before the list is reloaded.
                 let (approved, total) = if open == Some(draft.revision_id) {

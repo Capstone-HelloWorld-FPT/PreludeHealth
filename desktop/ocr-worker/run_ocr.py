@@ -162,8 +162,9 @@ def block_to_markdown(block: dict[str, Any], page_num: int, block_index: int) ->
             return html_table_to_markdown(content)
         return ""
 
-    if btype in ("title", "paragraph_title"):
-        level = int(block.get("level") or (1 if btype == "title" else 2))
+    # In these guidelines a "doc_title" is the name of a disease or a technique.
+    if btype in ("title", "doc_title", "paragraph_title"):
+        level = int(block.get("level") or (2 if btype == "paragraph_title" else 1))
         level = max(1, min(6, level))
         text = render_inline_spans(content)
         return f"{'#' * level} {text}" if text else ""

@@ -151,3 +151,22 @@ pub fn build_markdown_from_blocks(blocks: &[ReviewBlock]) -> String {
 
     page_sections.join("\n\n")
 }
+
+impl ReviewBlock {
+    /// 1 to 6 for a Markdown heading. Level 1 starts a disease or a technique, and the levels below
+    /// are its sections: that is how the backend cuts the document for search.
+    pub fn heading_level(&self) -> Option<usize> {
+        let level = self.markdown.chars().take_while(|&c| c == '#').count();
+        ((1..=6).contains(&level) && self.markdown[level..].starts_with(' ')).then_some(level)
+    }
+
+    /// The same text as a heading of another level, or as plain text.
+    pub fn with_heading_level(&self, level: Option<usize>) -> String {
+        let current = self.heading_level().unwrap_or(0);
+        let text = self.markdown[current..].trim_start();
+        level.map_or_else(
+            || text.to_owned(),
+            |level| format!("{} {text}", "#".repeat(level)),
+        )
+    }
+}

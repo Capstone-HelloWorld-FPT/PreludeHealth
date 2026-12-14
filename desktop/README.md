@@ -43,7 +43,10 @@ Chưa đăng nhập vẫn trích xuất và lưu Markdown được như trước
 
 1. Trích xuất PDF, rồi bấm **Gửi lên** và chọn quyết định chứa PDF đó. Quyết định phải được thêm trước ở trang **Guidelines** trên web. Mỗi quyết định chỉ có một bản nháp.
 2. Từ lúc đó, mỗi lần **Sửa**, **Duyệt** hoặc **Bỏ qua** được lưu ngay vào bản nháp. Sửa chữ của một khối đã duyệt thì khối đó phải duyệt lại.
-3. Người khác mở cùng bản nháp ở mục **Bản nháp chung** của thanh bên. Nếu hai người sửa cùng một khối, người lưu sau sẽ thấy bản của người trước để so lại; không ai bị ghi đè.
+3. Với khối tiêu đề, chọn đúng **Cấp**: cấp 1 là tên bệnh hoặc kỹ thuật, cấp 2 trở xuống là các mục của nó. Hệ thống chia tài liệu để tìm kiếm theo các cấp này.
+4. Người khác mở cùng bản nháp ở mục **Bản nháp chung** của thanh bên. Nếu hai người sửa cùng một khối, người lưu sau sẽ thấy bản của người trước để so lại; không ai bị ghi đè.
+
+Khi mọi khối đã được duyệt hoặc bỏ qua, mở quyết định đó trên web để xem cách chia, chốt bản duyệt rồi xuất bản. Bản đã chốt không còn trong danh sách của Studio, trừ khi được mở lại trên web.
 
 Có thể gửi làm nhiều lần: trích xuất thêm trang khác rồi bấm **Gửi N khối mới**. Trang đã có trong bản nháp được giữ nguyên. PDF của bản nháp được lưu tạm ở `%LOCALAPPDATA%\Prelude Studio\drafts`.
 
