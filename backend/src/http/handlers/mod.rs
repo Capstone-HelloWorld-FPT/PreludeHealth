@@ -3,6 +3,7 @@ pub mod auth;
 pub mod avatar_uploads;
 pub mod email_verification;
 pub mod google_auth;
+pub mod guidelines;
 pub mod permission_catalog;
 pub mod profile_avatars;
 pub mod profiles;

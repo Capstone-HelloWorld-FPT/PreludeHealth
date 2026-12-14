@@ -4,7 +4,7 @@ use laravel::prelude::*;
 
 use crate::http::guards::JwtGuard;
 use crate::http::handlers::{
-    audit_logs, auth, avatar_uploads, email_verification, google_auth, permission_catalog, profile_avatars,
+    audit_logs, auth, avatar_uploads, email_verification, google_auth, guidelines, permission_catalog, profile_avatars,
     profiles, role_parents, role_permissions, roles, studio_authorizations, studio_sessions, user_permissions,
     user_roles, users,
 };
@@ -53,6 +53,9 @@ pub fn routes(route: &mut Router) {
     route.middleware(Authenticate::via::<JwtGuard>()).group(|route| {
         route.get("/permissions/catalog", permission_catalog::index);
         route.get("/audit-logs", audit_logs::index);
+
+        route.get("/guidelines", guidelines::index);
+        route.post("/guidelines", guidelines::store);
 
         route.patch("/profile", profiles::update);
         route.post("/profile/avatar-uploads", avatar_uploads::store);

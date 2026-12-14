@@ -1,4 +1,5 @@
 import {
+  BookOpenIcon,
   HistoryIcon,
   KeyRoundIcon,
   LayoutDashboardIcon,
@@ -12,6 +13,7 @@ export type ManagementPath =
   | "/management/users"
   | "/management/roles"
   | "/management/permissions"
+  | "/management/guidelines"
   | "/management/audit-logs"
 
 export type NavItem = {
@@ -36,6 +38,16 @@ export const navSections: Array<NavSection> = [
         label: "Users",
         icon: UsersIcon,
         pendingBadge: true,
+      },
+    ],
+  },
+  {
+    label: "Library",
+    items: [
+      {
+        to: "/management/guidelines",
+        label: "Guidelines",
+        icon: BookOpenIcon,
       },
     ],
   },

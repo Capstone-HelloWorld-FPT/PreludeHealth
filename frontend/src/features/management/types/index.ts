@@ -151,3 +151,28 @@ export interface AuditLog {
   /** The API returns at most this many of the newest entries. */
   limit: number
 }
+
+export type GuidelineKind = "treatment" | "procedure"
+
+export type GuidelineValidity = "upcoming" | "in_force" | "replaced"
+
+export interface Guideline {
+  id: number
+  document_number: string
+  title: string
+  kind: GuidelineKind
+  /** Dates are `YYYY-MM-DD`. */
+  issued_on: string
+  effective_on: string
+  validity: GuidelineValidity
+}
+
+export interface GuidelinePayload {
+  document_number: string
+  title: string
+  kind: GuidelineKind
+  issued_on: string
+  /** `null` when it takes effect once issued. */
+  effective_on: string | null
+  replaces: Array<number>
+}

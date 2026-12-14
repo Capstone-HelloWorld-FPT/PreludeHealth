@@ -18,6 +18,7 @@ import { Route as RegisterRouteImport } from './routes/register'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as ManagementIndexRouteImport } from './routes/management/index'
 import { Route as ManagementAuditLogsRouteImport } from './routes/management/audit-logs'
+import { Route as ManagementGuidelinesRouteImport } from './routes/management/guidelines'
 import { Route as ManagementPermissionsRouteImport } from './routes/management/permissions'
 import { Route as ManagementRolesRouteImport } from './routes/management/roles'
 import { Route as ManagementUsersRouteImport } from './routes/management/users'
@@ -68,6 +69,11 @@ const ManagementAuditLogsRoute = ManagementAuditLogsRouteImport.update({
   path: '/audit-logs',
   getParentRoute: () => ManagementRoute,
 } as any)
+const ManagementGuidelinesRoute = ManagementGuidelinesRouteImport.update({
+  id: '/guidelines',
+  path: '/guidelines',
+  getParentRoute: () => ManagementRoute,
+} as any)
 const ManagementPermissionsRoute = ManagementPermissionsRouteImport.update({
   id: '/permissions',
   path: '/permissions',
@@ -98,6 +104,7 @@ export interface FileRoutesByFullPath {
   '/register': typeof RegisterRoute
   '/verify-email': typeof VerifyEmailRoute
   '/management/audit-logs': typeof ManagementAuditLogsRoute
+  '/management/guidelines': typeof ManagementGuidelinesRoute
   '/management/permissions': typeof ManagementPermissionsRoute
   '/management/roles': typeof ManagementRolesRoute
   '/management/users': typeof ManagementUsersRoute
@@ -112,6 +119,7 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterRoute
   '/verify-email': typeof VerifyEmailRoute
   '/management/audit-logs': typeof ManagementAuditLogsRoute
+  '/management/guidelines': typeof ManagementGuidelinesRoute
   '/management/permissions': typeof ManagementPermissionsRoute
   '/management/roles': typeof ManagementRolesRoute
   '/management/users': typeof ManagementUsersRoute
@@ -128,6 +136,7 @@ export interface FileRoutesById {
   '/register': typeof RegisterRoute
   '/verify-email': typeof VerifyEmailRoute
   '/management/audit-logs': typeof ManagementAuditLogsRoute
+  '/management/guidelines': typeof ManagementGuidelinesRoute
   '/management/permissions': typeof ManagementPermissionsRoute
   '/management/roles': typeof ManagementRolesRoute
   '/management/users': typeof ManagementUsersRoute
@@ -145,6 +154,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/verify-email'
     | '/management/audit-logs'
+    | '/management/guidelines'
     | '/management/permissions'
     | '/management/roles'
     | '/management/users'
@@ -159,6 +169,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/verify-email'
     | '/management/audit-logs'
+    | '/management/guidelines'
     | '/management/permissions'
     | '/management/roles'
     | '/management/users'
@@ -174,6 +185,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/verify-email'
     | '/management/audit-logs'
+    | '/management/guidelines'
     | '/management/permissions'
     | '/management/roles'
     | '/management/users'
@@ -257,6 +269,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ManagementAuditLogsRouteImport
       parentRoute: typeof ManagementRoute
     }
+    '/management/guidelines': {
+      id: '/management/guidelines'
+      path: '/guidelines'
+      fullPath: '/management/guidelines'
+      preLoaderRoute: typeof ManagementGuidelinesRouteImport
+      parentRoute: typeof ManagementRoute
+    }
     '/management/permissions': {
       id: '/management/permissions'
       path: '/permissions'
@@ -290,6 +309,7 @@ declare module '@tanstack/react-router' {
 
 interface ManagementRouteChildren {
   ManagementAuditLogsRoute: typeof ManagementAuditLogsRoute
+  ManagementGuidelinesRoute: typeof ManagementGuidelinesRoute
   ManagementPermissionsRoute: typeof ManagementPermissionsRoute
   ManagementRolesRoute: typeof ManagementRolesRoute
   ManagementUsersRoute: typeof ManagementUsersRoute
@@ -298,6 +318,7 @@ interface ManagementRouteChildren {
 
 const ManagementRouteChildren: ManagementRouteChildren = {
   ManagementAuditLogsRoute: ManagementAuditLogsRoute,
+  ManagementGuidelinesRoute: ManagementGuidelinesRoute,
   ManagementPermissionsRoute: ManagementPermissionsRoute,
   ManagementRolesRoute: ManagementRolesRoute,
   ManagementUsersRoute: ManagementUsersRoute,

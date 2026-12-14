@@ -4,6 +4,8 @@ import { apiFetch } from "@/features/auth"
 
 import type {
   AuditLog,
+  Guideline,
+  GuidelinePayload,
   ManagedUser,
   NodeGrantPayload,
   PermissionCatalog,
@@ -22,6 +24,7 @@ export const managementKeys = {
     ["management", "users", userId, "access"] as const,
   roles: ["management", "roles"] as const,
   catalog: ["management", "catalog"] as const,
+  guidelines: ["management", "guidelines"] as const,
   auditLogs: ["management", "audit-logs"] as const,
 }
 
@@ -49,6 +52,13 @@ export const managementQueries = {
       queryFn: () => apiFetch<PermissionCatalog>("/api/permissions/catalog"),
       staleTime: Infinity,
     }),
+  guidelines: () =>
+    queryOptions({
+      queryKey: managementKeys.guidelines,
+      queryFn: async () =>
+        (await apiFetch<{ guidelines: Array<Guideline> }>("/api/guidelines"))
+          .guidelines,
+    }),
   auditLogs: () =>
     queryOptions({
       queryKey: managementKeys.auditLogs,
@@ -60,6 +70,9 @@ const json = (method: string, body?: unknown): RequestInit => ({
   method,
   body: body === undefined ? undefined : JSON.stringify(body),
 })
+
+export const createGuideline = (payload: GuidelinePayload) =>
+  apiFetch("/api/guidelines", json("POST", payload))
 
 export const createRole = (payload: RolePayload) =>
   apiFetch<{ role: Role }>("/api/roles", json("POST", payload))
