@@ -37,7 +37,7 @@ Each app is an independent project. Run commands from inside the app's folder, n
 - A guideline (one decree) has revisions: `draft` (blocks reviewed in Prelude Studio) → `approved` (text locked) → `published` (the only one searched) → `archived`. The web's management area does every step after the block review.
 - Sections and chunks are derived from the approved Markdown headings by `services/guideline_outline.rs`: level 1 is a disease or a technique, deeper levels are its sections. Never edit chunks; correct the blocks and publish again.
 - Publishing embeds the chunks in a queued job, so it needs a running queue worker. It also needs PostgreSQL with pgvector, and `AI_GATEWAY_API_KEY`: both models in `config/ai.rs` are called through the Vercel AI Gateway. After changing the embedding model, run `guidelines:embed`.
-- The chat at `/app` is `POST /api/chat-messages`: `services/guideline_chat.rs` is a Rig agent that searches the guidelines with a tool, and the `rig-ui-message-stream` crate turns its run into the AI SDK's [UI message stream](https://ai-sdk.dev/docs/ai-sdk-ui/stream-protocol) for `useChat`.
+- The chat at `/app` is `POST /api/chat-messages`: `services/guideline_chat.rs` is a Rig agent that searches the guidelines with a tool, and the `rig-ui-message-stream` crate turns its run into the AI SDK's [UI message stream](https://ai-sdk.dev/docs/ai-sdk-ui/stream-protocol) for `useChat`. Before it, `services/chat_screening.rs` has a small model block questions that aren't medical and prompt injections; a conversation without a verdict is never answered.
 - Questions may describe a patient: never log or store them. The finished reply's metadata says whether it cites passages it found; the page warns when it doesn't.
 
 ### Commands

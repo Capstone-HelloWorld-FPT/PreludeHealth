@@ -13,6 +13,7 @@ import {
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller"
 import { Trace, TraceLine, TraceTitle } from "@/components/ui/trace"
+import { ApiError } from "@/features/auth"
 
 import { chatTransport } from "../api/chat"
 import type { ChatMessage } from "../types"
@@ -26,10 +27,22 @@ const EXAMPLES = [
 ]
 
 export function Conversation() {
-  const { messages, sendMessage, regenerate, stop, status, error } =
-    useChat<ChatMessage>({ transport: chatTransport })
+  const {
+    messages,
+    setMessages,
+    sendMessage,
+    regenerate,
+    stop,
+    status,
+    error,
+  } = useChat<ChatMessage>({ transport: chatTransport })
   const busy = status === "submitted" || status === "streaming"
-  const send = (text: string) => void sendMessage({ text })
+  const blocked = error instanceof ApiError && error.status === 422
+  const send = (text: string) => {
+    // A blocked question would get the rest of the chat blocked too.
+    if (blocked) setMessages(messages.slice(0, -1))
+    void sendMessage({ text })
+  }
 
   return (
     <div className="flex h-svh flex-col">
@@ -70,15 +83,17 @@ export function Conversation() {
                         ? "Couldn't reach the server. Try again later."
                         : error.message}
                     </AlertDescription>
-                    <AlertAction>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => void regenerate()}
-                      >
-                        Try again
-                      </Button>
-                    </AlertAction>
+                    {!blocked && (
+                      <AlertAction>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void regenerate()}
+                        >
+                          Try again
+                        </Button>
+                      </AlertAction>
+                    )}
                   </Alert>
                 )}
               </MessageScrollerContent>

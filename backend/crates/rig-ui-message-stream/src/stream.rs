@@ -26,12 +26,10 @@ pub struct UiMessageStream {
 }
 
 impl UiMessageStream {
-    /// `message_id` is what the page will know the reply by.
-    pub fn new(message_id: impl Into<String>, run: StreamingResult) -> Self {
-        let message_id = message_id.into();
+    pub fn new(run: StreamingResult) -> Self {
         Self {
             run: Some(run),
-            pending: VecDeque::from([Chunk::Start { message_id }]),
+            pending: VecDeque::from([Chunk::Start]),
             reply: Reply::default(),
             on_error: Box::new(|_| "An error occurred.".to_owned()),
             finish_metadata: None,

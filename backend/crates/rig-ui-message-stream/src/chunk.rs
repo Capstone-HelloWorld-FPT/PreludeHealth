@@ -6,10 +6,8 @@ use serde_json::Value;
 #[serde(tag = "type", rename_all = "kebab-case", rename_all_fields = "camelCase")]
 #[non_exhaustive]
 pub enum Chunk {
-    /// The message the rest belongs to.
-    Start {
-        message_id: String,
-    },
+    /// Opens the message. The page gives it an id.
+    Start,
     /// Opens a step: one call of the model, with the tools it asked for.
     StartStep,
     FinishStep,

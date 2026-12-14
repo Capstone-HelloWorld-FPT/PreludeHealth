@@ -36,7 +36,8 @@ rand = "0.10.4"
 regex = "1"
 rig-agent.workspace = true
 rig-core = { workspace = true, features = ["reqwest", "rustls"] }
-rig-ui-message-stream = { path = "crates/rig-ui-message-stream" }
+rig-ui-message-stream = { path = "crates/rig-ui-message-stream", features = ["laravel"] }
+schemars = "1"
 serde.workspace = true
 serde_json.workspace = true
 sha2 = "0.11.3"

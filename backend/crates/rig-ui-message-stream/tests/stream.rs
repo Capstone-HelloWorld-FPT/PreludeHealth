@@ -15,7 +15,7 @@ fn reply(items: Vec<Value>, error: Option<PromptError>) -> serde_json::Result<Ui
         run.push(Ok(serde_json::from_value(item)?));
     }
     run.extend(error.map(Err));
-    Ok(UiMessageStream::new("msg_1", Box::pin(stream::iter(run))))
+    Ok(UiMessageStream::new(Box::pin(stream::iter(run))))
 }
 
 fn chunks(reply: UiMessageStream) -> serde_json::Result<Value> {
@@ -49,7 +49,7 @@ fn a_failed_run_ends_with_an_error_that_hides_its_cause() -> serde_json::Result<
     assert_eq!(
         chunks(reply(Vec::new(), error())?)?,
         json!([
-            { "type": "start", "messageId": "msg_1" },
+            { "type": "start" },
             { "type": "error", "errorText": "An error occurred." },
         ])
     );
@@ -71,7 +71,7 @@ fn a_retried_step_takes_back_its_text() -> serde_json::Result<()> {
     assert_eq!(
         chunks(reply)?,
         json!([
-            { "type": "start", "messageId": "msg_1" },
+            { "type": "start" },
             { "type": "start-step" },
             { "type": "text-start", "id": "1-0" },
             { "type": "text-delta", "id": "1-0", "delta": "Wrong" },

@@ -1,8 +1,11 @@
-//! Calls to the embedding model. Questions may describe a patient, so nothing sent or
+//! Calls to the models behind the AI Gateway. Questions may describe a patient, so nothing sent or
 //! received here is ever logged.
 
 use laravel::http::client;
 use laravel::prelude::*;
+use rig_agent::AgentBuilder;
+use rig_core::providers::openai::OpenAIConfig;
+use rig_core::providers::openai::wire::Dialect;
 use serde::Deserialize;
 use serde_json::json;
 
@@ -11,6 +14,15 @@ use crate::models::GuidelineChunk;
 
 /// What `guideline_chunks.embedding` holds.
 const DIMENSIONS: usize = 1024;
+
+/// Its Chat Completions API. The URL comes from the configuration.
+const AI_GATEWAY: Dialect = Dialect::gateway("ai-gateway", "", "AI_GATEWAY_API_KEY");
+
+pub fn agent(config: &Ai, model: &str) -> AgentBuilder {
+    let mut provider = OpenAIConfig::with_key(&AI_GATEWAY, config.key.clone());
+    provider.base_url.clone_from(&config.url);
+    AgentBuilder::new(provider.client().chat(model))
+}
 
 #[derive(Deserialize)]
 struct Embeddings {

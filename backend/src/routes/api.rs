@@ -100,7 +100,8 @@ fn guideline_routes(route: &mut Router) {
     route.delete("/guidelines/{guideline}", guidelines::destroy);
     route.post("/chat-messages", chat_messages::store).middleware((
         Throttle::per_minute(10).bucket("chat-messages"),
-        LimitBody::megabytes(1),
+        // The page sends 30 messages; every token is paid for.
+        LimitBody::bytes(300_000),
     ));
     route
         .post("/guidelines/{guideline}/revisions", guideline_revisions::store)
