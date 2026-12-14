@@ -1,20 +1,7 @@
-import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Link, useLocation, useNavigate } from "@tanstack/react-router"
-import {
-  ArrowLeftIcon,
-  LogOutIcon,
-  MoreHorizontalIcon,
-  Settings2Icon,
-} from "lucide-react"
+import { Link, useLocation } from "@tanstack/react-router"
 
-import { PreludeWordmark, StrideSymbol } from "@/components/layout/wordmark"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { SidebarBrand } from "@/components/layout/sidebar-brand"
 import {
   Sidebar,
   SidebarContent,
@@ -31,9 +18,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { UserAvatar } from "@/components/user-avatar"
-import { AccountSettingsDialog } from "@/features/account"
-import { useLogout } from "@/features/auth"
+import { AccountMenu } from "@/features/account"
 import type { AuthUser } from "@/features/auth"
 
 import { managementQueries } from "../../api/management"
@@ -45,7 +30,7 @@ export function ManagementSidebar({ user }: { user: AuthUser }) {
     <Sidebar collapsible="offcanvas">
       <SidebarHeader>
         <div className="flex items-center gap-1">
-          <BrandLink />
+          <SidebarBrand to={MANAGEMENT_HOME} label="Management" />
           <SidebarTrigger className="ml-auto" aria-label="Close sidebar" />
         </div>
       </SidebarHeader>
@@ -75,23 +60,6 @@ export function ManagementSidebar({ user }: { user: AuthUser }) {
 
       <SidebarRail />
     </Sidebar>
-  )
-}
-
-function BrandLink() {
-  const { setOpenMobile } = useSidebar()
-
-  return (
-    <Link
-      to={MANAGEMENT_HOME}
-      onClick={() => setOpenMobile(false)}
-      aria-label="Prelude Management"
-      className="flex min-w-0 items-center gap-2 rounded-xl px-1 py-0.5 text-ink outline-none focus-visible:ring-3 focus-visible:ring-sidebar-ring"
-    >
-      <StrideSymbol className="size-6 shrink-0" />
-      <PreludeWordmark className="h-[11px] w-auto shrink-0" />
-      <span className="truncate text-sm font-semibold">Management</span>
-    </Link>
   )
 }
 
@@ -137,59 +105,4 @@ function usePendingAccounts(enabled: boolean) {
     select: (users) => users.filter((user) => !user.email_verified).length,
   })
   return data ?? 0
-}
-
-function AccountMenu({ user }: { user: AuthUser }) {
-  const navigate = useNavigate()
-  const logout = useLogout()
-  const { isMobile } = useSidebar()
-  const [settingsOpen, setSettingsOpen] = useState(false)
-
-  return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={<SidebarMenuButton variant="outline" className="h-10" />}
-            aria-label={`Account menu for ${user.full_name}`}
-          >
-            <UserAvatar id={user.id} src={user.avatar_url} className="size-6" />
-            <span className="min-w-0 flex-1 truncate font-medium">
-              {user.full_name}
-            </span>
-            <MoreHorizontalIcon aria-hidden className="text-muted-foreground" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            side={isMobile ? "top" : "right"}
-            align="end"
-            className="w-56"
-          >
-            <DropdownMenuItem render={<Link to="/home" />}>
-              <ArrowLeftIcon aria-hidden />
-              Back to Prelude
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setSettingsOpen(true)}>
-              <Settings2Icon aria-hidden />
-              Settings
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              disabled={logout.isPending}
-              onClick={() =>
-                logout.mutate(undefined, {
-                  onSuccess: () => void navigate({ to: "/login" }),
-                })
-              }
-            >
-              <LogOutIcon aria-hidden />
-              Log out
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <AccountSettingsDialog
-          open={settingsOpen}
-          onOpenChange={setSettingsOpen}
-        />
-      </SidebarMenuItem>
-    </SidebarMenu>
-  )
 }

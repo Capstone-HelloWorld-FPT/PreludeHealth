@@ -1,12 +1,13 @@
-//! Calls to the embedding and chat models. Questions may describe a patient, so nothing sent or
+//! Calls to the embedding model. Questions may describe a patient, so nothing sent or
 //! received here is ever logged.
 
-use laravel::http::client::{self, PendingRequest};
+use laravel::http::client;
 use laravel::prelude::*;
 use serde::Deserialize;
 use serde_json::json;
 
 use crate::config::ai::Ai;
+use crate::models::GuidelineChunk;
 
 /// What `guideline_chunks.embedding` holds.
 const DIMENSIONS: usize = 1024;
@@ -22,28 +23,30 @@ struct Embedding {
     embedding: Vec<f32>,
 }
 
-#[derive(Deserialize)]
-struct Completion {
-    choices: Vec<Choice>,
+/// What passages are compared with, written as pgvector reads it: `[0.1,0.2]`.
+pub async fn embed_question(question: &str) -> laravel::Result<String> {
+    let mut embeddings = embed(vec![format!("task: question answering | query: {question}")]).await?;
+    embeddings
+        .pop()
+        .ok_or_else(|| laravel::Error::msg("the question has no embedding"))
 }
 
-#[derive(Deserialize)]
-struct Choice {
-    message: Message,
+/// One vector per chunk, in order.
+pub async fn embed_chunks(chunks: &[GuidelineChunk]) -> laravel::Result<Vec<String>> {
+    let texts = chunks
+        .iter()
+        .map(|chunk| format!("title: {} | text: {}", chunk.heading, chunk.content));
+    embed(texts.collect()).await
 }
 
-#[derive(Deserialize)]
-struct Message {
-    content: Option<String>,
-}
-
-/// One vector per text, in order, written as pgvector reads them: `[0.1,0.2]`.
-pub async fn embed(texts: &[String]) -> laravel::Result<Vec<String>> {
+async fn embed(texts: Vec<String>) -> laravel::Result<Vec<String>> {
     let config = laravel::config().section::<Ai>().clone();
-    let mut embeddings = api(&config.embeddings_url, &config.embeddings_key)
+    let mut embeddings = client::base_url(&config.url)
+        .ensure_successful()
+        .token(&config.key)
         .post("/embeddings")
         .timeout(2.minutes())
-        .json(json!({ "model": config.embeddings_model, "input": texts }))
+        .json(json!({ "model": config.embeddings_model, "input": texts, "dimensions": DIMENSIONS }))
         .await?
         .json::<Embeddings>()?
         .data;
@@ -59,33 +62,4 @@ pub async fn embed(texts: &[String]) -> laravel::Result<Vec<String>> {
         .iter()
         .map(|item| Ok(serde_json::to_string(&item.embedding)?))
         .collect()
-}
-
-pub async fn chat(system: &str, user: &str) -> laravel::Result<String> {
-    let config = laravel::config().section::<Ai>().clone();
-    let completion: Completion = api(&config.chat_url, &config.chat_key)
-        .post("/chat/completions")
-        .timeout(90.seconds())
-        .json(json!({
-            "model": config.chat_model,
-            "temperature": 0,
-            "messages": [
-                { "role": "system", "content": system },
-                { "role": "user", "content": user },
-            ],
-        }))
-        .await?
-        .json()?;
-
-    Ok(completion
-        .choices
-        .into_iter()
-        .next()
-        .and_then(|choice| choice.message.content)
-        .unwrap_or_default())
-}
-
-fn api(url: &str, key: &str) -> PendingRequest {
-    let api = client::base_url(url).ensure_successful();
-    if key.is_empty() { api } else { api.token(key) }
 }

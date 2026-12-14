@@ -1,22 +1,19 @@
 use laravel::config::Section;
 
-/// The models behind guideline search, reached through the OpenAI-compatible API that Ollama, vLLM
-/// and most hosted providers speak.
+/// The models behind guideline search and the chat, reached through one OpenAI-compatible API.
 #[derive(Clone, Section)]
 pub struct Ai {
     /// Base URL, ending in `/v1`.
-    #[env("EMBEDDINGS_URL", default = "http://127.0.0.1:11434/v1")]
-    pub embeddings_url: String,
-    /// Must give 1,024 numbers. After changing it, run `guidelines:embed`.
-    #[env("EMBEDDINGS_MODEL", default = "bge-m3")]
-    pub embeddings_model: String,
-    #[env("EMBEDDINGS_API_KEY", default = "")]
-    pub embeddings_key: String,
-    #[env("CHAT_URL", default = "http://127.0.0.1:11434/v1")]
-    pub chat_url: String,
-    /// Empty: questions find passages but get no written answer.
-    #[env("CHAT_MODEL", default = "")]
+    #[env("AI_GATEWAY_URL", default = "https://ai-gateway.vercel.sh/v1")]
+    pub url: String,
+    /// Empty: guidelines can't be published and the chat is off.
+    #[env("AI_GATEWAY_API_KEY", default = "")]
+    pub key: String,
+    /// Must be able to call tools.
+    #[env("CHAT_MODEL", default = "anthropic/claude-haiku-5.5")]
     pub chat_model: String,
-    #[env("CHAT_API_KEY", default = "")]
-    pub chat_key: String,
+    /// Texts are laid out the way Gemini Embedding 2 asks for. After changing the model, run
+    /// `guidelines:embed`.
+    #[env("EMBEDDINGS_MODEL", default = "google/gemini-embedding-2")]
+    pub embeddings_model: String,
 }

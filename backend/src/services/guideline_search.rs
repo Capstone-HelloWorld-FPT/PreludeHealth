@@ -9,10 +9,12 @@ use crate::config::ai::Ai;
 use crate::models::Guideline;
 use crate::services::ai;
 
-const PASSAGES: i64 = 8;
+const PASSAGES: i64 = 6;
 
 #[derive(Serialize)]
 pub struct Passage {
+    #[serde(skip)]
+    pub chunk_id: i64,
     /// What answers cite, from 1.
     pub number: usize,
     pub document_number: String,
@@ -26,6 +28,7 @@ pub struct Passage {
 
 #[derive(db::FromRow)]
 struct Found {
+    id: i64,
     guideline_id: i64,
     file_id: i64,
     heading: String,
@@ -47,7 +50,7 @@ pub async fn search(question: &str) -> laravel::Result<Vec<Passage>> {
         return Ok(Vec::new());
     }
 
-    let embedding = ai::embed(std::slice::from_ref(&question)).await?.pop();
+    let embedding = ai::embed_question(&question).await?;
     let model = laravel::config().section::<Ai>().embeddings_model.clone();
     let words = word_pairs(&question);
 
@@ -65,7 +68,7 @@ pub async fn search(question: &str) -> laravel::Result<Vec<Passage>> {
              FROM candidates, to_tsquery('simple', {words}) query \
              WHERE search @@ query ORDER BY place LIMIT 30 \
          ) \
-         SELECT c.guideline_id, c.guideline_file_id AS file_id, c.heading, c.content, c.first_page, c.last_page \
+         SELECT c.id, c.guideline_id, c.guideline_file_id AS file_id, c.heading, c.content, c.first_page, c.last_page \
          FROM candidates c LEFT JOIN by_meaning m ON m.id = c.id LEFT JOIN by_words w ON w.id = c.id \
          WHERE m.id IS NOT NULL OR w.id IS NOT NULL \
          ORDER BY coalesce(1.0 / (60 + m.place), 0) + coalesce(1.0 / (60 + w.place), 0) DESC, c.id \
@@ -79,6 +82,7 @@ pub async fn search(question: &str) -> laravel::Result<Vec<Passage>> {
         .filter_map(|found| Some((in_force.get(&found.guideline_id)?, found)))
         .zip(1..)
         .map(|((guideline, found), number)| Passage {
+            chunk_id: found.id,
             number,
             document_number: guideline.document_number.clone(),
             title: guideline.title.clone(),

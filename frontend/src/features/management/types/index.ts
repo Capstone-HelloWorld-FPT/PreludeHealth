@@ -231,24 +231,6 @@ export interface GuidelineOutline {
   page_count: number
 }
 
-export interface GuidelinePassage {
-  /** What the answer cites, such as `[1]`. */
-  number: number
-  document_number: string
-  title: string
-  heading: string
-  content: string
-  first_page: number
-  last_page: number
-  file_id: number
-}
-
-export interface GuidelineAnswer {
-  status: "answered" | "not_found" | "unavailable"
-  answer: string | null
-  passages: Array<GuidelinePassage>
-}
-
 export interface GuidelinePayload {
   document_number: string
   title: string

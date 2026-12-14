@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppRouteImport } from './routes/app'
 import { Route as CompleteProfileRouteImport } from './routes/complete-profile'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as LoginRouteImport } from './routes/login'
@@ -17,7 +18,6 @@ import { Route as ManagementRouteImport } from './routes/management'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as ManagementIndexRouteImport } from './routes/management/index'
-import { Route as ManagementAskRouteImport } from './routes/management/ask'
 import { Route as ManagementAuditLogsRouteImport } from './routes/management/audit-logs'
 import { Route as ManagementPermissionsRouteImport } from './routes/management/permissions'
 import { Route as ManagementRolesRouteImport } from './routes/management/roles'
@@ -29,6 +29,11 @@ import { Route as ManagementGuidelinesGuidelineIdRouteImport } from './routes/ma
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppRoute = AppRouteImport.update({
+  id: '/app',
+  path: '/app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CompleteProfileRoute = CompleteProfileRouteImport.update({
@@ -64,11 +69,6 @@ const VerifyEmailRoute = VerifyEmailRouteImport.update({
 const ManagementIndexRoute = ManagementIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => ManagementRoute,
-} as any)
-const ManagementAskRoute = ManagementAskRouteImport.update({
-  id: '/ask',
-  path: '/ask',
   getParentRoute: () => ManagementRoute,
 } as any)
 const ManagementAuditLogsRoute = ManagementAuditLogsRouteImport.update({
@@ -111,13 +111,13 @@ const ManagementGuidelinesGuidelineIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/app': typeof AppRoute
   '/complete-profile': typeof CompleteProfileRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
   '/management': typeof ManagementRouteWithChildren
   '/register': typeof RegisterRoute
   '/verify-email': typeof VerifyEmailRoute
-  '/management/ask': typeof ManagementAskRoute
   '/management/audit-logs': typeof ManagementAuditLogsRoute
   '/management/permissions': typeof ManagementPermissionsRoute
   '/management/roles': typeof ManagementRolesRoute
@@ -129,12 +129,12 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/app': typeof AppRoute
   '/complete-profile': typeof CompleteProfileRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/verify-email': typeof VerifyEmailRoute
-  '/management/ask': typeof ManagementAskRoute
   '/management/audit-logs': typeof ManagementAuditLogsRoute
   '/management/permissions': typeof ManagementPermissionsRoute
   '/management/roles': typeof ManagementRolesRoute
@@ -147,13 +147,13 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/app': typeof AppRoute
   '/complete-profile': typeof CompleteProfileRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
   '/management': typeof ManagementRouteWithChildren
   '/register': typeof RegisterRoute
   '/verify-email': typeof VerifyEmailRoute
-  '/management/ask': typeof ManagementAskRoute
   '/management/audit-logs': typeof ManagementAuditLogsRoute
   '/management/permissions': typeof ManagementPermissionsRoute
   '/management/roles': typeof ManagementRolesRoute
@@ -167,13 +167,13 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/app'
     | '/complete-profile'
     | '/home'
     | '/login'
     | '/management'
     | '/register'
     | '/verify-email'
-    | '/management/ask'
     | '/management/audit-logs'
     | '/management/permissions'
     | '/management/roles'
@@ -185,12 +185,12 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/app'
     | '/complete-profile'
     | '/home'
     | '/login'
     | '/register'
     | '/verify-email'
-    | '/management/ask'
     | '/management/audit-logs'
     | '/management/permissions'
     | '/management/roles'
@@ -202,13 +202,13 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/app'
     | '/complete-profile'
     | '/home'
     | '/login'
     | '/management'
     | '/register'
     | '/verify-email'
-    | '/management/ask'
     | '/management/audit-logs'
     | '/management/permissions'
     | '/management/roles'
@@ -221,6 +221,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AppRoute: typeof AppRoute
   CompleteProfileRoute: typeof CompleteProfileRoute
   HomeRoute: typeof HomeRoute
   LoginRoute: typeof LoginRoute
@@ -237,6 +238,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app': {
+      id: '/app'
+      path: '/app'
+      fullPath: '/app'
+      preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/complete-profile': {
@@ -286,13 +294,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/management/'
       preLoaderRoute: typeof ManagementIndexRouteImport
-      parentRoute: typeof ManagementRoute
-    }
-    '/management/ask': {
-      id: '/management/ask'
-      path: '/ask'
-      fullPath: '/management/ask'
-      preLoaderRoute: typeof ManagementAskRouteImport
       parentRoute: typeof ManagementRoute
     }
     '/management/audit-logs': {
@@ -348,7 +349,6 @@ declare module '@tanstack/react-router' {
 }
 
 interface ManagementRouteChildren {
-  ManagementAskRoute: typeof ManagementAskRoute
   ManagementAuditLogsRoute: typeof ManagementAuditLogsRoute
   ManagementPermissionsRoute: typeof ManagementPermissionsRoute
   ManagementRolesRoute: typeof ManagementRolesRoute
@@ -359,7 +359,6 @@ interface ManagementRouteChildren {
 }
 
 const ManagementRouteChildren: ManagementRouteChildren = {
-  ManagementAskRoute: ManagementAskRoute,
   ManagementAuditLogsRoute: ManagementAuditLogsRoute,
   ManagementPermissionsRoute: ManagementPermissionsRoute,
   ManagementRolesRoute: ManagementRolesRoute,
@@ -375,6 +374,7 @@ const ManagementRouteWithChildren = ManagementRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AppRoute: AppRoute,
   CompleteProfileRoute: CompleteProfileRoute,
   HomeRoute: HomeRoute,
   LoginRoute: LoginRoute,

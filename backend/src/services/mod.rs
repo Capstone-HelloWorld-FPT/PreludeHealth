@@ -1,6 +1,6 @@
 pub mod ai;
 pub mod avatars;
-pub mod guideline_answers;
+pub mod guideline_chat;
 pub mod guideline_drafts;
 pub mod guideline_outline;
 pub mod guideline_publishing;

@@ -4,8 +4,8 @@ use laravel::prelude::*;
 
 use crate::http::guards::JwtGuard;
 use crate::http::handlers::{
-    audit_logs, auth, avatar_uploads, email_verification, google_auth, guideline_approvals, guideline_blocks,
-    guideline_files, guideline_outlines, guideline_publications, guideline_questions, guideline_revisions, guidelines,
+    audit_logs, auth, avatar_uploads, chat_messages, email_verification, google_auth, guideline_approvals,
+    guideline_blocks, guideline_files, guideline_outlines, guideline_publications, guideline_revisions, guidelines,
     permission_catalog, profile_avatars, profiles, role_parents, role_permissions, roles, studio_authorizations,
     studio_sessions, user_permissions, user_roles, users,
 };
@@ -98,12 +98,10 @@ fn guideline_routes(route: &mut Router) {
     route.get("/guidelines/{guideline}", guidelines::show);
     route.put("/guidelines/{guideline}", guidelines::update);
     route.delete("/guidelines/{guideline}", guidelines::destroy);
-    route
-        .post("/guideline-questions", guideline_questions::store)
-        .middleware((
-            Throttle::per_minute(10).bucket("guideline-questions"),
-            Timeout::after(4.minutes()),
-        ));
+    route.post("/chat-messages", chat_messages::store).middleware((
+        Throttle::per_minute(10).bucket("chat-messages"),
+        LimitBody::megabytes(1),
+    ));
     route
         .post("/guidelines/{guideline}/revisions", guideline_revisions::store)
         .middleware((LimitUploads::megabytes(65), Timeout::after(5.minutes())));

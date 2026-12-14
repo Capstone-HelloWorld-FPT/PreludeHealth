@@ -13,7 +13,7 @@ use crate::models::{
 use crate::services::ai;
 use crate::services::guideline_outline::{Outline, OutlineChunk};
 
-/// Few enough for one request to a model running on a CPU.
+/// Few enough for one request to the embedding model.
 const CHUNKS_PER_REQUEST: u64 = 16;
 
 pub async fn blocks_of(revision: &GuidelineRevision) -> laravel::Result<Vec<GuidelineBlock>> {
@@ -270,12 +270,8 @@ pub async fn embed_some(revision_id: i64) -> laravel::Result<usize> {
         return Ok(0);
     }
 
-    let texts: Vec<String> = chunks
-        .iter()
-        .map(|chunk| format!("{}\n\n{}", chunk.heading, chunk.content))
-        .collect();
-    for (chunk, embedding) in chunks.iter().zip(ai::embed(&texts).await?) {
-        let (id, embedding) = (chunk.id, embedding);
+    for (chunk, embedding) in chunks.iter().zip(ai::embed_chunks(&chunks).await?) {
+        let id = chunk.id;
         db::query!("UPDATE guideline_chunks SET embedding = {embedding}::text::vector, embedding_model = {model} WHERE id = {id}")
             .update()
             .await?;

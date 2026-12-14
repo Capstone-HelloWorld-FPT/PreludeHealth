@@ -1,6 +1,6 @@
 import { useState } from "react"
-import { useNavigate } from "@tanstack/react-router"
-import { Settings2Icon } from "lucide-react"
+import { Link, useNavigate } from "@tanstack/react-router"
+import { MessageCircleIcon, Settings2Icon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { UserAvatar } from "@/components/user-avatar"
@@ -55,7 +55,17 @@ export function HomePage() {
         </div>
 
         <Button
+          className="w-full"
+          nativeButton={false}
+          render={<Link to="/app" />}
+        >
+          <MessageCircleIcon aria-hidden />
+          Chat with the guidelines
+        </Button>
+
+        <Button
           type="button"
+          variant="outline"
           className="w-full"
           onClick={() => setSettingsOpen(true)}
         >

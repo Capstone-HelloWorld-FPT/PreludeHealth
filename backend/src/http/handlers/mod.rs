@@ -1,6 +1,7 @@
 pub mod audit_logs;
 pub mod auth;
 pub mod avatar_uploads;
+pub mod chat_messages;
 pub mod email_verification;
 pub mod google_auth;
 pub mod guideline_approvals;
@@ -8,7 +9,6 @@ pub mod guideline_blocks;
 pub mod guideline_files;
 pub mod guideline_outlines;
 pub mod guideline_publications;
-pub mod guideline_questions;
 pub mod guideline_revisions;
 pub mod guidelines;
 pub mod permission_catalog;

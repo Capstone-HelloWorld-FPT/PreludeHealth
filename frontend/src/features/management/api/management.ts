@@ -5,7 +5,6 @@ import { apiFetch } from "@/features/auth"
 import type {
   AuditLog,
   Guideline,
-  GuidelineAnswer,
   GuidelineDetails,
   GuidelineOutline,
   GuidelinePayload,
@@ -130,12 +129,6 @@ export const archiveRevision = (revisionId: number) =>
   apiFetch<void>(
     `/api/guideline-revisions/${revisionId}/publication`,
     json("DELETE")
-  )
-
-export const askGuidelines = (question: string) =>
-  apiFetch<GuidelineAnswer>(
-    "/api/guideline-questions",
-    json("POST", { question })
   )
 
 export const discardDraft = (revisionId: number) =>

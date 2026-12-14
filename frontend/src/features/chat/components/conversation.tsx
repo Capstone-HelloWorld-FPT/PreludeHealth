@@ -1,0 +1,138 @@
+import { useChat } from "@ai-sdk/react"
+
+import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert"
+import { Bubble, BubbleContent } from "@/components/ui/bubble"
+import { Button } from "@/components/ui/button"
+import { Message, MessageContent } from "@/components/ui/message"
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+} from "@/components/ui/message-scroller"
+import { Trace, TraceLine, TraceTitle } from "@/components/ui/trace"
+
+import { chatTransport } from "../api/chat"
+import type { ChatMessage } from "../types"
+import { Composer } from "./composer"
+import { Reply } from "./reply"
+
+const EXAMPLES = [
+  "Chống chỉ định của điện xung là gì?",
+  "Phục hồi chức năng sau đột quỵ giai đoạn cấp gồm những gì?",
+  "Tập vận động cho trẻ bại não thể co cứng như thế nào?",
+]
+
+export function Conversation() {
+  const { messages, sendMessage, regenerate, stop, status, error } =
+    useChat<ChatMessage>({ transport: chatTransport })
+  const busy = status === "submitted" || status === "streaming"
+  const send = (text: string) => void sendMessage({ text })
+
+  return (
+    <div className="flex h-svh flex-col">
+      {messages.length === 0 ? (
+        <Welcome onPick={send} />
+      ) : (
+        <MessageScrollerProvider autoScroll={busy}>
+          <MessageScroller className="flex-1">
+            <MessageScrollerViewport>
+              <MessageScrollerContent className="mx-auto w-full max-w-3xl p-4 md:p-6">
+                {messages.map((message, index) => (
+                  <MessageScrollerItem
+                    key={message.id}
+                    messageId={message.id}
+                    scrollAnchor={message.role === "user"}
+                  >
+                    {message.role === "user" ? (
+                      <Question message={message} />
+                    ) : (
+                      <Reply
+                        message={message}
+                        streaming={busy && index === messages.length - 1}
+                      />
+                    )}
+                  </MessageScrollerItem>
+                ))}
+                {status === "submitted" && (
+                  <Trace role="status">
+                    <TraceLine status="running">
+                      <TraceTitle>Thinking</TraceTitle>
+                    </TraceLine>
+                  </Trace>
+                )}
+                {error && (
+                  <Alert variant="destructive">
+                    <AlertDescription>
+                      {error instanceof TypeError
+                        ? "Couldn't reach the server. Try again later."
+                        : error.message}
+                    </AlertDescription>
+                    <AlertAction>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void regenerate()}
+                      >
+                        Try again
+                      </Button>
+                    </AlertAction>
+                  </Alert>
+                )}
+              </MessageScrollerContent>
+            </MessageScrollerViewport>
+            <MessageScrollerButton />
+          </MessageScroller>
+        </MessageScrollerProvider>
+      )}
+      <Composer busy={busy} onSend={send} onStop={() => void stop()} />
+    </div>
+  )
+}
+
+function Welcome({ onPick }: { onPick: (question: string) => void }) {
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 p-4 md:p-6">
+      <div className="space-y-1">
+        <h2 className="text-xl font-semibold">
+          What do you need from the guidelines?
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Answers come from the Ministry of Health&apos;s rehabilitation
+          guidelines in force, with the passages they rely on.
+        </p>
+      </div>
+      <ul className="flex flex-col items-start gap-2">
+        {EXAMPLES.map((example) => (
+          <li key={example}>
+            <Button
+              variant="outline"
+              className="h-auto py-2 text-left whitespace-normal"
+              onClick={() => onPick(example)}
+            >
+              {example}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function Question({ message }: { message: ChatMessage }) {
+  return (
+    <Message align="end">
+      <MessageContent>
+        <Bubble variant="muted">
+          <BubbleContent className="whitespace-pre-wrap">
+            {message.parts.map((part) =>
+              part.type === "text" ? part.text : null
+            )}
+          </BubbleContent>
+        </Bubble>
+      </MessageContent>
+    </Message>
+  )
+}
