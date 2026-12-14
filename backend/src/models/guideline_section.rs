@@ -119,3 +119,20 @@ pub struct GuidelineBlockEdit {
     #[default]
     pub created_at: Timestamp,
 }
+
+/// A passage search can find: a short section whole, or a piece of a longer one. Its `embedding` and
+/// `search` columns are only ever used in SQL (see `services::guideline_search`).
+#[model]
+pub struct GuidelineChunk {
+    pub id: i64,
+    pub revision_id: i64,
+    pub section_id: i64,
+    pub position: i32,
+    /// The headings above the text, joined: `Bại não > II. Chẩn đoán`.
+    pub heading: String,
+    pub content: String,
+    pub first_page: i32,
+    pub last_page: i32,
+    /// The model that made the embedding; vectors of two models can't be compared.
+    pub embedding_model: Option<String>,
+}

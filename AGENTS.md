@@ -26,9 +26,17 @@ Each app is an independent project. Run commands from inside the app's folder, n
 - `src/routes/api.rs` — All HTTP routes. Registered in the `api` group: stateless, prefixed with `/api`, JSON errors. Health check at `/up`.
 - `src/http/handlers/` — Request handlers organized by resource (create it when adding the first endpoint).
 - `src/models/` — Database models, factories and policies.
-- `src/config/` — Configuration sections (`cors`, `database`).
+- `src/services/` — Domain logic the handlers, jobs and commands share. `src/jobs/` — Queued jobs. `src/console/` — Commands.
+- `src/config/` — Configuration sections (`ai`, `cors`, `database`, …).
 - `database/migrations/` — Migrations (forward-only). `database/seeders/` — Seeders.
 - `tests/` — HTTP feature tests (`#[laravel::test]`). Require a running PostgreSQL.
+
+### Guidelines (Ministry of Health documents, searched by RAG)
+
+- A guideline (one decree) has revisions: `draft` (blocks reviewed in Prelude Studio) → `approved` (text locked) → `published` (the only one searched) → `archived`. The web's management area does every step after the block review.
+- Sections and chunks are derived from the approved Markdown headings by `services/guideline_outline.rs`: level 1 is a disease or a technique, deeper levels are its sections. Never edit chunks; correct the blocks and publish again.
+- Publishing embeds the chunks in a queued job, so it needs a running queue worker. It also needs PostgreSQL with pgvector, and the models set in `config/ai.rs`. After changing the embedding model, run `guidelines:embed`.
+- Questions may describe a patient: never log or store them. An answer that doesn't cite its passages is withheld.
 
 ### Commands
 
@@ -91,6 +99,7 @@ Production runs on Dokploy as separate services; each app's `Dockerfile` builds 
 
 - `prelude.quanphung.dev` → frontend (Node, port 3000). Traefik routes `prelude.quanphung.dev/api` straight to the backend.
 - `prelude-api.quanphung.dev` → backend (port 8000). Its `TRUSTED_HOSTS` lists both domains, since the backend answers only trusted hosts in production.
+- `prelude-postgres` needs the `vector` extension: use the `pgvector/pgvector:pg19` image. The backend also needs a `queue:work` process.
 - Services reach each other on `dokploy-network` by fixed aliases: `prelude-backend`, `prelude-postgres`, `prelude-redis`.
 - Images live in the SeaweedFS S3 shared with Vedora (`vedora-blob:8333`, Dokploy project Vedora → Blob), in two buckets: `prelude-public` and `prelude-private`. Never put patient images in `prelude-public`.
 - `img.quanphung.dev` → `imgproxy-public` (Dokploy project Shared), one resizer shared by every project and cached by Cloudflare. It reads the `<project>-public` buckets only. URLs are unsigned but presets-only: `/_/<preset>/plain/s3://<bucket>/<key>@<format>`, with presets `w320`, `w640`, `w960`, `w1280`, `w1920`. A Cloudflare WAF rule blocks every other URL shape (chained presets, query strings, any first segment other than `_`), so each image has a fixed set of cached variants. To add a width, add it to `IMGPROXY_PRESETS` on the service and to `imageWidths` in `src/lib/images.ts`.

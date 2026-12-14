@@ -1,5 +1,10 @@
+pub mod ai;
 pub mod avatars;
+pub mod guideline_answers;
 pub mod guideline_drafts;
+pub mod guideline_outline;
+pub mod guideline_publishing;
+pub mod guideline_search;
 pub mod guidelines;
 pub mod imgproxy;
 pub mod jwt;

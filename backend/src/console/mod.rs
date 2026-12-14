@@ -1,3 +1,5 @@
+mod embed_guidelines;
+
 use laravel::schedule::{self, Schedule};
 
 use crate::services::avatars;

@@ -180,6 +180,11 @@ permissions! {
         description: "Withdraw a published guideline from search.",
         sensitive: true,
     }
+    GuidelinesAsk = "guidelines.ask" in Guidelines {
+        label: "Ask the guidelines",
+        description: "Search published guidelines and get answers that cite them.",
+        sensitive: false,
+    }
     AuditLogsView = "audit_logs.view" in AuditLogs {
         label: "View the audit log",
         description: "Follow the history of changes to roles and permissions.",

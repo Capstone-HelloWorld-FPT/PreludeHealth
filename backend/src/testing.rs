@@ -18,6 +18,8 @@ pub fn configure() -> ApplicationBuilder {
             ("GOOGLE_CLIENT_SECRET", "test-google-client-secret"),
             ("BROADCAST_CONNECTION", "discard"),
             ("CACHE_STORE", "memory"),
+            ("CHAT_MODEL", "test-chat"),
+            ("EMBEDDINGS_MODEL", "test-embeddings"),
             ("FEATURE_STORE", "memory"),
             ("MAIL_MAILER", "log"),
             ("OTEL_SDK_DISABLED", "true"),

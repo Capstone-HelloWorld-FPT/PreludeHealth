@@ -139,6 +139,12 @@ pub struct GuidelineRevision {
     pub engine: String,
     pub engine_version: Option<String>,
     pub created_by: Option<i64>,
+    pub approved_by: Option<i64>,
+    pub approved_at: Option<Timestamp>,
+    /// Set while a queued job prepares the revision for search.
+    pub publish_requested_at: Option<Timestamp>,
+    /// Why the last attempt to publish failed.
+    pub publish_error: Option<String>,
     pub published_by: Option<i64>,
     pub published_at: Option<Timestamp>,
     pub created_at: Timestamp,
@@ -173,6 +179,43 @@ impl GuidelinePolicy {
             user,
             &[Permission::GuidelinesReview],
             "You do not have permission to approve guideline content.",
+        )
+        .await
+    }
+
+    pub async fn publish(user: &User) -> laravel::Result<Access> {
+        permissions::require_any(
+            user,
+            &[Permission::GuidelinesPublish],
+            "You do not have permission to publish guidelines.",
+        )
+        .await
+    }
+
+    pub async fn archive(user: &User) -> laravel::Result<Access> {
+        permissions::require_any(
+            user,
+            &[Permission::GuidelinesArchive],
+            "You do not have permission to withdraw guidelines.",
+        )
+        .await
+    }
+
+    pub async fn ask(user: &User) -> laravel::Result<Access> {
+        permissions::require_any(
+            user,
+            &[Permission::GuidelinesAsk],
+            "You do not have permission to ask the guidelines.",
+        )
+        .await
+    }
+
+    /// The decrees are public, so whoever is shown a passage may open its PDF.
+    pub async fn view_file(user: &User) -> laravel::Result<Access> {
+        permissions::require_any(
+            user,
+            &[Permission::GuidelinesView, Permission::GuidelinesAsk],
+            "You do not have permission to view guidelines.",
         )
         .await
     }

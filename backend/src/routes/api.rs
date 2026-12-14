@@ -4,9 +4,10 @@ use laravel::prelude::*;
 
 use crate::http::guards::JwtGuard;
 use crate::http::handlers::{
-    audit_logs, auth, avatar_uploads, email_verification, google_auth, guideline_blocks, guideline_files,
-    guideline_revisions, guidelines, permission_catalog, profile_avatars, profiles, role_parents, role_permissions,
-    roles, studio_authorizations, studio_sessions, user_permissions, user_roles, users,
+    audit_logs, auth, avatar_uploads, email_verification, google_auth, guideline_approvals, guideline_blocks,
+    guideline_files, guideline_outlines, guideline_publications, guideline_questions, guideline_revisions, guidelines,
+    permission_catalog, profile_avatars, profiles, role_parents, role_permissions, roles, studio_authorizations,
+    studio_sessions, user_permissions, user_roles, users,
 };
 
 pub fn routes(route: &mut Router) {
@@ -94,6 +95,15 @@ pub fn routes(route: &mut Router) {
 fn guideline_routes(route: &mut Router) {
     route.get("/guidelines", guidelines::index);
     route.post("/guidelines", guidelines::store);
+    route.get("/guidelines/{guideline}", guidelines::show);
+    route.put("/guidelines/{guideline}", guidelines::update);
+    route.delete("/guidelines/{guideline}", guidelines::destroy);
+    route
+        .post("/guideline-questions", guideline_questions::store)
+        .middleware((
+            Throttle::per_minute(10).bucket("guideline-questions"),
+            Timeout::after(4.minutes()),
+        ));
     route
         .post("/guidelines/{guideline}/revisions", guideline_revisions::store)
         .middleware((LimitUploads::megabytes(65), Timeout::after(5.minutes())));
@@ -108,6 +118,26 @@ fn guideline_routes(route: &mut Router) {
             guideline_blocks::store,
         )
         .middleware(LimitBody::megabytes(10));
+    route.get(
+        "/guideline-revisions/{guideline_revision}/outline",
+        guideline_outlines::show,
+    );
+    route.post(
+        "/guideline-revisions/{guideline_revision}/approval",
+        guideline_approvals::store,
+    );
+    route.delete(
+        "/guideline-revisions/{guideline_revision}/approval",
+        guideline_approvals::destroy,
+    );
+    route.post(
+        "/guideline-revisions/{guideline_revision}/publication",
+        guideline_publications::store,
+    );
+    route.delete(
+        "/guideline-revisions/{guideline_revision}/publication",
+        guideline_publications::destroy,
+    );
     route.patch("/guideline-blocks/{guideline_block}", guideline_blocks::update);
     route.get("/guideline-files/{guideline_file}", guideline_files::show);
 }

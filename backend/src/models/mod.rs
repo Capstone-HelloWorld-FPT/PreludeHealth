@@ -13,7 +13,8 @@ pub use guideline::{
     RelationKind, RevisionStatus,
 };
 pub use guideline_section::{
-    BlockKind, BlockStatus, BoundingBox, GuidelineBlock, GuidelineBlockEdit, GuidelineSection, SectionKind, SectionRole,
+    BlockKind, BlockStatus, BoundingBox, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk, GuidelineSection,
+    SectionKind, SectionRole,
 };
 pub use permission_audit_log::{AuditAction, AuditLogPolicy, PermissionAuditLog};
 pub use permission_node::{PermissionNode, PermissionPolicy, Subject, SubjectType};

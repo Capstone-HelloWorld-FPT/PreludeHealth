@@ -4,7 +4,8 @@ name: preludehealth
 
 services:
   postgres:
-    image: postgres:19
+    # PostgreSQL with the pgvector extension, which guideline search needs.
+    image: pgvector/pgvector:pg19
     environment:
       POSTGRES_USER: postgres
       POSTGRES_DB: laravel
