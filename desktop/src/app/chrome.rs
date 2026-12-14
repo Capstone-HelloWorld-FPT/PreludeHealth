@@ -81,7 +81,7 @@ pub(super) fn menu_action(
 }
 
 /// A small rounded count, as on the sidebar items.
-pub(super) fn count_badge(count: usize, tone: u32, wash: u32) -> Div {
+pub(super) fn count_badge(count: impl ToString, tone: u32, wash: u32) -> Div {
     div()
         .px_1p5()
         .min_w(px(18.))

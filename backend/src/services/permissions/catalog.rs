@@ -157,7 +157,7 @@ permissions! {
     }
     GuidelinesImport = "guidelines.import" in Guidelines {
         label: "Import guidelines",
-        description: "Upload guideline PDFs and what was extracted from them.",
+        description: "Add guidelines, upload their PDFs and extracted text, and discard drafts.",
         sensitive: false,
     }
     GuidelinesEdit = "guidelines.edit" in Guidelines {

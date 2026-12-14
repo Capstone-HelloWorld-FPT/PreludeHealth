@@ -83,6 +83,7 @@ impl StudioApp {
                         .child(view(DocTab::Source, "Mã nguồn", IconName::FileText, cx)),
                 ),
             )
+            .children(self.render_drafts_group(cx))
             .child(
                 SidebarGroup::new("Tài khoản")
                     .child(SidebarMenu::new().child(self.account_item(cx))),
@@ -295,13 +296,17 @@ impl StudioApp {
         }
     }
 
+    /// How many of the blocks worth reviewing are approved.
+    pub(super) fn review_progress(&self) -> (usize, usize) {
+        let active = self.blocks.iter().filter(|b| !b.excluded);
+        (
+            active.clone().filter(|b| b.reviewed).count(),
+            active.count(),
+        )
+    }
+
     fn render_progress(&self) -> impl IntoElement {
-        let active = self.blocks.iter().filter(|b| !b.excluded).count();
-        let reviewed = self
-            .blocks
-            .iter()
-            .filter(|b| !b.excluded && b.reviewed)
-            .count();
+        let (reviewed, active) = self.review_progress();
         let fraction = if active == 0 {
             0.
         } else {

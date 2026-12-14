@@ -3,6 +3,7 @@
 
 mod account;
 mod app;
+mod drafts;
 mod models;
 mod qa;
 mod theme;

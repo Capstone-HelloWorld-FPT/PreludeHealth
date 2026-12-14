@@ -153,7 +153,26 @@ impl GuidelinePolicy {
         permissions::require_any(
             user,
             &[Permission::GuidelinesImport],
-            "You do not have permission to add guidelines.",
+            "You do not have permission to import guidelines.",
+        )
+        .await
+    }
+
+    pub async fn edit(user: &User) -> laravel::Result<Access> {
+        permissions::require_any(
+            user,
+            &[Permission::GuidelinesEdit],
+            "You do not have permission to edit guidelines.",
+        )
+        .await
+    }
+
+    /// Anyone who may review may approve their own edits too.
+    pub async fn review(user: &User) -> laravel::Result<Access> {
+        permissions::require_any(
+            user,
+            &[Permission::GuidelinesReview],
+            "You do not have permission to approve guideline content.",
         )
         .await
     }

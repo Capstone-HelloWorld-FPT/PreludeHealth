@@ -39,6 +39,14 @@ Bấm **Đăng nhập** ở thanh bên: Studio mở trình duyệt tới trang `
 
 Chưa đăng nhập vẫn trích xuất và lưu Markdown được như trước.
 
+## Bản nháp chung
+
+1. Trích xuất PDF, rồi bấm **Gửi lên** và chọn quyết định chứa PDF đó. Quyết định phải được thêm trước ở trang **Guidelines** trên web. Mỗi quyết định chỉ có một bản nháp.
+2. Từ lúc đó, mỗi lần **Sửa**, **Duyệt** hoặc **Bỏ qua** được lưu ngay vào bản nháp. Sửa chữ của một khối đã duyệt thì khối đó phải duyệt lại.
+3. Người khác mở cùng bản nháp ở mục **Bản nháp chung** của thanh bên. Nếu hai người sửa cùng một khối, người lưu sau sẽ thấy bản của người trước để so lại; không ai bị ghi đè.
+
+Có thể gửi làm nhiều lần: trích xuất thêm trang khác rồi bấm **Gửi N khối mới**. Trang đã có trong bản nháp được giữ nguyên. PDF của bản nháp được lưu tạm ở `%LOCALAPPDATA%\Prelude Studio\drafts`.
+
 ## Phát triển
 
 ```powershell

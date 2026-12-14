@@ -84,8 +84,14 @@ pub struct ReviewBlock {
     /// Normalized [x1, y1, x2, y2] in [0..1] page coordinates from MinerU middle_json.
     pub bbox: [f32; 4],
     pub markdown: String,
+    /// What the extractor read, before any edit.
+    #[serde(default)]
+    pub raw_markdown: String,
     pub excluded: bool,
     pub reviewed: bool,
+    /// The version last seen on the server; `None` until the block is sent to a shared draft.
+    #[serde(skip)]
+    pub lock_version: Option<i32>,
 }
 
 #[derive(Debug, Clone)]

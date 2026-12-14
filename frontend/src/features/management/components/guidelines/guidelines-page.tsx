@@ -9,6 +9,7 @@ import { DataTableColumnHeader } from "../data-table/data-table-column-header"
 import { formatDate } from "../shared/format"
 import { QueryError, TableSkeleton } from "../shared/query-state"
 import { CreateGuidelineDialog } from "./create-guideline-dialog"
+import { DiscardDraftButton } from "./discard-draft-button"
 import type { DataTableFeatures } from "../data-table/features"
 import type { Guideline, GuidelineKind, GuidelineValidity } from "../../types"
 
@@ -87,6 +88,26 @@ const columns = helper.columns([
     ),
     sortFn: "text",
     meta: { label: "Status" },
+  }),
+  helper.accessor((guideline) => guideline.draft?.approved ?? -1, {
+    id: "draft",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Draft" />
+    ),
+    cell: ({ row: { original } }) =>
+      original.draft ? (
+        <span className="flex items-center gap-1 whitespace-nowrap tabular-nums">
+          {original.draft.approved}/{original.draft.blocks} approved
+          <DiscardDraftButton
+            revisionId={original.draft.revision_id}
+            documentNumber={original.document_number}
+          />
+        </span>
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      ),
+    enableGlobalFilter: false,
+    meta: { label: "Draft" },
   }),
 ])
 

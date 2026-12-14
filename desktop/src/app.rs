@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::fs;
 use std::path::PathBuf;
 
@@ -6,6 +7,7 @@ use gpui_kit::component::{h_flex, h_resizable, resizable_panel, v_flex};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 
+use crate::drafts::{BlockChange, BlockStatus, Guideline};
 use crate::models::{
     EngineKind, EnvironmentInfo, OcrMode, ParseResult, RenderedPage, ReviewBlock,
     build_markdown_from_blocks,
@@ -14,10 +16,12 @@ use crate::theme::{self, INK, PAPER, hex};
 use crate::worker;
 
 use account::Account;
+use drafts::{LinkedDraft, PendingImport};
 
 mod account;
 mod chrome;
 mod document;
+mod drafts;
 mod pdf_pane;
 mod sidebar;
 
@@ -84,8 +88,21 @@ pub struct StudioApp {
     status_message: Option<String>,
     error_message: Option<String>,
 
+    library: Vec<Guideline>,
+    draft: Option<LinkedDraft>,
+    pending_import: Option<PendingImport>,
+    /// Sending a document, or opening a shared one.
+    sending: bool,
+    saving_blocks: HashSet<String>,
+    /// The block being edited, when someone else saved it first.
+    conflicted_block_id: Option<String>,
+    /// The draft to open on a second click, although unsent blocks would be lost.
+    discard_unsent_for: Option<i64>,
+
     parse_result: Option<ParseResult>,
     blocks: Vec<ReviewBlock>,
+    /// What extracted `blocks`; the engine chosen for the next run may differ.
+    blocks_engine: EngineKind,
     markdown: String,
     selected_block_id: Option<String>,
     hovered_block_id: Option<String>,
@@ -131,8 +148,16 @@ impl StudioApp {
             setup_step: None,
             status_message: Some("Đang kiểm tra môi trường MinerU…".to_owned()),
             error_message: None,
+            library: Vec::new(),
+            draft: None,
+            pending_import: None,
+            sending: false,
+            saving_blocks: HashSet::new(),
+            conflicted_block_id: None,
+            discard_unsent_for: None,
             parse_result: None,
             blocks: Vec::new(),
+            blocks_engine: EngineKind::MinerUStandard,
             markdown: DEMO_MARKDOWN.to_owned(),
             selected_block_id: None,
             hovered_block_id: None,
@@ -178,7 +203,7 @@ impl StudioApp {
     }
 
     fn busy(&self) -> bool {
-        self.parsing || self.setting_up
+        self.parsing || self.setting_up || self.sending
     }
 
     fn start_auto_setup(&mut self, cx: &mut Context<Self>) {
@@ -256,6 +281,9 @@ impl StudioApp {
     }
 
     fn open_pdf(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.sending {
+            return;
+        }
         let picked = rfd::FileDialog::new()
             .add_filter("PDF Guidelines", &["pdf"])
             .pick_file();
@@ -277,6 +305,10 @@ impl StudioApp {
         self.total_pages = 0;
         self.rendered_page = None;
         self.parse_result = None;
+        self.draft = None;
+        self.pending_import = None;
+        self.conflicted_block_id = None;
+        self.discard_unsent_for = None;
         self.blocks.clear();
         self.selected_block_id = None;
         self.hovered_block_id = None;
@@ -348,7 +380,7 @@ impl StudioApp {
         let Some(path) = self.pdf_path.clone() else {
             return;
         };
-        if self.parsing {
+        if self.parsing || self.sending {
             return;
         }
 
@@ -403,10 +435,25 @@ impl StudioApp {
                 app.parsing = false;
                 match res {
                     Ok(result) => {
-                        let md = if result.blocks.is_empty() {
+                        // Pages already in a shared draft carry other people's work: keep them, and
+                        // take only the pages it doesn't have yet.
+                        let mut blocks: Vec<ReviewBlock> = result
+                            .blocks
+                            .iter()
+                            .filter(|b| !app.page_is_shared(b.page))
+                            .cloned()
+                            .collect();
+                        blocks.extend(
+                            app.blocks
+                                .iter()
+                                .filter(|b| b.lock_version.is_some())
+                                .cloned(),
+                        );
+                        blocks.sort_by_key(|b| (b.page, b.index));
+                        let md = if blocks.is_empty() {
                             result.markdown.clone()
                         } else {
-                            build_markdown_from_blocks(&result.blocks)
+                            build_markdown_from_blocks(&blocks)
                         };
                         app.total_pages = result.page_count.max(app.total_pages);
                         app.selected_block_id = result.blocks.first().map(|b| b.id.clone());
@@ -428,7 +475,8 @@ impl StudioApp {
                             result.blocks.len(),
                             result.elapsed_ms as f64 / 1000.0
                         ));
-                        app.blocks = result.blocks.clone();
+                        app.blocks = blocks;
+                        app.blocks_engine = engine;
                         app.markdown = md.clone();
                         app.full_editor.update(cx, |ed, cx| {
                             ed.set_value(md, window, cx);
@@ -457,10 +505,17 @@ impl StudioApp {
         let Some(path) = self.pdf_path.clone() else {
             return;
         };
-        if self.parsing {
+        if self.parsing || self.sending {
             return;
         }
         let target_page = self.current_page;
+        if self.page_is_shared(target_page) {
+            self.error_message = Some(format!(
+                "Trang {target_page} đã nằm trong bản nháp chung nên không phân tích lại được. Hãy sửa trực tiếp từng khối."
+            ));
+            cx.notify();
+            return;
+        }
         let ocr_mode = self.ocr_mode;
 
         self.parsing = true;
@@ -676,6 +731,7 @@ impl StudioApp {
                 ed.set_value(content, window, cx);
             });
             self.editing_block_id = Some(block_id.clone());
+            self.conflicted_block_id = None;
             self.selected_block_id = Some(block_id);
             cx.notify();
         }
@@ -683,25 +739,36 @@ impl StudioApp {
 
     fn cancel_editing_block(&mut self, cx: &mut Context<Self>) {
         self.editing_block_id = None;
+        self.conflicted_block_id = None;
         cx.notify();
     }
 
     fn commit_editing_block(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(editing_id) = self.editing_block_id.take() else {
+        let Some(editing_id) = self.editing_block_id.clone() else {
             return;
         };
-        let new_text = self.block_editor.read(cx).value().to_string();
-        if let Some(block) = self.blocks.iter_mut().find(|b| b.id == editing_id) {
-            block.markdown = new_text;
-        }
-        self.sync_markdown_from_blocks(window, cx);
+        let change = BlockChange {
+            markdown: Some(self.block_editor.read(cx).value().to_string()),
+            status: None,
+        };
+        self.change_block(&editing_id, change, window, cx);
     }
 
-    fn toggle_block_reviewed(&mut self, block_id: &str, cx: &mut Context<Self>) {
-        if let Some(block) = self.blocks.iter_mut().find(|b| b.id == block_id) {
-            block.reviewed = !block.reviewed;
-        }
-        cx.notify();
+    fn toggle_block_reviewed(
+        &mut self,
+        block_id: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(block) = self.blocks.iter().find(|b| b.id == block_id) else {
+            return;
+        };
+        let status = if block.reviewed {
+            BlockStatus::Pending
+        } else {
+            BlockStatus::Approved
+        };
+        self.set_block_status(block_id, status, window, cx);
     }
 
     fn toggle_block_excluded(
@@ -710,22 +777,52 @@ impl StudioApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if let Some(block) = self.blocks.iter_mut().find(|b| b.id == block_id) {
-            block.excluded = !block.excluded;
-            if block.excluded {
-                block.reviewed = false;
-            }
-        }
-        self.sync_markdown_from_blocks(window, cx);
+        let Some(block) = self.blocks.iter().find(|b| b.id == block_id) else {
+            return;
+        };
+        let status = if block.excluded {
+            BlockStatus::Pending
+        } else {
+            BlockStatus::Excluded
+        };
+        self.set_block_status(block_id, status, window, cx);
     }
 
-    fn approve_current_page(&mut self, cx: &mut Context<Self>) {
-        for block in &mut self.blocks {
-            if block.page == self.current_page && !block.excluded {
-                block.reviewed = true;
-            }
+    fn approve_current_page(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let ids: Vec<String> = self
+            .blocks
+            .iter()
+            .filter(|b| {
+                b.page == self.current_page
+                    && !b.excluded
+                    && !b.reviewed
+                    && !b.markdown.trim().is_empty()
+            })
+            .map(|b| b.id.clone())
+            .collect();
+        for id in ids {
+            self.set_block_status(&id, BlockStatus::Approved, window, cx);
         }
-        cx.notify();
+    }
+
+    fn set_block_status(
+        &mut self,
+        block_id: &str,
+        status: BlockStatus,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let change = BlockChange {
+            markdown: None,
+            status: Some(status),
+        };
+        self.change_block(block_id, change, window, cx);
+    }
+
+    fn page_is_shared(&self, page: u32) -> bool {
+        self.blocks
+            .iter()
+            .any(|b| b.page == page && b.lock_version.is_some())
     }
 
     fn sync_markdown_from_blocks(&mut self, window: &mut Window, cx: &mut Context<Self>) {

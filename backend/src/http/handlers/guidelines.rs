@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use laravel::db;
 use laravel::http::Created;
@@ -24,6 +24,18 @@ struct GuidelineDetails {
     #[serde(flatten)]
     guideline: Guideline,
     validity: Validity,
+    draft: Option<DraftProgress>,
+}
+
+/// The guideline's open revision, and how far its review has come.
+#[derive(Serialize, db::FromRow)]
+struct DraftProgress {
+    #[serde(skip)]
+    guideline_id: i64,
+    revision_id: i64,
+    /// Excluded blocks don't count: there is nothing left to do about them.
+    blocks: i64,
+    approved: i64,
 }
 
 #[laravel::input]
@@ -54,6 +66,18 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .into_iter()
         .map(|guideline| guideline.id)
         .collect();
+    let mut drafts: HashMap<i64, DraftProgress> = db::query!(
+        "SELECT r.guideline_id, r.id AS revision_id, \
+         count(b.id) FILTER (WHERE b.status <> 'excluded') AS blocks, \
+         count(b.id) FILTER (WHERE b.status = 'approved') AS approved \
+         FROM guideline_revisions r LEFT JOIN guideline_blocks b ON b.revision_id = r.id \
+         WHERE r.status IN ('draft', 'approved') GROUP BY r.id"
+    )
+    .select_as::<DraftProgress>()
+    .await?
+    .into_iter()
+    .map(|draft| (draft.guideline_id, draft))
+    .collect();
     let guidelines: Vec<GuidelineDetails> = Guideline::query()
         .order_by(Guideline::issued_on.desc())
         .order_by(Guideline::id.desc())
@@ -68,6 +92,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
             } else {
                 Validity::Replaced
             },
+            draft: drafts.remove(&guideline.id),
             guideline,
         })
         .collect();

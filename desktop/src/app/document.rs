@@ -12,7 +12,7 @@ use gpui_kit::base::TextView;
 use gpui_kit::component::button::ButtonVariants;
 use gpui_kit::component::input::Textarea;
 use gpui_kit::component::menu::DropdownMenu;
-use gpui_kit::component::{Icon, h_flex, v_flex};
+use gpui_kit::component::{Disableable, Icon, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 
@@ -56,7 +56,12 @@ impl StudioApp {
         let (title, detail) = match self.doc_tab {
             DocTab::Markdown if has_blocks => (
                 "Markdown",
-                format!("{} khối · {} trang", self.blocks.len(), self.page_count()),
+                match &self.draft {
+                    Some(draft) => {
+                        format!("{} · {} khối", draft.document_number, self.blocks.len())
+                    }
+                    None => format!("{} khối · {} trang", self.blocks.len(), self.page_count()),
+                },
             ),
             DocTab::Markdown => ("Markdown", "Bản xem trước".to_owned()),
             DocTab::Blocks => ("Khối", String::new()),
@@ -99,7 +104,9 @@ impl StudioApp {
                         .ghost()
                         .icon(Icon::new(IconName::CheckCheck))
                         .label(format!("Duyệt trang {}", self.current_page))
-                        .on_click(cx.listener(|this, _, _, cx| this.approve_current_page(cx))),
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.approve_current_page(window, cx);
+                        })),
                 )
                 .child(self.render_more_menu(cx))
             })
@@ -110,6 +117,7 @@ impl StudioApp {
                     .label("Lưu Markdown")
                     .on_click(cx.listener(|this, _, _, cx| this.save_markdown(cx))),
             )
+            .children(self.render_send_button(cx))
     }
 
     /// Rarer page actions, out of the way.
@@ -352,7 +360,12 @@ impl StudioApp {
             .child(
                 div()
                     .when(block.excluded && !editing, |d| d.opacity(0.4))
-                    .child(block_body(block, editing, &self.block_editor)),
+                    .child(block_body(
+                        block,
+                        editing,
+                        self.conflicted_block_id.as_ref() == Some(&block.id),
+                        &self.block_editor,
+                    )),
             )
     }
 
@@ -364,6 +377,7 @@ impl StudioApp {
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let kind = block_kind(&block.block_type);
+        let saving = self.saving_blocks.contains(&block.id);
         let id_edit = block.id.clone();
         let id_review = block.id.clone();
         let id_exclude = block.id.clone();
@@ -424,7 +438,12 @@ impl StudioApp {
                     small_button("save-edit")
                         .primary()
                         .icon(Icon::new(IconName::Check))
-                        .label("Lưu khối")
+                        .label(if saving {
+                            "Đang lưu…"
+                        } else {
+                            "Lưu khối"
+                        })
+                        .disabled(saving)
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.commit_editing_block(window, cx);
                         })),
@@ -451,8 +470,8 @@ impl StudioApp {
                             } else {
                                 "Duyệt"
                             })
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.toggle_block_reviewed(&id_review, cx);
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                this.toggle_block_reviewed(&id_review, window, cx);
                             })),
                     )
                 })
@@ -597,7 +616,12 @@ impl StudioApp {
                     .px_3()
                     .py_2p5()
                     .when(block.excluded && !editing, |d| d.opacity(0.4))
-                    .child(block_body(block, editing, &self.block_editor)),
+                    .child(block_body(
+                        block,
+                        editing,
+                        self.conflicted_block_id.as_ref() == Some(&block.id),
+                        &self.block_editor,
+                    )),
             )
     }
 
@@ -613,12 +637,26 @@ impl StudioApp {
 fn block_body(
     block: &ReviewBlock,
     editing: bool,
+    conflicted: bool,
     editor: &Entity<gpui_kit::component::input::TextareaState>,
 ) -> AnyElement {
     if editing {
-        div()
-            .h(px(200.))
-            .child(Textarea::new(editor).h_full())
+        v_flex()
+            .gap_3()
+            .child(div().h(px(200.)).child(Textarea::new(editor).h_full()))
+            .when(conflicted, |el| {
+                el.child(
+                    div()
+                        .text_xs()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(hex(WARNING))
+                        .child("Bản hiện tại, do người khác vừa lưu:"),
+                )
+                .child(TextView::markdown(
+                    SharedString::from(format!("current-{}", block.id)),
+                    block.markdown.clone(),
+                ))
+            })
             .into_any_element()
     } else if block.markdown.trim().is_empty() {
         div()

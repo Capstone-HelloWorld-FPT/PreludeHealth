@@ -9,6 +9,7 @@ use std::time::Instant;
 
 use pdf_inspector::{MarkdownOptions, PdfOptions};
 use serde::Deserialize;
+use uuid::Uuid;
 
 use crate::models::{EnvironmentInfo, ParseResult, RenderedPage, ReviewBlock};
 
@@ -456,8 +457,13 @@ pub fn parse_with_mineru(
     }
 
     let stdout = String::from_utf8_lossy(&output.stdout);
-    let parsed: MineruWorkerOutput = serde_json::from_str(stdout.trim())
+    let mut parsed: MineruWorkerOutput = serde_json::from_str(stdout.trim())
         .map_err(|e| format!("JSON từ MinerU worker không hợp lệ: {e}\nRaw: {stdout}"))?;
+    for block in &mut parsed.blocks {
+        // The worker numbers blocks by page; a shared draft needs ids no other extraction has.
+        block.id = Uuid::new_v4().to_string();
+        block.raw_markdown = block.markdown.clone();
+    }
 
     Ok(ParseResult {
         pdf_type: format!("MinerU ({tier})"),

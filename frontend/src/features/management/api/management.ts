@@ -74,6 +74,9 @@ const json = (method: string, body?: unknown): RequestInit => ({
 export const createGuideline = (payload: GuidelinePayload) =>
   apiFetch("/api/guidelines", json("POST", payload))
 
+export const discardDraft = (revisionId: number) =>
+  apiFetch<void>(`/api/guideline-revisions/${revisionId}`, json("DELETE"))
+
 export const createRole = (payload: RolePayload) =>
   apiFetch<{ role: Role }>("/api/roles", json("POST", payload))
 

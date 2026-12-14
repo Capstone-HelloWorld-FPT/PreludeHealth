@@ -7,8 +7,8 @@ use std::env;
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
-use std::sync::LazyLock;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{LazyLock, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -26,7 +26,7 @@ const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
 
 /// The site to sign in to; `PRELUDE_URL` points development builds at `http://localhost:3000`.
-static SERVER: LazyLock<String> = LazyLock::new(|| {
+pub static SERVER: LazyLock<String> = LazyLock::new(|| {
     env::var("PRELUDE_URL")
         .unwrap_or_else(|_| PRODUCTION_URL.to_owned())
         .trim_end_matches('/')
@@ -43,7 +43,18 @@ pub struct User {
 struct Session {
     user: User,
     refresh_token: String,
+    access_token: String,
+    /// In seconds.
+    expires_in: u64,
 }
+
+struct Access {
+    token: String,
+    expires_at: Instant,
+}
+
+/// Lives for minutes, so it stays in memory.
+static ACCESS: Mutex<Option<Access>> = Mutex::new(None);
 
 /// A sign-in under way: listening, with the page to open at `url`.
 pub struct SignIn {
@@ -144,9 +155,37 @@ impl SignIn {
     }
 }
 
+/// A token to call the API with, renewed when the last one is about to expire.
+pub fn access_token() -> Result<String, String> {
+    if let Some(token) = current_access() {
+        return Ok(token);
+    }
+    let _lock = lock_session()?;
+    // Another request may have renewed it while this one waited for the lock.
+    if let Some(token) = current_access() {
+        return Ok(token);
+    }
+    refresh_session()?
+        .and_then(|_| current_access())
+        .ok_or_else(|| "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.".to_owned())
+}
+
+fn current_access() -> Option<String> {
+    let access = ACCESS.lock().unwrap_or_else(PoisonError::into_inner);
+    access
+        .as_ref()
+        .filter(|access| access.expires_at > Instant::now())
+        .map(|access| access.token.clone())
+}
+
 /// Signs back in with the stored refresh token. `None` when there is none, or it is no longer good.
 pub fn restore() -> Result<Option<User>, String> {
     let _lock = lock_session()?;
+    refresh_session()
+}
+
+/// Call with the session locked.
+fn refresh_session() -> Result<Option<User>, String> {
     let Some(refresh_token) = stored_token()? else {
         return Ok(None);
     };
@@ -180,7 +219,7 @@ fn lock_session() -> Result<File, String> {
         .map_err(|err| format!("Không khóa được phiên đăng nhập: {err}"))
 }
 
-fn agent() -> ureq::Agent {
+pub fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_global(Some(REQUEST_TIMEOUT))
         .http_status_as_error(false)
@@ -224,10 +263,16 @@ fn keep(session: Session) -> Result<User, String> {
     credential()?
         .set_password(&session.refresh_token)
         .map_err(credential_error)?;
+    *ACCESS.lock().unwrap_or_else(PoisonError::into_inner) = Some(Access {
+        token: session.access_token,
+        // Early, so that a request never leaves with a token that expires on the way.
+        expires_at: Instant::now() + Duration::from_secs(session.expires_in.saturating_sub(60)),
+    });
     Ok(session.user)
 }
 
 fn forget() -> Result<(), String> {
+    *ACCESS.lock().unwrap_or_else(PoisonError::into_inner) = None;
     match credential()?.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
         Err(err) => Err(credential_error(err)),

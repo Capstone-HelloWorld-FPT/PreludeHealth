@@ -30,7 +30,10 @@ impl StudioApp {
                 .await;
             let _ = this.update(cx, |app, cx| {
                 app.account = match restored {
-                    Ok(Some(user)) => Account::SignedIn(user),
+                    Ok(Some(user)) => {
+                        app.load_library(cx);
+                        Account::SignedIn(user)
+                    }
                     Ok(None) => Account::SignedOut,
                     Err(err) => {
                         app.error_message = Some(err);
@@ -65,7 +68,10 @@ impl StudioApp {
                 .await;
             let _ = this.update(cx, |app, cx| {
                 match finished {
-                    Ok(Some(user)) => app.account = Account::SignedIn(user),
+                    Ok(Some(user)) => {
+                        app.account = Account::SignedIn(user);
+                        app.load_library(cx);
+                    }
                     // Cancelled: whoever did it has already set what comes next.
                     Ok(None) => {}
                     Err(err) => {
@@ -81,6 +87,7 @@ impl StudioApp {
 
     pub(super) fn sign_out(&mut self, cx: &mut Context<Self>) {
         self.account = Account::SignedOut;
+        self.library.clear();
         cx.notify();
         cx.spawn(async move |this, cx| {
             let signed_out = cx

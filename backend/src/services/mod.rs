@@ -1,4 +1,5 @@
 pub mod avatars;
+pub mod guideline_drafts;
 pub mod guidelines;
 pub mod imgproxy;
 pub mod jwt;

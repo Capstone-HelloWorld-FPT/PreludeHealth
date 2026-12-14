@@ -165,6 +165,8 @@ export interface Guideline {
   issued_on: string
   effective_on: string
   validity: GuidelineValidity
+  /** The revision under review, if any. Excluded blocks are not counted. */
+  draft: { revision_id: number; blocks: number; approved: number } | null
 }
 
 export interface GuidelinePayload {

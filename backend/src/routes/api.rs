@@ -1,12 +1,12 @@
 use laravel::auth::Authenticate;
-use laravel::http::middleware::Throttle;
+use laravel::http::middleware::{LimitBody, LimitUploads, Throttle, Timeout};
 use laravel::prelude::*;
 
 use crate::http::guards::JwtGuard;
 use crate::http::handlers::{
-    audit_logs, auth, avatar_uploads, email_verification, google_auth, guidelines, permission_catalog, profile_avatars,
-    profiles, role_parents, role_permissions, roles, studio_authorizations, studio_sessions, user_permissions,
-    user_roles, users,
+    audit_logs, auth, avatar_uploads, email_verification, google_auth, guideline_blocks, guideline_files,
+    guideline_revisions, guidelines, permission_catalog, profile_avatars, profiles, role_parents, role_permissions,
+    roles, studio_authorizations, studio_sessions, user_permissions, user_roles, users,
 };
 
 pub fn routes(route: &mut Router) {
@@ -54,8 +54,7 @@ pub fn routes(route: &mut Router) {
         route.get("/permissions/catalog", permission_catalog::index);
         route.get("/audit-logs", audit_logs::index);
 
-        route.get("/guidelines", guidelines::index);
-        route.post("/guidelines", guidelines::store);
+        guideline_routes(route);
 
         route.patch("/profile", profiles::update);
         route.post("/profile/avatar-uploads", avatar_uploads::store);
@@ -90,4 +89,25 @@ pub fn routes(route: &mut Router) {
     });
 
     route.fallback(async || laravel::abort(404));
+}
+
+fn guideline_routes(route: &mut Router) {
+    route.get("/guidelines", guidelines::index);
+    route.post("/guidelines", guidelines::store);
+    route
+        .post("/guidelines/{guideline}/revisions", guideline_revisions::store)
+        .middleware((LimitUploads::megabytes(65), Timeout::after(5.minutes())));
+    route.get("/guideline-revisions/{guideline_revision}", guideline_revisions::show);
+    route.delete(
+        "/guideline-revisions/{guideline_revision}",
+        guideline_revisions::destroy,
+    );
+    route
+        .post(
+            "/guideline-revisions/{guideline_revision}/blocks",
+            guideline_blocks::store,
+        )
+        .middleware(LimitBody::megabytes(10));
+    route.patch("/guideline-blocks/{guideline_block}", guideline_blocks::update);
+    route.get("/guideline-files/{guideline_file}", guideline_files::show);
 }
