@@ -1,25 +1,41 @@
 #!/usr/bin/env python3
 """
-Local MinerU 4.3+ worker for PreludeHealth Guideline Studio.
-Runs `mineru-kit parse -f middle_json` and returns both clean Markdown
-and per-block layout metadata (normalized bbox, type, page) for the
-Human-in-the-Loop review UI.
+Local PaddleOCR-VL 1.8 worker for PreludeHealth Guideline Studio.
+
+Supports two modes:
+- `--serve`: persistent NDJSON worker over stdin/stdout (with OS fd 1 isolated
+  from PaddlePaddle/PaddleX stdout logs) for fast warm inference and PDF paging.
+- One-shot CLI (`--check-env`, `--preload`, `--render-page`, `--pdf`) for
+  standalone debugging and testing.
 """
 
 from __future__ import annotations
 
 import argparse
-import html
-import json
-import re
-import shutil
-import subprocess
-import sys
-import tempfile
-import time
+from collections import Counter
 from html.parser import HTMLParser
+import importlib.metadata
+import json
+import os
 from pathlib import Path
-from typing import Any
+import re
+import sys
+import time
+from typing import Any, Callable, TextIO
+
+
+# Silence noisy telemetry/model-check banners from PaddleX/HF in worker logs.
+os.environ.setdefault("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK", "True")
+
+GGUF_REPO_ID = "PaddlePaddle/PaddleOCR-VL-1.8-GGUF"
+GGUF_MODEL_FILE = "PaddleOCR-VL-1.8-GGUF.gguf"
+GGUF_MMPROJ_FILE = "PaddleOCR-VL-1.8-GGUF-mmproj.gguf"
+VLM_MODEL_ALIAS = "PaddleOCR-VL-1.8-0.9B"
+VLM_MAX_CONCURRENCY = 2
+REGION_DPI = 200
+
+_PIPELINE: tuple[str, Any] | None = None
+_PDF_CACHE: tuple[str, int, int, Any] | None = None
 
 
 def fix_legacy_glyphs(text: str) -> str:
@@ -68,7 +84,7 @@ class _HtmlTableParser(HTMLParser):
 
 def html_table_to_markdown(raw_html: str) -> str:
     parser = _HtmlTableParser()
-    parser.feed(html.unescape(raw_html))
+    parser.feed(raw_html)
     if not parser.rows:
         return fix_legacy_glyphs(re.sub(r"<[^>]+>", " ", raw_html).strip())
 
@@ -81,59 +97,15 @@ def html_table_to_markdown(raw_html: str) -> str:
     return fix_legacy_glyphs("\n".join([header, divider, *body_lines]))
 
 
-def render_inline_spans(content: Any) -> str:
-    if isinstance(content, str):
-        return fix_legacy_glyphs(content)
-    if not isinstance(content, list):
-        return ""
-
-    parts: list[str] = []
-    for span in content:
-        if isinstance(span, str):
-            parts.append(fix_legacy_glyphs(span))
-            continue
-        if not isinstance(span, dict):
-            continue
-
-        span_type = span.get("type", "text")
-        text = span.get("content", "")
-        if isinstance(text, list):
-            text = render_inline_spans(text)
-        text = fix_legacy_glyphs(str(text))
-        if not text:
-            continue
-
-        styles = set(span.get("styles") or [])
-        if span_type == "equation_inline":
-            parts.append(f"${text}$")
-        elif "superscript" in styles or span_type == "superscript":
-            parts.append(f"<sup>{text}</sup>")
-        elif "subscript" in styles or span_type == "subscript":
-            parts.append(f"<sub>{text}</sub>")
-        elif "bold" in styles and text.strip():
-            parts.append(f"**{text.strip()}** ")
-        elif "italic" in styles and text.strip():
-            parts.append(f"*{text.strip()}* ")
-        else:
-            parts.append(text)
-
-    merged = "".join(parts)
-    merged = re.sub(r"\s{2,}", " ", merged).strip()
-    return merged
-
-
 TOC_ENTRY_RE = re.compile(r"^(.*?)[\s.…·_]{3,}(\d{1,4})$")
+HEADING_PREFIX_RE = re.compile(r"^(#{1,6})\s+(.*)$", re.DOTALL)
 
 
-def index_to_markdown(content: Any) -> str:
-    """A table of contents: MinerU gives one item per entry, each "Title .....7".
-
-    Joining the items as inline text runs every entry into the next, so each
-    becomes a list line with its dot leader shortened to an ellipsis."""
-    items = content if isinstance(content, list) else [content]
+def index_to_markdown(content: str) -> str:
+    """Normalizes TOC lines with dot leaders into a Markdown bullet list."""
     lines: list[str] = []
-    for item in items:
-        text = render_inline_spans(item.get("content") if isinstance(item, dict) else item)
+    for raw_line in content.splitlines():
+        text = fix_legacy_glyphs(raw_line).strip()
         if not text:
             continue
         match = TOC_ENTRY_RE.match(text)
@@ -141,69 +113,115 @@ def index_to_markdown(content: Any) -> str:
     return "\n".join(lines)
 
 
-def block_to_markdown(block: dict[str, Any], page_num: int, block_index: int) -> str:
-    btype = str(block.get("type", "text"))
-    content = block.get("content")
+def canonical_block_type(raw_label: str) -> str:
+    """Maps PP-DocLayoutV4 labels to Prelude Studio's canonical block types."""
+    label = raw_label.strip().lower()
+    if label == "doc_title":
+        return "doc_title"
+    if label in ("paragraph_title", "title"):
+        return "paragraph_title"
+    if label == "table":
+        return "table"
+    if label in ("display_formula", "formula", "equation", "formula_number"):
+        return "equation"
+    if label in ("image", "figure", "chart", "seal"):
+        return "image"
+    if label in ("header", "header_image"):
+        return "header"
+    if label in ("footer", "footer_image"):
+        return "footer"
+    if label in ("number", "page_number"):
+        return "page_number"
+    if label in ("footnote", "vision_footnote", "page_footnote"):
+        return "page_footnote"
+    if label in ("content", "toc", "index"):
+        return "index"
+    if label == "list":
+        return "list"
+    return "text"
+
+
+def normalize_bbox(raw_bbox: Any, width: int, height: int) -> list[float]:
+    """Normalizes pixel [x1, y1, x2, y2] (or polygon) into [0..1] page coordinates."""
+    if not isinstance(raw_bbox, (list, tuple)) or width <= 0 or height <= 0:
+        return [0.0, 0.0, 1.0, 1.0]
+
+    # Handle 4-point polygon [[x, y], ...] if ever emitted.
+    if len(raw_bbox) >= 4 and isinstance(raw_bbox[0], (list, tuple)):
+        xs = [float(pt[0]) for pt in raw_bbox if len(pt) >= 2]
+        ys = [float(pt[1]) for pt in raw_bbox if len(pt) >= 2]
+        if not xs or not ys:
+            return [0.0, 0.0, 1.0, 1.0]
+        x1, y1, x2, y2 = min(xs), min(ys), max(xs), max(ys)
+    elif len(raw_bbox) >= 4:
+        x1, y1, x2, y2 = (float(v) for v in raw_bbox[:4])
+    else:
+        return [0.0, 0.0, 1.0, 1.0]
+
+    def clamp(val: float) -> float:
+        return max(0.0, min(1.0, val))
+
+    nx1 = clamp(x1 / width)
+    ny1 = clamp(y1 / height)
+    nx2 = clamp(x2 / width)
+    ny2 = clamp(y2 / height)
+    if nx2 < nx1:
+        nx1, nx2 = nx2, nx1
+    if ny2 < ny1:
+        ny1, ny2 = ny2, ny1
+    return [nx1, ny1, nx2, ny2]
+
+
+def format_block_markdown(
+    btype: str,
+    raw_content: str,
+    page_num: int,
+    block_index: int,
+    level_hint: int | None = None,
+) -> str:
+    text = fix_legacy_glyphs(raw_content).strip()
 
     if btype == "table":
-        if isinstance(content, list):
-            chunks: list[str] = []
-            for item in content:
-                if not isinstance(item, dict):
-                    continue
-                itype = item.get("type", "")
-                icontent = item.get("content", "")
-                if itype == "table_body" and isinstance(icontent, str):
-                    chunks.append(html_table_to_markdown(icontent))
-                elif icontent:
-                    chunks.append(render_inline_spans(icontent))
-            return "\n\n".join(c for c in chunks if c)
-        if isinstance(content, str):
-            return html_table_to_markdown(content)
-        return ""
+        if not text:
+            return ""
+        if "<table" in text.lower():
+            return html_table_to_markdown(text)
+        return text
 
-    # In these guidelines a "doc_title" is the name of a disease or a technique.
-    if btype in ("title", "doc_title", "paragraph_title"):
-        level = int(block.get("level") or (2 if btype == "paragraph_title" else 1))
-        level = max(1, min(6, level))
-        text = render_inline_spans(content)
-        return f"{'#' * level} {text}" if text else ""
+    if btype in ("doc_title", "paragraph_title"):
+        if not text:
+            return ""
+        match = HEADING_PREFIX_RE.match(text)
+        if match:
+            existing_level = len(match.group(1))
+            clean_text = match.group(2).strip()
+            level = level_hint if level_hint is not None else existing_level
+        else:
+            clean_text = text
+            level = level_hint if level_hint is not None else (1 if btype == "doc_title" else 2)
+        level = max(1, min(6, int(level)))
+        return f"{'#' * level} {clean_text}" if clean_text else ""
 
     if btype == "image":
-        captions: list[str] = []
-        if isinstance(content, list):
-            for item in content:
-                if isinstance(item, dict) and item.get("type") in ("image_caption", "image_footnote"):
-                    cap = render_inline_spans(item.get("content"))
-                    if cap:
-                        captions.append(cap)
-        caption_text = " — ".join(captions) if captions else f"Hình minh họa (trang {page_num}, khối {block_index + 1})"
-        return f"![{caption_text}](mineru://page-{page_num}/block-{block_index})"
+        caption = " ".join(text.splitlines()).strip()
+        caption_text = caption if caption else f"Hình minh họa (trang {page_num}, khối {block_index + 1})"
+        return f"![{caption_text}](ocr://page-{page_num}/block-{block_index})"
 
     if btype == "equation":
-        text = render_inline_spans(content)
-        return f"$$\n{text}\n$$" if text else ""
+        if not text:
+            return ""
+        if text.startswith("$$") and text.endswith("$$"):
+            return text
+        return f"$$\n{text}\n$$"
 
     if btype == "index":
-        return index_to_markdown(content)
+        return index_to_markdown(text)
 
-    if btype == "list":
-        if isinstance(content, list):
-            lines: list[str] = []
-            for item in content:
-                if isinstance(item, dict):
-                    line = render_inline_spans(item.get("content", item))
-                else:
-                    line = render_inline_spans(item)
-                if line:
-                    lines.append(line if re.match(r"^[-+*]\s", line) else f"- {line}")
-            return "\n".join(lines)
-
-    return render_inline_spans(content)
+    return text
 
 
 def is_likely_page_number(btype: str, bbox: list[float], text: str) -> bool:
-    if btype in ("page_number", "header", "footer", "page_footnote"):
+    if btype in ("page_number", "page_footnote"):
         return True
     stripped = text.strip()
     if not stripped:
@@ -215,143 +233,292 @@ def is_likely_page_number(btype: str, bbox: list[float], text: str) -> bool:
     return False
 
 
-# Vietnamese words always carry a vowel. Text layers built on legacy fonts
-# drop the precomposed vowels (ộ, ệ, ủ…), leaving words like "Ngh đnh" or "bnh".
-VOWELS = set("aăâeêioôơuưyáàảãạắằẳẵặấầẩẫậéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ")
-WORD_RE = re.compile(r"[^\W\d_]+")
-# Links, emails and file names are vowel-light without being broken.
-NON_PROSE_RE = re.compile(r"\S*(?:https?://|www\.|@)\S*|\S+\.(?:pdf|html?|docx?)\b", re.IGNORECASE)
-# Across ~1,400 pages of five Bộ Y tế PDFs, readable pages stayed under 5%
-# vowel-less words (units such as mg, ml); a broken layer measured 24%.
-# Pages in capitals only are not judged: their words read as abbreviations.
-BROKEN_WORD_SHARE = 0.15
-MIN_WORDS = 20
-
-
-def page_text_layer_is_broken(page_obj: dict[str, Any]) -> bool:
-    words: list[str] = []
-    for block in page_obj.get("blocks") or []:
-        text = NON_PROSE_RE.sub(" ", block_to_markdown(block, 0, 0))
-        # Single letters are list markers or symbols; upper-case words are
-        # abbreviations such as BYT or KCB. Neither says anything about the font.
-        words.extend(w for w in WORD_RE.findall(text) if len(w) > 1 and not w.isupper())
-    if len(words) < MIN_WORDS:
-        return False
-    vowelless = sum(1 for w in words if not VOWELS.intersection(w.lower()))
-    return vowelless / len(words) >= BROKEN_WORD_SHARE
-
-
-def contiguous_ranges(pages: list[int]) -> list[tuple[int, int]]:
-    ranges: list[tuple[int, int]] = []
-    for page in sorted(pages):
-        if ranges and page == ranges[-1][1] + 1:
-            ranges[-1] = (ranges[-1][0], page)
-        else:
-            ranges.append((page, page))
-    return ranges
-
-
-def find_mineru_kit() -> list[str]:
-    scripts_dir = Path(sys.executable).parent
-    for name in ("mineru-kit.exe", "mineru-kit"):
-        candidate = scripts_dir / name
-        if candidate.exists():
-            return [str(candidate)]
-    found = shutil.which("mineru-kit")
-    if found:
-        return [found]
-    return [sys.executable, "-m", "mineru.kit.main"]
-
-
-def parse_middle_json(
-    pdf_path: str,
-    tier: str,
-    ocr_mode: str,
-    start_page: int | None,
-    end_page: int | None,
-) -> dict[str, Any]:
-    with tempfile.TemporaryDirectory(prefix="prelude_mineru_") as tmp:
-        out_json = Path(tmp) / "middle.json"
-        cmd = [
-            *find_mineru_kit(),
-            "parse",
-            pdf_path,
-            "-o",
-            str(out_json),
-            "-f",
-            "middle_json",
-            "--tier",
-            tier,
-            "--ocr-mode",
-            ocr_mode,
-        ]
-        if start_page is not None or end_page is not None:
-            s = max(1, start_page or 1)
-            e = end_page if end_page is not None and end_page >= s else s
-            cmd.extend(["-p", f"{s}-{e}"])
-
-        proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
-        if proc.returncode != 0:
-            err = (proc.stderr or proc.stdout or "mineru-kit exited with error").strip()
-            raise RuntimeError(err)
-
-        if not out_json.exists():
-            raise RuntimeError(f"mineru-kit không tạo được file {out_json.name}.")
-
-        return json.loads(out_json.read_text(encoding="utf-8"))
-
-
-def run_mineru(
-    pdf_path: str,
-    tier: str,
-    ocr_mode: str,
-    start_page: int | None,
-    end_page: int | None,
-) -> dict[str, Any]:
-    data = parse_middle_json(pdf_path, tier, ocr_mode, start_page, end_page)
-
-    # In auto mode MinerU trusts a PDF's text layer; re-read the pages whose
-    # layer is broken with OCR instead.
-    ocr_pages: list[int] = []
-    if ocr_mode == "auto":
-        pages = data.get("pages") or []
-        ocr_pages = [int(p.get("page_idx", 0)) + 1 for p in pages if page_text_layer_is_broken(p)]
-        replacements: dict[int, dict[str, Any]] = {}
-        for first, last in contiguous_ranges(ocr_pages):
-            redone = parse_middle_json(pdf_path, tier, "ocr", first, last)
-            for page_obj in redone.get("pages") or []:
-                replacements[int(page_obj.get("page_idx", 0))] = page_obj
-        data["pages"] = [replacements.get(int(p.get("page_idx", 0)), p) for p in pages]
-
-    total_pages = int(
-        data.get("metadata", {}).get("document", {}).get("page_count")
-        or len(data.get("pages") or [])
+def running_texts(converted_pages: list[list[tuple[str, str]]]) -> set[str]:
+    """Headers and footers that repeat across pages are excluded automatically."""
+    counts = Counter(
+        md
+        for page_items in converted_pages
+        for btype, md in page_items
+        if btype in ("header", "footer") and md
     )
+    return {text for text, count in counts.items() if count > 1}
 
+
+def extract_parsing_blocks(res_obj: Any) -> list[dict[str, Any]]:
+    """Extracts `parsing_res_list` from a PaddleOCRVL result object or dict."""
+    data: Any
+    if hasattr(res_obj, "json"):
+        data = res_obj.json
+        if callable(data):
+            data = data()
+    elif isinstance(res_obj, dict):
+        data = res_obj
+    else:
+        return []
+
+    if not isinstance(data, dict):
+        return []
+    if isinstance(data.get("parsing_res_list"), list):
+        return data["parsing_res_list"]
+    inner = data.get("res")
+    if isinstance(inner, dict) and isinstance(inner.get("parsing_res_list"), list):
+        return inner["parsing_res_list"]
+    return []
+
+
+def _installed_version(pkg: str) -> str | None:
+    try:
+        return importlib.metadata.version(pkg)
+    except importlib.metadata.PackageNotFoundError:
+        return None
+
+
+def _official_models_dir() -> Path:
+    paddlex_home = os.environ.get("PADDLE_PDX_CACHE_HOME")
+    base = Path(paddlex_home) if paddlex_home else (Path.home() / ".paddlex")
+    return base / "official_models"
+
+
+def check_health() -> dict[str, Any]:
+    paddleocr_version = _installed_version("paddleocr")
+    paddle_version = _installed_version("paddlepaddle-gpu") or _installed_version("paddlepaddle")
+
+    models_dir = _official_models_dir()
+    gguf_dir = models_dir / "PaddleOCR-VL-1.8-GGUF"
+    gguf_model = gguf_dir / GGUF_MODEL_FILE
+    gguf_mmproj = gguf_dir / GGUF_MMPROJ_FILE
+
+    layout_ready = (models_dir / "PP-DocLayoutV4").is_dir()
+    gguf_ready = gguf_model.is_file() and gguf_mmproj.is_file()
+
+    return {
+        "paddleocr_version": paddleocr_version,
+        "paddle_version": paddle_version,
+        "models_ready": layout_ready and gguf_ready,
+        "gguf_ready": gguf_ready,
+        "gguf_model_path": str(gguf_model),
+        "gguf_mmproj_path": str(gguf_mmproj),
+    }
+
+
+def download_gguf() -> dict[str, str]:
+    from huggingface_hub import hf_hub_download  # type: ignore
+
+    gguf_dir = _official_models_dir() / "PaddleOCR-VL-1.8-GGUF"
+    gguf_dir.mkdir(parents=True, exist_ok=True)
+    model_path = hf_hub_download(
+        GGUF_REPO_ID, GGUF_MODEL_FILE, local_dir=str(gguf_dir)
+    )
+    mmproj_path = hf_hub_download(
+        GGUF_REPO_ID, GGUF_MMPROJ_FILE, local_dir=str(gguf_dir)
+    )
+    return {
+        "gguf_model_path": str(model_path),
+        "gguf_mmproj_path": str(mmproj_path),
+    }
+
+
+def get_pipeline(server_url: str) -> Any:
+    global _PIPELINE
+    if _PIPELINE is not None and _PIPELINE[0] == server_url:
+        return _PIPELINE[1]
+    from paddleocr import PaddleOCRVL  # type: ignore
+
+    pipeline = PaddleOCRVL(
+        pipeline_version="v1.8",
+        vl_rec_backend="llama-cpp-server",
+        vl_rec_server_url=server_url,
+        vl_rec_api_model_name=VLM_MODEL_ALIAS,
+        vl_rec_max_concurrency=VLM_MAX_CONCURRENCY,
+        # Beside a picture, merging joins separate list items into one block and
+        # leaves the others empty; reviewers need one block per item.
+        merge_layout_blocks=False,
+    )
+    _PIPELINE = (server_url, pipeline)
+    return pipeline
+
+
+def _open_pdf(pdf_path: str) -> Any:
+    global _PDF_CACHE
+    import pypdfium2 as pdfium  # type: ignore
+
+    stat = os.stat(pdf_path)
+    mtime_ns = stat.st_mtime_ns
+    size = stat.st_size
+    if _PDF_CACHE is not None:
+        cached_path, cached_mtime, cached_size, cached_doc = _PDF_CACHE
+        if cached_path == pdf_path and cached_mtime == mtime_ns and cached_size == size:
+            return cached_doc
+        try:
+            cached_doc.close()
+        except Exception:
+            pass
+
+    doc = pdfium.PdfDocument(pdf_path)
+    _PDF_CACHE = (pdf_path, mtime_ns, size, doc)
+    return doc
+
+
+def render_pdf_page(pdf_path: str, page_num: int, dpi: int, out_path: str) -> dict[str, Any]:
+    doc = _open_pdf(pdf_path)
+    total_pages = len(doc)
+    safe_page = max(1, min(total_pages, page_num))
+    page = doc[safe_page - 1]
+    bitmap = page.render(scale=dpi / 72.0)
+    pil_image = bitmap.to_pil()
+    target = Path(out_path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    pil_image.save(target, format="PNG", compress_level=1)
+    return {
+        "page": safe_page,
+        "page_count": total_pages,
+        "width": pil_image.width,
+        "height": pil_image.height,
+        "image_path": str(target),
+    }
+
+
+def render_region(pdf_path: str, page_num: int, bbox: list[float], out_path: str) -> dict[str, Any]:
+    """Saves the part of a page inside a normalized [x1, y1, x2, y2] box as a PNG."""
+    page = _open_pdf(pdf_path)[page_num - 1]
+    image = page.render(scale=REGION_DPI / 72.0).to_pil()
+    x1, y1, x2, y2 = bbox
+    left, top = int(x1 * image.width), int(y1 * image.height)
+    right = max(left + 1, round(x2 * image.width))
+    bottom = max(top + 1, round(y2 * image.height))
+    target = Path(out_path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    # Under another name until complete: the app takes an existing file as done.
+    partial = target.with_suffix(".part")
+    image.crop((left, top, right, bottom)).save(partial, format="PNG", compress_level=1)
+    partial.replace(target)
+    return {"image_path": str(target)}
+
+
+def parse_pdf(
+    pdf_path: str,
+    server_url: str,
+    start_page: int | None,
+    end_page: int | None,
+    use_layout_deform: bool,
+    dpi: int,
+    on_progress: Callable[[int, int, int], None] | None = None,
+) -> dict[str, Any]:
+    started = time.perf_counter()
+    doc = _open_pdf(pdf_path)
+    total_pages = len(doc)
+    if total_pages == 0:
+        return {
+            "markdown": "",
+            "page_count": 0,
+            "blocks": [],
+            "elapsed_ms": 0,
+        }
+
+    s = max(1, start_page or 1)
+    e = min(total_pages, end_page if end_page is not None else total_pages)
+    if e < s:
+        e = s
+    page_numbers = list(range(s, e + 1))
+
+    pipeline = get_pipeline(server_url)
+    page_results: list[Any] = []
+    page_dims: list[tuple[int, int, int]] = []
+
+    total = len(page_numbers)
+    for idx, page_num in enumerate(page_numbers, start=1):
+        page = doc[page_num - 1]
+        bitmap = page.render(scale=dpi / 72.0)
+        # pypdfium2 renders BGR(A) on little-endian; pass contiguous 3-ch BGR directly to PaddleOCR.
+        arr = bitmap.to_numpy()[:, :, :3].copy()
+        img_h, img_w = int(arr.shape[0]), int(arr.shape[1])
+
+        preds = list(pipeline.predict(arr, use_layout_deform=use_layout_deform))
+        if preds:
+            page_results.append(preds[0])
+        else:
+            page_results.append({"parsing_res_list": []})
+        page_dims.append((page_num, img_w, img_h))
+
+        if on_progress is not None:
+            on_progress(page_num, idx, total)
+
+    if len(page_results) > 1 and hasattr(pipeline, "restructure_pages"):
+        try:
+            restructured = list(
+                pipeline.restructure_pages(
+                    page_results,
+                    merge_tables=True,
+                    relevel_titles=True,
+                    concatenate_pages=False,
+                )
+            )
+            if len(restructured) == len(page_results):
+                page_results = restructured
+        except Exception as exc:
+            print(f"restructure_pages warning: {exc}", file=sys.stderr)
+
+    # First pass: normalize blocks and compute running headers/footers across pages.
+    parsed_pages: list[tuple[int, list[dict[str, Any]]]] = []
+    running_input: list[list[tuple[str, str]]] = []
+
+    for (page_num, img_w, img_h), res_obj in zip(page_dims, page_results):
+        raw_blocks = extract_parsing_blocks(res_obj)
+        indexed_blocks = list(enumerate(raw_blocks))
+        indexed_blocks.sort(
+            key=lambda pair: (
+                pair[1].get("block_order")
+                if isinstance(pair[1].get("block_order"), (int, float))
+                else pair[0],
+                pair[0],
+            )
+        )
+
+        converted: list[dict[str, Any]] = []
+        page_pairs: list[tuple[str, str]] = []
+        for out_idx, (_, blk) in enumerate(indexed_blocks):
+            raw_label = str(blk.get("block_label") or blk.get("label") or "text")
+            btype = canonical_block_type(raw_label)
+            bbox = normalize_bbox(blk.get("block_bbox") or blk.get("bbox"), img_w, img_h)
+            raw_content = str(blk.get("block_content") or blk.get("content") or "")
+            raw_level = blk.get("block_level") or blk.get("level")
+            level_hint = int(raw_level) if isinstance(raw_level, int) else None
+            md = format_block_markdown(btype, raw_content, page_num, out_idx, level_hint)
+
+            converted.append(
+                {
+                    "id": f"p{page_num}-b{out_idx}",
+                    "page": page_num,
+                    "index": out_idx,
+                    "blockType": btype,
+                    "bbox": bbox,
+                    "markdown": md,
+                }
+            )
+            page_pairs.append((btype, md))
+
+        parsed_pages.append((page_num, converted))
+        running_input.append(page_pairs)
+
+    repeated = running_texts(running_input)
     review_blocks: list[dict[str, Any]] = []
     page_md_chunks: list[str] = []
 
-    for page_obj in data.get("pages") or []:
-        page_num = int(page_obj.get("page_idx", 0)) + 1
+    for page_num, converted in parsed_pages:
         active_md_parts: list[str] = []
-
-        for idx, block in enumerate(page_obj.get("blocks") or []):
-            btype = str(block.get("type", "text"))
-            raw_bbox = block.get("bbox") or [0.0, 0.0, 1.0, 1.0]
-            bbox = [float(v) for v in raw_bbox[:4]]
-            if len(bbox) < 4:
-                bbox = [0.0, 0.0, 1.0, 1.0]
-
-            md = block_to_markdown(block, page_num, idx)
-            excluded = is_likely_page_number(btype, bbox, md)
-
+        for blk in converted:
+            btype = blk["blockType"]
+            md = blk["markdown"]
+            excluded = is_likely_page_number(btype, blk["bbox"], md) or (
+                btype in ("header", "footer") and md in repeated
+            )
             review_blocks.append(
                 {
-                    "id": f"p{page_num}-b{idx}",
-                    "page": page_num,
-                    "index": idx,
+                    "id": blk["id"],
+                    "page": blk["page"],
+                    "index": blk["index"],
                     "blockType": btype,
-                    "bbox": bbox,
+                    "bbox": blk["bbox"],
                     "markdown": md,
                     "excluded": excluded,
                     "reviewed": False,
@@ -363,33 +530,91 @@ def run_mineru(
         if active_md_parts:
             page_md_chunks.append(f"<!-- page: {page_num} -->\n\n" + "\n\n".join(active_md_parts))
 
+    elapsed_ms = int((time.perf_counter() - started) * 1000)
     return {
         "markdown": "\n\n".join(page_md_chunks).strip(),
         "page_count": total_pages,
         "blocks": review_blocks,
-        "ocr_pages": ocr_pages,
+        "elapsed_ms": elapsed_ms,
     }
 
 
-def render_pdf_page(pdf_path: str, page_num: int, dpi: int, out_path: str) -> dict[str, Any]:
-    import pypdfium2 as pdfium
+def _isolate_stdout() -> TextIO:
+    """Duplicates OS fd 1 for JSON output and redirects fd 1 -> fd 2 so
+    PaddlePaddle/PaddleX C++ and Python logs never corrupt stdout."""
+    proto_fd = os.dup(1)
+    os.dup2(2, 1)
+    proto_out = os.fdopen(proto_fd, "w", encoding="utf-8", buffering=1)
+    sys.stdout = sys.stderr
+    return proto_out
 
-    doc = pdfium.PdfDocument(pdf_path)
-    total_pages = len(doc)
-    safe_page = max(1, min(total_pages, page_num))
-    page = doc[safe_page - 1]
-    bitmap = page.render(scale=dpi / 72.0)
-    pil_image = bitmap.to_pil()
-    target = Path(out_path)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    pil_image.save(target, format="PNG")
-    return {
-        "page": safe_page,
-        "page_count": total_pages,
-        "width": pil_image.width,
-        "height": pil_image.height,
-        "image_path": str(target),
-    }
+
+def _write_ndjson(proto_out: TextIO, payload: dict[str, Any]) -> None:
+    proto_out.write(json.dumps(payload, ensure_ascii=False) + "\n")
+    proto_out.flush()
+
+
+def serve(proto_out: TextIO) -> None:
+
+    for raw_line in sys.stdin:
+        line = raw_line.strip()
+        if not line:
+            continue
+        req_id: Any = None
+        try:
+            req = json.loads(line)
+            req_id = req.get("id")
+            op = req.get("op")
+
+            if op == "health":
+                result = check_health()
+            elif op == "download_gguf":
+                result = download_gguf()
+            elif op == "preload":
+                get_pipeline(req["server_url"])
+                result = {"models_ready": True}
+            elif op == "render_page":
+                result = render_pdf_page(
+                    pdf_path=req["pdf"],
+                    page_num=int(req.get("page", 1)),
+                    dpi=int(req.get("dpi", 150)),
+                    out_path=req["out"],
+                )
+            elif op == "render_region":
+                result = render_region(
+                    pdf_path=req["pdf"],
+                    page_num=int(req["page"]),
+                    bbox=req["bbox"],
+                    out_path=req["out"],
+                )
+            elif op == "parse":
+                def emit_progress(page: int, current: int, total: int) -> None:
+                    _write_ndjson(
+                        proto_out,
+                        {
+                            "id": req_id,
+                            "event": "progress",
+                            "page": page,
+                            "current": current,
+                            "total": total,
+                        },
+                    )
+
+                result = parse_pdf(
+                    pdf_path=req["pdf"],
+                    server_url=req["server_url"],
+                    start_page=req.get("start_page"),
+                    end_page=req.get("end_page"),
+                    use_layout_deform=bool(req.get("use_layout_deform", False)),
+                    dpi=int(req.get("dpi", 200)),
+                    on_progress=emit_progress,
+                )
+            else:
+                raise ValueError(f"Unknown op: {op}")
+
+            _write_ndjson(proto_out, {"id": req_id, "ok": True, "result": result})
+        except Exception as exc:
+            _write_ndjson(proto_out, {"id": req_id, "ok": False, "error": str(exc)})
 
 
 def main() -> None:
@@ -399,37 +624,58 @@ def main() -> None:
         sys.stderr.reconfigure(encoding="utf-8")
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("--pdf", required=True)
-    parser.add_argument("--tier", choices=["flash", "basic", "standard", "advanced"], default="standard")
-    parser.add_argument("--ocr-mode", choices=["auto", "txt", "ocr"], default="auto")
+    parser.add_argument("--serve", action="store_true")
+    parser.add_argument("--check-env", action="store_true")
+    parser.add_argument("--download-gguf", action="store_true")
+    parser.add_argument("--preload", action="store_true")
+    parser.add_argument("--server-url", type=str, default=None)
+    parser.add_argument("--pdf", type=str, default=None)
     parser.add_argument("--start-page", type=int, default=None)
     parser.add_argument("--end-page", type=int, default=None)
+    parser.add_argument("--use-layout-deform", action="store_true")
     parser.add_argument("--render-page", type=int, default=None)
     parser.add_argument("--render-out", type=str, default=None)
-    parser.add_argument("--dpi", type=int, default=150)
+    parser.add_argument("--dpi", type=int, default=None)
     args = parser.parse_args()
 
-    started = time.perf_counter()
+    proto_out = _isolate_stdout()
+
+    if args.serve:
+        serve(proto_out)
+        return
+
     try:
-        if args.render_page is not None:
-            if not args.render_out:
-                raise RuntimeError("--render-out is required when --render-page is set.")
-            result = render_pdf_page(args.pdf, args.render_page, args.dpi, args.render_out)
-        else:
-            result = run_mineru(
+        if args.check_env:
+            result = check_health()
+        elif args.download_gguf:
+            result = download_gguf()
+        elif args.preload:
+            if not args.server_url:
+                raise RuntimeError("--server-url is required when --preload is set.")
+            get_pipeline(args.server_url)
+            result = {"models_ready": True}
+        elif args.render_page is not None:
+            if not args.pdf or not args.render_out:
+                raise RuntimeError("--pdf and --render-out are required when --render-page is set.")
+            result = render_pdf_page(args.pdf, args.render_page, args.dpi or 150, args.render_out)
+        elif args.pdf:
+            if not args.server_url:
+                raise RuntimeError("--server-url is required when --pdf is set.")
+            result = parse_pdf(
                 pdf_path=args.pdf,
-                tier=args.tier,
-                ocr_mode=args.ocr_mode,
+                server_url=args.server_url,
                 start_page=args.start_page,
                 end_page=args.end_page,
+                use_layout_deform=args.use_layout_deform,
+                dpi=args.dpi or 200,
             )
+        else:
+            raise RuntimeError("Specify --serve, --check-env, --preload, --render-page, or --pdf.")
     except Exception as exc:
         print(str(exc), file=sys.stderr)
         sys.exit(1)
 
-    elapsed_ms = int((time.perf_counter() - started) * 1000)
-    result["elapsed_ms"] = elapsed_ms
-    print(json.dumps(result, ensure_ascii=False))
+    _write_ndjson(proto_out, result)
 
 
 if __name__ == "__main__":

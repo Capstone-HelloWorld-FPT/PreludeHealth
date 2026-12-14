@@ -1,28 +1,26 @@
-aiofiles==25.1.0
-    # via mineru-vl-utils
-aiosqlite==0.22.1
-    # via mineru
-annotated-doc==0.0.7
-    # via
-    #   fastapi
-    #   typer
+aiohappyeyeballs==2.7.1
+    # via aiohttp
+aiohttp==3.14.5
+    # via paddleocr
+aiosignal==1.4.0
+    # via aiohttp
+aistudio-sdk==0.3.9
+    # via paddlex
 annotated-types==0.8.0
     # via pydantic
 anyio==4.16.0
     # via
-    #   fastapi
-    #   gradio
     #   httpx
     #   httpx2
     #   openai
-    #   starlette
-    #   watchfiles
+attrs==26.1.0
+    # via aiohttp
+bce-python-sdk==0.9.84
+    # via aistudio-sdk
 beautifulsoup4==4.15.0
-    # via
-    #   docvortex
-    #   mineru
-brotli==1.2.1
-    # via gradio
+    # via paddlex
+cachetools==8.0.5
+    # via premailer
 certifi==2026.11.20
     # via
     #   httpcore
@@ -30,357 +28,278 @@ certifi==2026.11.20
     #   requests
 cffi==2.1.1
     # via cryptography
-charset-normalizer==3.5.3
+chardet==7.7.0
     # via
-    #   reportlab
-    #   requests
+    #   encutils
+    #   paddlex
+charset-normalizer==3.5.3
+    # via requests
 click==8.5.1
     # via
-    #   docvortex
+    #   aistudio-sdk
     #   huggingface-hub
-    #   mineru
-    #   mineru-magika
-    #   uvicorn
-cobble==0.1.4
-    # via mammoth
+cloudpickle==3.1.3
+    # via joblib
 colorama==0.4.6
     # via
-    #   loguru
+    #   colorlog
     #   tqdm
-    #   typer
+colorlog==6.12.0
+    # via paddlex
+crc32c==2.9.post0
+    # via bce-python-sdk
 cryptography==51.0.1
     # via modelscope-hub
-distro==1.9.0
-    # via openai
-docvortex==0.7.2
-    # via mineru
+cssselect==1.6.0
+    # via premailer
+cssutils==2.15.0
+    # via premailer
+einops==0.8.2
+    # via paddlex
+encutils==1.0.0
+    # via cssutils
 et-xmlfile==2.0.0
     # via openpyxl
-fastapi==0.165.1
-    # via
-    #   fastapi-offline
-    #   gradio
-    #   mineru
-fastapi-offline==1.7.7
-    # via mineru
-filelock==4.3.2
+filelock==4.5.3
     # via
     #   huggingface-hub
-    #   mineru
     #   modelscope
     #   modelscope-hub
-flatbuffers==25.12.19
-    # via onnxruntime-directml
-fonttools==4.69.1
-    # via docvortex
+    #   paddlex
+frozenlist==1.8.0
+    # via
+    #   aiohttp
+    #   aiosignal
 fsspec==2026.9.0
-    # via
-    #   gradio-client
-    #   huggingface-hub
+    # via huggingface-hub
 ftfy==6.3.1
-    # via
-    #   docvortex
-    #   mineru
-gradio==6.33.0
-    # via mineru
-gradio-client==2.7.2
-    # via
-    #   gradio
-    #   hf-gradio
-groovy==0.1.2
-    # via gradio
+    # via paddlex
+future==1.0.0
+    # via bce-python-sdk
 h11==0.16.0
     # via
     #   httpcore
     #   httpcore2
-    #   uvicorn
-hf-gradio==0.4.1
-    # via gradio
-hf-xet==1.8.0
+hf-xet==1.8.2
     # via huggingface-hub
 httpcore==1.0.9
     # via httpx
-httpcore2==2.18.0
+httpcore2==2.18.1
     # via httpx2
 httpx==0.29.0
+    # via paddlepaddle
+httpx2==2.18.1
     # via
-    #   gradio
-    #   gradio-client
-    #   httpx-retries
-    #   mineru
-    #   mineru-vl-utils
+    #   huggingface-hub
     #   openai
-    #   safehttpx
-httpx-retries==0.6.0
-    # via mineru-vl-utils
-httpx2==2.18.0
-    # via huggingface-hub
-huggingface-hub==2.5.0
+huggingface-hub==2.7.0
     # via
-    #   gradio
-    #   gradio-client
-    #   mineru
+    #   paddlex
     #   tokenizers
-idna==3.21
+idna==3.22
     # via
     #   anyio
     #   httpx
     #   httpx2
     #   requests
-jieba==0.42.1
-    # via mineru
+    #   yarl
+imagesize==2.0.1
+    # via paddlex
 jinja2==3.1.6
-    # via gradio
+    # via paddlex
 jiter==0.19.0
     # via openai
-json-repair==0.64.10
-    # via mineru
+joblib==1.6.0
+    # via scikit-learn
 latex2mathml==3.81.1
-    # via
-    #   docvortex
-    #   ziamath
-loguru==0.8.0
-    # via
-    #   docvortex
-    #   mineru
-    #   mineru-vl-utils
+    # via paddlex
 lxml==6.2.1
     # via
-    #   docvortex
-    #   pypptx-with-oxml
+    #   paddlex
+    #   premailer
     #   python-docx
-mammoth==1.13.0
-    # via docvortex
-markdown-it-py==4.3.0
-    # via rich
 markupsafe==3.0.4
-    # via
-    #   gradio
-    #   jinja2
-mathml2omml==0.0.2
-    # via docvortex
-mdurl==0.1.2
-    # via markdown-it-py
-metafile-render==0.4.2
-    # via docvortex
-mineru==4.3.0
-    # via -r requirements.txt
-mineru-llama-cpp==0.2.3
-    # via mineru
-mineru-magika==1.0.3
-    # via docvortex
-mineru-vl-utils==2.0.9
-    # via mineru
-ml-dtypes==0.7.0
-    # via onnx
+    # via jinja2
 modelscope==1.40.3
-    # via mineru
+    # via paddlex
 modelscope-hub==0.7.3
     # via modelscope
-mpmath==1.3.0
-    # via sympy
-nh3==0.3.8
-    # via docvortex
-numpy==2.5.5
+more-itertools==11.2.1
+    # via cssutils
+multidict==7.2.1
     # via
-    #   docvortex
-    #   gradio
-    #   mineru
-    #   ml-dtypes
-    #   onnx
-    #   onnxruntime-directml
+    #   aiohttp
+    #   yarl
+narwhals==2.31.0
+    # via scikit-learn
+networkx==3.7
+    # via paddlepaddle
+numpy==2.3.5
+    # via
+    #   opencv-contrib-python
+    #   opt-einsum
+    #   paddlepaddle
+    #   paddlex
     #   pandas
+    #   scikit-learn
+    #   scipy
     #   shapely
-olefile==0.47
-    # via docvortex
-onnx==1.23.2
-    # via mineru
-onnxruntime-directml==1.24.4
-    # via
-    #   docvortex
-    #   mineru
-openai==2.54.0
-    # via mineru
+openai==3.68.0
+    # via paddlex
+opencv-contrib-python==4.10.0.84
+    # via paddlex
 openpyxl==3.1.5
-    # via docvortex
-opentelemetry-api==1.45.3
-    # via fastapi
-orjson==3.13.0
-    # via gradio
+    # via paddlex
+opt-einsum==3.3.0
+    # via paddlepaddle
 packaging==26.4
     # via
-    #   gradio
-    #   gradio-client
     #   huggingface-hub
-    #   mineru
     #   modelscope
-    #   onnxruntime-directml
+    #   paddlex
+paddleocr==3.8.0
+    # via -r requirements-cpu.txt
+paddlepaddle==3.3.1
+    # via -r requirements-cpu.txt
+paddlex==3.8.0
+    # via paddleocr
 pandas==3.1.2
-    # via gradio
+    # via paddlex
 pillow==13.0.0
     # via
-    #   docvortex
-    #   gradio
-    #   metafile-render
-    #   mineru
-    #   mineru-vl-utils
-    #   pypptx-with-oxml
-    #   reportlab
-protobuf==7.36.2
+    #   -r requirements-cpu.txt
+    #   paddlepaddle
+    #   paddlex
+premailer==3.10.0
+    # via paddlex
+prettytable==3.19.0
     # via
-    #   onnx
-    #   onnxruntime-directml
+    #   aistudio-sdk
+    #   paddlex
+propcache==0.5.4
+    # via
+    #   aiohttp
+    #   yarl
+protobuf==7.37.0
+    # via paddlepaddle
+psutil==7.2.2
+    # via aistudio-sdk
+py-cpuinfo==9.0.0
+    # via paddlex
 pyclipper==1.4.0
-    # via
-    #   metafile-render
-    #   mineru
+    # via paddlex
 pycparser==3.12
     # via cffi
+pycryptodome==4.8.0
+    # via bce-python-sdk
 pydantic==2.14.4
     # via
-    #   docvortex
-    #   fastapi
-    #   gradio
-    #   mineru
-    #   mineru-vl-utils
     #   openai
-    #   typer
+    #   paddlex
 pydantic-core==2.50.5
     # via pydantic
-pydub==0.25.1
-    # via gradio
-pygments==2.21.0
-    # via rich
-pylatexenc==2.11
-    # via docvortex
-pypdf==7.2.0
-    # via docvortex
 pypdfium2==5.15.2
     # via
-    #   docvortex
-    #   mineru
-pypptx-with-oxml==1.0.3
-    # via docvortex
+    #   -r requirements-cpu.txt
+    #   paddlex
+python-bidi==0.6.12
+    # via paddlex
 python-dateutil==4.0.0
     # via pandas
 python-docx==1.2.0
-    # via docvortex
-python-multipart==0.0.34
+    # via paddlex
+pyyaml==6.0.2
     # via
-    #   gradio
-    #   mineru
-pytz==2026.6
-    # via gradio
-pyyaml==6.0.4
-    # via
-    #   gradio
     #   huggingface-hub
-    #   mineru
-reportlab==5.1.3
-    # via docvortex
+    #   paddleocr
+    #   paddlex
+regex==2026.12.10
+    # via
+    #   paddlex
+    #   tiktoken
 requests==2.34.2
     # via
-    #   mineru
+    #   aistudio-sdk
     #   modelscope
     #   modelscope-hub
-resvg-py==0.5.0
-    # via docvortex
-rich==15.0.0
+    #   paddleocr
+    #   paddlex
+    #   premailer
+    #   tiktoken
+ruamel-yaml==0.19.1
+    # via paddlex
+safetensors==0.8.0
     # via
-    #   mineru
-    #   typer
-rl-accel==0.9.3
-    # via reportlab
-safehttpx==0.1.7
-    # via gradio
-semantic-version==2.10.0
-    # via gradio
+    #   paddlepaddle
+    #   paddlex
+scikit-learn==1.10.0
+    # via paddlex
+scipy==1.18.1
+    # via
+    #   paddlex
+    #   scikit-learn
+sentencepiece==0.2.2
+    # via paddlex
 setuptools==84.2.1
-    # via modelscope
+    # via
+    #   modelscope
+    #   paddlepaddle
 shapely==2.2.0
-    # via mineru
-shellingham==1.5.4
-    # via typer
+    # via paddlex
+six==1.17.0
+    # via bce-python-sdk
 sniffio==1.3.1
     # via openai
-soupsieve==4.1.4
+soupsieve==4.1.5
     # via beautifulsoup4
-starlette==1.10.0
-    # via
-    #   fastapi
-    #   gradio
-sympy==1.14.0
-    # via onnxruntime-directml
-tinycss2==1.5.1
-    # via mineru
+threadpoolctl==3.8.0
+    # via scikit-learn
+tiktoken==0.14.0
+    # via paddlex
 tokenizers==0.23.3
-    # via mineru
-tomlkit==0.14.0
-    # via gradio
+    # via paddlex
 tqdm==4.70.1
     # via
+    #   aistudio-sdk
     #   huggingface-hub
-    #   mineru
-    #   mineru-vl-utils
     #   modelscope
     #   modelscope-hub
-    #   openai
 truststore==0.10.5
     # via
     #   httpcore2
     #   httpx2
-typer==0.29.3
-    # via
-    #   gradio
-    #   hf-gradio
-    #   mineru
 typing-extensions==4.16.0
     # via
+    #   aiohttp
+    #   aiosignal
     #   anyio
     #   beautifulsoup4
-    #   fastapi
-    #   gradio
-    #   gradio-client
     #   httpx2
     #   huggingface-hub
-    #   mineru
-    #   onnx
     #   openai
-    #   opentelemetry-api
+    #   paddleocr
+    #   paddlepaddle
+    #   paddlex
     #   pydantic
     #   pydantic-core
-    #   pypptx-with-oxml
     #   python-docx
-    #   starlette
     #   typing-inspection
 typing-inspection==0.4.5
-    # via
-    #   fastapi
-    #   pydantic
+    # via pydantic
 tzdata==2026.6
     # via
     #   pandas
     #   python-dateutil
+ujson==6.1.0
+    # via paddlex
 urllib3==2.8.0
     # via
     #   modelscope
     #   modelscope-hub
     #   requests
-uvicorn==0.55.0
-    # via
-    #   gradio
-    #   mineru
-watchfiles==1.3.0
-    # via mineru
 wcwidth==0.9.6
-    # via ftfy
-webencodings==0.6.1
-    # via tinycss2
-win32-setctime==1.2.1
-    # via loguru
-xlsxwriter==3.3.5
-    # via pypptx-with-oxml
-ziafont==0.11
-    # via ziamath
-ziamath==0.13
-    # via docvortex
+    # via
+    #   ftfy
+    #   prettytable
+yarl==1.25.1
+    # via aiohttp

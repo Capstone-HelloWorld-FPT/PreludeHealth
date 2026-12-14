@@ -10,11 +10,11 @@ mod user;
 pub use email_verification_code::EmailVerificationCode;
 pub use guideline::{
     Guideline, GuidelineFactory, GuidelineFile, GuidelineKind, GuidelinePolicy, GuidelineRelation, GuidelineRevision,
-    RelationKind, RevisionStatus,
+    PageList, RelationKind, RevisionStatus,
 };
 pub use guideline_section::{
-    BlockKind, BlockStatus, BoundingBox, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk, GuidelineSection,
-    SectionKind, SectionRole,
+    BlockIdList, BlockKind, BlockStatus, BoundingBox, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
+    GuidelinePageClaim, GuidelineSection, SectionKind, SectionRole, StitchMode,
 };
 pub use permission_audit_log::{AuditAction, AuditLogPolicy, PermissionAuditLog};
 pub use permission_node::{PermissionNode, PermissionPolicy, Subject, SubjectType};

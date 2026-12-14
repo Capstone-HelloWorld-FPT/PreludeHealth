@@ -11,14 +11,19 @@ import {
 import type { Passage } from "../types"
 import { Prose } from "./prose"
 
+/** The end of its path, which tells passages of one disease apart. */
+export const sectionOf = ({ heading }: Passage) => heading.split(" > ").at(-1)
+
 /** A cited passage, word for word once opened. */
 export function Source({
   id,
+  number,
   passage,
   open,
   onOpenChange,
 }: {
   id: string
+  number: number
   passage: Passage
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -30,14 +35,14 @@ export function Source({
           <TraceCollapsibleTrigger>
             <TraceLine className="text-foreground">
               <TraceTitle>
-                {passage.number}. {passage.heading}
+                {number}. {sectionOf(passage)}
               </TraceTitle>
             </TraceLine>
           </TraceCollapsibleTrigger>
           <PdfLink passage={passage} />
         </div>
-        <p className="truncate text-xs text-muted-foreground">
-          {passage.document_number} · {passage.title}
+        <p className="text-xs text-muted-foreground">
+          {passage.document_number} · {passage.heading}
         </p>
         <TraceCollapsibleContent className="text-foreground">
           <Prose>{passage.content}</Prose>

@@ -10,7 +10,7 @@ use serde::Deserialize;
 use serde_json::json;
 
 use crate::config::ai::Ai;
-use crate::models::GuidelineChunk;
+use crate::models::{Guideline, GuidelineChunk};
 
 /// What `guideline_chunks.embedding` holds.
 const DIMENSIONS: usize = 1024;
@@ -43,11 +43,14 @@ pub async fn embed_question(question: &str) -> laravel::Result<String> {
         .ok_or_else(|| laravel::Error::msg("the question has no embedding"))
 }
 
-/// One vector per chunk, in order.
-pub async fn embed_chunks(chunks: &[GuidelineChunk]) -> laravel::Result<Vec<String>> {
-    let texts = chunks
-        .iter()
-        .map(|chunk| format!("title: {} | text: {}", chunk.heading, chunk.content));
+/// One vector per chunk, in order, with the decree's title and number prepended for retrieval context.
+pub async fn embed_chunks(guideline: &Guideline, chunks: &[GuidelineChunk]) -> laravel::Result<Vec<String>> {
+    let texts = chunks.iter().map(|chunk| {
+        format!(
+            "title: {} ({}) > {} | text: {}",
+            guideline.title, guideline.document_number, chunk.heading, chunk.content
+        )
+    });
     embed(texts.collect()).await
 }
 

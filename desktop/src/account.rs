@@ -20,15 +20,23 @@ use sha2::{Digest, Sha256};
 
 use crate::worker::data_dir;
 
-const PRODUCTION_URL: &str = "https://prelude.quanphung.dev";
+/// What a request says once the stored session is no longer good.
+pub const SESSION_EXPIRED: &str = "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.";
+
+/// Debug builds talk to the local `make dev`, release builds to production.
+const DEFAULT_URL: &str = if cfg!(debug_assertions) {
+    "http://localhost:3000"
+} else {
+    "https://prelude.quanphung.dev"
+};
 const CREDENTIAL_SERVICE: &str = "Prelude Studio";
 const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
 
-/// The site to sign in to; `PRELUDE_URL` points development builds at `http://localhost:3000`.
+/// The site to sign in to; `PRELUDE_URL` overrides the build's own.
 pub static SERVER: LazyLock<String> = LazyLock::new(|| {
     env::var("PRELUDE_URL")
-        .unwrap_or_else(|_| PRODUCTION_URL.to_owned())
+        .unwrap_or_else(|_| DEFAULT_URL.to_owned())
         .trim_end_matches('/')
         .to_owned()
 });
@@ -167,7 +175,7 @@ pub fn access_token() -> Result<String, String> {
     }
     refresh_session()?
         .and_then(|_| current_access())
-        .ok_or_else(|| "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.".to_owned())
+        .ok_or_else(|| SESSION_EXPIRED.to_owned())
 }
 
 fn current_access() -> Option<String> {

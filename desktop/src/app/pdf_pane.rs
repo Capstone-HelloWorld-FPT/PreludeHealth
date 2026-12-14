@@ -1,19 +1,23 @@
-//! The source PDF page with MinerU's layout regions over it. Regions follow
-//! the MinerU webui: a faint type-colored frame, a stronger frame and wash
-//! when the block is hovered or selected on either side.
+//! The source PDF page with PP-DocLayoutV4 layout regions over it. Regions
+//! show a faint type-colored frame, and a stronger frame and wash when the
+//! block is hovered or selected on either side.
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::Disableable;
 use gpui_kit::component::button::ButtonVariants;
+use gpui_kit::component::empty::EmptyContent;
+use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::menu::DropdownMenu;
-use gpui_kit::component::{Icon, v_flex};
+use gpui_kit::component::popover::Popover;
+use gpui_kit::component::{Icon, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 
 use super::StudioApp;
-use super::chrome::{button, icon_button, menu_action, toolbar};
+use super::chrome::menu_action;
 use crate::models::ReviewBlock;
-use crate::theme::{CANVAS, CITE, GRAPHITE, PAPER, RULE, SPARK, block_kind, hex, hex_a};
+use crate::theme::{CANVAS, GRAPHITE, PAPER, RULE, SPARK, block_kind, hex, hex_a};
+use crate::ui;
 
 /// Width of the page at 100% zoom.
 const PAGE_WIDTH: f32 = 600.;
@@ -39,46 +43,51 @@ impl StudioApp {
     }
 
     fn render_pdf_toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let has_pdf = self.pdf_path.is_some();
-        let can_prev = has_pdf && self.current_page > 1;
-        let can_next = has_pdf && (self.total_pages == 0 || self.current_page < self.total_pages);
-        let can_parse =
-            has_pdf && !self.parsing && !(self.setting_up && self.engine.mineru_tier().is_some());
+        let has_pdf = self.doc.pdf_path.is_some();
+        let can_prev = has_pdf && self.doc.current_page > 1;
+        let can_next =
+            has_pdf && (self.doc.total_pages == 0 || self.doc.current_page < self.doc.total_pages);
+        let can_parse = has_pdf && !self.parsing && !(self.setting_up && self.engine.uses_paddle());
 
-        toolbar()
+        ui::toolbar("pdf-toolbar")
             .gap_1()
-            .child(
-                icon_button("prev-page", IconName::ChevronLeft, can_prev).when(can_prev, |el| {
-                    el.on_click(cx.listener(|this, _, window, cx| {
-                        this.go_to_page(this.current_page - 1, window, cx);
-                    }))
-                }),
+            .content(
+                ui::ghost_icon_button("prev-page", IconName::ChevronLeft, can_prev)
+                    .tooltip("Trang trước (Alt+←)")
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.go_to_page(this.doc.current_page - 1, cx);
+                    })),
             )
-            .child(
-                div()
-                    .min_w(px(68.))
-                    .text_center()
-                    .text_sm()
-                    .child(if self.total_pages > 0 {
-                        format!("{} / {}", self.current_page, self.total_pages)
-                    } else {
-                        "– / –".to_owned()
-                    }),
+            .content(div().min_w(px(68.)).text_center().text_sm().child(
+                if self.doc.total_pages > 0 {
+                    format!("{} / {}", self.doc.current_page, self.doc.total_pages)
+                } else {
+                    "– / –".to_owned()
+                },
+            ))
+            .content(
+                ui::ghost_icon_button("next-page", IconName::ChevronRight, can_next)
+                    .tooltip("Trang sau (Alt+→)")
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.go_to_page(this.doc.current_page + 1, cx);
+                    })),
             )
-            .child(
-                icon_button("next-page", IconName::ChevronRight, can_next).when(can_next, |el| {
-                    el.on_click(cx.listener(|this, _, window, cx| {
-                        this.go_to_page(this.current_page + 1, window, cx);
-                    }))
-                }),
-            )
-            .child(div().flex_1())
-            .child(self.render_view_menu(cx))
-            .when(self.engine.mineru_tier().is_some() && has_pdf, |el| {
-                el.child(self.render_range_menu(cx))
+            .content(div().flex_1())
+            .content(self.render_view_menu(cx))
+            .when(self.engine.uses_paddle() && has_pdf, |el| {
+                el.content(self.render_range_menu(cx))
             })
-            .child(
-                button("run-parse")
+            .when(self.parsing, |el| {
+                el.content(
+                    ui::button("cancel-parse")
+                        .ghost()
+                        .icon(Icon::new(IconName::X))
+                        .label("Hủy")
+                        .on_click(cx.listener(|this, _, _, cx| this.cancel_parse(cx))),
+                )
+            })
+            .content(
+                ui::button("run-parse")
                     .primary()
                     .icon(Icon::new(IconName::Sparkles))
                     .label(if self.parsing {
@@ -88,7 +97,7 @@ impl StudioApp {
                     })
                     .loading(self.parsing)
                     .disabled(!can_parse)
-                    .on_click(cx.listener(|this, _, window, cx| this.run_parse(window, cx))),
+                    .on_click(cx.listener(|this, _, window, cx| this.request_parse(window, cx))),
             )
     }
 
@@ -99,13 +108,14 @@ impl StudioApp {
         let show_overlay = self.show_overlay;
         let page_sync = self.page_sync;
 
-        button("view-menu")
+        ui::button("view-menu")
             .ghost()
             .icon(Icon::new(IconName::Eye))
             .label(format!("{}%", (zoom * 100.0).round() as u32))
             .dropdown_caret(true)
             .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, _| {
-                menu.min_w(px(220.))
+                ui::menu(menu)
+                    .min_w(px(220.))
                     .item(
                         menu_action(&this, "Phóng to", |app, _, cx| {
                             app.zoom = (app.zoom + 0.1).min(2.0);
@@ -148,61 +158,159 @@ impl StudioApp {
             })
     }
 
-    /// Which pages "Trích xuất" reads, as presets around the current page.
+    /// The pages "Trích xuất" reads. A last page before the first one, as while
+    /// it is being typed, means the first page alone.
+    pub(super) fn page_range(&self) -> (u32, u32) {
+        (self.start_page, self.end_page.max(self.start_page))
+    }
+
+    pub(super) fn on_range_input(
+        &mut self,
+        input: &Entity<InputState>,
+        event: &InputEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match event {
+            InputEvent::Change => {
+                let Ok(page) = input.read(cx).value().trim().parse::<u32>() else {
+                    return;
+                };
+                let page = page.clamp(1, self.doc.total_pages.max(1));
+                if *input == self.start_input {
+                    self.start_page = page;
+                } else {
+                    self.end_page = page;
+                }
+                cx.notify();
+            }
+            InputEvent::Blur | InputEvent::PressEnter { .. } => self.sync_range_inputs(window, cx),
+            InputEvent::Focus => {}
+        }
+    }
+
+    /// Writes the range in effect back into its two fields.
+    fn sync_range_inputs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let (start, end) = self.page_range();
+        self.end_page = end;
+        for (input, page) in [(&self.start_input, start), (&self.end_input, end)] {
+            input.update(cx, |input, cx| {
+                input.set_value(page.to_string(), window, cx);
+            });
+        }
+        cx.notify();
+    }
+
+    /// Which pages "Trích xuất" reads: two fields to type them, and shortcuts.
     fn render_range_menu(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let this = cx.entity().downgrade();
-        let (start, end) = (self.start_page, self.end_page);
-        let current = self.current_page;
-        let total = self.total_pages.max(current);
+        let on_open = this.clone();
+        let (start, end) = self.page_range();
+        let current = self.doc.current_page;
+        let total = self.doc.total_pages.max(current);
         let ten = (current + 9).min(total);
         let presets = [
-            (format!("Trang hiện tại ({current})"), current, current),
-            (
-                format!("10 trang từ trang {current} ({current}–{ten})"),
-                current,
-                ten,
-            ),
-            (format!("Cả tài liệu (1–{total})"), 1, total),
+            ("Chỉ trang đang xem", current, current),
+            ("10 trang từ trang đang xem", current, ten),
+            ("Cả tài liệu", 1, total),
         ];
+        let start_input = self.start_input.clone();
+        let end_input = self.end_input.clone();
 
-        button("range-menu")
-            .outline()
-            .label(if start == end {
-                format!("Trang {start}")
-            } else {
-                format!("Trang {start}–{end}")
-            })
-            .dropdown_caret(true)
-            .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, _| {
-                let mut menu = menu.min_w(px(240.)).label("Phạm vi trích xuất");
-                for (label, from, to) in presets.clone() {
-                    menu = menu.item(
-                        menu_action(&this, label, move |app, _, cx| {
-                            app.start_page = from;
-                            app.end_page = to;
-                            cx.notify();
-                        })
-                        .checked(start == from && end == to),
-                    );
+        Popover::new("range-popover")
+            .anchor(Anchor::TopRight)
+            .trigger(
+                ui::button("range-menu")
+                    .outline()
+                    .label(if start == end {
+                        format!("Trang {start}")
+                    } else {
+                        format!("Trang {start}–{end}")
+                    })
+                    .dropdown_caret(true),
+            )
+            .on_open_change(move |open, window, cx| {
+                if *open {
+                    let _ = on_open.update(cx, |app, cx| app.sync_range_inputs(window, cx));
                 }
-                menu
+            })
+            .content(move |_, _, cx| {
+                let popover = cx.entity();
+                let field = |label: &'static str, input: &Entity<InputState>| {
+                    v_flex()
+                        .flex_1()
+                        .gap_1()
+                        .child(div().text_xs().text_color(hex(GRAPHITE)).child(label))
+                        .child(ui::filled(Input::new(input)).aria_label(label))
+                };
+
+                v_flex()
+                    .w(px(256.))
+                    .gap_3()
+                    .child(
+                        div()
+                            .text_sm()
+                            .font_weight(FontWeight::MEDIUM)
+                            .child("Trang cần trích xuất"),
+                    )
+                    .child(
+                        h_flex()
+                            .gap_2()
+                            .child(field("Từ trang", &start_input))
+                            .child(field("Đến trang", &end_input)),
+                    )
+                    .child(
+                        v_flex()
+                            .gap_1()
+                            .children(presets.into_iter().enumerate().map(
+                                |(ix, (label, from, to))| {
+                                    let this = this.clone();
+                                    let popover = popover.clone();
+                                    let pages = if from == to {
+                                        from.to_string()
+                                    } else {
+                                        format!("{from}–{to}")
+                                    };
+                                    ui::small_button(("range-preset", ix))
+                                        .ghost()
+                                        .w_full()
+                                        .child(
+                                            h_flex()
+                                                .w_full()
+                                                .justify_between()
+                                                .gap_2()
+                                                .text_sm()
+                                                .child(label)
+                                                .child(
+                                                    div().text_color(hex(GRAPHITE)).child(pages),
+                                                ),
+                                        )
+                                        .on_click(move |_, window, cx| {
+                                            let _ = this.update(cx, |app, cx| {
+                                                app.start_page = from;
+                                                app.end_page = to;
+                                                app.sync_range_inputs(window, cx);
+                                            });
+                                            popover.update(cx, |popover, cx| {
+                                                popover.dismiss(window, cx);
+                                            });
+                                        })
+                                },
+                            )),
+                    )
             })
     }
 
     fn render_pdf_page(&self, cx: &mut Context<Self>) -> AnyElement {
-        let Some(rendered) = self.rendered_page.as_ref() else {
-            return if self.rendering_page {
+        let Some(rendered) = self.doc.rendered_page.as_ref() else {
+            return if self.doc.rendering_page {
                 v_flex()
                     .mt_20()
                     .items_center()
                     .gap_2()
                     .text_sm()
                     .text_color(hex(GRAPHITE))
-                    .child(
-                        Icon::new(IconName::LoaderCircle)
-                            .size(px(20.))
-                            .text_color(hex(CITE)),
-                    )
+                    .child(ui::spinner(20.))
                     .child("Đang hiển thị trang PDF…")
                     .into_any_element()
             } else {
@@ -223,12 +331,13 @@ impl StudioApp {
             .shadow_md()
             .child(img(rendered.image_path.clone()).w(px(page_w)).h(px(page_h)))
             .children(
-                self.blocks
+                self.doc
+                    .blocks
                     .iter()
-                    .filter(|b| b.page == self.current_page)
+                    .filter(|b| b.page == self.doc.current_page)
                     .map(|block| self.render_region(block, page_w, page_h, cx)),
             )
-            .when(self.rendering_page, |el| {
+            .when(self.doc.rendering_page, |el| {
                 el.child(
                     div()
                         .absolute()
@@ -238,8 +347,7 @@ impl StudioApp {
                         .rounded_full()
                         .bg(hex(PAPER))
                         .shadow_sm()
-                        .text_color(hex(CITE))
-                        .child(Icon::new(IconName::LoaderCircle).size(px(14.))),
+                        .child(ui::spinner(14.)),
                 )
             })
             .into_any_element()
@@ -254,8 +362,8 @@ impl StudioApp {
     ) -> impl IntoElement + use<> {
         let [x1, y1, x2, y2] = block.bbox;
         let kind = block_kind(&block.block_type);
-        let selected = self.selected_block_id.as_deref() == Some(block.id.as_str());
-        let hovered = self.hovered_block_id.as_deref() == Some(block.id.as_str());
+        let selected = self.doc.selected_block_id.as_deref() == Some(block.id.as_str());
+        let hovered = self.doc.hovered_block_id.as_deref() == Some(block.id.as_str());
         let emphasized = selected || hovered;
         let id_click = block.id.clone();
         let id_hover = block.id.clone();
@@ -291,8 +399,8 @@ impl StudioApp {
             .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
                 this.set_hovered_block(&id_hover, *hovered, cx);
             }))
-            .on_click(cx.listener(move |this, _, window, cx| {
-                this.select_block(id_click.clone(), true, window, cx);
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.select_block(id_click.clone(), true, cx);
             }))
             .when(self.show_overlay || emphasized, |el| {
                 el.child(region_label(block, emphasized, strong))
@@ -300,51 +408,28 @@ impl StudioApp {
     }
 
     fn render_pdf_empty(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        v_flex()
+        div()
             .mt_20()
             .w(px(380.))
-            .items_center()
-            .p_8()
-            .gap_2()
-            .rounded(px(12.))
+            .rounded(px(10.8))
             .bg(hex(PAPER))
             .border_1()
             .border_color(hex(RULE))
             .child(
-                div()
-                    .mb_2()
-                    .size(px(48.))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded_full()
-                    .bg(hex(0xedf2ff))
-                    .text_color(hex(CITE))
-                    .child(Icon::new(IconName::ScanText).size(px(22.))),
-            )
-            .child(
-                div()
-                    .text_lg()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child("Chưa có tài liệu"),
-            )
-            .child(
-                div()
-                    .text_sm()
-                    .text_center()
-                    .text_color(hex(GRAPHITE))
-                    .child(
-                        "Mở một PDF hướng dẫn của Bộ Y tế. Sau khi trích xuất, mỗi khối nội dung \
-                         sẽ được khoanh trên trang để đối chiếu với Markdown.",
+                ui::empty(
+                    IconName::ScanText,
+                    "Chưa có tài liệu",
+                    "Mở một PDF hướng dẫn của Bộ Y tế. Sau khi trích xuất, mỗi khối nội dung sẽ \
+                     được khoanh trên trang để đối chiếu với Markdown.",
+                )
+                .content(
+                    EmptyContent::new().child(
+                        ui::button("open-pdf-empty")
+                            .primary()
+                            .icon(Icon::new(IconName::FolderOpen))
+                            .label("Mở PDF…")
+                            .on_click(cx.listener(|this, _, window, cx| this.open_pdf(window, cx))),
                     ),
-            )
-            .child(
-                div().mt_3().child(
-                    button("open-pdf-empty")
-                        .primary()
-                        .icon(Icon::new(IconName::FolderOpen))
-                        .label("Mở PDF…")
-                        .on_click(cx.listener(|this, _, window, cx| this.open_pdf(window, cx))),
                 ),
             )
     }

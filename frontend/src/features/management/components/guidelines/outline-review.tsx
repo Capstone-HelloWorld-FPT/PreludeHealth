@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { ChevronRightIcon } from "lucide-react"
+import { ChevronRightIcon, ExternalLinkIcon } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -13,8 +13,14 @@ import type {
   OutlineSection,
 } from "../../types"
 
-/** How the text is divided: each disease or technique, and the passages search will find in it. */
-export function OutlineReview({ revisionId }: { revisionId: number }) {
+/** Review packet: deterministic QA gates, outline tree, and actual RAG passages with PDF page links. */
+export function OutlineReview({
+  revisionId,
+  fileId,
+}: {
+  revisionId: number
+  fileId: number
+}) {
   const outline = useQuery(managementQueries.outline(revisionId))
 
   if (outline.isPending) return <TableSkeleton rows={5} />
@@ -29,55 +35,74 @@ export function OutlineReview({ revisionId }: { revisionId: number }) {
     )
   }
 
-  const { missing_pages, page_count, chunks } = outline.data
+  const { chunks, report } = outline.data
   const tops = topSections(outline.data)
-  const articles = tops.filter(({ section }) => section.kind === "article")
-  const suspects = articles.filter(({ repeated }) => repeated)
+  const articles = tops.filter(
+    ({ section }) => section.kind === "article" || section.kind === "appendix"
+  )
+  const coverage = Math.round(report.stats.coverage_ratio * 100)
 
   return (
     <section className="space-y-3">
-      <h3 className="font-semibold">
-        {count(articles.length, "title")}
-        <span className="font-normal text-muted-foreground">
-          {" "}
-          · {count(chunks.length, "passage")}
-        </span>
-      </h3>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="font-semibold">
+          {count(articles.length, "title")}
+          <span className="font-normal text-muted-foreground">
+            {" "}
+            · {count(chunks.length, "passage")}
+          </span>
+        </h3>
+        <p className="text-xs text-muted-foreground tabular-nums">
+          Coverage {coverage}% · Stitched {report.stats.stitched_paragraphs}{" "}
+          sentences &amp; {report.stats.stitched_tables} tables across pages
+        </p>
+      </div>
 
-      {missing_pages > 0 && (
-        <Alert>
+      {report.blocking_errors.length > 0 && (
+        <Alert variant="destructive">
           <AlertDescription>
-            {missing_pages} of the PDF&apos;s {page_count} pages were never
-            extracted. Search won&apos;t find what is on them.
+            <p className="mb-1 font-medium">
+              Blocking QA issues ({report.blocking_errors.length})
+            </p>
+            <ul className="list-disc space-y-1 pl-4">
+              {report.blocking_errors.map((issue, index) => (
+                <li key={index}>{issue.message}</li>
+              ))}
+            </ul>
           </AlertDescription>
         </Alert>
       )}
 
-      {suspects.length > 0 && (
-        <Alert variant="destructive">
+      {report.warnings.length > 0 && (
+        <Alert>
           <AlertDescription>
-            {count(suspects.length, "title")} below{" "}
-            {suspects.length === 1 ? "has" : "have"} the same section twice, so
-            the next disease or technique was probably taken for part of it. In
-            Prelude Studio, find where it starts and set its title to level 1.
+            <p className="mb-1 font-medium">
+              QA warnings ({report.warnings.length})
+            </p>
+            <ul className="list-disc space-y-1 pl-4">
+              {report.warnings.map((issue, index) => (
+                <li key={index}>{issue.message}</li>
+              ))}
+            </ul>
           </AlertDescription>
         </Alert>
       )}
 
       <ul className="divide-y rounded-2xl border">
-        {tops.map(({ section, passages, repeated }, index) => (
+        {tops.map(({ section, passages }, index) => (
           <li key={index}>
             {section.kind === "front_matter" ? (
               <p className="flex justify-between gap-3 px-4 py-3 text-sm text-muted-foreground">
                 Text before the first title, not searched
                 <span>{pages(section.first_page, section.last_page)}</span>
               </p>
+            ) : section.kind === "references" ? (
+              <p className="flex justify-between gap-3 px-4 py-3 text-sm text-muted-foreground">
+                {section.title} (references, excluded from search)
+                <span>{pages(section.first_page, section.last_page)}</span>
+              </p>
             ) : (
-              <Article
-                section={section}
-                passages={passages}
-                repeated={repeated}
-              />
+              <Article section={section} passages={passages} fileId={fileId} />
             )}
           </li>
         ))}
@@ -89,11 +114,11 @@ export function OutlineReview({ revisionId }: { revisionId: number }) {
 function Article({
   section,
   passages,
-  repeated,
+  fileId,
 }: {
   section: OutlineSection
   passages: Array<OutlineChunk>
-  repeated: string | null
+  fileId: number
 }) {
   return (
     <details className="group">
@@ -103,7 +128,9 @@ function Article({
           className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
         />
         <span className="min-w-0 flex-1 font-medium">{section.title}</span>
-        {repeated && <Badge variant="destructive">“{repeated}” twice</Badge>}
+        {section.kind === "appendix" && (
+          <Badge variant="outline">Appendix</Badge>
+        )}
         {passages.length === 0 && <Badge variant="destructive">No text</Badge>}
         <span className="shrink-0 text-muted-foreground">
           {count(passages.length, "passage")} ·{" "}
@@ -113,12 +140,21 @@ function Article({
       <ol className="space-y-3 px-4 pb-4">
         {passages.map((passage, index) => (
           <li key={index} className="rounded-xl bg-muted/50 p-3 text-sm">
-            <p className="mb-2 flex justify-between gap-3 text-xs text-muted-foreground">
+            <div className="mb-2 flex items-center justify-between gap-3 text-xs text-muted-foreground">
               <span>{passage.heading}</span>
-              <span className="shrink-0">
-                {pages(passage.first_page, passage.last_page)}
+              <span className="flex shrink-0 items-center gap-2">
+                <span>{pages(passage.first_page, passage.last_page)}</span>
+                <a
+                  href={`/api/guideline-files/${fileId}#page=${passage.first_page}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 underline-offset-4 hover:text-foreground hover:underline"
+                >
+                  PDF
+                  <ExternalLinkIcon aria-hidden className="size-3" />
+                </a>
               </span>
-            </p>
+            </div>
             <p className="break-words whitespace-pre-wrap">{passage.content}</p>
           </li>
         ))}
@@ -144,24 +180,8 @@ function topSections({ sections, chunks }: GuidelineOutline) {
           {
             section,
             passages: passages.get(index) ?? [],
-            repeated: repeatedTitle(sections, index),
           },
         ]
       : []
   )
-}
-
-/** A title two main sections of an article share: no disease has "II. CHẨN ĐOÁN" twice. */
-function repeatedTitle(sections: Array<OutlineSection>, article: number) {
-  const titles = sections
-    .filter(({ parent, level }) => parent === article && level === 2)
-    .map(({ title }) => title.toLowerCase())
-  const repeated = titles.findIndex(
-    (title, index) => titles.indexOf(title) !== index
-  )
-  return repeated < 0
-    ? null
-    : sections.filter(({ parent, level }) => parent === article && level === 2)[
-        repeated
-      ].title
 }

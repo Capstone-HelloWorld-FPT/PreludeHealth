@@ -66,11 +66,14 @@ pub async fn show(
         .get()
         .await?;
 
+    let claims = guideline_drafts::active_claims(revision.id).await?;
+
     Ok(Json(json!({
         "revision": revision,
         "guideline": guideline,
         "file": file,
         "blocks": blocks,
+        "claims": claims,
     })))
 }
 

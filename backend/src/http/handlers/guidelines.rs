@@ -13,8 +13,8 @@ use serde_json::{Value, json};
 
 use crate::config::filesystems::PRIVATE_DISK;
 use crate::models::{
-    Guideline, GuidelineFile, GuidelineKind, GuidelinePolicy, GuidelineRelation, GuidelineRevision, RelationKind,
-    RevisionStatus, User,
+    Guideline, GuidelineFile, GuidelineKind, GuidelinePolicy, GuidelineRelation, GuidelineRevision, PageList,
+    RelationKind, RevisionStatus, User,
 };
 use crate::services::guideline_drafts;
 
@@ -33,19 +33,30 @@ struct GuidelineDetails {
     validity: Validity,
     /// The guidelines it replaces.
     replaces: Vec<i64>,
+    /// The guidelines it amends.
+    amends: Vec<i64>,
     draft: Option<DraftProgress>,
     /// Whether search finds it, once it is in force.
     published: bool,
+    /// The id of the currently published revision, if any (for forking a new draft in Studio).
+    published_revision_id: Option<i64>,
 }
 
 /// A revision that wasn't discarded, for the guideline's own page.
 #[derive(Serialize, db::FromRow)]
 struct RevisionDetails {
     id: i64,
+    guideline_file_id: i64,
     number: i32,
     status: RevisionStatus,
     created_at: Timestamp,
     created_by: Option<String>,
+    submitted_at: Option<Timestamp>,
+    submitted_by: Option<String>,
+    review_note: Option<String>,
+    review_requested_at: Option<Timestamp>,
+    review_requested_by: Option<String>,
+    blank_pages: PageList,
     approved_at: Option<Timestamp>,
     approved_by: Option<String>,
     published_at: Option<Timestamp>,
@@ -62,11 +73,14 @@ struct DraftProgress {
     #[serde(skip)]
     guideline_id: i64,
     revision_id: i64,
-    /// `draft`, or `approved` once its review is closed.
+    /// `draft`, `in_review`, or `approved`.
     status: RevisionStatus,
     /// Excluded blocks don't count: there is nothing left to do about them.
     blocks: i64,
     approved: i64,
+    has_review_note: bool,
+    submitted_at: Option<Timestamp>,
+    publishing: bool,
 }
 
 #[laravel::input]
@@ -86,6 +100,9 @@ pub struct SaveGuideline {
     #[serde(default)]
     #[validate(bail, max_items(20), distinct, each(exists(Guideline::id)))]
     pub replaces: Vec<i64>,
+    #[serde(default)]
+    #[validate(bail, max_items(20), distinct, each(exists(Guideline::id)))]
+    pub amends: Vec<i64>,
 }
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Json<Value>> {
@@ -111,32 +128,38 @@ async fn with_details(guidelines: Vec<Guideline>) -> laravel::Result<Vec<Guideli
     let mut drafts: HashMap<i64, DraftProgress> = db::query!(
         "SELECT r.guideline_id, r.id AS revision_id, r.status, \
          count(b.id) FILTER (WHERE b.status <> 'excluded') AS blocks, \
-         count(b.id) FILTER (WHERE b.status = 'approved') AS approved \
+         count(b.id) FILTER (WHERE b.status = 'approved') AS approved, \
+         r.review_note IS NOT NULL AS has_review_note, \
+         r.submitted_at, \
+         r.publish_requested_at IS NOT NULL AS publishing \
          FROM guideline_revisions r LEFT JOIN guideline_blocks b ON b.revision_id = r.id \
-         WHERE r.status IN ('draft', 'approved') GROUP BY r.id"
+         WHERE r.status IN ('draft', 'in_review', 'approved') GROUP BY r.id"
     )
     .select_as::<DraftProgress>()
     .await?
     .into_iter()
     .map(|draft| (draft.guideline_id, draft))
     .collect();
-    let published: HashSet<i64> = GuidelineRevision::query()
+    let published: HashMap<i64, i64> = GuidelineRevision::query()
         .filter(GuidelineRevision::status.eq(RevisionStatus::Published))
         .get()
         .await?
         .into_iter()
-        .map(|revision| revision.guideline_id)
+        .map(|revision| (revision.guideline_id, revision.id))
         .collect();
     let mut replaces: HashMap<i64, Vec<i64>> = HashMap::new();
-    for relation in GuidelineRelation::query()
-        .filter(GuidelineRelation::kind.eq(RelationKind::Replaces))
-        .get()
-        .await?
-    {
-        replaces
-            .entry(relation.guideline_id)
-            .or_default()
-            .push(relation.target_id);
+    let mut amends: HashMap<i64, Vec<i64>> = HashMap::new();
+    for relation in GuidelineRelation::query().get().await? {
+        match relation.kind {
+            RelationKind::Replaces => replaces
+                .entry(relation.guideline_id)
+                .or_default()
+                .push(relation.target_id),
+            RelationKind::Amends => amends
+                .entry(relation.guideline_id)
+                .or_default()
+                .push(relation.target_id),
+        }
     }
 
     Ok(guidelines
@@ -150,8 +173,10 @@ async fn with_details(guidelines: Vec<Guideline>) -> laravel::Result<Vec<Guideli
                 Validity::Replaced
             },
             replaces: replaces.remove(&guideline.id).unwrap_or_default(),
+            amends: amends.remove(&guideline.id).unwrap_or_default(),
             draft: drafts.remove(&guideline.id),
-            published: published.contains(&guideline.id),
+            published: published.contains_key(&guideline.id),
+            published_revision_id: published.get(&guideline.id).copied(),
             guideline,
         })
         .collect())
@@ -162,14 +187,20 @@ pub async fn show(Authenticated(user): Authenticated<User>, guideline: Guideline
 
     let id = guideline.id;
     let revisions = db::query!(
-        "SELECT r.id, r.number, r.status, r.created_at, r.approved_at, r.published_at, r.publish_error, \
+        "SELECT r.id, r.guideline_file_id, r.number, r.status, r.created_at, \
+         r.submitted_at, r.review_note, r.review_requested_at, r.blank_pages, \
+         r.approved_at, r.published_at, r.publish_error, \
          r.publish_requested_at IS NOT NULL AS publishing, \
-         concat_ws(' ', creator.first_name, creator.middle_name, creator.last_name) AS created_by, \
-         concat_ws(' ', approver.first_name, approver.middle_name, approver.last_name) AS approved_by, \
+         nullif(concat_ws(' ', creator.first_name, creator.middle_name, creator.last_name), '') AS created_by, \
+         nullif(concat_ws(' ', submitter.first_name, submitter.middle_name, submitter.last_name), '') AS submitted_by, \
+         nullif(concat_ws(' ', requester.first_name, requester.middle_name, requester.last_name), '') AS review_requested_by, \
+         nullif(concat_ws(' ', approver.first_name, approver.middle_name, approver.last_name), '') AS approved_by, \
          (SELECT count(*) FROM guideline_chunks c WHERE c.revision_id = r.id) AS chunks, \
          (SELECT count(c.embedding) FROM guideline_chunks c WHERE c.revision_id = r.id) AS embedded_chunks \
          FROM guideline_revisions r \
          LEFT JOIN users creator ON creator.id = r.created_by \
+         LEFT JOIN users submitter ON submitter.id = r.submitted_by \
+         LEFT JOIN users requester ON requester.id = r.review_requested_by \
          LEFT JOIN users approver ON approver.id = r.approved_by \
          WHERE r.guideline_id = {id} AND r.status <> 'discarded' ORDER BY r.number DESC"
     )
@@ -190,6 +221,10 @@ pub async fn store(
         invalid!(document_number => "Enter the decree's number, such as 3109/QĐ-BYT.");
     };
 
+    if input.amends.iter().any(|target| input.replaces.contains(target)) {
+        invalid!(amends => "A guideline can't both replace and amend the same decree.");
+    }
+
     let created = db::transaction(async |_| {
         let guideline = create!(Guideline {
             document_number,
@@ -200,7 +235,8 @@ pub async fn store(
             created_by: Some(user.id),
         })
         .await?;
-        replace_all(guideline.id, &input.replaces).await?;
+        save_relations(guideline.id, RelationKind::Replaces, &input.replaces).await?;
+        save_relations(guideline.id, RelationKind::Amends, &input.amends).await?;
         Ok(guideline)
     })
     .await;
@@ -228,6 +264,12 @@ pub async fn update(
     if input.replaces.contains(&guideline.id) {
         invalid!(replaces => "A guideline can't replace itself.");
     }
+    if input.amends.contains(&guideline.id) {
+        invalid!(amends => "A guideline can't amend itself.");
+    }
+    if input.amends.iter().any(|target| input.replaces.contains(target)) {
+        invalid!(amends => "A guideline can't both replace and amend the same decree.");
+    }
 
     let updated = db::transaction(async |_| {
         update!(guideline {
@@ -239,12 +281,11 @@ pub async fn update(
         })
         .await?;
         GuidelineRelation::query()
-            .filter(
-                GuidelineRelation::guideline_id.eq(guideline.id) & GuidelineRelation::kind.eq(RelationKind::Replaces),
-            )
+            .filter(GuidelineRelation::guideline_id.eq(guideline.id))
             .delete()
             .await?;
-        replace_all(guideline.id, &input.replaces).await?;
+        save_relations(guideline.id, RelationKind::Replaces, &input.replaces).await?;
+        save_relations(guideline.id, RelationKind::Amends, &input.amends).await?;
         Ok(guideline)
     })
     .await;
@@ -258,12 +299,12 @@ pub async fn update(
     }
 }
 
-async fn replace_all(guideline_id: i64, targets: &[i64]) -> laravel::Result<()> {
+async fn save_relations(guideline_id: i64, kind: RelationKind, targets: &[i64]) -> laravel::Result<()> {
     for &target_id in targets {
         create!(GuidelineRelation {
             guideline_id,
             target_id,
-            kind: RelationKind::Replaces,
+            kind,
         })
         .await?;
     }

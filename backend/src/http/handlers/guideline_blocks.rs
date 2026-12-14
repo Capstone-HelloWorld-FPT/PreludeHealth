@@ -1,10 +1,18 @@
 use laravel::http::NoContent;
 use laravel::prelude::*;
 use laravel::str::Uuid;
-use serde_json::json;
+use laravel::time::Timestamp;
+use serde_json::{Value, json};
 
-use crate::models::{BlockKind, BlockStatus, BoundingBox, GuidelineBlock, GuidelinePolicy, GuidelineRevision, User};
+use crate::models::{
+    BlockKind, BlockStatus, BoundingBox, GuidelineBlock, GuidelinePolicy, GuidelineRevision, StitchMode, User,
+};
 use crate::services::guideline_drafts::{self, BlockChange, BlockUpdate, NewBlock};
+
+#[laravel::query]
+pub struct BlockSyncQuery {
+    pub updated_after: Option<Timestamp>,
+}
 
 #[laravel::input]
 #[validate(authorize(GuidelinePolicy::create))]
@@ -26,14 +34,14 @@ pub struct StoreBlock {
     pub kind: BlockKind,
     #[validate(required)]
     pub bbox: BoundingBox,
-    #[serde(default)]
+    /// Blank for a picture without words, which validation reads as `None`.
     #[validate(max_length(200_000))]
-    pub raw_markdown: String,
-    #[serde(default)]
+    pub raw_markdown: Option<String>,
     #[validate(max_length(200_000))]
-    pub markdown: String,
+    pub markdown: Option<String>,
     #[validate(required)]
     pub status: BlockStatus,
+    pub continues_previous: Option<bool>,
 }
 
 #[laravel::input]
@@ -45,6 +53,40 @@ pub struct UpdateBlock {
     #[validate(max_length(200_000))]
     pub markdown: Option<String>,
     pub status: Option<BlockStatus>,
+    pub stitch_mode: Option<StitchMode>,
+}
+
+/// Delta sync endpoint for Prelude Studio's Shared Workspace: fetches blocks updated after `updated_after`,
+/// along with active page claims and current revision status.
+pub async fn index(
+    Authenticated(user): Authenticated<User>,
+    revision: GuidelineRevision,
+    Query(query): Query<BlockSyncQuery>,
+) -> laravel::Result<Json<Value>> {
+    user.authorize(GuidelinePolicy::view_any, ()).await?;
+
+    let server_time = Timestamp::from(laravel::now());
+    let blocks = match query.updated_after {
+        Some(since) => guideline_drafts::blocks_updated_after(revision.id, since).await?,
+        None => {
+            GuidelineBlock::query()
+                .filter(GuidelineBlock::revision_id.eq(revision.id))
+                .order_by(GuidelineBlock::page.asc())
+                .order_by(GuidelineBlock::position.asc())
+                .get()
+                .await?
+        }
+    };
+    let claims = guideline_drafts::active_claims(revision.id).await?;
+
+    Ok(Json(json!({
+        "blocks": blocks,
+        "claims": claims,
+        "revision_status": revision.status,
+        "review_note": revision.review_note,
+        "blank_pages": revision.blank_pages,
+        "server_time": server_time,
+    })))
 }
 
 pub async fn store(
@@ -53,7 +95,7 @@ pub async fn store(
     Valid(input): Valid<StoreBlocks>,
 ) -> laravel::Result<NoContent> {
     if input.blocks.iter().any(|block| block.status == BlockStatus::Approved) {
-        user.authorize(GuidelinePolicy::review, ()).await?;
+        user.authorize(GuidelinePolicy::edit, ()).await?;
     }
 
     let blocks = input
@@ -65,9 +107,10 @@ pub async fn store(
             position: block.position,
             kind: block.kind,
             bbox: block.bbox,
-            raw_markdown: block.raw_markdown,
-            markdown: block.markdown,
+            raw_markdown: block.raw_markdown.unwrap_or_default(),
+            markdown: block.markdown.unwrap_or_default(),
             status: block.status,
+            continues_previous: block.continues_previous,
         })
         .collect();
     guideline_drafts::add_pages(&revision, &user, blocks).await?;
@@ -81,17 +124,15 @@ pub async fn update(
     block: GuidelineBlock,
     Valid(input): Valid<UpdateBlock>,
 ) -> laravel::Result<Response> {
-    if input.markdown.is_some() {
+    if input.markdown.is_some() || input.status.is_some() || input.stitch_mode.is_some() {
         user.authorize(GuidelinePolicy::edit, ()).await?;
-    }
-    if input.status.is_some() {
-        user.authorize(GuidelinePolicy::review, ()).await?;
     }
 
     let change = BlockChange {
         lock_version: input.lock_version,
         markdown: input.markdown,
         status: input.status,
+        stitch_mode: input.stitch_mode,
     };
     Ok(match guideline_drafts::update_block(&block, &user, change).await? {
         BlockUpdate::Saved(block) => Json(json!({ "block": block })).into_response(),

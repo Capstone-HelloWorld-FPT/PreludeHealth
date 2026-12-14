@@ -5,73 +5,31 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EngineKind {
-    MinerUStandard,
-    MinerUAdvanced,
-    MinerUFlash,
+    PaddleOcrVl18,
     RustPdfInspector,
 }
 
 impl EngineKind {
-    pub const ALL: [Self; 4] = [
-        Self::MinerUStandard,
-        Self::MinerUAdvanced,
-        Self::MinerUFlash,
-        Self::RustPdfInspector,
-    ];
+    pub const ALL: [Self; 2] = [Self::PaddleOcrVl18, Self::RustPdfInspector];
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::MinerUStandard => "MinerU Standard (GPU)",
-            Self::MinerUAdvanced => "MinerU Advanced (VLM)",
-            Self::MinerUFlash => "MinerU Flash (Nhanh)",
+            Self::PaddleOcrVl18 => "PaddleOCR-VL 1.8",
             Self::RustPdfInspector => "pdf-inspector (Rust)",
         }
     }
 
-    pub fn mineru_tier(self) -> Option<&'static str> {
-        match self {
-            Self::MinerUStandard => Some("standard"),
-            Self::MinerUAdvanced => Some("advanced"),
-            Self::MinerUFlash => Some("flash"),
-            Self::RustPdfInspector => None,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OcrMode {
-    Auto,
-    Txt,
-    Ocr,
-}
-
-impl OcrMode {
-    pub const ALL: [Self; 3] = [Self::Auto, Self::Txt, Self::Ocr];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Auto => "auto",
-            Self::Txt => "txt",
-            Self::Ocr => "ocr",
-        }
-    }
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Auto => "auto",
-            Self::Txt => "txt",
-            Self::Ocr => "ocr",
-        }
+    pub fn uses_paddle(self) -> bool {
+        matches!(self, Self::PaddleOcrVl18)
     }
 }
 
 #[derive(Debug, Clone)]
 pub struct EnvironmentInfo {
     pub gpu_name: Option<String>,
-    pub mineru_version: Option<String>,
+    pub paddle_version: Option<String>,
+    pub llama_ready: bool,
     pub models_ready: bool,
-    /// No MinerU yet and no supported Python to install it with.
-    pub python_missing: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -81,7 +39,7 @@ pub struct ReviewBlock {
     pub page: u32,
     pub index: u32,
     pub block_type: String,
-    /// Normalized [x1, y1, x2, y2] in [0..1] page coordinates from MinerU middle_json.
+    /// Normalized [x1, y1, x2, y2] in [0..1] page coordinates.
     pub bbox: [f32; 4],
     pub markdown: String,
     /// What the extractor read, before any edit.
@@ -89,6 +47,9 @@ pub struct ReviewBlock {
     pub raw_markdown: String,
     pub excluded: bool,
     pub reviewed: bool,
+    /// `None` = auto stitch heuristic, `Some(true)` = force merge with previous, `Some(false)` = force split.
+    #[serde(default)]
+    pub continues_previous: Option<bool>,
     /// The version last seen on the server; `None` until the block is sent to a shared draft.
     #[serde(skip)]
     pub lock_version: Option<i32>,
@@ -96,13 +57,10 @@ pub struct ReviewBlock {
 
 #[derive(Debug, Clone)]
 pub struct ParseResult {
-    pub pdf_type: String,
     pub page_count: u32,
     pub elapsed_ms: u64,
     pub markdown: String,
     pub blocks: Vec<ReviewBlock>,
-    /// Pages whose PDF text layer was unreadable and were re-read with OCR.
-    pub ocr_pages: Vec<u32>,
 }
 
 #[derive(Debug, Clone)]
@@ -168,5 +126,16 @@ impl ReviewBlock {
             || text.to_owned(),
             |level| format!("{} {text}", "#".repeat(level)),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::EngineKind;
+
+    #[test]
+    fn engine_kind_uses_paddle() {
+        assert!(EngineKind::PaddleOcrVl18.uses_paddle());
+        assert!(!EngineKind::RustPdfInspector.uses_paddle());
     }
 }

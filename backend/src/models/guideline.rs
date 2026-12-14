@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use laravel::auth::{Access, policy};
+use laravel::db;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::str::Uuid;
@@ -120,11 +121,16 @@ pub struct GuidelineFile {
 #[serde(rename_all = "snake_case")]
 pub enum RevisionStatus {
     Draft,
+    InReview,
     Approved,
     Published,
     Archived,
     Discarded,
 }
+
+/// JSON-stored list of intentionally blank PDF pages (`[1, 2]`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, db::Json)]
+pub struct PageList(pub Vec<i32>);
 
 /// One extraction of a file, and the review of what it found.
 #[model]
@@ -139,6 +145,13 @@ pub struct GuidelineRevision {
     pub engine: String,
     pub engine_version: Option<String>,
     pub created_by: Option<i64>,
+    pub submitted_by: Option<i64>,
+    pub submitted_at: Option<Timestamp>,
+    pub review_note: Option<String>,
+    pub review_requested_by: Option<i64>,
+    pub review_requested_at: Option<Timestamp>,
+    #[default]
+    pub blank_pages: PageList,
     pub approved_by: Option<i64>,
     pub approved_at: Option<Timestamp>,
     /// Set while a queued job prepares the revision for search.

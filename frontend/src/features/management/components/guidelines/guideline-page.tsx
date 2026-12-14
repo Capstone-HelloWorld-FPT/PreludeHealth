@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 
 import { managementQueries } from "../../api/management"
-import { formatDateTime } from "../shared/format"
+import { formatDate, formatDateTime } from "../shared/format"
 import { QueryError, TableSkeleton } from "../shared/query-state"
 import { KIND_LABELS, REVISION_LABELS, VALIDITY_LABELS } from "./labels"
 import { OutlineReview } from "./outline-review"
@@ -42,7 +42,7 @@ export function GuidelinePage({ guidelineId }: { guidelineId: number }) {
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeftIcon aria-hidden className="size-4" />
-          Guidelines
+          Review queue
         </Link>
         <h2 className="text-xl font-semibold text-balance">
           {guideline.title}
@@ -51,7 +51,12 @@ export function GuidelinePage({ guidelineId }: { guidelineId: number }) {
           <span className="font-medium text-foreground">
             {guideline.document_number}
           </span>
-          {KIND_LABELS[guideline.kind]}
+          <span>·</span>
+          <span>{KIND_LABELS[guideline.kind]}</span>
+          <span>·</span>
+          <span>
+            Effective {formatDate(new Date(`${guideline.effective_on}T00:00`))}
+          </span>
           <Badge variant="outline">{VALIDITY_LABELS[guideline.validity]}</Badge>
         </p>
       </header>
@@ -70,12 +75,15 @@ export function GuidelinePage({ guidelineId }: { guidelineId: number }) {
             revision={selected}
             documentNumber={guideline.document_number}
           />
-          <OutlineReview revisionId={selected.id} />
+          <OutlineReview
+            revisionId={selected.id}
+            fileId={selected.guideline_file_id}
+          />
         </>
       ) : (
         <p className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          Nothing imported yet. Extract this guideline&apos;s PDF in Prelude
-          Studio and send it here.
+          Nothing submitted yet. Extract and review this guideline&apos;s PDF in
+          Prelude Studio, then submit it for approval.
         </p>
       )}
     </div>
@@ -108,7 +116,11 @@ function RevisionList({
           {REVISION_LABELS[revision.status]}
           <span className="block text-xs text-muted-foreground">
             {formatDateTime(
-              new Date(revision.published_at ?? revision.created_at)
+              new Date(
+                revision.published_at ??
+                  revision.submitted_at ??
+                  revision.created_at
+              )
             )}
           </span>
         </button>

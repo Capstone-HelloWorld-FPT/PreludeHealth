@@ -16,7 +16,8 @@ export const VALIDITY_LABELS: Record<GuidelineValidity, string> = {
 }
 
 export const REVISION_LABELS: Record<RevisionStatus, string> = {
-  draft: "In review",
+  draft: "Drafting in Studio",
+  in_review: "Waiting for approval",
   approved: "Ready to publish",
   published: "Published",
   archived: "Archived",

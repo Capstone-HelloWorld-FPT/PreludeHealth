@@ -20,8 +20,8 @@ import {
 } from "@/components/ui/trace"
 
 import type { ChatMessage, ChatPart, Passage, SearchPart } from "../types"
-import { Answer, citedNumbers } from "./answer"
-import { PdfLink, Source } from "./source"
+import { Answer, citedIds } from "./answer"
+import { PdfLink, sectionOf, Source } from "./source"
 
 export function Reply({
   message,
@@ -30,7 +30,7 @@ export function Reply({
   message: ChatMessage
   streaming: boolean
 }) {
-  const [open, setOpen] = useState<number>()
+  const [open, setOpen] = useState<string>()
   const { parts, metadata } = message
 
   const found = new Map(
@@ -41,14 +41,13 @@ export function Reply({
           ? part.output
           : []
       )
-      .map((passage) => [passage.number, passage])
+      .map((passage) => [passage.id, passage])
   )
   const text = parts
     .map((part) => (part.type === "text" ? part.text : ""))
     .join("")
-  const cited = citedNumbers(text)
-  const sources = [...found.values()].filter(({ number }) => cited.has(number))
-  const sourceId = (number: number) => `source-${message.id}-${number}`
+  const cited = citedIds(text)
+  const sourceId = (id: string) => `source-${message.id}-${id}`
 
   return (
     <Message>
@@ -60,17 +59,18 @@ export function Reply({
               part={part}
               last={index === parts.length - 1}
               found={found}
-              onCite={(number) => {
-                setOpen(number)
+              cited={cited}
+              onCite={(id) => {
+                setOpen(id)
                 document
-                  .getElementById(sourceId(number))
+                  .getElementById(sourceId(id))
                   ?.scrollIntoView({ block: "start", behavior: "smooth" })
               }}
             />
           ))}
         </Trace>
 
-        {!streaming && sources.length > 0 && (
+        {!streaming && cited.some((id) => found.has(id)) && (
           <Trace>
             <TraceLine>
               <TraceIcon>
@@ -79,17 +79,21 @@ export function Reply({
               <TraceTitle>Sources</TraceTitle>
             </TraceLine>
             <ol className="space-y-2">
-              {sources.map((passage) => (
-                <Source
-                  key={passage.number}
-                  id={sourceId(passage.number)}
-                  passage={passage}
-                  open={open === passage.number}
-                  onOpenChange={(next) =>
-                    setOpen(next ? passage.number : undefined)
-                  }
-                />
-              ))}
+              {cited.map((id, index) => {
+                const passage = found.get(id)
+                return (
+                  passage && (
+                    <Source
+                      key={id}
+                      id={sourceId(id)}
+                      number={index + 1}
+                      passage={passage}
+                      open={open === id}
+                      onOpenChange={(next) => setOpen(next ? id : undefined)}
+                    />
+                  )
+                )
+              })}
             </ol>
           </Trace>
         )}
@@ -113,12 +117,14 @@ function Part({
   part,
   last,
   found,
+  cited,
   onCite,
 }: {
   part: ChatPart
   last: boolean
-  found: Map<number, Passage>
-  onCite: (number: number) => void
+  found: Map<string, Passage>
+  cited: Array<string>
+  onCite: (id: string) => void
 }) {
   switch (part.type) {
     case "reasoning":
@@ -132,7 +138,9 @@ function Part({
     case "tool-searchGuidelines":
       return <Search part={part} />
     case "text":
-      return <Answer text={part.text} found={found} onCite={onCite} />
+      return (
+        <Answer text={part.text} found={found} cited={cited} onCite={onCite} />
+      )
     default:
       return null
   }
@@ -198,12 +206,10 @@ function Search({ part }: { part: SearchPart }) {
         <ul className="space-y-1">
           {output.map((passage) => (
             <li
-              key={passage.number}
+              key={passage.id}
               className="flex items-baseline justify-between gap-3"
             >
-              <span>
-                {passage.number}. {passage.heading}
-              </span>
+              <span title={passage.heading}>{sectionOf(passage)}</span>
               <PdfLink passage={passage} />
             </li>
           ))}

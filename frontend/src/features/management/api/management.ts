@@ -7,7 +7,6 @@ import type {
   Guideline,
   GuidelineDetails,
   GuidelineOutline,
-  GuidelinePayload,
   ManagedUser,
   NodeGrantPayload,
   PermissionCatalog,
@@ -96,16 +95,11 @@ const json = (method: string, body?: unknown): RequestInit => ({
   body: body === undefined ? undefined : JSON.stringify(body),
 })
 
-export const createGuideline = (payload: GuidelinePayload) =>
-  apiFetch("/api/guidelines", json("POST", payload))
-
-export const updateGuideline = (
-  guidelineId: number,
-  payload: GuidelinePayload
-) => apiFetch(`/api/guidelines/${guidelineId}`, json("PUT", payload))
-
-export const deleteGuideline = (guidelineId: number) =>
-  apiFetch<void>(`/api/guidelines/${guidelineId}`, json("DELETE"))
+export const requestRevisionChanges = (revisionId: number, note: string) =>
+  apiFetch<void>(
+    `/api/guideline-revisions/${revisionId}/change-requests`,
+    json("POST", { note })
+  )
 
 export const approveRevision = (revisionId: number) =>
   apiFetch<void>(
@@ -130,9 +124,6 @@ export const archiveRevision = (revisionId: number) =>
     `/api/guideline-revisions/${revisionId}/publication`,
     json("DELETE")
   )
-
-export const discardDraft = (revisionId: number) =>
-  apiFetch<void>(`/api/guideline-revisions/${revisionId}`, json("DELETE"))
 
 export const createRole = (payload: RolePayload) =>
   apiFetch<{ role: Role }>("/api/roles", json("POST", payload))

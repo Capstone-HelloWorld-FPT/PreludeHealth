@@ -2,10 +2,11 @@ import type { UIMessage } from "ai"
 
 /** A part of a published guideline that a search found. */
 export interface Passage {
-  /** What replies cite, such as `[1]`. */
-  number: number
+  /** What replies cite, such as `[k2f9c]`. */
+  id: string
   document_number: string
   title: string
+  /** Its path: `Disease > Section > Subsection`. */
   heading: string
   content: string
   first_page: number

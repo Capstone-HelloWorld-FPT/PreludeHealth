@@ -80,6 +80,32 @@ pub enum BlockStatus {
     Excluded,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum StitchMode {
+    Auto,
+    Merge,
+    Split,
+}
+
+impl StitchMode {
+    pub fn to_db(self) -> Option<bool> {
+        match self {
+            Self::Auto => None,
+            Self::Merge => Some(true),
+            Self::Split => Some(false),
+        }
+    }
+
+    pub fn from_db(value: Option<bool>) -> Self {
+        match value {
+            None => Self::Auto,
+            Some(true) => Self::Merge,
+            Some(false) => Self::Split,
+        }
+    }
+}
+
 /// A paragraph, table or image as laid out on the page. The Studio picks the `id`, so sending a
 /// block twice can't create it twice.
 #[model]
@@ -96,6 +122,8 @@ pub struct GuidelineBlock {
     pub markdown: String,
     #[default]
     pub status: BlockStatus,
+    /// `None` = auto stitch heuristic, `Some(true)` = force merge with previous, `Some(false)` = force split.
+    pub continues_previous: Option<bool>,
     /// Grows by one with every change; a write based on an older version is refused.
     #[default]
     pub lock_version: i32,
@@ -120,6 +148,10 @@ pub struct GuidelineBlockEdit {
     pub created_at: Timestamp,
 }
 
+/// JSON-stored list of `GuidelineBlock` UUIDs that contributed to a chunk.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, db::Json)]
+pub struct BlockIdList(pub Vec<Uuid>);
+
 /// A passage search can find: a short section whole, or a piece of a longer one. Its `embedding` and
 /// `search` columns are only ever used in SQL (see `services::guideline_search`).
 #[model]
@@ -135,4 +167,19 @@ pub struct GuidelineChunk {
     pub last_page: i32,
     /// The model that made the embedding; vectors of two models can't be compared.
     pub embedding_model: Option<String>,
+    #[default]
+    pub source_block_ids: BlockIdList,
+}
+
+/// Soft page-range claim so multiple editors in Prelude Studio can coordinate on the same draft PDF.
+#[model]
+pub struct GuidelinePageClaim {
+    pub id: i64,
+    pub revision_id: i64,
+    pub user_id: i64,
+    pub first_page: i32,
+    pub last_page: i32,
+    pub expires_at: Timestamp,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
 }

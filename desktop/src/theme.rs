@@ -1,6 +1,6 @@
 //! Visual identity shared with the web frontend (`frontend/src/styles.css`):
 //! Inter, navy ink on white, cool rules, cobalt for actions and teal for
-//! progress. Block colors follow the MinerU layout palette so the PDF overlay
+//! progress. Block colors follow the layout palette so the PDF overlay
 //! and the Markdown review read as one system.
 
 use std::borrow::Cow;
@@ -16,12 +16,12 @@ pub const RULE: u32 = 0xdfe4ee;
 pub const CITE: u32 = 0x1e4bff;
 pub const CITE_WASH: u32 = 0xedf2ff;
 pub const SPARK: u32 = 0x14a39a;
-pub const SPARK_WASH: u32 = 0xe8f6f4;
 pub const SIDEBAR: u32 = 0xf7f9fc;
 pub const SECONDARY: u32 = 0xf1f3f5;
 pub const CANVAS: u32 = 0xe9edf3;
-pub const DANGER: u32 = 0xd92d20;
-pub const DANGER_WASH: u32 = 0xfef3f2;
+// `--destructive`, and it at 10% on white.
+pub const DANGER: u32 = 0xe7000b;
+pub const DANGER_WASH: u32 = 0xfde6e7;
 pub const WARNING: u32 = 0xb54708;
 pub const WARNING_WASH: u32 = 0xfffaeb;
 
@@ -128,9 +128,9 @@ pub fn install(cx: &mut App) {
     Theme::update(cx, |t| {
         t.font_family = "Inter".into();
         t.font_size = px(14.);
-        // The frontend's --radius is 6px, but its menus, items and inputs use
-        // rounded-xl (8.4px); the kit rounds those with `radius`.
-        t.radius = px(8.);
+        // The kit rounds popups and inputs with `radius`: the frontend's rounded-2xl.
+        // It caps menu items at 8px by itself, next to the frontend's rounded-xl.
+        t.radius = px(10.8);
         t.radius_lg = px(11.);
 
         t.background = hex(PAPER);
@@ -142,7 +142,8 @@ pub fn install(cx: &mut App) {
         t.selection = hex_a(CITE, 0.18);
 
         t.primary = hex(INK);
-        t.primary_hover = hex(0x1b3366);
+        // `hover:bg-primary/80`, on white.
+        t.primary_hover = hex(0x3b4c69);
         t.primary_active = hex(0x06142e);
         t.primary_foreground = hex(PAPER);
         t.button_primary = t.primary;
@@ -151,7 +152,7 @@ pub fn install(cx: &mut App) {
         t.button_primary_foreground = t.primary_foreground;
 
         t.secondary = hex(SECONDARY);
-        t.secondary_hover = hex(0xe8ebef);
+        t.secondary_hover = hex(0xe5e8ec);
         t.secondary_active = hex(0xdfe3e8);
         t.secondary_foreground = hex(INK);
         t.button_secondary = t.secondary;

@@ -167,28 +167,40 @@ export interface Guideline {
   validity: GuidelineValidity
   /** Ids of the guidelines it replaces. */
   replaces: Array<number>
+  /** Ids of the guidelines it amends. */
+  amends: Array<number>
   /** The open revision, if any. Excluded blocks are not counted. */
   draft: {
     revision_id: number
-    /** `approved` once its review is closed. */
-    status: "draft" | "approved"
+    status: "draft" | "in_review" | "approved"
     blocks: number
     approved: number
+    has_review_note: boolean
+    submitted_at: string | null
+    publishing: boolean
   } | null
   /** Search finds it, as long as it is in force. */
   published: boolean
 }
 
-export type RevisionStatus = "draft" | "approved" | "published" | "archived"
+export type RevisionStatus =
+  "draft" | "in_review" | "approved" | "published" | "archived"
 
 export interface GuidelineRevision {
   id: number
+  guideline_file_id: number
   number: number
   status: RevisionStatus
   created_at: string
-  created_by: string
+  created_by: string | null
+  submitted_at: string | null
+  submitted_by: string | null
+  review_note: string | null
+  review_requested_at: string | null
+  review_requested_by: string | null
+  blank_pages: Array<number>
   approved_at: string | null
-  approved_by: string
+  approved_by: string | null
   published_at: string | null
   /** Being prepared for search, in the background. */
   publishing: boolean
@@ -220,23 +232,46 @@ export interface OutlineChunk {
   content: string
   first_page: number
   last_page: number
+  source_block_ids?: Array<string>
+}
+
+export interface OutlineQaIssue {
+  code: string
+  message: string
+  page: number | null
+  block_ids: Array<string>
+}
+
+export interface OutlineReport {
+  blocking_errors: Array<OutlineQaIssue>
+  warnings: Array<OutlineQaIssue>
+  can_submit: boolean
+  stats: {
+    page_count: number
+    extracted_pages: number
+    missing_pages: number
+    missing_page_numbers: Array<number>
+    pending_blocks: number
+    approved_blocks: number
+    excluded_blocks: number
+    searchable_blocks: number
+    covered_blocks: number
+    coverage_ratio: number
+    stitched_paragraphs: number
+    stitched_tables: number
+    article_count: number
+    chunk_count: number
+    max_chunk_chars: number
+  }
 }
 
 export interface GuidelineOutline {
   sections: Array<OutlineSection>
   chunks: Array<OutlineChunk>
+  report: OutlineReport
   pending_blocks: number
   /** How many of the PDF's pages were never extracted. */
   missing_pages: number
   page_count: number
-}
-
-export interface GuidelinePayload {
-  document_number: string
-  title: string
-  kind: GuidelineKind
-  issued_on: string
-  /** `null` when it takes effect once issued. */
-  effective_on: string | null
-  replaces: Array<number>
+  blank_pages: Array<number>
 }

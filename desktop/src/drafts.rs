@@ -1,7 +1,6 @@
-//! Shared drafts on the Prelude backend: the guidelines they belong to, and their blocks. Several
-//! people may work on one draft; `lock_version` is how the backend notices that a change was made
-//! to text someone else has since changed. Everything here blocks; call it from the background
-//! executor.
+//! Shared drafts and guideline library on the Prelude backend. Several people may work on one
+//! draft PDF concurrently; soft page-range claims coordinate who works on which pages, while
+//! `lock_version` prevents lost edits. Everything here blocks; call it from the background executor.
 
 use std::fs::{self, File};
 use std::io;
@@ -29,24 +28,50 @@ pub struct Guideline {
     pub id: i64,
     pub document_number: String,
     pub title: String,
+    pub kind: String,
     pub issued_on: String,
+    pub effective_on: String,
+    #[serde(default)]
+    pub replaces: Vec<i64>,
+    #[serde(default)]
+    pub amends: Vec<i64>,
     pub draft: Option<DraftProgress>,
+    #[serde(default)]
+    pub published: bool,
+    #[serde(default)]
+    pub published_revision_id: Option<i64>,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct DraftProgress {
     pub revision_id: i64,
     pub status: RevisionStatus,
     pub blocks: usize,
     pub approved: usize,
+    #[serde(default)]
+    pub has_review_note: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum RevisionStatus {
     Draft,
-    /// Its review is closed; it can be reopened on the web.
+    InReview,
     Approved,
+    Published,
+    Archived,
+    Discarded,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SaveGuideline {
+    pub document_number: String,
+    pub title: String,
+    pub kind: String,
+    pub issued_on: String,
+    pub effective_on: Option<String>,
+    pub replaces: Vec<i64>,
+    pub amends: Vec<i64>,
 }
 
 pub struct NewDraft {
@@ -59,12 +84,57 @@ pub struct NewDraft {
     pub file_name: String,
 }
 
+#[derive(Debug, Clone, Deserialize)]
+pub struct PageClaim {
+    pub user_name: String,
+    pub first_page: u32,
+    pub last_page: u32,
+}
+
 pub struct OpenedDraft {
     pub document_number: String,
+    pub status: RevisionStatus,
+    pub review_note: Option<String>,
+    pub blank_pages: Vec<u32>,
+    pub claims: Vec<PageClaim>,
     pub pdf: PathBuf,
     pub file_name: String,
     pub page_count: u32,
     pub blocks: Vec<ReviewBlock>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StitchMode {
+    Auto,
+    Merge,
+    Split,
+}
+
+impl StitchMode {
+    pub fn from_opt(value: Option<bool>) -> Self {
+        match value {
+            None => Self::Auto,
+            Some(true) => Self::Merge,
+            Some(false) => Self::Split,
+        }
+    }
+
+    pub fn to_opt(self) -> Option<bool> {
+        match self {
+            Self::Auto => None,
+            Self::Merge => Some(true),
+            Self::Split => Some(false),
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Auto => "Tự động nối",
+            Self::Merge => "Nối khối trước",
+            Self::Split => "Tách riêng",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -73,6 +143,8 @@ pub struct BlockChange {
     pub markdown: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub status: Option<BlockStatus>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stitch_mode: Option<StitchMode>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -89,6 +161,54 @@ pub enum BlockUpdate {
     Stale(ReviewBlock),
 }
 
+#[derive(Debug, Clone, Deserialize)]
+pub struct OutlinePreview {
+    pub chunks: Vec<OutlineChunk>,
+    pub report: OutlineReport,
+    #[serde(default)]
+    pub blank_pages: Vec<u32>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct OutlineChunk {
+    pub heading: String,
+    pub content: String,
+    pub first_page: u32,
+    pub last_page: u32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct OutlineReport {
+    pub blocking_errors: Vec<OutlineQaIssue>,
+    pub warnings: Vec<OutlineQaIssue>,
+    pub stats: OutlineStats,
+    pub can_submit: bool,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct OutlineQaIssue {
+    pub message: String,
+    pub page: Option<u32>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct OutlineStats {
+    pub coverage_ratio: f32,
+    pub stitched_paragraphs: usize,
+    pub stitched_tables: usize,
+    pub article_count: usize,
+    pub chunk_count: usize,
+}
+
+pub struct DeltaSync {
+    pub blocks: Vec<ReviewBlock>,
+    pub claims: Vec<PageClaim>,
+    pub revision_status: RevisionStatus,
+    pub review_note: Option<String>,
+    pub blank_pages: Vec<u32>,
+    pub server_time: String,
+}
+
 #[derive(Deserialize)]
 struct SharedBlock {
     id: String,
@@ -99,6 +219,8 @@ struct SharedBlock {
     raw_markdown: String,
     markdown: String,
     status: BlockStatus,
+    #[serde(default)]
+    continues_previous: Option<bool>,
     lock_version: i32,
 }
 
@@ -114,6 +236,7 @@ impl From<SharedBlock> for ReviewBlock {
             raw_markdown: block.raw_markdown,
             excluded: block.status == BlockStatus::Excluded,
             reviewed: block.status == BlockStatus::Approved,
+            continues_previous: block.continues_previous,
             lock_version: Some(block.lock_version),
         }
     }
@@ -126,6 +249,29 @@ pub fn guidelines() -> Result<Vec<Guideline>, String> {
     }
     let library: Library = read(get("/api/guidelines")?.call())?;
     Ok(library.guidelines)
+}
+
+pub fn create_guideline(input: &SaveGuideline) -> Result<i64, String> {
+    #[derive(Deserialize)]
+    struct Created {
+        guideline: IdOnly,
+    }
+    #[derive(Deserialize)]
+    struct IdOnly {
+        id: i64,
+    }
+    let created: Created = read(post("/api/guidelines")?.send_json(input))?;
+    Ok(created.guideline.id)
+}
+
+pub fn update_guideline(id: i64, input: &SaveGuideline) -> Result<(), String> {
+    expect_success(request("PUT", &format!("/api/guidelines/{id}"))?.send_json(input))?;
+    Ok(())
+}
+
+pub fn delete_guideline(id: i64) -> Result<(), String> {
+    expect_success(delete_req(&format!("/api/guidelines/{id}"))?.call())?;
+    Ok(())
 }
 
 /// Uploads the PDF and starts the guideline's draft. Returns the revision's id.
@@ -171,6 +317,112 @@ pub fn start(guideline_id: i64, draft: &NewDraft) -> Result<i64, String> {
     Ok(started.revision.id)
 }
 
+pub fn discard(revision_id: i64) -> Result<(), String> {
+    expect_success(delete_req(&format!("/api/guideline-revisions/{revision_id}"))?.call())?;
+    Ok(())
+}
+
+/// Forks a published or archived revision into a new open draft without re-running OCR.
+pub fn clone_revision(revision_id: i64) -> Result<i64, String> {
+    #[derive(Deserialize)]
+    struct Cloned {
+        revision: IdOnly,
+    }
+    #[derive(Deserialize)]
+    struct IdOnly {
+        id: i64,
+    }
+    let cloned: Cloned =
+        read(post(&format!("/api/guideline-revisions/{revision_id}/clones"))?.send_empty())?;
+    Ok(cloned.revision.id)
+}
+
+pub fn outline(revision_id: i64) -> Result<OutlinePreview, String> {
+    read(get(&format!("/api/guideline-revisions/{revision_id}/outline"))?.call())
+}
+
+pub fn submit(revision_id: i64) -> Result<(), String> {
+    expect_success(
+        post(&format!(
+            "/api/guideline-revisions/{revision_id}/submission"
+        ))?
+        .send_empty(),
+    )?;
+    Ok(())
+}
+
+pub fn withdraw_submission(revision_id: i64) -> Result<(), String> {
+    expect_success(
+        delete_req(&format!(
+            "/api/guideline-revisions/{revision_id}/submission"
+        ))?
+        .call(),
+    )?;
+    Ok(())
+}
+
+pub fn update_blank_pages(revision_id: i64, blank_pages: &[u32]) -> Result<Vec<u32>, String> {
+    #[derive(Deserialize)]
+    struct Reply {
+        blank_pages: Vec<u32>,
+    }
+    let reply: Reply = read(
+        request(
+            "PUT",
+            &format!("/api/guideline-revisions/{revision_id}/blank-pages"),
+        )?
+        .send_json(json!({ "blank_pages": blank_pages })),
+    )?;
+    Ok(reply.blank_pages)
+}
+
+pub fn claim_pages(
+    revision_id: i64,
+    first_page: u32,
+    last_page: u32,
+) -> Result<Vec<PageClaim>, String> {
+    #[derive(Deserialize)]
+    struct Reply {
+        claims: Vec<PageClaim>,
+    }
+    let reply: Reply = read(
+        post(&format!("/api/guideline-revisions/{revision_id}/claims"))?
+            .send_json(json!({ "first_page": first_page, "last_page": last_page })),
+    )?;
+    Ok(reply.claims)
+}
+
+pub fn release_claim(revision_id: i64) -> Result<(), String> {
+    expect_success(delete_req(&format!("/api/guideline-revisions/{revision_id}/claims"))?.call())?;
+    Ok(())
+}
+
+pub fn sync_blocks(revision_id: i64, updated_after: Option<&str>) -> Result<DeltaSync, String> {
+    #[derive(Deserialize)]
+    struct Reply {
+        blocks: Vec<SharedBlock>,
+        claims: Vec<PageClaim>,
+        revision_status: RevisionStatus,
+        review_note: Option<String>,
+        #[serde(default)]
+        blank_pages: Vec<u32>,
+        server_time: String,
+    }
+    let path = match updated_after {
+        Some(ts) => format!("/api/guideline-revisions/{revision_id}/blocks?updated_after={ts}"),
+        None => format!("/api/guideline-revisions/{revision_id}/blocks"),
+    };
+    let reply: Reply = read(get(&path)?.call())?;
+    Ok(DeltaSync {
+        blocks: reply.blocks.into_iter().map(Into::into).collect(),
+        claims: reply.claims,
+        revision_status: reply.revision_status,
+        review_note: reply.review_note,
+        blank_pages: reply.blank_pages,
+        server_time: reply.server_time,
+    })
+}
+
 /// Splits blocks, in page order, into requests of whole pages.
 pub fn batches(blocks: &[ReviewBlock]) -> Vec<Vec<ReviewBlock>> {
     let mut batches: Vec<Vec<ReviewBlock>> = Vec::new();
@@ -207,6 +459,7 @@ fn payload(block: &ReviewBlock) -> Value {
         "raw_markdown": block.raw_markdown,
         "markdown": block.markdown,
         "status": status(block),
+        "continues_previous": block.continues_previous,
     })
 }
 
@@ -220,7 +473,7 @@ fn status(block: &ReviewBlock) -> BlockStatus {
     }
 }
 
-/// MinerU has more block types than a review needs to tell apart.
+/// PaddleOCR-VL / PP-DocLayoutV4 has more block types than a review needs to tell apart.
 fn kind(block_type: &str) -> &str {
     match block_type {
         "title" | "doc_title" | "paragraph_title" => "title",
@@ -232,9 +485,19 @@ fn kind(block_type: &str) -> &str {
 pub fn open(revision_id: i64) -> Result<OpenedDraft, String> {
     #[derive(Deserialize)]
     struct Draft {
+        revision: RevisionMeta,
         guideline: Decree,
         file: Pdf,
         blocks: Vec<SharedBlock>,
+        #[serde(default)]
+        claims: Vec<PageClaim>,
+    }
+    #[derive(Deserialize)]
+    struct RevisionMeta {
+        status: RevisionStatus,
+        review_note: Option<String>,
+        #[serde(default)]
+        blank_pages: Vec<u32>,
     }
     #[derive(Deserialize)]
     struct Decree {
@@ -264,6 +527,10 @@ pub fn open(revision_id: i64) -> Result<OpenedDraft, String> {
 
     Ok(OpenedDraft {
         document_number: draft.guideline.document_number,
+        status: draft.revision.status,
+        review_note: draft.revision.review_note,
+        blank_pages: draft.revision.blank_pages,
+        claims: draft.claims,
         pdf,
         file_name: draft.file.original_name,
         page_count: draft.file.page_count,
@@ -327,16 +594,23 @@ fn get(path: &str) -> Result<RequestBuilder<ureq::typestate::WithoutBody>, Strin
         .header("Authorization", format!("Bearer {}", access_token()?)))
 }
 
+fn delete_req(path: &str) -> Result<RequestBuilder<ureq::typestate::WithoutBody>, String> {
+    Ok(agent()
+        .delete(format!("{}{path}", *SERVER))
+        .header("Accept", "application/json")
+        .header("Authorization", format!("Bearer {}", access_token()?)))
+}
+
 fn post(path: &str) -> Result<RequestBuilder<ureq::typestate::WithBody>, String> {
     request("POST", path)
 }
 
 fn request(method: &str, path: &str) -> Result<RequestBuilder<ureq::typestate::WithBody>, String> {
     let url = format!("{}{path}", *SERVER);
-    let request = if method == "PATCH" {
-        agent().patch(url)
-    } else {
-        agent().post(url)
+    let request = match method {
+        "PATCH" => agent().patch(url),
+        "PUT" => agent().put(url),
+        _ => agent().post(url),
     };
     Ok(request
         .header("Accept", "application/json")
@@ -367,9 +641,10 @@ fn expect_success(response: Result<Response<Body>, ureq::Error>) -> Result<Respo
         .ok()
         .and_then(|body| reason(&body));
     Err(match (status.as_u16(), reason) {
-        (401, _) => "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.".to_owned(),
+        (401, _) => crate::account::SESSION_EXPIRED.to_owned(),
         (403, _) => "Tài khoản của bạn không có quyền làm việc này.".to_owned(),
-        (409, _) => CONFLICT.to_owned(),
+        (409, Some(reason)) => reason,
+        (409, None) => CONFLICT.to_owned(),
         (400..500, Some(reason)) => format!("Prelude từ chối: {reason}"),
         (status, _) => format!("Prelude đang gặp lỗi (mã {status}). Hãy thử lại."),
     })
@@ -411,6 +686,7 @@ mod tests {
             raw_markdown: "Đại cương".to_owned(),
             excluded: false,
             reviewed: false,
+            continues_previous: None,
             lock_version: None,
         }
     }

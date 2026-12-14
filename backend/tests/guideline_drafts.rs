@@ -157,6 +157,22 @@ async fn two_admins_share_one_draft_instead_of_making_two(app: Application) -> l
 }
 
 #[laravel::test]
+async fn a_picture_without_words_is_kept(app: Application) -> laravel::Result<()> {
+    storage::fake(PRIVATE_DISK)?;
+    let token = token_with(&["guidelines.import"]).await?;
+    let revision = draft_with_block(&app, &token).await?;
+
+    let id = "0199b0a0-0000-7000-8000-0000000000aa";
+    let mut picture = block(id, 2, "");
+    picture["kind"] = json!("image");
+    send(&app, &token, &revision, &[picture]).await.assert_no_content();
+    let picture = GuidelineBlock::find(id.parse::<Uuid>()?).await?.or_abort(404)?;
+    assert_eq!(picture.markdown, "");
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_change_based_on_an_old_version_is_refused(app: Application) -> laravel::Result<()> {
     storage::fake(PRIVATE_DISK)?;
     let token = token_with(&["guidelines.*"]).await?;
@@ -223,10 +239,36 @@ async fn each_step_needs_its_permission(app: Application) -> laravel::Result<()>
 
     for (token, change) in [
         (&viewer, json!({ "lock_version": 1, "markdown": "Sửa" })),
-        (&editor, json!({ "lock_version": 1, "status": "approved" })),
+        (&viewer, json!({ "lock_version": 1, "status": "approved" })),
     ] {
         app.patch(&path).token(token).json(change).await.assert_forbidden();
     }
+    // Studio editors (`guidelines.edit`) can both edit and mark blocks ready, plus claim page ranges.
+    app.patch(&path)
+        .token(&editor)
+        .json(json!({ "lock_version": 1, "status": "approved", "stitch_mode": "merge" }))
+        .await
+        .assert_ok()
+        .assert_json_path("block.status", "approved")
+        .assert_json_path("block.continues_previous", true);
+    app.post(format!("/api/guideline-revisions/{revision}/claims"))
+        .token(&editor)
+        .json(json!({ "first_page": 1, "last_page": 2 }))
+        .await
+        .assert_ok()
+        .assert_json_path("claims.0.first_page", 1)
+        .assert_json_path("claims.0.last_page", 2);
+    app.get(format!("/api/guideline-revisions/{revision}/blocks"))
+        .token(&viewer)
+        .await
+        .assert_ok()
+        .assert_json_path("claims.0.last_page", 2);
+    app.put(format!("/api/guideline-revisions/{revision}/blank-pages"))
+        .token(&editor)
+        .json(json!({ "blank_pages": [3] }))
+        .await
+        .assert_ok()
+        .assert_json_path("blank_pages.0", 3);
     app.get(format!("/api/guideline-revisions/{revision}"))
         .token(&viewer)
         .await

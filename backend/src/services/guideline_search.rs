@@ -13,10 +13,9 @@ const PASSAGES: i64 = 6;
 
 #[derive(Serialize)]
 pub struct Passage {
-    #[serde(skip)]
-    pub chunk_id: i64,
-    /// What answers cite, from 1.
-    pub number: usize,
+    /// What answers cite, such as `k2f9`. A number gets mixed up with ranks and pages, and the citation
+    /// would still look right.
+    pub id: String,
     pub document_number: String,
     pub title: String,
     pub heading: String,
@@ -80,10 +79,8 @@ pub async fn search(question: &str) -> laravel::Result<Vec<Passage>> {
     Ok(found
         .into_iter()
         .filter_map(|found| Some((in_force.get(&found.guideline_id)?, found)))
-        .zip(1..)
-        .map(|((guideline, found), number)| Passage {
-            chunk_id: found.id,
-            number,
+        .map(|(guideline, found)| Passage {
+            id: citation_id(found.id),
             document_number: guideline.document_number.clone(),
             title: guideline.title.clone(),
             heading: found.heading,
@@ -93,6 +90,11 @@ pub async fn search(question: &str) -> laravel::Result<Vec<Passage>> {
             file_id: found.file_id,
         })
         .collect())
+}
+
+/// Multiplying by an odd number keeps the ids of neighbouring chunks apart, and unique up to 65,536 chunks.
+fn citation_id(chunk_id: i64) -> String {
+    format!("k{:04x}", chunk_id.wrapping_mul(40_503) & 0xffff)
 }
 
 /// Most Vietnamese words are two syllables written apart, and single syllables match nearly every

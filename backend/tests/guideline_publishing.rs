@@ -36,6 +36,7 @@ async fn token_with(nodes: &[&str]) -> laravel::Result<String> {
 
 /// A draft whose blocks all have `status`, one per page.
 async fn draft(guideline: &Guideline, status: BlockStatus, pages: &[&str]) -> laravel::Result<i64> {
+    let page_count = i32::try_from(pages.len().max(1))?;
     let file = match GuidelineFile::query()
         .filter(GuidelineFile::guideline_id.eq(guideline.id))
         .first()
@@ -48,7 +49,7 @@ async fn draft(guideline: &Guideline, status: BlockStatus, pages: &[&str]) -> la
                 sha256: format!("{:064x}", guideline.id),
                 original_name: "qd.pdf",
                 size_bytes: 1024,
-                page_count: 10,
+                page_count,
             })
             .await?
         }
@@ -104,6 +105,10 @@ fn fake_embeddings() -> HttpFake {
 }
 
 async fn publish(app: &Application, token: &str, revision: i64) {
+    app.post(format!("/api/guideline-revisions/{revision}/submission"))
+        .token(token)
+        .await
+        .assert_no_content();
     app.post(format!("/api/guideline-revisions/{revision}/approval"))
         .token(token)
         .await
@@ -162,8 +167,8 @@ fn complete(mut stream: TcpStream) -> io::Result<()> {
         .rfind(|message| message["role"] == "user")
         .map(|message| message["content"].to_string())
         .unwrap_or_default();
-    let searched = messages.last().is_some_and(|message| message["role"] == "tool");
-    let (deltas, reason) = if !searched {
+    let found = messages.last().filter(|message| message["role"] == "tool");
+    let (deltas, reason) = if found.is_none() {
         let arguments = json!({ "query": question }).to_string();
         let call = json!({
             "index": 0, "id": "call_1", "type": "function",
@@ -173,8 +178,14 @@ fn complete(mut stream: TcpStream) -> io::Result<()> {
     } else if question.contains("uncited") {
         (vec![json!({ "content": "Kéo giãn 60 giây." })], "stop")
     } else {
+        let passages: Value = found
+            .and_then(|message| message["content"].as_str())
+            .map(serde_json::from_str)
+            .transpose()?
+            .unwrap_or_default();
+        let cited = format!("30 giây [{}].", passages[0]["id"].as_str().unwrap_or_default());
         (
-            vec![json!({ "content": "Kéo giãn " }), json!({ "content": "30 giây [1]." })],
+            vec![json!({ "content": "Kéo giãn " }), json!({ "content": cited })],
             "stop",
         )
     };
@@ -277,7 +288,8 @@ async fn a_reviewed_draft_is_approved_published_and_cited(app: Application) -> l
         .assert_json_path("sections.2.title", "II. ĐIỀU TRỊ")
         .assert_json_path("chunks.0.heading", "BẠI NÃO")
         .assert_json_path("pending_blocks", 0)
-        .assert_json_path("missing_pages", 7);
+        .assert_json_path("missing_pages", 0)
+        .assert_json_path("report.can_submit", true);
     publish(&app, &token, revision).await;
     let torticollis = draft(&other, BlockStatus::Approved, &["# VẸO CỔ", "Tập sớm."]).await?;
     publish(&app, &token, torticollis).await;
@@ -311,7 +323,10 @@ async fn a_reviewed_draft_is_approved_published_and_cited(app: Application) -> l
         json!({ "type": "finish", "finishReason": "stop", "messageMetadata": { "supported": true } })
     );
     let passages = passages(&reply);
-    assert_eq!(passages[0]["number"], 1);
+    assert_eq!(
+        reply[8]["delta"],
+        format!("30 giây [{}].", passages[0]["id"].as_str().unwrap_or_default())
+    );
     assert_eq!(passages[0]["heading"], "BẠI NÃO");
     assert_eq!(passages[0]["first_page"], 2);
     assert_eq!(passages[0]["document_number"], palsy.document_number);
@@ -385,36 +400,67 @@ async fn only_screened_medical_questions_are_answered(app: Application) -> larav
 }
 
 #[laravel::test]
-async fn only_a_finished_review_can_be_approved_and_reopening_undoes_it(app: Application) -> laravel::Result<()> {
-    let token = token_with(&["guidelines.*"]).await?;
+async fn only_a_submitted_review_can_be_approved_and_request_changes_returns_it(
+    app: Application,
+) -> laravel::Result<()> {
+    let editor = token_with(&["guidelines.view", "guidelines.edit"]).await?;
+    let reviewer = token_with(&["guidelines.view", "guidelines.review"]).await?;
     let guideline = Guideline::factory().create().await?;
+    let submission = |revision: i64| format!("/api/guideline-revisions/{revision}/submission");
     let approval = |revision: i64| format!("/api/guideline-revisions/{revision}/approval");
+    let change_req = |revision: i64| format!("/api/guideline-revisions/{revision}/change-requests");
 
     let pending = draft(&guideline, BlockStatus::Pending, &PALSY).await?;
-    app.post(approval(pending)).token(&token).await.assert_conflict();
+    app.post(submission(pending)).token(&editor).await.assert_conflict();
+    app.post(approval(pending)).token(&reviewer).await.assert_conflict();
 
     // Without a level 1 heading there is no disease or technique to find.
     let untitled = Guideline::factory().create().await?;
     let untitled = draft(&untitled, BlockStatus::Approved, &["## I. ĐẠI CƯƠNG", "Nội dung."]).await?;
-    app.post(approval(untitled)).token(&token).await.assert_conflict();
+    app.post(submission(untitled)).token(&editor).await.assert_conflict();
 
-    let reviewed = Guideline::factory().create().await?;
-    let revision = draft(&reviewed, BlockStatus::Approved, &PALSY).await?;
+    let ready = Guideline::factory().create().await?;
+    let revision = draft(&ready, BlockStatus::Approved, &PALSY).await?;
     let block = GuidelineBlock::query()
         .filter(GuidelineBlock::revision_id.eq(revision))
         .first()
         .await?
         .or_abort(404)?;
-    let edit = async |id: Uuid| {
+    let edit = async |id: Uuid, lock_version: i32| {
         app.patch(format!("/api/guideline-blocks/{id}"))
-            .token(&token)
-            .json(json!({ "lock_version": 1, "markdown": "# BẠI NÃO TRẺ EM" }))
+            .token(&editor)
+            .json(json!({ "lock_version": lock_version, "markdown": "# BẠI NÃO TRẺ EM" }))
             .await
     };
-    app.post(approval(revision)).token(&token).await.assert_no_content();
-    edit(block.id).await.assert_conflict();
-    app.delete(approval(revision)).token(&token).await.assert_no_content();
-    edit(block.id).await.assert_ok();
+
+    // Cannot approve before Studio submits.
+    app.post(approval(revision)).token(&reviewer).await.assert_conflict();
+    // Submit freezes blocks.
+    app.post(submission(revision)).token(&editor).await.assert_no_content();
+    edit(block.id, 1).await.assert_conflict();
+
+    // Request changes requires a note and unlocks back to draft.
+    app.post(change_req(revision))
+        .token(&reviewer)
+        .json(json!({ "note": "Thiếu" }))
+        .await
+        .assert_no_content();
+    edit(block.id, 1).await.assert_ok();
+    app.patch(format!("/api/guideline-blocks/{}", block.id))
+        .token(&editor)
+        .json(json!({ "lock_version": 2, "status": "approved" }))
+        .await
+        .assert_ok();
+
+    // Re-submit, approve, and reopen.
+    app.post(submission(revision)).token(&editor).await.assert_no_content();
+    app.post(approval(revision)).token(&reviewer).await.assert_no_content();
+    edit(block.id, 3).await.assert_conflict();
+    app.delete(approval(revision))
+        .token(&reviewer)
+        .await
+        .assert_no_content();
+    edit(block.id, 3).await.assert_ok();
 
     Ok(())
 }
@@ -427,8 +473,39 @@ async fn a_new_revision_takes_over_and_the_old_one_can_come_back(app: Applicatio
 
     let first = draft(&guideline, BlockStatus::Approved, &PALSY).await?;
     publish(&app, &token, first).await;
-    let second = draft(&guideline, BlockStatus::Approved, &["# BẠI NÃO", "Bản sửa."]).await?;
-    publish(&app, &token, second).await;
+
+    // Forking the published revision creates v2 draft with all blocks copied (no re-OCR needed).
+    let cloned = app
+        .post(format!("/api/guideline-revisions/{first}/clones"))
+        .token(&token)
+        .await;
+    let second_id = cloned
+        .assert_created()
+        .assert_json_path("revision.number", 2)
+        .assert_json_path("revision.status", "draft")
+        .json()["revision"]["id"]
+        .as_i64()
+        .unwrap_or(0);
+    // A second fork is refused while the new draft is open.
+    app.post(format!("/api/guideline-revisions/{first}/clones"))
+        .token(&token)
+        .await
+        .assert_conflict();
+    let cloned_blocks = app
+        .get(format!("/api/guideline-revisions/{second_id}"))
+        .token(&token)
+        .await
+        .assert_ok()
+        .json()["blocks"]
+        .clone();
+    assert_eq!(cloned_blocks.as_array().map(Vec::len), Some(PALSY.len()));
+    let second_block_id = cloned_blocks[1]["id"].as_str().unwrap_or_default().to_owned();
+    app.patch(format!("/api/guideline-blocks/{second_block_id}"))
+        .token(&token)
+        .json(json!({ "lock_version": 1, "markdown": "Bản sửa.", "status": "approved" }))
+        .await
+        .assert_ok();
+    publish(&app, &token, second_id).await;
 
     let statuses = |revisions: &Value| [revisions[0]["status"].clone(), revisions[1]["status"].clone()];
     assert_eq!(
@@ -437,7 +514,7 @@ async fn a_new_revision_takes_over_and_the_old_one_can_come_back(app: Applicatio
     );
     let found = passages(&ask(&app, &token, "Bại não").await);
     assert_eq!(found.as_array().map(Vec::len), Some(1));
-    assert_eq!(found[0]["content"], "Bản sửa.");
+    assert!(found[0]["content"].as_str().is_some_and(|c| c.contains("Bản sửa.")));
 
     app.post(format!("/api/guideline-revisions/{first}/publication"))
         .token(&token)
@@ -480,9 +557,14 @@ async fn replaced_guidelines_are_never_quoted(app: Application) -> laravel::Resu
 
 #[laravel::test]
 async fn publishing_and_asking_need_their_permissions(app: Application) -> laravel::Result<()> {
+    let editor = token_with(&["guidelines.view", "guidelines.edit"]).await?;
     let reviewer = token_with(&["guidelines.view", "guidelines.review"]).await?;
     let guideline = Guideline::factory().create().await?;
     let revision = draft(&guideline, BlockStatus::Approved, &PALSY).await?;
+    app.post(format!("/api/guideline-revisions/{revision}/submission"))
+        .token(&editor)
+        .await
+        .assert_no_content();
     app.post(format!("/api/guideline-revisions/{revision}/approval"))
         .token(&reviewer)
         .await

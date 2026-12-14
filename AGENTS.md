@@ -8,7 +8,7 @@ Public repository under a proprietary license (see `LICENSE`): the code is visib
 .
 ├── backend/    REST API — Laravel for Rust (PostgreSQL, Redis). No server-rendered UI.
 ├── frontend/   TanStack Start (React 19, TypeScript, SSR, React Compiler enabled), consumes the backend API
-├── desktop/    Prelude Studio: Windows app (Rust, GPUI) that extracts Bộ Y tế guideline PDFs with MinerU for review (see desktop/README.md)
+├── desktop/    Prelude Studio: Windows app (Rust, GPUI) that extracts Bộ Y tế guideline PDFs with PaddleOCR-VL 1.8 for review (see desktop/README.md)
 ├── .agents/    Agent skills for the backend (see "Skills" below)
 ├── Makefile    `make dev`: Docker services + backend + frontend. `make up` / `make down`: services only. `make check`: all checks. `make hooks`: enable git hooks
 ├── compose.local.yml  Local PostgreSQL + Redis

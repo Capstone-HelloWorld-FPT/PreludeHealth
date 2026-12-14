@@ -19,7 +19,7 @@ pub async fn destroy(
     revision: GuidelineRevision,
 ) -> laravel::Result<NoContent> {
     user.authorize(GuidelinePolicy::review, ()).await?;
-    guideline_publishing::reopen(&revision).await?;
+    guideline_publishing::reopen(&revision, &user, None).await?;
 
     Ok(NoContent)
 }

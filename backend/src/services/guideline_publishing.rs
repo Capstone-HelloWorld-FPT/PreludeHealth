@@ -8,7 +8,8 @@ use laravel::prelude::*;
 use crate::config::ai::Ai;
 use crate::jobs::PublishGuideline;
 use crate::models::{
-    BlockStatus, Guideline, GuidelineBlock, GuidelineChunk, GuidelineRevision, GuidelineSection, RevisionStatus, User,
+    BlockIdList, Guideline, GuidelineBlock, GuidelineChunk, GuidelineFile, GuidelinePageClaim, GuidelineRevision,
+    GuidelineSection, RevisionStatus, User,
 };
 use crate::services::ai;
 use crate::services::guideline_outline::{Outline, OutlineChunk};
@@ -25,34 +26,97 @@ pub async fn blocks_of(revision: &GuidelineRevision) -> laravel::Result<Vec<Guid
         .await
 }
 
-/// Closes the review. Blocks can't change afterwards, unless the revision is reopened.
-pub async fn approve(revision: &GuidelineRevision, user: &User) -> laravel::Result<()> {
+/// Submits a completed draft from Prelude Studio into the Web Management review queue.
+/// Freezes blocks once every blocking QA gate passes.
+pub async fn submit(revision: &GuidelineRevision, user: &User) -> laravel::Result<()> {
     db::transaction(async |_| {
         let mut revision = lock(revision.id).await?;
         if revision.status != RevisionStatus::Draft {
-            laravel::abort!(409, "This draft is closed. Reload the page.");
+            laravel::abort!(409, "Only an open draft can be submitted for review.");
         }
+        let file = GuidelineFile::find(revision.guideline_file_id).await?.or_abort(404)?;
         let blocks = blocks_of(&revision).await?;
-        let pending = blocks
-            .iter()
-            .filter(|block| block.status == BlockStatus::Pending)
-            .count();
-        if pending > 0 {
-            laravel::abort!(409, "{pending} blocks still have to be approved or excluded.");
-        }
-        let outline = Outline::of_blocks(&blocks);
-        if outline.chunks.is_empty() {
-            laravel::abort!(
-                409,
-                "Nothing to search yet: make each disease's or technique's title a level 1 heading."
-            );
+        let built = Outline::build_with_report(&blocks, file.page_count, &revision.blank_pages.0);
+        if let Some(first_error) = built.report.blocking_errors.first() {
+            laravel::abort!(409, "{}", first_error.message);
         }
 
-        store_outline(&revision, outline).await?;
+        update!(revision {
+            status: RevisionStatus::InReview,
+            submitted_by: Some(user.id),
+            submitted_at: Some(laravel::now()),
+            review_note: None,
+        })
+        .await?;
+        GuidelinePageClaim::query()
+            .filter(GuidelinePageClaim::revision_id.eq(revision.id))
+            .delete()
+            .await?;
+
+        Ok(())
+    })
+    .await
+}
+
+/// Pulls an unreviewed submission back to draft in Prelude Studio so editors can keep working.
+pub async fn withdraw_submission(revision: &GuidelineRevision) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        let mut revision = lock(revision.id).await?;
+        if revision.status != RevisionStatus::InReview {
+            laravel::abort!(409, "Only a revision waiting for review can be withdrawn.");
+        }
+        update!(revision {
+            status: RevisionStatus::Draft,
+            submitted_by: None,
+            submitted_at: None,
+        })
+        .await?;
+
+        Ok(())
+    })
+    .await
+}
+
+/// Sends a submitted revision back to Prelude Studio with a mandatory reviewer note.
+pub async fn request_changes(revision: &GuidelineRevision, user: &User, note: String) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        let mut revision = lock(revision.id).await?;
+        if revision.status != RevisionStatus::InReview {
+            laravel::abort!(409, "Only a revision waiting for review can be returned for changes.");
+        }
+        update!(revision {
+            status: RevisionStatus::Draft,
+            review_note: Some(note.trim().to_owned()),
+            review_requested_by: Some(user.id),
+            review_requested_at: Some(laravel::now()),
+        })
+        .await?;
+
+        Ok(())
+    })
+    .await
+}
+
+/// Closes the review on Web Management. Builds & locks sections and chunks unless reopened.
+pub async fn approve(revision: &GuidelineRevision, user: &User) -> laravel::Result<()> {
+    db::transaction(async |_| {
+        let mut revision = lock(revision.id).await?;
+        if revision.status != RevisionStatus::InReview {
+            laravel::abort!(409, "This revision is not waiting for review. Reload the page.");
+        }
+        let file = GuidelineFile::find(revision.guideline_file_id).await?.or_abort(404)?;
+        let blocks = blocks_of(&revision).await?;
+        let built = Outline::build_with_report(&blocks, file.page_count, &revision.blank_pages.0);
+        if let Some(first_error) = built.report.blocking_errors.first() {
+            laravel::abort!(409, "{}", first_error.message);
+        }
+
+        store_outline(&revision, built.outline).await?;
         update!(revision {
             status: RevisionStatus::Approved,
             approved_by: Some(user.id),
             approved_at: Some(laravel::now()),
+            review_note: None,
         })
         .await?;
 
@@ -91,8 +155,8 @@ async fn store_outline(revision: &GuidelineRevision, outline: Outline) -> larave
     for chunks in chunks.chunks(500) {
         db::query!(
             "INSERT INTO guideline_chunks \
-             (revision_id, section_id, position, heading, content, first_page, last_page) \
-             VALUES {...chunks(revision_id, section_id, position, heading, content, first_page, last_page)}"
+             (revision_id, section_id, position, heading, content, first_page, last_page, source_block_ids) \
+             VALUES {...chunks(revision_id, section_id, position, heading, content, first_page, last_page, source_block_ids)}"
         )
         .insert()
         .await?;
@@ -108,6 +172,7 @@ struct ChunkRow {
     content: String,
     first_page: i32,
     last_page: i32,
+    source_block_ids: BlockIdList,
 }
 
 impl ChunkRow {
@@ -120,16 +185,20 @@ impl ChunkRow {
             content: chunk.content,
             first_page: chunk.first_page,
             last_page: chunk.last_page,
+            source_block_ids: BlockIdList(chunk.source_block_ids),
         }
     }
 }
 
 /// Back to a draft, to correct something. Its sections and chunks will be made again.
-pub async fn reopen(revision: &GuidelineRevision) -> laravel::Result<()> {
+pub async fn reopen(revision: &GuidelineRevision, user: &User, note: Option<String>) -> laravel::Result<()> {
     db::transaction(async |_| {
         let mut revision = lock(revision.id).await?;
         if revision.status != RevisionStatus::Approved {
             laravel::abort!(409, "Only an approved revision can be reopened. Reload the page.");
+        }
+        if revision.publish_requested_at.is_some() {
+            laravel::abort!(409, "This revision is currently being published.");
         }
         let revision_id = revision.id;
         db::query!("UPDATE guideline_blocks SET section_id = NULL WHERE revision_id = {revision_id}")
@@ -139,12 +208,17 @@ pub async fn reopen(revision: &GuidelineRevision) -> laravel::Result<()> {
             .filter(GuidelineSection::revision_id.eq(revision_id))
             .delete()
             .await?;
+        let trimmed_note = note.map(|n| n.trim().to_owned()).filter(|n| !n.is_empty());
+        let has_note = trimmed_note.is_some();
         update!(revision {
             status: RevisionStatus::Draft,
             approved_by: None,
             approved_at: None,
             publish_requested_at: None,
             publish_error: None,
+            review_note: trimmed_note,
+            review_requested_by: has_note.then_some(user.id),
+            review_requested_at: has_note.then(laravel::now),
         })
         .await?;
 
@@ -270,7 +344,9 @@ pub async fn embed_some(revision_id: i64) -> laravel::Result<usize> {
         return Ok(0);
     }
 
-    for (chunk, embedding) in chunks.iter().zip(ai::embed_chunks(&chunks).await?) {
+    let revision = GuidelineRevision::find(revision_id).await?.or_abort(404)?;
+    let guideline = Guideline::find(revision.guideline_id).await?.or_abort(404)?;
+    for (chunk, embedding) in chunks.iter().zip(ai::embed_chunks(&guideline, &chunks).await?) {
         let id = chunk.id;
         db::query!("UPDATE guideline_chunks SET embedding = {embedding}::text::vector, embedding_model = {model} WHERE id = {id}")
             .update()

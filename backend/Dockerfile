@@ -7,8 +7,10 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl tzdata \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY target/release/backend ./backend
-COPY storage ./storage
+RUN chown ubuntu:ubuntu /app
+COPY --chown=ubuntu:ubuntu target/release/backend ./backend
+COPY --chown=ubuntu:ubuntu storage ./storage
+USER ubuntu
 
 ENV APP_ENV=production \
     APP_DEBUG=false \

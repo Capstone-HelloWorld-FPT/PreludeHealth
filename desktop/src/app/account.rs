@@ -1,7 +1,7 @@
 //! The account entry in the sidebar, and what it starts.
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
 
 use gpui_kit::assets::IconName;
 use gpui_kit::component::Icon;
@@ -46,7 +46,7 @@ impl StudioApp {
         .detach();
     }
 
-    fn sign_in(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn sign_in(&mut self, cx: &mut Context<Self>) {
         let sign_in = match SignIn::start() {
             Ok(sign_in) => sign_in,
             Err(err) => {
@@ -104,28 +104,13 @@ impl StudioApp {
         .detach();
     }
 
-    pub(super) fn account_item(&self, cx: &mut Context<Self>) -> SidebarMenuItem {
-        match &self.account {
-            Account::Restoring => {
-                SidebarMenuItem::new("Đang đăng nhập…").icon(Icon::new(IconName::LoaderCircle))
-            }
-            Account::SignedOut => SidebarMenuItem::new("Đăng nhập")
-                .icon(Icon::new(IconName::LogIn))
-                .on_click(cx.listener(|this, _, _, cx| this.sign_in(cx))),
-            Account::SigningIn(_) => SidebarMenuItem::new("Chờ trình duyệt… (hủy)")
-                .icon(Icon::new(IconName::LoaderCircle))
-                .on_click(cx.listener(|this, _, _, cx| {
-                    if let Account::SigningIn(cancelled) = &this.account {
-                        cancelled.store(true, Ordering::Relaxed);
-                        this.account = Account::SignedOut;
-                        cx.notify();
-                    }
-                })),
-            Account::SignedIn(user) => {
-                let name = user.full_name.trim();
-                let name = if name.is_empty() { &user.email } else { name };
-                SidebarMenuItem::new(name.to_owned()).icon(Icon::new(IconName::CircleUser))
-            }
-        }
+    /// Who is signed in; signing out is in the settings menu.
+    pub(super) fn account_item(&self) -> SidebarMenuItem {
+        let name = match &self.account {
+            Account::SignedIn(user) if !user.full_name.trim().is_empty() => user.full_name.trim(),
+            Account::SignedIn(user) => &user.email,
+            _ => "",
+        };
+        SidebarMenuItem::new(name.to_owned()).icon(Icon::new(IconName::CircleUser))
     }
 }

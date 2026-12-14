@@ -13,10 +13,12 @@ use laravel::validation::invalid;
 
 use crate::models::{
     BlockKind, BlockStatus, BoundingBox, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineFile,
-    GuidelineRevision, RevisionStatus, User,
+    GuidelinePageClaim, GuidelineRevision, PageList, RevisionStatus, StitchMode, User,
 };
+use serde::Serialize;
 
 const EMPTY_APPROVAL: &str = "An empty block can't be approved. Exclude it instead.";
+const CLAIM_TTL_MINUTES: i64 = 30;
 
 pub struct NewDraft {
     pub import_key: Uuid,
@@ -37,12 +39,23 @@ pub struct NewBlock {
     pub raw_markdown: String,
     pub markdown: String,
     pub status: BlockStatus,
+    pub continues_previous: Option<bool>,
 }
 
 pub struct BlockChange {
     pub lock_version: i32,
     pub markdown: Option<String>,
     pub status: Option<BlockStatus>,
+    pub stitch_mode: Option<StitchMode>,
+}
+
+#[derive(Serialize, db::FromRow)]
+pub struct ActiveClaim {
+    pub user_id: i64,
+    pub user_name: String,
+    pub first_page: i32,
+    pub last_page: i32,
+    pub expires_at: Timestamp,
 }
 
 pub enum BlockUpdate {
@@ -81,10 +94,12 @@ pub async fn start(guideline: &Guideline, user: &User, draft: NewDraft) -> larav
             .filter(GuidelineRevision::guideline_id.eq(guideline.id))
             .get()
             .await?;
-        if revisions
-            .iter()
-            .any(|revision| matches!(revision.status, RevisionStatus::Draft | RevisionStatus::Approved))
-        {
+        if revisions.iter().any(|revision| {
+            matches!(
+                revision.status,
+                RevisionStatus::Draft | RevisionStatus::InReview | RevisionStatus::Approved
+            )
+        }) {
             laravel::abort!(
                 409,
                 "{} already has a draft. Open it instead.",
@@ -180,9 +195,9 @@ pub async fn add_pages(revision: &GuidelineRevision, user: &User, blocks: Vec<Ne
         }
         db::query!(
             "INSERT INTO guideline_blocks (id, revision_id, page, position, kind, bbox, raw_markdown, markdown, \
-             status, edited_by, reviewed_by, reviewed_at, created_at, updated_at) \
+             status, continues_previous, edited_by, reviewed_by, reviewed_at, created_at, updated_at) \
              VALUES {...rows(id, revision_id, page, position, kind, bbox, raw_markdown, markdown, status, \
-             edited_by, reviewed_by, reviewed_at, created_at, updated_at)}"
+             continues_previous, edited_by, reviewed_by, reviewed_at, created_at, updated_at)}"
         )
         .insert()
         .await?;
@@ -210,6 +225,7 @@ struct BlockRow {
     raw_markdown: String,
     markdown: String,
     status: BlockStatus,
+    continues_previous: Option<bool>,
     edited_by: Option<i64>,
     reviewed_by: Option<i64>,
     reviewed_at: Option<Timestamp>,
@@ -232,6 +248,7 @@ impl BlockRow {
             raw_markdown: block.raw_markdown,
             markdown,
             status: block.status,
+            continues_previous: block.continues_previous,
             edited_by: edited.then_some(user_id),
             reviewed_by: reviewed.then_some(user_id),
             reviewed_at: reviewed.then_some(now),
@@ -271,7 +288,12 @@ pub async fn update_block(block: &GuidelineBlock, user: &User, change: BlockChan
             None if edited && block.status == BlockStatus::Approved => BlockStatus::Pending,
             None => block.status,
         };
-        if !edited && status == block.status {
+        let continues_previous = match change.stitch_mode {
+            Some(mode) => mode.to_db(),
+            None => block.continues_previous,
+        };
+        let stitch_changed = continues_previous != block.continues_previous;
+        if !edited && status == block.status && !stitch_changed {
             return Ok(BlockUpdate::Saved(block));
         }
         if status == BlockStatus::Approved && markdown.is_empty() {
@@ -291,10 +313,15 @@ pub async fn update_block(block: &GuidelineBlock, user: &User, change: BlockChan
         .await?;
 
         let reviewed = status != BlockStatus::Pending;
-        let edited_by = if edited { Some(user.id) } else { block.edited_by };
+        let edited_by = if edited || stitch_changed {
+            Some(user.id)
+        } else {
+            block.edited_by
+        };
         update!(block {
             markdown,
             status,
+            continues_previous,
             lock_version,
             edited_by,
             reviewed_by: reviewed.then_some(user.id),
@@ -320,8 +347,190 @@ pub async fn discard(revision: &GuidelineRevision) -> laravel::Result<()> {
             status: RevisionStatus::Discarded
         })
         .await?;
+        GuidelinePageClaim::query()
+            .filter(GuidelinePageClaim::revision_id.eq(revision.id))
+            .delete()
+            .await?;
 
         Ok(())
+    })
+    .await
+}
+
+/// Records intentionally blank PDF pages (e.g. cover/separator pages) so QA gates don't flag them.
+pub async fn update_blank_pages(revision: &GuidelineRevision, mut pages: Vec<i32>) -> laravel::Result<Vec<i32>> {
+    db::transaction(async |_| {
+        let mut revision = GuidelineRevision::query()
+            .filter(GuidelineRevision::id.eq(revision.id))
+            .lock_for_update()
+            .first()
+            .await?
+            .or_abort(404)?;
+        require_draft(&revision)?;
+
+        let file = GuidelineFile::find(revision.guideline_file_id).await?.or_abort(404)?;
+        if pages.iter().any(|&page| page < 1 || page > file.page_count) {
+            invalid!(blank_pages => format!("Pages must be between 1 and {}.", file.page_count));
+        }
+        pages.sort_unstable();
+        pages.dedup();
+
+        let blank_pages = PageList(pages.clone());
+        update!(revision { blank_pages }).await?;
+
+        Ok(pages)
+    })
+    .await
+}
+
+/// Active (unexpired) soft page-range claims on a revision for Shared Workspace coordination.
+pub async fn active_claims(revision_id: i64) -> laravel::Result<Vec<ActiveClaim>> {
+    let now = Timestamp::from(laravel::now());
+    db::query!(
+        "SELECT c.user_id, \
+         coalesce(nullif(concat_ws(' ', u.first_name, u.middle_name, u.last_name), ''), u.email) AS user_name, \
+         c.first_page, c.last_page, c.expires_at \
+         FROM guideline_page_claims c \
+         JOIN users u ON u.id = c.user_id \
+         WHERE c.revision_id = {revision_id} AND c.expires_at > {now} \
+         ORDER BY c.first_page ASC, c.user_id ASC"
+    )
+    .select_as::<ActiveClaim>()
+    .await
+}
+
+/// Claims (or refreshes) a page range for `user` on an open draft revision.
+pub async fn upsert_claim(
+    revision: &GuidelineRevision,
+    user: &User,
+    first_page: i32,
+    last_page: i32,
+) -> laravel::Result<Vec<ActiveClaim>> {
+    db::transaction(async |_| {
+        let revision = GuidelineRevision::query()
+            .filter(GuidelineRevision::id.eq(revision.id))
+            .shared_lock()
+            .first()
+            .await?
+            .or_abort(404)?;
+        require_draft(&revision)?;
+
+        let file = GuidelineFile::find(revision.guideline_file_id).await?.or_abort(404)?;
+        if first_page < 1 || last_page < first_page || last_page > file.page_count {
+            invalid!(first_page => format!("Page range must be within 1..={}.", file.page_count));
+        }
+
+        let now = laravel::now();
+        let expires_at = Timestamp::from(now.clone() + CLAIM_TTL_MINUTES.minutes());
+        let now_ts = Timestamp::from(now);
+        let revision_id = revision.id;
+        let user_id = user.id;
+
+        db::query!(
+            "INSERT INTO guideline_page_claims (revision_id, user_id, first_page, last_page, expires_at, created_at, updated_at) \
+             VALUES ({revision_id}, {user_id}, {first_page}, {last_page}, {expires_at}, {now_ts}, {now_ts}) \
+             ON CONFLICT (revision_id, user_id) DO UPDATE \
+             SET first_page = EXCLUDED.first_page, last_page = EXCLUDED.last_page, \
+                 expires_at = EXCLUDED.expires_at, updated_at = EXCLUDED.updated_at"
+        )
+        .insert()
+        .await?;
+
+        active_claims(revision_id).await
+    })
+    .await
+}
+
+/// Releases `user`'s soft page claim on a revision.
+pub async fn release_claim(revision: &GuidelineRevision, user: &User) -> laravel::Result<()> {
+    GuidelinePageClaim::query()
+        .filter(GuidelinePageClaim::revision_id.eq(revision.id) & GuidelinePageClaim::user_id.eq(user.id))
+        .delete()
+        .await?;
+    Ok(())
+}
+
+/// Delta sync helper: returns blocks modified after `since` so Shared Workspace editors stay live.
+pub async fn blocks_updated_after(revision_id: i64, since: Timestamp) -> laravel::Result<Vec<GuidelineBlock>> {
+    GuidelineBlock::query()
+        .filter(GuidelineBlock::revision_id.eq(revision_id) & GuidelineBlock::updated_at.gt(since))
+        .order_by(GuidelineBlock::page.asc())
+        .order_by(GuidelineBlock::position.asc())
+        .get()
+        .await
+}
+
+/// Forks a published or archived revision into a new open draft, reusing its PDF and blocks so
+/// editors can make corrections without running OCR again.
+pub async fn clone_from(source: &GuidelineRevision, user: &User) -> laravel::Result<GuidelineRevision> {
+    db::transaction(async |_| {
+        let guideline = Guideline::query()
+            .filter(Guideline::id.eq(source.guideline_id))
+            .lock_for_update()
+            .first()
+            .await?
+            .or_abort(404)?;
+
+        let source = GuidelineRevision::query()
+            .filter(GuidelineRevision::id.eq(source.id))
+            .shared_lock()
+            .first()
+            .await?
+            .or_abort(404)?;
+        if !matches!(source.status, RevisionStatus::Published | RevisionStatus::Archived) {
+            laravel::abort!(
+                409,
+                "Only a published or archived revision can be forked into a new draft."
+            );
+        }
+
+        let revisions = GuidelineRevision::query()
+            .filter(GuidelineRevision::guideline_id.eq(guideline.id))
+            .get()
+            .await?;
+        if revisions.iter().any(|revision| {
+            matches!(
+                revision.status,
+                RevisionStatus::Draft | RevisionStatus::InReview | RevisionStatus::Approved
+            )
+        }) {
+            laravel::abort!(
+                409,
+                "{} already has an open revision. Open it instead.",
+                guideline.document_number
+            );
+        }
+
+        let next_number = revisions.iter().map(|r| r.number).max().unwrap_or(0) + 1;
+        let created = create!(GuidelineRevision {
+            guideline_id: guideline.id,
+            guideline_file_id: source.guideline_file_id,
+            number: next_number,
+            import_key: laravel::str::uuid(),
+            engine: source.engine.clone(),
+            engine_version: source.engine_version.clone(),
+            blank_pages: source.blank_pages.clone(),
+            created_by: Some(user.id),
+        })
+        .await?;
+
+        let source_id = source.id;
+        let target_id = created.id;
+        let now = Timestamp::from(laravel::now());
+        db::query!(
+            "INSERT INTO guideline_blocks \
+             (id, revision_id, section_id, page, position, kind, bbox, raw_markdown, markdown, \
+              status, continues_previous, lock_version, edited_by, reviewed_by, reviewed_at, created_at, updated_at) \
+             SELECT gen_random_uuid(), {target_id}, NULL, page, position, kind, bbox, raw_markdown, markdown, \
+              status, continues_previous, 1, edited_by, reviewed_by, reviewed_at, {now}, {now} \
+             FROM guideline_blocks \
+             WHERE revision_id = {source_id} \
+             ORDER BY page ASC, position ASC"
+        )
+        .insert()
+        .await?;
+
+        Ok(created)
     })
     .await
 }

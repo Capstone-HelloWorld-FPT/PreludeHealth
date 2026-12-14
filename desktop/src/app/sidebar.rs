@@ -1,10 +1,10 @@
 //! The sidebar, laid out like the frontend's /management: the logo, the
 //! document, the views as navigation, and one footer menu holding the
-//! extraction settings and the MinerU environment.
+//! extraction settings and the PaddleOCR-VL environment.
 
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonRounded};
-use gpui_kit::component::menu::{DropdownMenu, PopupMenu};
+use gpui_kit::component::menu::{DropdownMenu, PopupMenu, PopupMenuItem};
 use gpui_kit::component::sidebar::{
     Sidebar, SidebarGroup, SidebarMenu, SidebarMenuItem, SidebarToggleButton,
 };
@@ -13,27 +13,55 @@ use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 
 use super::account::Account;
-use super::chrome::{count_badge, menu_action};
+use super::chrome::menu_action;
 use super::{DocTab, StudioApp};
-use crate::models::{EngineKind, OcrMode};
-use crate::qa::run_clinical_qa;
-use crate::theme::{CITE, DANGER, DANGER_WASH, GRAPHITE, INK, SECONDARY, SPARK, hex, hex_a};
+use crate::models::EngineKind;
+use crate::theme::{DANGER, GRAPHITE, INK, SPARK, hex, hex_a};
+use crate::ui::{self, BadgeVariant};
 
 const AMBER: u32 = 0xf79009;
 
+/// When to pick each engine.
+fn engine_hint(kind: EngineKind) -> &'static str {
+    match kind {
+        EngineKind::PaddleOcrVl18 => "PDF quét, bảng biểu; chọn được trang",
+        EngineKind::RustPdfInspector => "PDF có sẵn chữ; nhanh, đọc cả tài liệu",
+    }
+}
+
+/// A menu item with a title and, under it, what choosing it means.
+fn described_item(
+    this: &WeakEntity<StudioApp>,
+    title: &'static str,
+    hint: &'static str,
+    action: impl Fn(&mut StudioApp, &mut Context<StudioApp>) + 'static,
+) -> PopupMenuItem {
+    let this = this.clone();
+    PopupMenuItem::element(move |_, _| {
+        v_flex()
+            .py_1()
+            .child(div().child(title))
+            // Faded, not gray, so it turns cobalt with its row on hover.
+            .child(div().text_xs().opacity(0.7).child(hint))
+    })
+    .accessibility_label(format!("{title}. {hint}"))
+    .on_click(move |_, _, cx| {
+        // The window may have closed with the menu open; nothing to do then.
+        let _ = this.update(cx, |app, cx| action(app, cx));
+    })
+}
+
 fn engine_label(kind: EngineKind) -> &'static str {
     match kind {
-        EngineKind::MinerUStandard => "MinerU Standard",
-        EngineKind::MinerUAdvanced => "MinerU Advanced",
-        EngineKind::MinerUFlash => "MinerU Flash",
+        EngineKind::PaddleOcrVl18 => "PaddleOCR-VL 1.8",
         EngineKind::RustPdfInspector => "pdf-inspector",
     }
 }
 
 impl StudioApp {
     pub(super) fn render_sidebar(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let issues = run_clinical_qa(&self.markdown).len();
-        let active_blocks = self.blocks.iter().filter(|b| !b.excluded).count();
+        let issues = self.doc.qa_issues.len();
+        let active_blocks = self.doc.blocks.iter().filter(|b| !b.excluded).count();
 
         let view = |tab: DocTab, label: &'static str, icon: IconName, cx: &mut Context<Self>| {
             SidebarMenuItem::new(label)
@@ -41,52 +69,66 @@ impl StudioApp {
                 .active(self.doc_tab == tab)
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.doc_tab = tab;
-                    this.editing_block_id = None;
+                    this.doc.editing_block_id = None;
+                    if tab == DocTab::Outline
+                        && let Some(rev_id) = this.doc.draft.as_ref().map(|d| d.revision_id)
+                    {
+                        this.load_outline(rev_id, cx);
+                    }
                     cx.notify();
                 }))
         };
 
-        let document = match &self.file_name {
-            Some(name) => SidebarMenuItem::new(name.clone()).icon(Icon::new(IconName::FileText)),
-            None => SidebarMenuItem::new("Mở PDF…").icon(Icon::new(IconName::FolderOpen)),
+        let has_document = self.doc.draft.is_some() || self.doc.pdf_path.is_some();
+        let has_shared_draft = self.doc.draft.is_some();
+        let doc_group_title = self
+            .doc
+            .draft
+            .as_ref()
+            .map(|d| d.document_number.clone())
+            .or_else(|| self.doc.file_name.clone())
+            .unwrap_or_else(|| "Đang mở".to_owned());
+
+        let mut workspace_menu = SidebarMenu::new().child(
+            view(DocTab::Markdown, "Biên tập", IconName::ScanText, cx)
+                .when(active_blocks > 0, |item| {
+                    item.suffix(move |_, _| ui::badge(active_blocks, BadgeVariant::Secondary))
+                }),
+        );
+        if has_shared_draft {
+            workspace_menu = workspace_menu.child(view(
+                DocTab::Outline,
+                "Mục lục & Chunks",
+                IconName::ListTree,
+                cx,
+            ));
         }
-        .on_click(cx.listener(|this, _, window, cx| this.open_pdf(window, cx)));
+        workspace_menu = workspace_menu.child(
+            view(DocTab::Qa, "Kiểm tra OCR", IconName::TriangleAlert, cx)
+                .when(issues > 0, |item| {
+                    item.suffix(move |_, _| ui::badge(issues, BadgeVariant::Destructive))
+                }),
+        );
 
         Sidebar::new("sidebar")
-            .w(px(240.))
+            .w(px(232.))
             .collapsible(true)
             .collapsed(self.sidebar_collapsed)
             .header(self.render_brand(cx))
-            .child(SidebarGroup::new("Tài liệu").child(SidebarMenu::new().child(document)))
             .child(
-                SidebarGroup::new("Duyệt").child(
-                    SidebarMenu::new()
-                        .child(view(DocTab::Markdown, "Markdown", IconName::ScanText, cx))
-                        .child(view(DocTab::Blocks, "Khối", IconName::ListChecks, cx).when(
-                            active_blocks > 0,
-                            |item| {
-                                item.suffix(move |_, _| {
-                                    count_badge(active_blocks, GRAPHITE, SECONDARY)
-                                })
-                            },
-                        ))
-                        .child(
-                            view(DocTab::Qa, "Kiểm tra", IconName::TriangleAlert, cx).when(
-                                issues > 0,
-                                |item| {
-                                    item.suffix(move |_, _| {
-                                        count_badge(issues, DANGER, DANGER_WASH)
-                                    })
-                                },
-                            ),
-                        )
-                        .child(view(DocTab::Source, "Mã nguồn", IconName::FileText, cx)),
-                ),
+                SidebarGroup::new("Thư viện").child(SidebarMenu::new().child(view(
+                    DocTab::Library,
+                    "Quyết định Bộ Y tế",
+                    IconName::BookOpen,
+                    cx,
+                ))),
             )
+            .when(has_document, |sidebar| {
+                sidebar.child(SidebarGroup::new(doc_group_title).child(workspace_menu))
+            })
             .children(self.render_drafts_group(cx))
             .child(
-                SidebarGroup::new("Tài khoản")
-                    .child(SidebarMenu::new().child(self.account_item(cx))),
+                SidebarGroup::new("Tài khoản").child(SidebarMenu::new().child(self.account_item())),
             )
             .footer(self.render_sidebar_footer(cx))
     }
@@ -182,10 +224,14 @@ impl StudioApp {
             .w_full()
             .gap_3()
             .when(!collapsed, |el| {
-                el.when(!self.blocks.is_empty(), |el| {
+                el.when(!self.doc.blocks.is_empty(), |el| {
                     el.child(self.render_progress())
                 })
                 .child(self.render_activity())
+            })
+            // The status line is hidden when collapsed; keep showing that work goes on.
+            .when(collapsed && self.busy(), |el| {
+                el.child(h_flex().justify_center().child(ui::spinner(16.)))
             })
             .child(trigger)
     }
@@ -193,17 +239,18 @@ impl StudioApp {
     /// Status tone and one line about the engine's readiness.
     fn environment_summary(&self) -> (u32, String) {
         if self.setting_up {
-            return (AMBER, "Đang khởi tạo MinerU…".to_owned());
+            return (AMBER, "Đang khởi tạo PaddleOCR-VL…".to_owned());
         }
-        if self.engine.mineru_tier().is_none() {
+        if !self.engine.uses_paddle() {
             return (SPARK, "Sẵn sàng".to_owned());
         }
-        let ocr = format!("OCR {}", self.ocr_mode.label());
         match &self.env {
             None => (0x98a2b3, "Đang kiểm tra môi trường…".to_owned()),
-            Some(env) if env.python_missing => (DANGER, "Chưa có Python".to_owned()),
-            Some(env) if env.mineru_version.is_none() => (DANGER, "Chưa cài MinerU".to_owned()),
-            Some(env) if !env.models_ready => (AMBER, format!("{ocr} · thiếu model")),
+            Some(env) if env.paddle_version.is_none() => {
+                (DANGER, "Chưa cài PaddleOCR-VL".to_owned())
+            }
+            Some(env) if !env.llama_ready => (AMBER, "Thiếu llama-server (Vulkan)".to_owned()),
+            Some(env) if !env.models_ready => (AMBER, "Thiếu model PaddleOCR-VL".to_owned()),
             Some(env) => {
                 let device = env
                     .gpu_name
@@ -217,14 +264,15 @@ impl StudioApp {
                             .trim_end_matches(" GPU")
                             .to_owned()
                     })
-                    .unwrap_or_else(|| "CPU".to_owned());
-                (SPARK, format!("{ocr} · {device}"))
+                    .map(|gpu| format!("Vulkan · {gpu}"))
+                    .unwrap_or_else(|| "Vulkan GPU".to_owned());
+                (SPARK, device)
             }
         }
     }
 
-    /// A short menu, as in the frontend: the state on top, the two choices as
-    /// submenus, then the one action.
+    /// The state on top, then every choice in sight, each said in a line of
+    /// its own, then the one action.
     fn settings_menu(
         &self,
         cx: &mut Context<Self>,
@@ -232,65 +280,66 @@ impl StudioApp {
     {
         let this = cx.entity().downgrade();
         let engine = self.engine;
-        let ocr_mode = self.ocr_mode;
+        let use_layout_deform = self.use_layout_deform;
         let (_, summary) = self.environment_summary();
         let can_setup = !self.setting_up;
         let signed_in = matches!(self.account, Account::SignedIn(_));
 
-        move |menu, window, cx| {
-            let engines = this.clone();
-            let modes = this.clone();
-            menu.min_w(px(224.))
-                .label(summary.clone())
+        move |menu, _, _| {
+            let menu = ui::menu(menu)
+                .min_w(px(280.))
+                .item(ui::menu_label(summary.clone()))
                 .separator()
-                .submenu_with_icon(
-                    Some(Icon::new(IconName::Cpu)),
-                    "Bộ trích xuất",
-                    window,
-                    cx,
-                    move |menu, _, _| {
-                        EngineKind::ALL.into_iter().fold(menu, |menu, kind| {
-                            menu.item(
-                                menu_action(&engines, engine_label(kind), move |app, _, cx| {
-                                    app.engine = kind;
-                                    cx.notify();
-                                })
-                                .checked(engine == kind),
-                            )
-                        })
-                    },
-                )
-                .when(engine.mineru_tier().is_some(), |menu| {
-                    menu.submenu_with_icon(
-                        Some(Icon::new(IconName::ScanText)),
-                        "Chế độ OCR",
-                        window,
-                        cx,
-                        move |menu, _, _| {
-                            OcrMode::ALL.into_iter().fold(menu, |menu, mode| {
-                                menu.item(
-                                    menu_action(&modes, mode.label(), move |app, _, cx| {
-                                        app.ocr_mode = mode;
-                                        cx.notify();
-                                    })
-                                    .checked(ocr_mode == mode),
-                                )
-                            })
-                        },
+                .item(ui::menu_label("Cách đọc PDF"));
+            EngineKind::ALL
+                .into_iter()
+                .fold(menu, |menu, kind| {
+                    menu.item(
+                        described_item(
+                            &this,
+                            engine_label(kind),
+                            engine_hint(kind),
+                            move |app, cx| {
+                                app.engine = kind;
+                                cx.notify();
+                            },
+                        )
+                        .checked(engine == kind),
+                    )
+                })
+                .when(engine.uses_paddle(), |menu| {
+                    menu.separator().item(
+                        described_item(
+                            &this,
+                            "Nắn trang cong, nghiêng",
+                            "Cho bản quét hoặc chụp bị lệch",
+                            |app, cx| {
+                                app.use_layout_deform = !app.use_layout_deform;
+                                cx.notify();
+                            },
+                        )
+                        .checked(use_layout_deform),
                     )
                 })
                 .separator()
                 .item(
-                    menu_action(&this, "Khởi tạo lại MinerU", |app, _, cx| {
+                    menu_action(&this, "Khởi tạo lại PaddleOCR-VL", |app, _, cx| {
                         app.start_auto_setup(cx);
                     })
                     .icon(Icon::new(IconName::RefreshCw))
                     .disabled(!can_setup),
                 )
+                .item(
+                    PopupMenuItem::new("Cách dùng và phím tắt")
+                        .icon(Icon::new(IconName::Info))
+                        .on_click(|_, window, cx| StudioApp::show_help(window, cx)),
+                )
                 .when(signed_in, |menu| {
                     menu.separator().item(
-                        menu_action(&this, "Đăng xuất", |app, _, cx| app.sign_out(cx))
-                            .icon(Icon::new(IconName::LogOut)),
+                        menu_action(&this, "Đăng xuất", |app, window, cx| {
+                            app.request_sign_out(window, cx);
+                        })
+                        .icon(Icon::new(IconName::LogOut)),
                     )
                 })
         }
@@ -298,7 +347,7 @@ impl StudioApp {
 
     /// How many of the blocks worth reviewing are approved.
     pub(super) fn review_progress(&self) -> (usize, usize) {
-        let active = self.blocks.iter().filter(|b| !b.excluded);
+        let active = self.doc.blocks.iter().filter(|b| !b.excluded);
         (
             active.clone().filter(|b| b.reviewed).count(),
             active.count(),
@@ -327,25 +376,12 @@ impl StudioApp {
                             .child(format!("{reviewed}/{active} khối")),
                     ),
             )
-            .child(
-                div()
-                    .h(px(4.))
-                    .w_full()
-                    .rounded_full()
-                    .bg(hex(SECONDARY))
-                    .child(
-                        div()
-                            .h_full()
-                            .w(relative(fraction))
-                            .rounded_full()
-                            .bg(hex(SPARK)),
-                    ),
-            )
+            .child(ui::progress("review-progress", fraction, SPARK))
     }
 
     /// What the app is doing, or what it last did.
     fn render_activity(&self) -> impl IntoElement {
-        let busy = self.busy() || self.rendering_page;
+        let busy = self.busy() || self.doc.rendering_page;
         let text = self
             .setup_step
             .clone()
@@ -359,12 +395,7 @@ impl StudioApp {
             .text_xs()
             .text_color(hex_a(INK, 0.7))
             .when(busy, |el| {
-                el.child(
-                    div()
-                        .pt(px(1.))
-                        .text_color(hex(CITE))
-                        .child(Icon::new(IconName::LoaderCircle).size(px(13.))),
-                )
+                el.child(div().pt(px(1.)).child(ui::spinner(13.)))
             })
             .child(div().flex_1().min_w_0().line_clamp(3).child(text))
     }
