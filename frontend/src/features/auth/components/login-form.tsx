@@ -26,6 +26,7 @@ const loginSchema = z.object({
 
 const oauthErrorMessages: Record<string, string> = {
   oauth_denied: "Google sign-in was cancelled.",
+  account_suspended: "This account has been suspended.",
   oauth_unverified_email: "We couldn't confirm your Google email address.",
 }
 

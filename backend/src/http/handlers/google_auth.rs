@@ -72,7 +72,7 @@ pub async fn redirect() -> laravel::Result<Redirect> {
     Ok(Redirect::to(format!("{GOOGLE_AUTH_URL}?{encoded}")))
 }
 
-pub async fn callback(Query(query): Query<GoogleCallbackQuery>) -> laravel::Result<Response> {
+pub async fn callback(Query(query): Query<GoogleCallbackQuery>, request: Request) -> laravel::Result<Response> {
     if query.error.is_some() {
         return Ok(Redirect::to("/login?error=oauth_denied").into_response());
     }
@@ -122,7 +122,11 @@ pub async fn callback(Query(query): Query<GoogleCallbackQuery>) -> laravel::Resu
         return Ok(Redirect::to("/login?error=oauth_unverified_email").into_response());
     };
 
-    let tokens = jwt::issue_tokens(&account).await?;
+    if account.is_suspended() {
+        return Ok(Redirect::to("/login?error=account_suspended").into_response());
+    }
+
+    let tokens = jwt::issue_tokens(&account, Some(&request)).await?;
     let target = if account.has_completed_profile() {
         "/home"
     } else {

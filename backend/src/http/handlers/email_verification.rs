@@ -1,9 +1,9 @@
 use laravel::model::update;
 use laravel::prelude::*;
-use laravel::validation::invalid;
+use laravel::validation::{ValidRequest, invalid};
 use serde_json::json;
 
-use crate::http::handlers::auth::AuthAccount;
+use crate::http::handlers::auth::{self, AuthAccount};
 use crate::models::Account;
 use crate::services::{jwt, otp};
 
@@ -25,7 +25,7 @@ pub struct ResendOtpInput {
     pub email: String,
 }
 
-pub async fn store(Valid(input): Valid<VerifyEmailInput>) -> laravel::Result<Response> {
+pub async fn store(input: ValidRequest<VerifyEmailInput>) -> laravel::Result<Response> {
     let Some(mut account) = Account::first_where(Account::email.eq(&input.email)).await? else {
         invalid!(code => "The verification code is invalid or has expired.");
     };
@@ -42,7 +42,12 @@ pub async fn store(Valid(input): Valid<VerifyEmailInput>) -> laravel::Result<Res
         email_verified_at: laravel::now()
     })
     .await?;
-    let tokens = jwt::issue_tokens(&account).await?;
+
+    if account.is_suspended() {
+        return Ok(auth::suspended());
+    }
+
+    let tokens = jwt::issue_tokens(&account, Some(input.request())).await?;
 
     Ok(jwt::attach_auth_cookies(
         Json(json!({ "account": AuthAccount::from(account) })),

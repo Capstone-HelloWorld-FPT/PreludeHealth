@@ -26,8 +26,11 @@ struct Claims {
     exp: i64,
 }
 
-pub async fn issue_tokens(account: &Account) -> laravel::Result<TokenPair> {
-    issue_tokens_for_family(account, str::uuid7()).await
+/// Starts a session. `request` tells which device it belongs to; there is none outside HTTP.
+pub async fn issue_tokens(account: &Account, request: Option<&Request>) -> laravel::Result<TokenPair> {
+    let (tokens, _) = issue_tokens_for_family(account, str::uuid7(), request).await?;
+
+    Ok(tokens)
 }
 
 pub fn verify_access_token(token: &str) -> Option<i64> {
@@ -46,7 +49,7 @@ pub fn verify_access_token(token: &str) -> Option<i64> {
     Some(data.claims.sub)
 }
 
-pub async fn rotate_refresh_token(raw_token: &str) -> laravel::Result<Option<(Account, TokenPair)>> {
+pub async fn rotate_refresh_token(raw_token: &str, request: &Request) -> laravel::Result<Option<(Account, TokenPair)>> {
     let hash = sha256_hex(raw_token);
     let Some(mut record) = RefreshToken::first_where(RefreshToken::token_hash.eq(&hash)).await? else {
         return Ok(None);
@@ -64,12 +67,17 @@ pub async fn rotate_refresh_token(raw_token: &str) -> laravel::Result<Option<(Ac
     let Some(account) = Account::find(record.account_id).await? else {
         return Ok(None);
     };
+    if account.is_suspended() {
+        revoke_family(record.family_id).await?;
+        return Ok(None);
+    }
 
+    let (pair, replacement) = issue_tokens_for_family(&account, record.family_id, Some(request)).await?;
     update!(record {
-        revoked_at: laravel::now()
+        revoked_at: laravel::now(),
+        replaced_by_id: Some(replacement.id),
     })
     .await?;
-    let pair = issue_tokens_for_family(&account, record.family_id).await?;
 
     Ok(Some((account, pair)))
 }
@@ -124,7 +132,17 @@ pub fn sha256_hex(input: &str) -> String {
     hex::encode(Sha256::digest(input.as_bytes()))
 }
 
-async fn issue_tokens_for_family(account: &Account, family_id: Uuid) -> laravel::Result<TokenPair> {
+async fn issue_tokens_for_family(
+    account: &Account,
+    family_id: Uuid,
+    request: Option<&Request>,
+) -> laravel::Result<(TokenPair, RefreshToken)> {
+    // A client picks its own user agent, so cut it to what the column holds...
+    let user_agent: Option<String> = request
+        .and_then(|request| request.header("user-agent"))
+        .map(|agent| agent.chars().take(255).collect());
+    let ip_address = request.map(Request::ip);
+
     let config = laravel::config();
     let auth = config.section::<AuthConfig>();
     let now = laravel::now();
@@ -149,18 +167,23 @@ async fn issue_tokens_for_family(account: &Account, family_id: Uuid) -> laravel:
     let refresh_token = generate_opaque_token();
     let token_hash = sha256_hex(&refresh_token);
 
-    create!(RefreshToken {
+    let record = create!(RefreshToken {
         account_id: account.id,
         family_id,
         token_hash,
         expires_at: refresh_exp.timestamp(),
+        user_agent,
+        ip_address,
     })
     .await?;
 
-    Ok(TokenPair {
-        access_token,
-        refresh_token,
-    })
+    Ok((
+        TokenPair {
+            access_token,
+            refresh_token,
+        },
+        record,
+    ))
 }
 
 async fn revoke_family(family_id: Uuid) -> laravel::Result<()> {

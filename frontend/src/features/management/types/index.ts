@@ -66,6 +66,7 @@ export interface ManagedUser {
   full_name: string
   email: string | null
   phone: string | null
+  status: "active" | "suspended"
   email_verified: boolean
   /** Listed in the server's SUPER_ADMINS: every permission, and read-only here. */
   is_super_admin: boolean
