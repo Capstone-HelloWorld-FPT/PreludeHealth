@@ -28,8 +28,8 @@ pub struct ClinicalRecord {
     pub id: Uuid,
     pub episode_id: Uuid,
     pub diagnosis: String,
-    pub stroke_type: StrokeType,
-    pub affected_side: AffectedSide,
+    pub stroke_type: Option<StrokeType>,
+    pub affected_side: Option<AffectedSide>,
     pub onset_date: Option<Date>,
     #[default]
     pub onset_estimated: bool,

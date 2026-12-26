@@ -19,7 +19,7 @@ pub enum AccessResult {
 #[model]
 pub struct AccessLog {
     pub id: Uuid,
-    pub account_id: i64,
+    pub account_id: Option<i64>,
     pub patient_id: Option<Uuid>,
     pub actor_role: String,
     pub action: String,
@@ -31,7 +31,7 @@ pub struct AccessLog {
     pub created_at: Timestamp,
 
     #[belongs_to]
-    pub account: BelongsTo<Account>,
+    pub account: BelongsTo<Option<Account>>,
     #[belongs_to]
     pub patient: BelongsTo<Option<Patient>>,
 }

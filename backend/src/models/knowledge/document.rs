@@ -5,7 +5,7 @@ use laravel::time::Timestamp;
 use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 
-use crate::models::Curator;
+use crate::models::Account;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -21,7 +21,6 @@ pub enum DocumentStatus {
 pub struct Document {
     pub id: Uuid,
     pub curator_id: i64,
-    pub replaces_document_id: Option<Uuid>,
     pub code: String,
     pub title: String,
     pub issued_by: String,
@@ -32,26 +31,15 @@ pub struct Document {
     /// SHA-256 of the file, so the same PDF is never imported twice.
     pub file_hash: String,
 
-    #[belongs_to(owner_key = "account_id")]
-    pub curator: BelongsTo<Curator>,
-    #[belongs_to(foreign_key = "replaces_document_id")]
-    pub replaces: BelongsTo<Option<Document>>,
-}
-
-/// How much detail a reader is shown. `rank` orders the levels from least to most detailed.
-#[model]
-pub struct ViewLevel {
-    pub id: Uuid,
-    pub code: String,
-    pub name: String,
-    pub rank: i16,
+    #[belongs_to]
+    pub curator: BelongsTo<Account>,
 }
 
 #[model]
 pub struct DocumentSection {
     pub id: Uuid,
     pub document_id: Uuid,
-    pub view_level_id: Uuid,
+    pub view_level: String,
     pub heading: String,
     pub content: String,
     pub page_from: Option<i32>,
@@ -59,6 +47,4 @@ pub struct DocumentSection {
 
     #[belongs_to]
     pub document: BelongsTo<Document>,
-    #[belongs_to]
-    pub view_level: BelongsTo<ViewLevel>,
 }

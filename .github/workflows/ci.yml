@@ -49,7 +49,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:19
+        image: pgvector/pgvector:pg19
         env:
           POSTGRES_USER: postgres
           POSTGRES_DB: laravel
