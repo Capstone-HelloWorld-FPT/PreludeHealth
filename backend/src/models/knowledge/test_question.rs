@@ -2,7 +2,7 @@ use laravel::model::{BelongsTo, model};
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
-use crate::models::{Curator, Document};
+use crate::models::{Account, Document};
 
 /// A question a curator writes to check that the AI answers correctly from the guidelines.
 #[model]
@@ -14,8 +14,8 @@ pub struct TestQuestion {
     #[default]
     pub created_at: Timestamp,
 
-    #[belongs_to(owner_key = "account_id")]
-    pub curator: BelongsTo<Curator>,
+    #[belongs_to]
+    pub curator: BelongsTo<Account>,
 }
 
 #[model]

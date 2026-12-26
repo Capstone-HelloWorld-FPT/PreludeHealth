@@ -5,10 +5,11 @@ use rand::RngExt;
 
 use crate::config::auth::AuthConfig;
 use crate::mail::VerificationOtpEmail;
-use crate::models::{Account, EmailVerificationCode};
+use crate::models::{Account, VerificationCode};
 use crate::services::jwt::sha256_hex;
 
 const MAX_OTP_ATTEMPTS: i32 = 5;
+const PURPOSE: &str = "verify_email";
 
 pub async fn send_verification_otp(account: &Account) -> laravel::Result<()> {
     let Some(address) = account.mail_address() else {
@@ -22,8 +23,9 @@ pub async fn send_verification_otp(account: &Account) -> laravel::Result<()> {
     let code = format!("{:06}", rand::rng().random_range(0..1_000_000u32));
     let expires_at = laravel::now().plus(auth.otp_ttl_minutes.minutes());
 
-    create!(EmailVerificationCode {
+    create!(VerificationCode {
         account_id: account.id,
+        purpose: PURPOSE,
         code_hash: sha256_hex(&code),
         expires_at: expires_at.timestamp(),
     })
@@ -41,9 +43,9 @@ pub async fn send_verification_otp(account: &Account) -> laravel::Result<()> {
 }
 
 pub async fn verify_otp(account: &Account, code: &str) -> laravel::Result<bool> {
-    let Some(mut record) = EmailVerificationCode::query()
-        .filter(EmailVerificationCode::account_id.eq(account.id))
-        .order_by(EmailVerificationCode::id.desc())
+    let Some(mut record) = VerificationCode::query()
+        .filter(VerificationCode::account_id.eq(account.id) & VerificationCode::purpose.eq(PURPOSE))
+        .order_by(VerificationCode::id.desc())
         .first()
         .await?
     else {
@@ -67,8 +69,8 @@ pub async fn verify_otp(account: &Account, code: &str) -> laravel::Result<bool> 
 }
 
 async fn clear_codes(account_id: i64) -> laravel::Result<()> {
-    let existing = EmailVerificationCode::query()
-        .filter(EmailVerificationCode::account_id.eq(account_id))
+    let existing = VerificationCode::query()
+        .filter(VerificationCode::account_id.eq(account_id) & VerificationCode::purpose.eq(PURPOSE))
         .get()
         .await?;
 

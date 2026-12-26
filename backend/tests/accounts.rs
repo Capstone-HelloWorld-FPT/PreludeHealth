@@ -14,7 +14,7 @@ async fn an_account_may_have_a_phone_instead_of_an_email(app: Application) -> la
         phone: "0901234567",
     })
     .await?;
-    let token = jwt::issue_tokens(&account).await?.access_token;
+    let token = jwt::issue_tokens(&account, None).await?.access_token;
 
     let me = app.get("/api/auth/me").token(&token).await.assert_ok().json();
     assert!(me["account"]["email"].is_null());

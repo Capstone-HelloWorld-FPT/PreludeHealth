@@ -4,17 +4,7 @@ use laravel::str::Uuid;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Account, InviteCode, Patient};
-
-#[model]
-pub struct Caregiver {
-    #[key]
-    pub account_id: i64,
-    pub otp_verified_at: Option<Timestamp>,
-
-    #[belongs_to]
-    pub account: BelongsTo<Account>,
-}
+use crate::models::{Account, Patient};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -24,25 +14,24 @@ pub enum CaregiverLinkStatus {
     Ended,
 }
 
+/// An invitation the patient hands a caregiver, then the link itself: the caregiver is set once
+/// they use the one-time code.
 #[model]
 pub struct CaregiverLink {
     pub id: Uuid,
     pub patient_id: Uuid,
-    pub caregiver_id: i64,
-    pub invite_code_id: Uuid,
-    #[default]
-    pub is_representative: bool,
+    pub caregiver_id: Option<i64>,
     pub status: CaregiverLinkStatus,
-    #[default]
-    pub linked_at: Timestamp,
+    pub code: Option<String>,
+    pub code_expires_at: Option<Timestamp>,
+    pub code_used_at: Option<Timestamp>,
+    pub linked_at: Option<Timestamp>,
     pub ended_at: Option<Timestamp>,
 
     #[belongs_to]
     pub patient: BelongsTo<Patient>,
-    #[belongs_to(owner_key = "account_id")]
-    pub caregiver: BelongsTo<Caregiver>,
     #[belongs_to]
-    pub invite_code: BelongsTo<InviteCode>,
+    pub caregiver: BelongsTo<Option<Account>>,
 }
 
 /// What a caregiver may do for the patient. A change adds a new version instead of editing one.

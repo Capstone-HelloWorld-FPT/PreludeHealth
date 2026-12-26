@@ -136,6 +136,10 @@ pub async fn login(input: ValidRequest<LoginInput>) -> laravel::Result<Response>
 
     rate_limit::clear(&key).await?;
 
+    if account.is_suspended() {
+        return Ok(suspended());
+    }
+
     if account.email_verified_at.is_none() {
         return Ok((
             StatusCode::FORBIDDEN,
@@ -148,12 +152,24 @@ pub async fn login(input: ValidRequest<LoginInput>) -> laravel::Result<Response>
             .into_response());
     }
 
-    let tokens = jwt::issue_tokens(&account).await?;
+    let tokens = jwt::issue_tokens(&account, Some(input.request())).await?;
 
     Ok(jwt::attach_auth_cookies(
         Json(json!({ "account": AuthAccount::from(account) })),
         &tokens,
     ))
+}
+
+/// Only for someone who has proved the account is theirs, so it doesn't reveal which ones exist.
+pub fn suspended() -> Response {
+    (
+        StatusCode::FORBIDDEN,
+        Json(json!({
+            "code": "account_suspended",
+            "message": "This account has been suspended.",
+        })),
+    )
+        .into_response()
 }
 
 pub async fn refresh(request: Request) -> laravel::Result<Response> {
@@ -164,7 +180,7 @@ pub async fn refresh(request: Request) -> laravel::Result<Response> {
         )));
     };
 
-    let Some((account, tokens)) = jwt::rotate_refresh_token(&raw_token).await? else {
+    let Some((account, tokens)) = jwt::rotate_refresh_token(&raw_token, &request).await? else {
         return Ok(jwt::clear_auth_cookies((
             StatusCode::UNAUTHORIZED,
             Json(json!({ "message": "Unauthenticated." })),

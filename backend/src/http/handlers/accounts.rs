@@ -5,7 +5,7 @@ use laravel::time::Timestamp;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::models::{Account, AccountPolicy, AccountRole, Role};
+use crate::models::{Account, AccountPolicy, AccountRole, AccountStatus, Role};
 
 #[derive(Serialize)]
 struct AccountRoleSummary {
@@ -21,6 +21,7 @@ struct AccountListItem {
     full_name: String,
     email: Option<String>,
     phone: Option<String>,
+    status: AccountStatus,
     email_verified: bool,
     created_at: Timestamp,
     is_super_admin: bool,
@@ -70,6 +71,7 @@ pub async fn index(Authenticated(account): Authenticated<Account>) -> laravel::R
                 is_super_admin: account.is_super_admin(),
                 email: account.email,
                 phone: account.phone,
+                status: account.status,
                 email_verified: account.email_verified_at.is_some(),
                 created_at: account.created_at,
                 roles,

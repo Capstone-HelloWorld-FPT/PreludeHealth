@@ -11,7 +11,7 @@ use laravel::testing::prelude::*;
 use serde_json::json;
 
 async fn token_for(account: &Account) -> laravel::Result<String> {
-    Ok(jwt::issue_tokens(account).await?.access_token)
+    Ok(jwt::issue_tokens(account, None).await?.access_token)
 }
 
 fn png(width: u32, height: u32) -> Vec<u8> {

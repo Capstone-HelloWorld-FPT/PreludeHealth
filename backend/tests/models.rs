@@ -9,32 +9,35 @@ use laravel::time::civil::Date;
 
 #[laravel::test]
 async fn staff_profiles_share_their_account_key(_app: Application) -> laravel::Result<()> {
-    let manager = Account::factory().create().await?;
-    create!(Manager { account_id: manager.id }).await?;
     let therapist = therapist().await?;
+    for skill in [TherapyType::Physical, TherapyType::Occupational] {
+        create!(TherapistSkill {
+            therapist_id: therapist,
+            skill: skill,
+        })
+        .await?;
+    }
 
-    let mut staffed = Account::factory().create().await?;
-    update!(staffed {
-        manager_id: Some(manager.id)
-    })
-    .await?;
-    let staffed = Account::query().with(Account::manager).find_or_fail(staffed.id).await?;
+    let account = Account::find_or_fail(therapist).await?;
     let therapist = Therapist::query()
         .with(Therapist::account)
         .find_or_fail(therapist)
         .await?;
+    let skills = TherapistSkill::query()
+        .filter(TherapistSkill::therapist_id.eq(therapist.account_id))
+        .count()
+        .await?;
 
-    assert_eq!(staffed.status, AccountStatus::Active);
-    assert_eq!(staffed.manager.as_ref().map(|m| m.account_id), Some(manager.id));
-    assert_eq!(therapist.therapy_type, TherapyType::Occupational);
+    assert_eq!(account.status, AccountStatus::Active);
     assert_eq!(therapist.account.id, therapist.account_id);
+    assert_eq!(skills, 2);
 
     Ok(())
 }
 
 #[laravel::test]
 async fn patient_tables_round_trip(_app: Application) -> laravel::Result<()> {
-    let receptionist = receptionist().await?;
+    let receptionist = account().await?;
     let patient = create!(Patient {
         account_id: Account::factory().create().await?.id,
         created_by: receptionist,
@@ -47,13 +50,13 @@ async fn patient_tables_round_trip(_app: Application) -> laravel::Result<()> {
         .with((Patient::account, Patient::creator))
         .find_or_fail(patient.id)
         .await?;
-    assert_eq!(patient.creator.account_id, receptionist);
+    assert_eq!(patient.creator.id, receptionist);
     assert_eq!(
         patient.national_id_enc.as_deref().map(String::as_str),
         Some("001099012345")
     );
 
-    let caregiver = caregiver().await?;
+    let caregiver = account().await?;
     let term = create!(Term {
         purpose_code: "data_processing",
         version: "1.0",
@@ -62,30 +65,30 @@ async fn patient_tables_round_trip(_app: Application) -> laravel::Result<()> {
         effective_from: Date::constant(2026, 1, 1),
     })
     .await?;
-    create!(PatientConsent {
+    create!(Consent {
         patient_id: patient.id,
         term_id: term.id,
         decision: ConsentDecision::Accepted,
         method: ConsentMethod::Paper,
     })
     .await?;
-    create!(CaregiverConsent {
-        caregiver_id: caregiver,
+    create!(Consent {
+        account_id: caregiver,
         term_id: term.id,
         decision: ConsentDecision::Withdrawn,
         method: ConsentMethod::App,
     })
     .await?;
-    let invite = create!(InviteCode {
+    let mut link = create!(CaregiverLink {
         patient_id: patient.id,
+        status: CaregiverLinkStatus::Pending,
         code: "AB12CD34",
-        expires_at: laravel::now().plus(1.days()),
+        code_expires_at: laravel::now().plus(1.days()),
     })
     .await?;
-    let link = create!(CaregiverLink {
-        patient_id: patient.id,
-        caregiver_id: caregiver,
-        invite_code_id: invite.id,
+    assert!(link.linked_at.is_none());
+    update!(link {
+        caregiver_id: Some(caregiver),
         status: CaregiverLinkStatus::Active,
     })
     .await?;
@@ -96,10 +99,10 @@ async fn patient_tables_round_trip(_app: Application) -> laravel::Result<()> {
     })
     .await?;
     let link = CaregiverLink::query()
-        .with((CaregiverLink::caregiver, CaregiverLink::invite_code))
+        .with(CaregiverLink::caregiver)
         .find_or_fail(link.id)
         .await?;
-    assert_eq!(link.caregiver.account_id, caregiver);
+    assert_eq!(link.caregiver.as_ref().map(|c| c.id), Some(caregiver));
 
     Ok(())
 }
@@ -108,7 +111,7 @@ async fn patient_tables_round_trip(_app: Application) -> laravel::Result<()> {
 async fn clinical_tables_round_trip(_app: Application) -> laravel::Result<()> {
     let doctor = doctor().await?;
     let therapist = therapist().await?;
-    let receptionist = receptionist().await?;
+    let receptionist = account().await?;
     let patient = patient(receptionist).await?;
     let episode = episode(patient).await?;
 
@@ -140,10 +143,10 @@ async fn clinical_tables_round_trip(_app: Application) -> laravel::Result<()> {
         item_code: "home_safety",
     })
     .await?;
-    create!(FollowUpVisit {
+    create!(Visit {
         patient_id: patient,
         doctor_id: doctor,
-        receptionist_id: receptionist,
+        created_by: receptionist,
         scheduled_at: laravel::now().plus(7.days()),
         status: VisitStatus::Scheduled,
     })
@@ -154,10 +157,7 @@ async fn clinical_tables_round_trip(_app: Application) -> laravel::Result<()> {
         .find_or_fail(assignment.id)
         .await?;
     assert!(assignment.doctor.is_none());
-    assert_eq!(
-        assignment.therapist.as_ref().map(|t| t.therapy_type),
-        Some(TherapyType::Occupational)
-    );
+    assert_eq!(assignment.therapist.as_ref().map(|t| t.account_id), Some(therapist));
 
     Ok(())
 }
@@ -166,31 +166,36 @@ async fn clinical_tables_round_trip(_app: Application) -> laravel::Result<()> {
 async fn rehab_tables_round_trip(_app: Application) -> laravel::Result<()> {
     let doctor = doctor().await?;
     let therapist = therapist().await?;
-    let caregiver = caregiver().await?;
-    let episode = episode(patient(receptionist().await?).await?).await?;
-    let (roadmap, version) = roadmap(episode, doctor).await?;
+    let caregiver = account().await?;
+    let patient = patient(caregiver).await?;
+    let episode = episode(patient).await?;
+    let version = roadmap_version(episode, doctor).await?;
 
-    let exercise = create!(RehabExercise {
+    let item = create!(RoadmapItem {
         roadmap_version_id: version,
-        name: "Sit to stand",
-        instructions: "…",
+        title: "Sit to stand",
+        content: "…",
+        label: RoadmapItemLabel::New,
+        sort_order: 1,
         frequency: "3x/day",
+        is_home: true,
     })
     .await?;
     let session = create!(ExerciseSession {
-        rehab_exercise_id: exercise.id,
-        caregiver_id: caregiver,
+        roadmap_item_id: item.id,
+        marked_by: caregiver,
         result: SessionResult::Partial,
     })
     .await?;
     create!(SymptomReport {
+        patient_id: patient,
         session_id: session.id,
         symptoms: "Dizzy",
         severity: Severity::Moderate,
     })
     .await?;
     create!(Proposal {
-        roadmap_id: roadmap,
+        episode_id: episode,
         therapist_id: therapist,
         doctor_id: doctor,
         target_stage: RehabStage::Chronic,
@@ -204,22 +209,22 @@ async fn rehab_tables_round_trip(_app: Application) -> laravel::Result<()> {
         .find_or_fail(version)
         .await?;
     let session = ExerciseSession::query()
-        .with((ExerciseSession::patient, ExerciseSession::caregiver))
+        .with((ExerciseSession::roadmap_item, ExerciseSession::marker))
         .find_or_fail(session.id)
         .await?;
     assert_eq!(version.approver.as_ref().map(|d| d.account_id), Some(doctor));
-    assert!(session.patient.is_none());
-    assert_eq!(session.caregiver.as_ref().map(|c| c.account_id), Some(caregiver));
+    assert!(session.roadmap_item.is_home);
+    assert_eq!(session.marker.id, caregiver);
 
     Ok(())
 }
 
 #[laravel::test]
 async fn knowledge_tables_round_trip(_app: Application) -> laravel::Result<()> {
-    let curator = curator().await?;
+    let curator = account().await?;
     let doctor = doctor().await?;
-    let episode = episode(patient(receptionist().await?).await?).await?;
-    let (_, version) = roadmap(episode, doctor).await?;
+    let episode = episode(patient(account().await?).await?).await?;
+    let version = roadmap_version(episode, doctor).await?;
     let item = create!(RoadmapItem {
         roadmap_version_id: version,
         title: "Walk",
@@ -240,15 +245,9 @@ async fn knowledge_tables_round_trip(_app: Application) -> laravel::Result<()> {
         file_hash: "b".repeat(64),
     })
     .await?;
-    let level = create!(ViewLevel {
-        code: "basic",
-        name: "Basic",
-        rank: 1_i16,
-    })
-    .await?;
     let section = create!(DocumentSection {
         document_id: document.id,
-        view_level_id: level.id,
+        view_level: "basic",
         heading: "1.",
         content: "…",
         sort_order: 1,
@@ -271,7 +270,6 @@ async fn knowledge_tables_round_trip(_app: Application) -> laravel::Result<()> {
         account_id: doctor,
         question: "?",
         detail_level: DetailLevel::Detailed,
-        curator_status: CuratorStatus::Corrected,
     })
     .await?;
     create!(Citation {
@@ -292,7 +290,7 @@ async fn knowledge_tables_round_trip(_app: Application) -> laravel::Result<()> {
         .find_or_fail(citation.id)
         .await?;
     assert_eq!(citation.qa.as_ref().map(|qa| qa.id), Some(qa.id));
-    assert_eq!(citation.section.view_level_id, level.id);
+    assert_eq!(citation.section.view_level, "basic");
 
     Ok(())
 }
@@ -300,7 +298,7 @@ async fn knowledge_tables_round_trip(_app: Application) -> laravel::Result<()> {
 #[laravel::test]
 async fn activity_tables_round_trip(_app: Application) -> laravel::Result<()> {
     let doctor = doctor().await?;
-    let patient = patient(receptionist().await?).await?;
+    let patient = patient(account().await?).await?;
 
     let log = create!(AccessLog {
         account_id: doctor,
@@ -333,7 +331,7 @@ async fn activity_tables_round_trip(_app: Application) -> laravel::Result<()> {
 async fn an_assignment_needs_exactly_one_assignee(_app: Application) -> laravel::Result<()> {
     let doctor = doctor().await?;
     let therapist = therapist().await?;
-    let episode = episode(patient(receptionist().await?).await?).await?;
+    let episode = episode(patient(account().await?).await?).await?;
 
     let both = create!(Assignment {
         episode_id: episode,
@@ -361,7 +359,6 @@ async fn doctor() -> laravel::Result<i64> {
     let account = Account::factory().create().await?;
     create!(Doctor {
         account_id: account.id,
-        license_no: format!("BS-{}", account.id),
         max_patients: 20,
     })
     .await?;
@@ -373,7 +370,6 @@ async fn therapist() -> laravel::Result<i64> {
     let account = Account::factory().create().await?;
     create!(Therapist {
         account_id: account.id,
-        therapy_type: TherapyType::Occupational,
         max_patients: 10,
     })
     .await?;
@@ -381,31 +377,14 @@ async fn therapist() -> laravel::Result<i64> {
     Ok(account.id)
 }
 
-async fn receptionist() -> laravel::Result<i64> {
-    let account = Account::factory().create().await?;
-    create!(Receptionist { account_id: account.id }).await?;
-
-    Ok(account.id)
+async fn account() -> laravel::Result<i64> {
+    Ok(Account::factory().create().await?.id)
 }
 
-async fn curator() -> laravel::Result<i64> {
-    let account = Account::factory().create().await?;
-    create!(Curator { account_id: account.id }).await?;
-
-    Ok(account.id)
-}
-
-async fn caregiver() -> laravel::Result<i64> {
-    let account = Account::factory().create().await?;
-    create!(Caregiver { account_id: account.id }).await?;
-
-    Ok(account.id)
-}
-
-async fn patient(receptionist: i64) -> laravel::Result<Uuid> {
+async fn patient(created_by: i64) -> laravel::Result<Uuid> {
     let patient = create!(Patient {
         account_id: Account::factory().create().await?.id,
-        created_by: receptionist,
+        created_by: created_by,
         profile_status: ProfileStatus::Draft,
     })
     .await?;
@@ -425,16 +404,11 @@ async fn episode(patient: Uuid) -> laravel::Result<Uuid> {
     Ok(episode.id)
 }
 
-/// A roadmap and its first version, approved by `doctor`.
-async fn roadmap(episode: Uuid, doctor: i64) -> laravel::Result<(Uuid, Uuid)> {
-    let roadmap = create!(Roadmap {
+/// The first version of an episode's roadmap, approved by `doctor`.
+async fn roadmap_version(episode: Uuid, doctor: i64) -> laravel::Result<Uuid> {
+    let version = create!(RoadmapVersion {
         episode_id: episode,
         phase: RoadmapPhase::Outpatient,
-        status: RoadmapStatus::Active,
-    })
-    .await?;
-    let version = create!(RoadmapVersion {
-        roadmap_id: roadmap.id,
         version_no: 1,
         status: RoadmapVersionStatus::Approved,
         approved_by: doctor,
@@ -442,5 +416,5 @@ async fn roadmap(episode: Uuid, doctor: i64) -> laravel::Result<(Uuid, Uuid)> {
     })
     .await?;
 
-    Ok((roadmap.id, version.id))
+    Ok(version.id)
 }

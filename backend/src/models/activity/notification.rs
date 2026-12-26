@@ -7,7 +7,7 @@ use crate::models::Account;
 #[model]
 pub struct Notification {
     pub id: Uuid,
-    pub account_id: i64,
+    pub account_id: Option<i64>,
     #[column("type")]
     pub kind: String,
     pub title: String,
@@ -17,5 +17,5 @@ pub struct Notification {
     pub created_at: Timestamp,
 
     #[belongs_to]
-    pub account: BelongsTo<Account>,
+    pub account: BelongsTo<Option<Account>>,
 }

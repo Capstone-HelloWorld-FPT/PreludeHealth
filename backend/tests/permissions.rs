@@ -17,7 +17,7 @@ async fn make_admin() -> laravel::Result<(Account, String)> {
     })
     .await?;
 
-    let token = jwt::issue_tokens(&admin).await?.access_token;
+    let token = jwt::issue_tokens(&admin, None).await?.access_token;
     Ok((admin, token))
 }
 
@@ -30,7 +30,7 @@ async fn guests_and_accounts_without_permissions_cannot_access_permission_endpoi
     app.get("/api/accounts").await.assert_unauthorized();
 
     let regular = Account::factory().create().await?;
-    let token = jwt::issue_tokens(&regular).await?.access_token;
+    let token = jwt::issue_tokens(&regular, None).await?.access_token;
 
     app.get("/api/permissions/catalog")
         .token(&token)
@@ -416,7 +416,7 @@ fn app_with_super_admin() -> Application {
 }
 
 async fn token_for(account: &Account) -> laravel::Result<String> {
-    Ok(jwt::issue_tokens(account).await?.access_token)
+    Ok(jwt::issue_tokens(account, None).await?.access_token)
 }
 
 #[laravel::test(app = app_with_super_admin)]
@@ -550,7 +550,7 @@ async fn the_audit_log_lists_changes_newest_first_for_those_allowed(app: Applica
     let regular = Account::factory().create().await?;
 
     app.get("/api/audit-logs")
-        .token(&jwt::issue_tokens(&regular).await?.access_token)
+        .token(&jwt::issue_tokens(&regular, None).await?.access_token)
         .await
         .assert_forbidden();
 

@@ -36,3 +36,7 @@ node_modules/
 # ===== Frontend (React + Vite) =====
 /frontend/dist/
 /frontend/dist-ssr/
+
+# ===== Design diagrams (kept locally) =====
+*.drawio
+/physical_diagram.xml

@@ -24,6 +24,8 @@ impl RequestGuard for JwtGuard {
             return Ok(None);
         };
 
-        Account::find(account_id).await
+        Ok(Account::find(account_id)
+            .await?
+            .filter(|account| !account.is_suspended()))
     }
 }
