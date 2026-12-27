@@ -4,7 +4,7 @@ use laravel::str::Uuid;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Account, Doctor, Therapist, TreatmentEpisode};
+use crate::models::{Account, Doctor, Therapist, TherapyOrder, TherapyType, TreatmentEpisode};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -26,6 +26,10 @@ pub struct Assignment {
     pub ended_at: Option<Timestamp>,
     pub end_reason: Option<String>,
     pub created_by: i64,
+    pub order_id: Option<Uuid>,
+    pub skill: Option<TherapyType>,
+    pub approved_by: Option<i64>,
+    pub handover_note: Option<String>,
 
     #[belongs_to(foreign_key = "episode_id")]
     pub episode: BelongsTo<TreatmentEpisode>,
@@ -35,4 +39,8 @@ pub struct Assignment {
     pub therapist: BelongsTo<Option<Therapist>>,
     #[belongs_to(foreign_key = "created_by")]
     pub creator: BelongsTo<Account>,
+    #[belongs_to]
+    pub order: BelongsTo<Option<TherapyOrder>>,
+    #[belongs_to(foreign_key = "approved_by", owner_key = "account_id")]
+    pub approver: BelongsTo<Option<Doctor>>,
 }
