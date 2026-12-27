@@ -7,16 +7,16 @@ use std::{env, fs};
 
 const HEADER: &str = "id\ttitle\tticket\tstatus\ttests\tnote";
 
-/// How many rules SRS-V3 (27/12/2026) numbers in each series, so a deleted row is noticed.
+/// How many rules each series has, so a deleted row is noticed: SRS-V3 of 27/12/2026, the version with QC-47.
 const RULES_PER_SERIES: [(&str, usize); 18] = [
-    ("BR-60", 33),
+    ("BR-60", 34),
     ("BR-61", 12),
     ("BR-62", 16),
     ("BR-63", 19),
     ("BR-64", 16),
     ("BR-65", 10),
     ("BR-66", 20),
-    ("BR-67", 18),
+    ("BR-67", 19),
     ("BR-68", 18),
     ("BR-69", 11),
     ("BR-70", 14),
@@ -24,9 +24,9 @@ const RULES_PER_SERIES: [(&str, usize); 18] = [
     ("BR-78", 16),
     ("BR-104", 14),
     ("BR-105", 17),
-    ("BR-106", 16),
-    ("BR-107", 10),
-    ("QC", 42),
+    ("BR-106", 17),
+    ("BR-107", 15),
+    ("QC", 47),
 ];
 
 struct Rule<'a> {

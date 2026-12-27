@@ -1,0 +1,185 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PreludeHealth API: Giao tiếp với phần AI và tài liệu (BE-39)",
+    "version": "0.1.0-draft",
+    "description": "Chỉ máy chủ phần AI gọi. Frontend và mobile không dùng file này."
+  },
+  "paths": {
+    "/api/assistant/access": {
+      "get": {
+        "operationId": "assistant.get_api_assistant_access",
+        "summary": "Người này có được hỏi AI không",
+        "tags": ["assistant"],
+        "x-ticket": "BE-39",
+        "x-status": "mock",
+        "x-roles": ["assistant"],
+        "parameters": [
+          {"name": "account_id", "in": "query", "required": true, "schema": {"type": "integer", "format": "int64"}},
+          {"name": "patient_id", "in": "query", "required": false, "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"access": {"$ref": "#/components/schemas/AiAccess"}},
+                  "required": ["access"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      }
+    },
+    "/api/assistant/alerts": {
+      "post": {
+        "operationId": "assistant.post_api_assistant_alerts",
+        "summary": "Chatbot báo dấu hiệu cấp cứu",
+        "tags": ["assistant"],
+        "x-ticket": "BE-39",
+        "x-status": "mock",
+        "x-roles": ["assistant"],
+        "description": "Khách, bác sĩ, KTV hỏi thì không gọi API này.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_key": {"type": "string", "format": "uuid", "examples": ["0199d9ee-7253-710e-8983-561b0447bc0f"]},
+                  "account_id": {"type": "integer", "format": "int64", "examples": [41]},
+                  "patient_id": {"type": "string", "format": "uuid", "examples": ["01992295-ff7a-78bd-88b3-f2884c648214"]},
+                  "symptom_codes": {"type": "array", "items": {"type": "string"}, "examples": [["E1"]]},
+                  "occurred_at": {"type": "string", "format": "date-time"}
+                },
+                "required": ["client_key", "account_id", "patient_id", "symptom_codes", "occurred_at"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "alert_id": {"type": "string", "format": "uuid", "examples": ["0199df90-5058-7dd6-87a4-09fef81480e8"]},
+                    "guidance": {"type": "string", "examples": ["Gọi 113 ngay."]}
+                  },
+                  "required": ["alert_id", "guidance"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/assistant/patients/{patient}/facts": {
+      "get": {
+        "operationId": "assistant.get_api_assistant_patients_patient_facts",
+        "summary": "Dữ liệu đã bỏ định danh để trả lời người nhà",
+        "tags": ["assistant"],
+        "x-ticket": "BE-39",
+        "x-status": "mock",
+        "x-roles": ["assistant"],
+        "parameters": [
+          {"name": "patient", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
+          {"name": "account_id", "in": "query", "required": true, "schema": {"type": "integer", "format": "int64"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "groups": {"type": "array", "items": {"type": "string"}, "examples": [["schedule"]]},
+                    "facts": {"examples": [{"next_session": "2027-01-05T02:00:00Z"}]}
+                  },
+                  "required": ["groups", "facts"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/api/assistant/section-status-changes": {
+      "post": {
+        "operationId": "assistant.post_api_assistant_section_status_changes",
+        "summary": "Mục tài liệu đổi trạng thái",
+        "tags": ["assistant"],
+        "x-ticket": "BE-39",
+        "x-status": "mock",
+        "x-roles": ["assistant"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_key": {"type": "string", "format": "uuid", "examples": ["0199d9ee-7253-710e-8983-561b0447bc0f"]},
+                  "section_id": {"type": "string", "format": "uuid", "examples": ["01993fb4-5623-7cb3-8075-a8af9a2f81ef"]},
+                  "from": {"type": "string", "enum": ["active", "suspended", "expired"]},
+                  "to": {"type": "string", "enum": ["suspended", "expired", "active"]}
+                },
+                "required": ["client_key", "section_id", "from", "to"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "outdated_drafts": {"type": "integer", "examples": [1]},
+                    "roadmaps_to_review": {"type": "integer", "examples": [0]}
+                  },
+                  "required": ["outdated_drafts", "roadmaps_to_review"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AiAccess": {
+        "type": "object",
+        "properties": {
+          "may_use_chat": {"type": "boolean"},
+          "may_ask_about_patient": {"type": "boolean"},
+          "patient_id": {"type": ["string", "null"], "format": "uuid", "examples": ["01992295-ff7a-78bd-88b3-f2884c648214"]},
+          "reason": {"type": ["string", "null"], "examples": [null]}
+        },
+        "required": ["may_use_chat", "may_ask_about_patient", "patient_id", "reason"]
+      }
+    }
+  },
+  "security": [{"cookie": []}, {"bearer": []}]
+}

@@ -16,7 +16,7 @@ BR-60-14	Tài khoản người đại diện	BE-14	todo
 BR-60-15	5 mục đích đồng ý	BE-12	todo		
 BR-60-16	Không đánh dấu sẵn	BE-12	todo		
 BR-60-17	Thông báo trước khi chọn	BE-12	todo		
-BR-60-18	Cách ký	BE-12	todo		
+BR-60-18	Cách ký	BE-12	conflict		ConsentMethod đang là app, paper, verbal; SRS chỉ nhận chữ ký (giấy, tablet) hoặc OTP. Hỏi bằng lời chỉ dùng cho buổi chỉ đánh giá (BR-64-16)
 BR-60-19	Bằng chứng đồng ý	BE-12	todo		
 BR-60-20	Trạng thái theo mục (1)	BE-12	conflict		ProfileStatus đang là draft, active, archived
 BR-60-21	Hồ sơ RESTRICTED	BE-12	todo		
@@ -32,10 +32,11 @@ BR-60-30	Lưu bệnh án chỉ là thông báo	BE-12	todo
 BR-60-31	Người nhà ký tạm	BE-13	todo		
 BR-60-32	Không có ai quyết	BE-13	todo		
 BR-60-33	Từ chối chuyển viện, không rõ danh tính	BE-11	todo		
+BR-60-34	Họ tên, ngày sinh: bản nào đúng	BE-10	conflict		PATCH /api/profile đang cho mọi người tự sửa họ tên, ngày sinh; SRS chỉ cho người nhà
 BR-61-01	Điều kiện gán	BE-15	todo		
 BR-61-02	Trưởng khoa	BE-04	todo		
 BR-61-03	Danh sách bác sĩ	BE-15	todo		
-BR-61-04	Chọn hợp lệ	BE-15	todo		
+BR-61-04	Chọn hợp lệ	BE-15	todo		Trên main (c9611a2) doctors.max_patients đã cho để trống
 BR-61-05	Yêu cầu đổi	BE-16	todo		
 BR-61-06	Chuyển giao	BE-16	todo		
 BR-61-07	Bác sĩ khám thay	BE-16	todo		
@@ -50,7 +51,7 @@ BR-62-03	Phần bác sĩ nhập	BE-18	todo
 BR-62-04	Ai chấm Barthel	BE-19	todo		
 BR-62-05	Ai nhập giai đoạn lâm sàng	BE-28	todo		
 BR-62-06	Dải điểm	BE-18	todo		
-BR-62-07	Giai đoạn theo thời gian	BE-18	conflict		StageSource::Auto đang ghi là tính từ điểm NIHSS, mRS, Barthel
+BR-62-07	Giai đoạn theo thời gian	BE-18	conflict		StageSource::Auto đang ghi là tính từ điểm NIHSS, mRS, Barthel; RehabStage có 3 giai đoạn, SRS có 4
 BR-62-08	Giai đoạn lâm sàng	BE-18	todo		
 BR-62-09	Đột quỵ cấp	BE-34	todo		
 BR-62-10	11	BE-25	todo		
@@ -88,14 +89,14 @@ BR-64-06	Sửa lộ trình	BE-23	todo
 BR-64-07	Từ chối	BE-23	todo		
 BR-64-08	Bài chống chỉ định và bài thận trọng	BE-23	todo		
 BR-64-09	Chặn duyệt	BE-23	todo		
-BR-64-10	Lưu bản đã duyệt	BE-23	todo		
+BR-64-10	Lưu bản đã duyệt	BE-23	conflict		RoadmapVersionStatus có pending_approval, thiếu outdated; RoadmapPhase có inpatient, SRS chỉ có ngoại trú
 BR-64-11	Sau khi duyệt	BE-23	todo		
 BR-64-12	Nhật ký	BE-23	todo		
 BR-64-13	Duyệt thứ tự bài	BE-23	todo		
 BR-64-14	Được tập ở nhà	BE-23	todo		
 BR-64-15	Nhắc và chuyển cấp	BE-23	todo		
 BR-64-16	Đồng ý điều trị	BE-24	todo		
-BR-65-01	Phạm vi	BE-26	todo		
+BR-65-01	Phạm vi	BE-26	conflict		Model Proposal: target_stage đang dùng giai đoạn thời gian; SRS đề nghị đổi giai đoạn lâm sàng
 BR-65-02	Ai đề nghị, ai quyết	BE-26	todo		
 BR-65-03	Nội dung đổi giai đoạn	BE-26	todo		
 BR-65-04	Đề nghị hợp lệ	BE-26	todo		
@@ -143,6 +144,7 @@ BR-67-15	Trích dẫn và giới hạn của AI	-	outside		Phần AI và tài li
 BR-67-16	Lưu lịch sử	-	outside		Phần AI và tài liệu, không thuộc việc của backend này
 BR-67-17	Nhật ký	-	outside		Phần AI và tài liệu, không thuộc việc của backend này
 BR-67-18	Báo đang trò chuyện với AI	-	outside		Phần AI và tài liệu, không thuộc việc của backend này
+BR-67-19	Xóa lịch sử hỏi đáp	-	outside		Phần AI xóa; backend phát sự kiện đóng đợt (BE-36).
 BR-68-01	Quyền tải tài liệu	-	outside		Phần AI và tài liệu, không thuộc việc của backend này
 BR-68-02	Điều kiện tài liệu	-	outside		Phần AI và tài liệu, không thuộc việc của backend này
 BR-68-03	Đọc chữ	-	outside		Phần AI và tài liệu, không thuộc việc của backend này
@@ -175,7 +177,7 @@ BR-69-11	Bài tập tại nhà sau khi đóng đợt	-	outside		Phần AI và t�
 BR-70-01	Người kiểm soát	BE-37	todo		
 BR-70-02	Hỗ trợ tại quầy	BE-37	todo		
 BR-70-03	Điều kiện chia sẻ	BE-37	todo		
-BR-70-04	Mã mời và liên kết	BE-37	todo		
+BR-70-04	Mã mời và liên kết	BE-37	conflict		CaregiverLinkStatus đang là pending, active, ended; thiếu rejected, expired, revoked
 BR-70-05	Cấp quyền (dùng cả 70.2)	BE-38	todo		
 BR-70-06	Đổi và rút quyền	BE-38	todo		
 BR-70-07	Tự động kết thúc	BE-38	todo		
@@ -253,14 +255,15 @@ BR-106-07	Giờ đăng ký	BE-07	todo
 BR-106-08	Báo Sở Y tế	BE-07	todo		
 BR-106-09	Cho nghỉ	BE-42	todo		
 BR-106-10	Tài khoản nhân viên	BE-07	partial		Đã chặn đăng nhập khi bị khóa; chưa có API tạo, khóa, mở khóa
-BR-106-11	30	BE-03	todo		
-BR-106-12	Dấu hiệu dừng tập	BE-06	todo		
+BR-106-11	Con số cấu hình	BE-03	todo		
+BR-106-12	Dấu hiệu dừng tập	BE-06	conflict		Severity đang là mild, moderate, severe; SRS: chỉ ghi nhận, cần chú ý, khẩn cấp
 BR-106-13	Trưởng khoa vắng, ủy quyền	BE-04	todo		
 BR-106-14	Dữ liệu demo	-	outside		Nhãn DEMO do giao diện hiện
 BR-106-15	Nhật ký	BE-07	todo		
 BR-106-16	Người duyệt thứ hai	BE-36	todo		
+BR-106-17	Ba lựa chọn chuyên môn của Trưởng khoa	BE-27	todo		
 BR-107-01	Ai có tài khoản	BE-37	conflict		POST /auth/register mở cho mọi người, không cần mã mời; Google tự tạo tài khoản
-BR-107-02	Tên đăng nhập	BE-09	conflict		Đang đăng nhập bằng email
+BR-107-02	Tên đăng nhập	BE-09	conflict		Đang đăng nhập bằng email, kể cả nhân viên
 BR-107-03	Kích hoạt	BE-09	todo		
 BR-107-04	Mật khẩu	BE-05	conflict		Cấu hình đang dùng bcrypt
 BR-107-05	Quên mật khẩu	BE-09	conflict		OTP đang gửi email, 10 phút, sai 5 lần; chưa có quên mật khẩu
@@ -269,6 +272,11 @@ BR-107-07	Sau đăng nhập	BE-32	todo
 BR-107-08	Không dùng ứng dụng	BE-14	todo		
 BR-107-09	Nhật ký	BE-09	todo		
 BR-107-10	Đồng ý điều khoản sử dụng	BE-37	todo		
+BR-107-11	Sai mật khẩu nhiều lần	BE-09	partial		Trên main (884b7aa) đã khóa 15 phút sau 5 lần sai; hai số còn viết cứng, chưa đổi được. Khi bị khóa trả 429 account_locked, còn số không có tài khoản trả 422, nên người lạ dò được số nào có tài khoản
+BR-107-12	Phiên đăng nhập	BE-09	conflict		Mỗi lần làm mới phiên lại được thêm 30 ngày, cho cả nhân viên; SRS tính từ lúc đăng nhập, nhân viên 12 giờ
+BR-107-13	Nhân viên cũng là người bệnh hoặc người nhà	BE-42	todo		
+BR-107-14	Khóa tài khoản vì vi phạm	BE-46	todo		
+BR-107-15	Đăng và đổi điều khoản, chính sách	BE-45	todo		
 QC-01	Sơ cứu	-	outside		Sơ cứu và gọi 113 làm ngoài hệ thống
 QC-02	Hồ sơ tạm	BE-11	todo		
 QC-03	Khi biết danh tính	BE-11	todo		
@@ -299,15 +307,20 @@ QC-27	Người đang tập khi mất điện	-	outside		Phòng khám
 QC-28	Chuẩn bị trước, ai cho chuyển sang giấy	BE-41	todo		
 QC-29	Ghi giấy: được làm gì, không được làm gì	-	outside		Phòng khám ghi giấy; phần nhập lại ở BE-40
 QC-30	Ứng dụng của người bệnh khi mất mạng	-	outside		Ứng dụng điện thoại; backend nhận gửi lại không trùng ở BE-02
-QC-31	Nhân viên rớt mạng giữa chừng	BE-02	todo		
+QC-31	Nhân viên rớt mạng giữa chừng	BE-27	todo		
 QC-32	Nhập bù khi có lại	BE-40	todo		
 QC-33	Hạn và việc tự chạy	BE-40	todo		
 QC-34	Cảnh báo khi một bên mất kết nối	BE-33	todo		
 QC-35	Sao lưu, khôi phục, ghi lại sự cố	BE-41	todo		
 QC-36	Phải mã hóa những gì	BE-05	todo		
-QC-37	Thuật toán	BE-05	todo		
+QC-37	Thuật toán	BE-05	conflict		APP_CIPHER mặc định AES-256-CBC và .env.example không đặt; SRS cấm CBC cho dữ liệu mới
 QC-38	Giữ khóa	BE-05	todo		
 QC-39	Thuê máy chủ, dịch vụ ngoài	-	outside		Vận hành: hợp đồng máy chủ
 QC-40	Lộ hoặc mất khóa, mất thiết bị	-	outside		Vận hành: xử lý lộ khóa, mất thiết bị
 QC-41	Thủ tục về mật mã dân sự	-	outside		Vận hành: thủ tục mật mã
 QC-42	Kiểm trước khi dùng thật, xem lại hằng năm	-	outside		Vận hành: kiểm trước khi dùng thật
+QC-43	Lịch nghỉ và cách đếm hạn	BE-44	todo		
+QC-44	Chọn nhà cung cấp SMS, AI, máy chủ	BE-43	todo		
+QC-45	Khiếu nại	BE-47	todo		
+QC-46	Yêu cầu về dữ liệu	BE-48	todo		
+QC-47	Lộ dữ liệu	BE-49	todo		

@@ -1,0 +1,613 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "PreludeHealth API: Khám, lượng giá, mục tiêu (CAP-62)", "version": "0.1.0-draft"},
+  "paths": {
+    "/api/patients/{patient}/record": {
+      "get": {
+        "operationId": "examinations.get_api_patients_patient_record",
+        "summary": "Dòng thời gian hồ sơ",
+        "tags": ["examinations"],
+        "x-ticket": "BE-17",
+        "x-status": "mock",
+        "x-roles": ["main_doctor", "covering_doctor", "department_head", "therapist", "duty_doctor"],
+        "description": "Mỗi lần Trưởng khoa hoặc bác sĩ trực mở đều được ghi nhật ký trước khi trả. Không có bản nháp, video, chat riêng.",
+        "parameters": [
+          {"name": "patient", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
+          {"name": "cursor", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "patient": {"$ref": "shared.json#/components/schemas/PatientRef"},
+                    "entries": {"type": "array", "items": {"$ref": "#/components/schemas/TimelineEntry"}},
+                    "next_cursor": {"type": ["string", "null"], "examples": [null]}
+                  },
+                  "required": ["patient", "entries", "next_cursor"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/api/episodes/{episode}/examinations": {
+      "get": {
+        "operationId": "examinations.get_api_episodes_episode_examinations",
+        "summary": "Các phiên bản khám",
+        "tags": ["examinations"],
+        "x-ticket": "BE-18",
+        "x-status": "mock",
+        "x-roles": ["main_doctor", "covering_doctor", "department_head", "therapist"],
+        "parameters": [{"name": "episode", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"examinations": {"type": "array", "items": {"$ref": "#/components/schemas/Examination"}}},
+                  "required": ["examinations"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      },
+      "post": {
+        "operationId": "examinations.post_api_episodes_episode_examinations",
+        "summary": "Lưu phiên bản khám mới",
+        "tags": ["examinations"],
+        "x-ticket": "BE-18",
+        "x-status": "mock",
+        "x-roles": ["main_doctor", "covering_doctor"],
+        "description": "Nghi đột quỵ mới hoặc khởi phát dưới 24 giờ: vẫn lưu, trả `emergency: true` và hướng dẫn gọi 113.",
+        "parameters": [{"name": "episode", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ExaminationInput"}}}
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "examination": {"$ref": "#/components/schemas/Examination"},
+                    "emergency": {"type": "boolean", "examples": [false]},
+                    "guidance": {"type": ["string", "null"], "examples": [null]}
+                  },
+                  "required": ["examination", "emergency", "guidance"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"client_key_reused": {"$ref": "shared.json#/components/examples/client_key_reused"}}
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/examinations/{examination}": {
+      "get": {
+        "operationId": "examinations.get_api_examinations_examination",
+        "summary": "Một phiên bản khám",
+        "tags": ["examinations"],
+        "x-ticket": "BE-18",
+        "x-status": "mock",
+        "x-roles": ["main_doctor", "covering_doctor", "department_head", "therapist"],
+        "parameters": [{"name": "examination", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"examination": {"$ref": "#/components/schemas/Examination"}},
+                  "required": ["examination"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/api/examinations/{examination}/clinical-stage": {
+      "put": {
+        "operationId": "examinations.put_api_examinations_examination_clinical_stage",
+        "summary": "Bác sĩ chính xác nhận hoặc bác giai đoạn do bác sĩ khám thay đề nghị",
+        "tags": ["examinations"],
+        "x-ticket": "BE-28",
+        "x-status": "mock",
+        "x-roles": ["main_doctor"],
+        "parameters": [{"name": "examination", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "confirmed": {"type": "boolean"},
+                  "reason": {"type": ["string", "null"], "examples": ["Nội dung ghi chú."]}
+                },
+                "required": ["confirmed"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"examination": {"$ref": "#/components/schemas/Examination"}},
+                  "required": ["examination"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}}
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/episodes/{episode}/outpatient-fitness": {
+      "put": {
+        "operationId": "examinations.put_api_episodes_episode_outpatient_fitness",
+        "summary": "Ghi đủ điều kiện ngoại trú",
+        "tags": ["examinations"],
+        "x-ticket": "BE-20",
+        "x-status": "mock",
+        "x-roles": ["main_doctor"],
+        "description": "Không có giấy ra viện: nếu Trưởng khoa đặt là bắt buộc (`discharge_paper_required`) thì trả 422; nếu không thì phải ghi `no_discharge_paper_reason`.",
+        "parameters": [{"name": "episode", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OutpatientFitnessInput"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"outpatient_fitness": {"$ref": "#/components/schemas/OutpatientFitness"}},
+                  "required": ["outpatient_fitness"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"new_stroke_suspected": {"$ref": "shared.json#/components/examples/new_stroke_suspected"}}
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/episodes/{episode}/assessments": {
+      "get": {
+        "operationId": "examinations.get_api_episodes_episode_assessments",
+        "summary": "Điểm Barthel, FIM qua thời gian",
+        "tags": ["examinations"],
+        "x-ticket": "BE-19",
+        "x-status": "mock",
+        "x-roles": ["main_doctor", "covering_doctor", "department_head", "therapist"],
+        "parameters": [{"name": "episode", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"assessments": {"type": "array", "items": {"$ref": "#/components/schemas/Assessment"}}},
+                  "required": ["assessments"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      },
+      "post": {
+        "operationId": "examinations.post_api_episodes_episode_assessments",
+        "summary": "Lưu điểm",
+        "tags": ["examinations"],
+        "x-ticket": "BE-19",
+        "x-status": "mock",
+        "x-roles": ["main_doctor", "covering_doctor", "therapist"],
+        "parameters": [{"name": "episode", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_key": {"type": "string", "format": "uuid", "examples": ["0199d9ee-7253-710e-8983-561b0447bc0f"]},
+                  "order_id": {"type": ["string", "null"], "format": "uuid", "examples": [null]},
+                  "barthel": {"type": "integer", "examples": [55]},
+                  "fim": {"type": ["integer", "null"], "examples": [null]}
+                },
+                "required": ["client_key", "barthel"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"assessment": {"$ref": "#/components/schemas/Assessment"}},
+                  "required": ["assessment"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"assessment_not_ordered": {"$ref": "shared.json#/components/examples/assessment_not_ordered"}}
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/episodes/{episode}/goals": {
+      "get": {
+        "operationId": "examinations.get_api_episodes_episode_goals",
+        "summary": "Mục tiêu",
+        "tags": ["examinations"],
+        "x-ticket": "BE-18",
+        "x-status": "mock",
+        "x-roles": ["main_doctor", "covering_doctor", "department_head", "therapist"],
+        "parameters": [{"name": "episode", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"goals": {"type": "array", "items": {"$ref": "#/components/schemas/Goal"}}},
+                  "required": ["goals"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      },
+      "post": {
+        "operationId": "examinations.post_api_episodes_episode_goals",
+        "summary": "Thêm mục tiêu",
+        "tags": ["examinations"],
+        "x-ticket": "BE-18",
+        "x-status": "mock",
+        "x-roles": ["main_doctor"],
+        "parameters": [{"name": "episode", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/GoalInput"}}}},
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {"type": "object", "properties": {"goal": {"$ref": "#/components/schemas/Goal"}}, "required": ["goal"]}
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/goals/{goal}": {
+      "patch": {
+        "operationId": "examinations.patch_api_goals_goal",
+        "summary": "Sửa mục tiêu hoặc ghi kết quả",
+        "tags": ["examinations"],
+        "x-ticket": "BE-18",
+        "x-status": "mock",
+        "x-roles": ["main_doctor"],
+        "parameters": [{"name": "goal", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "description": {"type": ["string", "null"], "examples": ["Tự đi trong nhà"]},
+                  "measure": {"type": ["string", "null"], "examples": ["Đi 10 mét không cần đỡ"]},
+                  "review_on": {"type": ["string", "null"], "format": "date", "examples": ["2027-02-05"]},
+                  "result": {
+                    "type": ["string", "null"],
+                    "enum": ["met", "partly_met", "not_met", null],
+                    "examples": ["partly_met"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {"type": "object", "properties": {"goal": {"$ref": "#/components/schemas/Goal"}}, "required": ["goal"]}
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Finding": {
+        "type": "object",
+        "properties": {
+          "factor_code": {"type": "string", "examples": ["orthostatic_hypotension"]},
+          "answer": {"type": "string", "enum": ["yes", "no", "unknown"]},
+          "body_region": {"type": ["string", "null"], "examples": [null]},
+          "grade": {"type": ["integer", "null"], "examples": [null]},
+          "examined_on": {"type": "string", "format": "date"}
+        },
+        "required": ["factor_code", "answer", "body_region", "grade", "examined_on"],
+        "description": "Để trống là unknown. `grade` là bậc cơ lực 0 đến 5."
+      },
+      "OutpatientFitness": {
+        "type": "object",
+        "properties": {
+          "is_fit": {"type": "boolean"},
+          "reason": {"type": "string", "examples": ["Nội dung ghi chú."]},
+          "comorbidities": {"type": "array", "items": {"type": "string"}, "examples": [["Tăng huyết áp"]]},
+          "current_medicines": {"type": "array", "items": {"type": "string"}, "examples": [["Không có"]]},
+          "discharge_paper_file_id": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "examples": ["019996e8-dc04-70ac-8d0f-14a86e52c9f8"]
+          },
+          "no_discharge_paper_reason": {"type": ["string", "null"], "examples": [null]},
+          "decided_by": {"$ref": "shared.json#/components/schemas/AccountRef"},
+          "decided_at": {"type": "string", "format": "date-time"},
+          "discharge_paper_issuer": {"type": ["string", "null"], "examples": [null]},
+          "discharge_paper_date": {"type": ["string", "null"], "format": "date", "examples": [null]}
+        },
+        "required": [
+          "is_fit",
+          "reason",
+          "comorbidities",
+          "current_medicines",
+          "discharge_paper_file_id",
+          "no_discharge_paper_reason",
+          "decided_by",
+          "decided_at",
+          "discharge_paper_issuer",
+          "discharge_paper_date"
+        ]
+      },
+      "OutpatientFitnessInput": {
+        "type": "object",
+        "properties": {
+          "is_fit": {"type": "boolean"},
+          "reason": {"type": "string", "examples": ["Nội dung ghi chú."]},
+          "comorbidities": {"type": "array", "items": {"type": "string"}, "examples": [["Tăng huyết áp"]]},
+          "current_medicines": {"type": "array", "items": {"type": "string"}, "examples": [["Không có"]]},
+          "discharge_paper_file_id": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "examples": ["019996e8-dc04-70ac-8d0f-14a86e52c9f8"]
+          },
+          "no_discharge_paper_reason": {"type": ["string", "null"], "examples": [null]},
+          "discharge_paper_issuer": {"type": ["string", "null"], "examples": [null]},
+          "discharge_paper_date": {"type": ["string", "null"], "format": "date", "examples": [null]}
+        },
+        "required": ["is_fit", "reason", "comorbidities", "current_medicines"]
+      },
+      "Examination": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199abe6-7868-7489-80a0-6eab61a2aa2f"]},
+          "episode_id": {"type": "string", "format": "uuid", "examples": ["01997e41-4e6a-7c41-8ac7-a0658ce28075"]},
+          "visit_id": {"type": ["string", "null"], "format": "uuid", "examples": ["0199f0e6-8ac2-76df-8218-4062ae2a945c"]},
+          "version_no": {"type": "integer"},
+          "is_stroke": {"type": "boolean"},
+          "diagnosis": {"type": "string", "examples": ["Đột quỵ nhồi máu não"]},
+          "onset_at": {"type": ["string", "null"], "format": "date-time", "examples": ["2026-11-20T01:00:00Z"]},
+          "onset_estimated": {"type": "boolean", "examples": [false]},
+          "stroke_type": {"type": ["string", "null"], "enum": ["ischemic", "hemorrhagic", "unknown", null]},
+          "affected_side": {"type": ["string", "null"], "enum": ["left", "right", "bilateral", null]},
+          "is_new_stroke_suspected": {"type": "boolean", "examples": [false]},
+          "clinical_stage": {"type": ["string", "null"], "enum": ["flaccid", "spastic", "integration", null]},
+          "nihss": {"type": ["integer", "null"], "examples": [4]},
+          "mrs": {"type": ["integer", "null"], "examples": [2]},
+          "findings": {"type": "array", "items": {"$ref": "#/components/schemas/Finding"}},
+          "time_stage": {
+            "type": ["string", "null"],
+            "enum": ["hyperacute", "early_recovery", "late_recovery", "chronic", null],
+            "examples": ["early_recovery"]
+          },
+          "time_stage_source": {"type": ["string", "null"], "enum": ["auto", "override", null]},
+          "clinical_stage_status": {"type": ["string", "null"], "enum": ["confirmed", "proposed", null]},
+          "stage_reason": {"type": ["string", "null"], "examples": [null]},
+          "outpatient_fitness": {"anyOf": [{"$ref": "#/components/schemas/OutpatientFitness"}, {"type": "null"}]},
+          "recorded_by": {"$ref": "shared.json#/components/schemas/AccountRef"},
+          "recorded_at": {"type": "string", "format": "date-time"}
+        },
+        "required": [
+          "id",
+          "episode_id",
+          "visit_id",
+          "version_no",
+          "is_stroke",
+          "diagnosis",
+          "onset_at",
+          "onset_estimated",
+          "stroke_type",
+          "affected_side",
+          "is_new_stroke_suspected",
+          "clinical_stage",
+          "nihss",
+          "mrs",
+          "findings",
+          "time_stage",
+          "time_stage_source",
+          "clinical_stage_status",
+          "stage_reason",
+          "outpatient_fitness",
+          "recorded_by",
+          "recorded_at"
+        ]
+      },
+      "ExaminationInput": {
+        "type": "object",
+        "properties": {
+          "client_key": {"type": "string", "format": "uuid", "examples": ["0199d9ee-7253-710e-8983-561b0447bc0f"]},
+          "visit_id": {"type": ["string", "null"], "format": "uuid", "examples": ["0199f0e6-8ac2-76df-8218-4062ae2a945c"]},
+          "is_stroke": {"type": "boolean"},
+          "diagnosis": {"type": "string", "examples": ["Đột quỵ nhồi máu não"]},
+          "onset_at": {"type": ["string", "null"], "format": "date-time", "examples": ["2026-11-20T01:00:00Z"]},
+          "onset_estimated": {"type": "boolean", "examples": [false]},
+          "stroke_type": {"type": ["string", "null"], "enum": ["ischemic", "hemorrhagic", "unknown", null]},
+          "affected_side": {"type": ["string", "null"], "enum": ["left", "right", "bilateral", null]},
+          "is_new_stroke_suspected": {"type": "boolean", "examples": [false]},
+          "clinical_stage": {"type": ["string", "null"], "enum": ["flaccid", "spastic", "integration", null]},
+          "nihss": {"type": ["integer", "null"], "examples": [4]},
+          "mrs": {"type": ["integer", "null"], "examples": [2]},
+          "findings": {"type": "array", "items": {"$ref": "#/components/schemas/Finding"}},
+          "time_stage_override": {
+            "type": ["string", "null"],
+            "enum": ["hyperacute", "early_recovery", "late_recovery", "chronic", null],
+            "examples": [null]
+          },
+          "stage_reason": {"type": ["string", "null"], "examples": [null]}
+        },
+        "required": ["client_key", "is_stroke", "diagnosis", "onset_estimated", "is_new_stroke_suspected", "findings"],
+        "description": "is_stroke = false thì các trường về đột quỵ không bắt buộc. Ghi đè giai đoạn phải có `stage_reason`."
+      },
+      "Assessment": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["019989c0-8f7a-7029-889d-b85066486407"]},
+          "episode_id": {"type": "string", "format": "uuid", "examples": ["01997e41-4e6a-7c41-8ac7-a0658ce28075"]},
+          "order_id": {"type": ["string", "null"], "format": "uuid", "examples": [null]},
+          "barthel": {"type": "integer", "examples": [55]},
+          "fim": {"type": ["integer", "null"], "examples": [null]},
+          "scored_by": {"$ref": "shared.json#/components/schemas/AccountRef"},
+          "scored_at": {"type": "string", "format": "date-time"}
+        },
+        "required": ["id", "episode_id", "order_id", "barthel", "fim", "scored_by", "scored_at"]
+      },
+      "Goal": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["01990304-523e-7fff-853f-243d76dc81b7"]},
+          "description": {"type": "string", "examples": ["Tự đi trong nhà"]},
+          "measure": {"type": "string", "examples": ["Đi 10 mét không cần đỡ"]},
+          "review_on": {"type": "string", "format": "date", "examples": ["2027-02-05"]},
+          "patient_wish": {"type": ["string", "null"], "examples": ["Muốn tự đi chợ"]},
+          "result": {"type": ["string", "null"], "enum": ["met", "partly_met", "not_met", null], "examples": [null]}
+        },
+        "required": ["id", "description", "measure", "review_on", "patient_wish", "result"]
+      },
+      "GoalInput": {
+        "type": "object",
+        "properties": {
+          "description": {"type": "string", "examples": ["Tự đi trong nhà"]},
+          "measure": {"type": "string", "examples": ["Đi 10 mét không cần đỡ"]},
+          "review_on": {"type": "string", "format": "date", "examples": ["2027-02-05"]},
+          "patient_wish": {"type": ["string", "null"], "examples": ["Muốn tự đi chợ"]}
+        },
+        "required": ["description", "measure", "review_on"]
+      },
+      "TimelineEntry": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["examination", "assessment", "roadmap", "therapy_session", "home_exercise", "closure"]
+          },
+          "id": {"type": "string", "format": "uuid", "examples": ["0199596f-f5b1-7f69-8bee-c73851d39406"]},
+          "title": {"type": "string", "examples": ["Lần khám thứ 2"]},
+          "occurred_at": {"type": "string", "format": "date-time"}
+        },
+        "required": ["kind", "id", "title", "occurred_at"]
+      }
+    }
+  },
+  "security": [{"cookie": []}, {"bearer": []}]
+}

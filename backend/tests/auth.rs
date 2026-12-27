@@ -143,7 +143,7 @@ async fn login_refresh_rotation_reuse_detection_and_logout(app: Application) -> 
 
     app.get("/api/auth/me").await.assert_unauthorized();
 
-    app.post("/api/auth/login")
+    app.post("/api/auth/session")
         .json(json!({
             "email": "alice@example.com",
             "password": "wrong-password",
@@ -152,7 +152,7 @@ async fn login_refresh_rotation_reuse_detection_and_logout(app: Application) -> 
         .assert_unprocessable();
 
     let login = app
-        .post("/api/auth/login")
+        .post("/api/auth/session")
         .json(json!({
             "email": "alice@example.com",
             "password": "Password123!",
@@ -160,7 +160,7 @@ async fn login_refresh_rotation_reuse_detection_and_logout(app: Application) -> 
         .await;
 
     login
-        .assert_ok()
+        .assert_created()
         .assert_cookie_present(ACCESS_TOKEN_COOKIE)
         .assert_cookie_present(REFRESH_TOKEN_COOKIE);
 
@@ -172,10 +172,10 @@ async fn login_refresh_rotation_reuse_detection_and_logout(app: Application) -> 
         .await
         .assert_unauthorized();
 
-    let refreshed = app.post("/api/auth/refresh").with_cookies_from(&login).await;
+    let refreshed = app.post("/api/auth/session/tokens").with_cookies_from(&login).await;
 
     refreshed
-        .assert_ok()
+        .assert_created()
         .assert_cookie_present(ACCESS_TOKEN_COOKIE)
         .assert_cookie_present(REFRESH_TOKEN_COOKIE);
 
@@ -186,35 +186,65 @@ async fn login_refresh_rotation_reuse_detection_and_logout(app: Application) -> 
         .assert_json_path("account.id", account.id);
 
     // Reusing the already-rotated refresh token fails and revokes the family.
-    app.post("/api/auth/refresh")
+    app.post("/api/auth/session/tokens")
         .with_cookies_from(&login)
         .await
         .assert_unauthorized();
 
-    app.post("/api/auth/refresh")
+    app.post("/api/auth/session/tokens")
         .with_cookies_from(&refreshed)
         .await
         .assert_unauthorized();
 
     // Fresh login + logout clears cookies and revokes refresh token.
     let login2 = app
-        .post("/api/auth/login")
+        .post("/api/auth/session")
         .json(json!({
             "email": "alice@example.com",
             "password": "Password123!",
         }))
         .await;
-    login2.assert_ok();
+    login2.assert_created();
 
-    let logout = app.post("/api/auth/logout").with_cookies_from(&login2).await;
+    let logout = app.delete("/api/auth/session").with_cookies_from(&login2).await;
 
     logout
         .assert_no_content()
         .assert_cookie_expired(ACCESS_TOKEN_COOKIE)
         .assert_cookie_expired(REFRESH_TOKEN_COOKIE);
 
-    app.post("/api/auth/refresh")
+    app.post("/api/auth/session/tokens")
         .with_cookies_from(&login2)
+        .await
+        .assert_unauthorized();
+
+    Ok(())
+}
+
+/// The web app still calls these. Delete the test with the routes.
+#[laravel::test]
+async fn the_old_session_paths_still_answer(app: Application) -> laravel::Result<()> {
+    create!(Account::factory() {
+        email: "alice@example.com",
+        password: "Password123!",
+    })
+    .await?;
+
+    let login = app
+        .post("/api/auth/login")
+        .json(json!({ "email": "alice@example.com", "password": "Password123!" }))
+        .await;
+    login.assert_ok();
+
+    let refreshed = app.post("/api/auth/refresh").with_cookies_from(&login).await;
+    refreshed.assert_ok();
+
+    app.post("/api/auth/logout")
+        .with_cookies_from(&refreshed)
+        .await
+        .assert_no_content();
+    app.post("/api/auth/session/tokens")
+        .with_cookies_from(&refreshed)
         .await
         .assert_unauthorized();
 

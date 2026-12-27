@@ -1,0 +1,59 @@
+//! BE-08: confirmed shifts and their free slots.
+
+use async_trait::async_trait;
+use laravel::container::singleton;
+use laravel::str::Uuid;
+use laravel::time::Timestamp;
+
+use super::Canned;
+use crate::services::refusal::Refusal;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HeldSlot {
+    pub shift_id: Uuid,
+    pub account_id: i64,
+    pub starts_at: Timestamp,
+    pub ends_at: Timestamp,
+}
+
+#[async_trait]
+pub trait Shifts: Send + Sync {
+    /// Finds the slot of a confirmed shift and keeps others from booking it until the caller's transaction ends, so
+    /// call it inside the transaction that stores the booking. Refuses with `slot_full` or `shift_not_confirmed`.
+    async fn hold_slot(&self, shift_id: Uuid, starts_at: Timestamp) -> laravel::Result<HeldSlot>;
+
+    /// Whether this doctor or therapist is in a confirmed shift at `at`.
+    async fn is_working(&self, account_id: i64, at: Timestamp) -> laravel::Result<bool>;
+}
+
+/// Has no shifts until a test adds slots. Holding a slot doesn't use it up.
+#[derive(Default)]
+pub struct FakeShifts {
+    pub free_slots: Canned<Vec<HeldSlot>>,
+}
+
+#[async_trait]
+impl Shifts for FakeShifts {
+    async fn hold_slot(&self, shift_id: Uuid, starts_at: Timestamp) -> laravel::Result<HeldSlot> {
+        let slot = self
+            .free_slots
+            .get()
+            .into_iter()
+            .find(|slot| slot.shift_id == shift_id && slot.starts_at == starts_at);
+
+        slot.ok_or_else(|| Refusal::new("slot_full", "This slot is taken.").into())
+    }
+
+    async fn is_working(&self, account_id: i64, at: Timestamp) -> laravel::Result<bool> {
+        Ok(self
+            .free_slots
+            .get()
+            .iter()
+            .any(|slot| slot.account_id == account_id && slot.starts_at <= at && at < slot.ends_at))
+    }
+}
+
+#[singleton(as = dyn Shifts)]
+async fn shifts() -> laravel::Result<FakeShifts> {
+    super::fake("shifts")
+}

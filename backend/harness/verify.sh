@@ -5,7 +5,7 @@
 #   ./harness/verify.sh --ticket BE-07   everything, and every rule of that ticket must be done
 #   ./harness/verify.sh --quick          format, lints and rule table only; no API tests, no Docker
 #
-# Needs Bash, Rust and (unless --quick) Docker. Logs go to target/harness/.
+# Needs Bash, Rust and (unless --quick) Docker. Also tests the mock API when Node is installed. Logs go to target/harness/.
 # Exits 0 only when every step passed, 1 when one failed, 64 for a wrong option.
 set -uo pipefail
 
@@ -72,6 +72,11 @@ run_tests() {
 
 step format cargo fmt --check
 step clippy cargo clippy --all-targets -- -D warnings
+if command -v node >/dev/null; then
+  step mock node --test port/mock/server.test.mjs
+else
+  echo "SKIP  mock       Node isn't installed"
+fi
 
 if $quick; then
   step rules run_tests --test spec

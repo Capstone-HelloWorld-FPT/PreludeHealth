@@ -1,0 +1,967 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "PreludeHealth API: Ca làm, lịch khám, đổi và hủy lịch (CAP-105)", "version": "0.1.0-draft"},
+  "paths": {
+    "/api/availabilities": {
+      "get": {
+        "operationId": "schedule.get_api_availabilities",
+        "summary": "Giờ rảnh của bác sĩ cộng tác",
+        "tags": ["schedule"],
+        "x-ticket": "BE-08",
+        "x-status": "mock",
+        "x-roles": ["department_head", "main_doctor"],
+        "parameters": [
+          {"name": "from", "in": "query", "required": true, "schema": {"type": "string", "format": "date"}},
+          {"name": "to", "in": "query", "required": true, "schema": {"type": "string", "format": "date"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"availabilities": {"type": "array", "items": {"$ref": "#/components/schemas/Availability"}}},
+                  "required": ["availabilities"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      },
+      "post": {
+        "operationId": "schedule.post_api_availabilities",
+        "summary": "Gửi giờ rảnh",
+        "tags": ["schedule"],
+        "x-ticket": "BE-08",
+        "x-status": "mock",
+        "x-roles": ["main_doctor"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "work_date": {"type": "string", "format": "date"},
+                  "starts_at": {"type": "string", "pattern": "^\\d{2}:\\d{2}$", "examples": ["08:00"]},
+                  "ends_at": {"type": "string", "pattern": "^\\d{2}:\\d{2}$", "examples": ["12:00"]}
+                },
+                "required": ["work_date", "starts_at", "ends_at"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"availability": {"$ref": "#/components/schemas/Availability"}},
+                  "required": ["availability"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/availabilities/{availability}": {
+      "delete": {
+        "operationId": "schedule.delete_api_availabilities_availability",
+        "summary": "Rút giờ rảnh",
+        "tags": ["schedule"],
+        "x-ticket": "BE-08",
+        "x-status": "mock",
+        "x-roles": ["main_doctor"],
+        "parameters": [{"name": "availability", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "204": {"description": "Không có nội dung."},
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shifts": {
+      "get": {
+        "operationId": "schedule.get_api_shifts",
+        "summary": "Ca làm",
+        "tags": ["schedule"],
+        "x-ticket": "BE-08",
+        "x-status": "mock",
+        "x-roles": ["department_head", "receptionist", "main_doctor", "therapist"],
+        "description": "Người không phải Trưởng khoa chỉ thấy ca đã chốt.",
+        "parameters": [
+          {"name": "from", "in": "query", "required": true, "schema": {"type": "string", "format": "date"}},
+          {"name": "to", "in": "query", "required": true, "schema": {"type": "string", "format": "date"}},
+          {"name": "staff_id", "in": "query", "required": false, "schema": {"type": "integer", "format": "int64"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"shifts": {"type": "array", "items": {"$ref": "#/components/schemas/Shift"}}},
+                  "required": ["shifts"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      },
+      "post": {
+        "operationId": "schedule.post_api_shifts",
+        "summary": "Xếp ca nháp",
+        "tags": ["schedule"],
+        "x-ticket": "BE-08",
+        "x-status": "mock",
+        "x-roles": ["department_head"],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ShiftInput"}}}},
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"shift": {"$ref": "#/components/schemas/Shift"}},
+                  "required": ["shift"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "registration_incomplete": {"$ref": "shared.json#/components/examples/registration_incomplete"},
+                  "outside_registered_hours": {"$ref": "shared.json#/components/examples/outside_registered_hours"},
+                  "head_unavailable": {"$ref": "shared.json#/components/examples/head_unavailable"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/shifts/{shift}": {
+      "patch": {
+        "operationId": "schedule.patch_api_shifts_shift",
+        "summary": "Sửa ca",
+        "tags": ["schedule"],
+        "x-ticket": "BE-08",
+        "x-status": "mock",
+        "x-roles": ["department_head"],
+        "description": "Không tự hủy lịch đã đặt; `affected` là lịch cần xử lý.",
+        "parameters": [{"name": "shift", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ShiftInput"}}}},
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "shift": {"$ref": "#/components/schemas/Shift"},
+                    "affected": {"type": "array", "items": {"$ref": "#/components/schemas/AffectedBooking"}}
+                  },
+                  "required": ["shift", "affected"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"outside_registered_hours": {"$ref": "shared.json#/components/examples/outside_registered_hours"}}
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      },
+      "delete": {
+        "operationId": "schedule.delete_api_shifts_shift",
+        "summary": "Bỏ ca",
+        "tags": ["schedule"],
+        "x-ticket": "BE-08",
+        "x-status": "mock",
+        "x-roles": ["department_head"],
+        "parameters": [{"name": "shift", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"affected": {"type": "array", "items": {"$ref": "#/components/schemas/AffectedBooking"}}},
+                  "required": ["affected"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/api/shifts/{shift}/no-conflict": {
+      "put": {
+        "operationId": "schedule.put_api_shifts_shift_no_conflict",
+        "summary": "Bác sĩ cộng tác xác nhận không trùng giờ nơi khác",
+        "tags": ["schedule"],
+        "x-ticket": "BE-08",
+        "x-status": "mock",
+        "x-roles": ["main_doctor"],
+        "parameters": [{"name": "shift", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"shift": {"$ref": "#/components/schemas/Shift"}},
+                  "required": ["shift"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/api/shifts/{shift}/confirmation": {
+      "put": {
+        "operationId": "schedule.put_api_shifts_shift_confirmation",
+        "summary": "Chốt ca",
+        "tags": ["schedule"],
+        "x-ticket": "BE-08",
+        "x-status": "mock",
+        "x-roles": ["department_head"],
+        "parameters": [{"name": "shift", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"shift": {"$ref": "#/components/schemas/Shift"}},
+                  "required": ["shift"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "conflict_not_confirmed": {"$ref": "shared.json#/components/examples/conflict_not_confirmed"},
+                  "head_unavailable": {"$ref": "shared.json#/components/examples/head_unavailable"}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/slots": {
+      "get": {
+        "operationId": "schedule.get_api_slots",
+        "summary": "Khung giờ còn chỗ",
+        "tags": ["schedule"],
+        "x-ticket": "BE-08",
+        "x-status": "mock",
+        "x-roles": ["any"],
+        "parameters": [
+          {"name": "from", "in": "query", "required": true, "schema": {"type": "string", "format": "date"}},
+          {"name": "to", "in": "query", "required": true, "schema": {"type": "string", "format": "date"}},
+          {"name": "staff_id", "in": "query", "required": false, "schema": {"type": "integer", "format": "int64"}},
+          {
+            "name": "skill",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "string", "enum": ["physical", "occupational", "speech"]}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"slots": {"type": "array", "items": {"$ref": "shared.json#/components/schemas/Slot"}}},
+                  "required": ["slots"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      }
+    },
+    "/api/visits": {
+      "get": {
+        "operationId": "schedule.get_api_visits",
+        "summary": "Lịch khám",
+        "tags": ["schedule"],
+        "x-ticket": "BE-28",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "main_doctor", "department_head"],
+        "parameters": [
+          {"name": "from", "in": "query", "required": true, "schema": {"type": "string", "format": "date"}},
+          {"name": "to", "in": "query", "required": true, "schema": {"type": "string", "format": "date"}},
+          {"name": "doctor_id", "in": "query", "required": false, "schema": {"type": "integer", "format": "int64"}},
+          {"name": "patient_id", "in": "query", "required": false, "schema": {"type": "string", "format": "uuid"}},
+          {"name": "status", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "cursor", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "visits": {"type": "array", "items": {"$ref": "#/components/schemas/Visit"}},
+                    "next_cursor": {"type": ["string", "null"], "examples": [null]}
+                  },
+                  "required": ["visits", "next_cursor"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      },
+      "post": {
+        "operationId": "schedule.post_api_visits",
+        "summary": "Đặt lần khám hoặc tái khám",
+        "tags": ["schedule"],
+        "x-ticket": "BE-28",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "main_doctor"],
+        "description": "Gửi `shift_id` và `starts_at`, hoặc chỉ `planned_week` khi chưa có ca.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_key": {"type": "string", "format": "uuid", "examples": ["0199d9ee-7253-710e-8983-561b0447bc0f"]},
+                  "patient_id": {"type": "string", "format": "uuid", "examples": ["01992295-ff7a-78bd-88b3-f2884c648214"]},
+                  "episode_id": {"type": ["string", "null"], "format": "uuid", "examples": ["01997e41-4e6a-7c41-8ac7-a0658ce28075"]},
+                  "kind": {"type": "string", "enum": ["first", "follow_up", "review"]},
+                  "shift_id": {"type": ["string", "null"], "format": "uuid", "examples": ["0199ecd3-fad7-7a4d-835d-7130c6748352"]},
+                  "starts_at": {"type": ["string", "null"], "format": "date-time"},
+                  "planned_week": {"type": ["string", "null"], "format": "date", "examples": [null]}
+                },
+                "required": ["client_key", "patient_id", "kind"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"visit": {"$ref": "#/components/schemas/Visit"}},
+                  "required": ["visit"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "slot_full": {"$ref": "shared.json#/components/examples/slot_full"},
+                  "shift_not_confirmed": {"$ref": "shared.json#/components/examples/shift_not_confirmed"},
+                  "setting_missing": {"$ref": "shared.json#/components/examples/setting_missing"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/visits/{visit}": {
+      "get": {
+        "operationId": "schedule.get_api_visits_visit",
+        "summary": "Một lần khám",
+        "tags": ["schedule"],
+        "x-ticket": "BE-28",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "main_doctor", "covering_doctor"],
+        "parameters": [{"name": "visit", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"visit": {"$ref": "#/components/schemas/Visit"}},
+                  "required": ["visit"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      },
+      "patch": {
+        "operationId": "schedule.patch_api_visits_visit",
+        "summary": "Đổi giờ",
+        "tags": ["schedule"],
+        "x-ticket": "BE-29",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "main_doctor", "patient", "representative"],
+        "parameters": [{"name": "visit", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "shift_id": {"type": "string", "format": "uuid", "examples": ["0199ecd3-fad7-7a4d-835d-7130c6748352"]},
+                  "starts_at": {"type": "string", "format": "date-time"}
+                },
+                "required": ["shift_id", "starts_at"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"visit": {"$ref": "#/components/schemas/Visit"}},
+                  "required": ["visit"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "slot_full": {"$ref": "shared.json#/components/examples/slot_full"},
+                  "too_late": {"$ref": "shared.json#/components/examples/too_late"},
+                  "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/visits/{visit}/check-in": {
+      "put": {
+        "operationId": "schedule.put_api_visits_visit_check_in",
+        "summary": "Người bệnh đã đến",
+        "tags": ["schedule"],
+        "x-ticket": "BE-28",
+        "x-status": "mock",
+        "x-roles": ["receptionist"],
+        "parameters": [{"name": "visit", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"visit": {"$ref": "#/components/schemas/Visit"}},
+                  "required": ["visit"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/visits/{visit}/cancellation": {
+      "put": {
+        "operationId": "schedule.put_api_visits_visit_cancellation",
+        "summary": "Hủy lịch",
+        "tags": ["schedule"],
+        "x-ticket": "BE-29",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "main_doctor", "patient", "representative"],
+        "parameters": [{"name": "visit", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {"type": "string", "enum": ["busy", "health", "transport", "clinic_problem", "other"]},
+                  "note": {"type": ["string", "null"], "examples": [null]}
+                },
+                "required": ["reason"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"visit": {"$ref": "#/components/schemas/Visit"}},
+                  "required": ["visit"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "too_late": {"$ref": "shared.json#/components/examples/too_late"},
+                  "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/visits/{visit}/covering-doctor": {
+      "put": {
+        "operationId": "schedule.put_api_visits_visit_covering_doctor",
+        "summary": "Chọn bác sĩ khám thay",
+        "tags": ["schedule"],
+        "x-ticket": "BE-28",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "department_head"],
+        "parameters": [{"name": "visit", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {"doctor_id": {"type": "integer", "format": "int64", "examples": [11]}},
+                "required": ["doctor_id"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"visit": {"$ref": "#/components/schemas/Visit"}},
+                  "required": ["visit"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "shift_not_confirmed": {"$ref": "shared.json#/components/examples/shift_not_confirmed"},
+                  "slot_full": {"$ref": "shared.json#/components/examples/slot_full"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/visits/{visit}/patient-choice": {
+      "put": {
+        "operationId": "schedule.put_api_visits_visit_patient_choice",
+        "summary": "Người bệnh chọn giữ ngày hay dời",
+        "tags": ["schedule"],
+        "x-ticket": "BE-28",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "patient", "representative"],
+        "parameters": [{"name": "visit", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {"choice": {"type": "string", "enum": ["keep_day", "reschedule"]}},
+                "required": ["choice"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"visit": {"$ref": "#/components/schemas/Visit"}},
+                  "required": ["visit"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}}
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/me/appointments": {
+      "get": {
+        "operationId": "schedule.get_api_me_appointments",
+        "summary": "Lịch của tôi",
+        "tags": ["schedule"],
+        "x-ticket": "BE-29",
+        "x-status": "mock",
+        "x-roles": ["patient", "representative", "caregiver"],
+        "description": "Người nhà cần nhóm G1 và phải gửi `patient_id`.",
+        "parameters": [
+          {"name": "patient_id", "in": "query", "required": false, "schema": {"type": "string", "format": "uuid"}},
+          {"name": "from", "in": "query", "required": false, "schema": {"type": "string", "format": "date"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"appointments": {"type": "array", "items": {"$ref": "#/components/schemas/Appointment"}}},
+                  "required": ["appointments"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      }
+    },
+    "/api/slot-waitlist": {
+      "get": {
+        "operationId": "schedule.get_api_slot_waitlist",
+        "summary": "Người chờ khung giờ",
+        "tags": ["schedule"],
+        "x-ticket": "BE-29",
+        "x-status": "mock",
+        "x-roles": ["receptionist"],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"entries": {"type": "array", "items": {"$ref": "#/components/schemas/WaitlistEntry"}}},
+                  "required": ["entries"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      },
+      "post": {
+        "operationId": "schedule.post_api_slot_waitlist",
+        "summary": "Vào danh sách chờ khung giờ",
+        "tags": ["schedule"],
+        "x-ticket": "BE-29",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "patient", "representative"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_key": {"type": "string", "format": "uuid", "examples": ["0199d9ee-7253-710e-8983-561b0447bc0f"]},
+                  "patient_id": {"type": "string", "format": "uuid", "examples": ["01992295-ff7a-78bd-88b3-f2884c648214"]},
+                  "kind": {"type": "string", "enum": ["visit", "therapy_session"]},
+                  "wanted_from": {"type": "string", "format": "date"},
+                  "wanted_until": {"type": "string", "format": "date", "examples": ["2027-01-12"]}
+                },
+                "required": ["client_key", "patient_id", "kind", "wanted_from", "wanted_until"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"entry": {"$ref": "#/components/schemas/WaitlistEntry"}},
+                  "required": ["entry"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/slot-waitlist/{entry}": {
+      "delete": {
+        "operationId": "schedule.delete_api_slot_waitlist_entry",
+        "summary": "Rời danh sách chờ",
+        "tags": ["schedule"],
+        "x-ticket": "BE-29",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "patient", "representative"],
+        "parameters": [{"name": "entry", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "204": {"description": "Không có nội dung."},
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Availability": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199f95d-ac58-71e9-8b43-9c58abf51a6c"]},
+          "doctor": {"$ref": "shared.json#/components/schemas/AccountRef"},
+          "work_date": {"type": "string", "format": "date"},
+          "starts_at": {"type": "string", "pattern": "^\\d{2}:\\d{2}$", "examples": ["08:00"]},
+          "ends_at": {"type": "string", "pattern": "^\\d{2}:\\d{2}$", "examples": ["12:00"]}
+        },
+        "required": ["id", "doctor", "work_date", "starts_at", "ends_at"]
+      },
+      "Shift": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199ecd3-fad7-7a4d-835d-7130c6748352"]},
+          "staff": {"$ref": "shared.json#/components/schemas/AccountRef"},
+          "work_date": {"type": "string", "format": "date"},
+          "period": {"type": "string", "enum": ["morning", "afternoon"]},
+          "starts_at": {"type": "string", "pattern": "^\\d{2}:\\d{2}$", "examples": ["08:00"]},
+          "ends_at": {"type": "string", "pattern": "^\\d{2}:\\d{2}$", "examples": ["11:30"]},
+          "slot_minutes": {"type": "integer", "examples": [30]},
+          "slot_capacity": {"type": "integer", "examples": [1]},
+          "status": {"type": "string", "enum": ["draft", "confirmed"]},
+          "no_conflict_confirmed": {"type": "boolean"},
+          "booked": {"type": "integer", "examples": [2]}
+        },
+        "required": [
+          "id",
+          "staff",
+          "work_date",
+          "period",
+          "starts_at",
+          "ends_at",
+          "slot_minutes",
+          "slot_capacity",
+          "status",
+          "no_conflict_confirmed",
+          "booked"
+        ]
+      },
+      "ShiftInput": {
+        "type": "object",
+        "properties": {
+          "staff_id": {"type": "integer", "format": "int64", "examples": [12]},
+          "work_date": {"type": "string", "format": "date"},
+          "period": {"type": "string", "enum": ["morning", "afternoon"]},
+          "starts_at": {"type": "string", "pattern": "^\\d{2}:\\d{2}$", "examples": ["08:00"]},
+          "ends_at": {"type": "string", "pattern": "^\\d{2}:\\d{2}$", "examples": ["11:30"]}
+        },
+        "required": ["staff_id", "work_date", "period", "starts_at", "ends_at"]
+      },
+      "Visit": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199f0e6-8ac2-76df-8218-4062ae2a945c"]},
+          "patient": {"$ref": "shared.json#/components/schemas/PatientRef"},
+          "episode_id": {"type": ["string", "null"], "format": "uuid", "examples": ["01997e41-4e6a-7c41-8ac7-a0658ce28075"]},
+          "doctor": {"$ref": "shared.json#/components/schemas/AccountRef"},
+          "covering_doctor": {"anyOf": [{"$ref": "shared.json#/components/schemas/AccountRef"}, {"type": "null"}], "examples": [null]},
+          "kind": {"type": "string", "enum": ["first", "follow_up", "review"]},
+          "status": {"type": "string", "enum": ["booked", "planned", "checked_in", "completed", "missed", "cancelled"]},
+          "starts_at": {"type": ["string", "null"], "format": "date-time"},
+          "ends_at": {"type": ["string", "null"], "format": "date-time", "examples": ["2027-01-05T02:30:00Z"]},
+          "planned_week": {"type": ["string", "null"], "format": "date", "examples": [null]},
+          "patient_choice": {"type": ["string", "null"], "enum": ["waiting", "keep_day", "reschedule", null], "examples": [null]},
+          "cancel_reason": {"type": ["string", "null"], "examples": [null]}
+        },
+        "required": [
+          "id",
+          "patient",
+          "episode_id",
+          "doctor",
+          "covering_doctor",
+          "kind",
+          "status",
+          "starts_at",
+          "ends_at",
+          "planned_week",
+          "patient_choice",
+          "cancel_reason"
+        ],
+        "description": "planned: mới có tuần dự kiến, chưa có giờ."
+      },
+      "AffectedBooking": {
+        "type": "object",
+        "properties": {
+          "kind": {"type": "string", "enum": ["visit", "therapy_session"]},
+          "id": {"type": "string", "format": "uuid", "examples": ["0199e5a3-0790-7932-845f-d3da958b916a"]},
+          "patient": {"$ref": "shared.json#/components/schemas/PatientRef"},
+          "starts_at": {"type": "string", "format": "date-time"},
+          "possible_covers": {"type": "array", "items": {"$ref": "shared.json#/components/schemas/AccountRef"}}
+        },
+        "required": ["kind", "id", "patient", "starts_at", "possible_covers"]
+      },
+      "Appointment": {
+        "type": "object",
+        "properties": {
+          "kind": {"type": "string", "enum": ["visit", "therapy_session"]},
+          "id": {"type": "string", "format": "uuid", "examples": ["0199fd37-f875-7ad2-8991-f4970fa81e40"]},
+          "patient": {"$ref": "shared.json#/components/schemas/PatientRef"},
+          "staff": {"$ref": "shared.json#/components/schemas/AccountRef"},
+          "starts_at": {"type": "string", "format": "date-time"},
+          "ends_at": {"type": "string", "format": "date-time", "examples": ["2027-01-05T02:30:00Z"]},
+          "status": {"type": "string", "examples": ["booked"]},
+          "may_change": {"type": "boolean"}
+        },
+        "required": ["kind", "id", "patient", "staff", "starts_at", "ends_at", "status", "may_change"],
+        "description": "may_change: còn từ 24 giờ, người bệnh tự đổi hoặc hủy được."
+      },
+      "WaitlistEntry": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199a053-ac38-7930-859a-ebcd4d90e887"]},
+          "patient": {"$ref": "shared.json#/components/schemas/PatientRef"},
+          "kind": {"type": "string", "enum": ["visit", "therapy_session"]},
+          "wanted_from": {"type": "string", "format": "date"},
+          "wanted_until": {"type": "string", "format": "date", "examples": ["2027-01-12"]},
+          "created_at": {"type": "string", "format": "date-time"}
+        },
+        "required": ["id", "patient", "kind", "wanted_from", "wanted_until", "created_at"]
+      }
+    }
+  },
+  "security": [{"cookie": []}, {"bearer": []}]
+}

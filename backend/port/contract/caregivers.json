@@ -1,0 +1,551 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "PreludeHealth API: Người nhà và quyền xem (CAP-70)", "version": "0.1.0-draft"},
+  "paths": {
+    "/api/patients/{patient}/caregiver-invites": {
+      "post": {
+        "operationId": "caregivers.post_api_patients_patient_caregiver_invites",
+        "summary": "Tạo mã mời",
+        "tags": ["caregivers"],
+        "x-ticket": "BE-37",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "patient", "representative"],
+        "description": "Chỉ trả mã một lần. Dùng 1 lần, hạn 48 giờ.",
+        "parameters": [{"name": "patient", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"type": "object", "properties": {"relationship": {"type": ["string", "null"], "examples": ["Con"]}}}
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {"type": "string", "examples": ["AB12CD34"]},
+                    "expires_at": {"type": "string", "format": "date-time", "examples": ["2027-01-07T02:00:00Z"]}
+                  },
+                  "required": ["code", "expires_at"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "consent_required": {"$ref": "shared.json#/components/examples/consent_required"},
+                  "patient_restricted": {"$ref": "shared.json#/components/examples/patient_restricted"},
+                  "id_pending": {"$ref": "shared.json#/components/examples/id_pending"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/caregiver-registrations": {
+      "post": {
+        "operationId": "caregivers.post_api_caregiver_registrations",
+        "summary": "Người nhà đăng ký bằng mã mời",
+        "tags": ["caregivers"],
+        "x-ticket": "BE-37",
+        "x-status": "mock",
+        "x-roles": ["public"],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "invite_code": {"type": "string", "examples": ["AB12CD34"]},
+                  "full_name": {"type": "string", "examples": ["Nguyễn Thị Bình"]},
+                  "phone": {"type": "string", "examples": ["0901234567"]}
+                },
+                "required": ["invite_code", "full_name", "phone"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "registration_id": {"type": "string", "format": "uuid", "examples": ["019929c9-c30e-7060-8451-5ced98b3d14f"]},
+                    "sent_to": {"type": "string", "examples": ["******4567"]},
+                    "expires_at": {"type": "string", "format": "date-time"}
+                  },
+                  "required": ["registration_id", "sent_to", "expires_at"]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "code_expired": {"$ref": "shared.json#/components/examples/code_expired"},
+                  "phone_taken": {"$ref": "shared.json#/components/examples/phone_taken"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"},
+          "429": {"$ref": "shared.json#/components/responses/TooManyRequests"}
+        }
+      }
+    },
+    "/api/caregiver-registrations/{registration}/verification": {
+      "put": {
+        "operationId": "caregivers.put_api_caregiver_registrations_registration_verification",
+        "summary": "Xác nhận OTP, đặt mật khẩu, đồng ý điều khoản",
+        "tags": ["caregivers"],
+        "x-ticket": "BE-37",
+        "x-status": "mock",
+        "x-roles": ["public"],
+        "description": "Thành công thì đăng nhập luôn và liên kết ở trạng thái pending.",
+        "parameters": [{"name": "registration", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "otp": {"type": "string", "examples": ["123456"]},
+                  "password": {"type": "string", "examples": ["mat-khau-thu-1"]},
+                  "password_confirmation": {"type": "string", "examples": ["mat-khau-thu-1"]},
+                  "accepted_terms_version": {"type": "string", "examples": ["1.0"]}
+                },
+                "required": ["otp", "password", "password_confirmation", "accepted_terms_version"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "account_id": {"type": "integer", "format": "int64", "examples": [35]},
+                    "link": {"$ref": "#/components/schemas/CaregiverLink"}
+                  },
+                  "required": ["account_id", "link"]
+                }
+              }
+            }
+          },
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"code_expired": {"$ref": "shared.json#/components/examples/code_expired"}}
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/caregiver-links": {
+      "post": {
+        "operationId": "caregivers.post_api_caregiver_links",
+        "summary": "Nhập mã mời khi đã có tài khoản",
+        "tags": ["caregivers"],
+        "x-ticket": "BE-37",
+        "x-status": "mock",
+        "x-roles": ["caregiver"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {"invite_code": {"type": "string", "examples": ["AB12CD34"]}},
+                "required": ["invite_code"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"link": {"$ref": "#/components/schemas/CaregiverLink"}},
+                  "required": ["link"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"code_expired": {"$ref": "shared.json#/components/examples/code_expired"}}
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      },
+      "get": {
+        "operationId": "caregivers.get_api_caregiver_links",
+        "summary": "Liên kết của tôi",
+        "tags": ["caregivers"],
+        "x-ticket": "BE-37",
+        "x-status": "mock",
+        "x-roles": ["patient", "representative", "caregiver", "receptionist"],
+        "parameters": [{"name": "patient_id", "in": "query", "required": false, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"links": {"type": "array", "items": {"$ref": "#/components/schemas/CaregiverLink"}}},
+                  "required": ["links"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      }
+    },
+    "/api/caregiver-links/{link}/decision": {
+      "put": {
+        "operationId": "caregivers.put_api_caregiver_links_link_decision",
+        "summary": "Duyệt hoặc từ chối",
+        "tags": ["caregivers"],
+        "x-ticket": "BE-37",
+        "x-status": "mock",
+        "x-roles": ["patient", "representative"],
+        "parameters": [{"name": "link", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accepted": {"type": "boolean"},
+                  "groups": {"anyOf": [{"$ref": "#/components/schemas/CaregiverGroups"}, {"type": "null"}]},
+                  "valid_until": {"type": ["string", "null"], "format": "date", "examples": [null]}
+                },
+                "required": ["accepted"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"link": {"$ref": "#/components/schemas/CaregiverLink"}},
+                  "required": ["link"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"},
+                  "consent_required": {"$ref": "shared.json#/components/examples/consent_required"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/caregiver-links/{link}/permissions": {
+      "put": {
+        "operationId": "caregivers.put_api_caregiver_links_link_permissions",
+        "summary": "Đổi nhóm được xem",
+        "tags": ["caregivers"],
+        "x-ticket": "BE-38",
+        "x-status": "mock",
+        "x-roles": ["patient", "representative"],
+        "description": "Có hiệu lực từ lần gọi sau.",
+        "parameters": [{"name": "link", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "groups": {"$ref": "#/components/schemas/CaregiverGroups"},
+                  "valid_until": {"type": ["string", "null"], "format": "date", "examples": [null]}
+                },
+                "required": ["groups"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"link": {"$ref": "#/components/schemas/CaregiverLink"}},
+                  "required": ["link"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}}
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/caregiver-links/{link}": {
+      "delete": {
+        "operationId": "caregivers.delete_api_caregiver_links_link",
+        "summary": "Gỡ liên kết",
+        "tags": ["caregivers"],
+        "x-ticket": "BE-37",
+        "x-status": "mock",
+        "x-roles": ["patient", "representative", "caregiver"],
+        "parameters": [{"name": "link", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "204": {"description": "Không có nội dung."},
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/api/me/record": {
+      "get": {
+        "operationId": "caregivers.get_api_me_record",
+        "summary": "Hồ sơ của tôi",
+        "tags": ["caregivers"],
+        "x-ticket": "BE-38",
+        "x-status": "mock",
+        "x-roles": ["patient", "representative", "caregiver"],
+        "description": "Người nhà cần G3 hoặc G4. Không có bản nháp, bàn giao, phiếu sự cố.",
+        "parameters": [
+          {"name": "patient_id", "in": "query", "required": false, "schema": {"type": "string", "format": "uuid"}},
+          {"name": "cursor", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {"type": "array", "items": {"$ref": "#/components/schemas/RecordItem"}},
+                    "next_cursor": {"type": ["string", "null"], "examples": [null]}
+                  },
+                  "required": ["items", "next_cursor"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      }
+    },
+    "/api/me/access-logs": {
+      "get": {
+        "operationId": "caregivers.get_api_me_access_logs",
+        "summary": "Ai đã xem dữ liệu của tôi",
+        "tags": ["caregivers"],
+        "x-ticket": "BE-38",
+        "x-status": "mock",
+        "x-roles": ["patient", "representative"],
+        "parameters": [
+          {"name": "cursor", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "entries": {"type": "array", "items": {"$ref": "#/components/schemas/AccessLogEntry"}},
+                    "next_cursor": {"type": ["string", "null"], "examples": [null]}
+                  },
+                  "required": ["entries", "next_cursor"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      }
+    },
+    "/api/access-logs": {
+      "get": {
+        "operationId": "caregivers.get_api_access_logs",
+        "summary": "Nhật ký truy cập",
+        "tags": ["caregivers"],
+        "x-ticket": "BE-38",
+        "x-status": "mock",
+        "x-roles": ["admin"],
+        "description": "Không có nội dung bệnh án.",
+        "parameters": [
+          {"name": "patient_id", "in": "query", "required": false, "schema": {"type": "string", "format": "uuid"}},
+          {"name": "account_id", "in": "query", "required": false, "schema": {"type": "integer", "format": "int64"}},
+          {"name": "from", "in": "query", "required": false, "schema": {"type": "string", "format": "date"}},
+          {"name": "to", "in": "query", "required": false, "schema": {"type": "string", "format": "date"}},
+          {"name": "cursor", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "entries": {"type": "array", "items": {"$ref": "#/components/schemas/AccessLogEntry"}},
+                    "next_cursor": {"type": ["string", "null"], "examples": [null]}
+                  },
+                  "required": ["entries", "next_cursor"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CaregiverGroups": {
+        "type": "object",
+        "properties": {
+          "schedule": {"type": "boolean"},
+          "roadmap": {"type": "boolean"},
+          "progress": {"type": "boolean", "examples": [false]},
+          "record": {"type": "boolean", "examples": [false]},
+          "ask_ai": {"type": "boolean", "examples": [false]}
+        },
+        "required": ["schedule", "roadmap", "progress", "record", "ask_ai"],
+        "description": "G1 lịch, G2 lộ trình và bài tập, G3 tiến triển, G4 hồ sơ, G5 hỏi AI."
+      },
+      "CaregiverLink": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199ee0e-3f85-79a5-8679-4387d2e9a387"]},
+          "patient": {"$ref": "shared.json#/components/schemas/PatientRef"},
+          "caregiver": {"anyOf": [{"$ref": "shared.json#/components/schemas/AccountRef"}, {"type": "null"}]},
+          "relationship": {"type": ["string", "null"], "examples": ["Con"]},
+          "status": {"type": "string", "enum": ["active", "pending", "rejected", "revoked", "expired"]},
+          "groups": {"$ref": "#/components/schemas/CaregiverGroups"},
+          "valid_until": {"type": ["string", "null"], "format": "date", "examples": [null]},
+          "permission_version_no": {"type": "integer"},
+          "linked_at": {"type": ["string", "null"], "format": "date-time"},
+          "ended_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]}
+        },
+        "required": [
+          "id",
+          "patient",
+          "caregiver",
+          "relationship",
+          "status",
+          "groups",
+          "valid_until",
+          "permission_version_no",
+          "linked_at",
+          "ended_at"
+        ]
+      },
+      "AccessLogEntry": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199ee2d-b457-7ed4-8f46-be7bc13d1ffb"]},
+          "who": {"type": "string", "examples": ["Trần Minh Quân"]},
+          "role": {"type": "string", "examples": ["main_doctor"]},
+          "action": {"type": "string", "examples": ["clinical_record.viewed"]},
+          "result": {"type": "string", "enum": ["allowed", "denied"]},
+          "occurred_at": {"type": "string", "format": "date-time"}
+        },
+        "required": ["id", "who", "role", "action", "result", "occurred_at"]
+      },
+      "RecordItem": {
+        "type": "object",
+        "properties": {
+          "kind": {"type": "string", "enum": ["examination", "assessment", "goal", "roadmap", "therapy_session", "summary"]},
+          "id": {"type": "string", "format": "uuid", "examples": ["0199012e-23df-74da-85e9-765400da22c2"]},
+          "title": {"type": "string", "examples": ["Tóm tắt đợt điều trị"]},
+          "occurred_at": {"type": "string", "format": "date-time"},
+          "content": {"examples": [{"text": "Đi được 10 mét khi có người đỡ."}]}
+        },
+        "required": ["kind", "id", "title", "occurred_at", "content"]
+      }
+    }
+  },
+  "security": [{"cookie": []}, {"bearer": []}]
+}

@@ -193,6 +193,25 @@ pub async fn refresh(request: Request) -> laravel::Result<Response> {
     ))
 }
 
+/// Signs in: creates the caller's session, `/api/auth/session`.
+pub async fn store_session(input: ValidRequest<LoginInput>) -> laravel::Result<Response> {
+    Ok(created(login(input).await?))
+}
+
+/// Swaps the refresh cookie for new tokens. A `POST`, because each token works once.
+pub async fn store_session_tokens(request: Request) -> laravel::Result<Response> {
+    Ok(created(refresh(request).await?))
+}
+
+fn created(mut response: Response) -> Response {
+    if response.status() == StatusCode::OK {
+        *response.status_mut() = StatusCode::CREATED;
+    }
+
+    response
+}
+
+/// Signs out: deletes the caller's session.
 pub async fn logout(request: Request) -> laravel::Result<Response> {
     if let Some(raw_token) = request.cookie(jwt::REFRESH_TOKEN_COOKIE) {
         jwt::revoke_refresh_token(&raw_token).await?;

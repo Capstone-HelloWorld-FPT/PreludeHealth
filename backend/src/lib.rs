@@ -4,6 +4,8 @@ pub mod console;
 pub mod http;
 pub mod mail;
 pub mod models;
+#[path = "../port/mod.rs"]
+pub mod port;
 pub mod routes;
 #[path = "../database/seeders/mod.rs"]
 pub mod seeders;

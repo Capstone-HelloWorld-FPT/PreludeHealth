@@ -1,0 +1,1217 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "PreludeHealth API: Thiết lập phòng khám và nhân sự (CAP-106)", "version": "0.1.0-draft"},
+  "paths": {
+    "/api/clinic": {
+      "get": {
+        "operationId": "clinic.get_api_clinic",
+        "summary": "Thông tin phòng khám",
+        "tags": ["clinic"],
+        "x-ticket": "BE-06",
+        "x-status": "mock",
+        "x-roles": ["any"],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"clinic": {"$ref": "#/components/schemas/Clinic"}},
+                  "required": ["clinic"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      },
+      "put": {
+        "operationId": "clinic.put_api_clinic",
+        "summary": "Sửa thông tin phòng khám",
+        "tags": ["clinic"],
+        "x-ticket": "BE-06",
+        "x-status": "mock",
+        "x-roles": ["admin"],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ClinicInput"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"clinic": {"$ref": "#/components/schemas/Clinic"}},
+                  "required": ["clinic"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/settings": {
+      "get": {
+        "operationId": "clinic.get_api_settings",
+        "summary": "Con số cấu hình",
+        "tags": ["clinic"],
+        "x-ticket": "BE-03",
+        "x-status": "mock",
+        "x-roles": ["department_head", "admin"],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"settings": {"type": "array", "items": {"$ref": "#/components/schemas/Setting"}}},
+                  "required": ["settings"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      }
+    },
+    "/api/settings/{key}": {
+      "put": {
+        "operationId": "clinic.put_api_settings_key",
+        "summary": "Đặt con số",
+        "tags": ["clinic"],
+        "x-ticket": "BE-03",
+        "x-status": "mock",
+        "x-roles": ["department_head", "admin"],
+        "description": "Số không hợp lý thì trả 422, ví dụ mức giảm Barthel phải từ 5 đến 100 và chia hết cho 5.",
+        "parameters": [{"name": "key", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "value": {"examples": [3]},
+                  "reason": {"type": ["string", "null"], "examples": ["Trưởng khoa chốt"]}
+                },
+                "required": ["value"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"setting": {"$ref": "#/components/schemas/Setting"}},
+                  "required": ["setting"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/techniques": {
+      "get": {
+        "operationId": "clinic.get_api_techniques",
+        "summary": "Danh mục kỹ thuật",
+        "tags": ["clinic"],
+        "x-ticket": "BE-06",
+        "x-status": "mock",
+        "x-roles": ["main_doctor", "therapist", "department_head"],
+        "parameters": [
+          {
+            "name": "skill",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "string", "enum": ["physical", "occupational", "speech"]}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"techniques": {"type": "array", "items": {"$ref": "#/components/schemas/Technique"}}},
+                  "required": ["techniques"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      },
+      "post": {
+        "operationId": "clinic.post_api_techniques",
+        "summary": "Thêm kỹ thuật",
+        "tags": ["clinic"],
+        "x-ticket": "BE-06",
+        "x-status": "mock",
+        "x-roles": ["department_head"],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TechniqueInput"}}}
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"technique": {"$ref": "#/components/schemas/Technique"}},
+                  "required": ["technique"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/techniques/{technique}": {
+      "patch": {
+        "operationId": "clinic.patch_api_techniques_technique",
+        "summary": "Sửa kỹ thuật, phải duyệt lại",
+        "tags": ["clinic"],
+        "x-ticket": "BE-06",
+        "x-status": "mock",
+        "x-roles": ["department_head"],
+        "parameters": [{"name": "technique", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TechniqueInput"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"technique": {"$ref": "#/components/schemas/Technique"}},
+                  "required": ["technique"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/techniques/{technique}/approval": {
+      "put": {
+        "operationId": "clinic.put_api_techniques_technique_approval",
+        "summary": "Duyệt kỹ thuật",
+        "tags": ["clinic"],
+        "x-ticket": "BE-06",
+        "x-status": "mock",
+        "x-roles": ["department_head"],
+        "parameters": [{"name": "technique", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"technique": {"$ref": "#/components/schemas/Technique"}},
+                  "required": ["technique"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"head_unavailable": {"$ref": "shared.json#/components/examples/head_unavailable"}}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/symptom-rules": {
+      "get": {
+        "operationId": "clinic.get_api_symptom_rules",
+        "summary": "Bảng dấu hiệu dừng tập",
+        "tags": ["clinic"],
+        "x-ticket": "BE-06",
+        "x-status": "mock",
+        "x-roles": ["any"],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "rules": {"type": "array", "items": {"$ref": "#/components/schemas/SymptomRule"}},
+                    "version_no": {"type": "integer"},
+                    "approved_at": {"type": ["string", "null"], "format": "date-time"}
+                  },
+                  "required": ["rules", "version_no", "approved_at"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      },
+      "put": {
+        "operationId": "clinic.put_api_symptom_rules",
+        "summary": "Lưu và duyệt phiên bản mới của bảng",
+        "tags": ["clinic"],
+        "x-ticket": "BE-06",
+        "x-status": "mock",
+        "x-roles": ["department_head"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {"rules": {"type": "array", "items": {"$ref": "#/components/schemas/SymptomRule"}}},
+                "required": ["rules"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "rules": {"type": "array", "items": {"$ref": "#/components/schemas/SymptomRule"}},
+                    "version_no": {"type": "integer", "examples": [2]},
+                    "approved_at": {"type": ["string", "null"], "format": "date-time"}
+                  },
+                  "required": ["rules", "version_no", "approved_at"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "setting_fixed": {"$ref": "shared.json#/components/examples/setting_fixed"},
+                  "head_unavailable": {"$ref": "shared.json#/components/examples/head_unavailable"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/staff": {
+      "get": {
+        "operationId": "clinic.get_api_staff",
+        "summary": "Danh sách nhân sự",
+        "tags": ["clinic"],
+        "x-ticket": "BE-07",
+        "x-status": "mock",
+        "x-roles": ["admin", "receptionist", "department_head"],
+        "parameters": [
+          {"name": "role", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "cursor", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "staff": {"type": "array", "items": {"$ref": "#/components/schemas/Staff"}},
+                    "next_cursor": {"type": ["string", "null"], "examples": [null]}
+                  },
+                  "required": ["staff", "next_cursor"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      },
+      "post": {
+        "operationId": "clinic.post_api_staff",
+        "summary": "Tạo tài khoản nhân viên",
+        "tags": ["clinic"],
+        "x-ticket": "BE-07",
+        "x-status": "mock",
+        "x-roles": ["admin"],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/StaffInput"}}}
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"member": {"$ref": "#/components/schemas/Staff"}},
+                  "required": ["member"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/staff/{account}": {
+      "get": {
+        "operationId": "clinic.get_api_staff_account",
+        "summary": "Một nhân sự",
+        "tags": ["clinic"],
+        "x-ticket": "BE-07",
+        "x-status": "mock",
+        "x-roles": ["admin", "department_head"],
+        "parameters": [{"name": "account", "in": "path", "required": true, "schema": {"type": "integer", "format": "int64"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "member": {"$ref": "#/components/schemas/Staff"},
+                    "registration": {"anyOf": [{"$ref": "#/components/schemas/PracticeRegistration"}, {"type": "null"}]}
+                  },
+                  "required": ["member", "registration"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      },
+      "patch": {
+        "operationId": "clinic.patch_api_staff_account",
+        "summary": "Sửa nhân sự",
+        "tags": ["clinic"],
+        "x-ticket": "BE-07",
+        "x-status": "mock",
+        "x-roles": ["admin", "department_head"],
+        "description": "Chỉ Trưởng khoa sửa `max_patients`. Để null là chưa đặt, khi đó chưa gán người bệnh được. `max_patients` là 0 thì không nhận người bệnh mới. Họ tên ở đây là tên hiện trong ứng dụng.",
+        "parameters": [{"name": "account", "in": "path", "required": true, "schema": {"type": "integer", "format": "int64"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "full_name": {"type": ["string", "null"], "examples": ["Trần Minh Quân"]},
+                  "employment_type": {"type": ["string", "null"], "enum": ["full_time", "part_time", null]},
+                  "skills": {
+                    "type": ["array", "null"],
+                    "items": {"type": "string", "enum": ["physical", "occupational", "speech"]}
+                  },
+                  "max_patients": {"type": ["integer", "null"], "examples": [20]}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"member": {"$ref": "#/components/schemas/Staff"}},
+                  "required": ["member"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/staff/{account}/suspension": {
+      "put": {
+        "operationId": "clinic.put_api_staff_account_suspension",
+        "summary": "Khóa tài khoản nhân viên",
+        "tags": ["clinic"],
+        "x-ticket": "BE-07",
+        "x-status": "mock",
+        "x-roles": ["admin"],
+        "description": "Mọi phiên phần Làm việc dừng ngay.",
+        "parameters": [{"name": "account", "in": "path", "required": true, "schema": {"type": "integer", "format": "int64"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {"reason": {"type": "string", "examples": ["Nghỉ dài hạn"]}},
+                "required": ["reason"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"member": {"$ref": "#/components/schemas/Staff"}},
+                  "required": ["member"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      },
+      "delete": {
+        "operationId": "clinic.delete_api_staff_account_suspension",
+        "summary": "Mở khóa tài khoản",
+        "tags": ["clinic"],
+        "x-ticket": "BE-07",
+        "x-status": "mock",
+        "x-roles": ["admin"],
+        "parameters": [{"name": "account", "in": "path", "required": true, "schema": {"type": "integer", "format": "int64"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"member": {"$ref": "#/components/schemas/Staff"}},
+                  "required": ["member"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/api/staff/{account}/registrations": {
+      "post": {
+        "operationId": "clinic.post_api_staff_account_registrations",
+        "summary": "Lưu phiên bản đăng ký hành nghề",
+        "tags": ["clinic"],
+        "x-ticket": "BE-07",
+        "x-status": "mock",
+        "x-roles": ["admin", "department_head"],
+        "parameters": [{"name": "account", "in": "path", "required": true, "schema": {"type": "integer", "format": "int64"}}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PracticeRegistrationInput"}}}
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"registration": {"$ref": "#/components/schemas/PracticeRegistration"}},
+                  "required": ["registration"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/staff/{account}/offboarding": {
+      "get": {
+        "operationId": "clinic.get_api_staff_account_offboarding",
+        "summary": "Việc còn phải chuyển trước khi nghỉ",
+        "tags": ["clinic"],
+        "x-ticket": "BE-42",
+        "x-status": "mock",
+        "x-roles": ["admin", "department_head"],
+        "parameters": [{"name": "account", "in": "path", "required": true, "schema": {"type": "integer", "format": "int64"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"open_work": {"$ref": "#/components/schemas/OpenWork"}},
+                  "required": ["open_work"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      },
+      "post": {
+        "operationId": "clinic.post_api_staff_account_offboarding",
+        "summary": "Hoàn tất cho nghỉ",
+        "tags": ["clinic"],
+        "x-ticket": "BE-42",
+        "x-status": "mock",
+        "x-roles": ["admin"],
+        "description": "Chỉ tắt phần Làm việc của tài khoản. Phần Cá nhân (là người bệnh hoặc người nhà) vẫn dùng được.",
+        "parameters": [{"name": "account", "in": "path", "required": true, "schema": {"type": "integer", "format": "int64"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {"last_day": {"type": "string", "format": "date", "examples": ["2027-02-01"]}},
+                "required": ["last_day"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"member": {"$ref": "#/components/schemas/Staff"}},
+                  "required": ["member"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"work_not_handed_over": {"$ref": "shared.json#/components/examples/work_not_handed_over"}}
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/department-head": {
+      "put": {
+        "operationId": "clinic.put_api_department_head",
+        "summary": "Đặt cờ Trưởng khoa",
+        "tags": ["clinic"],
+        "x-ticket": "BE-04",
+        "x-status": "mock",
+        "x-roles": ["admin"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {"doctor_id": {"type": "integer", "format": "int64", "examples": [11]}},
+                "required": ["doctor_id"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"head": {"$ref": "shared.json#/components/schemas/AccountRef"}},
+                  "required": ["head"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/head-delegations": {
+      "get": {
+        "operationId": "clinic.get_api_head_delegations",
+        "summary": "Ủy quyền và người duyệt thứ hai",
+        "tags": ["clinic"],
+        "x-ticket": "BE-04",
+        "x-status": "mock",
+        "x-roles": ["department_head", "admin"],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"delegations": {"type": "array", "items": {"$ref": "#/components/schemas/Delegation"}}},
+                  "required": ["delegations"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      },
+      "post": {
+        "operationId": "clinic.post_api_head_delegations",
+        "summary": "Thêm ủy quyền",
+        "tags": ["clinic"],
+        "x-ticket": "BE-04",
+        "x-status": "mock",
+        "x-roles": ["department_head", "admin"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "delegate_id": {"type": "integer", "format": "int64", "examples": [12]},
+                  "kind": {"type": "string", "enum": ["head", "second_approver"]},
+                  "starts_on": {"type": "string", "format": "date"},
+                  "ends_on": {"type": ["string", "null"], "format": "date"},
+                  "document_file_id": {
+                    "type": ["string", "null"],
+                    "format": "uuid",
+                    "examples": ["0199caab-8ca7-76ac-84d2-7c87b20054d3"]
+                  },
+                  "approval_file_id": {"type": ["string", "null"], "format": "uuid", "examples": [null]}
+                },
+                "required": ["delegate_id", "kind", "starts_on"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"delegation": {"$ref": "#/components/schemas/Delegation"}},
+                  "required": ["delegation"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "approval_document_missing": {"$ref": "shared.json#/components/examples/approval_document_missing"},
+                  "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/head-delegations/{delegation}": {
+      "delete": {
+        "operationId": "clinic.delete_api_head_delegations_delegation",
+        "summary": "Hủy ủy quyền",
+        "tags": ["clinic"],
+        "x-ticket": "BE-04",
+        "x-status": "mock",
+        "x-roles": ["department_head", "admin"],
+        "parameters": [{"name": "delegation", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "204": {"description": "Không có nội dung."},
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/api/clinic/closures": {
+      "get": {
+        "operationId": "clinic.get_api_clinic_closures",
+        "summary": "Lịch nghỉ của phòng khám",
+        "tags": ["clinic"],
+        "x-ticket": "BE-44",
+        "x-status": "mock",
+        "x-roles": ["any"],
+        "parameters": [
+          {"name": "from", "in": "query", "required": false, "schema": {"type": "string", "format": "date"}},
+          {"name": "to", "in": "query", "required": false, "schema": {"type": "string", "format": "date"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"closures": {"type": "array", "items": {"$ref": "#/components/schemas/ClinicClosure"}}},
+                  "required": ["closures"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      },
+      "post": {
+        "operationId": "clinic.post_api_clinic_closures",
+        "summary": "Thêm ngày nghỉ",
+        "tags": ["clinic"],
+        "x-ticket": "BE-44",
+        "x-status": "mock",
+        "x-roles": ["admin"],
+        "description": "Ngày nghỉ không tính vào các hạn tính bằng ngày làm việc và giờ mở cửa. Không tự hủy lịch hẹn đã đặt. Đè lên ca đã chốt thì ca đó đóng, các lịch đã đặt vào danh sách cần dời để lễ tân gọi.",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ClinicClosureInput"}}}
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"closure": {"$ref": "#/components/schemas/ClinicClosure"}},
+                  "required": ["closure"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/clinic/closures/{closure}": {
+      "delete": {
+        "operationId": "clinic.delete_api_clinic_closures_closure",
+        "summary": "Bỏ ngày nghỉ",
+        "tags": ["clinic"],
+        "x-ticket": "BE-44",
+        "x-status": "mock",
+        "x-roles": ["admin"],
+        "parameters": [{"name": "closure", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "204": {"description": "Không có nội dung."},
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/api/staff/{account}/phone": {
+      "put": {
+        "operationId": "clinic.put_api_staff_account_phone",
+        "summary": "Đổi số điện thoại đăng nhập của nhân viên",
+        "tags": ["clinic"],
+        "x-ticket": "BE-07",
+        "x-status": "mock",
+        "x-roles": ["admin"],
+        "description": "Phải kiểm giấy tờ trước; `is_identity_checked` là false thì trả 422.",
+        "parameters": [{"name": "account", "in": "path", "required": true, "schema": {"type": "integer", "format": "int64"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "phone": {"type": "string", "examples": ["0901234568"]},
+                  "is_identity_checked": {"type": "boolean"},
+                  "reason": {"type": "string", "examples": ["Nhân viên đổi số"]}
+                },
+                "required": ["phone", "is_identity_checked", "reason"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"member": {"$ref": "#/components/schemas/Staff"}},
+                  "required": ["member"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"phone_taken": {"$ref": "shared.json#/components/examples/phone_taken"}}
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "OpeningHours": {
+        "type": "object",
+        "properties": {
+          "weekday": {"type": "integer", "examples": [1]},
+          "opens_at": {"type": "string", "pattern": "^\\d{2}:\\d{2}$", "examples": ["08:00"]},
+          "closes_at": {"type": "string", "pattern": "^\\d{2}:\\d{2}$", "examples": ["17:00"]}
+        },
+        "required": ["weekday", "opens_at", "closes_at"],
+        "description": "weekday: 1 là thứ Hai, 7 là Chủ nhật."
+      },
+      "Hospital": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string", "examples": ["Bệnh viện gần nhất"]},
+          "phone": {"type": "string", "examples": ["0280000000"]},
+          "address": {"type": "string", "examples": ["1 đường Ví Dụ"]}
+        },
+        "required": ["name", "phone", "address"]
+      },
+      "Clinic": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string", "examples": ["Phòng khám PHCN"]},
+          "license_no": {"type": "string", "examples": ["GP-0001"]},
+          "scope": {"type": "string", "examples": ["Phục hồi chức năng"]},
+          "phone": {"type": "string", "examples": ["0901234567"]},
+          "duty_phone": {"type": "string", "examples": ["0901234567"]},
+          "emergency_phone": {"type": "string", "examples": ["113"]},
+          "opening_hours": {"type": "array", "items": {"$ref": "#/components/schemas/OpeningHours"}},
+          "nearby_hospitals": {"type": "array", "items": {"$ref": "#/components/schemas/Hospital"}}
+        },
+        "required": ["name", "license_no", "scope", "phone", "duty_phone", "emergency_phone", "opening_hours", "nearby_hospitals"]
+      },
+      "ClinicInput": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string", "examples": ["Phòng khám PHCN"]},
+          "license_no": {"type": "string", "examples": ["GP-0001"]},
+          "scope": {"type": "string", "examples": ["Phục hồi chức năng"]},
+          "phone": {"type": "string", "examples": ["0901234567"]},
+          "duty_phone": {"type": "string", "examples": ["0901234567"]},
+          "opening_hours": {"type": "array", "items": {"$ref": "#/components/schemas/OpeningHours"}},
+          "nearby_hospitals": {"type": "array", "items": {"$ref": "#/components/schemas/Hospital"}}
+        },
+        "required": ["name", "license_no", "scope", "phone", "duty_phone", "opening_hours", "nearby_hospitals"]
+      },
+      "Setting": {
+        "type": "object",
+        "properties": {
+          "key": {"type": "string", "examples": ["follow_up_tolerance_days"]},
+          "label": {"type": "string", "examples": ["Khoảng tái khám cho phép"]},
+          "owner": {"type": "string", "enum": ["department_head", "admin"]},
+          "value": {"examples": [3]},
+          "suggested": {"examples": [3]},
+          "version_no": {"type": ["integer", "null"], "examples": [1]},
+          "changed_by": {"anyOf": [{"$ref": "shared.json#/components/schemas/AccountRef"}, {"type": "null"}]},
+          "changed_at": {"type": ["string", "null"], "format": "date-time"},
+          "reason": {"type": ["string", "null"], "examples": [null]},
+          "effect": {"type": "string", "enum": ["must_set", "suggested", "default"]}
+        },
+        "required": ["key", "label", "owner", "value", "suggested", "version_no", "changed_by", "changed_at", "reason", "effect"],
+        "description": "`effect` nói số chưa được lưu thì sao. `must_set`: chức năng cần nó bị khóa, trả 409 `setting_missing`, không có gợi ý. `suggested`: cũng bị khóa, nhưng `suggested` điền sẵn để người có quyền xem rồi lưu. `default`: dùng luôn giá trị trong `suggested`. `value` là null khi chưa lưu."
+      },
+      "Staff": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "integer", "format": "int64", "examples": [12]},
+          "full_name": {"type": "string", "examples": ["Trần Minh Quân"]},
+          "phone": {"type": ["string", "null"], "examples": ["0901234567"]},
+          "role": {"type": "string", "enum": ["doctor", "therapist", "receptionist", "curator", "admin"]},
+          "status": {"type": "string", "enum": ["pending_activation", "active", "suspended"]},
+          "employment_type": {"type": ["string", "null"], "enum": ["full_time", "part_time", null]},
+          "skills": {"type": "array", "items": {"type": "string", "enum": ["physical", "occupational", "speech"]}},
+          "max_patients": {"type": ["integer", "null"], "examples": [20]},
+          "current_patients": {"type": ["integer", "null"], "examples": [8]},
+          "is_department_head": {"type": "boolean", "examples": [false]},
+          "may_practise": {"type": "boolean"}
+        },
+        "required": [
+          "id",
+          "full_name",
+          "phone",
+          "role",
+          "status",
+          "employment_type",
+          "skills",
+          "max_patients",
+          "current_patients",
+          "is_department_head",
+          "may_practise"
+        ],
+        "description": "`may_practise` chỉ đúng khi đã hoàn tất đăng ký hành nghề."
+      },
+      "StaffInput": {
+        "type": "object",
+        "properties": {
+          "full_name": {"type": "string", "examples": ["Trần Minh Quân"]},
+          "phone": {"type": "string", "examples": ["0901234567"]},
+          "role": {"type": "string", "enum": ["doctor", "therapist", "receptionist", "curator", "admin"]},
+          "employment_type": {"type": ["string", "null"], "enum": ["full_time", "part_time", null]},
+          "skills": {"type": ["array", "null"], "items": {"type": "string", "enum": ["physical", "occupational", "speech"]}},
+          "max_patients": {"type": ["integer", "null"], "examples": [20]}
+        },
+        "required": ["full_name", "phone", "role"]
+      },
+      "PracticeHours": {
+        "type": "object",
+        "properties": {
+          "place": {"type": "string", "examples": ["clinic"]},
+          "weekday": {"type": "integer", "examples": [1]},
+          "starts_at": {"type": "string", "pattern": "^\\d{2}:\\d{2}$", "examples": ["08:00"]},
+          "ends_at": {"type": "string", "pattern": "^\\d{2}:\\d{2}$", "examples": ["17:00"]}
+        },
+        "required": ["place", "weekday", "starts_at", "ends_at"],
+        "description": "place: `clinic` hoặc tên nơi làm khác."
+      },
+      "PracticeRegistration": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199ed32-96cd-7ba8-8b93-e98303d8c81d"]},
+          "version_no": {"type": "integer"},
+          "license_no": {"type": "string", "examples": ["CCHN-0001"]},
+          "practice_scope": {"type": "string", "examples": ["Phục hồi chức năng"]},
+          "license_expires_on": {"type": ["string", "null"], "format": "date"},
+          "practising_since": {"type": ["string", "null"], "format": "date", "examples": ["2015-06-01"]},
+          "other_workplace": {"type": ["string", "null"], "examples": [null]},
+          "status": {"type": "string", "enum": ["draft", "submitted", "completed"]},
+          "submitted_on": {"type": ["string", "null"], "format": "date", "examples": ["2026-12-01"]},
+          "completed_on": {"type": ["string", "null"], "format": "date", "examples": ["2026-12-10"]},
+          "hours": {"type": "array", "items": {"$ref": "#/components/schemas/PracticeHours"}},
+          "evidence_file_id": {"type": ["string", "null"], "format": "uuid", "examples": ["019904d1-61fc-792d-8078-8a5cac5ebab8"]}
+        },
+        "required": [
+          "id",
+          "version_no",
+          "license_no",
+          "practice_scope",
+          "license_expires_on",
+          "practising_since",
+          "other_workplace",
+          "status",
+          "submitted_on",
+          "completed_on",
+          "hours",
+          "evidence_file_id"
+        ]
+      },
+      "PracticeRegistrationInput": {
+        "type": "object",
+        "properties": {
+          "license_no": {"type": "string", "examples": ["CCHN-0001"]},
+          "practice_scope": {"type": "string", "examples": ["Phục hồi chức năng"]},
+          "license_expires_on": {"type": ["string", "null"], "format": "date"},
+          "practising_since": {"type": ["string", "null"], "format": "date", "examples": ["2015-06-01"]},
+          "other_workplace": {"type": ["string", "null"], "examples": [null]},
+          "submitted_on": {"type": ["string", "null"], "format": "date", "examples": ["2026-12-01"]},
+          "completed_on": {"type": ["string", "null"], "format": "date", "examples": ["2026-12-10"]},
+          "hours": {"type": "array", "items": {"$ref": "#/components/schemas/PracticeHours"}},
+          "evidence_file_id": {"type": ["string", "null"], "format": "uuid", "examples": ["019904d1-61fc-792d-8078-8a5cac5ebab8"]}
+        },
+        "required": ["license_no", "practice_scope", "hours"]
+      },
+      "Delegation": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["01995214-bf63-7771-87dd-b480ecc554b2"]},
+          "delegate": {"$ref": "shared.json#/components/schemas/AccountRef"},
+          "kind": {"type": "string", "enum": ["head", "second_approver"]},
+          "starts_on": {"type": "string", "format": "date"},
+          "ends_on": {"type": ["string", "null"], "format": "date"},
+          "document_file_id": {"type": ["string", "null"], "format": "uuid", "examples": ["0199caab-8ca7-76ac-84d2-7c87b20054d3"]},
+          "approval_file_id": {"type": ["string", "null"], "format": "uuid", "examples": [null]},
+          "revoked_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]}
+        },
+        "required": ["id", "delegate", "kind", "starts_on", "ends_on", "document_file_id", "approval_file_id", "revoked_at"],
+        "description": "kind: ủy quyền Trưởng khoa, hoặc người duyệt thứ hai."
+      },
+      "TechniqueCondition": {
+        "type": "object",
+        "properties": {
+          "kind": {"type": "string", "enum": ["contraindication", "prerequisite", "caution"]},
+          "factor_code": {"type": "string", "examples": ["orthostatic_hypotension"]},
+          "operator": {"type": "string", "enum": ["is", "at_least", "at_most"]},
+          "threshold": {"type": ["string", "null"], "examples": [null]},
+          "is_region_bound": {"type": "boolean", "examples": [false]},
+          "source": {"type": ["string", "null"], "examples": ["QĐ 3553, mục 3"]}
+        },
+        "required": ["kind", "factor_code", "operator", "threshold", "is_region_bound", "source"]
+      },
+      "Technique": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["01996cbd-fcf8-7367-89e6-943e4239a5e5"]},
+          "code": {"type": "string", "examples": ["PT-01"]},
+          "name": {"type": "string", "examples": ["Tập thăng bằng ngồi"]},
+          "skill": {"type": "string", "enum": ["physical", "occupational", "speech"]},
+          "is_active": {"type": "boolean"},
+          "approved_at": {"type": ["string", "null"], "format": "date-time"},
+          "conditions": {"type": "array", "items": {"$ref": "#/components/schemas/TechniqueCondition"}},
+          "requires_technique_ids": {
+            "type": "array",
+            "items": {"type": "string", "format": "uuid"},
+            "examples": [["0199df04-c38d-7f55-8ba7-6dc024cab29b"]]
+          }
+        },
+        "required": ["id", "code", "name", "skill", "is_active", "approved_at", "conditions", "requires_technique_ids"]
+      },
+      "TechniqueInput": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "string", "examples": ["PT-01"]},
+          "name": {"type": "string", "examples": ["Tập thăng bằng ngồi"]},
+          "skill": {"type": "string", "enum": ["physical", "occupational", "speech"]},
+          "conditions": {"type": "array", "items": {"$ref": "#/components/schemas/TechniqueCondition"}},
+          "requires_technique_ids": {
+            "type": ["array", "null"],
+            "items": {"type": "string", "format": "uuid"},
+            "examples": [["0199df04-c38d-7f55-8ba7-6dc024cab29b"]]
+          }
+        },
+        "required": ["code", "name", "skill", "conditions"]
+      },
+      "SymptomRule": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199f7cf-14bb-7f82-85f8-31764906bda7"]},
+          "code": {"type": "string", "examples": ["E1"]},
+          "label": {"type": "string", "examples": ["Méo miệng, yếu tay chân, nói khó"]},
+          "severity": {"type": "string", "enum": ["urgent", "caution", "note"]},
+          "measure": {"type": ["string", "null"], "enum": ["systolic", "diastolic", "pulse", null], "examples": [null]},
+          "min_value": {"type": ["integer", "null"], "examples": [null]},
+          "max_value": {"type": ["integer", "null"], "examples": [null]},
+          "is_fixed": {"type": "boolean"}
+        },
+        "required": ["id", "code", "label", "severity", "measure", "min_value", "max_value", "is_fixed"],
+        "description": "is_fixed: dấu hiệu E1 đến E6, luôn là urgent."
+      },
+      "OpenWork": {
+        "type": "object",
+        "properties": {
+          "patients": {"type": "integer", "examples": [3]},
+          "visits": {"type": "integer", "examples": [2]},
+          "therapy_sessions": {"type": "integer", "examples": [0]},
+          "proposals": {"type": "integer", "examples": [1]},
+          "alerts": {"type": "integer", "examples": [0]},
+          "home_follow_ups": {"type": "integer", "examples": [1]}
+        },
+        "required": ["patients", "visits", "therapy_sessions", "proposals", "alerts", "home_follow_ups"]
+      },
+      "ClinicClosureInput": {
+        "type": "object",
+        "properties": {
+          "closed_on": {"type": "string", "format": "date", "examples": ["2027-02-05"]},
+          "period": {"type": "string", "enum": ["full_day", "morning", "afternoon"]},
+          "kind": {"type": "string", "enum": ["public_holiday", "clinic_day_off"]},
+          "note": {"type": ["string", "null"], "examples": ["Nghỉ Tết"]}
+        },
+        "required": ["closed_on", "period", "kind"]
+      },
+      "ClinicClosure": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199f2a1-3c55-7d10-9a2e-0c5b7f1de201"]},
+          "closed_on": {"type": "string", "format": "date", "examples": ["2027-02-05"]},
+          "period": {"type": "string", "enum": ["full_day", "morning", "afternoon"]},
+          "kind": {"type": "string", "enum": ["public_holiday", "clinic_day_off"]},
+          "note": {"type": ["string", "null"], "examples": ["Nghỉ Tết"]}
+        },
+        "required": ["id", "closed_on", "period", "kind", "note"],
+        "description": "`public_holiday` là ngày lễ theo luật; `clinic_day_off` là ngày phòng khám tự nghỉ, không được trừ vào các hạn luật định."
+      }
+    }
+  },
+  "security": [{"cookie": []}, {"bearer": []}]
+}
