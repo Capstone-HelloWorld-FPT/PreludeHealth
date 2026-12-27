@@ -1,15 +1,27 @@
 mod account;
+mod account_violation;
+mod clinic;
+mod head_delegation;
 mod permission_audit_log;
 mod permission_node;
+mod practice;
 mod refresh_token;
 mod role;
 mod staff;
+mod stored_file;
 mod verification_code;
+mod work_shift;
 
 pub use account::{Account, AccountFactory, AccountPolicy, AccountStatus, BiologicalSex};
+pub use account_violation::AccountViolation;
+pub use clinic::{ClinicClosure, ClinicSetting};
+pub use head_delegation::HeadDelegation;
 pub use permission_audit_log::{AuditAction, AuditLogPolicy, PermissionAuditLog};
 pub use permission_node::{PermissionNode, PermissionPolicy, Subject, SubjectType};
+pub use practice::{PracticeHour, PracticeRegistration};
 pub use refresh_token::RefreshToken;
 pub use role::{AccountRole, Role, RoleFactory, RoleParent, RolePolicy};
 pub use staff::{Doctor, Therapist, TherapistSkill, TherapyType};
+pub use stored_file::StoredFile;
 pub use verification_code::VerificationCode;
+pub use work_shift::WorkShift;

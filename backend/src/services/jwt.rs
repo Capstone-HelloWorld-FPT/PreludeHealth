@@ -174,6 +174,7 @@ async fn issue_tokens_for_family(
         expires_at: refresh_exp.timestamp(),
         user_agent,
         ip_address,
+        last_active_at: now.timestamp(),
     })
     .await?;
 

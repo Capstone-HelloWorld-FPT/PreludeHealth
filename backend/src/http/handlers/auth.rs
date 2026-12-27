@@ -117,6 +117,11 @@ pub async fn login(input: ValidRequest<LoginInput>) -> laravel::Result<Response>
         invalid!(email => "These credentials do not match our records.");
     };
 
+    // Checked before the password, so a guess during the lock never learns whether it was right.
+    if account.is_locked() {
+        return Ok(locked());
+    }
+
     let Some(password_hash) = account.password.as_ref() else {
         rate_limit::hit(&key, limit).await?;
         invalid!(email => "These credentials do not match our records.");
@@ -124,6 +129,7 @@ pub async fn login(input: ValidRequest<LoginInput>) -> laravel::Result<Response>
 
     if !hash::check(&input.password, password_hash).await {
         rate_limit::hit(&key, limit).await?;
+        account.record_failed_login().await?;
         invalid!(email => "These credentials do not match our records.");
     }
 
@@ -132,6 +138,10 @@ pub async fn login(input: ValidRequest<LoginInput>) -> laravel::Result<Response>
             password: &input.password
         })
         .await?;
+    }
+
+    if account.failed_login_count > 0 {
+        update!(account { failed_login_count: 0 }).await?;
     }
 
     rate_limit::clear(&key).await?;
@@ -158,6 +168,17 @@ pub async fn login(input: ValidRequest<LoginInput>) -> laravel::Result<Response>
         Json(json!({ "account": AuthAccount::from(account) })),
         &tokens,
     ))
+}
+
+fn locked() -> Response {
+    (
+        StatusCode::TOO_MANY_REQUESTS,
+        Json(json!({
+            "code": "account_locked",
+            "message": "Too many wrong passwords. Please try again in a few minutes.",
+        })),
+    )
+        .into_response()
 }
 
 /// Only for someone who has proved the account is theirs, so it doesn't reveal which ones exist.

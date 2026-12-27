@@ -17,6 +17,7 @@ pub struct VerificationCode {
     pub expires_at: Timestamp,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+    pub phone: Option<String>,
 
     #[belongs_to]
     pub account: BelongsTo<Option<Account>>,

@@ -2,6 +2,7 @@ use laravel::model::{BelongsTo, model};
 use laravel::prelude::*;
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
+use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 
 use crate::models::Patient;
@@ -23,7 +24,14 @@ pub struct TreatmentEpisode {
     pub status: EpisodeStatus,
     pub admitted_at: Timestamp,
     pub discharged_at: Option<Timestamp>,
+    pub continues_episode_id: Option<Uuid>,
+    pub home_follow_until: Option<Date>,
+    pub hospitalized_at: Option<Timestamp>,
+    pub hospital_name: Option<String>,
+    pub next_call_on: Option<Date>,
 
     #[belongs_to]
     pub patient: BelongsTo<Patient>,
+    #[belongs_to]
+    pub continues_episode: BelongsTo<Option<TreatmentEpisode>>,
 }
