@@ -1,5 +1,6 @@
 use laravel::auth::social::Provider;
 use laravel::auth::{Access, Authenticatable, RememberToken, policy};
+use laravel::db;
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
@@ -10,6 +11,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::config::permissions::Permissions;
 use crate::services::permissions::{self, Permission, PermissionContext};
+
+const MAX_FAILED_LOGINS: i16 = 5;
+const LOCK_MINUTES: i64 = 15;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -48,6 +52,11 @@ pub struct Account {
     pub avatar_path: Option<String>,
     #[default]
     pub status: AccountStatus,
+    pub phone_verified_at: Option<Timestamp>,
+    /// Wrong passwords since the last sign-in or lock.
+    #[default]
+    pub failed_login_count: i16,
+    pub locked_until: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -93,6 +102,29 @@ impl Account {
 
     pub fn is_suspended(&self) -> bool {
         self.status == AccountStatus::Suspended
+    }
+
+    /// Whether signing in with a password is blocked for now. Sessions already open keep working.
+    pub fn is_locked(&self) -> bool {
+        self.locked_until
+            .is_some_and(|until| until > laravel::now().timestamp())
+    }
+
+    /// Counts a wrong password and locks the account at the limit, in one statement so that
+    /// parallel guesses all count.
+    pub async fn record_failed_login(&self) -> laravel::Result<()> {
+        let locked_until = laravel::now().plus(LOCK_MINUTES.minutes()).timestamp();
+
+        db::query!(
+            "UPDATE accounts SET \
+             locked_until = CASE WHEN failed_login_count + 1 >= {MAX_FAILED_LOGINS} THEN {locked_until} ELSE locked_until END, \
+             failed_login_count = CASE WHEN failed_login_count + 1 >= {MAX_FAILED_LOGINS} THEN 0 ELSE failed_login_count + 1 END \
+             WHERE id = {self.id}"
+        )
+        .update()
+        .await?;
+
+        Ok(())
     }
 
     pub async fn has_permission(&self, permission: Permission, ctx: &PermissionContext) -> laravel::Result<bool> {

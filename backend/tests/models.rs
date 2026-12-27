@@ -2,10 +2,95 @@
 //! drifts from its migration fails here.
 
 use app::models::*;
+use laravel::crypt;
+use laravel::db::{
+    self,
+    sqlx::{AssertSqlSafe, Postgres},
+};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::str::Uuid;
 use laravel::time::civil::Date;
+
+/// Puts two rows in every table: one with every column filled, then one with only the required ones
+/// and the timestamps, which the framework always sets.
+/// Constraints between rows and columns are off, as only each column's type matters here.
+const FILL_EVERY_TABLE: &str = "
+DO $$ DECLARE t text; names text; vals text; BEGIN
+SET LOCAL session_replication_role = replica;
+ALTER TABLE accounts DROP CONSTRAINT accounts_email_or_phone_check;
+ALTER TABLE assignments DROP CONSTRAINT assignments_one_assignee_check;
+ALTER TABLE citations DROP CONSTRAINT citations_one_source_check;
+CREATE TEMP TABLE enum_columns (tbl text, col text, val text) ON COMMIT DROP;
+INSERT INTO enum_columns VALUES
+    ('accounts', 'biological_sex', 'female'), ('accounts', 'status', 'active'),
+    ('permission_audit_logs', 'action', 'role.created'), ('permission_audit_logs', 'target_type', 'account'),
+    ('permission_nodes', 'subject_type', 'account'), ('therapist_skills', 'skill', 'pt'),
+    ('access_logs', 'result', 'allowed'), ('assignments', 'assign_role', 'primary'), ('assignments', 'skill', 'pt'),
+    ('clinical_records', 'stroke_type', 'ischemic'), ('clinical_records', 'affected_side', 'left'),
+    ('conditions', 'stage', 'acute'), ('conditions', 'stage_source', 'auto'), ('therapy_orders', 'skill', 'pt'),
+    ('treatment_episodes', 'status', 'admitted'), ('visits', 'status', 'scheduled'), ('documents', 'status', 'draft'),
+    ('qa_histories', 'detail_level', 'basic'), ('techniques', 'skill', 'pt'), ('caregiver_links', 'status', 'pending'),
+    ('consents', 'decision', 'accepted'), ('consents', 'method', 'app'), ('patients', 'profile_status', 'draft'),
+    ('patients', 'biological_sex', 'female'), ('exercise_sessions', 'result', 'done'),
+    ('symptom_reports', 'severity', 'mild'), ('proposals', 'target_stage', 'acute'), ('proposals', 'status', 'pending'),
+    ('roadmap_versions', 'phase', 'inpatient'), ('roadmap_versions', 'status', 'draft'), ('roadmap_items', 'label', 'new'),
+    ('access_logs', 'ip_address', '203.0.113.7'), ('refresh_tokens', 'ip_address', '203.0.113.7');
+FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'migrations' LOOP
+    FOR n IN 1..2 LOOP
+        SELECT string_agg(quote_ident(column_name), ','), string_agg(CASE
+            WHEN val IS NOT NULL THEN quote_literal(val)
+            WHEN column_name LIKE '%_enc' THEN quote_literal('{encrypted}')
+            WHEN data_type = 'uuid' THEN 'gen_random_uuid()'
+            WHEN data_type = 'bigint' THEN (n + 1000)::text
+            WHEN data_type IN ('integer', 'smallint') THEN n::text
+            WHEN data_type = 'boolean' THEN 'true'
+            WHEN data_type = 'jsonb' THEN 'jsonb_build_object()'
+            WHEN data_type = 'date' OR data_type LIKE 'time%' THEN 'now()'
+            WHEN udt_name = 'vector' THEN 'array_fill(0, ARRAY[1536])::vector'
+            ELSE quote_literal(left(n || column_name, coalesce(character_maximum_length, 99))) END, ',')
+        INTO names, vals
+        FROM information_schema.columns LEFT JOIN enum_columns ON tbl = table_name AND col = column_name
+        WHERE table_schema = 'public' AND table_name = t AND (n = 1 OR is_nullable = 'NO' OR column_name IN ('created_at', 'updated_at'));
+        EXECUTE format('INSERT INTO %I (%s) VALUES (%s)', t, names, vals);
+    END LOOP;
+END LOOP; END $$";
+
+macro_rules! assert_models_read {
+    ($($model:ident),* $(,)?) => {
+        $(
+            let rows = $model::query().get().await;
+            assert!(rows.as_ref().is_ok_and(|rows| rows.len() >= 2), "{}: {:?}", stringify!($model), rows.err());
+        )*
+    };
+}
+
+/// Fails when a model's column is missing, has another type, or may be null where the model says it can't.
+#[laravel::test]
+async fn every_model_reads_its_table(_app: Application) -> laravel::Result<()> {
+    let encrypted = crypt::encrypt_string("secret")?;
+    db::default_connection_for::<Postgres>()?
+        .query(AssertSqlSafe(FILL_EVERY_TABLE.replace("{encrypted}", &encrypted)))
+        .statement()
+        .await?;
+
+    assert_models_read! {
+        Account, AccountViolation, ClinicSetting, ClinicClosure, HeadDelegation, PermissionAuditLog,
+        PermissionNode, PracticeRegistration, PracticeHour, RefreshToken, Role, RoleParent, AccountRole,
+        Doctor, Therapist, TherapistSkill, StoredFile, VerificationCode, WorkShift, AccessLog, Alert,
+        Complaint, ContactAttempt, DataBreach, Notification, Outage, BackfillEntry, Assignment,
+        AssignmentRequest, ClinicalFinding, ClinicalRecord, Condition, DischargeChecklist, EpisodeClosure,
+        IncidentReport, TherapyOrder, TherapySession, TreatmentConsent, TreatmentEpisode, TreatmentGoal,
+        Visit, Document, DocumentSection, DocumentReplacement, DocumentPage, DocumentErrorReport,
+        KnowledgeNode, KnowledgeNodeSection, KnowledgeEdge, QaHistory, Citation, Technique,
+        TechniqueCondition, TechniquePrerequisite, TestQuestion, TestResult, UnansweredQuestion,
+        CapacityAssessment, CaregiverLink, CaregiverPermission, Term, Consent, DataRequest, EmergencyRecord,
+        Patient, PatientProfileVersion, Representative, ExerciseSession, SymptomReport, ExerciseLock,
+        Proposal, RoadmapVersion, RoadmapItem, SymptomRule,
+    }
+
+    Ok(())
+}
 
 #[laravel::test]
 async fn staff_profiles_share_their_account_key(_app: Application) -> laravel::Result<()> {

@@ -11,7 +11,11 @@ use crate::models::Account;
 pub struct Doctor {
     #[key]
     pub account_id: i64,
-    pub max_patients: i16,
+    pub max_patients: Option<i16>,
+    #[default]
+    pub employment_type: String,
+    #[default]
+    pub is_department_head: bool,
 
     #[belongs_to]
     pub account: BelongsTo<Account>,
@@ -31,7 +35,7 @@ pub enum TherapyType {
 pub struct Therapist {
     #[key]
     pub account_id: i64,
-    pub max_patients: i16,
+    pub max_patients: Option<i16>,
 
     #[belongs_to]
     pub account: BelongsTo<Account>,
