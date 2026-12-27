@@ -1,0 +1,678 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "PreludeHealth API: Lộ trình tập và đồng ý điều trị (CAP-63, CAP-64)", "version": "0.1.0-draft"},
+  "paths": {
+    "/api/episodes/{episode}/exercise-fit": {
+      "get": {
+        "operationId": "roadmaps.get_api_episodes_episode_exercise_fit",
+        "summary": "Xếp nhóm mọi bài tập theo lần khám mới nhất",
+        "tags": ["roadmaps"],
+        "x-ticket": "BE-21",
+        "x-status": "mock",
+        "x-roles": ["main_doctor", "department_head"],
+        "parameters": [{"name": "episode", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "examination_id": {"type": "string", "format": "uuid", "examples": ["0199abe6-7868-7489-80a0-6eab61a2aa2f"]},
+                    "exercises": {"type": "array", "items": {"$ref": "#/components/schemas/ExerciseFit"}}
+                  },
+                  "required": ["examination_id", "exercises"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/api/episodes/{episode}/roadmap": {
+      "get": {
+        "operationId": "roadmaps.get_api_episodes_episode_roadmap",
+        "summary": "Lộ trình đã duyệt đang dùng",
+        "tags": ["roadmaps"],
+        "x-ticket": "BE-23",
+        "x-status": "mock",
+        "x-roles": ["main_doctor", "covering_doctor", "department_head", "therapist", "patient", "representative", "caregiver"],
+        "description": "Người nhà cần nhóm G2. Không bao giờ trả bản nháp.",
+        "parameters": [{"name": "episode", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "roadmap": {"anyOf": [{"$ref": "#/components/schemas/Roadmap"}, {"type": "null"}]},
+                    "is_treatment_agreed": {"type": "boolean"}
+                  },
+                  "required": ["roadmap", "is_treatment_agreed"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/api/episodes/{episode}/roadmap-versions": {
+      "get": {
+        "operationId": "roadmaps.get_api_episodes_episode_roadmap_versions",
+        "summary": "Các phiên bản",
+        "tags": ["roadmaps"],
+        "x-ticket": "BE-23",
+        "x-status": "mock",
+        "x-roles": ["main_doctor", "department_head"],
+        "description": "Bản nháp chỉ có với bác sĩ chính.",
+        "parameters": [{"name": "episode", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"versions": {"type": "array", "items": {"$ref": "#/components/schemas/Roadmap"}}},
+                  "required": ["versions"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/api/episodes/{episode}/roadmap-drafts": {
+      "post": {
+        "operationId": "roadmaps.post_api_episodes_episode_roadmap_drafts",
+        "summary": "Tạo bản nháp",
+        "tags": ["roadmaps"],
+        "x-ticket": "BE-22",
+        "x-status": "mock",
+        "x-roles": ["main_doctor"],
+        "description": "`source: ai` cần mục đích (5). AI chậm thì vẫn trả 201 với bản nháp rỗng để lập thủ công.",
+        "parameters": [{"name": "episode", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_key": {"type": "string", "format": "uuid", "examples": ["0199d9ee-7253-710e-8983-561b0447bc0f"]},
+                  "source": {"type": "string", "enum": ["ai", "manual"]}
+                },
+                "required": ["client_key", "source"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "draft": {"$ref": "#/components/schemas/Roadmap"},
+                    "dropped_items": {"type": "array", "items": {"$ref": "#/components/schemas/DroppedItem"}}
+                  },
+                  "required": ["draft", "dropped_items"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "missing_data": {"$ref": "shared.json#/components/examples/missing_data"},
+                  "not_outpatient_fit": {"$ref": "shared.json#/components/examples/not_outpatient_fit"},
+                  "new_stroke_suspected": {"$ref": "shared.json#/components/examples/new_stroke_suspected"},
+                  "not_stroke": {"$ref": "shared.json#/components/examples/not_stroke"},
+                  "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"},
+                  "consent_required": {"$ref": "shared.json#/components/examples/consent_required"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/roadmap-versions/{version}": {
+      "get": {
+        "operationId": "roadmaps.get_api_roadmap_versions_version",
+        "summary": "Một phiên bản",
+        "tags": ["roadmaps"],
+        "x-ticket": "BE-22",
+        "x-status": "mock",
+        "x-roles": ["main_doctor", "department_head"],
+        "description": "Bản nháp chỉ bác sĩ chính xem được.",
+        "parameters": [{"name": "version", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {"$ref": "#/components/schemas/Roadmap"},
+                    "changes_from_current": {
+                      "examples": [{"added": ["Tập đứng"], "removed": [], "changed": ["Tập thăng bằng ngồi"]}]
+                    },
+                    "treatment_consent": {"anyOf": [{"$ref": "#/components/schemas/TreatmentConsent"}, {"type": "null"}]}
+                  },
+                  "required": ["version", "changes_from_current", "treatment_consent"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/api/roadmap-versions/{version}/items": {
+      "put": {
+        "operationId": "roadmaps.put_api_roadmap_versions_version_items",
+        "summary": "Lưu danh sách bài của bản nháp",
+        "tags": ["roadmaps"],
+        "x-ticket": "BE-22",
+        "x-status": "mock",
+        "x-roles": ["main_doctor"],
+        "description": "Bài Thận trọng chỉ bật `is_home` được khi Trưởng khoa đã cho phép (`caution_exercises_at_home`), và phải có `safety_note` (lý do), `home_support` (ai hỗ trợ ở nhà), `home_stop_when` (khi nào dừng). Bài Bị khóa không bao giờ bật được.",
+        "parameters": [{"name": "version", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {"items": {"type": "array", "items": {"$ref": "#/components/schemas/RoadmapItemInput"}}},
+                "required": ["items"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"draft": {"$ref": "#/components/schemas/Roadmap"}},
+                  "required": ["draft"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "draft_outdated": {"$ref": "shared.json#/components/examples/draft_outdated"},
+                  "exercise_not_allowed": {"$ref": "shared.json#/components/examples/exercise_not_allowed"},
+                  "caution_not_allowed_at_home": {"$ref": "shared.json#/components/examples/caution_not_allowed_at_home"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/roadmap-versions/{version}/decision": {
+      "put": {
+        "operationId": "roadmaps.put_api_roadmap_versions_version_decision",
+        "summary": "Duyệt hoặc từ chối bản nháp",
+        "tags": ["roadmaps"],
+        "x-ticket": "BE-23",
+        "x-status": "mock",
+        "x-roles": ["main_doctor"],
+        "description": "Duyệt thì máy chủ kiểm lại từng bài theo hồ sơ mới nhất. Từ chối (`approved: false`) phải có `reason`, thiếu thì trả 422.",
+        "parameters": [{"name": "version", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "approved": {"type": "boolean"},
+                  "reason": {"type": ["string", "null"], "examples": ["Nội dung ghi chú."]}
+                },
+                "required": ["approved"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"roadmap": {"$ref": "#/components/schemas/Roadmap"}},
+                  "required": ["roadmap"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "draft_outdated": {"$ref": "shared.json#/components/examples/draft_outdated"},
+                  "exercise_not_allowed": {"$ref": "shared.json#/components/examples/exercise_not_allowed"},
+                  "dose_missing": {"$ref": "shared.json#/components/examples/dose_missing"},
+                  "source_inactive": {"$ref": "shared.json#/components/examples/source_inactive"},
+                  "missing_data": {"$ref": "shared.json#/components/examples/missing_data"},
+                  "not_outpatient_fit": {"$ref": "shared.json#/components/examples/not_outpatient_fit"},
+                  "new_stroke_suspected": {"$ref": "shared.json#/components/examples/new_stroke_suspected"},
+                  "not_stroke": {"$ref": "shared.json#/components/examples/not_stroke"},
+                  "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/roadmap-versions/{version}/pause": {
+      "put": {
+        "operationId": "roadmaps.put_api_roadmap_versions_version_pause",
+        "summary": "Tạm dừng lộ trình",
+        "tags": ["roadmaps"],
+        "x-ticket": "BE-25",
+        "x-status": "mock",
+        "x-roles": ["main_doctor"],
+        "parameters": [{"name": "version", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {"reason": {"type": "string", "examples": ["Nội dung ghi chú."]}},
+                "required": ["reason"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"roadmap": {"$ref": "#/components/schemas/Roadmap"}},
+                  "required": ["roadmap"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}}
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      },
+      "delete": {
+        "operationId": "roadmaps.delete_api_roadmap_versions_version_pause",
+        "summary": "Mở lại lộ trình",
+        "tags": ["roadmaps"],
+        "x-ticket": "BE-25",
+        "x-status": "mock",
+        "x-roles": ["main_doctor"],
+        "parameters": [{"name": "version", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"roadmap": {"$ref": "#/components/schemas/Roadmap"}},
+                  "required": ["roadmap"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "not_outpatient_fit": {"$ref": "shared.json#/components/examples/not_outpatient_fit"},
+                  "new_stroke_suspected": {"$ref": "shared.json#/components/examples/new_stroke_suspected"}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/roadmap-versions/{version}/review": {
+      "put": {
+        "operationId": "roadmaps.put_api_roadmap_versions_version_review",
+        "summary": "Đã xem lại, giữ nguyên lộ trình",
+        "tags": ["roadmaps"],
+        "x-ticket": "BE-25",
+        "x-status": "mock",
+        "x-roles": ["main_doctor"],
+        "parameters": [{"name": "version", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {"reason": {"type": "string", "examples": ["Nội dung ghi chú."]}},
+                "required": ["reason"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"roadmap": {"$ref": "#/components/schemas/Roadmap"}},
+                  "required": ["roadmap"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/roadmap-versions/{version}/treatment-consents": {
+      "post": {
+        "operationId": "roadmaps.post_api_roadmap_versions_version_treatment_consents",
+        "summary": "Ghi đồng ý, từ chối hoặc rút đồng ý điều trị",
+        "tags": ["roadmaps"],
+        "x-ticket": "BE-24",
+        "x-status": "mock",
+        "x-roles": ["main_doctor", "receptionist"],
+        "parameters": [{"name": "version", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_key": {"type": "string", "format": "uuid", "examples": ["0199d9ee-7253-710e-8983-561b0447bc0f"]},
+                  "explained_by_id": {"type": "integer", "format": "int64", "examples": [12]},
+                  "decision": {"type": "string", "enum": ["agreed", "refused", "withdrawn"]},
+                  "method": {"type": "string", "enum": ["paper", "tablet", "otp"]},
+                  "otp": {"type": ["string", "null"], "examples": [null]},
+                  "evidence_file_id": {
+                    "type": ["string", "null"],
+                    "format": "uuid",
+                    "examples": ["019904d1-61fc-792d-8078-8a5cac5ebab8"]
+                  },
+                  "reason": {"type": ["string", "null"], "examples": [null]}
+                },
+                "required": ["client_key", "explained_by_id", "decision", "method"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"treatment_consent": {"$ref": "#/components/schemas/TreatmentConsent"}},
+                  "required": ["treatment_consent"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "roadmap_not_approved": {"$ref": "shared.json#/components/examples/roadmap_not_approved"},
+                  "otp_not_allowed": {"$ref": "shared.json#/components/examples/otp_not_allowed"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Citation": {
+        "type": "object",
+        "properties": {
+          "section_id": {"type": "string", "format": "uuid", "examples": ["01993fb4-5623-7cb3-8075-a8af9a2f81ef"]},
+          "document_title": {"type": "string", "examples": ["Hướng dẫn quy trình kỹ thuật PHCN"]},
+          "section_no": {"type": ["string", "null"], "examples": ["3.2"]},
+          "quote": {"type": "string", "examples": ["Nội dung ghi chú."]},
+          "page": {"type": ["integer", "null"], "examples": [12]}
+        },
+        "required": ["section_id", "document_title", "section_no", "quote", "page"]
+      },
+      "FitReason": {
+        "type": "object",
+        "properties": {
+          "factor_code": {"type": "string", "examples": ["orthostatic_hypotension"]},
+          "text": {"type": "string", "examples": ["Có tụt huyết áp tư thế"]},
+          "procedure_no": {"type": ["string", "null"], "examples": ["QT-12"]}
+        },
+        "required": ["factor_code", "text", "procedure_no"]
+      },
+      "ExerciseFit": {
+        "type": "object",
+        "properties": {
+          "technique_id": {"type": "string", "format": "uuid", "examples": ["01996cbd-fcf8-7367-89e6-943e4239a5e5"]},
+          "code": {"type": "string", "examples": ["PT-01"]},
+          "name": {"type": "string", "examples": ["Tập thăng bằng ngồi"]},
+          "skill": {"type": "string", "enum": ["physical", "occupational", "speech"]},
+          "group": {"type": "string", "enum": ["suitable", "caution", "missing_data", "not_yet", "locked"]},
+          "reasons": {"type": "array", "items": {"$ref": "#/components/schemas/FitReason"}},
+          "source_note": {"type": ["string", "null"], "examples": [null]}
+        },
+        "required": ["technique_id", "code", "name", "skill", "group", "reasons", "source_note"],
+        "description": "Nhóm nào khác suitable đều có lý do."
+      },
+      "RoadmapItem": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199e6d0-7b14-7fb3-8f39-3390d8c12814"]},
+          "technique_id": {"type": "string", "format": "uuid", "examples": ["01996cbd-fcf8-7367-89e6-943e4239a5e5"]},
+          "name": {"type": "string", "examples": ["Tập thăng bằng ngồi"]},
+          "skill": {"type": "string", "enum": ["physical", "occupational", "speech"]},
+          "position": {"type": "integer"},
+          "group": {"type": "string", "enum": ["suitable", "caution"]},
+          "origin": {"type": "string", "enum": ["ai", "doctor"]},
+          "dose": {"type": ["string", "null"], "examples": ["10 phút"]},
+          "frequency": {"type": ["string", "null"], "examples": ["2 lần mỗi ngày"]},
+          "stop_signs": {"type": ["string", "null"], "examples": ["Chóng mặt, đau tăng"]},
+          "safety_note": {"type": ["string", "null"], "examples": [null]},
+          "is_home": {"type": "boolean"},
+          "home_days": {"type": "array", "items": {"type": "integer"}, "examples": [[1, 3, 5]]},
+          "home_times_per_day": {"type": ["integer", "null"], "examples": [2]},
+          "is_locked": {"type": "boolean", "examples": [false]},
+          "citations": {"type": "array", "items": {"$ref": "#/components/schemas/Citation"}},
+          "home_support": {"type": ["string", "null"], "examples": [null]},
+          "home_stop_when": {"type": ["string", "null"], "examples": [null]}
+        },
+        "required": [
+          "id",
+          "technique_id",
+          "name",
+          "skill",
+          "position",
+          "group",
+          "origin",
+          "dose",
+          "frequency",
+          "stop_signs",
+          "safety_note",
+          "is_home",
+          "home_days",
+          "home_times_per_day",
+          "is_locked",
+          "citations",
+          "home_support",
+          "home_stop_when"
+        ],
+        "description": "home_days: 1 là thứ Hai, 7 là Chủ nhật."
+      },
+      "RoadmapItemInput": {
+        "type": "object",
+        "properties": {
+          "technique_id": {"type": "string", "format": "uuid", "examples": ["01996cbd-fcf8-7367-89e6-943e4239a5e5"]},
+          "position": {"type": "integer"},
+          "dose": {"type": ["string", "null"], "examples": ["10 phút"]},
+          "frequency": {"type": ["string", "null"], "examples": ["2 lần mỗi ngày"]},
+          "stop_signs": {"type": ["string", "null"], "examples": ["Chóng mặt, đau tăng"]},
+          "safety_note": {"type": ["string", "null"], "examples": [null]},
+          "is_home": {"type": "boolean"},
+          "home_days": {"type": ["array", "null"], "items": {"type": "integer"}, "examples": [[1, 3, 5]]},
+          "home_times_per_day": {"type": ["integer", "null"], "examples": [2]},
+          "home_support": {"type": ["string", "null"], "examples": [null]},
+          "home_stop_when": {"type": ["string", "null"], "examples": [null]}
+        },
+        "required": ["technique_id", "position", "is_home"]
+      },
+      "Roadmap": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["01993de1-5804-790d-82ab-f875facdf5ac"]},
+          "episode_id": {"type": "string", "format": "uuid", "examples": ["01997e41-4e6a-7c41-8ac7-a0658ce28075"]},
+          "version_no": {"type": "integer", "examples": [2]},
+          "status": {"type": "string", "enum": ["approved", "draft", "rejected", "outdated", "archived"]},
+          "source": {"type": "string", "enum": ["ai", "manual"]},
+          "based_on_version_id": {"type": ["string", "null"], "format": "uuid", "examples": [null]},
+          "examination_id": {"type": "string", "format": "uuid", "examples": ["0199abe6-7868-7489-80a0-6eab61a2aa2f"]},
+          "items": {"type": "array", "items": {"$ref": "#/components/schemas/RoadmapItem"}},
+          "needs_review_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]},
+          "paused_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]},
+          "pause_reason": {"type": ["string", "null"], "examples": [null]},
+          "created_at": {"type": "string", "format": "date-time"},
+          "approved_by": {"anyOf": [{"$ref": "shared.json#/components/schemas/AccountRef"}, {"type": "null"}]},
+          "approved_at": {"type": ["string", "null"], "format": "date-time"}
+        },
+        "required": [
+          "id",
+          "episode_id",
+          "version_no",
+          "status",
+          "source",
+          "based_on_version_id",
+          "examination_id",
+          "items",
+          "needs_review_at",
+          "paused_at",
+          "pause_reason",
+          "created_at",
+          "approved_by",
+          "approved_at"
+        ]
+      },
+      "DroppedItem": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string", "examples": ["Bài do AI đề xuất"]},
+          "reason": {"type": "string", "examples": ["Không nằm trong nhóm Phù hợp"]}
+        },
+        "required": ["name", "reason"]
+      },
+      "TreatmentConsent": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199a238-34de-75c1-8f16-95acc6e0fe82"]},
+          "roadmap_version_id": {"type": "string", "format": "uuid", "examples": ["01993de1-5804-790d-82ab-f875facdf5ac"]},
+          "explained_by": {"$ref": "shared.json#/components/schemas/AccountRef"},
+          "decided_by_kind": {"type": "string", "enum": ["patient", "representative", "temporary_signer", "department_head"]},
+          "decided_by_name": {"type": "string", "examples": ["Nguyễn Văn An"]},
+          "decision": {"type": "string", "enum": ["agreed", "refused", "withdrawn"]},
+          "method": {"type": "string", "enum": ["paper", "tablet", "otp"]},
+          "reason": {"type": ["string", "null"], "examples": [null]},
+          "decided_at": {"type": "string", "format": "date-time"}
+        },
+        "required": [
+          "id",
+          "roadmap_version_id",
+          "explained_by",
+          "decided_by_kind",
+          "decided_by_name",
+          "decision",
+          "method",
+          "reason",
+          "decided_at"
+        ]
+      }
+    }
+  },
+  "security": [{"cookie": []}, {"bearer": []}]
+}

@@ -1,0 +1,210 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "PreludeHealth API: Đề nghị của KTV (CAP-65)", "version": "0.1.0-draft"},
+  "paths": {
+    "/api/proposals": {
+      "get": {
+        "operationId": "proposals.get_api_proposals",
+        "summary": "Đề nghị của tôi hoặc gửi cho tôi",
+        "tags": ["proposals"],
+        "x-ticket": "BE-26",
+        "x-status": "mock",
+        "x-roles": ["main_doctor", "therapist"],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "string", "enum": ["pending", "accepted", "rejected"]}
+          },
+          {"name": "episode_id", "in": "query", "required": false, "schema": {"type": "string", "format": "uuid"}},
+          {"name": "cursor", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "proposals": {"type": "array", "items": {"$ref": "#/components/schemas/Proposal"}},
+                    "next_cursor": {"type": ["string", "null"], "examples": [null]}
+                  },
+                  "required": ["proposals", "next_cursor"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      }
+    },
+    "/api/episodes/{episode}/proposals": {
+      "post": {
+        "operationId": "proposals.post_api_episodes_episode_proposals",
+        "summary": "Gửi đề nghị",
+        "tags": ["proposals"],
+        "x-ticket": "BE-26",
+        "x-status": "mock",
+        "x-roles": ["therapist"],
+        "parameters": [{"name": "episode", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_key": {"type": "string", "format": "uuid", "examples": ["0199d9ee-7253-710e-8983-561b0447bc0f"]},
+                  "kind": {"type": "string", "enum": ["clinical_stage", "roadmap_change"]},
+                  "target_stage": {
+                    "type": ["string", "null"],
+                    "enum": ["flaccid", "spastic", "integration", null],
+                    "examples": ["spastic"]
+                  },
+                  "changes": {"examples": [null]},
+                  "reason": {"type": "string", "examples": ["Nội dung ghi chú."]},
+                  "evidence_session_id": {"type": ["string", "null"], "format": "uuid", "examples": ["0199bba5-aaa1-70c0-8c88-94ca1b3ac4e0"]},
+                  "evidence_assessment_id": {"type": ["string", "null"], "format": "uuid", "examples": [null]}
+                },
+                "required": ["client_key", "kind", "reason"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"proposal": {"$ref": "#/components/schemas/Proposal"}},
+                  "required": ["proposal"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "proposal_pending": {"$ref": "shared.json#/components/examples/proposal_pending"},
+                  "evidence_too_old": {"$ref": "shared.json#/components/examples/evidence_too_old"},
+                  "not_assigned": {"$ref": "shared.json#/components/examples/not_assigned"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/proposals/{proposal}/decision": {
+      "put": {
+        "operationId": "proposals.put_api_proposals_proposal_decision",
+        "summary": "Đồng ý hoặc từ chối",
+        "tags": ["proposals"],
+        "x-ticket": "BE-26",
+        "x-status": "mock",
+        "x-roles": ["main_doctor"],
+        "description": "Đồng ý đổi giai đoạn thì tạo phiên bản khám mới; đồng ý chỉnh lộ trình thì tạo bản nháp mới.",
+        "parameters": [{"name": "proposal", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accepted": {"type": "boolean"},
+                  "reason": {"type": ["string", "null"], "examples": ["Nội dung ghi chú."]}
+                },
+                "required": ["accepted"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "proposal": {"$ref": "#/components/schemas/Proposal"},
+                    "examination_id": {"type": ["string", "null"], "format": "uuid", "examples": [null]},
+                    "draft_id": {"type": ["string", "null"], "format": "uuid", "examples": [null]}
+                  },
+                  "required": ["proposal", "examination_id", "draft_id"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}}
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Proposal": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199ecd1-378b-7c9d-8c13-0008f00d58db"]},
+          "episode_id": {"type": "string", "format": "uuid", "examples": ["01997e41-4e6a-7c41-8ac7-a0658ce28075"]},
+          "patient": {"$ref": "shared.json#/components/schemas/PatientRef"},
+          "kind": {"type": "string", "enum": ["clinical_stage", "roadmap_change"]},
+          "target_stage": {"type": ["string", "null"], "enum": ["flaccid", "spastic", "integration", null]},
+          "changes": {"examples": [null]},
+          "reason": {"type": "string", "examples": ["Nội dung ghi chú."]},
+          "evidence_session_id": {"type": ["string", "null"], "format": "uuid", "examples": ["0199bba5-aaa1-70c0-8c88-94ca1b3ac4e0"]},
+          "evidence_assessment_id": {"type": ["string", "null"], "format": "uuid", "examples": [null]},
+          "status": {"type": "string", "enum": ["pending", "accepted", "rejected"]},
+          "sent_by": {"$ref": "shared.json#/components/schemas/AccountRef"},
+          "created_at": {"type": "string", "format": "date-time"},
+          "decision_reason": {"type": ["string", "null"], "examples": [null]},
+          "decided_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]}
+        },
+        "required": [
+          "id",
+          "episode_id",
+          "patient",
+          "kind",
+          "target_stage",
+          "changes",
+          "reason",
+          "evidence_session_id",
+          "evidence_assessment_id",
+          "status",
+          "sent_by",
+          "created_at",
+          "decision_reason",
+          "decided_at"
+        ]
+      }
+    }
+  },
+  "security": [{"cookie": []}, {"bearer": []}]
+}

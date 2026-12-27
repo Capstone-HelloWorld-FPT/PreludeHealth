@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use laravel::db;
 use laravel::http::{Created, NoContent};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
@@ -65,19 +66,24 @@ pub async fn store(
         context: input.context,
         expires_at: input.expires_at,
     };
-    let node = permissions::set_node(subject, setting).await?;
+    let node = db::transaction(async |_| {
+        let node = permissions::set_node(subject, setting).await?;
 
-    permissions::record_change(
-        &account,
-        subject,
-        AuditAction::AccountPermissionUpserted,
-        json!({
-            "node": node.node,
-            "allowed": node.allowed,
-            "context": node.context,
-            "expires_at": node.expires_at,
-        }),
-    )
+        permissions::record_change(
+            &account,
+            subject,
+            AuditAction::AccountPermissionUpserted,
+            json!({
+                "node": node.node,
+                "allowed": node.allowed,
+                "context": node.context,
+                "expires_at": node.expires_at,
+            }),
+        )
+        .await?;
+
+        Ok(node)
+    })
     .await?;
 
     Ok(Created(json!({ "permission": node })))
@@ -98,14 +104,19 @@ pub async fn destroy(
     }
 
     let node = permission_node.node.clone();
-    permission_node.delete().await?;
+    db::transaction(async |_| {
+        permission_node.delete().await?;
 
-    permissions::record_change(
-        &account,
-        subject,
-        AuditAction::AccountPermissionDeleted,
-        json!({ "node": node }),
-    )
+        permissions::record_change(
+            &account,
+            subject,
+            AuditAction::AccountPermissionDeleted,
+            json!({ "node": node }),
+        )
+        .await?;
+
+        Ok(())
+    })
     .await?;
 
     Ok(NoContent)

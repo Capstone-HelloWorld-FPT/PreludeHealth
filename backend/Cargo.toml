@@ -10,6 +10,7 @@ publish = false
 name = "app"
 
 [dependencies]
+async-trait = "0.1"
 base64 = "0.22"
 hex = "0.4.3"
 hmac = "0.13"

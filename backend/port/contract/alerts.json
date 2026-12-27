@@ -1,0 +1,659 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "PreludeHealth API: Triệu chứng, cảnh báo, khóa bài, nằm viện (CAP-78)", "version": "0.1.0-draft"},
+  "paths": {
+    "/api/symptom-reports": {
+      "post": {
+        "operationId": "alerts.post_api_symptom_reports",
+        "summary": "Báo triệu chứng",
+        "tags": ["alerts"],
+        "x-ticket": "BE-33",
+        "x-status": "mock",
+        "x-roles": ["patient", "representative", "caregiver", "therapist"],
+        "description": "Hiện `guidance` ngay, không chờ bác sĩ. Đã có cảnh báo mở thì gộp vào.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_key": {"type": "string", "format": "uuid", "examples": ["0199d9ee-7253-710e-8983-561b0447bc0f"]},
+                  "patient_id": {"type": "string", "format": "uuid", "examples": ["01992295-ff7a-78bd-88b3-f2884c648214"]},
+                  "roadmap_item_id": {
+                    "type": ["string", "null"],
+                    "format": "uuid",
+                    "examples": ["0199e6d0-7b14-7fb3-8f39-3390d8c12814"]
+                  },
+                  "symptom_codes": {"type": "array", "items": {"type": "string"}, "examples": [["E1"]]},
+                  "note": {"type": ["string", "null"], "examples": [null]},
+                  "occurred_at": {"type": "string", "format": "date-time"}
+                },
+                "required": ["client_key", "patient_id", "symptom_codes", "occurred_at"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "severity": {"type": "string", "enum": ["urgent", "caution", "note"]},
+                    "guidance": {"type": "string", "examples": ["Gọi 113 ngay."]},
+                    "alert_id": {
+                      "type": ["string", "null"],
+                      "format": "uuid",
+                      "examples": ["0199df90-5058-7dd6-87a4-09fef81480e8"]
+                    },
+                    "locked": {"type": "boolean"}
+                  },
+                  "required": ["severity", "guidance", "alert_id", "locked"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"rules_not_approved": {"$ref": "shared.json#/components/examples/rules_not_approved"}}
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/alerts": {
+      "get": {
+        "operationId": "alerts.get_api_alerts",
+        "summary": "Cảnh báo",
+        "tags": ["alerts"],
+        "x-ticket": "BE-33",
+        "x-status": "mock",
+        "x-roles": ["main_doctor", "duty_doctor", "department_head"],
+        "description": "Khẩn cấp đứng trước.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "string", "enum": ["new", "in_progress", "overdue", "closed"]}
+          },
+          {"name": "cursor", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "alerts": {"type": "array", "items": {"$ref": "#/components/schemas/Alert"}},
+                    "next_cursor": {"type": ["string", "null"], "examples": [null]}
+                  },
+                  "required": ["alerts", "next_cursor"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      }
+    },
+    "/api/alert-call-list": {
+      "get": {
+        "operationId": "alerts.get_api_alert_call_list",
+        "summary": "Người bệnh cần gọi trong lúc chờ bác sĩ",
+        "tags": ["alerts"],
+        "x-ticket": "BE-33",
+        "x-status": "mock",
+        "x-roles": ["receptionist"],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"alerts": {"type": "array", "items": {"$ref": "#/components/schemas/AlertToCall"}}},
+                  "required": ["alerts"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      }
+    },
+    "/api/alerts/{alert}": {
+      "get": {
+        "operationId": "alerts.get_api_alerts_alert",
+        "summary": "Một cảnh báo",
+        "tags": ["alerts"],
+        "x-ticket": "BE-33",
+        "x-status": "mock",
+        "x-roles": ["main_doctor", "duty_doctor", "department_head"],
+        "parameters": [{"name": "alert", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "alert": {"$ref": "#/components/schemas/Alert"},
+                    "calls": {"type": "array", "items": {"$ref": "#/components/schemas/CallAttempt"}},
+                    "locks": {"type": "array", "items": {"$ref": "#/components/schemas/ExerciseLock"}}
+                  },
+                  "required": ["alert", "calls", "locks"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/api/alerts/{alert}/acceptance": {
+      "put": {
+        "operationId": "alerts.put_api_alerts_alert_acceptance",
+        "summary": "Nhận xử lý",
+        "tags": ["alerts"],
+        "x-ticket": "BE-33",
+        "x-status": "mock",
+        "x-roles": ["main_doctor", "duty_doctor"],
+        "parameters": [{"name": "alert", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"alert": {"$ref": "#/components/schemas/Alert"}},
+                  "required": ["alert"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"alert_taken": {"$ref": "shared.json#/components/examples/alert_taken"}}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/alerts/{alert}/assignee": {
+      "put": {
+        "operationId": "alerts.put_api_alerts_alert_assignee",
+        "summary": "Giao bác sĩ khác",
+        "tags": ["alerts"],
+        "x-ticket": "BE-33",
+        "x-status": "mock",
+        "x-roles": ["department_head"],
+        "parameters": [{"name": "alert", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {"doctor_id": {"type": "integer", "format": "int64", "examples": [11]}},
+                "required": ["doctor_id"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"alert": {"$ref": "#/components/schemas/Alert"}},
+                  "required": ["alert"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/alerts/{alert}/calls": {
+      "post": {
+        "operationId": "alerts.post_api_alerts_alert_calls",
+        "summary": "Ghi cuộc gọi",
+        "tags": ["alerts"],
+        "x-ticket": "BE-33",
+        "x-status": "mock",
+        "x-roles": ["main_doctor", "duty_doctor", "receptionist"],
+        "parameters": [{"name": "alert", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CallAttemptInput"}}}
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"call": {"$ref": "#/components/schemas/CallAttempt"}},
+                  "required": ["call"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/alerts/{alert}/result": {
+      "put": {
+        "operationId": "alerts.put_api_alerts_alert_result",
+        "summary": "Ghi kết quả",
+        "tags": ["alerts"],
+        "x-ticket": "BE-33",
+        "x-status": "mock",
+        "x-roles": ["main_doctor", "duty_doctor"],
+        "description": "`unreachable` không đóng cảnh báo.",
+        "parameters": [{"name": "alert", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "result": {"type": "string", "enum": ["false_alarm", "needs_review", "hospitalised", "unreachable", "deceased"]},
+                  "note": {"type": "string", "examples": ["Nội dung ghi chú."]}
+                },
+                "required": ["result", "note"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"alert": {"$ref": "#/components/schemas/Alert"}},
+                  "required": ["alert"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}}
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/episodes/{episode}/exercise-locks": {
+      "get": {
+        "operationId": "alerts.get_api_episodes_episode_exercise_locks",
+        "summary": "Bài đang khóa",
+        "tags": ["alerts"],
+        "x-ticket": "BE-33",
+        "x-status": "mock",
+        "x-roles": ["main_doctor", "duty_doctor", "therapist", "department_head"],
+        "parameters": [{"name": "episode", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"locks": {"type": "array", "items": {"$ref": "#/components/schemas/ExerciseLock"}}},
+                  "required": ["locks"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/api/exercise-locks/{lock}/release": {
+      "put": {
+        "operationId": "alerts.put_api_exercise_locks_lock_release",
+        "summary": "Mở khóa bài",
+        "tags": ["alerts"],
+        "x-ticket": "BE-33",
+        "x-status": "mock",
+        "x-roles": ["main_doctor"],
+        "parameters": [{"name": "lock", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {"reason": {"type": "string", "examples": ["Nội dung ghi chú."]}},
+                "required": ["reason"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"lock": {"$ref": "#/components/schemas/ExerciseLock"}},
+                  "required": ["lock"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "visit_required": {"$ref": "shared.json#/components/examples/visit_required"},
+                  "still_contraindicated": {"$ref": "shared.json#/components/examples/still_contraindicated"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/episodes/{episode}/hospital-stay": {
+      "put": {
+        "operationId": "alerts.put_api_episodes_episode_hospital_stay",
+        "summary": "Gắn nhãn Đang nằm viện",
+        "tags": ["alerts"],
+        "x-ticket": "BE-34",
+        "x-status": "mock",
+        "x-roles": ["main_doctor", "duty_doctor"],
+        "parameters": [{"name": "episode", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "hospital_name": {"type": ["string", "null"], "examples": ["Bệnh viện gần nhất"]},
+                  "since": {"type": "string", "format": "date-time"},
+                  "next_call_on": {"type": "string", "format": "date", "examples": ["2027-01-12"]}
+                },
+                "required": ["since", "next_call_on"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"episode": {"$ref": "shared.json#/components/schemas/Episode"}},
+                  "required": ["episode"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      },
+      "delete": {
+        "operationId": "alerts.delete_api_episodes_episode_hospital_stay",
+        "summary": "Gỡ nhãn sau khi khám lại",
+        "tags": ["alerts"],
+        "x-ticket": "BE-34",
+        "x-status": "mock",
+        "x-roles": ["main_doctor"],
+        "parameters": [{"name": "episode", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"episode": {"$ref": "shared.json#/components/schemas/Episode"}},
+                  "required": ["episode"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "visit_required": {"$ref": "shared.json#/components/examples/visit_required"},
+                  "not_outpatient_fit": {"$ref": "shared.json#/components/examples/not_outpatient_fit"}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patients/{patient}/death-report": {
+      "put": {
+        "operationId": "alerts.put_api_patients_patient_death_report",
+        "summary": "Ghi tin người bệnh đã mất",
+        "tags": ["alerts"],
+        "x-ticket": "BE-34",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "main_doctor"],
+        "description": "Ngừng ngay mọi tin nhắc và hủy buổi. Bác sĩ chính xác nhận khi đóng đợt.",
+        "parameters": [{"name": "patient", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reported_by_name": {"type": "string", "examples": ["Nguyễn Thị Bình"]},
+                  "reported_at": {"type": "string", "format": "date-time"},
+                  "deceased_on": {"type": ["string", "null"], "format": "date", "examples": [null]},
+                  "document_file_id": {"type": ["string", "null"], "format": "uuid", "examples": [null]}
+                },
+                "required": ["reported_by_name", "reported_at"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"needs_confirmation": {"type": "boolean"}},
+                  "required": ["needs_confirmation"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      },
+      "delete": {
+        "operationId": "alerts.delete_api_patients_patient_death_report",
+        "summary": "Báo nhầm: gỡ tin đã mất",
+        "tags": ["alerts"],
+        "x-ticket": "BE-34",
+        "x-status": "mock",
+        "x-roles": ["main_doctor"],
+        "parameters": [{"name": "patient", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "204": {"description": "Không có nội dung."},
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Alert": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199df90-5058-7dd6-87a4-09fef81480e8"]},
+          "patient": {"$ref": "shared.json#/components/schemas/PatientRef"},
+          "episode_id": {"type": ["string", "null"], "format": "uuid", "examples": ["01997e41-4e6a-7c41-8ac7-a0658ce28075"]},
+          "source": {"type": "string", "enum": ["home", "chatbot", "clinic_session"]},
+          "severity": {"type": "string", "enum": ["urgent", "caution"]},
+          "symptom_codes": {"type": "array", "items": {"type": "string"}, "examples": [["E1"]]},
+          "status": {"type": "string", "enum": ["new", "in_progress", "overdue", "closed"]},
+          "assigned_doctor": {"anyOf": [{"$ref": "shared.json#/components/schemas/AccountRef"}, {"type": "null"}]},
+          "accept_due_at": {"type": ["string", "null"], "format": "date-time"},
+          "result_due_at": {"type": ["string", "null"], "format": "date-time"},
+          "accepted_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]},
+          "result": {
+            "type": ["string", "null"],
+            "enum": ["false_alarm", "needs_review", "hospitalised", "unreachable", "deceased", null],
+            "examples": [null]
+          },
+          "result_note": {"type": ["string", "null"], "examples": [null]},
+          "occurred_at": {"type": "string", "format": "date-time"},
+          "created_at": {"type": "string", "format": "date-time"}
+        },
+        "required": [
+          "id",
+          "patient",
+          "episode_id",
+          "source",
+          "severity",
+          "symptom_codes",
+          "status",
+          "assigned_doctor",
+          "accept_due_at",
+          "result_due_at",
+          "accepted_at",
+          "result",
+          "result_note",
+          "occurred_at",
+          "created_at"
+        ]
+      },
+      "ExerciseLock": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["01996fda-d470-763a-8d79-70436240ad80"]},
+          "roadmap_item_id": {"type": ["string", "null"], "format": "uuid", "examples": [null]},
+          "reason": {"type": "string", "enum": ["alert", "contraindication", "not_yet", "hospitalised"]},
+          "alert_id": {"type": ["string", "null"], "format": "uuid", "examples": ["0199df90-5058-7dd6-87a4-09fef81480e8"]},
+          "locked_at": {"type": "string", "format": "date-time"}
+        },
+        "required": ["id", "roadmap_item_id", "reason", "alert_id", "locked_at"],
+        "description": "roadmap_item_id null: khóa mọi bài."
+      },
+      "CallAttempt": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199bdd4-eaee-7150-846b-69fa770ff120"]},
+          "called_at": {"type": "string", "format": "date-time"},
+          "phone": {"type": ["string", "null"], "examples": ["0901234567"]},
+          "answered_by": {"type": ["string", "null"], "examples": ["Con gái"]},
+          "result": {"type": "string", "enum": ["reached", "no_answer", "wrong_number", "wants_to_stop", "in_hospital"]},
+          "note": {"type": ["string", "null"], "examples": [null]},
+          "called_by": {"$ref": "shared.json#/components/schemas/AccountRef"}
+        },
+        "required": ["id", "called_at", "phone", "answered_by", "result", "note", "called_by"]
+      },
+      "CallAttemptInput": {
+        "type": "object",
+        "properties": {
+          "client_key": {"type": "string", "format": "uuid", "examples": ["0199d9ee-7253-710e-8983-561b0447bc0f"]},
+          "called_at": {"type": "string", "format": "date-time"},
+          "phone": {"type": ["string", "null"], "examples": ["0901234567"]},
+          "answered_by": {"type": ["string", "null"], "examples": ["Con gái"]},
+          "result": {"type": "string", "enum": ["reached", "no_answer", "wrong_number", "wants_to_stop", "in_hospital"]},
+          "note": {"type": ["string", "null"], "examples": [null]}
+        },
+        "required": ["client_key", "called_at", "result"]
+      },
+      "AlertToCall": {
+        "type": "object",
+        "properties": {
+          "alert_id": {"type": "string", "format": "uuid", "examples": ["0199df90-5058-7dd6-87a4-09fef81480e8"]},
+          "patient": {"$ref": "shared.json#/components/schemas/PatientRef"},
+          "phone": {"type": "string", "examples": ["0901234567"]},
+          "status": {"type": "string", "enum": ["new", "in_progress", "overdue"]},
+          "last_called_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]}
+        },
+        "required": ["alert_id", "patient", "phone", "status", "last_called_at"],
+        "description": "Lễ tân chỉ cần gọi, không đánh giá triệu chứng, nên không có mức độ và dấu hiệu."
+      }
+    }
+  },
+  "security": [{"cookie": []}, {"bearer": []}]
+}

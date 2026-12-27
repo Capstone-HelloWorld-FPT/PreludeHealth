@@ -1,0 +1,229 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PreludeHealth API: Dùng chung",
+    "version": "0.1.0-draft",
+    "description": "Lỗi và kiểu dữ liệu mọi luồng cùng dùng. Lỗi 409 luôn có `code`; giao diện chọn câu hiển thị theo `code`, không theo `message`."
+  },
+  "paths": {},
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "description": "`code` chỉ có khi giao diện cần phân biệt lý do.",
+        "properties": {
+          "message": {"type": "string"},
+          "code": {"type": "string"},
+          "setting": {"type": "string", "description": "Tên con số còn thiếu, đi với `setting_missing`."},
+          "email": {"type": "string"}
+        },
+        "required": ["message"]
+      },
+      "ValidationError": {
+        "type": "object",
+        "properties": {
+          "message": {"type": "string"},
+          "errors": {
+            "type": "object",
+            "description": "Tên trường và các lỗi của trường đó.",
+            "additionalProperties": {"type": "array", "items": {"type": "string"}}
+          }
+        },
+        "required": ["message", "errors"]
+      },
+      "AccountRef": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "integer", "format": "int64", "examples": [12]},
+          "full_name": {"type": "string", "examples": ["Trần Minh Quân"]}
+        },
+        "required": ["id", "full_name"],
+        "description": "Một tài khoản, chỉ gồm phần đủ để hiện tên."
+      },
+      "PatientRef": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["01992295-ff7a-78bd-88b3-f2884c648214"]},
+          "full_name": {"type": "string", "examples": ["Nguyễn Văn An"]},
+          "date_of_birth": {"type": "string", "format": "date", "examples": ["1960-04-12"]}
+        },
+        "required": ["id", "full_name", "date_of_birth"],
+        "description": "Một người bệnh, chỉ gồm phần đủ để nhận ra."
+      },
+      "StoredFile": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["01993b9c-358f-736f-80a3-1b6ad3e14f30"]},
+          "kind": {"type": "string", "examples": ["identity_document"]},
+          "mime_type": {"type": "string", "examples": ["image/jpeg"]},
+          "size_bytes": {"type": "integer", "examples": [204800]}
+        },
+        "required": ["id", "kind", "mime_type", "size_bytes"]
+      },
+      "Slot": {
+        "type": "object",
+        "properties": {
+          "shift_id": {"type": "string", "format": "uuid", "examples": ["0199ecd3-fad7-7a4d-835d-7130c6748352"]},
+          "staff": {"$ref": "#/components/schemas/AccountRef"},
+          "starts_at": {"type": "string", "format": "date-time"},
+          "ends_at": {"type": "string", "format": "date-time", "examples": ["2027-01-05T02:30:00Z"]},
+          "free_places": {"type": "integer", "examples": [1]}
+        },
+        "required": ["shift_id", "staff", "starts_at", "ends_at", "free_places"],
+        "description": "Khung giờ còn chỗ trong ca đã chốt."
+      },
+      "Episode": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["01997e41-4e6a-7c41-8ac7-a0658ce28075"]},
+          "patient": {"$ref": "#/components/schemas/PatientRef"},
+          "status": {"type": "string", "enum": ["active", "pending_close", "closing", "closed"]},
+          "main_doctor": {"anyOf": [{"$ref": "#/components/schemas/AccountRef"}, {"type": "null"}]},
+          "started_at": {"type": "string", "format": "date-time"},
+          "closed_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]},
+          "continues_episode_id": {"type": ["string", "null"], "format": "uuid", "examples": [null]},
+          "is_hospitalized": {"type": "boolean", "examples": [false]},
+          "home_follow_until": {"type": ["string", "null"], "format": "date", "examples": [null]}
+        },
+        "required": [
+          "id",
+          "patient",
+          "status",
+          "main_doctor",
+          "started_at",
+          "closed_at",
+          "continues_episode_id",
+          "is_hospitalized",
+          "home_follow_until"
+        ],
+        "description": "Đợt điều trị. `is_hospitalized` là nhãn Đang nằm viện, đợt vẫn active."
+      }
+    },
+    "responses": {
+      "Unauthenticated": {
+        "description": "Chưa đăng nhập hoặc phiên hết hạn.",
+        "content": {
+          "application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"message": "Unauthenticated."}}
+        }
+      },
+      "Forbidden": {
+        "description": "Không có quyền với dữ liệu này. `code: session_locked`: máy của nhân viên để quá lâu không thao tác, phải nhập lại mật khẩu. `code: terms_not_accepted`: điều khoản mới đã áp dụng mà người dùng chưa đồng ý.",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/Error"},
+            "examples": {
+              "forbidden": {"value": {"message": "Forbidden"}},
+              "session_locked": {"value": {"message": "Màn hình đã khóa. Hãy nhập lại mật khẩu.", "code": "session_locked"}},
+              "terms_not_accepted": {
+                "value": {"message": "Hãy đọc và đồng ý điều khoản mới để dùng tiếp.", "code": "terms_not_accepted"}
+              }
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Không có, hoặc không được biết là có.",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"message": "Not Found"}}}
+      },
+      "TooManyRequests": {
+        "description": "Gọi quá nhiều lần. Header `Retry-After` là số giây phải chờ.",
+        "content": {
+          "application/json": {"schema": {"$ref": "#/components/schemas/Error"}, "example": {"message": "Too Many Requests"}}
+        }
+      },
+      "Invalid": {
+        "description": "Dữ liệu gửi lên sai.",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/ValidationError"},
+            "example": {"message": "Dữ liệu chưa hợp lệ.", "errors": {"field_name": ["Trường này là bắt buộc."]}}
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "cookie": {"type": "apiKey", "in": "cookie", "name": "prelude_access_token"},
+      "bearer": {"type": "http", "scheme": "bearer"}
+    },
+    "examples": {
+      "setting_missing": {
+        "value": {
+          "message": "Chưa cấu hình con số cần cho chức năng này.",
+          "code": "setting_missing",
+          "setting": "follow_up_tolerance_days"
+        }
+      },
+      "wrong_state": {"value": {"message": "Trạng thái hiện tại không cho làm việc này.", "code": "wrong_state"}},
+      "head_unavailable": {"value": {"message": "Trưởng khoa vắng và chưa có người được ủy quyền.", "code": "head_unavailable"}},
+      "possible_duplicate": {
+        "value": {"message": "Có hồ sơ có thể trùng. Hãy đối chiếu trước khi tạo mới.", "code": "possible_duplicate"}
+      },
+      "consent_required": {"value": {"message": "Người bệnh chưa đồng ý mục đích này.", "code": "consent_required"}},
+      "patient_restricted": {
+        "value": {"message": "Hồ sơ đang hạn chế, không dùng được tính năng này.", "code": "patient_restricted"}
+      },
+      "id_pending": {"value": {"message": "Hồ sơ chưa có số giấy tờ.", "code": "id_pending"}},
+      "phone_taken": {"value": {"message": "Số điện thoại này đã là tên đăng nhập của người khác.", "code": "phone_taken"}},
+      "otp_not_allowed": {"value": {"message": "Số điện thoại dùng chung nên phải ký tay.", "code": "otp_not_allowed"}},
+      "link_expired": {"value": {"message": "Đường dẫn đã dùng hoặc hết hạn.", "code": "link_expired"}},
+      "code_expired": {"value": {"message": "Mã đã dùng hoặc hết hạn.", "code": "code_expired"}},
+      "slot_full": {"value": {"message": "Khung giờ này vừa hết chỗ.", "code": "slot_full"}},
+      "shift_not_confirmed": {"value": {"message": "Ca làm chưa được chốt.", "code": "shift_not_confirmed"}},
+      "outside_registered_hours": {
+        "value": {"message": "Ca nằm ngoài giờ đã đăng ký hành nghề.", "code": "outside_registered_hours"}
+      },
+      "conflict_not_confirmed": {
+        "value": {"message": "Bác sĩ cộng tác chưa xác nhận không trùng giờ nơi khác.", "code": "conflict_not_confirmed"}
+      },
+      "too_late": {"value": {"message": "Còn dưới 24 giờ, vui lòng gọi phòng khám.", "code": "too_late"}},
+      "registration_incomplete": {"value": {"message": "Chưa hoàn tất đăng ký hành nghề.", "code": "registration_incomplete"}},
+      "work_not_handed_over": {"value": {"message": "Còn việc chưa chuyển cho người khác.", "code": "work_not_handed_over"}},
+      "doctor_full": {"value": {"message": "Bác sĩ đã đủ số người bệnh.", "code": "doctor_full"}},
+      "handover_required": {"value": {"message": "Chưa có bàn giao.", "code": "handover_required"}},
+      "already_assigned": {"value": {"message": "Đã có người phụ trách.", "code": "already_assigned"}},
+      "assessment_not_ordered": {
+        "value": {"message": "Chưa có chẩn đoán hoặc chỉ định lượng giá.", "code": "assessment_not_ordered"}
+      },
+      "not_stroke": {"value": {"message": "Người bệnh không thuộc phạm vi điều trị đột quỵ.", "code": "not_stroke"}},
+      "not_outpatient_fit": {"value": {"message": "Chưa xác nhận đủ điều kiện ngoại trú.", "code": "not_outpatient_fit"}},
+      "new_stroke_suspected": {"value": {"message": "Nghi đột quỵ mới. Gọi 113.", "code": "new_stroke_suspected"}},
+      "missing_data": {"value": {"message": "Còn thiếu dữ liệu để làm việc này.", "code": "missing_data"}},
+      "draft_outdated": {"value": {"message": "Bản nháp đã cũ. Hãy tạo bản nháp mới.", "code": "draft_outdated"}},
+      "exercise_not_allowed": {
+        "value": {"message": "Có bài bị khóa, chưa tới lúc hoặc thiếu dữ liệu.", "code": "exercise_not_allowed"}
+      },
+      "dose_missing": {"value": {"message": "Có bài chưa điền liều.", "code": "dose_missing"}},
+      "source_inactive": {"value": {"message": "Có bài trích tài liệu đã hết hiệu lực.", "code": "source_inactive"}},
+      "roadmap_not_approved": {"value": {"message": "Chưa có lộ trình đã duyệt.", "code": "roadmap_not_approved"}},
+      "treatment_consent_missing": {"value": {"message": "Chưa có đồng ý điều trị.", "code": "treatment_consent_missing"}},
+      "proposal_pending": {"value": {"message": "Đã có một đề nghị cùng loại đang chờ.", "code": "proposal_pending"}},
+      "evidence_too_old": {"value": {"message": "Bằng chứng đã quá 14 ngày.", "code": "evidence_too_old"}},
+      "rules_not_approved": {"value": {"message": "Trưởng khoa chưa duyệt bảng dấu hiệu dừng tập.", "code": "rules_not_approved"}},
+      "not_assigned": {"value": {"message": "Buổi này không do bạn phụ trách.", "code": "not_assigned"}},
+      "exercise_locked": {"value": {"message": "Bài này đang bị khóa.", "code": "exercise_locked"}},
+      "address_missing": {"value": {"message": "Chưa có địa chỉ nơi tập.", "code": "address_missing"}},
+      "alert_taken": {"value": {"message": "Bác sĩ khác đã nhận cảnh báo này.", "code": "alert_taken"}},
+      "visit_required": {"value": {"message": "Phải khám trực tiếp trước khi mở khóa.", "code": "visit_required"}},
+      "still_contraindicated": {"value": {"message": "Bài vẫn còn chống chỉ định.", "code": "still_contraindicated"}},
+      "commitment_missing": {"value": {"message": "Chưa có cam kết đã ký.", "code": "commitment_missing"}},
+      "notice_running": {"value": {"message": "Chưa hết hạn thông báo.", "code": "notice_running"}},
+      "sheets_not_matched": {"value": {"message": "Số phiếu giấy chưa khớp số mục đã nhập.", "code": "sheets_not_matched"}},
+      "approval_document_missing": {
+        "value": {"message": "Vắng từ 90 ngày phải có văn bản chấp thuận.", "code": "approval_document_missing"}
+      },
+      "setting_fixed": {"value": {"message": "Mục này cố định, không sửa được.", "code": "setting_fixed"}},
+      "client_key_reused": {
+        "value": {"message": "This client key was already used for another action.", "code": "client_key_reused"}
+      },
+      "signer_may_not_consent": {
+        "value": {"message": "Người này không được đồng ý thay về dữ liệu của người bệnh.", "code": "signer_may_not_consent"}
+      },
+      "caution_not_allowed_at_home": {
+        "value": {"message": "Phòng khám không cho tập bài thận trọng ở nhà.", "code": "caution_not_allowed_at_home"}
+      },
+      "notice_too_short": {"value": {"message": "Điều khoản mới phải báo trước ít nhất 15 ngày.", "code": "notice_too_short"}},
+      "warning_required": {"value": {"message": "Lần đầu vi phạm thì chỉ nhắc nhở.", "code": "warning_required"}},
+      "already_extended": {"value": {"message": "Yêu cầu này đã được gia hạn một lần.", "code": "already_extended"}}
+    }
+  }
+}

@@ -16,7 +16,9 @@ pub enum AccessResult {
     Denied,
 }
 
-/// Who opened or tried to open patient data. Rows are only ever added.
+/// Who opened, changed or tried to open patient data. The database refuses updates and deletes.
+///
+/// Write rows through [`crate::services::audit`].
 #[model]
 pub struct AccessLog {
     pub id: Uuid,
@@ -33,9 +35,11 @@ pub struct AccessLog {
     pub episode_id: Option<Uuid>,
     pub entity_type: Option<String>,
     pub entity_id: Option<String>,
+    /// The department head this account stood in for.
     pub acting_for_id: Option<i64>,
     #[default]
     pub metadata: Value,
+    /// When it happened. `created_at` is when the server wrote it down.
     pub occurred_at: Option<Timestamp>,
 
     #[belongs_to]

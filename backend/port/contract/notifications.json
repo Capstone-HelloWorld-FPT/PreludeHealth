@@ -1,0 +1,111 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "PreludeHealth API: Thông báo trong ứng dụng", "version": "0.1.0-draft"},
+  "paths": {
+    "/api/me/notifications": {
+      "get": {
+        "operationId": "notifications.get_api_me_notifications",
+        "summary": "Thông báo của tôi",
+        "tags": ["notifications"],
+        "x-ticket": "BE-43",
+        "x-status": "mock",
+        "x-roles": ["any"],
+        "parameters": [
+          {"name": "cursor", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "notifications": {"type": "array", "items": {"$ref": "#/components/schemas/Notification"}},
+                    "unread_count": {"type": "integer", "examples": [1]},
+                    "next_cursor": {"type": ["string", "null"], "examples": [null]}
+                  },
+                  "required": ["notifications", "unread_count", "next_cursor"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      }
+    },
+    "/api/me/notifications/{notification}/read": {
+      "put": {
+        "operationId": "notifications.put_api_me_notifications_notification_read",
+        "summary": "Đánh dấu đã đọc",
+        "tags": ["notifications"],
+        "x-ticket": "BE-43",
+        "x-status": "mock",
+        "x-roles": ["any"],
+        "parameters": [{"name": "notification", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "204": {"description": "Không có nội dung."},
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/api/test-messages": {
+      "get": {
+        "operationId": "notifications.get_api_test_messages",
+        "summary": "Hộp tin thử: OTP và đường dẫn đã gửi",
+        "tags": ["notifications"],
+        "x-ticket": "BE-43",
+        "x-status": "mock",
+        "x-roles": ["public"],
+        "description": "Chỉ có khi bật gửi SMS giả (`SMS_DRIVER=inbox`). Bản dùng thật không khởi động được nếu còn bật. Chỉ dùng với dữ liệu giả.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"messages": {"type": "array", "items": {"$ref": "#/components/schemas/TestMessage"}}},
+                  "required": ["messages"]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Notification": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["01991242-ab99-7f67-873a-843ffe3860c9"]},
+          "type": {"type": "string", "examples": ["roadmap.approved"]},
+          "title": {"type": "string", "examples": ["Có lộ trình mới"]},
+          "body": {"type": "string", "examples": ["Mở ứng dụng để xem."]},
+          "read_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]},
+          "created_at": {"type": "string", "format": "date-time"}
+        },
+        "required": ["id", "type", "title", "body", "read_at", "created_at"],
+        "description": "Không bao giờ chứa tên bệnh, bài tập hay kết quả khám."
+      },
+      "TestMessage": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199f2b0-1b7c-7c3a-8a55-6f0f2f6c9c11"]},
+          "phone": {"type": "string", "examples": ["0901234567"]},
+          "text": {"type": "string", "examples": ["Mã xác nhận: 123456"]},
+          "sent_at": {"type": "string", "format": "date-time"}
+        },
+        "required": ["id", "phone", "text", "sent_at"]
+      }
+    }
+  },
+  "security": [{"cookie": []}, {"bearer": []}]
+}

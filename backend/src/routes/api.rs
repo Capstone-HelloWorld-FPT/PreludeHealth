@@ -2,6 +2,10 @@ use laravel::auth::Authenticate;
 use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
+use super::{
+    alerts, assistant, caregivers, clinic, clinic_sessions, closures, compliance, examinations, files, home_exercises,
+    main_doctors, notifications, outages, patients, proposals, roadmaps, schedule, therapy_orders,
+};
 use crate::http::guards::JwtGuard;
 use crate::http::handlers::{
     account_permissions, account_roles, accounts, audit_logs, auth, avatar_uploads, email_verification, google_auth,
@@ -13,17 +17,26 @@ pub fn routes(route: &mut Router) {
         route
             .post("/register", auth::register)
             .middleware(Throttle::per_minute(5).bucket("auth-register"));
+
+        route.post("/session", auth::store_session);
+        route.delete("/session", auth::logout);
+        route
+            .post("/session/tokens", auth::store_session_tokens)
+            .middleware(Throttle::per_minute(30).bucket("auth-refresh"));
+
+        // The old names of the three above. Remove them once the web and mobile apps have moved...
         route.post("/login", auth::login);
+        route
+            .post("/refresh", auth::refresh)
+            .middleware(Throttle::per_minute(30).bucket("auth-refresh"));
+        route.post("/logout", auth::logout);
+
         route
             .post("/verify-email", email_verification::store)
             .middleware(Throttle::per_minute(6).bucket("auth-verify-email"));
         route
             .post("/verify-email/resend", email_verification::resend)
             .middleware(Throttle::per_minute(3).bucket("auth-resend-otp"));
-        route
-            .post("/refresh", auth::refresh)
-            .middleware(Throttle::per_minute(30).bucket("auth-refresh"));
-        route.post("/logout", auth::logout);
 
         route.prefix("/google").group(|route| {
             route.get("/redirect", google_auth::redirect);
@@ -70,6 +83,25 @@ pub fn routes(route: &mut Router) {
             route.post("/{account}/roles", account_roles::store);
             route.delete("/{account}/roles/{account_role}", account_roles::destroy);
         });
+
+        alerts::routes(route);
+        assistant::routes(route);
+        caregivers::routes(route);
+        clinic::routes(route);
+        clinic_sessions::routes(route);
+        closures::routes(route);
+        compliance::routes(route);
+        examinations::routes(route);
+        files::routes(route);
+        home_exercises::routes(route);
+        main_doctors::routes(route);
+        notifications::routes(route);
+        outages::routes(route);
+        patients::routes(route);
+        proposals::routes(route);
+        roadmaps::routes(route);
+        schedule::routes(route);
+        therapy_orders::routes(route);
     });
 
     route.fallback(async || laravel::abort(404));

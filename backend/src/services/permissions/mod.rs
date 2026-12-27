@@ -6,6 +6,7 @@ mod pattern;
 mod resolver;
 
 use laravel::auth::Access;
+use laravel::db;
 use laravel::model::create;
 use laravel::time::Timestamp;
 use serde_json::Value;
@@ -89,19 +90,14 @@ pub async fn set_node(subject: Subject, setting: NodeSetting) -> laravel::Result
     .await
 }
 
-/// Drops the cached grants the change affects and writes it to the audit log.
+/// Writes the change to the audit log and, once it's committed, drops the cached grants it affects.
+/// Call it in the transaction that makes the change, so neither is saved without the other.
 pub async fn record_change(
     actor: &Account,
     subject: Subject,
     action: AuditAction,
     metadata: Value,
 ) -> laravel::Result<()> {
-    match subject {
-        Subject::Account(account_id) => grants::forget_account(account_id).await?,
-        // Any account may inherit the role, so every cached account goes stale...
-        Subject::Role(_) => grants::forget_all().await?,
-    }
-
     create!(PermissionAuditLog {
         actor_id: Some(actor.id),
         action,
@@ -111,5 +107,10 @@ pub async fn record_change(
     })
     .await?;
 
-    Ok(())
+    db::after_commit(async move || match subject {
+        Subject::Account(account_id) => grants::forget_account(account_id).await,
+        // Any account may inherit the role, so every cached account goes stale...
+        Subject::Role(_) => grants::forget_all().await,
+    })
+    .await
 }

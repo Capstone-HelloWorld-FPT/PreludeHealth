@@ -1,0 +1,385 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "PreludeHealth API: Tập tại nhà (CAP-78)", "version": "0.1.0-draft"},
+  "paths": {
+    "/api/me/home": {
+      "get": {
+        "operationId": "home_exercises.get_api_me_home",
+        "summary": "Trang chủ của người bệnh",
+        "tags": ["home_exercises"],
+        "x-ticket": "BE-32",
+        "x-status": "mock",
+        "x-roles": ["patient", "representative", "caregiver"],
+        "parameters": [{"name": "patient_id", "in": "query", "required": false, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {"type": "string", "enum": ["active_roadmap", "no_roadmap", "paused", "episode_closed"]},
+                    "message": {"type": ["string", "null"], "examples": [null]},
+                    "next_appointment_at": {"type": ["string", "null"], "format": "date-time"},
+                    "episode_id": {
+                      "type": ["string", "null"],
+                      "format": "uuid",
+                      "examples": ["01997e41-4e6a-7c41-8ac7-a0658ce28075"]
+                    }
+                  },
+                  "required": ["state", "message", "next_appointment_at", "episode_id"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      }
+    },
+    "/api/me/exercises/today": {
+      "get": {
+        "operationId": "home_exercises.get_api_me_exercises_today",
+        "summary": "Bài hôm nay",
+        "tags": ["home_exercises"],
+        "x-ticket": "BE-32",
+        "x-status": "mock",
+        "x-roles": ["patient", "representative", "caregiver"],
+        "description": "`valid_until`: ứng dụng giữ để dùng khi mất mạng tới lúc này. Người nhà cần G2.",
+        "parameters": [{"name": "patient_id", "in": "query", "required": false, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "date": {"type": "string", "format": "date"},
+                    "exercises": {"type": "array", "items": {"$ref": "#/components/schemas/HomeExercise"}},
+                    "valid_until": {"type": "string", "format": "date-time", "examples": ["2027-01-06T02:00:00Z"]}
+                  },
+                  "required": ["date", "exercises", "valid_until"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "treatment_consent_missing": {"$ref": "shared.json#/components/examples/treatment_consent_missing"},
+                  "address_missing": {"$ref": "shared.json#/components/examples/address_missing"},
+                  "roadmap_not_approved": {"$ref": "shared.json#/components/examples/roadmap_not_approved"}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exercise-marks": {
+      "post": {
+        "operationId": "home_exercises.post_api_exercise_marks",
+        "summary": "Đánh dấu một lần tập",
+        "tags": ["home_exercises"],
+        "x-ticket": "BE-32",
+        "x-status": "mock",
+        "x-roles": ["patient", "representative", "caregiver"],
+        "description": "Gửi muộn vẫn nhận; bài đã dừng thì lưu và báo bác sĩ.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_key": {"type": "string", "format": "uuid", "examples": ["0199d9ee-7253-710e-8983-561b0447bc0f"]},
+                  "roadmap_item_id": {"type": "string", "format": "uuid", "examples": ["0199e6d0-7b14-7fb3-8f39-3390d8c12814"]},
+                  "result": {"type": "string", "enum": ["done", "partial", "skipped"]},
+                  "done_at": {"type": "string", "format": "date-time"},
+                  "is_confirmed": {"type": "boolean"},
+                  "skip_reason": {"type": ["string", "null"], "examples": [null]},
+                  "reaction": {"type": ["string", "null"], "examples": [null]}
+                },
+                "required": ["client_key", "roadmap_item_id", "result", "done_at", "is_confirmed"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"mark": {"$ref": "#/components/schemas/ExerciseMark"}},
+                  "required": ["mark"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "exercise_locked": {"$ref": "shared.json#/components/examples/exercise_locked"},
+                  "client_key_reused": {"$ref": "shared.json#/components/examples/client_key_reused"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/episodes/{episode}/exercise-marks": {
+      "get": {
+        "operationId": "home_exercises.get_api_episodes_episode_exercise_marks",
+        "summary": "Kết quả tập ở nhà",
+        "tags": ["home_exercises"],
+        "x-ticket": "BE-32",
+        "x-status": "mock",
+        "x-roles": ["main_doctor", "therapist", "department_head"],
+        "parameters": [
+          {"name": "episode", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
+          {"name": "from", "in": "query", "required": false, "schema": {"type": "string", "format": "date"}},
+          {"name": "to", "in": "query", "required": false, "schema": {"type": "string", "format": "date"}},
+          {"name": "cursor", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "marks": {"type": "array", "items": {"$ref": "#/components/schemas/ExerciseMark"}},
+                    "adherence_percent": {"type": ["integer", "null"], "examples": [80]},
+                    "next_cursor": {"type": ["string", "null"], "examples": [null]}
+                  },
+                  "required": ["marks", "adherence_percent", "next_cursor"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/api/exercise-videos": {
+      "post": {
+        "operationId": "home_exercises.post_api_exercise_videos",
+        "summary": "Gửi video đã tải lên",
+        "tags": ["home_exercises"],
+        "x-ticket": "BE-32",
+        "x-status": "mock",
+        "x-roles": ["patient", "representative", "caregiver"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_key": {"type": "string", "format": "uuid", "examples": ["0199d9ee-7253-710e-8983-561b0447bc0f"]},
+                  "roadmap_item_id": {"type": "string", "format": "uuid", "examples": ["0199e6d0-7b14-7fb3-8f39-3390d8c12814"]},
+                  "file_id": {"type": "string", "format": "uuid", "examples": ["01993b9c-358f-736f-80a3-1b6ad3e14f30"]}
+                },
+                "required": ["client_key", "roadmap_item_id", "file_id"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"video": {"$ref": "#/components/schemas/ExerciseVideo"}},
+                  "required": ["video"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "consent_required": {"$ref": "shared.json#/components/examples/consent_required"},
+                  "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/episodes/{episode}/exercise-videos": {
+      "get": {
+        "operationId": "home_exercises.get_api_episodes_episode_exercise_videos",
+        "summary": "Video bài tập",
+        "tags": ["home_exercises"],
+        "x-ticket": "BE-38",
+        "x-status": "mock",
+        "x-roles": ["main_doctor", "therapist", "patient", "representative", "caregiver"],
+        "description": "Trưởng khoa không xem được. Mỗi lần mở được ghi nhật ký.",
+        "parameters": [{"name": "episode", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"videos": {"type": "array", "items": {"$ref": "#/components/schemas/ExerciseVideo"}}},
+                  "required": ["videos"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"consent_required": {"$ref": "shared.json#/components/examples/consent_required"}}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exercise-videos/{video}/review": {
+      "put": {
+        "operationId": "home_exercises.put_api_exercise_videos_video_review",
+        "summary": "Nhận xét video",
+        "tags": ["home_exercises"],
+        "x-ticket": "BE-32",
+        "x-status": "mock",
+        "x-roles": ["main_doctor", "therapist"],
+        "parameters": [{"name": "video", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "verdict": {"type": "string", "enum": ["correct", "needs_fixing"]},
+                  "comment": {"type": ["string", "null"], "examples": ["Nội dung ghi chú."]}
+                },
+                "required": ["verdict"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"video": {"$ref": "#/components/schemas/ExerciseVideo"}},
+                  "required": ["video"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/exercise-videos/{video}": {
+      "delete": {
+        "operationId": "home_exercises.delete_api_exercise_videos_video",
+        "summary": "Xóa video",
+        "tags": ["home_exercises"],
+        "x-ticket": "BE-38",
+        "x-status": "mock",
+        "x-roles": ["patient", "representative"],
+        "parameters": [{"name": "video", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "204": {"description": "Không có nội dung."},
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HomeExercise": {
+        "type": "object",
+        "properties": {
+          "roadmap_item_id": {"type": "string", "format": "uuid", "examples": ["0199e6d0-7b14-7fb3-8f39-3390d8c12814"]},
+          "name": {"type": "string", "examples": ["Tập thăng bằng ngồi"]},
+          "dose": {"type": "string", "examples": ["10 phút"]},
+          "stop_signs": {"type": ["string", "null"], "examples": ["Chóng mặt"]},
+          "times_per_day": {"type": "integer", "examples": [2]},
+          "done_today": {"type": "integer", "examples": [0]},
+          "is_locked": {"type": "boolean", "examples": [false]},
+          "lock_reason": {"type": ["string", "null"], "examples": [null]}
+        },
+        "required": ["roadmap_item_id", "name", "dose", "stop_signs", "times_per_day", "done_today", "is_locked", "lock_reason"]
+      },
+      "ExerciseMark": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199ddb1-5a6a-778b-8a4a-a8dedf2d5551"]},
+          "roadmap_item_id": {"type": "string", "format": "uuid", "examples": ["0199e6d0-7b14-7fb3-8f39-3390d8c12814"]},
+          "result": {"type": "string", "enum": ["done", "partial", "skipped"]},
+          "done_at": {"type": "string", "format": "date-time"},
+          "received_at": {"type": "string", "format": "date-time"},
+          "marked_by": {"$ref": "shared.json#/components/schemas/AccountRef"},
+          "skip_reason": {"type": ["string", "null"], "examples": [null]},
+          "reaction": {"type": ["string", "null"], "examples": [null]}
+        },
+        "required": ["id", "roadmap_item_id", "result", "done_at", "received_at", "marked_by", "skip_reason", "reaction"]
+      },
+      "ExerciseVideo": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["01995163-4999-72bb-82b0-050b913a64d0"]},
+          "roadmap_item_id": {"type": "string", "format": "uuid", "examples": ["0199e6d0-7b14-7fb3-8f39-3390d8c12814"]},
+          "file": {"$ref": "shared.json#/components/schemas/StoredFile"},
+          "uploaded_at": {"type": "string", "format": "date-time"},
+          "verdict": {"type": ["string", "null"], "enum": ["correct", "needs_fixing", null], "examples": [null]},
+          "comment": {"type": ["string", "null"], "examples": [null]},
+          "reviewed_by": {"anyOf": [{"$ref": "shared.json#/components/schemas/AccountRef"}, {"type": "null"}], "examples": [null]}
+        },
+        "required": ["id", "roadmap_item_id", "file", "uploaded_at", "verdict", "comment", "reviewed_by"]
+      }
+    }
+  },
+  "security": [{"cookie": []}, {"bearer": []}]
+}

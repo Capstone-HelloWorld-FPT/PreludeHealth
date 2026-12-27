@@ -3,6 +3,7 @@ use laravel::foundation::ApplicationBuilder;
 
 use crate::config::hosts::Hosts;
 use crate::routes;
+use crate::services::refusal;
 
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
@@ -11,6 +12,7 @@ pub fn configure() -> ApplicationBuilder {
         .with_routing(|routing, _| {
             routing.api(routes::api::routes).health("/up");
         })
+        .with_errors(|errors, _| refusal::render(errors))
         .with_middleware(|middleware, config| {
             let hosts = &config.section::<Hosts>().trusted;
             if !hosts.is_empty() {

@@ -1,0 +1,1099 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "PreludeHealth API: Điều khoản, khiếu nại, quyền dữ liệu", "version": "0.1.0-draft"},
+  "paths": {
+    "/api/terms": {
+      "get": {
+        "operationId": "compliance.get_api_terms",
+        "summary": "Các phiên bản điều khoản",
+        "tags": ["compliance"],
+        "x-ticket": "BE-45",
+        "x-status": "mock",
+        "x-roles": ["public"],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"terms": {"type": "array", "items": {"$ref": "#/components/schemas/TermsVersion"}}},
+                  "required": ["terms"]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "compliance.post_api_terms",
+        "summary": "Đăng phiên bản điều khoản mới",
+        "tags": ["compliance"],
+        "x-ticket": "BE-45",
+        "x-status": "mock",
+        "x-roles": ["admin"],
+        "description": "Báo mọi người dùng qua ứng dụng và SMS ngay khi đăng, nêu rõ chỗ đổi. `effective_from` cách hôm nay ít nhất số ngày ở `terms_notice_days`. Trước ngày đó vẫn theo bản cũ.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {"type": "string", "examples": ["1.1"]},
+                  "content": {"type": "string", "examples": ["Nội dung điều khoản."]},
+                  "change_summary": {"type": "string", "examples": ["Thêm mục khiếu nại."]},
+                  "effective_from": {"type": "string", "format": "date", "examples": ["2027-02-01"]}
+                },
+                "required": ["version", "content", "change_summary", "effective_from"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"terms": {"$ref": "#/components/schemas/TermsVersion"}},
+                  "required": ["terms"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"notice_too_short": {"$ref": "shared.json#/components/examples/notice_too_short"}}
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/me/terms-decisions": {
+      "post": {
+        "operationId": "compliance.post_api_me_terms_decisions",
+        "summary": "Đồng ý hoặc không đồng ý phiên bản mới",
+        "tags": ["compliance"],
+        "x-ticket": "BE-45",
+        "x-status": "mock",
+        "x-roles": ["patient", "caregiver", "representative"],
+        "description": "Hỏi ở lần mở ứng dụng đầu tiên từ ngày áp dụng. Chưa đồng ý thì các API khác trả 403 `terms_not_accepted`, vẫn được khám và điều trị. Không thay cho việc hỏi mục đích dùng dữ liệu mới.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {"version": {"type": "string", "examples": ["1.1"]}, "agreed": {"type": "boolean"}},
+                "required": ["version", "agreed"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {"description": "Không có nội dung."},
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/accounts/{account}/violations": {
+      "get": {
+        "operationId": "compliance.get_api_accounts_account_violations",
+        "summary": "Các lần vi phạm của một tài khoản",
+        "tags": ["compliance"],
+        "x-ticket": "BE-46",
+        "x-status": "mock",
+        "x-roles": ["admin"],
+        "parameters": [{"name": "account", "in": "path", "required": true, "schema": {"type": "integer", "format": "int64"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"violations": {"type": "array", "items": {"$ref": "#/components/schemas/AccountViolation"}}},
+                  "required": ["violations"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      },
+      "post": {
+        "operationId": "compliance.post_api_accounts_account_violations",
+        "summary": "Nhắc nhở hoặc khóa vì vi phạm",
+        "tags": ["compliance"],
+        "x-ticket": "BE-46",
+        "x-status": "mock",
+        "x-roles": ["admin"],
+        "description": "Chỉ dùng cho tài khoản người bệnh, người đại diện, người nhà. Lần đầu chỉ `warning`; `lock` khi chưa từng nhắc thì trả 409 `warning_required`, trừ khi `is_serious` (cố xem dữ liệu chưa được chia sẻ, hoặc dùng tài khoản của người khác). Khóa thì mọi phiên dừng ngay; người dùng được báo lý do và cách khiếu nại qua SMS hoặc giấy, vẫn được khám và điều trị.",
+        "parameters": [{"name": "account", "in": "path", "required": true, "schema": {"type": "integer", "format": "int64"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {"type": "string", "enum": ["warning", "lock"]},
+                  "reason": {"type": "string", "examples": ["Gửi nội dung xúc phạm."]},
+                  "evidence": {"type": "string", "examples": ["Ảnh chụp ngày 05/01/2027."]},
+                  "is_serious": {"type": "boolean", "examples": [false]}
+                },
+                "required": ["kind", "reason", "evidence"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"violation": {"$ref": "#/components/schemas/AccountViolation"}},
+                  "required": ["violation"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"warning_required": {"$ref": "shared.json#/components/examples/warning_required"}}
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/account-violations/{violation}/release": {
+      "put": {
+        "operationId": "compliance.put_api_account_violations_violation_release",
+        "summary": "Mở khóa tài khoản đã khóa vì vi phạm",
+        "tags": ["compliance"],
+        "x-ticket": "BE-46",
+        "x-status": "mock",
+        "x-roles": ["admin"],
+        "description": "Khi khiếu nại đúng, hoặc người dùng cam kết không lặp lại.",
+        "parameters": [{"name": "violation", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {"reason": {"type": "string", "examples": ["Đã giải quyết."]}},
+                "required": ["reason"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"violation": {"$ref": "#/components/schemas/AccountViolation"}},
+                  "required": ["violation"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}}
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/me/complaints": {
+      "get": {
+        "operationId": "compliance.get_api_me_complaints",
+        "summary": "Khiếu nại của tôi",
+        "tags": ["compliance"],
+        "x-ticket": "BE-47",
+        "x-status": "mock",
+        "x-roles": ["any"],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"complaints": {"type": "array", "items": {"$ref": "#/components/schemas/Complaint"}}},
+                  "required": ["complaints"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      },
+      "post": {
+        "operationId": "compliance.post_api_me_complaints",
+        "summary": "Gửi khiếu nại",
+        "tags": ["compliance"],
+        "x-ticket": "BE-47",
+        "x-status": "mock",
+        "x-roles": ["any"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_key": {"type": "string", "format": "uuid", "examples": ["0199d9ee-7253-710e-8983-561b0447bc0f"]},
+                  "category": {"type": "string", "enum": ["clinical", "administrative", "account"]},
+                  "content": {"type": "string", "examples": ["Nội dung khiếu nại."]},
+                  "is_about_head": {"type": "boolean", "examples": [false]}
+                },
+                "required": ["client_key", "category", "content"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"complaint": {"$ref": "#/components/schemas/Complaint"}},
+                  "required": ["complaint"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/complaints": {
+      "get": {
+        "operationId": "compliance.get_api_complaints",
+        "summary": "Danh sách khiếu nại",
+        "tags": ["compliance"],
+        "x-ticket": "BE-47",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "admin", "department_head", "second_approver"],
+        "description": "Ai thấy gì: xem mô tả của `Complaint`.",
+        "parameters": [
+          {"name": "status", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "cursor", "in": "query", "required": false, "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "complaints": {"type": "array", "items": {"$ref": "#/components/schemas/Complaint"}},
+                    "next_cursor": {"type": ["string", "null"], "examples": [null]}
+                  },
+                  "required": ["complaints", "next_cursor"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      },
+      "post": {
+        "operationId": "compliance.post_api_complaints",
+        "summary": "Ghi khiếu nại nhận ở quầy hoặc qua điện thoại",
+        "tags": ["compliance"],
+        "x-ticket": "BE-47",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "admin"],
+        "description": "Người bị khóa tài khoản vẫn gửi được theo cách này.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_key": {"type": "string", "format": "uuid", "examples": ["0199d9ee-7253-710e-8983-561b0447bc0f"]},
+                  "sender_name": {"type": "string", "examples": ["Nguyễn Văn An"]},
+                  "sender_phone": {"type": ["string", "null"], "examples": ["0901234567"]},
+                  "patient_id": {
+                    "type": ["string", "null"],
+                    "format": "uuid",
+                    "examples": ["01994c1b-8f0f-7f5f-9a3f-3f0c2b1d4e5f"]
+                  },
+                  "channel": {"type": "string", "enum": ["counter", "phone"]},
+                  "category": {"type": "string", "enum": ["clinical", "administrative", "account"]},
+                  "content": {"type": "string", "examples": ["Nội dung khiếu nại."]},
+                  "is_about_head": {"type": "boolean", "examples": [false]}
+                },
+                "required": ["client_key", "sender_name", "channel", "category", "content"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"complaint": {"$ref": "#/components/schemas/Complaint"}},
+                  "required": ["complaint"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/complaints/{complaint}/acknowledgement": {
+      "put": {
+        "operationId": "compliance.put_api_complaints_complaint_acknowledgement",
+        "summary": "Xác nhận đã nhận",
+        "tags": ["compliance"],
+        "x-ticket": "BE-47",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "admin", "department_head", "second_approver"],
+        "description": "Trong 3 ngày làm việc.",
+        "parameters": [{"name": "complaint", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"complaint": {"$ref": "#/components/schemas/Complaint"}},
+                  "required": ["complaint"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/api/complaints/{complaint}/answer": {
+      "put": {
+        "operationId": "compliance.put_api_complaints_complaint_answer",
+        "summary": "Trả lời",
+        "tags": ["compliance"],
+        "x-ticket": "BE-47",
+        "x-status": "mock",
+        "x-roles": ["admin", "department_head", "second_approver"],
+        "description": "Loại `clinical` do Trưởng khoa trả lời, hai loại kia do Quản trị. Khiếu nại về chính Trưởng khoa (`is_about_head`) do người duyệt thứ hai trả lời; không có người đó thì trả lời bằng giấy. Hạn ở `complaint_answer_working_days` (tạm 7 ngày làm việc).",
+        "parameters": [{"name": "complaint", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {"answer": {"type": "string", "examples": ["Nội dung trả lời."]}},
+                "required": ["answer"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"complaint": {"$ref": "#/components/schemas/Complaint"}},
+                  "required": ["complaint"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}}
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/me/data-requests": {
+      "get": {
+        "operationId": "compliance.get_api_me_data_requests",
+        "summary": "Yêu cầu về dữ liệu của tôi",
+        "tags": ["compliance"],
+        "x-ticket": "BE-48",
+        "x-status": "mock",
+        "x-roles": ["any"],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"requests": {"type": "array", "items": {"$ref": "#/components/schemas/DataRequest"}}},
+                  "required": ["requests"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      },
+      "post": {
+        "operationId": "compliance.post_api_me_data_requests",
+        "summary": "Yêu cầu xem, sửa, hạn chế hoặc xóa dữ liệu",
+        "tags": ["compliance"],
+        "x-ticket": "BE-48",
+        "x-status": "mock",
+        "x-roles": ["patient", "caregiver", "representative"],
+        "description": "Người bệnh hoặc người đại diện theo pháp luật. Người nhà chỉ yêu cầu được với dữ liệu tài khoản của chính mình. Rút đồng ý không đi đường này mà qua API đồng ý, có hiệu lực ngay.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_key": {"type": "string", "format": "uuid", "examples": ["0199d9ee-7253-710e-8983-561b0447bc0f"]},
+                  "kind": {"type": "string", "enum": ["view", "copy", "correct", "restrict", "object", "delete"]},
+                  "content": {"type": "string", "examples": ["Ngày sinh trong hồ sơ bị sai."]}
+                },
+                "required": ["client_key", "kind", "content"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"request": {"$ref": "#/components/schemas/DataRequest"}},
+                  "required": ["request"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/data-requests": {
+      "get": {
+        "operationId": "compliance.get_api_data_requests",
+        "summary": "Danh sách yêu cầu về dữ liệu",
+        "tags": ["compliance"],
+        "x-ticket": "BE-48",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "main_doctor", "admin"],
+        "description": "Lễ tân thấy phần hành chính. Bác sĩ chính thấy yêu cầu của người bệnh mình. Quản trị thấy loại, hạn, trạng thái, không thấy bệnh án.",
+        "parameters": [
+          {"name": "status", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "kind", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "cursor", "in": "query", "required": false, "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requests": {"type": "array", "items": {"$ref": "#/components/schemas/DataRequest"}},
+                    "next_cursor": {"type": ["string", "null"], "examples": [null]}
+                  },
+                  "required": ["requests", "next_cursor"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      },
+      "post": {
+        "operationId": "compliance.post_api_data_requests",
+        "summary": "Ghi yêu cầu nhận ở quầy",
+        "tags": ["compliance"],
+        "x-ticket": "BE-48",
+        "x-status": "mock",
+        "x-roles": ["receptionist"],
+        "description": "Kiểm giấy tờ rồi mới nhận.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_key": {"type": "string", "format": "uuid", "examples": ["0199d9ee-7253-710e-8983-561b0447bc0f"]},
+                  "patient_id": {"type": "string", "format": "uuid", "examples": ["01994c1b-8f0f-7f5f-9a3f-3f0c2b1d4e5f"]},
+                  "kind": {"type": "string", "enum": ["view", "copy", "correct", "restrict", "object", "delete"]},
+                  "content": {"type": "string", "examples": ["Xin bản sao hồ sơ."]}
+                },
+                "required": ["client_key", "patient_id", "kind", "content"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"request": {"$ref": "#/components/schemas/DataRequest"}},
+                  "required": ["request"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/data-requests/{request}/acknowledgement": {
+      "put": {
+        "operationId": "compliance.put_api_data_requests_request_acknowledgement",
+        "summary": "Xác nhận đã nhận",
+        "tags": ["compliance"],
+        "x-ticket": "BE-48",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "admin"],
+        "description": "Trong 2 ngày làm việc.",
+        "parameters": [{"name": "request", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"request": {"$ref": "#/components/schemas/DataRequest"}},
+                  "required": ["request"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/api/data-requests/{request}/result": {
+      "put": {
+        "operationId": "compliance.put_api_data_requests_request_result",
+        "summary": "Ghi kết quả",
+        "tags": ["compliance"],
+        "x-ticket": "BE-48",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "main_doctor", "admin"],
+        "description": "Lễ tân sửa phần hành chính. Bác sĩ chính xử lý phần chuyên môn bằng phiên bản mới, không xóa bản cũ. Quản trị xóa tệp. Phần còn hạn lưu thì ghi `kept_data_reason`.",
+        "parameters": [{"name": "request", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {"type": "string", "enum": ["completed", "refused"]},
+                  "result_note": {"type": "string", "examples": ["Đã sửa ngày sinh."]},
+                  "kept_data_reason": {"type": ["string", "null"], "examples": [null]}
+                },
+                "required": ["status", "result_note"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"request": {"$ref": "#/components/schemas/DataRequest"}},
+                  "required": ["request"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}}
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/data-breaches": {
+      "get": {
+        "operationId": "compliance.get_api_data_breaches",
+        "summary": "Các lần lộ dữ liệu",
+        "tags": ["compliance"],
+        "x-ticket": "BE-49",
+        "x-status": "mock",
+        "x-roles": ["admin", "department_head"],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"breaches": {"type": "array", "items": {"$ref": "#/components/schemas/DataBreach"}}},
+                  "required": ["breaches"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      },
+      "post": {
+        "operationId": "compliance.post_api_data_breaches",
+        "summary": "Ghi một lần lộ dữ liệu",
+        "tags": ["compliance"],
+        "x-ticket": "BE-49",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "doctor", "therapist", "curator", "admin"],
+        "description": "Nhân viên nào thấy cũng phải báo ngay. Quản trị và Trưởng khoa được báo tức thì.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_key": {"type": "string", "format": "uuid", "examples": ["0199d9ee-7253-710e-8983-561b0447bc0f"]},
+                  "detected_at": {"type": "string", "format": "date-time"},
+                  "is_attack": {"type": "boolean"},
+                  "data_kinds": {"type": "string", "examples": ["Họ tên, số điện thoại"]},
+                  "affected_count": {"type": ["integer", "null"], "examples": [12]},
+                  "consequences": {"type": ["string", "null"], "examples": [null]},
+                  "actions_taken": {"type": ["string", "null"], "examples": [null]}
+                },
+                "required": ["client_key", "detected_at", "is_attack", "data_kinds"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"breach": {"$ref": "#/components/schemas/DataBreach"}},
+                  "required": ["breach"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/data-breaches/{breach}": {
+      "patch": {
+        "operationId": "compliance.patch_api_data_breaches_breach",
+        "summary": "Ghi thêm: đã báo ai, đã làm gì",
+        "tags": ["compliance"],
+        "x-ticket": "BE-49",
+        "x-status": "mock",
+        "x-roles": ["admin", "department_head"],
+        "description": "Chỉ Trưởng khoa ghi `breach_level` (kết luận mức độ). Báo cho cơ quan nhà nước làm ngoài hệ thống; backend chỉ nhắc hạn và ghi lại. Biết tới đâu báo tới đó, bổ sung sau.",
+        "parameters": [{"name": "breach", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "affected_count": {"type": ["integer", "null"], "examples": [12]},
+                  "consequences": {"type": ["string", "null"], "examples": [null]},
+                  "actions_taken": {"type": ["string", "null"], "examples": [null]},
+                  "attack_reported_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]},
+                  "authority_notified_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]},
+                  "patients_notified_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]},
+                  "resolved_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]},
+                  "breach_level": {"type": ["string", "null"], "examples": [null]}
+                },
+                "required": []
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"breach": {"$ref": "#/components/schemas/DataBreach"}},
+                  "required": ["breach"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/complaints/{complaint}/extension": {
+      "put": {
+        "operationId": "compliance.put_api_complaints_complaint_extension",
+        "summary": "Báo ngày trả lời mới",
+        "tags": ["compliance"],
+        "x-ticket": "BE-47",
+        "x-status": "mock",
+        "x-roles": ["admin", "department_head", "second_approver"],
+        "description": "Người gửi được báo lý do và ngày mới.",
+        "parameters": [{"name": "complaint", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extended_to": {"type": "string", "format": "date", "examples": ["2027-01-21"]},
+                  "reason": {"type": "string", "examples": ["Cần thêm thời gian xác minh."]}
+                },
+                "required": ["extended_to", "reason"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"complaint": {"$ref": "#/components/schemas/Complaint"}},
+                  "required": ["complaint"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}}
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/data-requests/{request}/extension": {
+      "put": {
+        "operationId": "compliance.put_api_data_requests_request_extension",
+        "summary": "Gia hạn một lần",
+        "tags": ["compliance"],
+        "x-ticket": "BE-48",
+        "x-status": "mock",
+        "x-roles": ["admin"],
+        "description": "Thêm tối đa 10, 15 hoặc 20 ngày theo loại yêu cầu. Người gửi được báo lý do.",
+        "parameters": [{"name": "request", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extended_to": {"type": "string", "format": "date", "examples": ["2027-01-21"]},
+                  "reason": {"type": "string", "examples": ["Cần thêm thời gian xác minh."]}
+                },
+                "required": ["extended_to", "reason"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"request": {"$ref": "#/components/schemas/DataRequest"}},
+                  "required": ["request"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"already_extended": {"$ref": "shared.json#/components/examples/already_extended"}}
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "TermsVersion": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199f2c4-77aa-7f0b-9d1e-2a7c40e1b301"]},
+          "version": {"type": "string", "examples": ["1.1"]},
+          "content": {"type": "string", "examples": ["Nội dung điều khoản."]},
+          "change_summary": {"type": "string", "examples": ["Thêm mục khiếu nại."]},
+          "effective_from": {"type": "string", "format": "date", "examples": ["2027-02-01"]},
+          "published_by": {"$ref": "shared.json#/components/schemas/AccountRef"},
+          "published_at": {"type": "string", "format": "date-time"}
+        },
+        "required": ["id", "version", "content", "change_summary", "effective_from", "published_by", "published_at"]
+      },
+      "AccountViolation": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199f2c9-0d4e-7ab2-8c31-5b9f7de01402"]},
+          "account": {"$ref": "shared.json#/components/schemas/AccountRef"},
+          "kind": {"type": "string", "enum": ["warning", "lock"]},
+          "reason": {"type": "string", "examples": ["Gửi nội dung xúc phạm."]},
+          "evidence": {"type": "string", "examples": ["Ảnh chụp ngày 05/01/2027."]},
+          "recorded_by": {"$ref": "shared.json#/components/schemas/AccountRef"},
+          "created_at": {"type": "string", "format": "date-time"},
+          "unlocked_by": {"anyOf": [{"$ref": "shared.json#/components/schemas/AccountRef"}, {"type": "null"}], "examples": [null]},
+          "unlocked_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]},
+          "unlock_reason": {"type": ["string", "null"], "examples": [null]}
+        },
+        "required": [
+          "id",
+          "account",
+          "kind",
+          "reason",
+          "evidence",
+          "recorded_by",
+          "created_at",
+          "unlocked_by",
+          "unlocked_at",
+          "unlock_reason"
+        ]
+      },
+      "Complaint": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199f2d1-52c8-7e6f-a0b4-9c3d1e8f7503"]},
+          "sender_name": {"type": "string", "examples": ["Nguyễn Văn An"]},
+          "channel": {"type": "string", "enum": ["app", "counter", "phone"]},
+          "category": {"type": "string", "enum": ["clinical", "administrative", "account"]},
+          "content": {"type": ["string", "null"], "examples": ["Nội dung khiếu nại."]},
+          "received_at": {"type": "string", "format": "date-time"},
+          "acknowledged_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]},
+          "due_on": {"type": "string", "format": "date", "examples": ["2027-01-14"]},
+          "extended_to": {"type": ["string", "null"], "format": "date", "examples": [null]},
+          "extension_reason": {"type": ["string", "null"], "examples": [null]},
+          "assigned_to": {"anyOf": [{"$ref": "shared.json#/components/schemas/AccountRef"}, {"type": "null"}], "examples": [null]},
+          "status": {"type": "string", "enum": ["received", "acknowledged", "answered"]},
+          "answer": {"type": ["string", "null"], "examples": [null]},
+          "answered_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]},
+          "is_about_head": {"type": "boolean", "examples": [false]}
+        },
+        "required": [
+          "id",
+          "sender_name",
+          "channel",
+          "category",
+          "content",
+          "received_at",
+          "acknowledged_at",
+          "due_on",
+          "extended_to",
+          "extension_reason",
+          "assigned_to",
+          "status",
+          "answer",
+          "answered_at",
+          "is_about_head"
+        ],
+        "description": "`content` và `answer` là null khi lễ tân hoặc Quản trị xem khiếu nại chuyên môn (`clinical`): họ chỉ thấy loại, hạn và trạng thái."
+      },
+      "DataRequest": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199f2d8-6e1a-7b90-b2c7-1f4a6d5c8604"]},
+          "patient": {"anyOf": [{"$ref": "shared.json#/components/schemas/PatientRef"}, {"type": "null"}]},
+          "kind": {"type": "string", "enum": ["view", "copy", "correct", "restrict", "object", "delete"]},
+          "channel": {"type": "string", "enum": ["app", "counter"]},
+          "content": {"type": "string", "examples": ["Ngày sinh trong hồ sơ bị sai."]},
+          "received_at": {"type": "string", "format": "date-time"},
+          "acknowledged_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]},
+          "due_on": {"type": "string", "format": "date", "examples": ["2027-01-14"]},
+          "extended_to": {"type": ["string", "null"], "format": "date", "examples": [null]},
+          "extension_reason": {"type": ["string", "null"], "examples": [null]},
+          "status": {"type": "string", "enum": ["received", "acknowledged", "completed", "refused"]},
+          "result_note": {"type": ["string", "null"], "examples": [null]},
+          "kept_data_reason": {"type": ["string", "null"], "examples": [null]},
+          "completed_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]},
+          "is_third_party_needed": {"type": "boolean", "examples": [false]}
+        },
+        "required": [
+          "id",
+          "patient",
+          "kind",
+          "channel",
+          "content",
+          "received_at",
+          "acknowledged_at",
+          "due_on",
+          "extended_to",
+          "extension_reason",
+          "status",
+          "result_note",
+          "kept_data_reason",
+          "completed_at",
+          "is_third_party_needed"
+        ],
+        "description": "`correct` cũng dùng khi người bệnh báo họ tên, ngày sinh trong hồ sơ bị sai. `kept_data_reason` là lý do chưa xóa được, ví dụ bệnh án còn hạn lưu."
+      },
+      "DataBreach": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199f2e0-4b3d-7c21-9e85-7a6b5c4d3705"]},
+          "detected_at": {"type": "string", "format": "date-time"},
+          "is_attack": {"type": "boolean"},
+          "data_kinds": {"type": "string", "examples": ["Họ tên, số điện thoại"]},
+          "affected_count": {"type": ["integer", "null"], "examples": [12]},
+          "consequences": {"type": ["string", "null"], "examples": [null]},
+          "actions_taken": {"type": ["string", "null"], "examples": [null]},
+          "reported_by": {"$ref": "shared.json#/components/schemas/AccountRef"},
+          "authority_due_at": {"type": "string", "format": "date-time"},
+          "attack_due_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]},
+          "attack_reported_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]},
+          "authority_notified_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]},
+          "patients_notified_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]},
+          "resolved_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]},
+          "breach_level": {"type": ["string", "null"], "examples": [null]},
+          "concluded_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]}
+        },
+        "required": [
+          "id",
+          "detected_at",
+          "is_attack",
+          "data_kinds",
+          "affected_count",
+          "consequences",
+          "actions_taken",
+          "reported_by",
+          "authority_due_at",
+          "attack_due_at",
+          "attack_reported_at",
+          "authority_notified_at",
+          "patients_notified_at",
+          "resolved_at",
+          "breach_level",
+          "concluded_at"
+        ],
+        "description": "`authority_due_at` là 72 giờ sau khi phát hiện; `attack_due_at` là 24 giờ, chỉ có khi hệ thống bị tấn công. Không ghi dữ liệu người bệnh vào các ô chữ."
+      }
+    }
+  }
+}

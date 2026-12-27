@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use laravel::db;
 use laravel::http::{Created, NoContent};
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -110,14 +111,19 @@ pub async fn store(
     Authenticated(account): Authenticated<Account>,
     Valid(input): Valid<StoreRole>,
 ) -> laravel::Result<Created<Value>> {
-    let role = create!(Role { ..input }).await?;
+    let role = db::transaction(async |_| {
+        let role = create!(Role { ..input }).await?;
 
-    permissions::record_change(
-        &account,
-        Subject::from(&role),
-        AuditAction::RoleCreated,
-        json!({ "name": role.name, "weight": role.weight }),
-    )
+        permissions::record_change(
+            &account,
+            Subject::from(&role),
+            AuditAction::RoleCreated,
+            json!({ "name": role.name, "weight": role.weight }),
+        )
+        .await?;
+
+        Ok(role)
+    })
     .await?;
 
     Ok(Created(json!({ "role": role })))
@@ -128,14 +134,19 @@ pub async fn update(
     mut role: Role,
     Valid(input): Valid<UpdateRole>,
 ) -> laravel::Result<Json<Value>> {
-    update!(role { ..input }).await?;
+    db::transaction(async |_| {
+        update!(role { ..input }).await?;
 
-    permissions::record_change(
-        &account,
-        Subject::from(&role),
-        AuditAction::RoleUpdated,
-        json!({ "display_name": role.display_name, "weight": role.weight }),
-    )
+        permissions::record_change(
+            &account,
+            Subject::from(&role),
+            AuditAction::RoleUpdated,
+            json!({ "display_name": role.display_name, "weight": role.weight }),
+        )
+        .await?;
+
+        Ok(())
+    })
     .await?;
 
     Ok(Json(json!({ "role": role })))
@@ -147,14 +158,19 @@ pub async fn destroy(Authenticated(account): Authenticated<Account>, role: Role)
     let subject = Subject::from(&role);
     let name = role.name.clone();
 
-    // Permission nodes point at their subject without a foreign key, so they don't cascade...
-    PermissionNode::query()
-        .filter(PermissionNode::subject_type.eq(subject.kind()) & PermissionNode::subject_id.eq(subject.id()))
-        .delete()
-        .await?;
-    role.delete().await?;
+    db::transaction(async |_| {
+        // Permission nodes point at their subject without a foreign key, so they don't cascade...
+        PermissionNode::query()
+            .filter(PermissionNode::subject_type.eq(subject.kind()) & PermissionNode::subject_id.eq(subject.id()))
+            .delete()
+            .await?;
+        role.delete().await?;
 
-    permissions::record_change(&account, subject, AuditAction::RoleDeleted, json!({ "name": name })).await?;
+        permissions::record_change(&account, subject, AuditAction::RoleDeleted, json!({ "name": name })).await?;
+
+        Ok(())
+    })
+    .await?;
 
     Ok(NoContent)
 }

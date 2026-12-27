@@ -1,0 +1,771 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "PreludeHealth API: Buổi tập tại phòng khám và phiếu sự cố (CAP-104)", "version": "0.1.0-draft"},
+  "paths": {
+    "/api/therapy-sessions": {
+      "get": {
+        "operationId": "clinic_sessions.get_api_therapy_sessions",
+        "summary": "Buổi tập",
+        "tags": ["clinic_sessions"],
+        "x-ticket": "BE-30",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "therapist", "main_doctor", "department_head"],
+        "parameters": [
+          {"name": "from", "in": "query", "required": true, "schema": {"type": "string", "format": "date"}},
+          {"name": "to", "in": "query", "required": true, "schema": {"type": "string", "format": "date"}},
+          {"name": "therapist_id", "in": "query", "required": false, "schema": {"type": "integer", "format": "int64"}},
+          {"name": "episode_id", "in": "query", "required": false, "schema": {"type": "string", "format": "uuid"}},
+          {"name": "status", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "cursor", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sessions": {"type": "array", "items": {"$ref": "#/components/schemas/SessionBooking"}},
+                    "next_cursor": {"type": ["string", "null"], "examples": [null]}
+                  },
+                  "required": ["sessions", "next_cursor"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      }
+    },
+    "/api/therapy-orders/{order}/sessions": {
+      "post": {
+        "operationId": "clinic_sessions.post_api_therapy_orders_order_sessions",
+        "summary": "Xếp buổi tập",
+        "tags": ["clinic_sessions"],
+        "x-ticket": "BE-30",
+        "x-status": "mock",
+        "x-roles": ["receptionist"],
+        "parameters": [{"name": "order", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_key": {"type": "string", "format": "uuid", "examples": ["0199d9ee-7253-710e-8983-561b0447bc0f"]},
+                  "shift_id": {"type": "string", "format": "uuid", "examples": ["0199ecd3-fad7-7a4d-835d-7130c6748352"]},
+                  "starts_at": {"type": "string", "format": "date-time"}
+                },
+                "required": ["client_key", "shift_id", "starts_at"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"session": {"$ref": "#/components/schemas/SessionBooking"}},
+                  "required": ["session"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "slot_full": {"$ref": "shared.json#/components/examples/slot_full"},
+                  "shift_not_confirmed": {"$ref": "shared.json#/components/examples/shift_not_confirmed"},
+                  "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/therapy-sessions/{session}": {
+      "patch": {
+        "operationId": "clinic_sessions.patch_api_therapy_sessions_session",
+        "summary": "Đổi giờ buổi tập",
+        "tags": ["clinic_sessions"],
+        "x-ticket": "BE-29",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "patient", "representative"],
+        "parameters": [{"name": "session", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "shift_id": {"type": "string", "format": "uuid", "examples": ["0199ecd3-fad7-7a4d-835d-7130c6748352"]},
+                  "starts_at": {"type": "string", "format": "date-time"}
+                },
+                "required": ["shift_id", "starts_at"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"session": {"$ref": "#/components/schemas/SessionBooking"}},
+                  "required": ["session"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "slot_full": {"$ref": "shared.json#/components/examples/slot_full"},
+                  "too_late": {"$ref": "shared.json#/components/examples/too_late"},
+                  "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      },
+      "get": {
+        "operationId": "clinic_sessions.get_api_therapy_sessions_session",
+        "summary": "Màn hình buổi tập",
+        "tags": ["clinic_sessions"],
+        "x-ticket": "BE-30",
+        "x-status": "mock",
+        "x-roles": ["therapist", "covering_therapist", "main_doctor", "covering_doctor", "department_head"],
+        "parameters": [{"name": "session", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "session": {"$ref": "#/components/schemas/ClinicSession"},
+                    "exercises": {"type": "array", "items": {"$ref": "#/components/schemas/SessionExercise"}},
+                    "active_contraindications": {
+                      "type": "array",
+                      "items": {"type": "string"},
+                      "examples": [["Tụt huyết áp tư thế"]]
+                    }
+                  },
+                  "required": ["session", "exercises", "active_contraindications"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"not_assigned": {"$ref": "shared.json#/components/examples/not_assigned"}}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/therapy-sessions/{session}/cancellation": {
+      "put": {
+        "operationId": "clinic_sessions.put_api_therapy_sessions_session_cancellation",
+        "summary": "Hủy buổi tập",
+        "tags": ["clinic_sessions"],
+        "x-ticket": "BE-29",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "patient", "representative"],
+        "parameters": [{"name": "session", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {"type": "string", "enum": ["busy", "health", "transport", "clinic_problem", "other"]},
+                  "note": {"type": ["string", "null"], "examples": [null]}
+                },
+                "required": ["reason"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"session": {"$ref": "#/components/schemas/SessionBooking"}},
+                  "required": ["session"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "too_late": {"$ref": "shared.json#/components/examples/too_late"},
+                  "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/therapy-sessions/{session}/covering-therapist": {
+      "put": {
+        "operationId": "clinic_sessions.put_api_therapy_sessions_session_covering_therapist",
+        "summary": "Chọn KTV tập thay",
+        "tags": ["clinic_sessions"],
+        "x-ticket": "BE-30",
+        "x-status": "mock",
+        "x-roles": ["receptionist"],
+        "parameters": [{"name": "session", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {"therapist_id": {"type": "integer", "format": "int64", "examples": [23]}},
+                "required": ["therapist_id"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"session": {"$ref": "#/components/schemas/SessionBooking"}},
+                  "required": ["session"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"shift_not_confirmed": {"$ref": "shared.json#/components/examples/shift_not_confirmed"}}
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/therapy-sessions/{session}/check-in": {
+      "put": {
+        "operationId": "clinic_sessions.put_api_therapy_sessions_session_check_in",
+        "summary": "Người bệnh đã đến",
+        "tags": ["clinic_sessions"],
+        "x-ticket": "BE-30",
+        "x-status": "mock",
+        "x-roles": ["receptionist"],
+        "parameters": [{"name": "session", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"session": {"$ref": "#/components/schemas/SessionBooking"}},
+                  "required": ["session"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/therapy-sessions/{session}/precheck": {
+      "put": {
+        "operationId": "clinic_sessions.put_api_therapy_sessions_session_precheck",
+        "summary": "Kiểm trước tập",
+        "tags": ["clinic_sessions"],
+        "x-ticket": "BE-30",
+        "x-status": "mock",
+        "x-roles": ["therapist", "covering_therapist"],
+        "description": "Không cho tập vẫn trả 200 với `may_train: false`. Khẩn cấp thì `guidance` là hướng dẫn 113. Trưởng khoa chưa đặt ngưỡng huyết áp, mạch thì trả 409 `rules_not_approved`; lúc đó chỉ mở được buổi chỉ đánh giá.",
+        "parameters": [{"name": "session", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "vitals": {"$ref": "#/components/schemas/Vitals"},
+                  "symptom_codes": {"type": "array", "items": {"type": "string"}, "examples": [[]]}
+                },
+                "required": ["vitals", "symptom_codes"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "session": {"$ref": "#/components/schemas/ClinicSession"},
+                    "may_train": {"type": "boolean"},
+                    "guidance": {"type": ["string", "null"], "examples": [null]},
+                    "alert_id": {"type": ["string", "null"], "format": "uuid", "examples": [null]}
+                  },
+                  "required": ["session", "may_train", "guidance", "alert_id"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "rules_not_approved": {"$ref": "shared.json#/components/examples/rules_not_approved"},
+                  "setting_missing": {"$ref": "shared.json#/components/examples/setting_missing"},
+                  "not_assigned": {"$ref": "shared.json#/components/examples/not_assigned"},
+                  "treatment_consent_missing": {"$ref": "shared.json#/components/examples/treatment_consent_missing"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/therapy-sessions/{session}/results": {
+      "put": {
+        "operationId": "clinic_sessions.put_api_therapy_sessions_session_results",
+        "summary": "Ghi kết quả; gửi lại là phiên bản mới",
+        "tags": ["clinic_sessions"],
+        "x-ticket": "BE-30",
+        "x-status": "mock",
+        "x-roles": ["therapist", "covering_therapist"],
+        "parameters": [{"name": "session", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_key": {"type": "string", "format": "uuid", "examples": ["0199d9ee-7253-710e-8983-561b0447bc0f"]},
+                  "results": {"type": "array", "items": {"$ref": "#/components/schemas/ExerciseResult"}},
+                  "note": {"type": ["string", "null"], "examples": [null]}
+                },
+                "required": ["client_key", "results"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"session": {"$ref": "#/components/schemas/ClinicSession"}},
+                  "required": ["session"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"},
+                  "exercise_locked": {"$ref": "shared.json#/components/examples/exercise_locked"},
+                  "not_assigned": {"$ref": "shared.json#/components/examples/not_assigned"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/incidents": {
+      "get": {
+        "operationId": "clinic_sessions.get_api_incidents",
+        "summary": "Phiếu sự cố",
+        "tags": ["clinic_sessions"],
+        "x-ticket": "BE-31",
+        "x-status": "mock",
+        "x-roles": ["department_head"],
+        "parameters": [
+          {"name": "cursor", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "incidents": {"type": "array", "items": {"$ref": "#/components/schemas/Incident"}},
+                    "next_cursor": {"type": ["string", "null"], "examples": [null]}
+                  },
+                  "required": ["incidents", "next_cursor"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      },
+      "post": {
+        "operationId": "clinic_sessions.post_api_incidents",
+        "summary": "Lập phiếu sự cố",
+        "tags": ["clinic_sessions"],
+        "x-ticket": "BE-31",
+        "x-status": "mock",
+        "x-roles": ["therapist", "main_doctor", "receptionist"],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/IncidentInput"}}}
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"incident": {"$ref": "#/components/schemas/Incident"}},
+                  "required": ["incident"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/incidents/{incident}": {
+      "get": {
+        "operationId": "clinic_sessions.get_api_incidents_incident",
+        "summary": "Một phiếu",
+        "tags": ["clinic_sessions"],
+        "x-ticket": "BE-31",
+        "x-status": "mock",
+        "x-roles": ["reporter", "department_head"],
+        "parameters": [{"name": "incident", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"incident": {"$ref": "#/components/schemas/Incident"}},
+                  "required": ["incident"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/api/incidents/{incident}/review": {
+      "put": {
+        "operationId": "clinic_sessions.put_api_incidents_incident_review",
+        "summary": "Xếp mức và ghi cách phòng ngừa",
+        "tags": ["clinic_sessions"],
+        "x-ticket": "BE-31",
+        "x-status": "mock",
+        "x-roles": ["department_head"],
+        "parameters": [{"name": "incident", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "harm_level": {"type": "string", "enum": ["NC0", "NC1", "NC2", "NC3"]},
+                  "incident_group": {"type": ["string", "null"], "examples": ["Té ngã"]},
+                  "cause_group": {"type": ["string", "null"], "examples": ["Môi trường"]},
+                  "prevention": {"type": ["string", "null"], "examples": ["Nội dung ghi chú."]}
+                },
+                "required": ["harm_level"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"incident": {"$ref": "#/components/schemas/Incident"}},
+                  "required": ["incident"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Vitals": {
+        "type": "object",
+        "properties": {
+          "systolic": {"type": "integer", "examples": [125]},
+          "diastolic": {"type": "integer", "examples": [80]},
+          "pulse": {"type": "integer", "examples": [76]}
+        },
+        "required": ["systolic", "diastolic", "pulse"]
+      },
+      "ExerciseResult": {
+        "type": "object",
+        "properties": {
+          "roadmap_item_id": {"type": "string", "format": "uuid", "examples": ["0199e6d0-7b14-7fb3-8f39-3390d8c12814"]},
+          "result": {"type": "string", "enum": ["done", "partial", "skipped"]},
+          "sets": {"type": ["integer", "null"], "examples": [3]},
+          "reps": {"type": ["integer", "null"], "examples": [10]},
+          "skip_reason": {"type": ["string", "null"], "examples": [null]},
+          "reaction": {"type": ["string", "null"], "examples": [null]}
+        },
+        "required": ["roadmap_item_id", "result", "sets", "reps", "skip_reason", "reaction"]
+      },
+      "SessionBooking": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["01993f3a-f1ec-7ebb-8d14-10ab417ec0d2"]},
+          "patient": {"$ref": "shared.json#/components/schemas/PatientRef"},
+          "episode_id": {"type": "string", "format": "uuid", "examples": ["01997e41-4e6a-7c41-8ac7-a0658ce28075"]},
+          "order_id": {"type": "string", "format": "uuid", "examples": ["01993eeb-7e96-7e59-8ce4-0f9cb1a089da"]},
+          "therapist": {"$ref": "shared.json#/components/schemas/AccountRef"},
+          "covering_therapist": {
+            "anyOf": [{"$ref": "shared.json#/components/schemas/AccountRef"}, {"type": "null"}],
+            "examples": [null]
+          },
+          "starts_at": {"type": "string", "format": "date-time"},
+          "ends_at": {"type": "string", "format": "date-time", "examples": ["2027-01-05T03:00:00Z"]},
+          "status": {"type": "string", "enum": ["booked", "checked_in", "recorded", "not_done", "missed", "cancelled"]},
+          "is_assessment_only": {"type": "boolean", "examples": [false]}
+        },
+        "required": [
+          "id",
+          "patient",
+          "episode_id",
+          "order_id",
+          "therapist",
+          "covering_therapist",
+          "starts_at",
+          "ends_at",
+          "status",
+          "is_assessment_only"
+        ],
+        "description": "Phần lịch của buổi tập. Không có dữ liệu chuyên môn nên lễ tân và người bệnh nhận được."
+      },
+      "ClinicSession": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["01993f3a-f1ec-7ebb-8d14-10ab417ec0d2"]},
+          "patient": {"$ref": "shared.json#/components/schemas/PatientRef"},
+          "episode_id": {"type": "string", "format": "uuid", "examples": ["01997e41-4e6a-7c41-8ac7-a0658ce28075"]},
+          "order_id": {"type": "string", "format": "uuid", "examples": ["01993eeb-7e96-7e59-8ce4-0f9cb1a089da"]},
+          "therapist": {"$ref": "shared.json#/components/schemas/AccountRef"},
+          "covering_therapist": {
+            "anyOf": [{"$ref": "shared.json#/components/schemas/AccountRef"}, {"type": "null"}],
+            "examples": [null]
+          },
+          "starts_at": {"type": "string", "format": "date-time"},
+          "ends_at": {"type": "string", "format": "date-time", "examples": ["2027-01-05T03:00:00Z"]},
+          "status": {"type": "string", "enum": ["booked", "checked_in", "recorded", "not_done", "missed", "cancelled"]},
+          "is_assessment_only": {"type": "boolean", "examples": [false]},
+          "vitals": {"anyOf": [{"$ref": "#/components/schemas/Vitals"}, {"type": "null"}]},
+          "precheck_severity": {"type": ["string", "null"], "enum": ["none", "note", "caution", "urgent", null]},
+          "not_done_reason": {"type": ["string", "null"], "examples": [null]},
+          "note": {"type": ["string", "null"], "examples": [null]},
+          "results": {"type": "array", "items": {"$ref": "#/components/schemas/ExerciseResult"}},
+          "result_version_no": {"type": "integer", "examples": [1]}
+        },
+        "required": [
+          "id",
+          "patient",
+          "episode_id",
+          "order_id",
+          "therapist",
+          "covering_therapist",
+          "starts_at",
+          "ends_at",
+          "status",
+          "is_assessment_only",
+          "vitals",
+          "precheck_severity",
+          "not_done_reason",
+          "note",
+          "results",
+          "result_version_no"
+        ],
+        "description": "Buổi tập đầy đủ, chỉ dành cho người điều trị."
+      },
+      "SessionExercise": {
+        "type": "object",
+        "properties": {
+          "roadmap_item_id": {"type": "string", "format": "uuid", "examples": ["0199e6d0-7b14-7fb3-8f39-3390d8c12814"]},
+          "name": {"type": "string", "examples": ["Tập thăng bằng ngồi"]},
+          "dose": {"type": "string", "examples": ["10 phút"]},
+          "stop_signs": {"type": ["string", "null"], "examples": ["Chóng mặt"]},
+          "is_locked": {"type": "boolean", "examples": [false]},
+          "lock_reason": {"type": ["string", "null"], "examples": [null]},
+          "home_adherence_percent": {"type": ["integer", "null"], "examples": [80]}
+        },
+        "required": ["roadmap_item_id", "name", "dose", "stop_signs", "is_locked", "lock_reason", "home_adherence_percent"]
+      },
+      "Incident": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199d419-1834-7714-8542-dcf3e5d8a6ab"]},
+          "session_id": {"type": ["string", "null"], "format": "uuid", "examples": ["01993f3a-f1ec-7ebb-8d14-10ab417ec0d2"]},
+          "occurred_at": {"type": "string", "format": "date-time"},
+          "place": {"type": "string", "examples": ["Phòng tập 1"]},
+          "description": {"type": "string", "examples": ["Nội dung ghi chú."]},
+          "initial_severity": {"type": "string", "enum": ["mild", "moderate", "severe"]},
+          "handling": {"type": ["string", "null"], "examples": ["Nội dung ghi chú."]},
+          "is_patient_informed": {"type": "boolean"},
+          "witness": {"type": ["string", "null"], "examples": [null]},
+          "harm_level": {"type": ["string", "null"], "enum": ["NC0", "NC1", "NC2", "NC3", null], "examples": [null]},
+          "incident_group": {"type": ["string", "null"], "examples": [null]},
+          "cause_group": {"type": ["string", "null"], "examples": [null]},
+          "prevention": {"type": ["string", "null"], "examples": [null]},
+          "prevention_due_on": {"type": ["string", "null"], "format": "date", "examples": ["2027-03-06"]},
+          "reported_by": {"$ref": "shared.json#/components/schemas/AccountRef"},
+          "created_at": {"type": "string", "format": "date-time"}
+        },
+        "required": [
+          "id",
+          "session_id",
+          "occurred_at",
+          "place",
+          "description",
+          "initial_severity",
+          "handling",
+          "is_patient_informed",
+          "witness",
+          "harm_level",
+          "incident_group",
+          "cause_group",
+          "prevention",
+          "prevention_due_on",
+          "reported_by",
+          "created_at"
+        ]
+      },
+      "IncidentInput": {
+        "type": "object",
+        "properties": {
+          "client_key": {"type": "string", "format": "uuid", "examples": ["0199d9ee-7253-710e-8983-561b0447bc0f"]},
+          "session_id": {"type": ["string", "null"], "format": "uuid", "examples": ["01993f3a-f1ec-7ebb-8d14-10ab417ec0d2"]},
+          "occurred_at": {"type": "string", "format": "date-time"},
+          "place": {"type": "string", "examples": ["Phòng tập 1"]},
+          "description": {"type": "string", "examples": ["Nội dung ghi chú."]},
+          "initial_severity": {"type": "string", "enum": ["mild", "moderate", "severe"]},
+          "affected_person": {"type": ["string", "null"], "examples": [null]},
+          "handling": {"type": ["string", "null"], "examples": ["Nội dung ghi chú."]},
+          "is_patient_informed": {"type": "boolean"},
+          "witness": {"type": ["string", "null"], "examples": [null]}
+        },
+        "required": ["client_key", "occurred_at", "place", "description", "initial_severity", "is_patient_informed"]
+      }
+    }
+  },
+  "security": [{"cookie": []}, {"bearer": []}]
+}

@@ -1,0 +1,338 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "PreludeHealth API: Chỉ định trị liệu và xếp KTV (CAP-77)", "version": "0.1.0-draft"},
+  "paths": {
+    "/api/therapy-orders": {
+      "get": {
+        "operationId": "therapy_orders.get_api_therapy_orders",
+        "summary": "Chỉ định",
+        "tags": ["therapy_orders"],
+        "x-ticket": "BE-27",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "main_doctor", "therapist"],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "string", "enum": ["waiting", "assigned", "completed", "cancelled"]}
+          },
+          {"name": "episode_id", "in": "query", "required": false, "schema": {"type": "string", "format": "uuid"}},
+          {"name": "cursor", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "orders": {"type": "array", "items": {"$ref": "#/components/schemas/TherapyOrder"}},
+                    "next_cursor": {"type": ["string", "null"], "examples": [null]}
+                  },
+                  "required": ["orders", "next_cursor"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      }
+    },
+    "/api/episodes/{episode}/therapy-orders": {
+      "post": {
+        "operationId": "therapy_orders.post_api_episodes_episode_therapy_orders",
+        "summary": "Ra chỉ định trị liệu hoặc lượng giá",
+        "tags": ["therapy_orders"],
+        "x-ticket": "BE-27",
+        "x-status": "mock",
+        "x-roles": ["main_doctor"],
+        "description": "Lượng giá không cần lộ trình (BE-19).",
+        "parameters": [{"name": "episode", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_key": {"type": "string", "format": "uuid", "examples": ["0199d9ee-7253-710e-8983-561b0447bc0f"]},
+                  "kind": {"type": "string", "enum": ["therapy", "assessment"]},
+                  "skill": {"type": "string", "enum": ["physical", "occupational", "speech"]},
+                  "session_count": {"type": ["integer", "null"], "examples": [10]},
+                  "preferred_therapist_id": {"type": ["integer", "null"], "format": "int64", "examples": [null]}
+                },
+                "required": ["client_key", "kind", "skill"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"order": {"$ref": "#/components/schemas/TherapyOrder"}},
+                  "required": ["order"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "roadmap_not_approved": {"$ref": "shared.json#/components/examples/roadmap_not_approved"},
+                  "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/therapy-orders/{order}": {
+      "delete": {
+        "operationId": "therapy_orders.delete_api_therapy_orders_order",
+        "summary": "Hủy chỉ định",
+        "tags": ["therapy_orders"],
+        "x-ticket": "BE-27",
+        "x-status": "mock",
+        "x-roles": ["main_doctor"],
+        "parameters": [{"name": "order", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "204": {"description": "Không có nội dung."},
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/api/therapy-orders/{order}/therapist-candidates": {
+      "get": {
+        "operationId": "therapy_orders.get_api_therapy_orders_order_therapist_candidates",
+        "summary": "KTV xếp được",
+        "tags": ["therapy_orders"],
+        "x-ticket": "BE-27",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "main_doctor"],
+        "description": "Trưởng khoa chọn ai xếp KTV (`therapist_assigned_by`): mặc định là lễ tân, hoặc bác sĩ chính. Người còn lại nhận 403.",
+        "parameters": [{"name": "order", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"candidates": {"type": "array", "items": {"$ref": "#/components/schemas/TherapistCandidate"}}},
+                  "required": ["candidates"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    },
+    "/api/therapy-orders/{order}/therapist": {
+      "put": {
+        "operationId": "therapy_orders.put_api_therapy_orders_order_therapist",
+        "summary": "Xếp KTV phụ trách",
+        "tags": ["therapy_orders"],
+        "x-ticket": "BE-27",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "main_doctor"],
+        "description": "Không có ai phù hợp thì chỉ định giữ `waiting` và bác sĩ chính được báo. Trưởng khoa chọn ai xếp KTV (`therapist_assigned_by`): mặc định là lễ tân, hoặc bác sĩ chính. Người còn lại nhận 403.",
+        "parameters": [{"name": "order", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {"therapist_id": {"type": "integer", "format": "int64", "examples": [23]}},
+                "required": ["therapist_id"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"order": {"$ref": "#/components/schemas/TherapyOrder"}},
+                  "required": ["order"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "already_assigned": {"$ref": "shared.json#/components/examples/already_assigned"},
+                  "shift_not_confirmed": {"$ref": "shared.json#/components/examples/shift_not_confirmed"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/therapy-orders/{order}/handover": {
+      "put": {
+        "operationId": "therapy_orders.put_api_therapy_orders_order_handover",
+        "summary": "Viết bàn giao cho KTV mới",
+        "tags": ["therapy_orders"],
+        "x-ticket": "BE-27",
+        "x-status": "mock",
+        "x-roles": ["therapist", "main_doctor"],
+        "description": "KTV cũ viết. Vắng hoặc đã nghỉ thì bác sĩ chính viết.",
+        "parameters": [{"name": "order", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {"handover_note": {"type": "string", "examples": ["Nội dung ghi chú."]}},
+                "required": ["handover_note"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {"description": "Không có nội dung."},
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/therapy-orders/{order}/therapist-changes": {
+      "post": {
+        "operationId": "therapy_orders.post_api_therapy_orders_order_therapist_changes",
+        "summary": "Đổi KTV",
+        "tags": ["therapy_orders"],
+        "x-ticket": "BE-27",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "main_doctor"],
+        "description": "Trưởng khoa chọn ai xếp KTV (`therapist_assigned_by`): mặc định là lễ tân, hoặc bác sĩ chính. Người còn lại nhận 403.",
+        "parameters": [{"name": "order", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_key": {"type": "string", "format": "uuid", "examples": ["0199d9ee-7253-710e-8983-561b0447bc0f"]},
+                  "therapist_id": {"type": "integer", "format": "int64", "examples": [23]},
+                  "reason": {"type": "string", "examples": ["Nội dung ghi chú."]}
+                },
+                "required": ["client_key", "therapist_id", "reason"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"order": {"$ref": "#/components/schemas/TherapyOrder"}},
+                  "required": ["order"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "handover_required": {"$ref": "shared.json#/components/examples/handover_required"},
+                  "shift_not_confirmed": {"$ref": "shared.json#/components/examples/shift_not_confirmed"}
+                }
+              }
+            }
+          },
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "TherapyOrder": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199c046-0b02-7f7f-89a9-dea5f93d69b3"]},
+          "episode_id": {"type": "string", "format": "uuid", "examples": ["01997e41-4e6a-7c41-8ac7-a0658ce28075"]},
+          "patient": {"$ref": "shared.json#/components/schemas/PatientRef"},
+          "kind": {"type": "string", "enum": ["therapy", "assessment"]},
+          "skill": {"type": "string", "enum": ["physical", "occupational", "speech"]},
+          "session_count": {"type": ["integer", "null"], "examples": [10]},
+          "preferred_therapist": {
+            "anyOf": [{"$ref": "shared.json#/components/schemas/AccountRef"}, {"type": "null"}],
+            "examples": [null]
+          },
+          "status": {"type": "string", "enum": ["waiting", "assigned", "completed", "cancelled"]},
+          "therapist": {"anyOf": [{"$ref": "shared.json#/components/schemas/AccountRef"}, {"type": "null"}], "examples": [null]},
+          "created_at": {"type": "string", "format": "date-time"}
+        },
+        "required": [
+          "id",
+          "episode_id",
+          "patient",
+          "kind",
+          "skill",
+          "session_count",
+          "preferred_therapist",
+          "status",
+          "therapist",
+          "created_at"
+        ]
+      },
+      "TherapistCandidate": {
+        "type": "object",
+        "properties": {
+          "therapist": {"$ref": "shared.json#/components/schemas/AccountRef"},
+          "next_slots": {"type": "array", "items": {"$ref": "shared.json#/components/schemas/Slot"}}
+        },
+        "required": ["therapist", "next_slots"]
+      }
+    }
+  },
+  "security": [{"cookie": []}, {"bearer": []}]
+}

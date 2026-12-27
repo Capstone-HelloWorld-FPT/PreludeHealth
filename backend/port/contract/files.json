@@ -1,0 +1,101 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "PreludeHealth API: Tệp đính kèm", "version": "0.1.0-draft"},
+  "paths": {
+    "/api/file-uploads": {
+      "post": {
+        "operationId": "files.post_api_file_uploads",
+        "summary": "Xin đường dẫn tải tệp lên",
+        "tags": ["files"],
+        "x-ticket": "BE-05",
+        "x-status": "mock",
+        "x-roles": ["any"],
+        "description": "Tải thẳng lên `url`, rồi gửi `file.id` trong API cần tệp.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "identity_document",
+                      "consent_paper",
+                      "discharge_paper",
+                      "practice_registration",
+                      "delegation_document",
+                      "exercise_video",
+                      "handover",
+                      "other"
+                    ]
+                  },
+                  "mime_type": {"type": "string", "examples": ["image/jpeg"]},
+                  "size_bytes": {"type": "integer", "examples": [204800]}
+                },
+                "required": ["kind", "mime_type", "size_bytes"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "file": {"$ref": "shared.json#/components/schemas/StoredFile"},
+                    "url": {"type": "string", "format": "uri", "examples": ["https://files.example.test/tam-thoi"]},
+                    "method": {"type": "string", "examples": ["PUT"]},
+                    "headers": {"type": "object", "additionalProperties": {"type": "string"}},
+                    "expires_at": {"type": "string", "format": "date-time"}
+                  },
+                  "required": ["file", "url", "method", "headers", "expires_at"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/files/{file}/link": {
+      "get": {
+        "operationId": "files.get_api_files_file_link",
+        "summary": "Đường dẫn mở tệp, có hạn",
+        "tags": ["files"],
+        "x-ticket": "BE-05",
+        "x-status": "mock",
+        "x-roles": ["any"],
+        "parameters": [{"name": "file", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {"type": "string", "format": "uri", "examples": ["https://files.example.test/tam-thoi"]},
+                    "expires_at": {"type": "string", "format": "date-time"}
+                  },
+                  "required": ["url", "expires_at"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      }
+    }
+  },
+  "components": {"schemas": {}},
+  "security": [{"cookie": []}, {"bearer": []}]
+}

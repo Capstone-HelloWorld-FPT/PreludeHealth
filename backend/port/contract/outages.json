@@ -1,0 +1,314 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "PreludeHealth API: Sự cố, nhập bù, gói dự phòng (mục 5.7)", "version": "0.1.0-draft"},
+  "paths": {
+    "/api/outages": {
+      "get": {
+        "operationId": "outages.get_api_outages",
+        "summary": "Các sự cố",
+        "tags": ["outages"],
+        "x-ticket": "BE-40",
+        "x-status": "mock",
+        "x-roles": ["department_head", "admin"],
+        "parameters": [
+          {"name": "cursor", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "outages": {"type": "array", "items": {"$ref": "#/components/schemas/Outage"}},
+                    "next_cursor": {"type": ["string", "null"], "examples": [null]}
+                  },
+                  "required": ["outages", "next_cursor"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      },
+      "post": {
+        "operationId": "outages.post_api_outages",
+        "summary": "Ghi sự cố",
+        "tags": ["outages"],
+        "x-ticket": "BE-40",
+        "x-status": "mock",
+        "x-roles": ["department_head", "admin", "receptionist"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_key": {"type": "string", "format": "uuid", "examples": ["0199d9ee-7253-710e-8983-561b0447bc0f"]},
+                  "kind": {"type": "string", "enum": ["network", "power", "server"]},
+                  "started_at": {"type": "string", "format": "date-time"},
+                  "ended_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]},
+                  "paper_mode_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]}
+                },
+                "required": ["client_key", "kind", "started_at"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"outage": {"$ref": "#/components/schemas/Outage"}},
+                  "required": ["outage"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/outages/{outage}": {
+      "patch": {
+        "operationId": "outages.patch_api_outages_outage",
+        "summary": "Cập nhật giờ kết thúc, số phiếu giấy",
+        "tags": ["outages"],
+        "x-ticket": "BE-40",
+        "x-status": "mock",
+        "x-roles": ["department_head", "admin"],
+        "parameters": [{"name": "outage", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ended_at": {"type": ["string", "null"], "format": "date-time"},
+                  "sheet_count": {"type": ["integer", "null"], "examples": [5]}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"outage": {"$ref": "#/components/schemas/Outage"}},
+                  "required": ["outage"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/outages/{outage}/backfill-entries": {
+      "get": {
+        "operationId": "outages.get_api_outages_outage_backfill_entries",
+        "summary": "Mục đã nhập bù",
+        "tags": ["outages"],
+        "x-ticket": "BE-40",
+        "x-status": "mock",
+        "x-roles": ["department_head", "admin"],
+        "parameters": [{"name": "outage", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"entries": {"type": "array", "items": {"$ref": "#/components/schemas/BackfillEntry"}}},
+                  "required": ["entries"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      },
+      "post": {
+        "operationId": "outages.post_api_outages_outage_backfill_entries",
+        "summary": "Gắn bản ghi vừa nhập với phiếu giấy",
+        "tags": ["outages"],
+        "x-ticket": "BE-40",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "main_doctor", "therapist"],
+        "parameters": [{"name": "outage", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "sheet_no": {"type": "string", "examples": ["G-001"]},
+                  "entity_type": {"type": "string", "examples": ["therapy_session"]},
+                  "entity_id": {"type": "string", "format": "uuid", "examples": ["0199bca3-685f-7ea8-8acd-4e4b5c149874"]},
+                  "occurred_at": {"type": "string", "format": "date-time"}
+                },
+                "required": ["sheet_no", "entity_type", "entity_id", "occurred_at"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"entry": {"$ref": "#/components/schemas/BackfillEntry"}},
+                  "required": ["entry"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/api/outages/{outage}/closure": {
+      "put": {
+        "operationId": "outages.put_api_outages_outage_closure",
+        "summary": "Đối chiếu đủ phiếu và đóng sự cố",
+        "tags": ["outages"],
+        "x-ticket": "BE-40",
+        "x-status": "mock",
+        "x-roles": ["department_head"],
+        "parameters": [{"name": "outage", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"outage": {"$ref": "#/components/schemas/Outage"}},
+                  "required": ["outage"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {"sheets_not_matched": {"$ref": "shared.json#/components/examples/sheets_not_matched"}}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/downtime-packs": {
+      "get": {
+        "operationId": "outages.get_api_downtime_packs",
+        "summary": "Gói dự phòng của tôi",
+        "tags": ["outages"],
+        "x-ticket": "BE-41",
+        "x-status": "mock",
+        "x-roles": ["receptionist", "main_doctor", "therapist"],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"packs": {"type": "array", "items": {"$ref": "#/components/schemas/DowntimePack"}}},
+                  "required": ["packs"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Outage": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["01994398-c204-7248-8242-077ae0ed20a3"]},
+          "kind": {"type": "string", "enum": ["network", "power", "server"]},
+          "started_at": {"type": "string", "format": "date-time"},
+          "ended_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]},
+          "paper_mode_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]},
+          "sheet_count": {"type": ["integer", "null"], "examples": [5]},
+          "entered_count": {"type": "integer", "examples": [3]},
+          "closed_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]}
+        },
+        "required": ["id", "kind", "started_at", "ended_at", "paper_mode_at", "sheet_count", "entered_count", "closed_at"]
+      },
+      "BackfillEntry": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199a7d7-3747-79a2-8ccf-900a3971d60e"]},
+          "sheet_no": {"type": "string", "examples": ["G-001"]},
+          "entity_type": {"type": "string", "examples": ["therapy_session"]},
+          "entity_id": {"type": "string", "format": "uuid", "examples": ["0199bca3-685f-7ea8-8acd-4e4b5c149874"]},
+          "occurred_at": {"type": "string", "format": "date-time"},
+          "entered_at": {"type": "string", "format": "date-time"},
+          "entered_by": {"$ref": "shared.json#/components/schemas/AccountRef"},
+          "conflicts_with_newer": {"type": "boolean", "examples": [false]}
+        },
+        "required": [
+          "id",
+          "sheet_no",
+          "entity_type",
+          "entity_id",
+          "occurred_at",
+          "entered_at",
+          "entered_by",
+          "conflicts_with_newer"
+        ]
+      },
+      "DowntimePack": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["01996581-1cbf-7647-8543-9315ba13b6cb"]},
+          "audience": {"type": "string", "enum": ["reception", "clinical"]},
+          "work_date": {"type": "string", "format": "date"},
+          "file": {"$ref": "shared.json#/components/schemas/StoredFile"},
+          "created_at": {"type": "string", "format": "date-time"},
+          "opened_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]}
+        },
+        "required": ["id", "audience", "work_date", "file", "created_at", "opened_at"]
+      }
+    }
+  },
+  "security": [{"cookie": []}, {"bearer": []}]
+}
