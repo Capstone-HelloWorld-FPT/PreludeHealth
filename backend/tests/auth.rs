@@ -386,6 +386,49 @@ async fn a_suspended_account_gets_no_session_from_verifying_its_email(app: Appli
 }
 
 #[laravel::test]
+async fn repeated_wrong_passwords_lock_the_account_for_a_while(app: Application) -> laravel::Result<()> {
+    let account = create!(Account::factory() {
+        email: "alice@example.com",
+        password: "Password123!",
+    })
+    .await?;
+    let correct = json!({ "email": "alice@example.com", "password": "Password123!" });
+    let wrong = json!({ "email": "alice@example.com", "password": "wrong-password" });
+    let open_session = app.post("/api/auth/login").json(correct.clone()).await;
+
+    for _ in 0..5 {
+        app.post("/api/auth/login")
+            .json(wrong.clone())
+            .await
+            .assert_unprocessable();
+    }
+
+    // Past the per-minute limit, the lock alone refuses, whether or not the password is right.
+    app.travel(2.minutes());
+    for credentials in [&correct, &wrong] {
+        app.post("/api/auth/login")
+            .json(credentials.clone())
+            .await
+            .assert_status(429)
+            .assert_json_path("code", "account_locked")
+            .assert_cookie_missing(ACCESS_TOKEN_COOKIE);
+    }
+    app.get("/api/auth/me")
+        .with_cookies_from(&open_session)
+        .await
+        .assert_ok();
+
+    // Once it ends the count starts over, and signing in clears it.
+    app.travel(14.minutes());
+    app.post("/api/auth/login").json(wrong).await.assert_unprocessable();
+    assert_eq!(Account::find_or_fail(account.id).await?.failed_login_count, 1);
+    app.post("/api/auth/login").json(correct).await.assert_ok();
+    assert_eq!(Account::find_or_fail(account.id).await?.failed_login_count, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn sessions_record_their_device_and_the_token_that_replaced_them(app: Application) -> laravel::Result<()> {
     create!(Account::factory() {
         email: "alice@example.com",
@@ -411,6 +454,7 @@ async fn sessions_record_their_device_and_the_token_that_replaced_them(app: Appl
     assert!(tokens[0].revoked_at.is_some());
     assert_eq!(tokens[1].user_agent.as_deref(), Some("Firefox"));
     assert!(tokens[1].ip_address.is_some());
+    assert!(tokens[1].last_active_at > tokens[0].last_active_at);
 
     Ok(())
 }
