@@ -1,3 +1,4 @@
+use laravel::db;
 use laravel::http::{Created, NoContent};
 use laravel::model::create;
 use laravel::prelude::*;
@@ -27,27 +28,32 @@ pub async fn store(
         invalid!(parent_role_id => "Adding this parent role would create an inheritance cycle.");
     }
 
-    let parent = RoleParent::update_or_create(
-        RoleParent::role_id.eq(role.id)
-            & RoleParent::parent_role_id.eq(input.parent_role_id)
-            & RoleParent::context.eq(&input.context),
-        create!(RoleParent {
-            expires_at: input.expires_at,
-            ..
-        }),
-    )
-    .await?;
+    let parent = db::transaction(async |_| {
+        let parent = RoleParent::update_or_create(
+            RoleParent::role_id.eq(role.id)
+                & RoleParent::parent_role_id.eq(input.parent_role_id)
+                & RoleParent::context.eq(&input.context),
+            create!(RoleParent {
+                expires_at: input.expires_at,
+                ..
+            }),
+        )
+        .await?;
 
-    permissions::record_change(
-        &account,
-        Subject::from(&role),
-        AuditAction::RoleParentAttached,
-        json!({
-            "parent_role_id": parent.parent_role_id,
-            "context": parent.context,
-            "expires_at": parent.expires_at,
-        }),
-    )
+        permissions::record_change(
+            &account,
+            Subject::from(&role),
+            AuditAction::RoleParentAttached,
+            json!({
+                "parent_role_id": parent.parent_role_id,
+                "context": parent.context,
+                "expires_at": parent.expires_at,
+            }),
+        )
+        .await?;
+
+        Ok(parent)
+    })
     .await?;
 
     Ok(Created(json!({ "parent": parent })))
@@ -65,14 +71,19 @@ pub async fn destroy(
     }
 
     let metadata = json!({ "parent_role_id": role_parent.parent_role_id, "context": role_parent.context });
-    role_parent.delete().await?;
+    db::transaction(async |_| {
+        role_parent.delete().await?;
 
-    permissions::record_change(
-        &account,
-        Subject::from(&role),
-        AuditAction::RoleParentDetached,
-        metadata,
-    )
+        permissions::record_change(
+            &account,
+            Subject::from(&role),
+            AuditAction::RoleParentDetached,
+            metadata,
+        )
+        .await?;
+
+        Ok(())
+    })
     .await?;
 
     Ok(NoContent)

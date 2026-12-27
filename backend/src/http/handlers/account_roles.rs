@@ -1,3 +1,4 @@
+use laravel::db;
 use laravel::http::{Created, NoContent};
 use laravel::model::create;
 use laravel::prelude::*;
@@ -48,27 +49,32 @@ pub async fn store(
     target: Account,
     Valid(input): Valid<AssignUserRole>,
 ) -> laravel::Result<Created<Value>> {
-    let membership = AccountRole::update_or_create(
-        AccountRole::account_id.eq(target.id)
-            & AccountRole::role_id.eq(input.role_id)
-            & AccountRole::context.eq(&input.context),
-        create!(AccountRole {
-            expires_at: input.expires_at,
-            ..
-        }),
-    )
-    .await?;
+    let membership = db::transaction(async |_| {
+        let membership = AccountRole::update_or_create(
+            AccountRole::account_id.eq(target.id)
+                & AccountRole::role_id.eq(input.role_id)
+                & AccountRole::context.eq(&input.context),
+            create!(AccountRole {
+                expires_at: input.expires_at,
+                ..
+            }),
+        )
+        .await?;
 
-    permissions::record_change(
-        &account,
-        Subject::from(&target),
-        AuditAction::AccountRoleAssigned,
-        json!({
-            "role_id": membership.role_id,
-            "context": membership.context,
-            "expires_at": membership.expires_at,
-        }),
-    )
+        permissions::record_change(
+            &account,
+            Subject::from(&target),
+            AuditAction::AccountRoleAssigned,
+            json!({
+                "role_id": membership.role_id,
+                "context": membership.context,
+                "expires_at": membership.expires_at,
+            }),
+        )
+        .await?;
+
+        Ok(membership)
+    })
     .await?;
 
     Ok(Created(json!({ "membership": membership })))
@@ -88,14 +94,19 @@ pub async fn destroy(
     }
 
     let metadata = json!({ "role_id": account_role.role_id, "context": account_role.context });
-    account_role.delete().await?;
+    db::transaction(async |_| {
+        account_role.delete().await?;
 
-    permissions::record_change(
-        &account,
-        Subject::from(&target),
-        AuditAction::AccountRoleRemoved,
-        metadata,
-    )
+        permissions::record_change(
+            &account,
+            Subject::from(&target),
+            AuditAction::AccountRoleRemoved,
+            metadata,
+        )
+        .await?;
+
+        Ok(())
+    })
     .await?;
 
     Ok(NoContent)
