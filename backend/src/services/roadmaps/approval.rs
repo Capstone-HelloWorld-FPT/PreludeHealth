@@ -309,7 +309,7 @@ async fn replace_running_version(
         .await
 }
 
-/// Whether the patient must be asked again (ADR-16). The dose is free text, so a higher dose in it can't be noticed.
+/// Whether the patient must be asked again (ADR-18). The dose is free text, so a higher dose in it can't be noticed.
 fn adds_technique_or_risk(old: &[RoadmapItem], new: &[RoadmapItem]) -> bool {
     new.iter().any(|item| {
         let Some(before) = old.iter().find(|it| it.technique_id == item.technique_id) else {

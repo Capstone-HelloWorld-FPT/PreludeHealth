@@ -5,15 +5,9 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-# Nitro bundles the server and its dependencies into .output, so no node_modules here.
-FROM node:slim
-WORKDIR /app
-COPY --from=build /app/.output ./
-ENV NODE_ENV=production \
-    HOST=0.0.0.0 \
-    PORT=3000
+# Static files only: see nginx.conf.
+FROM nginx:alpine-slim
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 3000
-USER node
-HEALTHCHECK --interval=15s --timeout=5s --start-period=10s CMD node -e "fetch('http://localhost:3000/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
-
-CMD ["node", "server/index.mjs"]
+HEALTHCHECK --interval=15s --timeout=5s --start-period=10s CMD wget -qO /dev/null http://127.0.0.1:3000/ || exit 1

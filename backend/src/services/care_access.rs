@@ -1,4 +1,4 @@
-//! Who an account is to a patient right now, and whether that lets it do something (ADR-05, ADR-13).
+//! Who an account is to a patient right now, and whether that lets it do something (ADR-05, spec section 2).
 
 use laravel::str::Uuid;
 

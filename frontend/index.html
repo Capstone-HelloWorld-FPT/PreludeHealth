@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- main.tsx removes this title once each route sets its own. -->
+    <title>Prelude | Rehabilitation answers and care pathways</title>
+    <meta name="theme-color" content="#ffffff" />
+    <!-- Bump ?v= when the logo changes: browsers cache favicons hard. -->
+    <link rel="icon" href="/favicon.ico?v=2" sizes="48x48" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!--
+      The landing page's search and share tags. They are here, not in its route,
+      because link-preview crawlers don't run JavaScript. Every page is served
+      this file, but the landing page is the only one meant to be found.
+    -->
+    <meta name="description" content="Ask questions about rehabilitation and get clear answers grounded in clinical guidelines. Follow care pathways for stroke, knee replacement and more." />
+    <meta name="robots" content="max-image-preview:large" />
+    <link rel="canonical" href="https://prelude.quanphung.dev/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Prelude" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://prelude.quanphung.dev/" />
+    <meta property="og:title" content="Prelude | Rehabilitation answers and care pathways" />
+    <meta property="og:description" content="Ask questions about rehabilitation and get clear answers grounded in clinical guidelines. Follow care pathways for stroke, knee replacement and more." />
+    <meta property="og:image" content="https://img.quanphung.dev/_/w1280/plain/s3://prelude-public/site/og.png@png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Prelude helps you understand your recovery." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Prelude | Rehabilitation answers and care pathways" />
+    <meta name="twitter:description" content="Ask questions about rehabilitation and get clear answers grounded in clinical guidelines. Follow care pathways for stroke, knee replacement and more." />
+    <meta name="twitter:image" content="https://img.quanphung.dev/_/w1280/plain/s3://prelude-public/site/og.png@png" />
+    <meta name="twitter:image:alt" content="Prelude helps you understand your recovery." />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://prelude.quanphung.dev/#organization",
+            "name": "Prelude",
+            "url": "https://prelude.quanphung.dev/",
+            "logo": "https://img.quanphung.dev/_/w640/plain/s3://prelude-public/site/logo.png@png"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://prelude.quanphung.dev/#website",
+            "name": "Prelude",
+            "url": "https://prelude.quanphung.dev/",
+            "inLanguage": "en",
+            "publisher": {
+              "@id": "https://prelude.quanphung.dev/#organization"
+            }
+          },
+          {
+            "@type": "MedicalWebPage",
+            "@id": "https://prelude.quanphung.dev/#webpage",
+            "url": "https://prelude.quanphung.dev/",
+            "name": "Prelude | Rehabilitation answers and care pathways",
+            "description": "Ask questions about rehabilitation and get clear answers grounded in clinical guidelines. Follow care pathways for stroke, knee replacement and more.",
+            "inLanguage": "en",
+            "isPartOf": {
+              "@id": "https://prelude.quanphung.dev/#website"
+            },
+            "primaryImageOfPage": "https://img.quanphung.dev/_/w1280/plain/s3://prelude-public/site/og.png@png",
+            "about": [
+              {
+                "@type": "MedicalCondition",
+                "name": "Stroke"
+              },
+              {
+                "@type": "MedicalCondition",
+                "name": "Knee replacement"
+              },
+              {
+                "@type": "MedicalCondition",
+                "name": "Hip fracture"
+              },
+              {
+                "@type": "MedicalCondition",
+                "name": "Low back pain"
+              },
+              {
+                "@type": "MedicalCondition",
+                "name": "Spinal cord injury"
+              },
+              {
+                "@type": "MedicalCondition",
+                "name": "Parkinson's disease"
+              }
+            ],
+            "audience": [
+              {
+                "@type": "MedicalAudience",
+                "audienceType": "Patient"
+              },
+              {
+                "@type": "MedicalAudience",
+                "audienceType": "Caregiver"
+              },
+              {
+                "@type": "MedicalAudience",
+                "audienceType": "Clinician"
+              },
+              {
+                "@type": "MedicalAudience",
+                "audienceType": "MedicalStudent"
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body class="min-h-svh bg-background text-foreground">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

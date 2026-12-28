@@ -111,7 +111,7 @@ async fn admin_can_manage_roles_and_inherit_permissions(app: Application) -> lar
         .post("/api/roles")
         .token(&token)
         .json(json!({
-            "name": "doctor",
+            "name": "senior_doctor",
             "display_name": "Bác sĩ",
             "weight": 50,
         }))

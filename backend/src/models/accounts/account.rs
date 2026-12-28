@@ -166,13 +166,4 @@ impl AccountFactory {
     pub fn unverified(self) -> Self {
         self.state(|account, _| account.email_verified_at(None::<Timestamp>))
     }
-
-    #[must_use]
-    pub fn incomplete_profile(self) -> Self {
-        self.state(|account, _| {
-            account
-                .biological_sex(None::<BiologicalSex>)
-                .date_of_birth(None::<Date>)
-        })
-    }
 }
