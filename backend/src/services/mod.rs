@@ -4,6 +4,7 @@ pub mod client_requests;
 pub mod heads;
 pub mod imgproxy;
 pub mod jwt;
+pub mod notices;
 pub mod otp;
 pub mod permissions;
 pub mod refusal;

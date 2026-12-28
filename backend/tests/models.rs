@@ -80,7 +80,7 @@ async fn every_model_reads_its_table(_app: Application) -> laravel::Result<()> {
         Account, AccountViolation, ClinicSetting, ClinicClosure, HeadDelegation, PermissionAuditLog,
         PermissionNode, PracticeRegistration, PracticeHour, RefreshToken, Role, RoleParent, AccountRole,
         Doctor, Therapist, TherapistSkill, StoredFile, VerificationCode, WorkShift, AccessLog, Alert,
-        Complaint, ContactAttempt, DataBreach, Notification, Outage, BackfillEntry, Assignment,
+        Complaint, ContactAttempt, DataBreach, Notification, TestMessage, Outage, BackfillEntry, Assignment,
         AssignmentRequest, ClinicalFinding, ClinicalRecord, Condition, DischargeChecklist, EpisodeClosure,
         IncidentReport, TherapyOrder, TherapySession, TreatmentConsent, TreatmentEpisode, TreatmentGoal,
         Visit, Document, DocumentSection, DocumentReplacement, DocumentPage, DocumentErrorReport,

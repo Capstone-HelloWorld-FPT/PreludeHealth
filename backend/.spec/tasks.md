@@ -71,7 +71,7 @@ Mỗi quy tắc thuộc về việc *hoàn tất* nó. Việc đứng trước v
 - [ ] `BE-40`: Sự cố và nhập bù (COMPLEX). Cần trước: BE-36
 - [ ] `BE-41`: Gói dự phòng, sao lưu và khôi phục (MEDIUM). Cần trước: BE-40
 - [ ] `BE-42`: Cho nhân sự nghỉ (MEDIUM). Cần trước: BE-36
-- [ ] `BE-43`: Gửi thông báo trong ứng dụng và SMS (MEDIUM). Cần trước: BE-02
+- [/] `BE-43`: Gửi thông báo trong ứng dụng và SMS (MEDIUM). Cần trước: BE-02
 
 ## Lịch nghỉ, điều khoản, quyền dữ liệu
 

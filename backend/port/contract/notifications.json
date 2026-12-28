@@ -8,7 +8,7 @@
         "summary": "Thông báo của tôi",
         "tags": ["notifications"],
         "x-ticket": "BE-43",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["any"],
         "parameters": [
           {"name": "cursor", "in": "query", "required": false, "schema": {"type": "string"}},
@@ -42,7 +42,7 @@
         "summary": "Đánh dấu đã đọc",
         "tags": ["notifications"],
         "x-ticket": "BE-43",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["any"],
         "parameters": [{"name": "notification", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
         "responses": {
@@ -59,7 +59,7 @@
         "summary": "Hộp tin thử: OTP và đường dẫn đã gửi",
         "tags": ["notifications"],
         "x-ticket": "BE-43",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["public"],
         "description": "Chỉ có khi bật gửi SMS giả (`SMS_DRIVER=inbox`). Bản dùng thật không khởi động được nếu còn bật. Chỉ dùng với dữ liệu giả.",
         "security": [],
@@ -75,7 +75,8 @@
                 }
               }
             }
-          }
+          },
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
         }
       }
     }

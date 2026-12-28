@@ -9,7 +9,7 @@ use super::{
 use crate::http::guards::JwtGuard;
 use crate::http::handlers::{
     account_permissions, account_roles, accounts, audit_logs, auth, avatar_uploads, email_verification, google_auth,
-    my_roles, permission_catalog, profile_avatars, profiles, role_parents, role_permissions, roles,
+    my_roles, permission_catalog, profile_avatars, profiles, role_parents, role_permissions, roles, test_messages,
 };
 
 pub fn routes(route: &mut Router) {
@@ -48,6 +48,8 @@ pub fn routes(route: &mut Router) {
             route.post("/complete-profile", profiles::update);
         });
     });
+
+    route.get("/test-messages", test_messages::index);
 
     route.middleware(Authenticate::via::<JwtGuard>()).group(|route| {
         route.get("/permissions/catalog", permission_catalog::index);

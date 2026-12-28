@@ -320,7 +320,7 @@ QC-40	Lộ hoặc mất khóa, mất thiết bị	-	outside		Vận hành: xử l
 QC-41	Thủ tục về mật mã dân sự	-	outside		Vận hành: thủ tục mật mã
 QC-42	Kiểm trước khi dùng thật, xem lại hằng năm	-	outside		Vận hành: kiểm trước khi dùng thật
 QC-43	Lịch nghỉ và cách đếm hạn	BE-44	todo		
-QC-44	Chọn nhà cung cấp SMS, AI, máy chủ	BE-43	todo		
+QC-44	Chọn nhà cung cấp SMS, AI, máy chủ	BE-43	partial	tests/notifications.rs::the_test_inbox_stops_a_real_clinic_from_starting tests/notifications.rs::without_the_inbox_nobody_can_read_messages tests/notifications.rs::the_test_inbox_shows_messages_for_a_day	Xong phần SMS giả và chặn ở bản dùng thật. Còn nhà cung cấp SMS, máy chủ ở Việt Nam chưa chọn (mục 9 của spec.md) và phần gọi AI (BE-39)
 QC-45	Khiếu nại	BE-47	todo		
 QC-46	Yêu cầu về dữ liệu	BE-48	todo		
 QC-47	Lộ dữ liệu	BE-49	todo		

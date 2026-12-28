@@ -2,4 +2,9 @@
 
 use laravel::prelude::*;
 
-pub fn routes(_route: &mut Router) {}
+use crate::http::handlers::notifications;
+
+pub fn routes(route: &mut Router) {
+    route.get("/me/notifications", notifications::index);
+    route.put("/me/notifications/{notification}/read", notifications::read);
+}

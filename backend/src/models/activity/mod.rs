@@ -11,5 +11,5 @@ pub use alert::Alert;
 pub use complaint::Complaint;
 pub use contact_attempt::ContactAttempt;
 pub use data_breach::DataBreach;
-pub use notification::Notification;
+pub use notification::{Notification, TestMessage};
 pub use outage::{BackfillEntry, Outage};

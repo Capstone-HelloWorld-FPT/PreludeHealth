@@ -6,6 +6,7 @@ use std::path::Path;
 use std::{env, fs};
 
 use app::models::{Account, Doctor, PermissionNode, PracticeRegistration, SubjectType};
+use app::port::notices::{Notice, Notices};
 use app::services::permissions::NodePattern;
 use app::services::{heads, jwt};
 use app::testing;
@@ -437,8 +438,9 @@ async fn admin() -> laravel::Result<(Account, String)> {
     Ok((admin, token))
 }
 
-/// With the next two tests this covers every live operation, except those that need object storage, Google, a refresh
-/// cookie or a code sent by email. Revoking a delegation, which answers with no content, is in `department_head.rs`.
+/// With the next three tests this covers every live operation, except those that need object storage, Google, a refresh
+/// cookie or a code sent by email. Revoking a delegation, which answers with no content, is in `department_head.rs`,
+/// and marking a notification as read in `notifications.rs`.
 #[laravel::test]
 async fn signing_in_works_as_the_contract_says(app: Application) -> laravel::Result<()> {
     let contract = contract();
@@ -582,6 +584,31 @@ async fn choosing_the_head_works_as_the_contract_says(app: Application) -> larav
     let delegation = json!({ "delegate_id": doctors[1], "kind": "second_approver", "starts_on": heads::today()? });
     client.call("POST", "/api/head-delegations", &[], delegation).await;
     client.call("GET", "/api/head-delegations", &[], json!({})).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn reading_messages_works_as_the_contract_says(app: Application) -> laravel::Result<()> {
+    let contract = contract();
+    let (account, token) = admin().await?;
+    let client = Client {
+        app: &app,
+        contract: &contract,
+        file: "notifications.json",
+        token,
+    };
+    let notices = app.resolve::<dyn Notices>().await;
+    let notice = Notice {
+        kind: "roadmap.approved",
+        title: "Có lộ trình mới".to_owned(),
+        body: "Mở ứng dụng để xem.".to_owned(),
+    };
+    notices.notify(account.id, notice).await?;
+    notices.send_sms("0901234567", "Mã xác nhận: 123456").await?;
+
+    client.call("GET", "/api/me/notifications", &[], json!({})).await;
+    client.call("GET", "/api/test-messages", &[], json!({})).await;
 
     Ok(())
 }

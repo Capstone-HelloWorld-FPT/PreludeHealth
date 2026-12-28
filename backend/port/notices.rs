@@ -1,14 +1,13 @@
 //! BE-43: in-app notifications and SMS.
 
 use async_trait::async_trait;
-use laravel::container::singleton;
 
 use super::Canned;
 
 /// Never put a diagnosis, exercise, result, password or code in either text.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Notice {
-    /// Such as `roadmap.approved`, so the app can open the right screen.
+    /// Such as `roadmap.approved`, so the app can open the right screen. At most 30 letters.
     pub kind: &'static str,
     pub title: String,
     pub body: String,
@@ -19,7 +18,7 @@ pub trait Notices: Send + Sync {
     /// Notifies one account inside the app, once the caller's transaction commits.
     async fn notify(&self, account_id: i64, notice: Notice) -> laravel::Result<()>;
 
-    /// Sends an SMS, once the caller's transaction commits. The text may hold a link or a code, but neither is logged.
+    /// Sends an SMS, once the caller's transaction commits. Failing to send is logged and never returned. The text may hold a link or a code, but neither is logged.
     async fn send_sms(&self, phone: &str, text: &str) -> laravel::Result<()>;
 }
 
@@ -41,9 +40,4 @@ impl Notices for FakeNotices {
         self.sms.record((phone.to_owned(), text.to_owned()));
         Ok(())
     }
-}
-
-#[singleton(as = dyn Notices)]
-async fn notices() -> laravel::Result<FakeNotices> {
-    super::fake("notices")
 }
