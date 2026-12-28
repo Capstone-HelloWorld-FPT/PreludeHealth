@@ -10,7 +10,7 @@ export const Route = createFileRoute("/management/documents/")({
     return Number.isSafeInteger(id) && id > 0 ? { document: id } : {}
   },
   head: () => ({
-    meta: [{ title: `Documents · Management — ${site.name}` }],
+    meta: [{ title: `Tài liệu · Quản trị — ${site.name}` }],
   }),
   component: RouteComponent,
 })

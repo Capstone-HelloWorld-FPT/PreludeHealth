@@ -17,13 +17,13 @@ export function HandoverForm({
   onDone?: () => void
 }) {
   const [note, setNote] = useState("")
-  const save = useChange({ success: "Handover saved.", onDone })
+  const save = useChange({ success: "Đã lưu bàn giao.", onDone })
 
   return (
     <>
       <TextField
-        label={`What ${change.to.full_name} needs to know`}
-        hint="The change can be approved only once this is written."
+        label={`Nội dung ${change.to.full_name} cần biết`}
+        hint="Chỉ có thể duyệt yêu cầu đổi bác sĩ sau khi viết bàn giao."
         value={note}
         onChange={setNote}
       />
@@ -39,7 +39,7 @@ export function HandoverForm({
             })
           }
         >
-          Save the handover
+          Lưu bàn giao
         </Button>
       </DialogFooter>
     </>
@@ -56,7 +56,7 @@ export function ChangeDecision({
   const { data: user } = useCurrentUser()
   const detail = useQuery(homeQueries.doctorChange(change.id))
   const [reason, setReason] = useState("")
-  const decide = useChange({ success: "Your decision is saved.", onDone })
+  const decide = useChange({ success: "Đã lưu quyết định của bạn.", onDone })
   const isInvolved = [change.from, change.to, change.requested_by].some(
     (person) => person.id === user?.id
   )
@@ -64,10 +64,10 @@ export function ChangeDecision({
   return (
     <>
       <dl className="space-y-3">
-        <Fact label="Change">
+        <Fact label="Thay đổi">
           {change.from.full_name} → {change.to.full_name}
         </Fact>
-        <Fact label={`Why ${change.requested_by.full_name} asks`}>
+        <Fact label={`Lý do ${change.requested_by.full_name} đề nghị`}>
           {change.reason}
         </Fact>
       </dl>
@@ -75,31 +75,31 @@ export function ChangeDecision({
         {({ handover_note, has_from_left }) =>
           handover_note ? (
             <dl>
-              <Fact label="Handover">{handover_note}</Fact>
+              <Fact label="Bàn giao">{handover_note}</Fact>
             </dl>
           ) : has_from_left ? (
             <HandoverForm change={change} />
           ) : (
             <p className="text-muted-foreground">
-              {change.from.full_name} hasn&apos;t written the handover yet, so
-              you can&apos;t approve this.
+              {change.from.full_name} chưa viết bàn giao nên chưa thể duyệt yêu
+              cầu này.
             </p>
           )
         }
       </Loaded>
       <TextField
-        label="Reason for your decision"
+        label="Lý do quyết định"
         hint={
           isInvolved
-            ? "Needed because you are involved in this request. You can decide it only when nobody else may."
-            : "Needed to reject."
+            ? "Bắt buộc vì bạn có liên quan đến yêu cầu này. Bạn chỉ có thể quyết định khi không có người khác đủ quyền."
+            : "Bắt buộc khi từ chối."
         }
         value={reason}
         onChange={setReason}
       />
       <FormError error={decide.error} />
       <DecisionFooter
-        accept="Approve"
+        accept="Duyệt"
         reason={reason}
         isPending={decide.isPending}
         cannotAccept={

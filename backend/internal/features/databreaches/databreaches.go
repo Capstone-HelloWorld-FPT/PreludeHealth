@@ -111,7 +111,7 @@ func (f *Feature) report(ctx context.Context, acc *ent.Account, in *ReportInput)
 		return nil, err
 	}
 	if in.Body.DetectedAt.After(f.Now()) {
-		return nil, rest.Invalid("detected_at", "The detection time can't be in the future.")
+		return nil, rest.Invalid("detected_at", "Thời điểm phát hiện không được ở trong tương lai.")
 	}
 	id, err := f.Once(ctx, acc.ID, in.Body.ClientKey, "data_breach.report", func(db *ent.Client) (uuid.UUID, error) {
 		breach, err := db.DataBreach.Create().

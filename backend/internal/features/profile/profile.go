@@ -131,7 +131,7 @@ func (f *Feature) update(ctx context.Context, in *UpdateInput) (*Response, error
 		return acc, nil
 	})
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to update profile.")
+		return nil, huma.Error500InternalServerError("Không cập nhật được hồ sơ. Hãy thử lại.")
 	}
 
 	resp := &Response{}

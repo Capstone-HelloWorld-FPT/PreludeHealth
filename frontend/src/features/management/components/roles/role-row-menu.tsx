@@ -30,7 +30,7 @@ export function RoleRowMenu({ role }: { role: Role }) {
   const [deleting, setDeleting] = useState(false)
   const remove = useManagementMutation({
     mutationFn: () => deleteRole(role.id),
-    success: `Deleted ${role.label}`,
+    success: `Đã xóa ${role.label}`,
   })
 
   return (
@@ -39,13 +39,13 @@ export function RoleRowMenu({ role }: { role: Role }) {
         <DropdownMenuTrigger
           render={<Button variant="action" size="icon-sm" />}
         >
-          <span className="sr-only">Actions for {role.label}</span>
+          <span className="sr-only">Thao tác cho {role.label}</span>
           <MoreHorizontalIcon aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
           <DropdownMenuItem onClick={() => setEditing(true)}>
             <PencilIcon aria-hidden />
-            Edit & permissions
+            Sửa &amp; quyền
           </DropdownMenuItem>
           {!role.is_default && (
             <>
@@ -55,7 +55,7 @@ export function RoleRowMenu({ role }: { role: Role }) {
                 onClick={() => setDeleting(true)}
               >
                 <Trash2Icon aria-hidden />
-                Delete role
+                Xóa vai trò
               </DropdownMenuItem>
             </>
           )}
@@ -72,15 +72,15 @@ export function RoleRowMenu({ role }: { role: Role }) {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete {role.label}?</AlertDialogTitle>
+            <AlertDialogTitle>Xóa {role.label}?</AlertDialogTitle>
             <AlertDialogDescription>
-              Users holding this role lose its permissions right away, and so do
-              roles that inherit from it. This can't be undone.
+              Người dùng đang giữ vai trò này và các vai trò kế thừa từ nó sẽ
+              mất quyền ngay lập tức. Không thể hoàn tác.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={remove.isPending}>
-              Cancel
+              Hủy
             </AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
@@ -91,7 +91,7 @@ export function RoleRowMenu({ role }: { role: Role }) {
                 })
               }
             >
-              {remove.isPending ? "Deleting…" : "Delete role"}
+              {remove.isPending ? "Đang xóa…" : "Xóa vai trò"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

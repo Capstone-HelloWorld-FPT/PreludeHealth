@@ -100,7 +100,7 @@ it("approves an exercise after showing its rules", async () => {
   const api = open()
   await userEvent.click(await screen.findByText("Sitting up"))
   expect(screen.getByText("A fracture")).toBeInTheDocument()
-  await userEvent.click(screen.getByRole("button", { name: "Approve" }))
+  await userEvent.click(screen.getByRole("button", { name: "Duyệt" }))
   await waitFor(() =>
     expect(api.requests).toContainEqual({
       route: "PUT /api/exercises/x/review",
@@ -112,11 +112,11 @@ it("approves an exercise after showing its rules", async () => {
 it("saves a number, and wants a reason once a value applies", async () => {
   const api = open()
   await userEvent.click(
-    await screen.findByRole("button", { name: /pressure.*Not set/ })
+    await screen.findByRole("button", { name: /pressure.*Chưa đặt/ })
   )
-  expect(screen.queryByLabelText("Why it changes")).not.toBeInTheDocument()
-  await userEvent.type(screen.getByLabelText("Value"), "160")
-  await userEvent.click(screen.getByRole("button", { name: "Save" }))
+  expect(screen.queryByLabelText("Lý do thay đổi")).not.toBeInTheDocument()
+  await userEvent.type(screen.getByLabelText("Giá trị"), "160")
+  await userEvent.click(screen.getByRole("button", { name: "Lưu" }))
   await waitFor(() =>
     expect(api.requests).toContainEqual({
       route: "PUT /api/settings/pressure",
@@ -124,10 +124,12 @@ it("saves a number, and wants a reason once a value applies", async () => {
     })
   )
 
-  await userEvent.click(await screen.findByRole("button", { name: /home.*No/ }))
-  await userEvent.selectOptions(screen.getByLabelText("Value"), "Yes")
-  await userEvent.type(screen.getByLabelText("Why it changes"), "Safe")
-  await userEvent.click(screen.getByRole("button", { name: "Save" }))
+  await userEvent.click(
+    await screen.findByRole("button", { name: /home.*Không/ })
+  )
+  await userEvent.selectOptions(screen.getByLabelText("Giá trị"), "Có")
+  await userEvent.type(screen.getByLabelText("Lý do thay đổi"), "Safe")
+  await userEvent.click(screen.getByRole("button", { name: "Lưu" }))
   await waitFor(() =>
     expect(api.requests).toContainEqual({
       route: "PUT /api/settings/home",

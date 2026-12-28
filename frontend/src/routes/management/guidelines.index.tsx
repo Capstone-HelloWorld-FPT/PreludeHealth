@@ -5,7 +5,7 @@ import { site } from "@/lib/site"
 
 export const Route = createFileRoute("/management/guidelines/")({
   head: () => ({
-    meta: [{ title: `Guidelines · Management — ${site.name}` }],
+    meta: [{ title: `Hướng dẫn chuyên môn · Quản trị — ${site.name}` }],
   }),
   component: GuidelinesPage,
 })

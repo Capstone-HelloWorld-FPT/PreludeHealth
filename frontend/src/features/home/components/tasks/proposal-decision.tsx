@@ -10,10 +10,10 @@ import { Labelled } from "../labelled"
 import { DecisionFooter, Fact, FormError, TextField } from "./parts"
 
 const actionLabels: Record<Proposal["changes"][number]["action"], string> = {
-  add: "Add",
-  remove: "Remove",
-  reduce_dose: "Reduce the dose of",
-  change: "Change",
+  add: "Thêm",
+  remove: "Bỏ",
+  reduce_dose: "Giảm liều",
+  change: "Đổi",
 }
 
 export function ProposalDecision({
@@ -30,27 +30,27 @@ export function ProposalDecision({
   const [chosen, setChosen] = useState(
     proposal.changes.map((change) => change.technique_id)
   )
-  const decide = useChange({ success: "Your decision is saved.", onDone })
+  const decide = useChange({ success: "Đã lưu quyết định của bạn.", onDone })
   const isOtherStage = isStage && stage !== proposal.target_stage
 
   return (
     <>
       <dl className="space-y-3">
-        <Fact label={`Why ${proposal.sent_by.full_name} proposes it`}>
+        <Fact label={`Lý do ${proposal.sent_by.full_name} đề nghị`}>
           {proposal.reason}
         </Fact>
       </dl>
       {proposal.is_for_earlier_version && (
         <p className="font-medium">
-          The roadmap has changed since this was written.
+          Lộ trình đã thay đổi kể từ khi đề nghị này được gửi.
         </p>
       )}
 
       {isStage ? (
         <Labelled
-          label="New clinical stage"
+          label="Giai đoạn lâm sàng mới"
           htmlFor={id}
-          hint={isOtherStage ? "Another stage needs a reason." : undefined}
+          hint={isOtherStage ? "Chọn giai đoạn khác cần ghi lý do." : undefined}
         >
           <NativeSelect
             id={id}
@@ -61,7 +61,7 @@ export function ProposalDecision({
             {Object.entries(stageLabels).map(([value, label]) => (
               <NativeSelectOption key={value} value={value}>
                 {label}
-                {value === proposal.target_stage && " (proposed)"}
+                {value === proposal.target_stage && " (đề nghị)"}
               </NativeSelectOption>
             ))}
           </NativeSelect>
@@ -69,8 +69,8 @@ export function ProposalDecision({
       ) : (
         <fieldset className="space-y-3">
           <legend className="mb-2 text-xs text-muted-foreground">
-            Changes to accept. They go into a new draft, and the roadmap in use
-            stays until you approve it.
+            Chọn các thay đổi muốn chấp nhận. Chúng sẽ được đưa vào bản nháp
+            mới; lộ trình đang dùng vẫn giữ nguyên cho đến khi bạn duyệt.
           </legend>
           {proposal.changes.map((change) => (
             <label
@@ -103,14 +103,14 @@ export function ProposalDecision({
       )}
 
       <TextField
-        label="Reason"
-        hint="Needed to reject."
+        label="Lý do"
+        hint="Bắt buộc khi từ chối."
         value={reason}
         onChange={setReason}
       />
       <FormError error={decide.error} />
       <DecisionFooter
-        accept="Accept"
+        accept="Chấp nhận"
         reason={reason}
         isPending={decide.isPending}
         cannotAccept={

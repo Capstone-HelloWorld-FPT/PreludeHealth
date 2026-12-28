@@ -249,7 +249,7 @@ func TestWhoeverStayedAwayIsExaminedBeforeTheyTrain(t *testing.T) {
 	work := "/api/therapy-sessions/" + second.String() + "/work"
 	a.get(therapist, work).want(200).is("session.blocked", nil)
 	p.ahead = 24 * 20 * hours
-	a.get(therapist, work).want(200).is("session.blocked", "They stayed away for long. The main doctor has to examine them again first.")
+	a.get(therapist, work).want(200).is("session.blocked", "Người bệnh đã vắng lâu ngày. Bác sĩ chính cần khám lại trước khi tiếp tục.")
 	p.examine(false)
 	a.get(therapist, work).want(200).is("session.blocked", nil)
 }

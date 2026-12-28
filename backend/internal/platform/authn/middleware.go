@@ -90,7 +90,7 @@ func (a *Authenticator) Handler(next http.HandlerFunc) http.HandlerFunc {
 		defer func() {
 			if rec := recover(); rec != nil {
 				slog.ErrorContext(r.Context(), "panic in http handler", "panic", rec, "path", r.URL.Path)
-				WriteProblem(w, http.StatusInternalServerError, "Something went wrong.")
+				WriteProblem(w, http.StatusInternalServerError, "Đã xảy ra lỗi.")
 			}
 		}()
 		p, err := a.Authenticate(r.Context(), r.Header.Get("Authorization"))
@@ -105,7 +105,7 @@ func (a *Authenticator) Handler(next http.HandlerFunc) http.HandlerFunc {
 
 func failure(err error) (int, string) {
 	if errors.Is(err, ErrUnauthenticated) {
-		return http.StatusUnauthorized, "Authentication required."
+		return http.StatusUnauthorized, "Bạn cần đăng nhập để tiếp tục."
 	}
-	return http.StatusInternalServerError, "Failed to check the session."
+	return http.StatusInternalServerError, "Không kiểm tra được phiên đăng nhập. Hãy thử lại."
 }

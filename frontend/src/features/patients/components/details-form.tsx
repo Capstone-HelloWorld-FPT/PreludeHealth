@@ -39,7 +39,7 @@ export function DetailsForm({
   const [hasSigner, setHasSigner] = useState(Boolean(patient?.contact_name))
   const [usesApp, setUsesApp] = useState(patient?.uses_app ?? false)
   const save = useChange<{ patient: Patient }>({
-    success: patient ? "Saved." : "Patient registered.",
+    success: patient ? "Đã lưu." : "Đã đăng ký người bệnh.",
     onDone: (answer) => onDone(answer.patient),
   })
 
@@ -78,16 +78,16 @@ export function DetailsForm({
       }}
     >
       <div className="grid gap-4 sm:grid-cols-3">
-        <Labelled label="Last name" htmlFor={label("last_name")}>
+        <Labelled label="Họ" htmlFor={label("last_name")}>
           <Input {...field("last_name")} required maxLength={100} />
         </Labelled>
-        <Labelled label="Middle name" htmlFor={label("middle_name")}>
+        <Labelled label="Tên đệm" htmlFor={label("middle_name")}>
           <Input {...field("middle_name")} maxLength={100} />
         </Labelled>
-        <Labelled label="First name" htmlFor={label("first_name")}>
+        <Labelled label="Tên" htmlFor={label("first_name")}>
           <Input {...field("first_name")} required maxLength={100} />
         </Labelled>
-        <Labelled label="Date of birth" htmlFor={label("date_of_birth")}>
+        <Labelled label="Ngày sinh" htmlFor={label("date_of_birth")}>
           <Input
             {...field("date_of_birth")}
             type="date"
@@ -96,42 +96,44 @@ export function DetailsForm({
             max={clinicToday()}
           />
         </Labelled>
-        <Labelled label="Sex" htmlFor={label("biological_sex")}>
+        <Labelled label="Giới tính" htmlFor={label("biological_sex")}>
           <NativeSelect
             {...field("biological_sex")}
             required
             className="w-full"
           >
             <NativeSelectOption value="" disabled>
-              Choose
+              Chọn
             </NativeSelectOption>
-            <NativeSelectOption value="female">Female</NativeSelectOption>
-            <NativeSelectOption value="male">Male</NativeSelectOption>
-            <NativeSelectOption value="intersex">Intersex</NativeSelectOption>
+            <NativeSelectOption value="female">Nữ</NativeSelectOption>
+            <NativeSelectOption value="male">Nam</NativeSelectOption>
+            <NativeSelectOption value="intersex">
+              Liên giới tính
+            </NativeSelectOption>
           </NativeSelect>
         </Labelled>
-        <Labelled label="Phone" htmlFor={label("phone")}>
+        <Labelled label="Số điện thoại" htmlFor={label("phone")}>
           <Input {...field("phone")} type="tel" maxLength={20} />
         </Labelled>
       </div>
 
       <div className="space-y-3">
         <Tick checked={needsSigner} disabled={isMinor} onChange={setHasSigner}>
-          A relative signs for them for now
+          Người nhà tạm thời ký thay
         </Tick>
         {needsSigner && (
-          <Labelled label="Relative's name" htmlFor={label("contact_name")}>
+          <Labelled label="Tên người nhà" htmlFor={label("contact_name")}>
             <Input {...field("contact_name")} required maxLength={200} />
           </Labelled>
         )}
         <Tick checked={usesApp} onChange={setUsesApp}>
-          They agreed to use the application
+          Đồng ý dùng ứng dụng
         </Tick>
         {usesApp && !patient?.has_account && (
           <Labelled
-            label="Email of their account (optional)"
+            label="Email tài khoản (không bắt buộc)"
             htmlFor={label("account_email")}
-            hint="Until it is linked, the reception phones them."
+            hint="Chưa liên kết thì lễ tân sẽ gọi điện."
           >
             <Input {...field("account_email")} type="email" maxLength={255} />
           </Labelled>
@@ -141,7 +143,7 @@ export function DetailsForm({
       <FormError error={save.error} />
       <DialogFooter>
         <Button type="submit" disabled={save.isPending}>
-          {patient ? "Save" : "Register"}
+          {patient ? "Lưu" : "Đăng ký"}
         </Button>
       </DialogFooter>
     </form>

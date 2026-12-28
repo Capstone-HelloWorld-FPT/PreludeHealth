@@ -80,8 +80,8 @@ export function UserAccessSheet({
           ) : access.isError ? (
             <QueryError
               error={access.error}
-              forbidden="Your account isn't allowed to view this user's permissions."
-              fallback="Couldn't load this user's permissions."
+              forbidden="Tài khoản của bạn không có quyền xem quyền của người dùng này."
+              fallback="Không thể tải quyền của người dùng này."
             />
           ) : (
             <AccessDetails userId={user.id} access={access.data} />
@@ -116,18 +116,17 @@ function SuperAdminNotice({ access }: { access: UserAccess }) {
     <>
       <Alert>
         <CrownIcon aria-hidden />
-        <AlertTitle>Super admin</AlertTitle>
+        <AlertTitle>Quản trị viên cấp cao</AlertTitle>
         <AlertDescription>
-          This user is listed in SUPER_ADMINS on the server, so they hold every
-          permission and nobody can change their roles or permissions here. To
-          revoke it, remove their email from SUPER_ADMINS and restart the
-          server.
+          Người dùng này nằm trong SUPER_ADMINS trên máy chủ nên có toàn bộ
+          quyền và không thể đổi vai trò hay quyền tại đây. Để thu hồi, hãy xóa
+          email khỏi SUPER_ADMINS rồi khởi động lại máy chủ.
         </AlertDescription>
       </Alert>
 
       <SheetSection
-        title="Effective permissions"
-        description="How each permission finally resolves, system-wide."
+        title="Quyền hiệu lực"
+        description="Kết quả áp dụng cuối cùng của từng quyền trên toàn hệ thống."
       >
         <EffectivePermissions decisions={access.decisions} />
       </SheetSection>
@@ -145,23 +144,23 @@ function EditableAccess({
   const removeRole = useManagementMutation({
     mutationFn: (membership: Membership) =>
       removeUserRole(userId, membership.id),
-    success: "Role removed",
+    success: "Đã xóa vai trò",
   })
   const grant = useManagementMutation({
     mutationFn: (payload: Parameters<typeof setUserPermission>[1]) =>
       setUserPermission(userId, payload),
-    success: "User permission updated",
+    success: "Đã cập nhật quyền người dùng",
   })
   const revoke = useManagementMutation({
     mutationFn: (nodeId: number) => deleteUserPermission(userId, nodeId),
-    success: "User permission removed",
+    success: "Đã xóa quyền người dùng",
   })
 
   return (
     <>
       <SheetSection
-        title="Roles"
-        description="The user gets every permission of a role and of its parent roles. Besides the roles below, every account holds the default role."
+        title="Vai trò"
+        description="Người dùng nhận toàn bộ quyền của vai trò và các vai trò kế thừa. Ngoài các vai trò bên dưới, mọi tài khoản đều có vai trò mặc định."
       >
         <MembershipList
           memberships={access.roles}
@@ -172,12 +171,12 @@ function EditableAccess({
       </SheetSection>
 
       <SheetSection
-        title="User permissions"
-        description="Set directly on the user, and always win over permissions from roles."
+        title="Quyền trực tiếp"
+        description="Đặt trực tiếp cho người dùng, luôn được ưu tiên hơn quyền từ vai trò."
       >
         <NodeList
           nodes={access.direct_permissions}
-          empty="No user permissions yet."
+          empty="Chưa có quyền trực tiếp nào."
           removing={revoke.isPending}
           onRemove={(node) => revoke.mutate(node.id)}
         />
@@ -185,8 +184,8 @@ function EditableAccess({
       </SheetSection>
 
       <SheetSection
-        title="Effective permissions"
-        description="How each permission finally resolves, system-wide."
+        title="Quyền hiệu lực"
+        description="Kết quả áp dụng cuối cùng của từng quyền trên toàn hệ thống."
       >
         <EffectivePermissions decisions={access.decisions} />
       </SheetSection>
@@ -204,7 +203,7 @@ function MembershipList({
   onRemove: (membership: Membership) => void
 }) {
   if (memberships.length === 0) {
-    return <p className="text-sm text-muted-foreground">No roles yet.</p>
+    return <p className="text-sm text-muted-foreground">Chưa có vai trò nào.</p>
   }
 
   return (
@@ -214,7 +213,7 @@ function MembershipList({
           <div className="min-w-0 flex-1 space-y-1">
             <p className="font-medium">{membership.role.label}</p>
             <p className="text-xs text-muted-foreground">
-              <code>{membership.role.name}</code> · Priority{" "}
+              <code>{membership.role.name}</code> · Độ ưu tiên{" "}
               {membership.role.weight}
             </p>
             <GrantScope
@@ -225,7 +224,7 @@ function MembershipList({
           <Button
             variant="action"
             size="icon-sm"
-            aria-label={`Remove role ${membership.role.label}`}
+            aria-label={`Xóa vai trò ${membership.role.label}`}
             disabled={removing}
             onClick={() => onRemove(membership)}
           >
@@ -238,12 +237,12 @@ function MembershipList({
 }
 
 const assignSchema = z.object({
-  role_id: z.string().min(1, "Choose a role."),
+  role_id: z.string().min(1, "Chọn một vai trò."),
   expires_at: z
     .string()
     .refine(
       (value) => !value || new Date(value) > new Date(),
-      "The expiry must be in the future."
+      "Thời điểm hết hạn phải ở tương lai."
     ),
 })
 
@@ -258,7 +257,7 @@ function AssignRoleForm({
   const assign = useManagementMutation({
     mutationFn: (payload: Parameters<typeof assignUserRole>[1]) =>
       assignUserRole(userId, payload),
-    success: "Role assigned",
+    success: "Đã gán vai trò",
   })
 
   // Only global memberships are managed here, so hide roles already held globally...
@@ -299,7 +298,7 @@ function AssignRoleForm({
       <form.Field name="role_id">
         {(field) => (
           <Field>
-            <FieldLabel htmlFor="assign-role">Role</FieldLabel>
+            <FieldLabel htmlFor="assign-role">Vai trò</FieldLabel>
             <NativeSelect
               id="assign-role"
               className="w-full"
@@ -307,7 +306,9 @@ function AssignRoleForm({
               onChange={(event) => field.handleChange(event.target.value)}
               aria-invalid={field.state.meta.errors.length > 0}
             >
-              <NativeSelectOption value="">Choose a role…</NativeSelectOption>
+              <NativeSelectOption value="">
+                Chọn một vai trò…
+              </NativeSelectOption>
               {assignable.map((role) => (
                 <NativeSelectOption key={role.id} value={String(role.id)}>
                   {role.label}
@@ -323,9 +324,9 @@ function AssignRoleForm({
         {(field) => (
           <Field>
             <FieldLabel htmlFor="assign-expires">
-              Expires{" "}
+              Hết hạn{" "}
               <span className="font-normal text-muted-foreground">
-                (optional)
+                (không bắt buộc)
               </span>
             </FieldLabel>
             <Input
@@ -349,7 +350,7 @@ function AssignRoleForm({
             disabled={isSubmitting || assignable.length === 0}
           >
             <PlusIcon aria-hidden />
-            {isSubmitting ? "Saving…" : "Assign role"}
+            {isSubmitting ? "Đang lưu…" : "Gán vai trò"}
           </Button>
         )}
       </form.Subscribe>
@@ -382,12 +383,12 @@ function EffectivePermissions({
                 >
                   {decision?.allowed ? (
                     <CheckIcon
-                      aria-label="Allowed"
+                      aria-label="Được phép"
                       className="size-4 shrink-0 text-spark"
                     />
                   ) : (
                     <MinusIcon
-                      aria-label="Not allowed"
+                      aria-label="Không được phép"
                       className="size-4 shrink-0 text-muted-foreground"
                     />
                   )}
@@ -412,12 +413,12 @@ function sourceLabel(decision: PermissionDecision) {
 
   switch (decision.source?.type) {
     case "super_admin":
-      return "Super admin"
+      return "Quản trị viên cấp cao"
     case "direct_account":
-      return `User permission${via}`
+      return `Quyền trực tiếp${via}`
     case "role":
-      return `Role ${decision.source.name}${via}`
+      return `Vai trò ${decision.source.name}${via}`
     default:
-      return "Denied by default"
+      return "Mặc định từ chối"
   }
 }

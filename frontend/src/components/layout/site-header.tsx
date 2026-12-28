@@ -12,64 +12,64 @@ type MenuColumn = { heading: string; links: Array<MenuLink> }
 type MenuItem = { label: string; columns: Array<MenuColumn> }
 
 const conditions = [
-  "Stroke",
-  "Knee replacement",
-  "Hip fracture",
-  "Low back pain",
-  "Spinal cord injury",
-  "Parkinson's disease",
+  "Đột quỵ",
+  "Thay khớp gối",
+  "Gãy cổ xương đùi",
+  "Đau thắt lưng",
+  "Chấn thương tủy sống",
+  "Bệnh Parkinson",
 ]
 
 const menus: Array<MenuItem> = [
   {
-    label: "Care pathways",
+    label: "Lộ trình chăm sóc",
     columns: [
       {
-        heading: "Conditions",
+        heading: "Tình trạng bệnh",
         links: conditions.map((label) => ({ label, href: "#conditions" })),
       },
       {
-        heading: "Explore",
+        heading: "Khám phá",
         links: [
           {
-            label: "Follow a stroke pathway",
+            label: "Theo dõi lộ trình đột quỵ",
             href: "#pathway",
-            text: "Seven stages to recovery",
+            text: "Bảy giai đoạn hồi phục",
           },
           {
-            label: "Ask a question",
+            label: "Đặt câu hỏi",
             href: "#readers",
-            text: "Clear answers, fast",
+            text: "Câu trả lời rõ ràng, nhanh chóng",
           },
         ],
       },
     ],
   },
   {
-    label: "Resources for",
+    label: "Tài nguyên dành cho",
     columns: [
       {
-        heading: "Resources for",
+        heading: "Tài nguyên dành cho",
         links: [
           {
-            label: "Patients",
+            label: "Người bệnh",
             href: "#readers",
-            text: "Your recovery, in plain words",
+            text: "Quá trình hồi phục, bằng lời dễ hiểu",
           },
           {
-            label: "Caregivers",
+            label: "Người nhà",
             href: "#readers",
-            text: "How to help at home",
+            text: "Cách hỗ trợ tại nhà",
           },
           {
-            label: "Clinicians",
+            label: "Bác sĩ",
             href: "#readers",
-            text: "Guideline knowledge, fast",
+            text: "Kiến thức hướng dẫn chuyên môn, nhanh chóng",
           },
           {
-            label: "Students",
+            label: "Sinh viên",
             href: "#readers",
-            text: "How care concepts connect",
+            text: "Cách các khái niệm chăm sóc kết nối với nhau",
           },
         ],
       },
@@ -116,7 +116,10 @@ export function SiteHeader() {
           <div className="mx-auto flex h-[68px] max-w-[1200px] items-center gap-6 border-x border-rule px-6 sm:px-10">
             <Wordmark onClick={closeAll} />
 
-            <nav aria-label="Main" className="ml-auto hidden lg:block">
+            <nav
+              aria-label="Điều hướng chính"
+              className="ml-auto hidden lg:block"
+            >
               <ul className="flex items-center gap-7 text-[15px]">
                 {menus.map((menu) => {
                   const isOpen = openMenu === menu.label
@@ -143,7 +146,7 @@ export function SiteHeader() {
                     onClick={closeAll}
                     className="rounded-sm py-1 underline-offset-[6px] hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   >
-                    About
+                    Giới thiệu
                   </a>
                 </li>
               </ul>
@@ -155,12 +158,12 @@ export function SiteHeader() {
                 render={<a href="#readers" onClick={closeAll} />}
                 className="mr-2 hidden h-10 rounded-full bg-cite px-5 text-[15px] font-normal text-white hover:bg-cite/90 sm:inline-flex"
               >
-                Ask a question
+                Đặt câu hỏi
               </Button>
-              <IconButton label="Search">
+              <IconButton label="Tìm kiếm">
                 <Search />
               </IconButton>
-              <IconButton label="Language: English">
+              <IconButton label="Ngôn ngữ: Tiếng Việt">
                 <Globe />
               </IconButton>
               {user ? (
@@ -170,21 +173,21 @@ export function SiteHeader() {
                   variant="outline"
                   className="ml-1 h-9 rounded-full px-4 text-sm font-normal"
                 >
-                  Home
+                  Trang chủ
                 </Button>
               ) : (
                 <Link
                   to="/login"
                   onClick={closeAll}
-                  aria-label="Sign in"
-                  title="Sign in"
+                  aria-label="Đăng nhập"
+                  title="Đăng nhập"
                   className="grid size-10 place-items-center rounded-full text-ink hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&_svg]:size-[19px] [&_svg]:stroke-[1.6]"
                 >
                   <UserRound />
                 </Link>
               )}
               <IconButton
-                label={mobileOpen ? "Close menu" : "Open menu"}
+                label={mobileOpen ? "Đóng menu" : "Mở menu"}
                 className="lg:hidden"
                 aria-expanded={mobileOpen}
                 aria-controls="mobile-menu"
@@ -216,7 +219,7 @@ export function SiteHeader() {
         {mobileOpen && (
           <nav
             id="mobile-menu"
-            aria-label="Main"
+            aria-label="Điều hướng chính"
             className="absolute inset-x-0 top-full max-h-[calc(100svh-68px)] overflow-y-auto border-b border-rule bg-white px-5 py-6 lg:hidden"
           >
             {menus.map((menu) => (
@@ -241,7 +244,7 @@ export function SiteHeader() {
               onClick={closeAll}
               className="mt-5 block text-lg tracking-tight"
             >
-              About
+              Giới thiệu
             </a>
           </nav>
         )}

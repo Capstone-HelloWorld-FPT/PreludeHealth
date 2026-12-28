@@ -18,8 +18,8 @@ export function RolesPage() {
     return (
       <QueryError
         error={roles.error}
-        forbidden="Your account isn't allowed to view roles."
-        fallback="Couldn't load roles. Try reloading the page."
+        forbidden="Tài khoản của bạn không có quyền xem vai trò."
+        fallback="Không thể tải vai trò. Thử tải lại trang."
       />
     )
   }
@@ -29,8 +29,8 @@ export function RolesPage() {
       columns={roleColumns(roles.data)}
       data={roles.data}
       getRowId={getRoleId}
-      searchPlaceholder="Search by name or key"
-      emptyMessage="No roles yet."
+      searchPlaceholder="Tìm theo tên hoặc mã"
+      emptyMessage="Chưa có vai trò nào."
       toolbar={() => <CreateRoleDialog />}
     />
   )

@@ -45,11 +45,11 @@ type Episode = Patient["episodes"][number]
 /** What happens after the doctor asks, for the reasons that don't end it at once. */
 const waits: Partial<Record<CloseReason, string>> = {
   patient_stopped:
-    "Without their signature, the bookings stop now and the department head decides after the waiting time.",
+    "Nếu chưa có chữ ký của người bệnh, các lịch hẹn sẽ dừng ngay và trưởng khoa sẽ quyết định sau thời gian chờ.",
   lost_contact:
-    "The reception has to have phoned them on several days. The bookings stop now, and the department head decides after the waiting time.",
+    "Lễ tân phải đã gọi người bệnh vào nhiều ngày khác nhau. Các lịch hẹn sẽ dừng ngay và trưởng khoa sẽ quyết định sau thời gian chờ.",
   doctor_stopped:
-    "The department head approves it first. Then the patient gets notice, and you end it here afterwards.",
+    "Trưởng khoa duyệt trước. Sau đó người bệnh sẽ được thông báo, rồi bạn đóng đợt điều trị tại đây.",
 }
 
 /** What stands in the way of the treatment now. */
@@ -64,7 +64,7 @@ export function TreatmentState({
     ...examinationQueries.closure(episode.id),
     enabled: episode.is_closing,
   })
-  const goOn = useChange({ success: "The treatment goes on." })
+  const goOn = useChange({ success: "Đợt điều trị tiếp tục." })
   const open = episode.is_closing ? closure.data : null
   if (!episode.hospitalized_at && !open) return null
 
@@ -72,9 +72,8 @@ export function TreatmentState({
     <div className="mt-4">
       {episode.hospitalized_at && (
         <GroupNote isAlert>
-          In hospital since {formatMoment(episode.hospitalized_at)}. The
-          treatment goes on once the main doctor has examined them and finds it
-          safe.
+          Đang nằm viện từ {formatMoment(episode.hospitalized_at)}. Đợt điều trị
+          sẽ tiếp tục sau khi bác sĩ chính khám lại và xác nhận an toàn.
         </GroupNote>
       )}
       {open && (
@@ -93,12 +92,13 @@ export function TreatmentState({
                   })
                 }
               >
-                Go on treating
+                Tiếp tục điều trị
               </Button>
             )
           }
         >
-          About to end: {closeReasonLabels[open.reason]}. {nextStep(open)}
+          Sắp đóng đợt điều trị: {closeReasonLabels[open.reason]}.{" "}
+          {nextStep(open)}
         </GroupNote>
       )}
       {goOn.isError && (
@@ -112,12 +112,12 @@ function nextStep({ status, due_on, is_due }: ClosureData) {
   const day = due_on && formatBirthDate(due_on)
   if (status === "approved") {
     return is_due
-      ? "The notice is over, so the main doctor can end it."
-      : `Approved. The main doctor can end it from ${day}.`
+      ? "Đã hết thời gian báo trước, bác sĩ chính có thể đóng đợt điều trị."
+      : `Đã duyệt. Bác sĩ chính có thể đóng từ ${day}.`
   }
   return is_due
-    ? "The department head decides now."
-    : `The department head can decide from ${day}.`
+    ? "Trưởng khoa có thể quyết định ngay."
+    : `Trưởng khoa có thể quyết định từ ${day}.`
 }
 
 /** What only the main doctor does: end the treatment, or stop it for a hospital stay. */
@@ -131,7 +131,7 @@ export function EndTreatment({
   const [step, setStep] = useState<"end" | "hospital" | null>(null)
   const close = () => setStep(null)
   const stay = useChange({
-    success: "The treatment is stopped.",
+    success: "Đã tạm dừng đợt điều trị.",
     onDone: close,
   })
 
@@ -139,7 +139,7 @@ export function EndTreatment({
     <div className="mt-8 flex gap-1">
       {!episode.hospitalized_at && (
         <Button variant="ghost" size="sm" onClick={() => setStep("hospital")}>
-          They are in hospital
+          Người bệnh đang nằm viện
         </Button>
       )}
       <Button
@@ -148,7 +148,7 @@ export function EndTreatment({
         className="text-destructive"
         onClick={() => setStep("end")}
       >
-        End the treatment
+        Đóng đợt điều trị
       </Button>
       {step === "end" && (
         <CloseDialog episodeId={episode.id} onClose={close} onEnded={onEnded} />
@@ -159,15 +159,15 @@ export function EndTreatment({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Are they in hospital?</AlertDialogTitle>
+            <AlertDialogTitle>Người bệnh đang nằm viện?</AlertDialogTitle>
             <AlertDialogDescription>
-              This cancels every booking that is left. Nobody trains them until
-              you have examined them again.
+              Thao tác này sẽ hủy mọi lịch hẹn còn lại. Sẽ không ai cho tập cho
+              đến khi bạn khám lại.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <FormError error={stay.error} />
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>Hủy</AlertDialogCancel>
             <Button
               disabled={stay.isPending}
               onClick={() =>
@@ -177,7 +177,7 @@ export function EndTreatment({
                 })
               }
             >
-              Stop the treatment
+              Tạm dừng điều trị
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -200,7 +200,7 @@ function CloseDialog({
   const [summary, setSummary] = useState("")
   const [isSigned, setIsSigned] = useState(false)
   const save = useChange<{ closure: ClosureData }>({
-    success: "Saved.",
+    success: "Đã lưu.",
     onDone: ({ closure }) =>
       // After any other end the record is closed to this doctor too.
       closure.status === "closed" && closure.reason !== "condition_changed"
@@ -214,13 +214,13 @@ function CloseDialog({
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader className="pr-8">
-          <DialogTitle className="text-lg">End the treatment</DialogTitle>
+          <DialogTitle className="text-lg">Đóng đợt điều trị</DialogTitle>
           <DialogDescription>
             {isWaiting
               ? waits[reason]
               : reason === "condition_changed"
-                ? "This cancels every booking that is left, and starts a new treatment with you."
-                : "This cancels every booking that is left. You and the therapists can't open the record afterwards."}
+                ? "Thao tác này sẽ hủy mọi lịch hẹn còn lại và mở đợt điều trị mới với bạn."
+                : "Thao tác này sẽ hủy mọi lịch hẹn còn lại. Bạn và kỹ thuật viên sẽ không mở lại được hồ sơ sau đó."}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -238,7 +238,7 @@ function CloseDialog({
             })
           }}
         >
-          <Labelled label="Reason" htmlFor={`${id}-reason`}>
+          <Labelled label="Lý do" htmlFor={`${id}-reason`}>
             <NativeSelect
               id={`${id}-reason`}
               className="w-full"
@@ -255,12 +255,12 @@ function CloseDialog({
           {reason === "patient_stopped" && (
             <label className="flex cursor-pointer items-center gap-3 text-sm">
               <Checkbox checked={isSigned} onCheckedChange={setIsSigned} />
-              They signed that they stop against advice
+              Đã ký cam kết tự ngừng trái chỉ định
             </label>
           )}
           <TextField
-            label="Summary"
-            hint="What they reached, and what they do next."
+            label="Tổng kết"
+            hint="Kết quả đã đạt được và bước tiếp theo."
             value={summary}
             onChange={setSummary}
           />
@@ -271,7 +271,7 @@ function CloseDialog({
               variant="destructive"
               disabled={save.isPending || !summary.trim()}
             >
-              {isWaiting ? "Ask to end it" : "End the treatment"}
+              {isWaiting ? "Đề nghị đóng" : "Đóng đợt điều trị"}
             </Button>
           </DialogFooter>
         </form>
@@ -284,18 +284,20 @@ function CloseDialog({
 export function Closure({ episodeId }: { episodeId: string }) {
   const closure = useQuery(examinationQueries.closure(episodeId))
   return (
-    <Group title="Ended treatment">
+    <Group title="Đợt điều trị đã đóng">
       <Loaded query={closure}>
         {(ended) =>
           ended && (
             <dl className="grid gap-x-6 gap-y-3 px-3 py-2 text-sm sm:grid-cols-3">
-              <Fact label="Ended">
+              <Fact label="Ngày đóng">
                 {ended.closed_at && formatMoment(ended.closed_at)}
               </Fact>
-              <Fact label="Reason">{closeReasonLabels[ended.reason]}</Fact>
-              <Fact label="By">{ended.requested_by.full_name}</Fact>
+              <Fact label="Lý do">{closeReasonLabels[ended.reason]}</Fact>
+              <Fact label="Người thực hiện">
+                {ended.requested_by.full_name}
+              </Fact>
               <div className="sm:col-span-3">
-                <Fact label="Summary">{ended.summary}</Fact>
+                <Fact label="Tổng kết">{ended.summary}</Fact>
               </div>
             </dl>
           )

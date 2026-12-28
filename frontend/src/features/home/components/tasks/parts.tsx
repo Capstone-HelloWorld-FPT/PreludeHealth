@@ -74,7 +74,7 @@ export function TextField({
 /** Yes or no, with the reason that a no always needs. */
 export function DecisionFooter({
   accept,
-  reject = "Reject",
+  reject = "Từ chối",
   reason,
   isPending,
   cannotAccept = false,

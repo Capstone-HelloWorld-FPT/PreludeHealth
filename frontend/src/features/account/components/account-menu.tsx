@@ -27,7 +27,7 @@ export function AccountMenu({ user }: { user: AuthUser }) {
           firstItems={
             <DropdownMenuItem render={<Link to="/home" />}>
               <ArrowLeftIcon aria-hidden />
-              Back to Prelude
+              Về Prelude
             </DropdownMenuItem>
           }
         >

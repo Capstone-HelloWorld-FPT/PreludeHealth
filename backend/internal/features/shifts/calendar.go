@@ -78,7 +78,7 @@ func (Calendar) Hold(ctx context.Context, db *ent.Client, shiftID uuid.UUID, sta
 		return care.Slot{}, err
 	}
 	if s == nil || s.CancelledAt != nil {
-		return care.Slot{}, rest.Refuse("shift_not_confirmed", "This shift is no longer on.")
+		return care.Slot{}, rest.Refuse("shift_not_confirmed", "Ca làm việc này không còn hoạt động.")
 	}
 	taken, err := bookings(ctx, db, []*ent.Shift{s})
 	if err != nil {
@@ -89,7 +89,7 @@ func (Calendar) Hold(ctx context.Context, db *ent.Client, shiftID uuid.UUID, sta
 			return slot, nil
 		}
 	}
-	return care.Slot{}, rest.Refuse("slot_full", "This slot is taken.")
+	return care.Slot{}, rest.Refuse("slot_full", "Khung giờ này đã kín chỗ.")
 }
 
 func (Calendar) IsWorking(ctx context.Context, db *ent.Client, accountID int64, at time.Time) (bool, error) {

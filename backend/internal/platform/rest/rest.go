@@ -30,7 +30,7 @@ func Refuse(code, message string) error {
 }
 
 func SettingMissing(key string) error {
-	err := Refuse("setting_missing", "The clinic hasn't set a number this needs.").(*Refusal)
+	err := Refuse("setting_missing", "Phòng khám chưa thiết lập thông số cần thiết cho thao tác này.").(*Refusal)
 	err.Setting = key
 	return err
 }
@@ -42,7 +42,7 @@ func Invalid(field, message string) error {
 
 // NotConnected is a 503: another part of the system that this needs isn't built yet.
 func NotConnected(what string) error {
-	return huma.Error503ServiceUnavailable("Not available yet: " + what + ".")
+	return huma.Error503ServiceUnavailable("Tính năng chưa sẵn sàng: " + what + ".")
 }
 
 type Body[T any] struct {
@@ -90,12 +90,12 @@ func httpError(ctx context.Context, operation string, err error) error {
 	case errors.As(err, &status):
 		return status
 	case ent.IsNotFound(err):
-		return huma.Error404NotFound("Not found.")
+		return huma.Error404NotFound("Không tìm thấy.")
 	case errors.Is(err, rbac.ErrForbidden):
-		return huma.Error403Forbidden("You may not do this.")
+		return huma.Error403Forbidden("Bạn không có quyền thực hiện thao tác này.")
 	default:
 		slog.ErrorContext(ctx, "request failed", "operation", operation, "err", err)
-		return huma.Error500InternalServerError("Something went wrong.")
+		return huma.Error500InternalServerError("Đã xảy ra lỗi.")
 	}
 }
 

@@ -25,17 +25,17 @@ type LoginInput struct {
 func (f *Feature) login(ctx context.Context, in *LoginInput) (*SessionResponse, error) {
 	email := strings.ToLower(strings.TrimSpace(in.Body.Email))
 	if !f.Limiter.Allow("login:"+email, 15, time.Minute) {
-		return nil, huma.Error429TooManyRequests("Too many sign-in attempts.")
+		return nil, huma.Error429TooManyRequests("Bạn thử đăng nhập quá nhiều lần. Hãy thử lại sau.")
 	}
 
-	invalidErr := huma.Error401Unauthorized("Invalid credentials.")
+	invalidErr := huma.Error401Unauthorized("Email hoặc mật khẩu không đúng.")
 	acc, err := f.DB.Account.Query().Where(account.EmailEQ(email)).Only(ctx)
 	if ent.IsNotFound(err) {
 		return nil, invalidErr
 	}
 	if err != nil {
 		slog.ErrorContext(ctx, "login lookup failed", "err", err)
-		return nil, huma.Error500InternalServerError("Failed to sign in.")
+		return nil, huma.Error500InternalServerError("Không đăng nhập được. Hãy thử lại.")
 	}
 
 	now := time.Now()
@@ -49,12 +49,12 @@ func (f *Feature) login(ctx context.Context, in *LoginInput) (*SessionResponse, 
 		maxFailures, err := settings.Number(ctx, f.DB, "login_failures_max")
 		if err != nil {
 			slog.ErrorContext(ctx, "login setting lookup failed", "err", err)
-			return nil, huma.Error500InternalServerError("Failed to sign in.")
+			return nil, huma.Error500InternalServerError("Không đăng nhập được. Hãy thử lại.")
 		}
 		lockMinutes, err := settings.Number(ctx, f.DB, "login_lock_minutes")
 		if err != nil {
 			slog.ErrorContext(ctx, "login setting lookup failed", "err", err)
-			return nil, huma.Error500InternalServerError("Failed to sign in.")
+			return nil, huma.Error500InternalServerError("Không đăng nhập được. Hãy thử lại.")
 		}
 		// The database counts, so guesses sent at the same time all count.
 		acc, err = f.DB.Account.UpdateOneID(acc.ID).AddFailedLoginCount(1).Save(ctx)
@@ -64,7 +64,7 @@ func (f *Feature) login(ctx context.Context, in *LoginInput) (*SessionResponse, 
 		}
 		if err != nil {
 			slog.ErrorContext(ctx, "login failure count failed", "err", err)
-			return nil, huma.Error500InternalServerError("Failed to sign in.")
+			return nil, huma.Error500InternalServerError("Không đăng nhập được. Hãy thử lại.")
 		}
 		_ = audit.By(acc.ID, "auth.login_failed").Denied().Record(ctx, f.DB)
 		return nil, invalidErr
@@ -73,7 +73,7 @@ func (f *Feature) login(ctx context.Context, in *LoginInput) (*SessionResponse, 
 	acc, err = f.DB.Account.UpdateOneID(acc.ID).SetFailedLoginCount(0).ClearLockedUntil().Save(ctx)
 	if err != nil {
 		slog.ErrorContext(ctx, "login reset failed", "err", err)
-		return nil, huma.Error500InternalServerError("Failed to sign in.")
+		return nil, huma.Error500InternalServerError("Không đăng nhập được. Hãy thử lại.")
 	}
 	return f.issueSession(ctx, acc)
 }

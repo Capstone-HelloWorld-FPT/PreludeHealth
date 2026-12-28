@@ -31,7 +31,7 @@ import type { Exercise, Setting, SettingValue } from "../api/clinic"
 export function ClinicPage() {
   return (
     <WorkPage
-      title="Clinic"
+      title="Phòng khám"
       needs={["clinic.settings.manage", "clinic.clinical_settings.manage"]}
     >
       {({ nodes }) => {
@@ -58,12 +58,12 @@ function Exercises() {
   const exercises = useQuery(clinicQueries.exercises())
   return (
     <Group
-      title="Exercises"
+      title="Bài tập"
       count={exercises.data?.filter((it) => it.is_active).length}
     >
       <GroupNote>
-        Doctors can only use what you approve. Check the rules of each one
-        first.
+        Bác sĩ chỉ có thể dùng những bài tập bạn đã duyệt. Kiểm tra quy tắc của
+        từng bài trước khi duyệt.
       </GroupNote>
       <Loaded query={exercises}>
         {(list) => (
@@ -79,31 +79,31 @@ function Exercises() {
 }
 
 function ExerciseRules({ exercise }: { exercise: Exercise }) {
-  const review = useChange({ success: "Saved." })
+  const review = useChange({ success: "Đã lưu." })
   const { is_active: isActive, reviewed_by, reviewed_at } = exercise
   return (
     <details className="text-sm">
       <summary className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-1.5 outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50">
         <span className="flex-1 font-medium">{exercise.name}</span>
         <span className={isActive ? "text-cite" : "text-muted-foreground"}>
-          {isActive ? "In use" : "Not approved"}
+          {isActive ? "Đang dùng" : "Chưa duyệt"}
         </span>
       </summary>
       <div className="space-y-4 px-3 pt-1 pb-4">
         <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-3">
-          <Fact label="Not allowed when">
-            {exercise.locks.join("\n") || "Nothing"}
+          <Fact label="Không được tập khi">
+            {exercise.locks.join("\n") || "Không có"}
           </Fact>
-          <Fact label="Too early while">
-            {exercise.too_early.join("\n") || "Nothing"}
+          <Fact label="Chưa phù hợp khi">
+            {exercise.too_early.join("\n") || "Không có"}
           </Fact>
-          <Fact label="Needs caution when">
-            {exercise.cautions.join("\n") || "Nothing"}
+          <Fact label="Cần thận trọng khi">
+            {exercise.cautions.join("\n") || "Không có"}
           </Fact>
-          <Fact label="Source">{exercise.reference}</Fact>
-          <Fact label="A session takes">{exercise.usual_time}</Fact>
+          <Fact label="Nguồn tham khảo">{exercise.reference}</Fact>
+          <Fact label="Thời lượng một buổi tập">{exercise.usual_time}</Fact>
           {reviewed_by && reviewed_at && (
-            <Fact label="Decided by">
+            <Fact label="Người quyết định">
               {reviewed_by.full_name}, {formatMoment(reviewed_at)}
             </Fact>
           )}
@@ -121,7 +121,7 @@ function ExerciseRules({ exercise }: { exercise: Exercise }) {
             })
           }
         >
-          {isActive ? "Stop using it" : "Approve"}
+          {isActive ? "Ngừng sử dụng" : "Duyệt"}
         </Button>
       </div>
     </details>
@@ -129,8 +129,8 @@ function ExerciseRules({ exercise }: { exercise: Exercise }) {
 }
 
 const kindTitles: Record<Setting["kind"], string> = {
-  clinical: "Clinical settings",
-  technical: "Technical settings",
+  clinical: "Cài đặt chuyên môn",
+  technical: "Cài đặt kỹ thuật",
 }
 
 function Settings({ kinds }: { kinds: Array<Setting["kind"]> }) {
@@ -153,7 +153,7 @@ function Settings({ kinds }: { kinds: Array<Setting["kind"]> }) {
                           className="flex min-h-11 w-full items-center justify-between gap-4 rounded-lg px-3 py-1.5 text-left text-sm outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
                           onClick={() => setOpen(setting)}
                         >
-                          <span lang="vi">{setting.label}</span>
+                          <span>{setting.label}</span>
                           <SettingState setting={setting} />
                         </button>
                       </li>
@@ -171,15 +171,15 @@ function Settings({ kinds }: { kinds: Array<Setting["kind"]> }) {
 }
 
 const words: Record<string, string> = {
-  receptionist: "Reception",
-  main_doctor: "Main doctor",
+  receptionist: "Lễ tân",
+  main_doctor: "Bác sĩ chính",
 }
 
 const show = (value: SettingValue) =>
   typeof value === "boolean"
     ? value
-      ? "Yes"
-      : "No"
+      ? "Có"
+      : "Không"
     : typeof value === "string"
       ? (words[value] ?? value)
       : String(value)
@@ -191,7 +191,7 @@ const inForce = ({ value, suggested, effect }: Setting) =>
 function SettingState({ setting }: { setting: Setting }) {
   const value = inForce(setting)
   return value === null ? (
-    <span className="shrink-0 text-muted-foreground">Not set</span>
+    <span className="shrink-0 text-muted-foreground">Chưa đặt</span>
   ) : (
     <span className="shrink-0 font-medium tabular-nums">{show(value)}</span>
   )
@@ -209,7 +209,7 @@ function SettingDialog({
     String(setting.value ?? setting.suggested ?? "")
   )
   const [reason, setReason] = useState("")
-  const save = useChange({ success: "Saved.", onDone: onClose })
+  const save = useChange({ success: "Đã lưu.", onDone: onClose })
   const isInForce = inForce(setting) !== null
   const options = setting.is_switch ? ["true", "false"] : setting.choices
 
@@ -217,13 +217,11 @@ function SettingDialog({
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader className="pr-8">
-          <DialogTitle className="text-lg" lang="vi">
-            {setting.label}
-          </DialogTitle>
+          <DialogTitle className="text-lg">{setting.label}</DialogTitle>
           <DialogDescription>
             {isInForce
-              ? "It changes for everybody as soon as you save it."
-              : "Nothing applies until you save a value."}
+              ? "Thay đổi có hiệu lực ngay với mọi người sau khi lưu."
+              : "Chưa có giá trị áp dụng cho đến khi bạn lưu."}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -244,7 +242,7 @@ function SettingDialog({
             })
           }}
         >
-          <Labelled label="Value" htmlFor={`${id}-value`}>
+          <Labelled label="Giá trị" htmlFor={`${id}-value`}>
             {options.length > 0 ? (
               <NativeSelect
                 id={`${id}-value`}
@@ -269,7 +267,7 @@ function SettingDialog({
             )}
           </Labelled>
           {isInForce && (
-            <Labelled label="Why it changes" htmlFor={`${id}-reason`}>
+            <Labelled label="Lý do thay đổi" htmlFor={`${id}-reason`}>
               <Input
                 id={`${id}-reason`}
                 required
@@ -282,7 +280,7 @@ function SettingDialog({
           <FormError error={save.error} />
           <DialogFooter>
             <Button type="submit" disabled={save.isPending}>
-              Save
+              Lưu
             </Button>
           </DialogFooter>
         </form>

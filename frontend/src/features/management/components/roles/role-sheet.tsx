@@ -56,12 +56,12 @@ export function RoleSheet({
             <SheetHeader className="border-b">
               <SheetTitle>{role.label}</SheetTitle>
               <SheetDescription>
-                <code>{role.name}</code> · Priority {role.weight}
-                {role.is_default && " · Every account holds this role"}
+                <code>{role.name}</code> · Độ ưu tiên {role.weight}
+                {role.is_default && " · Mọi tài khoản đều có vai trò này"}
               </SheetDescription>
             </SheetHeader>
             <SheetBody>
-              <SheetSection title="Details">
+              <SheetSection title="Thông tin">
                 <RoleDetailsForm role={role} />
               </SheetSection>
               <RolePermissions role={role} />
@@ -78,7 +78,7 @@ function RoleDetailsForm({ role }: { role: Role }) {
   const update = useManagementMutation({
     mutationFn: (payload: Parameters<typeof updateRole>[1]) =>
       updateRole(role.id, payload),
-    success: "Role saved",
+    success: "Đã lưu vai trò",
   })
 
   const form = useForm({
@@ -131,7 +131,7 @@ function RoleDetailsForm({ role }: { role: Role }) {
               className="justify-self-start"
               disabled={isSubmitting || !isDirty}
             >
-              {isSubmitting ? "Saving…" : "Save changes"}
+              {isSubmitting ? "Đang lưu…" : "Lưu thay đổi"}
             </Button>
           )}
         </form.Subscribe>
@@ -144,21 +144,21 @@ function RolePermissions({ role }: { role: Role }) {
   const grant = useManagementMutation({
     mutationFn: (payload: Parameters<typeof setRolePermission>[1]) =>
       setRolePermission(role.id, payload),
-    success: "Role permission updated",
+    success: "Đã cập nhật quyền vai trò",
   })
   const revoke = useManagementMutation({
     mutationFn: (nodeId: number) => deleteRolePermission(role.id, nodeId),
-    success: "Role permission removed",
+    success: "Đã xóa quyền vai trò",
   })
 
   return (
     <SheetSection
-      title="Permissions"
-      description="Setting a permission again updates its effect and expiry."
+      title="Quyền"
+      description="Đặt lại một quyền sẽ cập nhật hiệu lực và thời hạn của quyền đó."
     >
       <NodeList
         nodes={role.permissions}
-        empty="This role has no permissions yet."
+        empty="Vai trò này chưa có quyền nào."
         removing={revoke.isPending}
         onRemove={(node) => revoke.mutate(node.id)}
       />
@@ -177,11 +177,11 @@ function RoleParents({ role, roles }: { role: Role; roles: Array<Role> }) {
   const attach = useManagementMutation({
     mutationFn: (parentRoleId: number) =>
       attachRoleParent(role.id, parentRoleId),
-    success: "Parent role added",
+    success: "Đã thêm vai trò kế thừa",
   })
   const detach = useManagementMutation({
     mutationFn: (linkId: number) => detachRoleParent(role.id, linkId),
-    success: "Parent role removed",
+    success: "Đã xóa vai trò kế thừa",
   })
 
   const form = useForm({
@@ -190,19 +190,19 @@ function RoleParents({ role, roles }: { role: Role; roles: Array<Role> }) {
       onSubmitAsync: ({ value }) =>
         value.parent_role_id
           ? submitErrors(attach.mutateAsync(Number(value.parent_role_id)))
-          : { fields: { parent_role_id: "Choose a role." } },
+          : { fields: { parent_role_id: "Chọn một vai trò." } },
     },
     onSubmit: () => form.reset(),
   })
 
   return (
     <SheetSection
-      title="Inheritance"
-      description={`${role.label} gets every permission of its parent roles.`}
+      title="Kế thừa"
+      description={`${role.label} nhận toàn bộ quyền từ các vai trò kế thừa.`}
     >
       {role.parents.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          Doesn't inherit from any role yet.
+          Chưa kế thừa từ vai trò nào.
         </p>
       ) : (
         <ul className="divide-y rounded-xl border">
@@ -220,7 +220,7 @@ function RoleParents({ role, roles }: { role: Role; roles: Array<Role> }) {
               <Button
                 variant="action"
                 size="icon-sm"
-                aria-label={`Stop inheriting from ${names.get(link.parent_role_id) ?? ""}`}
+                aria-label={`Bỏ kế thừa từ ${names.get(link.parent_role_id) ?? ""}`}
                 disabled={detach.isPending}
                 onClick={() => detach.mutate(link.id)}
               >
@@ -243,7 +243,7 @@ function RoleParents({ role, roles }: { role: Role; roles: Array<Role> }) {
         <form.Field name="parent_role_id">
           {(field) => (
             <Field className="min-w-48 flex-1">
-              <FieldLabel htmlFor="parent-role">Parent role</FieldLabel>
+              <FieldLabel htmlFor="parent-role">Vai trò kế thừa</FieldLabel>
               <NativeSelect
                 id="parent-role"
                 className="w-full"
@@ -251,7 +251,9 @@ function RoleParents({ role, roles }: { role: Role; roles: Array<Role> }) {
                 onChange={(event) => field.handleChange(event.target.value)}
                 aria-invalid={field.state.meta.errors.length > 0}
               >
-                <NativeSelectOption value="">Choose a role…</NativeSelectOption>
+                <NativeSelectOption value="">
+                  Chọn một vai trò…
+                </NativeSelectOption>
                 {candidates.map((candidate) => (
                   <NativeSelectOption
                     key={candidate.id}
@@ -273,7 +275,7 @@ function RoleParents({ role, roles }: { role: Role; roles: Array<Role> }) {
               disabled={isSubmitting || candidates.length === 0}
             >
               <PlusIcon aria-hidden />
-              {isSubmitting ? "Saving…" : "Add"}
+              {isSubmitting ? "Đang lưu…" : "Thêm"}
             </Button>
           )}
         </form.Subscribe>

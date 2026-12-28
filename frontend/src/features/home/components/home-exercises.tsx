@@ -12,12 +12,12 @@ import { Fact, FormError, TextField } from "./tasks/parts"
 import { ReportButton } from "./unwell"
 
 const notes: Record<Exclude<MyExercises["state"], "active">, string> = {
-  none: "Your doctor hasn't given you exercises yet.",
+  none: "Bác sĩ chưa giao bài tập cho bạn.",
   not_agreed:
-    "Your doctor has a plan for you. They explain it, and you sign, before you start.",
-  paused: "Your exercises are paused. Please wait for your doctor.",
+    "Bác sĩ đã lập lộ trình cho bạn. Bác sĩ sẽ giải thích và bạn ký đồng ý điều trị trước khi bắt đầu.",
+  paused: "Bài tập của bạn đang tạm dừng. Bạn chờ hướng dẫn của bác sĩ nhé.",
   alert:
-    "Don't exercise for now. Your doctor has to look at what you reported first.",
+    "Tạm ngừng tập lúc này. Bác sĩ cần xem lại thông tin bạn đã báo trước.",
 }
 
 /** What the patient does at home today. */
@@ -27,16 +27,16 @@ export function HomeExercises() {
   if (isPending) return <Skeleton className="mt-8 h-24 w-full" />
   if (!data) {
     return (
-      <Group title="Exercises at home">
+      <Group title="Bài tập tại nhà">
         <GroupNote
           isAlert
           action={
             <Button variant="outline" size="sm" onClick={() => void refetch()}>
-              Try again
+              Thử lại
             </Button>
           }
         >
-          Your exercises can&apos;t be shown right now.
+          Hiện chưa thể hiển thị bài tập của bạn.
         </GroupNote>
       </Group>
     )
@@ -46,14 +46,14 @@ export function HomeExercises() {
   const today = data.exercises.filter((it) => it.is_today)
   return (
     <Group
-      title="Exercises at home"
+      title="Bài tập tại nhà"
       count={data.state === "active" ? today.length : undefined}
       actions={<ReportButton episodeId={data.episode_id} />}
     >
       {data.state !== "active" ? (
         <GroupNote>{notes[data.state]}</GroupNote>
       ) : today.length === 0 ? (
-        <GroupNote>No exercises today.</GroupNote>
+        <GroupNote>Hôm nay không có bài tập.</GroupNote>
       ) : (
         <ul className="divide-y">
           {today.map((exercise) => (
@@ -73,7 +73,7 @@ function Exercise({ exercise }: { exercise: HomeExercise }) {
   const [clientKey] = useState(() => crypto.randomUUID())
   const [isStuck, setIsStuck] = useState(false)
   const [reason, setReason] = useState("")
-  const save = useChange({ success: "Saved." })
+  const save = useChange({ success: "Đã lưu." })
   const { done_today: done, times_per_day: times } = exercise
   const record = (result: "done" | "partial" | "not_done") =>
     save.mutate({
@@ -97,25 +97,26 @@ function Exercise({ exercise }: { exercise: HomeExercise }) {
             </span>
           </span>
           <span className="shrink-0 text-muted-foreground tabular-nums">
-            {done} of {times}
+            {done}/{times}
           </span>
         </summary>
         {/* The clinic adds its own animation here. */}
         <p className="mt-3 flex aspect-video max-w-sm items-center justify-center rounded-lg bg-muted/70 px-4 text-center text-muted-foreground">
-          The instructions come later. Do it the way your therapist showed you.
+          Hướng dẫn minh họa sẽ được bổ sung sau. Bạn tập theo cách kỹ thuật
+          viên đã hướng dẫn nhé.
         </p>
         <dl className="mt-3 grid gap-3 sm:grid-cols-2">
           {exercise.stop_signs && (
-            <Fact label="Stop at">{exercise.stop_signs}</Fact>
+            <Fact label="Dừng khi có dấu hiệu">{exercise.stop_signs}</Fact>
           )}
           {exercise.stop_when && (
-            <Fact label="Stop when">{exercise.stop_when}</Fact>
+            <Fact label="Dừng khi">{exercise.stop_when}</Fact>
           )}
           {exercise.support && (
-            <Fact label="Who helps">{exercise.support}</Fact>
+            <Fact label="Người hỗ trợ">{exercise.support}</Fact>
           )}
           {exercise.safety_note && (
-            <Fact label="Stay safe">{exercise.safety_note}</Fact>
+            <Fact label="Lưu ý an toàn">{exercise.safety_note}</Fact>
           )}
         </dl>
       </details>
@@ -124,7 +125,7 @@ function Exercise({ exercise }: { exercise: HomeExercise }) {
           {isStuck ? (
             <>
               <TextField
-                label="What got in the way? (optional)"
+                label="Có khó khăn gì không? (không bắt buộc)"
                 value={reason}
                 onChange={setReason}
               />
@@ -133,17 +134,17 @@ function Exercise({ exercise }: { exercise: HomeExercise }) {
                   disabled={save.isPending}
                   onClick={() => record("partial")}
                 >
-                  I did some
+                  Tập một phần
                 </Button>
                 <Button
                   variant="outline"
                   disabled={save.isPending}
                   onClick={() => record("not_done")}
                 >
-                  I didn&apos;t do it
+                  Chưa tập
                 </Button>
                 <Button variant="ghost" onClick={() => setIsStuck(false)}>
-                  Back
+                  Quay lại
                 </Button>
               </div>
             </>
@@ -151,10 +152,10 @@ function Exercise({ exercise }: { exercise: HomeExercise }) {
             <div className="flex flex-wrap gap-2">
               <Button disabled={save.isPending} onClick={() => record("done")}>
                 <CheckIcon aria-hidden />
-                Done
+                Đã tập
               </Button>
               <Button variant="ghost" onClick={() => setIsStuck(true)}>
-                Not quite
+                Chưa trọn vẹn
               </Button>
             </div>
           )}

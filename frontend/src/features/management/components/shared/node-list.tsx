@@ -43,7 +43,7 @@ export function NodeList({
           <Button
             variant="action"
             size="icon-sm"
-            aria-label={`Remove ${node.node}`}
+            aria-label={`Xóa ${node.node}`}
             disabled={removing}
             onClick={() => onRemove(node)}
           >

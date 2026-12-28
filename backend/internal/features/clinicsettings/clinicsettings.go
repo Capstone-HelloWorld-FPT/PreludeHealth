@@ -103,7 +103,7 @@ func (f *Feature) save(ctx context.Context, acc *ent.Account, in *SaveInput) (*r
 	}
 	definition, ok := settings.Find(in.Key)
 	if !ok {
-		return nil, huma.Error404NotFound("There is no such setting.")
+		return nil, huma.Error404NotFound("Không tìm thấy cài đặt này.")
 	}
 	if err := f.RequirePermission(ctx, acc, permissionFor(definition.Kind)); err != nil {
 		return nil, err
@@ -151,7 +151,7 @@ func (f *Feature) saveVersion(
 		versionNo = latest.VersionNo + 1
 	}
 	if reason == "" && (latest != nil || definition.Effect == settings.EffectDefault) {
-		return rest.Invalid("reason", "Changing a value that is in force needs a reason.")
+		return rest.Invalid("reason", "Cần ghi lý do khi thay đổi giá trị đang áp dụng.")
 	}
 
 	if err := requireRange(ctx, db, definition.Key, value); err != nil {
@@ -184,9 +184,9 @@ func requireRange(ctx context.Context, db *ent.Client, key string, value json.Ra
 		if err := json.Unmarshal(value, &saved); err != nil {
 			return err
 		}
-		other, message := r[1], "This must be below the highest value."
+		other, message := r[1], "Giá trị này phải nhỏ hơn mức cao nhất."
 		if key == r[1] {
-			other, message = r[0], "This must be above the lowest value."
+			other, message = r[0], "Giá trị này phải lớn hơn mức thấp nhất."
 		}
 		limit, isSet, err := settings.NumberIfSet(ctx, db, other)
 		if err != nil {

@@ -24,8 +24,8 @@ export function GuidelinePage({ guidelineId }: { guidelineId: number }) {
     return (
       <QueryError
         error={details.error}
-        forbidden="Your account isn't allowed to view guidelines."
-        fallback="Couldn't load this guideline. It may have been deleted."
+        forbidden="Tài khoản của bạn không có quyền xem hướng dẫn chuyên môn."
+        fallback="Không thể tải hướng dẫn chuyên môn này. Có thể mục đã bị xóa."
       />
     )
   }
@@ -42,7 +42,7 @@ export function GuidelinePage({ guidelineId }: { guidelineId: number }) {
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeftIcon aria-hidden className="size-4" />
-          Review queue
+          Danh sách chờ duyệt
         </Link>
         <h2 className="text-xl font-semibold text-balance">
           {guideline.title}
@@ -55,7 +55,7 @@ export function GuidelinePage({ guidelineId }: { guidelineId: number }) {
           <span>{KIND_LABELS[guideline.kind]}</span>
           <span>·</span>
           <span>
-            Effective {formatDate(new Date(`${guideline.effective_on}T00:00`))}
+            Hiệu lực {formatDate(new Date(`${guideline.effective_on}T00:00`))}
           </span>
           <Badge variant="outline">{VALIDITY_LABELS[guideline.validity]}</Badge>
         </p>
@@ -82,8 +82,8 @@ export function GuidelinePage({ guidelineId }: { guidelineId: number }) {
         </>
       ) : (
         <p className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          Nothing submitted yet. Extract and review this guideline&apos;s PDF in
-          Prelude Studio, then submit it for approval.
+          Chưa có bản nào được gửi. Hãy trích xuất và kiểm tra PDF của hướng dẫn
+          chuyên môn này trong Prelude Studio, rồi gửi để duyệt.
         </p>
       )}
     </div>
@@ -100,7 +100,7 @@ function RevisionList({
   onSelect: (id: number) => void
 }) {
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label="Versions">
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Bản sửa đổi">
       {revisions.map((revision) => (
         <button
           key={revision.id}
@@ -112,7 +112,7 @@ function RevisionList({
             revision.id === selectedId && "border-primary bg-muted"
           )}
         >
-          <span className="font-medium">Version {revision.number}</span> ·{" "}
+          <span className="font-medium">Phiên bản {revision.number}</span> ·{" "}
           {REVISION_LABELS[revision.status]}
           <span className="block text-xs text-muted-foreground">
             {formatDateTime(

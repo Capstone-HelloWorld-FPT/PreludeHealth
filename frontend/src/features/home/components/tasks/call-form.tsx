@@ -13,11 +13,11 @@ import { Labelled } from "../labelled"
 import { FormError, TextField } from "./parts"
 
 const outcomes = {
-  reached: "Spoke with them",
-  no_answer: "Nobody answered",
-  wrong_number: "Wrong number",
-  wants_to_stop: "They want to stop the treatment",
-  in_hospital: "They are in hospital",
+  reached: "Đã nói chuyện",
+  no_answer: "Không nghe máy",
+  wrong_number: "Sai số",
+  wants_to_stop: "Muốn dừng điều trị",
+  in_hospital: "Đang nằm viện",
 }
 type Outcome = keyof typeof outcomes
 
@@ -35,7 +35,7 @@ export function CallForm({
     ...homeQueries.visit(call.visit_id ?? ""),
     enabled: call.visit_id !== null,
   })
-  const save = useChange({ success: "Call recorded.", onDone })
+  const save = useChange({ success: "Đã ghi nhận cuộc gọi.", onDone })
   const choose = (choice: "keep_day" | "reschedule") =>
     save.mutate({
       method: "PUT",
@@ -49,7 +49,7 @@ export function CallForm({
         <p>{callLabels[call.kind]}</p>
         {visit?.starts_at && (
           <p className="text-muted-foreground">
-            Visit on {formatMoment(visit.starts_at)} with{" "}
+            Lịch khám lúc {formatMoment(visit.starts_at)} với{" "}
             {(visit.covering_doctor ?? visit.doctor).full_name}
           </p>
         )}
@@ -57,22 +57,22 @@ export function CallForm({
       {call.kind === "choose_day" && call.visit_id && (
         <div className="flex flex-wrap gap-2">
           <Button disabled={save.isPending} onClick={() => choose("keep_day")}>
-            They keep the day
+            Giữ ngày khám
           </Button>
           <Button
             variant="outline"
             disabled={save.isPending}
             onClick={() => choose("reschedule")}
           >
-            They want another day
+            Đổi ngày khác
           </Button>
         </div>
       )}
       <Labelled
         label={
           call.kind === "choose_day"
-            ? "Or close the call without an answer"
-            : "How did the call go?"
+            ? "Hoặc đóng cuộc gọi khi chưa có câu trả lời"
+            : "Kết quả cuộc gọi"
         }
         htmlFor={`${id}-outcome`}
       >
@@ -90,10 +90,10 @@ export function CallForm({
         </NativeSelect>
       </Labelled>
       <TextField
-        label="Note"
+        label="Ghi chú"
         hint={
           outcome === "no_answer" || outcome === "wrong_number"
-            ? "The call stays on the list, to try again."
+            ? "Cuộc gọi vẫn ở danh sách để thử gọi lại."
             : undefined
         }
         value={result}
@@ -111,7 +111,7 @@ export function CallForm({
             })
           }
         >
-          Save the call
+          Lưu cuộc gọi
         </Button>
       </DialogFooter>
     </>

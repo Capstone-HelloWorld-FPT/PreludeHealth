@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { vi } from "react-day-picker/locale"
 import {
   ChevronDownIcon,
   ChevronLeftIcon,
@@ -30,7 +31,6 @@ export function DateToolbar({
   onDay: (day: string | null) => void
 }) {
   const [isOpen, setIsOpen] = useState(false)
-  const unit = step === 1 ? "day" : "week"
   const selected = toDate(day)
 
   return (
@@ -51,6 +51,7 @@ export function DateToolbar({
           <Calendar
             mode="single"
             required
+            locale={vi}
             weekStartsOn={1}
             today={toDate(clinicToday())}
             defaultMonth={selected}
@@ -67,12 +68,12 @@ export function DateToolbar({
         className="ml-auto shrink-0"
         onClick={() => onDay(null)}
       >
-        Today
+        Hôm nay
       </Button>
       <Button
         variant="ghost"
         size="icon"
-        aria-label={`Previous ${unit}`}
+        aria-label={`${step === 1 ? "Ngày" : "Tuần"} trước`}
         onClick={() => onDay(addDays(day, -step))}
       >
         <ChevronLeftIcon aria-hidden />
@@ -80,7 +81,7 @@ export function DateToolbar({
       <Button
         variant="ghost"
         size="icon"
-        aria-label={`Next ${unit}`}
+        aria-label={`${step === 1 ? "Ngày" : "Tuần"} sau`}
         onClick={() => onDay(addDays(day, step))}
       >
         <ChevronRightIcon aria-hidden />

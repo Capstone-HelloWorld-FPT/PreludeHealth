@@ -127,11 +127,11 @@ type ListResponse struct {
 func (f *Feature) list(ctx context.Context, _ *struct{}) (*ListResponse, error) {
 	p, _ := authn.FromContext(ctx)
 	if err := f.Checker.RequireAny(ctx, p.Account, rbac.AccountsView); err != nil {
-		return nil, huma.Error403Forbidden("Missing permission: accounts.view")
+		return nil, huma.Error403Forbidden("Thiếu quyền: accounts.view")
 	}
 	rows, err := f.DB.Account.Query().WithAccountRoles(withRoles).Order(ent.Desc(account.FieldID)).Limit(100).All(ctx)
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to list accounts.")
+		return nil, huma.Error500InternalServerError("Không tải được danh sách tài khoản. Hãy thử lại.")
 	}
 	resp := &ListResponse{}
 	resp.Body.Accounts = make([]ManagedAccountDTO, 0, len(rows))

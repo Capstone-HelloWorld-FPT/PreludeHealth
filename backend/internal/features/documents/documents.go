@@ -182,7 +182,7 @@ type processInput struct {
 // process asks the Processor to read a range of pages. Those that were read before are skipped.
 func (f *Feature) process(ctx context.Context, actor int64, in *processInput) (*struct{}, error) {
 	if !f.CanProcess {
-		return nil, huma.Error503ServiceUnavailable("No model is configured to read PDFs.")
+		return nil, huma.Error503ServiceUnavailable("Chưa cấu hình mô hình để đọc tệp PDF.")
 	}
 	return nil, db.WithTx(ctx, f.DB, func(tx *ent.Tx) error {
 		d, err := tx.Document.Get(ctx, in.ID)
@@ -191,14 +191,14 @@ func (f *Feature) process(ctx context.Context, actor int64, in *processInput) (*
 		}
 		from, to := in.Body.From, in.Body.To
 		if from > to || to > d.PageCount {
-			return huma.Error422UnprocessableEntity(fmt.Sprintf("Choose pages between 1 and %d, the first one first.", d.PageCount))
+			return huma.Error422UnprocessableEntity(fmt.Sprintf("Hãy chọn các trang từ 1 đến %d, trang đầu trước trang cuối.", d.PageCount))
 		}
 		read, err := d.QueryPages().Where(documentpage.PageGTE(from), documentpage.PageLTE(to)).Count(ctx)
 		if err != nil {
 			return err
 		}
 		if read == to-from+1 {
-			return huma.Error409Conflict("These pages have already been read.")
+			return huma.Error409Conflict("Các trang này đã được đọc rồi.")
 		}
 		started, err := tx.Document.Update().
 			Where(document.IDEQ(in.ID), document.StatusNEQ(document.StatusProcessing)).
@@ -207,7 +207,7 @@ func (f *Feature) process(ctx context.Context, actor int64, in *processInput) (*
 			return err
 		}
 		if started == 0 {
-			return huma.Error409Conflict("This PDF is already being read.")
+			return huma.Error409Conflict("Tệp PDF này đang được đọc.")
 		}
 		return audit.By(actor, "document.processing_requested").On("document", in.ID).Record(ctx, tx.Client())
 	})
@@ -243,12 +243,12 @@ func httpError(ctx context.Context, err error) huma.StatusError {
 	}
 	switch {
 	case errors.Is(err, rbac.ErrForbidden):
-		return huma.Error403Forbidden("You do not have permission to do this with documents.")
+		return huma.Error403Forbidden("Bạn không có quyền thực hiện thao tác này với tài liệu.")
 	case ent.IsNotFound(err):
-		return huma.Error404NotFound("Document not found.")
+		return huma.Error404NotFound("Không tìm thấy tài liệu.")
 	default:
 		slog.ErrorContext(ctx, "document request failed", "err", err)
-		return huma.Error500InternalServerError("Something went wrong. Please try again.")
+		return huma.Error500InternalServerError("Đã xảy ra lỗi. Hãy thử lại.")
 	}
 }
 

@@ -109,24 +109,24 @@ func (f *Feature) checkExamination(ctx context.Context, actor care.Actor, in *Ex
 	if body.IsStroke {
 		switch {
 		case body.OnsetAt == nil:
-			return rest.Invalid("onset_at", "Say when the stroke began.")
+			return rest.Invalid("onset_at", "Hãy ghi thời điểm khởi phát đột quỵ.")
 		case body.OnsetAt.After(f.Now()):
-			return rest.Invalid("onset_at", "The stroke can't begin in the future.")
+			return rest.Invalid("onset_at", "Thời điểm khởi phát đột quỵ không được ở trong tương lai.")
 		case body.StrokeType == nil:
-			return rest.Invalid("stroke_type", "Choose the type of stroke.")
+			return rest.Invalid("stroke_type", "Hãy chọn thể đột quỵ.")
 		case body.AffectedSide == nil:
-			return rest.Invalid("affected_side", "Choose the affected side.")
+			return rest.Invalid("affected_side", "Hãy chọn bên bị ảnh hưởng.")
 		case body.ClinicalStage == nil:
-			return rest.Invalid("clinical_stage", "Choose the clinical stage.")
+			return rest.Invalid("clinical_stage", "Hãy chọn giai đoạn lâm sàng.")
 		}
 	}
 	for i, finding := range body.Findings {
 		if slices.ContainsFunc(body.Findings[:i], func(it FindingInput) bool { return it.FactorCode == finding.FactorCode }) {
-			return rest.Invalid("findings", "Answer each question once.")
+			return rest.Invalid("findings", "Mỗi câu hỏi chỉ trả lời một lần.")
 		}
 	}
 	if actor.Is(care.CoveringDoctor) && body.VisitID == nil {
-		return rest.Invalid("visit_id", "Name the visit you cover.")
+		return rest.Invalid("visit_id", "Hãy chọn lịch khám bạn khám thay.")
 	}
 
 	fitness := body.OutpatientFitness
@@ -134,16 +134,16 @@ func (f *Feature) checkExamination(ctx context.Context, actor care.Actor, in *Ex
 		return nil
 	}
 	if actor.Is(care.CoveringDoctor) {
-		return rest.Invalid("outpatient_fitness", "Only the main doctor decides whether outpatient treatment is safe.")
+		return rest.Invalid("outpatient_fitness", "Chỉ bác sĩ chính mới quyết định người bệnh có đủ điều kiện điều trị ngoại trú không.")
 	}
 	if fitness.DischargePaperDate != "" && care.ParseDay(fitness.DischargePaperDate).After(f.Today()) {
-		return rest.Invalid("outpatient_fitness.discharge_paper_date", "This day hasn't come yet.")
+		return rest.Invalid("outpatient_fitness.discharge_paper_date", "Ngày này chưa đến.")
 	}
 	if !fitness.IsFit {
 		return nil
 	}
 	if body.IsNewStrokeSuspected || body.IsStroke && isFresh(*body.OnsetAt, f.Now()) {
-		return rest.Invalid("outpatient_fitness.is_fit", "This is an emergency, so outpatient treatment isn't safe now.")
+		return rest.Invalid("outpatient_fitness.is_fit", "Đây là tình huống khẩn cấp nên chưa an toàn để điều trị ngoại trú.")
 	}
 	if strings.TrimSpace(fitness.DischargePaperIssuer) != "" && fitness.DischargePaperDate != "" {
 		return nil
@@ -153,10 +153,10 @@ func (f *Feature) checkExamination(ctx context.Context, actor care.Actor, in *Ex
 		return err
 	}
 	if isRequired {
-		return rest.Invalid("outpatient_fitness.discharge_paper_issuer", "The clinic needs a discharge paper: say who issued it, and when.")
+		return rest.Invalid("outpatient_fitness.discharge_paper_issuer", "Phòng khám yêu cầu giấy ra viện: hãy ghi nơi cấp và ngày cấp.")
 	}
 	if strings.TrimSpace(fitness.NoDischargePaperReason) == "" {
-		return rest.Invalid("outpatient_fitness.no_discharge_paper_reason", "Say why there is no discharge paper.")
+		return rest.Invalid("outpatient_fitness.no_discharge_paper_reason", "Hãy ghi lý do chưa có giấy ra viện.")
 	}
 	return nil
 }
@@ -288,10 +288,10 @@ func (f *Feature) completeVisit(ctx context.Context, db *ent.Client, actor care.
 	// A first visit may have been booked before the episode was opened.
 	isOfEpisode := err == nil && v.PatientID == cs.Patient.ID && (v.EpisodeID == nil || *v.EpisodeID == cs.Episode.ID)
 	if !isOfEpisode || actor.Is(care.CoveringDoctor) && care.Or0(v.CoveringDoctorID) != actor.Account.ID {
-		return rest.Invalid("visit_id", "Choose a visit of this patient.")
+		return rest.Invalid("visit_id", "Hãy chọn lịch khám của người bệnh này.")
 	}
 	if v.Status != visit.StatusCheckedIn {
-		return rest.Refuse("wrong_state", "The patient isn't checked in for this visit.")
+		return rest.Refuse("wrong_state", "Người bệnh chưa được tiếp nhận vào lịch khám này.")
 	}
 	if err := v.Update().SetStatus(visit.StatusCompleted).SetEpisodeID(cs.Episode.ID).Exec(ctx); err != nil {
 		return err

@@ -88,7 +88,7 @@ func (f *Feature) joinWaitlist(ctx context.Context, acc *ent.Account, in *JoinIn
 	}
 	from, until := care.ParseDay(in.Body.WantedFrom), care.ParseDay(in.Body.WantedUntil)
 	if until.Before(from) || until.Before(f.Today()) {
-		return nil, rest.Invalid("wanted_until", "Choose a last day that isn't over, after the first one.")
+		return nil, rest.Invalid("wanted_until", "Hãy chọn ngày kết thúc chưa qua và sau ngày bắt đầu.")
 	}
 	id, err := f.Once(ctx, acc.ID, in.Body.ClientKey, "slot_waitlist.join", func(db *ent.Client) (uuid.UUID, error) {
 		entry, err := db.SlotWaitlistEntry.Create().SetPatientID(person.ID).SetKind(slotwaitlistentry.Kind(in.Body.Kind)).

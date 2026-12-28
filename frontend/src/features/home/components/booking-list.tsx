@@ -77,7 +77,7 @@ export function BookingList({
     checksIn && entry.status === "booked" && dayOf(entry.starts_at) === today
 
   return (
-    <section aria-label="Bookings" className="mt-8" aria-busy={isLoading}>
+    <section aria-label="Lịch hẹn" className="mt-8" aria-busy={isLoading}>
       <DateToolbar
         title={
           seesEverybody
@@ -93,11 +93,11 @@ export function BookingList({
           isAlert
           action={
             <Button variant="outline" size="sm" onClick={retry}>
-              Try again
+              Thử lại
             </Button>
           }
         >
-          Couldn&apos;t load every booking.
+          Không tải được toàn bộ lịch hẹn.
         </GroupNote>
       )}
       {isLoading ? (
@@ -106,7 +106,8 @@ export function BookingList({
           <Skeleton className="h-9 w-full" />
         </div>
       ) : (
-        !isError && entries.length === 0 && <GroupNote>No bookings</GroupNote>
+        !isError &&
+        entries.length === 0 && <GroupNote>Chưa có lịch hẹn</GroupNote>
       )}
       {groups.map((group) => (
         <BookingGroupList
@@ -164,7 +165,7 @@ function byDay(entries: Array<DayEntry>, today: string): Array<BookingGroup> {
   const days = [...new Set(entries.map(({ starts_at }) => dayOf(starts_at)))]
   return days.map((day) => ({
     key: day,
-    title: day === today ? "Today" : formatDay(day),
+    title: day === today ? "Hôm nay" : formatDay(day),
     isPast: day < today && mondayOf(day) === mondayOf(today),
     entries: entries.filter(({ starts_at }) => dayOf(starts_at) === day),
   }))
@@ -287,8 +288,8 @@ function BookingRow({
             <Button
               variant="outline"
               size="icon-sm"
-              aria-label={`Check in ${patient.full_name}`}
-              title="Check in"
+              aria-label={`Tiếp nhận ${patient.full_name}`}
+              title="Tiếp nhận"
               disabled={checkIn.isPending}
               onClick={() =>
                 checkIn.mutate(entry, {

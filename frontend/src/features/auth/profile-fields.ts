@@ -4,9 +4,9 @@ export const biologicalSexOptions: Array<{
   value: BiologicalSex
   label: string
 }> = [
-  { value: "female", label: "Female" },
-  { value: "male", label: "Male" },
-  { value: "intersex", label: "Intersex" },
+  { value: "female", label: "Nữ" },
+  { value: "male", label: "Nam" },
+  { value: "intersex", label: "Liên giới tính" },
 ]
 
 /** Today as YYYY-MM-DD in the user's own timezone, as a date input reads it. */

@@ -230,23 +230,23 @@ func (f *Feature) storeVisit(ctx context.Context, db *ent.Client, actor care.Act
 		if mayTreat, err := isDoctorFor(ctx, db, slot.AccountID, patient); err != nil {
 			return uuid.Nil, err
 		} else if !mayTreat {
-			return uuid.Nil, rest.Invalid("shift_id", "Choose a shift of a doctor.")
+			return uuid.Nil, rest.Invalid("shift_id", "Hãy chọn ca làm việc của bác sĩ.")
 		}
 		day := care.DateOf(slot.StartsAt)
 		create.SetStatus(visit.StatusBooked).SetDoctorID(slot.AccountID).SetShiftID(slot.ShiftID).
 			SetStartsAt(slot.StartsAt).SetEndsAt(slot.EndsAt).SetDueFrom(day).SetDueUntil(day)
 	case hasWeek && in.Body.ShiftID == nil && in.Body.StartsAt == nil:
 		if doctorID == 0 {
-			return uuid.Nil, rest.Invalid("planned_week", "A first visit needs a slot.")
+			return uuid.Nil, rest.Invalid("planned_week", "Lần khám đầu cần chọn khung giờ cụ thể.")
 		}
 		monday := care.MondayOf(care.ParseDay(in.Body.PlannedWeek))
 		sunday := monday.AddDate(0, 0, 6)
 		if sunday.Before(f.Today()) {
-			return uuid.Nil, rest.Invalid("planned_week", "This week is over.")
+			return uuid.Nil, rest.Invalid("planned_week", "Tuần này đã qua.")
 		}
 		create.SetStatus(visit.StatusPlanned).SetDoctorID(doctorID).SetPlannedWeek(monday).SetDueFrom(monday).SetDueUntil(sunday)
 	default:
-		return uuid.Nil, rest.Invalid("starts_at", "Send a shift with a time, or only a week.")
+		return uuid.Nil, rest.Invalid("starts_at", "Hãy gửi ca làm việc kèm giờ, hoặc chỉ gửi tuần dự kiến.")
 	}
 	v, err := create.Save(ctx)
 	if err != nil {
@@ -276,7 +276,7 @@ func isDoctorFor(ctx context.Context, db *ent.Client, accountID int64, patient *
 }
 
 func errNotMainDoctorsShift() error {
-	return rest.Invalid("shift_id", "Choose a shift of the patient's main doctor.")
+	return rest.Invalid("shift_id", "Hãy chọn ca làm việc của bác sĩ chính phụ trách người bệnh.")
 }
 
 // doctorFor returns the main doctor of the episode and fills in the case. A first visit has none yet, so it returns 0
@@ -284,7 +284,7 @@ func errNotMainDoctorsShift() error {
 func (f *Feature) doctorFor(ctx context.Context, db *ent.Client, cs *care.Case, in *BookInput) (int64, error) {
 	if in.Body.EpisodeID == nil {
 		if in.Body.Kind != "first" {
-			return 0, rest.Invalid("episode_id", "A follow-up belongs to an episode.")
+			return 0, rest.Invalid("episode_id", "Lịch tái khám phải thuộc một đợt điều trị.")
 		}
 		return 0, nil
 	}
@@ -293,7 +293,7 @@ func (f *Feature) doctorFor(ctx context.Context, db *ent.Client, cs *care.Case, 
 		return 0, err
 	}
 	if episode.PatientID != cs.Patient.ID {
-		return 0, rest.Invalid("episode_id", "This episode belongs to another patient.")
+		return 0, rest.Invalid("episode_id", "Đợt điều trị này thuộc về người bệnh khác.")
 	}
 	cs.Episode = episode
 	if err := cs.RequireOpen(); err != nil {
@@ -304,7 +304,7 @@ func (f *Feature) doctorFor(ctx context.Context, db *ent.Client, cs *care.Case, 
 	}
 	doctorID, err := care.MainDoctorID(ctx, db, episode.ID)
 	if err == nil && doctorID == 0 {
-		err = rest.Refuse("wrong_state", "This episode has no main doctor yet.")
+		err = rest.Refuse("wrong_state", "Đợt điều trị này chưa có bác sĩ chính.")
 	}
 	return doctorID, err
 }

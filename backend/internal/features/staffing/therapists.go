@@ -113,11 +113,11 @@ func (f *Feature) requireCandidate(ctx context.Context, db *ent.Client, order *e
 		return err
 	}
 	if !isSkilled {
-		return rest.Invalid("therapist_id", "This therapist can't take this order.")
+		return rest.Invalid("therapist_id", "Kỹ thuật viên này không thể nhận chỉ định này.")
 	}
 	slots, err := f.Shifts.NextFree(ctx, db, therapistID, f.Now(), 1)
 	if err == nil && len(slots) == 0 {
-		err = rest.Refuse("shift_not_confirmed", "This therapist has no free slot in a confirmed shift.")
+		err = rest.Refuse("shift_not_confirmed", "Kỹ thuật viên này không có khung giờ trống trong ca làm việc đã chốt.")
 	}
 	return err
 }
@@ -152,9 +152,9 @@ func (f *Feature) assignTherapist(ctx context.Context, acc *ent.Account, in *Ass
 		case order.Status == therapyorder.StatusAssigned && isTheirs:
 			return nil
 		case order.Status != therapyorder.StatusWaiting && order.Status != therapyorder.StatusAssigned:
-			return rest.Refuse("wrong_state", "This order has ended.")
+			return rest.Refuse("wrong_state", "Chỉ định này đã kết thúc.")
 		case current != nil && !isTheirs:
-			return rest.Refuse("already_assigned", "Another therapist is responsible for this skill. Change them instead.")
+			return rest.Refuse("already_assigned", "Đã có kỹ thuật viên khác phụ trách chuyên môn này. Hãy chuyển giao thay vì gán mới.")
 		}
 		if err := cs.RequireActive(); err != nil {
 			return err
@@ -217,7 +217,7 @@ func (f *Feature) replaceTherapist(ctx context.Context, db *ent.Client, actor ca
 		return err
 	}
 	if *current.TherapistID == in.Body.TherapistID {
-		return rest.Invalid("therapist_id", "This therapist is already responsible.")
+		return rest.Invalid("therapist_id", "Kỹ thuật viên này đang phụ trách rồi.")
 	}
 	if current.HandoverNote == nil {
 		return errNoHandover()
@@ -239,13 +239,13 @@ func (f *Feature) replaceTherapist(ctx context.Context, db *ent.Client, actor ca
 }
 
 func errNoHandover() error {
-	return rest.Refuse("handover_required", "The handover isn't written yet.")
+	return rest.Refuse("handover_required", "Chưa có ghi chú bàn giao.")
 }
 
 func requireAssigned(ctx context.Context, db *ent.Client, order *ent.TherapyOrder) (*ent.Assignment, error) {
 	current, err := care.OpenAssignment(ctx, db, order)
 	if err == nil && current == nil {
-		err = rest.Refuse("wrong_state", "This order has no therapist now.")
+		err = rest.Refuse("wrong_state", "Chỉ định này hiện chưa có kỹ thuật viên.")
 	}
 	return current, err
 }

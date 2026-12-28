@@ -17,7 +17,7 @@ export function SignedIn({
   if (isPending) {
     return (
       <div className="flex min-h-svh items-center justify-center">
-        <Spinner aria-label="Loading" />
+        <Spinner aria-label="Đang tải" />
       </div>
     )
   }

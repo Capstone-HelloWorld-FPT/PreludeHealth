@@ -179,7 +179,7 @@ func (f *Feature) RequirePhoned(ctx context.Context, db *ent.Client, patientID u
 	}
 	if len(days) < atLeast {
 		return rest.Refuse("not_phoned_enough",
-			fmt.Sprintf("The reception has to phone on %d different days within %d days first. So far: %d.", atLeast, window, len(days)))
+			fmt.Sprintf("Lễ tân cần gọi vào ít nhất %d ngày khác nhau trong %d ngày qua. Hiện mới được %d ngày.", atLeast, window, len(days)))
 	}
 	return nil
 }

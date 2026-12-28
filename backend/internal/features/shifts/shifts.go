@@ -159,7 +159,7 @@ func (f *Feature) add(ctx context.Context, acc *ent.Account, in *AddInput) (*res
 func (f *Feature) store(ctx context.Context, db *ent.Client, acc *ent.Account, in *AddInput) (uuid.UUID, error) {
 	from, to := in.Body.StartsAt, in.Body.EndsAt
 	if !to.After(f.Now()) {
-		return uuid.Nil, rest.Invalid("ends_at", "This shift is over.")
+		return uuid.Nil, rest.Invalid("ends_at", "Ca làm việc này đã qua.")
 	}
 	minutes, err := settings.Number(ctx, db, "slot_minutes")
 	if err != nil {
@@ -170,7 +170,7 @@ func (f *Feature) store(ctx context.Context, db *ent.Client, acc *ent.Account, i
 		return uuid.Nil, err
 	}
 	if to.Before(from.Add(time.Duration(minutes)*time.Minute)) || !care.DateOf(from).Equal(care.DateOf(to)) {
-		return uuid.Nil, rest.Invalid("ends_at", "A shift lasts at least one slot and ends on the same day.")
+		return uuid.Nil, rest.Invalid("ends_at", "Ca làm việc phải dài ít nhất một khung giờ và kết thúc trong cùng ngày.")
 	}
 
 	// Two shifts of one person at the same moment wait for each other here.
@@ -188,7 +188,7 @@ func (f *Feature) store(ctx context.Context, db *ent.Client, acc *ent.Account, i
 		}
 	}
 	if !isStaff {
-		return uuid.Nil, rest.Invalid("staff_id", "Choose a doctor or a therapist of the clinic.")
+		return uuid.Nil, rest.Invalid("staff_id", "Hãy chọn bác sĩ hoặc kỹ thuật viên của phòng khám.")
 	}
 	overlaps, err := db.Shift.Query().Where(
 		shift.AccountIDEQ(person.ID), shift.CancelledAtIsNil(), shift.StartsAtLT(to), shift.EndsAtGT(from),
@@ -197,7 +197,7 @@ func (f *Feature) store(ctx context.Context, db *ent.Client, acc *ent.Account, i
 		return uuid.Nil, err
 	}
 	if overlaps {
-		return uuid.Nil, rest.Refuse("shift_overlaps", "This person already works at that time.")
+		return uuid.Nil, rest.Refuse("shift_overlaps", "Nhân viên này đã có ca làm việc trùng khung giờ đó.")
 	}
 	s, err := db.Shift.Create().SetAccountID(person.ID).SetStartsAt(from).SetEndsAt(to).SetSlotMinutes(minutes).
 		SetPlaces(places).SetCreatedBy(acc.ID).SetCreatedAt(f.Now()).Save(ctx)
@@ -218,14 +218,14 @@ func (f *Feature) cancel(ctx context.Context, acc *ent.Account, in *rest.ID) (*s
 			return err
 		}
 		if !s.EndsAt.After(f.Now()) {
-			return rest.Refuse("wrong_state", "This shift is over.")
+			return rest.Refuse("wrong_state", "Ca làm việc này đã qua.")
 		}
 		taken, err := bookings(ctx, db, []*ent.Shift{s})
 		if err != nil {
 			return err
 		}
 		if len(taken) > 0 {
-			return rest.Refuse("shift_booked", "This shift has bookings. Move or cancel them first.")
+			return rest.Refuse("shift_booked", "Ca làm việc này đã có lịch hẹn. Hãy dời hoặc hủy các lịch đó trước.")
 		}
 		if err := s.Update().SetCancelledAt(f.Now()).Exec(ctx); err != nil {
 			return err

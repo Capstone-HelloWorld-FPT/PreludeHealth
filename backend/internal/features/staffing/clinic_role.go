@@ -84,7 +84,7 @@ func (f *Feature) setClinicRole(ctx context.Context, acc *ent.Account, in *Clini
 			isKept := a.DoctorID != nil && wanted.MaxPatients != nil ||
 				a.Skill != nil && slices.Contains(wanted.Skills, string(*a.Skill))
 			if !isKept {
-				return rest.Refuse("still_treating", "They still treat patients. Give those to somebody else first.")
+				return rest.Refuse("still_treating", "Nhân viên này vẫn đang điều trị người bệnh. Hãy bàn giao cho người khác trước.")
 			}
 		}
 		if _, err := db.TherapistSkill.Delete().Where(therapistskill.TherapistIDEQ(in.Account)).Exec(ctx); err != nil {

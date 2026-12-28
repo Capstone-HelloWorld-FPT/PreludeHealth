@@ -76,7 +76,7 @@ export function Reply({
               <TraceIcon>
                 <BookOpenIcon />
               </TraceIcon>
-              <TraceTitle>Sources</TraceTitle>
+              <TraceTitle>Nguồn trích dẫn</TraceTitle>
             </TraceLine>
             <ol className="space-y-2">
               {cited.map((id, index) => {
@@ -102,7 +102,7 @@ export function Reply({
           <Alert>
             <CircleAlertIcon aria-hidden />
             <AlertDescription>
-              The assistant gave no answer. Try asking in another way.
+              Trợ lý không đưa ra câu trả lời. Bạn thử hỏi theo cách khác.
             </AlertDescription>
           </Alert>
         )}
@@ -152,7 +152,7 @@ function Reasoning({ text, running }: { text: string; running: boolean }) {
           <TraceIcon>
             <BrainIcon />
           </TraceIcon>
-          <TraceTitle>{running ? "Thinking" : "Thoughts"}</TraceTitle>
+          <TraceTitle>{running ? "Đang suy nghĩ" : "Suy luận"}</TraceTitle>
         </TraceLine>
       </TraceCollapsibleTrigger>
       <TraceCollapsibleContent className="whitespace-pre-wrap">
@@ -171,7 +171,7 @@ function Search({ part }: { part: SearchPart }) {
         <TraceIcon>
           <CircleAlertIcon />
         </TraceIcon>
-        <TraceTitle>Couldn&apos;t search for “{query}”</TraceTitle>
+        <TraceTitle>Không tìm kiếm được “{query}”</TraceTitle>
       </TraceLine>
     )
   }
@@ -181,7 +181,7 @@ function Search({ part }: { part: SearchPart }) {
         <TraceIcon>
           <SearchIcon />
         </TraceIcon>
-        <TraceTitle>Searching for “{query}”</TraceTitle>
+        <TraceTitle>Đang tìm kiếm “{query}”</TraceTitle>
       </TraceLine>
     )
   }
@@ -194,10 +194,8 @@ function Search({ part }: { part: SearchPart }) {
           <TraceIcon>
             <SearchIcon />
           </TraceIcon>
-          <TraceTitle>Searched for “{query}”</TraceTitle>
-          <TraceDescription>
-            {output.length === 1 ? "1 passage" : `${output.length} passages`}
-          </TraceDescription>
+          <TraceTitle>Đã tìm kiếm “{query}”</TraceTitle>
+          <TraceDescription>{output.length} đoạn trích</TraceDescription>
         </TraceLine>
       </TraceCollapsibleTrigger>
       <TraceCollapsibleContent>

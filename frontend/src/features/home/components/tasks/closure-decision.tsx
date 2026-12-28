@@ -15,29 +15,29 @@ export function ClosureDecision({
   onDone: () => void
 }) {
   const [note, setNote] = useState("")
-  const decide = useChange({ success: "Your decision is saved.", onDone })
+  const decide = useChange({ success: "Đã lưu quyết định của bạn.", onDone })
 
   return (
     <>
       <dl className="grid gap-3 sm:grid-cols-2">
-        <Fact label="Reason">{closeReasonLabels[closure.reason]}</Fact>
-        <Fact label="Asked by">
+        <Fact label="Lý do">{closeReasonLabels[closure.reason]}</Fact>
+        <Fact label="Người đề nghị">
           {closure.requested_by.full_name}, {formatMoment(closure.requested_at)}
         </Fact>
         <div className="sm:col-span-2">
-          <Fact label="Summary">{closure.summary}</Fact>
+          <Fact label="Tóm tắt">{closure.summary}</Fact>
         </div>
       </dl>
       <TextField
-        label="Note"
-        hint="Why, or what the clinic does next. Both answers need it."
+        label="Ghi chú"
+        hint="Lý do hoặc bước tiếp theo của phòng khám. Bắt buộc với cả hai lựa chọn."
         value={note}
         onChange={setNote}
       />
       <FormError error={decide.error} />
       <DecisionFooter
-        accept="End the treatment"
-        reject="Go on treating"
+        accept="Đóng đợt điều trị"
+        reject="Tiếp tục điều trị"
         reason={note}
         cannotAccept={!note.trim()}
         isPending={decide.isPending}

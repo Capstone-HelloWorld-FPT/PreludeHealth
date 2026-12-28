@@ -48,20 +48,20 @@ type DeleteParentInput struct {
 func (f *Feature) addParent(ctx context.Context, in *AddParentInput) (*ParentResponse, error) {
 	p, _ := authn.FromContext(ctx)
 	if err := f.Checker.RequireAny(ctx, p.Account, rbac.RolesUpdate); err != nil {
-		return nil, huma.Error403Forbidden("Missing permission: roles.update")
+		return nil, huma.Error403Forbidden("Thiếu quyền: roles.update")
 	}
 	if _, err := f.DB.Role.Get(ctx, in.RoleID); err != nil {
-		return nil, ChangeError(ctx, err, "Role not found.", "Failed to attach parent role.")
+		return nil, ChangeError(ctx, err, "Không tìm thấy vai trò.", "Không gắn được vai trò kế thừa. Hãy thử lại.")
 	}
 	if err := f.Checker.RequireMayChangeRole(ctx, p.Account, in.Body.ParentRoleID); err != nil {
-		return nil, ChangeError(ctx, err, "Parent role not found.", "Failed to attach parent role.")
+		return nil, ChangeError(ctx, err, "Không tìm thấy vai trò kế thừa.", "Không gắn được vai trò kế thừa. Hãy thử lại.")
 	}
 	cycle, err := f.Checker.WouldCreateCycle(ctx, in.RoleID, in.Body.ParentRoleID)
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to check role inheritance.")
+		return nil, huma.Error500InternalServerError("Không kiểm tra được quan hệ kế thừa vai trò. Hãy thử lại.")
 	}
 	if cycle {
-		return nil, huma.Error422UnprocessableEntity("Adding this parent role would create an inheritance cycle.")
+		return nil, huma.Error422UnprocessableEntity("Thêm vai trò kế thừa này sẽ tạo ra vòng lặp kế thừa.")
 	}
 
 	scope := rbac.Scope(in.Body.Context).Normalized()
@@ -89,7 +89,7 @@ func (f *Feature) addParent(ctx context.Context, in *AddParentInput) (*ParentRes
 		return saved, nil
 	})
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to attach parent role.")
+		return nil, huma.Error500InternalServerError("Không gắn được vai trò kế thừa. Hãy thử lại.")
 	}
 	resp := &ParentResponse{}
 	resp.Body.Parent = toRoleParentDTO(link)
@@ -99,7 +99,7 @@ func (f *Feature) addParent(ctx context.Context, in *AddParentInput) (*ParentRes
 func (f *Feature) removeParent(ctx context.Context, in *DeleteParentInput) (*struct{}, error) {
 	p, _ := authn.FromContext(ctx)
 	if err := f.Checker.RequireAny(ctx, p.Account, rbac.RolesUpdate); err != nil {
-		return nil, huma.Error403Forbidden("Missing permission: roles.update")
+		return nil, huma.Error403Forbidden("Thiếu quyền: roles.update")
 	}
 	link, err := f.DB.RoleParent.Query().
 		Where(roleparent.IDEQ(in.RoleParentID), roleparent.RoleIDEQ(in.RoleID)).
@@ -119,7 +119,7 @@ func (f *Feature) removeParent(ctx context.Context, in *DeleteParentInput) (*str
 		})
 	}
 	if err != nil {
-		return nil, ChangeError(ctx, err, "Role parent link not found.", "Failed to detach parent role.")
+		return nil, ChangeError(ctx, err, "Không tìm thấy liên kết vai trò kế thừa.", "Không gỡ được vai trò kế thừa. Hãy thử lại.")
 	}
 	return nil, nil
 }

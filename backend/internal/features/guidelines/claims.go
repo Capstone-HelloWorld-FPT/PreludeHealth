@@ -79,7 +79,7 @@ func (f *Feature) claim(ctx context.Context, actor, revisionID int64, first, las
 			return err
 		}
 		if last < first || last > file.PageCount {
-			return invalid("first_page", fmt.Sprintf("Choose pages between 1 and %d, in order.", file.PageCount))
+			return invalid("first_page", fmt.Sprintf("Hãy chọn các trang từ 1 đến %d theo đúng thứ tự.", file.PageCount))
 		}
 		return tx.GuidelinePageClaim.Create().
 			SetRevisionID(revisionID).

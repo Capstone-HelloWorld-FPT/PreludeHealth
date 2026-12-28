@@ -25,7 +25,7 @@ export function SectionNav({ sections }: { sections: Array<NavSection> }) {
   }, [sections])
 
   return (
-    <nav aria-label="On this page" className="sticky top-[68px] py-20">
+    <nav aria-label="Trong trang này" className="sticky top-[68px] py-20">
       <ul className="space-y-1">
         {sections.map(({ id, label }) => (
           <li key={id}>

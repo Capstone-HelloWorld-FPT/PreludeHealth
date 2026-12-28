@@ -74,7 +74,7 @@ type CancelInput struct {
 
 func requireOwnReason(actor care.Actor, reason string) error {
 	if actor.IsPatientSide() && reason == "clinic_problem" {
-		return rest.Invalid("reason", "Only the clinic reports its own problems.")
+		return rest.Invalid("reason", "Chỉ phòng khám mới báo cáo sự cố của phòng khám.")
 	}
 	return nil
 }
@@ -89,7 +89,7 @@ func (f *Feature) requireInTime(ctx context.Context, db *ent.Client, actor care.
 		return err
 	}
 	if f.Now().Add(time.Duration(hours) * time.Hour).After(startsAt) {
-		return rest.Refuse("too_late", "It's too late to change this here. Please phone the clinic.")
+		return rest.Refuse("too_late", "Đã quá hạn để đổi lịch trên ứng dụng. Hãy gọi điện cho phòng khám.")
 	}
 	return nil
 }
@@ -104,7 +104,7 @@ func (f *Feature) isSoon(ctx context.Context, db *ent.Client, startsAt time.Time
 // hold keeps a slot that is still ahead for the caller's transaction.
 func (f *Feature) hold(ctx context.Context, db *ent.Client, to NewTime) (care.Slot, error) {
 	if !to.StartsAt.After(f.Now()) {
-		return care.Slot{}, rest.Invalid("starts_at", "This time is over.")
+		return care.Slot{}, rest.Invalid("starts_at", "Khung giờ này đã qua.")
 	}
 	return f.Shifts.Hold(ctx, db, to.ShiftID, to.StartsAt)
 }

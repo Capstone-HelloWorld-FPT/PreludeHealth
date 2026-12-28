@@ -18,13 +18,13 @@ import { toInstant } from "./format"
 import type { NodeGrantPayload } from "../../types"
 
 const grantSchema = z.object({
-  node: z.string().min(1, "Choose a permission."),
+  node: z.string().min(1, "Chọn một quyền."),
   effect: z.enum(["allow", "deny"]),
   expires_at: z
     .string()
     .refine(
       (value) => !value || new Date(value) > new Date(),
-      "The expiry must be in the future."
+      "Thời điểm hết hạn phải ở tương lai."
     ),
 })
 
@@ -69,7 +69,7 @@ export function NodeGrantForm({
       <form.Field name="node">
         {(field) => (
           <Field className="sm:col-span-2">
-            <FieldLabel htmlFor="grant-node">Permission</FieldLabel>
+            <FieldLabel htmlFor="grant-node">Quyền</FieldLabel>
             <NativeSelect
               id="grant-node"
               className="w-full"
@@ -77,18 +77,16 @@ export function NodeGrantForm({
               onChange={(event) => field.handleChange(event.target.value)}
               aria-invalid={field.state.meta.errors.length > 0}
             >
-              <NativeSelectOption value="">
-                Choose a permission…
-              </NativeSelectOption>
+              <NativeSelectOption value="">Chọn một quyền…</NativeSelectOption>
               {catalog && (
                 <NativeSelectOption value={catalog.super_wildcard}>
-                  * · Every permission
+                  * · Mọi quyền
                 </NativeSelectOption>
               )}
               {catalog?.modules.map((module) => (
                 <NativeSelectOptGroup key={module.key} label={module.label}>
                   <NativeSelectOption value={module.wildcard}>
-                    {module.wildcard} · Every permission in the module
+                    {module.wildcard} · Mọi quyền trong nhóm
                   </NativeSelectOption>
                   {module.permissions.map((permission) => (
                     <NativeSelectOption
@@ -110,9 +108,9 @@ export function NodeGrantForm({
         {(field) => (
           <Field>
             <FieldLabel htmlFor="grant-expires">
-              Expires{" "}
+              Hết hạn{" "}
               <span className="font-normal text-muted-foreground">
-                (optional)
+                (không bắt buộc)
               </span>
             </FieldLabel>
             <Input
@@ -130,7 +128,7 @@ export function NodeGrantForm({
       <form.Field name="effect">
         {(field) => (
           <Field>
-            <FieldLabel htmlFor="grant-effect">Effect</FieldLabel>
+            <FieldLabel htmlFor="grant-effect">Hiệu lực</FieldLabel>
             <NativeSelect
               id="grant-effect"
               className="w-full"
@@ -139,8 +137,8 @@ export function NodeGrantForm({
                 field.handleChange(event.target.value as "allow" | "deny")
               }
             >
-              <NativeSelectOption value="allow">Allow</NativeSelectOption>
-              <NativeSelectOption value="deny">Deny</NativeSelectOption>
+              <NativeSelectOption value="allow">Cho phép</NativeSelectOption>
+              <NativeSelectOption value="deny">Từ chối</NativeSelectOption>
             </NativeSelect>
           </Field>
         )}
@@ -155,7 +153,7 @@ export function NodeGrantForm({
             disabled={isSubmitting}
           >
             <PlusIcon aria-hidden />
-            {isSubmitting ? "Saving…" : "Add permission"}
+            {isSubmitting ? "Đang lưu…" : "Thêm quyền"}
           </Button>
         )}
       </form.Subscribe>

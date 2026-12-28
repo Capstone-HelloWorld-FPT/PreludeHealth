@@ -50,7 +50,7 @@ func (f *Feature) bookSession(ctx context.Context, acc *ent.Account, in *BookSes
 			return uuid.Nil, err
 		}
 		if order.Status != therapyorder.StatusAssigned {
-			return uuid.Nil, rest.Refuse("wrong_state", "This order has no therapist, or is over.")
+			return uuid.Nil, rest.Refuse("wrong_state", "Chỉ định này chưa có kỹ thuật viên hoặc đã kết thúc.")
 		}
 		if order.SessionCount != nil {
 			booked, err := db.TherapySession.Query().Where(therapysession.OrderIDEQ(order.ID),
@@ -59,7 +59,7 @@ func (f *Feature) bookSession(ctx context.Context, acc *ent.Account, in *BookSes
 				return uuid.Nil, err
 			}
 			if booked >= *order.SessionCount {
-				return uuid.Nil, rest.Refuse("all_booked", "Every session the doctor ordered is booked.")
+				return uuid.Nil, rest.Refuse("all_booked", "Đã đặt hết các buổi tập bác sĩ chỉ định.")
 			}
 		}
 		slot, err := f.hold(ctx, db, in.Body.NewTime)
@@ -71,7 +71,7 @@ func (f *Feature) bookSession(ctx context.Context, acc *ent.Account, in *BookSes
 			return uuid.Nil, err
 		}
 		if responsible == nil || *responsible.TherapistID != slot.AccountID {
-			return uuid.Nil, rest.Invalid("shift_id", "Choose a shift of the patient's therapist.")
+			return uuid.Nil, rest.Invalid("shift_id", "Hãy chọn ca làm việc của kỹ thuật viên phụ trách người bệnh.")
 		}
 		s, err := db.TherapySession.Create().SetEpisodeID(order.EpisodeID).SetOrderID(order.ID).SetTherapistID(slot.AccountID).
 			SetIsAssessmentOnly(order.Kind == therapyorder.KindAssessment).SetShiftID(slot.ShiftID).
@@ -100,7 +100,7 @@ func (f *Feature) checkInSession(ctx context.Context, acc *ent.Account, in *rest
 			return rbac.ErrForbidden
 		}
 		if s.Status != therapysession.StatusBooked || !care.DateOf(s.StartsAt).Equal(f.Today()) {
-			return rest.Refuse("wrong_state", "Only a session booked for today can start.")
+			return rest.Refuse("wrong_state", "Chỉ buổi tập đã đặt cho hôm nay mới có thể bắt đầu.")
 		}
 		if err := s.Update().SetStatus(therapysession.StatusCheckedIn).Exec(ctx); err != nil {
 			return err

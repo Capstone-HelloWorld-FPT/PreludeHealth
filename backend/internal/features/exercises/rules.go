@@ -24,13 +24,13 @@ type rule struct {
 }
 
 var (
-	fracture        = condition{"unhealed_fracture", "yes", "A fracture hasn't healed"}
-	pressureDrops   = condition{"orthostatic_hypotension", "yes", "Blood pressure drops on standing"}
-	weakArms        = condition{"arms_bear_weight", "no", "The arms can't bear weight"}
-	cannotSit       = condition{"can_sit", "no", "Can't sit without help yet"}
-	losesBalance    = condition{"keeps_balance", "no", "Doesn't keep their balance yet"}
-	unstableHeart   = condition{"unstable_heart_disease", "yes", "Heart disease isn't stable"}
-	followsNoOrders = condition{"follows_commands", "no", "Doesn't follow instructions yet"}
+	fracture        = condition{"unhealed_fracture", "yes", "Có gãy xương chưa liền"}
+	pressureDrops   = condition{"orthostatic_hypotension", "yes", "Huyết áp tụt khi đứng"}
+	weakArms        = condition{"arms_bear_weight", "no", "Tay chưa chịu được lực"}
+	cannotSit       = condition{"can_sit", "no", "Chưa tự ngồi được"}
+	losesBalance    = condition{"keeps_balance", "no", "Chưa giữ được thăng bằng"}
+	unstableHeart   = condition{"unstable_heart_disease", "yes", "Bệnh tim mạch chưa ổn định"}
+	followsNoOrders = condition{"follows_commands", "no", "Chưa làm theo được yêu cầu"}
 )
 
 // rules follow Bộ Y tế's decision 3553/QĐ-BYT, in the order the exercises build on each other. It doesn't mention
@@ -72,15 +72,15 @@ func (r rule) fit(answers map[string]string, stage string) care.ExerciseFit {
 	}
 	for _, c := range slices.Concat(r.locks, r.tooEarly, r.cautions) {
 		if answers[c.factor] == "" {
-			return care.ExerciseFit{Group: care.FitMissingData, Reasons: []string{"The examination leaves a question open"}}
+			return care.ExerciseFit{Group: care.FitMissingData, Reasons: []string{"Lần khám còn bỏ trống một câu hỏi"}}
 		}
 	}
 	reasons := matching(r.cautions)
 	if r.notFlaccid && stage == "" {
-		return care.ExerciseFit{Group: care.FitMissingData, Reasons: []string{"The clinical stage isn't confirmed"}}
+		return care.ExerciseFit{Group: care.FitMissingData, Reasons: []string{"Chưa xác nhận giai đoạn lâm sàng"}}
 	}
 	if r.notFlaccid && stage == "flaccid" {
-		reasons = append(reasons, "Still in the flaccid stage")
+		reasons = append(reasons, "Vẫn còn ở giai đoạn liệt mềm")
 	}
 	if reasons != nil {
 		return care.ExerciseFit{Group: care.FitCaution, Reasons: reasons}
@@ -119,7 +119,7 @@ func (Fits) For(ctx context.Context, db *ent.Client, examinationID uuid.UUID) (m
 		if place := placeOf(t.Code); place < len(rules) {
 			fits[t.ID] = rules[place].fit(answers, string(stage))
 		} else {
-			fits[t.ID] = care.ExerciseFit{Group: care.FitMissingData, Reasons: []string{"This exercise has no rules yet"}}
+			fits[t.ID] = care.ExerciseFit{Group: care.FitMissingData, Reasons: []string{"Bài tập này chưa có quy tắc đánh giá"}}
 		}
 	}
 	return fits, nil

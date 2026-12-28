@@ -29,7 +29,7 @@ const helper = createColumnHelper<DataTableFeatures, PdfDocument>()
 export const documentColumns = helper.columns([
   helper.accessor("original_name", {
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="File" />
+      <DataTableColumnHeader column={column} title="Tệp" />
     ),
     cell: ({ row }) => (
       <Link
@@ -42,11 +42,11 @@ export const documentColumns = helper.columns([
     ),
     sortFn: "text",
     enableHiding: false,
-    meta: { label: "File" },
+    meta: { label: "Tệp" },
   }),
   helper.accessor("pages_done", {
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Pages read" />
+      <DataTableColumnHeader column={column} title="Trang đã đọc" />
     ),
     cell: ({ row }) => (
       <span className="tabular-nums">
@@ -55,31 +55,31 @@ export const documentColumns = helper.columns([
     ),
     sortFn: "basic",
     enableGlobalFilter: false,
-    meta: { label: "Pages read" },
+    meta: { label: "Trang đã đọc" },
   }),
   helper.accessor("size_bytes", {
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Size" />
+      <DataTableColumnHeader column={column} title="Dung lượng" />
     ),
     cell: ({ getValue }) => fileSize(getValue()),
     sortFn: "basic",
     enableGlobalFilter: false,
-    meta: { label: "Size", className: "hidden lg:table-cell" },
+    meta: { label: "Dung lượng", className: "hidden lg:table-cell" },
   }),
   helper.accessor("created_at", {
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Uploaded" />
+      <DataTableColumnHeader column={column} title="Ngày tải lên" />
     ),
     cell: ({ getValue }) => (
       <span className="tabular-nums">{formatDate(new Date(getValue()))}</span>
     ),
     sortFn: "text",
     enableGlobalFilter: false,
-    meta: { label: "Uploaded", className: "hidden xl:table-cell" },
+    meta: { label: "Ngày tải lên", className: "hidden xl:table-cell" },
   }),
   helper.accessor("status", {
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Status" />
+      <DataTableColumnHeader column={column} title="Trạng thái" />
     ),
     cell: ({ getValue }) => (
       <Badge variant={STATUS_VARIANTS[getValue()]}>
@@ -89,7 +89,7 @@ export const documentColumns = helper.columns([
     sortFn: "text",
     filterFn: "equalsString",
     enableGlobalFilter: false,
-    meta: { label: "Status" },
+    meta: { label: "Trạng thái" },
   }),
   helper.display({
     id: "actions",
@@ -102,7 +102,7 @@ function DocumentRowMenu({ document }: { document: PdfDocument }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="action" size="icon-sm" />}>
-        <span className="sr-only">Actions for {document.original_name}</span>
+        <span className="sr-only">Thao tác cho {document.original_name}</span>
         <MoreHorizontalIcon aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
@@ -114,7 +114,7 @@ function DocumentRowMenu({ document }: { document: PdfDocument }) {
             />
           }
         >
-          Metadata & processing
+          Thông tin &amp; xử lý
         </DropdownMenuItem>
         {document.pages_done > 0 && (
           <DropdownMenuItem
@@ -126,7 +126,7 @@ function DocumentRowMenu({ document }: { document: PdfDocument }) {
               />
             }
           >
-            Review
+            Duyệt
           </DropdownMenuItem>
         )}
       </DropdownMenuContent>

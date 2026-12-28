@@ -30,8 +30,8 @@ export function ManagementSidebar({ user }: { user: AuthUser }) {
     <Sidebar collapsible="offcanvas">
       <SidebarHeader>
         <div className="flex items-center gap-1">
-          <SidebarBrand to={MANAGEMENT_HOME} label="Management" />
-          <SidebarTrigger className="ml-auto" aria-label="Close sidebar" />
+          <SidebarBrand to={MANAGEMENT_HOME} label="Quản trị" />
+          <SidebarTrigger className="ml-auto" aria-label="Đóng thanh bên" />
         </div>
       </SidebarHeader>
 
@@ -89,7 +89,7 @@ function NavLink({
         <span>{label}</span>
       </SidebarMenuButton>
       {count > 0 && (
-        <SidebarMenuBadge title={`${count} awaiting email verification`}>
+        <SidebarMenuBadge title={`${count} chờ xác minh email`}>
           {count > 99 ? "99+" : count}
         </SidebarMenuBadge>
       )}

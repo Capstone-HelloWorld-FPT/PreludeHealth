@@ -93,16 +93,18 @@ function open(change: object = {}) {
 it("records the vital signs and every exercise, with a reason for what was cut short", async () => {
   const api = open()
 
-  await userEvent.type(await screen.findByLabelText("Systolic, mmHg"), "125")
-  await userEvent.type(screen.getByLabelText("Diastolic, mmHg"), "80")
-  await userEvent.type(screen.getByLabelText("Pulse a minute"), "75")
-  await userEvent.click(screen.getAllByRole("radio", { name: "Done" })[0])
-  await userEvent.click(screen.getAllByRole("radio", { name: "Partly" })[1])
+  await userEvent.type(await screen.findByLabelText("Tâm thu, mmHg"), "125")
+  await userEvent.type(screen.getByLabelText("Tâm trương, mmHg"), "80")
+  await userEvent.type(screen.getByLabelText("Mạch (lần/phút)"), "75")
+  await userEvent.click(screen.getAllByRole("radio", { name: "Đã tập" })[0])
+  await userEvent.click(
+    screen.getAllByRole("radio", { name: "Tập một phần" })[1]
+  )
   await userEvent.type(
-    screen.getByLabelText("Why Standing wasn't done in full"),
+    screen.getByLabelText("Lý do Standing chưa tập đủ"),
     "Tired"
   )
-  await userEvent.click(screen.getByRole("button", { name: "Save and finish" }))
+  await userEvent.click(screen.getByRole("button", { name: "Lưu và hoàn tất" }))
 
   await waitFor(() => expect(api.count(SAVE)).toBe(1))
   expect(api.requests.find(({ route }) => route === SAVE)?.body).toEqual({
@@ -123,6 +125,6 @@ it("says why nobody may exercise", async () => {
     "The roadmap is paused."
   )
   expect(
-    screen.queryByRole("button", { name: "Save and finish" })
+    screen.queryByRole("button", { name: "Lưu và hoàn tất" })
   ).not.toBeInTheDocument()
 })

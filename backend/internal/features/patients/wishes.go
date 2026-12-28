@@ -20,7 +20,7 @@ func (Consents) UsesApp(ctx context.Context, db *ent.Client, patientID uuid.UUID
 }
 
 func (Consents) UseSigningCode(context.Context, *ent.Client, uuid.UUID, string) (bool, error) {
-	return false, rest.NotConnected("signing codes")
+	return false, rest.NotConnected("mã ký xác nhận")
 }
 
 // DecisionMakers is care.DecisionMakers: a representative who was named, else the relative who signs for now, else the

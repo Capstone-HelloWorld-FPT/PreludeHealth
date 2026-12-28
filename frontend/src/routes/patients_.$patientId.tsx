@@ -9,7 +9,7 @@ export const Route = createFileRoute("/patients_/$patientId")({
     search.examine === true ? { examine: true } : {},
   head: () => ({
     meta: [
-      { title: `Patient — ${site.name}` },
+      { title: `Người bệnh — ${site.name}` },
       { name: "robots", content: "noindex" },
     ],
   }),

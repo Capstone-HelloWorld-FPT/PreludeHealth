@@ -5,26 +5,25 @@ import type {
 } from "../../types"
 
 export const KIND_LABELS: Record<GuidelineKind, string> = {
-  treatment: "Diagnosis and treatment",
-  procedure: "Technical procedures",
+  treatment: "Chẩn đoán và điều trị",
+  procedure: "Quy trình kỹ thuật",
 }
 
 export const VALIDITY_LABELS: Record<GuidelineValidity, string> = {
-  in_force: "In force",
-  upcoming: "Not yet in force",
-  replaced: "Replaced",
+  in_force: "Đang có hiệu lực",
+  upcoming: "Chưa có hiệu lực",
+  replaced: "Đã thay thế",
 }
 
 export const REVISION_LABELS: Record<RevisionStatus, string> = {
-  draft: "Drafting in Studio",
-  in_review: "Waiting for approval",
-  approved: "Ready to publish",
-  published: "Published",
-  archived: "Archived",
+  draft: "Đang soạn trong Studio",
+  in_review: "Chờ duyệt",
+  approved: "Sẵn sàng ban hành",
+  published: "Đã ban hành",
+  archived: "Đã lưu trữ",
 }
 
 export const pages = (first: number, last: number) =>
-  first === last ? `page ${first}` : `pages ${first}–${last}`
+  first === last ? `trang ${first}` : `trang ${first}–${last}`
 
-export const count = (total: number, noun: string) =>
-  `${total} ${noun}${total === 1 ? "" : "s"}`
+export const count = (total: number, noun: string) => `${total} ${noun}`

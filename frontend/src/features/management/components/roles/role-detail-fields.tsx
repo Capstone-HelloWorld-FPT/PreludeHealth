@@ -14,7 +14,7 @@ type FieldApi<T> = {
 export function DisplayNameField({ field }: { field: FieldApi<string> }) {
   return (
     <Field>
-      <FieldLabel htmlFor={field.name}>Display name</FieldLabel>
+      <FieldLabel htmlFor={field.name}>Tên hiển thị</FieldLabel>
       <Input
         id={field.name}
         value={field.state.value}
@@ -31,8 +31,10 @@ export function DescriptionField({ field }: { field: FieldApi<string> }) {
   return (
     <Field>
       <FieldLabel htmlFor={field.name}>
-        Description{" "}
-        <span className="font-normal text-muted-foreground">(optional)</span>
+        Mô tả{" "}
+        <span className="font-normal text-muted-foreground">
+          (không bắt buộc)
+        </span>
       </FieldLabel>
       <Textarea
         id={field.name}
@@ -50,7 +52,7 @@ export function DescriptionField({ field }: { field: FieldApi<string> }) {
 export function WeightField({ field }: { field: FieldApi<number> }) {
   return (
     <Field>
-      <FieldLabel htmlFor={field.name}>Priority</FieldLabel>
+      <FieldLabel htmlFor={field.name}>Độ ưu tiên</FieldLabel>
       <Input
         id={field.name}
         type="number"
@@ -61,7 +63,7 @@ export function WeightField({ field }: { field: FieldApi<number> }) {
         aria-invalid={field.state.meta.errors.length > 0}
       />
       <FieldDescription>
-        When two roles conflict, the one with the higher priority wins.
+        Khi hai vai trò xung đột, vai trò có độ ưu tiên cao hơn sẽ được áp dụng.
       </FieldDescription>
       <FormFieldError errors={field.state.meta.errors} />
     </Field>

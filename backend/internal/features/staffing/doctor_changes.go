@@ -154,7 +154,7 @@ func (f *Feature) requestChange(ctx context.Context, acc *ent.Account, in *Chang
 			return uuid.Nil, err
 		}
 		if current == 0 {
-			return uuid.Nil, rest.Refuse("wrong_state", "This episode has no main doctor to replace.")
+			return uuid.Nil, rest.Refuse("wrong_state", "Đợt điều trị này chưa có bác sĩ chính để thay.")
 		}
 		isPending, err := db.DoctorChange.Query().
 			Where(doctorchange.EpisodeIDEQ(cs.Episode.ID), doctorchange.StatusEQ(doctorchange.StatusPending)).Exist(ctx)
@@ -162,10 +162,10 @@ func (f *Feature) requestChange(ctx context.Context, acc *ent.Account, in *Chang
 			return uuid.Nil, err
 		}
 		if isPending {
-			return uuid.Nil, rest.Refuse("wrong_state", "Another request for this episode is still open.")
+			return uuid.Nil, rest.Refuse("wrong_state", "Đợt điều trị này đang có một yêu cầu khác chờ xử lý.")
 		}
 		if in.Body.DoctorID == current || in.Body.DoctorID == care.Or0(cs.Patient.AccountID) {
-			return uuid.Nil, rest.Invalid("doctor_id", "Choose another doctor.")
+			return uuid.Nil, rest.Invalid("doctor_id", "Hãy chọn một bác sĩ khác.")
 		}
 		if err := care.RequireRoom(ctx, db, in.Body.DoctorID); err != nil {
 			return uuid.Nil, err
@@ -315,7 +315,7 @@ func requirePending(request *ent.DoctorChange) error {
 	if request.Status == doctorchange.StatusPending {
 		return nil
 	}
-	return rest.Refuse("wrong_state", "This request is already decided.")
+	return rest.Refuse("wrong_state", "Yêu cầu này đã được quyết định rồi.")
 }
 
 type ChangeDecisionInput struct {
@@ -351,7 +351,7 @@ func (f *Feature) decideChange(ctx context.Context, acc *ent.Account, in *Change
 	}
 	reason := strings.TrimSpace(in.Body.Reason)
 	if reason == "" && (!in.Body.Approved || isSelfApproval) {
-		return nil, rest.Invalid("reason", "Say why.")
+		return nil, rest.Invalid("reason", "Hãy ghi rõ lý do.")
 	}
 	wanted := doctorchange.StatusApproved
 	if !in.Body.Approved {
@@ -408,7 +408,7 @@ func (f *Feature) replaceDoctor(ctx context.Context, db *ent.Client, actor care.
 		assignment.EpisodeIDEQ(cs.Episode.ID), assignment.DoctorIDEQ(request.FromAccountID), assignment.EndedAtIsNil(),
 	).Only(ctx)
 	if ent.IsNotFound(err) {
-		return rest.Refuse("wrong_state", "The main doctor has already changed.")
+		return rest.Refuse("wrong_state", "Bác sĩ chính đã được thay đổi rồi.")
 	}
 	if err != nil {
 		return err

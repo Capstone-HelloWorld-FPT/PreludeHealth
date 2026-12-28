@@ -174,7 +174,7 @@ func (f *Feature) createOrder(ctx context.Context, acc *ent.Account, in *OrderIn
 			return nil, err
 		}
 		if !isTherapist || *preferred == care.Or0(cs.Patient.AccountID) {
-			return nil, rest.Invalid("preferred_therapist_id", "Choose a therapist of the clinic with this skill.")
+			return nil, rest.Invalid("preferred_therapist_id", "Hãy chọn kỹ thuật viên của phòng khám có chuyên môn này.")
 		}
 	}
 	id, err := f.Once(ctx, acc.ID, in.Body.ClientKey, "therapy_order.create", func(db *ent.Client) (uuid.UUID, error) {
@@ -198,7 +198,7 @@ func (f *Feature) storeOrder(ctx context.Context, db *ent.Client, actor care.Act
 		return uuid.Nil, err
 	}
 	if examination == nil {
-		return uuid.Nil, rest.Refuse("missing_data", "The patient has no diagnosis yet.")
+		return uuid.Nil, rest.Refuse("missing_data", "Người bệnh chưa có chẩn đoán.")
 	}
 	roadmap, err := care.ApprovedRoadmap(ctx, db, cs.Episode.ID)
 	if err != nil {
@@ -211,7 +211,7 @@ func (f *Feature) storeOrder(ctx context.Context, db *ent.Client, actor care.Act
 	if roadmap != nil {
 		create.SetRoadmapVersionID(roadmap.ID)
 	} else if in.Body.Kind == "therapy" {
-		return uuid.Nil, rest.Refuse("roadmap_not_approved", "Approve a roadmap first.")
+		return uuid.Nil, rest.Refuse("roadmap_not_approved", "Hãy duyệt lộ trình trước.")
 	}
 	order, err := create.Save(ctx)
 	if err != nil {
@@ -272,7 +272,7 @@ func (f *Feature) cancelOrder(ctx context.Context, acc *ent.Account, in *rest.ID
 			return err
 		}
 		if order.Status == therapyorder.StatusCompleted {
-			return rest.Refuse("wrong_state", "This order is already finished.")
+			return rest.Refuse("wrong_state", "Chỉ định này đã hoàn tất.")
 		}
 		if err := order.Update().SetStatus(therapyorder.StatusCancelled).SetEndedAt(f.Now()).Exec(ctx); err != nil {
 			return err

@@ -18,8 +18,8 @@ import { HomeExercises } from "./home-exercises"
 import { FormError } from "./tasks/parts"
 
 const kindLabels: Record<Appointment["kind"], string> = {
-  visit: "Visit",
-  therapy_session: "Therapy session",
+  visit: "Lịch khám",
+  therapy_session: "Buổi tập",
 }
 
 /** The patient's own bookings, for an account without any staff permission. */
@@ -39,8 +39,8 @@ export function PatientHome({ asks }: { asks: boolean }) {
     ) : (
       <div className="mt-8">
         <GroupNote>
-          There is nothing here for your account yet. The clinic can give you
-          access.
+          Tài khoản của bạn hiện chưa có nội dung nào. Phòng khám có thể cấp
+          quyền truy cập cho bạn.
         </GroupNote>
       </div>
     )
@@ -56,7 +56,7 @@ export function PatientHome({ asks }: { asks: boolean }) {
     <>
       {asks && <AskBar />}
       <HomeExercises />
-      <Group title="Coming up" count={error ? undefined : coming.length}>
+      <Group title="Sắp tới" count={error ? undefined : coming.length}>
         {error ? (
           <GroupNote
             isAlert
@@ -66,13 +66,13 @@ export function PatientHome({ asks }: { asks: boolean }) {
                 size="sm"
                 onClick={() => void refetch()}
               >
-                Try again
+                Thử lại
               </Button>
             }
           >
             {error instanceof ApiError && error.status === 403
-              ? "The clinic hasn't opened your bookings here yet. Please phone them."
-              : "Your bookings can't be shown right now. Please phone the clinic about them."}
+              ? "Phòng khám chưa mở lịch hẹn của bạn tại đây. Bạn gọi điện cho phòng khám nhé."
+              : "Hiện chưa thể hiển thị lịch hẹn của bạn. Bạn gọi điện cho phòng khám để kiểm tra nhé."}
           </GroupNote>
         ) : coming.length > 0 ? (
           <ul>
@@ -86,12 +86,12 @@ export function PatientHome({ asks }: { asks: boolean }) {
           </ul>
         ) : (
           <GroupNote>
-            You have no bookings ahead. Phone the clinic to make one.
+            Bạn chưa có lịch hẹn sắp tới. Gọi điện cho phòng khám để đặt lịch.
           </GroupNote>
         )}
       </Group>
       {rest.length > 0 && (
-        <Group title="Other bookings" count={rest.length}>
+        <Group title="Lịch hẹn khác" count={rest.length}>
           <ul>
             {rest.map((it) => (
               <AppointmentRow key={it.id} appointment={it} />
@@ -112,7 +112,7 @@ function AppointmentRow({
   isNext?: boolean
 }) {
   const [dialog, setDialog] = useState<"cancel" | "another_day" | null>(null)
-  const choose = useChange({ success: "Thank you. The clinic knows." })
+  const choose = useChange({ success: "Cảm ơn bạn. Phòng khám đã ghi nhận." })
   const { status } = appointment
   const { weekday, date } = formatDateParts(appointment.starts_at)
   const answer = (choice: "keep_day" | "reschedule") =>
@@ -136,24 +136,25 @@ function AppointmentRow({
       >
         <div>
           <p className="font-medium">
-            {kindLabels[appointment.kind]} with {appointment.staff.full_name}
+            {kindLabels[appointment.kind]} với {appointment.staff.full_name}
           </p>
           <p className="text-muted-foreground">
             <time dateTime={appointment.starts_at}>
               {formatTime(appointment.starts_at)}
             </time>
             {status !== "booked" &&
-              ` · ${status === "recorded" ? "Completed" : statusLabels[status as DayStatus]}`}
+              ` · ${status === "recorded" ? "Hoàn thành" : statusLabels[status as DayStatus]}`}
             {status === "booked" &&
               !appointment.may_change &&
               !appointment.may_choose &&
-              " · To change it, please phone the clinic."}
+              " · Để thay đổi, bạn gọi điện cho phòng khám."}
           </p>
         </div>
         {appointment.may_choose && (
           <p>
-            Your usual doctor is away, so {appointment.staff.full_name} would
-            see you. Do you keep this day?
+            Bác sĩ chính của bạn vắng mặt nên bác sĩ{" "}
+            {appointment.staff.full_name} sẽ khám thay. Bạn có giữ ngày này
+            không?
           </p>
         )}
         {(appointment.may_choose || appointment.may_change) && (
@@ -164,14 +165,14 @@ function AppointmentRow({
                   disabled={choose.isPending}
                   onClick={() => answer("keep_day")}
                 >
-                  Keep this day
+                  Giữ ngày này
                 </Button>
                 <Button
                   variant="outline"
                   disabled={choose.isPending}
                   onClick={() => answer("reschedule")}
                 >
-                  I want another day
+                  Đổi ngày khác
                 </Button>
               </>
             ) : (
@@ -179,12 +180,12 @@ function AppointmentRow({
                 variant="outline"
                 onClick={() => setDialog("another_day")}
               >
-                Ask for another day
+                Xin đổi sang ngày khác
               </Button>
             )}
             {appointment.may_change && (
               <Button variant="ghost" onClick={() => setDialog("cancel")}>
-                Cancel it
+                Hủy lịch
               </Button>
             )}
           </div>

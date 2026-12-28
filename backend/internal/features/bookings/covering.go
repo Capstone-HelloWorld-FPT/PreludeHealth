@@ -38,14 +38,14 @@ func (f *Feature) cover(ctx context.Context, acc *ent.Account, in *CoverInput) (
 			return err
 		}
 		if !mayTreat || doctorID == v.DoctorID {
-			return rest.Invalid("doctor_id", "This doctor can't cover this visit.")
+			return rest.Invalid("doctor_id", "Bác sĩ này không thể khám thay cho lịch khám này.")
 		}
 		isWorking, err := f.Shifts.IsWorking(ctx, db, doctorID, *v.StartsAt)
 		if err != nil {
 			return err
 		}
 		if !isWorking {
-			return rest.Refuse("shift_not_confirmed", "This doctor has no confirmed shift then.")
+			return rest.Refuse("shift_not_confirmed", "Bác sĩ này chưa có ca làm việc đã chốt vào thời điểm đó.")
 		}
 
 		if err := v.Update().SetCoveringDoctorID(doctorID).SetPatientChoice(visit.PatientChoiceWaiting).Exec(ctx); err != nil {
@@ -103,7 +103,7 @@ func (f *Feature) choose(ctx context.Context, acc *ent.Account, in *ChooseInput)
 			return err
 		}
 		if v.PatientChoice == nil || !v.StartsAt.After(f.Now()) {
-			return rest.Refuse("wrong_state", "There is nothing to choose for this visit.")
+			return rest.Refuse("wrong_state", "Không có lựa chọn nào cần xác nhận cho lịch khám này.")
 		}
 		if err := v.Update().SetPatientChoice(choice).Exec(ctx); err != nil {
 			return err

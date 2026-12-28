@@ -64,17 +64,17 @@ export function DocumentSheet({
 function Details({ document }: { document: PdfDocument }) {
   const createdAt = document.pdf_created_at
   const details = [
-    ["Pages", String(document.page_count)],
-    ["Size", fileSize(document.size_bytes)],
-    ["Title", document.pdf_title],
-    ["Author", document.pdf_author],
-    ["Made with", document.pdf_creator],
-    ["PDF created", createdAt && formatDateTime(new Date(createdAt))],
-    ["Uploaded", formatDateTime(new Date(document.created_at))],
+    ["Số trang", String(document.page_count)],
+    ["Dung lượng", fileSize(document.size_bytes)],
+    ["Tiêu đề", document.pdf_title],
+    ["Tác giả", document.pdf_author],
+    ["Tạo bằng", document.pdf_creator],
+    ["Ngày tạo PDF", createdAt && formatDateTime(new Date(createdAt))],
+    ["Ngày tải lên", formatDateTime(new Date(document.created_at))],
   ]
 
   return (
-    <SheetSection title="Metadata">
+    <SheetSection title="Thông tin tệp">
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
         {details.map(([label, value]) => (
           <div key={label} className="contents">
@@ -100,8 +100,8 @@ function Pages({ document }: { document: PdfDocument }) {
 
   return (
     <SheetSection
-      title="Pages"
-      description={`${document.pages_done} of ${page_count} read into Markdown`}
+      title="Trang"
+      description={`Đã đọc ${document.pages_done}/${page_count} trang sang Markdown`}
     >
       {/* The ranges below say the same in words... */}
       <div
@@ -126,7 +126,7 @@ function Pages({ document }: { document: PdfDocument }) {
       </div>
 
       {pages_read.length > 0 && (
-        <RangeList label="Read" hint="Choose one to review it.">
+        <RangeList label="Đã đọc" hint="Chọn một khoảng để duyệt.">
           {pages_read.map((read) => (
             <Button
               key={read.from}
@@ -148,7 +148,7 @@ function Pages({ document }: { document: PdfDocument }) {
       )}
 
       {unread.length > 0 && (
-        <RangeList label="Not read" hint="Choose one to fill in the pages.">
+        <RangeList label="Chưa đọc" hint="Chọn một khoảng để điền số trang.">
           {unread.map((missing) => (
             <Button
               key={missing.from}
@@ -172,8 +172,8 @@ function Pages({ document }: { document: PdfDocument }) {
       {status === "processing" ? (
         <p className="flex items-center gap-2 text-sm" role="status">
           <Spinner aria-hidden />
-          Reading pages {rangeText(requested)}, in batches that can take up to a
-          day. You can close this.
+          Đang đọc trang {rangeText(requested)} theo từng lô, có thể mất đến một
+          ngày. Bạn có thể đóng khung này.
         </p>
       ) : (
         unread.length > 0 && (
@@ -244,7 +244,7 @@ function ProcessForm({
 }) {
   const process = useManagementMutation({
     mutationFn: (range: PageRange) => processDocument(id, range),
-    success: "Processing started",
+    success: "Đã bắt đầu xử lý",
   })
 
   const range = { from: Number(fields.from), to: Number(fields.to) }
@@ -265,7 +265,7 @@ function ProcessForm({
     >
       <div className="flex flex-wrap items-end gap-3">
         <label className="space-y-1 text-sm">
-          <span className="block">From page</span>
+          <span className="block">Từ trang</span>
           <Input
             type="number"
             className="w-24"
@@ -279,7 +279,7 @@ function ProcessForm({
           />
         </label>
         <label className="space-y-1 text-sm">
-          <span className="block">To page</span>
+          <span className="block">Đến trang</span>
           <Input
             type="number"
             className="w-24"
@@ -293,13 +293,13 @@ function ProcessForm({
           />
         </label>
         <Button type="submit" disabled={!valid || process.isPending}>
-          {status === "failed" ? "Try again" : "Process"}
+          {status === "failed" ? "Thử lại" : "Xử lý"}
         </Button>
       </div>
       <p className="text-sm text-muted-foreground">
         {valid
-          ? "Pages that were already read are skipped."
-          : `Choose pages between 1 and ${last}, the first one first.`}
+          ? "Các trang đã đọc sẽ được bỏ qua."
+          : `Chọn khoảng trang từ 1 đến ${last}, trang đầu nhỏ hơn hoặc bằng trang cuối.`}
       </p>
     </form>
   )

@@ -24,9 +24,9 @@ export function AccountSettingsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="gap-0 p-0 sm:max-w-3xl">
         <DialogHeader className="border-b px-6 py-5 sm:px-8">
-          <DialogTitle className="text-lg">Settings</DialogTitle>
+          <DialogTitle className="text-lg">Cài đặt</DialogTitle>
           <DialogDescription>
-            Your profile photo and personal details.
+            Ảnh đại diện và thông tin cá nhân của bạn.
           </DialogDescription>
         </DialogHeader>
         {user ? (

@@ -23,11 +23,11 @@ export function DataTableViewOptions<TData extends RowData>({
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
         <Settings2Icon aria-hidden />
-        Columns
+        Cột
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44">
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Show columns</DropdownMenuLabel>
+          <DropdownMenuLabel>Hiển thị cột</DropdownMenuLabel>
           <DropdownMenuSeparator />
           {table
             .getAllColumns()

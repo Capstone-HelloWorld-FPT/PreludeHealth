@@ -101,7 +101,7 @@ func (f *Feature) submit(ctx context.Context, actor, id int64) error {
 	return f.transition(ctx, actor, id, "guideline.submitted",
 		func(tx *ent.Tx, revision *ent.GuidelineRevision) (*ent.GuidelineRevisionUpdateOne, error) {
 			if revision.Status != guidelinerevision.StatusDraft {
-				return nil, huma.Error409Conflict("Only an open draft can be submitted for review.")
+				return nil, huma.Error409Conflict("Chỉ bản nháp đang mở mới có thể gửi duyệt.")
 			}
 			if _, err := completeOutline(ctx, tx, revision); err != nil {
 				return nil, err
@@ -120,7 +120,7 @@ func (f *Feature) withdraw(ctx context.Context, actor, id int64) error {
 	return f.transition(ctx, actor, id, "guideline.submission_withdrawn",
 		func(_ *ent.Tx, revision *ent.GuidelineRevision) (*ent.GuidelineRevisionUpdateOne, error) {
 			if revision.Status != guidelinerevision.StatusInReview {
-				return nil, huma.Error409Conflict("Only a revision waiting for review can be withdrawn.")
+				return nil, huma.Error409Conflict("Chỉ bản sửa đổi đang chờ duyệt mới có thể rút lại.")
 			}
 			return revision.Update().SetStatus(guidelinerevision.StatusDraft).ClearSubmittedBy().ClearSubmittedAt(), nil
 		})
@@ -136,12 +136,12 @@ type changesInput struct {
 func (f *Feature) requestChanges(ctx context.Context, actor int64, in *changesInput) (*struct{}, error) {
 	note := strings.TrimSpace(in.Body.Note)
 	if note == "" {
-		return nil, invalid("note", "Say what needs to change.")
+		return nil, invalid("note", "Hãy ghi rõ những nội dung cần sửa.")
 	}
 	return nil, f.transition(ctx, actor, in.ID, "guideline.changes_requested",
 		func(_ *ent.Tx, revision *ent.GuidelineRevision) (*ent.GuidelineRevisionUpdateOne, error) {
 			if revision.Status != guidelinerevision.StatusInReview {
-				return nil, huma.Error409Conflict("Only a revision waiting for review can be returned for changes.")
+				return nil, huma.Error409Conflict("Chỉ bản sửa đổi đang chờ duyệt mới có thể trả lại yêu cầu sửa.")
 			}
 			return revision.Update().
 				SetStatus(guidelinerevision.StatusDraft).
@@ -153,7 +153,7 @@ func (f *Feature) approve(ctx context.Context, actor, id int64) error {
 	return f.transition(ctx, actor, id, "guideline.approved",
 		func(tx *ent.Tx, revision *ent.GuidelineRevision) (*ent.GuidelineRevisionUpdateOne, error) {
 			if revision.Status != guidelinerevision.StatusInReview {
-				return nil, huma.Error409Conflict("This revision is not waiting for review. Reload the page.")
+				return nil, huma.Error409Conflict("Bản sửa đổi này không ở trạng thái chờ duyệt. Hãy tải lại trang.")
 			}
 			built, err := completeOutline(ctx, tx, revision)
 			if err != nil {
@@ -189,10 +189,10 @@ func (f *Feature) reopen(ctx context.Context, actor, id int64) error {
 	return f.transition(ctx, actor, id, "guideline.reopened",
 		func(tx *ent.Tx, revision *ent.GuidelineRevision) (*ent.GuidelineRevisionUpdateOne, error) {
 			if revision.Status != guidelinerevision.StatusApproved {
-				return nil, huma.Error409Conflict("Only an approved revision can be reopened. Reload the page.")
+				return nil, huma.Error409Conflict("Chỉ bản sửa đổi đã duyệt mới có thể mở lại thành bản nháp. Hãy tải lại trang.")
 			}
 			if revision.PublishRequestedAt != nil {
-				return nil, huma.Error409Conflict("This revision is currently being published.")
+				return nil, huma.Error409Conflict("Bản sửa đổi này đang được ban hành.")
 			}
 			if _, err := tx.GuidelineChunk.Delete().Where(guidelinechunk.RevisionIDEQ(id)).Exec(ctx); err != nil {
 				return nil, err
@@ -210,7 +210,7 @@ func (f *Feature) requestPublication(ctx context.Context, actor, id int64) error
 	return f.transition(ctx, actor, id, "guideline.publication_requested",
 		func(_ *ent.Tx, revision *ent.GuidelineRevision) (*ent.GuidelineRevisionUpdateOne, error) {
 			if revision.Status != guidelinerevision.StatusApproved && revision.Status != guidelinerevision.StatusArchived {
-				return nil, huma.Error409Conflict("Only an approved or archived revision can be published.")
+				return nil, huma.Error409Conflict("Chỉ bản sửa đổi đã duyệt hoặc đã lưu trữ mới có thể ban hành.")
 			}
 			return revision.Update().SetPublishRequestedAt(time.Now()).SetPublishedBy(actor).ClearPublishError(), nil
 		})
@@ -221,7 +221,7 @@ func (f *Feature) archive(ctx context.Context, actor, id int64) error {
 	return f.transition(ctx, actor, id, "guideline.archived",
 		func(_ *ent.Tx, revision *ent.GuidelineRevision) (*ent.GuidelineRevisionUpdateOne, error) {
 			if revision.Status != guidelinerevision.StatusPublished {
-				return nil, huma.Error409Conflict("This revision is not published. Reload the page.")
+				return nil, huma.Error409Conflict("Bản sửa đổi này chưa được ban hành. Hãy tải lại trang.")
 			}
 			return revision.Update().SetStatus(guidelinerevision.StatusArchived), nil
 		})

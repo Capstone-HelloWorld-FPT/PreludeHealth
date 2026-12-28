@@ -6,7 +6,7 @@ import { site } from "@/lib/site"
 export const Route = createFileRoute("/clinic")({
   head: () => ({
     meta: [
-      { title: `Clinic — ${site.name}` },
+      { title: `Phòng khám — ${site.name}` },
       { name: "robots", content: "noindex" },
     ],
   }),

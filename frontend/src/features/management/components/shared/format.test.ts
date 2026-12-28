@@ -27,8 +27,8 @@ const catalog: PermissionCatalog = {
 
 describe("describeNode", () => {
   it.each([
-    ["*", "Every permission"],
-    ["roles.*", "Every permission · Roles"],
+    ["*", "Mọi quyền"],
+    ["roles.*", "Mọi quyền · Roles"],
     ["roles.view", "View roles"],
     ["retired.node", "retired.node"],
   ])("describes %s as %s", (node, label) => {
@@ -43,12 +43,12 @@ describe("describeNode", () => {
 describe("errorMessage", () => {
   it("doesn't blame the account when the server can't be reached", () => {
     expect(errorMessage(new TypeError("Failed to fetch"))).toMatch(
-      /couldn't reach the server/i
+      /không thể kết nối máy chủ/i
     )
   })
 
   it("explains a missing permission", () => {
-    expect(errorMessage(new ApiError(403, {}))).toMatch(/isn't allowed/)
+    expect(errorMessage(new ApiError(403, {}))).toMatch(/không có quyền/)
   })
 
   it("prefers a field's message over the general one", () => {

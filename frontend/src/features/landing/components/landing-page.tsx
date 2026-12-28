@@ -16,18 +16,38 @@ gsap.registerPlugin(useGSAP)
 
 // Cover tones for the pathway shelf, picked to sit together like a publisher's list.
 const covers = [
-  { condition: "Stroke", tone: "bg-cite text-white" },
-  { condition: "Knee replacement", tone: "bg-ink text-white" },
-  { condition: "Hip fracture", tone: "bg-spark text-ink" },
-  { condition: "Low back pain", tone: "bg-cite-wash text-ink" },
-  { condition: "Spinal cord injury", tone: "bg-lagoon text-white" },
-  { condition: "Parkinson's disease", tone: "bg-spark-wash text-ink" },
+  { condition: "Stroke", label: "Đột quỵ", tone: "bg-cite text-white" },
+  {
+    condition: "Knee replacement",
+    label: "Thay khớp gối",
+    tone: "bg-ink text-white",
+  },
+  {
+    condition: "Hip fracture",
+    label: "Gãy cổ xương đùi",
+    tone: "bg-spark text-ink",
+  },
+  {
+    condition: "Low back pain",
+    label: "Đau thắt lưng",
+    tone: "bg-cite-wash text-ink",
+  },
+  {
+    condition: "Spinal cord injury",
+    label: "Chấn thương tủy sống",
+    tone: "bg-lagoon text-white",
+  },
+  {
+    condition: "Parkinson's disease",
+    label: "Bệnh Parkinson",
+    tone: "bg-spark-wash text-ink",
+  },
 ] as const
 
 const sections = [
-  { id: "pathway", label: "Care pathways" },
-  { id: "conditions", label: "Conditions" },
-  { id: "readers", label: "Readers" },
+  { id: "pathway", label: "Lộ trình chăm sóc" },
+  { id: "conditions", label: "Tình trạng bệnh" },
+  { id: "readers", label: "Dành cho ai" },
 ]
 
 export function LandingPage() {
@@ -62,18 +82,18 @@ export function LandingPage() {
                 data-intro
                 className="max-w-[18ch] text-4xl leading-[1.08] tracking-[-0.035em] text-balance sm:text-5xl lg:text-[3.5rem]"
               >
-                Prelude helps you understand your recovery.
+                Prelude giúp bạn hiểu rõ quá trình hồi phục của mình.
               </h1>
               <div className="mt-10 max-w-[56ch] space-y-5 text-lg leading-relaxed text-graphite">
                 <p data-intro>
-                  Ask anything about rehabilitation and get{" "}
-                  <InlineLink href="#readers">clear answers</InlineLink>{" "}
-                  grounded in clinical guidelines.
+                  Đặt câu hỏi về phục hồi chức năng và nhận{" "}
+                  <InlineLink href="#readers">câu trả lời rõ ràng</InlineLink>{" "}
+                  dựa trên hướng dẫn chuyên môn.
                 </p>
                 <p data-intro>
-                  Follow a{" "}
-                  <InlineLink href="#conditions">care pathway</InlineLink> to
-                  see where you are and what comes next.
+                  Theo dõi{" "}
+                  <InlineLink href="#conditions">lộ trình chăm sóc</InlineLink>{" "}
+                  để biết bạn đang ở đâu và bước tiếp theo là gì.
                 </p>
               </div>
             </div>
@@ -96,9 +116,9 @@ export function LandingPage() {
                 id="pathway"
                 className="scroll-mt-20 px-6 py-20 sm:px-10"
               >
-                <Lead title="Care pathways.">
-                  Seven stages from diagnosis to follow-up, with evidence at
-                  every step.
+                <Lead title="Lộ trình chăm sóc.">
+                  Bảy giai đoạn từ chẩn đoán đến tái khám, với bằng chứng ở từng
+                  bước.
                 </Lead>
                 <div className="mt-14">
                   <PathwayExplorer />
@@ -109,8 +129,9 @@ export function LandingPage() {
                 id="conditions"
                 className="scroll-mt-20 px-6 py-20 sm:px-10"
               >
-                <Lead title="Conditions.">
-                  Pathways for the conditions people most often recover from.
+                <Lead title="Tình trạng bệnh.">
+                  Lộ trình cho những tình trạng thường gặp nhất trong phục hồi
+                  chức năng.
                 </Lead>
                 <ul className="mt-14 grid grid-cols-2 gap-5 sm:grid-cols-3">
                   {covers.map((cover) => {
@@ -125,10 +146,12 @@ export function LandingPage() {
                           )}
                         >
                           <span className="text-2xl leading-[1.05] tracking-[-0.03em]">
-                            {cover.condition}
+                            {cover.label}
                           </span>
                           <span className="flex items-end justify-between">
-                            <span className="text-xs font-medium">Pathway</span>
+                            <span className="text-xs font-medium">
+                              Lộ trình
+                            </span>
                             <ConditionIcon />
                           </span>
                         </a>
@@ -140,8 +163,9 @@ export function LandingPage() {
 
               <section id="readers" className="scroll-mt-20">
                 <div className="px-6 pt-20 pb-14 sm:px-10">
-                  <Lead title="Built for every reader.">
-                    The same evidence, explained at the right depth for you.
+                  <Lead title="Dành cho mọi người.">
+                    Cùng một nguồn bằng chứng, được giải thích ở mức độ phù hợp
+                    với bạn.
                   </Lead>
                 </div>
                 <ReaderCells />

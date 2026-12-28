@@ -15,8 +15,8 @@ import { AuthShell } from "./auth-shell"
 import { FieldError } from "./field-error"
 
 const loginSchema = z.object({
-  email: z.email("Please enter a valid email address."),
-  password: z.string().min(1, "Password is required."),
+  email: z.email("Hãy nhập địa chỉ email hợp lệ."),
+  password: z.string().min(1, "Bạn chưa nhập mật khẩu."),
 })
 
 export function LoginPage({ redirectTo }: { redirectTo?: string }) {
@@ -49,7 +49,7 @@ export function LoginPage({ redirectTo }: { redirectTo?: string }) {
         setFormError(error.message)
         return
       }
-      setFormError("Unable to sign in right now. Please try again.")
+      setFormError("Hiện chưa đăng nhập được. Bạn thử lại sau.")
     },
   })
 
@@ -70,10 +70,10 @@ export function LoginPage({ redirectTo }: { redirectTo?: string }) {
 
   return (
     <AuthShell
-      title="Welcome to Prelude Health"
+      title="Chào mừng đến với Prelude Health"
       description={
         <>
-          Don&apos;t have an account? <Link to="/register">Sign up</Link>
+          Chưa có tài khoản? <Link to="/register">Đăng ký</Link>
         </>
       }
     >
@@ -104,7 +104,7 @@ export function LoginPage({ redirectTo }: { redirectTo?: string }) {
                   name={field.name}
                   type="email"
                   autoComplete="email"
-                  placeholder="m@example.com"
+                  placeholder="ten@example.com"
                   value={field.state.value}
                   onBlur={field.handleBlur}
                   onChange={(event) => field.handleChange(event.target.value)}
@@ -124,7 +124,7 @@ export function LoginPage({ redirectTo }: { redirectTo?: string }) {
           <form.Field name="password">
             {(field) => (
               <Field>
-                <FieldLabel htmlFor={field.name}>Password</FieldLabel>
+                <FieldLabel htmlFor={field.name}>Mật khẩu</FieldLabel>
                 <Input
                   id={field.name}
                   name={field.name}
@@ -155,8 +155,8 @@ export function LoginPage({ redirectTo }: { redirectTo?: string }) {
                   disabled={isSubmitting || loginMutation.isPending}
                 >
                   {isSubmitting || loginMutation.isPending
-                    ? "Signing in..."
-                    : "Login"}
+                    ? "Đang đăng nhập..."
+                    : "Đăng nhập"}
                 </Button>
               )}
             </form.Subscribe>

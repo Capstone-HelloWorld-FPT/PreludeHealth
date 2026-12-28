@@ -33,8 +33,8 @@ export function TherapyForm({
         const assigned = list.filter((order) => order.status === "assigned")
         return assigned.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            They have no order with a therapist yet. The main doctor orders
-            therapy, then somebody assigns the therapist.
+            Chưa có chỉ định tập nào được giao kỹ thuật viên. Bác sĩ chính ra
+            chỉ định, sau đó sẽ có người phân công kỹ thuật viên.
           </p>
         ) : (
           <SessionForm orders={assigned} onDone={onDone} />
@@ -56,7 +56,7 @@ function SessionForm({
   const [orderId, setOrderId] = useState(orders[0].id)
   const [date, setDate] = useState(clinicToday())
   const [slot, setSlot] = useState<FreeSlot | null>(null)
-  const book = useChange({ success: "Session booked.", onDone })
+  const book = useChange({ success: "Đã đặt buổi tập.", onDone })
   const order = orders.find((it) => it.id === orderId) ?? orders[0]
 
   return (
@@ -77,7 +77,7 @@ function SessionForm({
       }}
     >
       <div className="grid grid-cols-2 gap-4">
-        <Labelled label="Order" htmlFor={`${id}-order`}>
+        <Labelled label="Chỉ định" htmlFor={`${id}-order`}>
           <NativeSelect
             id={`${id}-order`}
             className="w-full"
@@ -90,12 +90,12 @@ function SessionForm({
             {orders.map((it) => (
               <NativeSelectOption key={it.id} value={it.id}>
                 {skillLabels[it.skill]}
-                {it.kind === "assessment" && " (assessment)"}
+                {it.kind === "assessment" && " (lượng giá)"}
               </NativeSelectOption>
             ))}
           </NativeSelect>
         </Labelled>
-        <Labelled label="Day" htmlFor={`${id}-date`}>
+        <Labelled label="Ngày" htmlFor={`${id}-date`}>
           <Input
             id={`${id}-date`}
             type="date"
@@ -118,7 +118,7 @@ function SessionForm({
       <FormError error={book.error} />
       <DialogFooter>
         <Button type="submit" disabled={book.isPending || !slot}>
-          Book
+          Đặt lịch
         </Button>
       </DialogFooter>
     </form>

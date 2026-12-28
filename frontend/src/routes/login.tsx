@@ -11,7 +11,7 @@ export const Route = createFileRoute("/login")({
       ? { redirect: search.redirect }
       : {},
   head: () => ({
-    meta: [{ title: `Sign in — ${site.name}` }],
+    meta: [{ title: `Đăng nhập — ${site.name}` }],
   }),
   component: LoginRoute,
 })

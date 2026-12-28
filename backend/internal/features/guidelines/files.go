@@ -50,15 +50,15 @@ func (f *Feature) upload(w http.ResponseWriter, r *http.Request) {
 	}
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		writeError(w, r, huma.Error404NotFound("Guideline not found."))
+		writeError(w, r, huma.Error404NotFound("Không tìm thấy hướng dẫn chuyên môn."))
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxPDFBytes+formInMemory)
 	if err := r.ParseMultipartForm(formInMemory); err != nil {
 		if _, tooLarge := errors.AsType[*http.MaxBytesError](err); tooLarge {
-			err = huma.NewError(http.StatusRequestEntityTooLarge, "The PDF is larger than 64 MB.")
+			err = huma.NewError(http.StatusRequestEntityTooLarge, "Tệp PDF lớn hơn 64 MB.")
 		} else {
-			err = huma.Error400BadRequest("The upload could not be read.")
+			err = huma.Error400BadRequest("Không đọc được tệp tải lên.")
 		}
 		writeError(w, r, err)
 		return
@@ -72,14 +72,14 @@ func (f *Feature) upload(w http.ResponseWriter, r *http.Request) {
 	}
 	file, header, err := r.FormFile("file")
 	if err != nil {
-		writeError(w, r, invalid("file", "Choose a PDF."))
+		writeError(w, r, invalid("file", "Hãy chọn một tệp PDF."))
 		return
 	}
 	defer file.Close()
 	hash := sha256.New()
 	start := make([]byte, len("%PDF-"))
 	if _, err := io.ReadFull(file, start); err != nil || string(start) != "%PDF-" {
-		writeError(w, r, invalid("file", "This file is not a PDF."))
+		writeError(w, r, invalid("file", "Tệp này không phải PDF."))
 		return
 	}
 	hash.Write(start)
@@ -112,18 +112,18 @@ func (f *Feature) upload(w http.ResponseWriter, r *http.Request) {
 func parseDraft(r *http.Request) (*newDraft, error) {
 	importKey, err := uuid.Parse(r.FormValue("import_key"))
 	if err != nil {
-		return nil, invalid("import_key", "Must be a UUID.")
+		return nil, invalid("import_key", "Phải là một mã UUID.")
 	}
 	pages, err := strconv.Atoi(r.FormValue("page_count"))
 	if err != nil || pages < 1 || pages > maxPages {
-		return nil, invalid("page_count", "Must be between 1 and 5000.")
+		return nil, invalid("page_count", "Phải nằm trong khoảng từ 1 đến 5000.")
 	}
 	draft := &newDraft{importKey: importKey, engine: strings.TrimSpace(r.FormValue("engine")), pageCount: pages}
 	if draft.engine == "" || len(draft.engine) > 50 {
-		return nil, invalid("engine", "Must have 1 to 50 characters.")
+		return nil, invalid("engine", "Phải có từ 1 đến 50 ký tự.")
 	}
 	if version := strings.TrimSpace(r.FormValue("engine_version")); len(version) > 50 {
-		return nil, invalid("engine_version", "Must have at most 50 characters.")
+		return nil, invalid("engine_version", "Không được quá 50 ký tự.")
 	} else if version != "" {
 		draft.engineVersion = &version
 	}
@@ -138,7 +138,7 @@ func (f *Feature) download(w http.ResponseWriter, r *http.Request) {
 	}
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		writeError(w, r, huma.Error404NotFound("File not found."))
+		writeError(w, r, huma.Error404NotFound("Không tìm thấy tệp."))
 		return
 	}
 	file, err := f.DB.GuidelineFile.Get(r.Context(), id)

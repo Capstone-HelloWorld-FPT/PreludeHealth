@@ -2,44 +2,44 @@ import { ChevronRight } from "lucide-react"
 
 const readers = [
   {
-    title: "For patients",
-    text: "Understand your rehabilitation in plain words.",
+    title: "Dành cho người bệnh",
+    text: "Hiểu rõ quá trình phục hồi chức năng bằng lời dễ hiểu.",
     tools: [
-      "Ask in your own words",
-      "Follow your care pathway",
-      "Mark stages you've done",
+      "Đặt câu hỏi theo cách của bạn",
+      "Theo dõi lộ trình chăm sóc",
+      "Đánh dấu giai đoạn đã hoàn thành",
     ],
-    link: { label: "Browse care pathways", href: "#conditions" },
+    link: { label: "Xem các lộ trình chăm sóc", href: "#conditions" },
   },
   {
-    title: "For caregivers",
-    text: "Learn how to support recovery at home.",
+    title: "Dành cho người nhà",
+    text: "Biết cách hỗ trợ quá trình hồi phục tại nhà.",
     tools: [
-      "Terms explained simply",
-      "Goals and how to help",
-      "Sources behind each answer",
+      "Thuật ngữ được giải thích đơn giản",
+      "Mục tiêu và cách hỗ trợ",
+      "Nguồn dẫn đằng sau mỗi câu trả lời",
     ],
-    link: { label: "See the stroke pathway", href: "#pathway" },
+    link: { label: "Xem lộ trình đột quỵ", href: "#pathway" },
   },
   {
-    title: "For clinicians",
-    text: "Search guideline knowledge and trace every answer.",
+    title: "Dành cho bác sĩ",
+    text: "Tra cứu hướng dẫn chuyên môn và lần vết từng câu trả lời.",
     tools: [
-      "Natural-language search",
-      "Evidence chain",
-      "Compare assessments and goals",
+      "Tìm kiếm bằng ngôn ngữ tự nhiên",
+      "Chuỗi bằng chứng",
+      "So sánh lượng giá và mục tiêu",
     ],
-    link: { label: "Browse care pathways", href: "#conditions" },
+    link: { label: "Xem các lộ trình chăm sóc", href: "#conditions" },
   },
   {
-    title: "For students",
-    text: "See how rehabilitation concepts connect.",
+    title: "Dành cho sinh viên",
+    text: "Thấy rõ cách các khái niệm phục hồi chức năng kết nối với nhau.",
     tools: [
-      "Concept lookup",
-      "Pathway visualisation",
-      "Evidence for each stage",
+      "Tra cứu khái niệm",
+      "Trực quan hóa lộ trình",
+      "Bằng chứng cho từng giai đoạn",
     ],
-    link: { label: "See the stroke pathway", href: "#pathway" },
+    link: { label: "Xem lộ trình đột quỵ", href: "#pathway" },
   },
 ]
 

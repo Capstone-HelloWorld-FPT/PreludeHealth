@@ -147,7 +147,7 @@ func (f *Feature) showSession(ctx context.Context, id uuid.UUID, cs *care.Case) 
 
 func (f *Feature) requireSessionChangeable(ctx context.Context, db *ent.Client, actor care.Actor, s *ent.TherapySession) error {
 	if s.Status != therapysession.StatusBooked {
-		return rest.Refuse("wrong_state", "Only a booked session can be changed.")
+		return rest.Refuse("wrong_state", "Chỉ buổi tập đã đặt mới có thể thay đổi.")
 	}
 	return f.requireInTime(ctx, db, actor, s.StartsAt)
 }
@@ -169,7 +169,7 @@ func (f *Feature) moveSession(ctx context.Context, acc *ent.Account, in *MoveInp
 			return err
 		}
 		if order.Status != therapyorder.StatusAssigned {
-			return rest.Refuse("wrong_state", "This order has no therapist, or is over.")
+			return rest.Refuse("wrong_state", "Chỉ định này chưa có kỹ thuật viên hoặc đã kết thúc.")
 		}
 		slot, err := f.hold(ctx, db, in.Body)
 		if err != nil {
@@ -180,7 +180,7 @@ func (f *Feature) moveSession(ctx context.Context, acc *ent.Account, in *MoveInp
 			return err
 		}
 		if responsible == nil || *responsible.TherapistID != slot.AccountID {
-			return rest.Invalid("shift_id", "Choose a shift of the patient's therapist.")
+			return rest.Invalid("shift_id", "Hãy chọn ca làm việc của kỹ thuật viên phụ trách người bệnh.")
 		}
 
 		// The chain continues through the copy, and each session is replaced only once.

@@ -133,12 +133,14 @@ it("lists every page of today's visits by time, and checks a patient in", async 
 
   await screen.findByText("Early Patient")
   expect(
-    screen.getAllByRole("button", { name: /^Check in/ }).map((b) => b.ariaLabel)
-  ).toEqual(["Check in Early Patient", "Check in Late Patient"])
+    screen
+      .getAllByRole("button", { name: /^Tiếp nhận/ })
+      .map((b) => b.ariaLabel)
+  ).toEqual(["Tiếp nhận Early Patient", "Tiếp nhận Late Patient"])
   expect(screen.queryByText("Week")).not.toBeInTheDocument()
 
   await userEvent.click(
-    screen.getByRole("button", { name: "Check in Early Patient" })
+    screen.getByRole("button", { name: "Tiếp nhận Early Patient" })
   )
   await waitFor(() => expect(api.count(VISITS)).toBe(2))
   expect(api.count(checkIn)).toBe(1)
@@ -155,7 +157,7 @@ it("shows a doctor their visits without check-in", async () => {
     await screen.findByRole("button", { name: /A Patient, 08:00/ })
   ).toBeInTheDocument()
   expect(
-    screen.queryByRole("button", { name: /Check in/ })
+    screen.queryByRole("button", { name: /Tiếp nhận/ })
   ).not.toBeInTheDocument()
 })
 
@@ -182,7 +184,7 @@ it("shows a therapist their sessions", async () => {
 
   await userEvent.click(
     await screen.findByRole("button", {
-      name: /A Patient, 08:00, Therapy session, Completed/,
+      name: /A Patient, 08:00, Buổi tập, Hoàn thành/,
     })
   )
   expect(screen.getByRole("dialog")).toHaveTextContent("08:00 – 08:45")
@@ -198,9 +200,9 @@ it("accepts only the chosen changes of a proposal", async () => {
   await userEvent.click(
     await screen.findByRole("button", { name: /Proposed Patient/ })
   )
-  expect(screen.getByRole("button", { name: "Reject" })).toBeDisabled()
+  expect(screen.getByRole("button", { name: "Từ chối" })).toBeDisabled()
   await userEvent.click(screen.getByRole("checkbox", { name: /Sitting/ }))
-  await userEvent.click(screen.getByRole("button", { name: "Accept" }))
+  await userEvent.click(screen.getByRole("button", { name: "Chấp nhận" }))
 
   await waitFor(() =>
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
@@ -223,8 +225,8 @@ it("keeps the dialog open with the reason when the API refuses", async () => {
   await userEvent.click(
     await screen.findByRole("button", { name: /Proposed Patient/ })
   )
-  await userEvent.type(screen.getByLabelText("Reason"), "Not yet")
-  await userEvent.click(screen.getByRole("button", { name: "Reject" }))
+  await userEvent.type(screen.getByLabelText("Lý do"), "Not yet")
+  await userEvent.click(screen.getByRole("button", { name: "Từ chối" }))
 
   expect(
     await screen.findByText("This proposal is already decided.")
@@ -238,7 +240,7 @@ it("opens lists that are logged only when a super admin asks", async () => {
     "super_admin"
   )
 
-  const show = await screen.findByRole("button", { name: "Show them" })
+  const show = await screen.findByRole("button", { name: "Hiển thị" })
   expect(api.count(PROPOSALS)).toBe(0)
   await userEvent.click(show)
   expect(await screen.findByText(/Proposed Patient/)).toBeInTheDocument()
@@ -260,7 +262,7 @@ it("shows waiting orders only to the side that assigns therapists", async () => 
   )
 
   expect(
-    await screen.findByText("Nothing needs you right now.")
+    await screen.findByText("Hiện không có việc nào cần bạn xử lý.")
   ).toBeInTheDocument()
   expect(api.count("GET /api/therapy-orders?status=waiting&limit=100")).toBe(1)
 })
@@ -288,7 +290,7 @@ it("lets a patient answer about a covered visit", async () => {
   })
 
   await userEvent.click(
-    await screen.findByRole("button", { name: "Keep this day" })
+    await screen.findByRole("button", { name: "Giữ ngày này" })
   )
   await waitFor(() =>
     expect(api.requests).toContainEqual({
@@ -296,7 +298,7 @@ it("lets a patient answer about a covered visit", async () => {
       body: { choice: "keep_day" },
     })
   )
-  expect(screen.queryByText("Needs you")).not.toBeInTheDocument()
+  expect(screen.queryByText("Cần bạn xử lý")).not.toBeInTheDocument()
 })
 
 it("groups the reception's day by status", async () => {
@@ -312,12 +314,12 @@ it("groups the reception's day by status", async () => {
     },
   })
 
-  const arrived = await screen.findByRole("button", { name: "Arrived 1" })
+  const arrived = await screen.findByRole("button", { name: "Đã đến 1" })
   expect(
     screen
       .getAllByRole("heading", { level: 3 })
       .map(({ textContent }) => textContent)
-  ).toEqual(["Arrived 1", "Booked 1"])
+  ).toEqual(["Đã đến 1", "Đã đặt 1"])
 
   await userEvent.click(arrived)
   expect(
@@ -332,16 +334,16 @@ it("says when the visits couldn't be loaded, not that there are none", async () 
   open(["appointments.manage"], { [VISITS]: { status: 500 } })
 
   expect(
-    await screen.findByText(/Couldn't load every booking/)
+    await screen.findByText(/Không tải được toàn bộ lịch hẹn/)
   ).toBeInTheDocument()
-  expect(screen.queryByText("No bookings")).not.toBeInTheDocument()
+  expect(screen.queryByText("Chưa có lịch hẹn")).not.toBeInTheDocument()
 })
 
 it("opens the chat without putting the question in the address", async () => {
   const { api, router } = open(["guidelines.ask"])
 
   await userEvent.type(
-    await screen.findByLabelText("Ask the guidelines"),
+    await screen.findByLabelText("Hỏi hướng dẫn chuyên môn"),
     "A question{Enter}"
   )
 
@@ -354,10 +356,10 @@ it("links only the areas the account may open", async () => {
   open(["guidelines.ask"])
 
   expect(
-    await screen.findByRole("link", { name: "Guidelines" })
+    await screen.findByRole("link", { name: "Hướng dẫn chuyên môn" })
   ).toBeInTheDocument()
   expect(
-    screen.queryByRole("link", { name: "Management" })
+    screen.queryByRole("link", { name: "Quản trị" })
   ).not.toBeInTheDocument()
 })
 
@@ -391,8 +393,8 @@ it("lets a patient record an exercise at home", async () => {
   const done = "POST /api/me/exercises/x/results"
   const { api } = open([], { ...mine({}), [done]: { status: 201 } })
 
-  expect(await screen.findByText("1 of 2")).toBeInTheDocument()
-  await userEvent.click(screen.getByRole("button", { name: "Done" }))
+  expect(await screen.findByText("1/2")).toBeInTheDocument()
+  await userEvent.click(screen.getByRole("button", { name: "Đã tập" }))
   await waitFor(() => expect(api.count(done)).toBe(1))
 })
 
@@ -404,22 +406,22 @@ it("shows a patient who feels unwell the emergency number", async () => {
   })
 
   await userEvent.click(
-    await screen.findByRole("button", { name: "Feeling unwell" })
+    await screen.findByRole("button", { name: "Thấy không ổn" })
   )
-  await userEvent.click(screen.getByRole("checkbox", { name: "Fell" }))
+  await userEvent.click(screen.getByRole("checkbox", { name: "Té ngã" }))
   expect(
-    screen.queryByRole("link", { name: "Call 113 now" })
+    screen.queryByRole("link", { name: "Gọi 113 ngay" })
   ).not.toBeInTheDocument()
-  await userEvent.click(
-    screen.getByRole("checkbox", { name: "Trouble speaking" })
-  )
-  expect(screen.getByRole("link", { name: "Call 113 now" })).toHaveAttribute(
+  await userEvent.click(screen.getByRole("checkbox", { name: "Nói khó" }))
+  expect(screen.getByRole("link", { name: "Gọi 113 ngay" })).toHaveAttribute(
     "href",
     "tel:113"
   )
-  await userEvent.click(screen.getByRole("button", { name: "Tell the clinic" }))
+  await userEvent.click(screen.getByRole("button", { name: "Báo phòng khám" }))
 
-  expect(await screen.findByText("The clinic knows")).toBeInTheDocument()
+  expect(
+    await screen.findByText("Phòng khám đã nhận thông tin")
+  ).toBeInTheDocument()
   expect(
     api.requests.find(({ route }) => route === report)?.body
   ).toMatchObject({
@@ -449,9 +451,9 @@ it("puts who feels unwell first, and only their doctor closes it", async () => {
   await screen.findByRole("button", { name: /Proposed Patient/ })
   expect(row.closest("ul")?.querySelector("button")).toBe(row)
   await userEvent.click(row)
-  expect(screen.getByRole("dialog")).toHaveTextContent("Trouble speaking")
+  expect(screen.getByRole("dialog")).toHaveTextContent("Nói khó")
   expect(
-    screen.queryByRole("button", { name: "Allow exercises again" })
+    screen.queryByRole("button", { name: "Cho phép tập lại" })
   ).not.toBeInTheDocument()
 })
 
@@ -466,7 +468,7 @@ it("records who didn't come", async () => {
   await userEvent.click(
     await screen.findByRole("button", { name: /^A Patient, 00:00/ })
   )
-  await userEvent.click(screen.getByRole("button", { name: "Didn't come" }))
+  await userEvent.click(screen.getByRole("button", { name: "Vắng" }))
   await waitFor(() => expect(api.count(absence)).toBe(1))
 })
 
@@ -500,9 +502,9 @@ it("needs a note to approve ending a treatment", async () => {
   await userEvent.click(
     await screen.findByRole("button", { name: /Lost Patient/ })
   )
-  const approve = screen.getByRole("button", { name: "End the treatment" })
+  const approve = screen.getByRole("button", { name: "Đóng đợt điều trị" })
   expect(approve).toBeDisabled()
-  await userEvent.type(screen.getByLabelText("Note"), "Agreed")
+  await userEvent.type(screen.getByLabelText("Ghi chú"), "Agreed")
   await userEvent.click(approve)
   await waitFor(() => expect(api.count(decision)).toBe(1))
   expect(api.requests.find(({ route }) => route === decision)?.body).toEqual({

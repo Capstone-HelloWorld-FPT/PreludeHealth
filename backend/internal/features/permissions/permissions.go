@@ -56,7 +56,7 @@ func (f *Feature) myRoles(ctx context.Context, _ *struct{}) (*MyRolesResponse, e
 	p, _ := authn.FromContext(ctx)
 	assignments, err := p.Account.QueryAccountRoles().WithRole().All(ctx)
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to load roles.")
+		return nil, huma.Error500InternalServerError("Không tải được vai trò. Hãy thử lại.")
 	}
 	now := time.Now()
 	resp := &MyRolesResponse{}
@@ -71,7 +71,7 @@ func (f *Feature) myRoles(ctx context.Context, _ *struct{}) (*MyRolesResponse, e
 	}
 	decisions, err := f.Checker.Decisions(ctx, p.Account, rbac.Global())
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to resolve permissions.")
+		return nil, huma.Error500InternalServerError("Không xác định được quyền. Hãy thử lại.")
 	}
 	resp.Body.Permissions = decisions
 	return resp, nil

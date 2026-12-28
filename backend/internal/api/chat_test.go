@@ -159,7 +159,7 @@ func TestTheChatCitesPublishedGuidelines(t *testing.T) {
 func TestChatErrorsDoNotShowWhatTheProviderSaid(t *testing.T) {
 	a := newApp(t, withChat(fakeModels(t)))
 	chunks := a.ask(a.with("guidelines.ask"), said("user", "Câu hỏi hỏng"))
-	if text := chunkOf(chunks, "error")["errorText"]; text != "The assistant couldn't finish this reply. Try again." {
+	if text := chunkOf(chunks, "error")["errorText"]; text != "Trợ lý không thể hoàn thành câu trả lời này. Hãy thử lại." {
 		t.Errorf("got %v", chunks)
 	}
 }

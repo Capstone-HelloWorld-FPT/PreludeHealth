@@ -34,8 +34,8 @@ func (s *Sender) SendVerificationOTP(ctx context.Context, toEmail, code string, 
 	payload := map[string]any{
 		"from":    s.From,
 		"to":      []string{toEmail},
-		"subject": "Verify your email address",
-		"text":    fmt.Sprintf("Your verification code is %s. It expires in %d minutes.", code, int(ttl.Minutes())),
+		"subject": "Xác minh địa chỉ email của bạn",
+		"text":    fmt.Sprintf("Mã xác minh của bạn là %s. Mã có hiệu lực trong %d phút.", code, int(ttl.Minutes())),
 	}
 	body, err := json.Marshal(payload)
 	if err != nil {

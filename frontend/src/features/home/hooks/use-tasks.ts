@@ -145,14 +145,14 @@ export function useTasks(
   }))
 
   const lists: Array<[string, UseQueryResult]> = [
-    ["who feels unwell", alerts],
-    ["data breaches", breaches],
-    ["phone calls", calls],
-    ["therapy orders", orders],
-    ["proposals", proposals],
-    ["doctor changes", changes],
-    ["treatments to end", closures],
-    ["roadmaps and stages", waiting],
+    ["cảnh báo sức khỏe", alerts],
+    ["vụ lộ dữ liệu", breaches],
+    ["cuộc gọi cần thực hiện", calls],
+    ["chỉ định tập", orders],
+    ["đề nghị", proposals],
+    ["yêu cầu đổi bác sĩ", changes],
+    ["yêu cầu đóng đợt điều trị", closures],
+    ["lộ trình và giai đoạn", waiting],
   ]
   const failed = lists.filter(([, query]) => query.isError)
 

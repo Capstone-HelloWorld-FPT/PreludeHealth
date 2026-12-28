@@ -52,10 +52,10 @@ func (f *Feature) openEpisode(ctx context.Context, acc *ent.Account, in *OpenEpi
 			return uuid.Nil, err
 		}
 		if isOpen {
-			return uuid.Nil, rest.Refuse("episode_open", "This patient is already being treated.")
+			return uuid.Nil, rest.Refuse("episode_open", "Người bệnh này đang có một đợt điều trị mở.")
 		}
 		if in.Body.DoctorID == care.Or0(p.AccountID) {
-			return uuid.Nil, rest.Invalid("doctor_id", "Choose another doctor.")
+			return uuid.Nil, rest.Invalid("doctor_id", "Hãy chọn một bác sĩ khác.")
 		}
 		if err := care.RequireRoom(ctx, db, in.Body.DoctorID); err != nil {
 			return uuid.Nil, err

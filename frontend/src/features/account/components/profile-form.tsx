@@ -19,19 +19,16 @@ import { useUpdateProfile } from "../hooks/use-account"
 import { SettingsRow } from "./settings-row"
 
 const profileSchema = z.object({
-  first_name: z.string().trim().min(1, "First name is required.").max(100),
+  first_name: z.string().trim().min(1, "Bạn chưa nhập tên.").max(100),
   middle_name: z.string().trim().max(100),
-  last_name: z.string().trim().min(1, "Last name is required.").max(100),
+  last_name: z.string().trim().min(1, "Bạn chưa nhập họ.").max(100),
   biological_sex: z.enum(["male", "female", "intersex"], {
-    error: "Please select your biological sex.",
+    error: "Hãy chọn giới tính sinh học.",
   }),
   date_of_birth: z
     .string()
-    .min(1, "Date of birth is required.")
-    .refine(
-      (value) => value < today(),
-      "The date of birth must be in the past."
-    ),
+    .min(1, "Bạn chưa chọn ngày sinh.")
+    .refine((value) => value < today(), "Ngày sinh phải trước ngày hôm nay."),
 })
 
 type FieldName = keyof z.infer<typeof profileSchema>
@@ -91,7 +88,7 @@ export function ProfileForm({
         setFormError(
           error instanceof ApiError
             ? error.message
-            : "Unable to save your profile right now. Please try again."
+            : "Hiện chưa lưu được hồ sơ. Bạn thử lại sau."
         )
       }
     },
@@ -123,13 +120,13 @@ export function ProfileForm({
         </p>
       ) : null}
 
-      <SettingsRow label="Name">
+      <SettingsRow label="Họ tên">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {(
             [
-              ["first_name", "First", "given-name"],
-              ["middle_name", "Middle (optional)", "additional-name"],
-              ["last_name", "Last", "family-name"],
+              ["first_name", "Tên", "given-name"],
+              ["middle_name", "Tên đệm (không bắt buộc)", "additional-name"],
+              ["last_name", "Họ", "family-name"],
             ] as const
           ).map(([name, label, autoComplete]) => (
             <form.Field key={name} name={name}>
@@ -169,7 +166,7 @@ export function ProfileForm({
           const errors = errorsFor("biological_sex", field.state.meta.errors)
           return (
             <SettingsRow
-              label="Biological sex"
+              label="Giới tính sinh học"
               htmlFor="settings-biological_sex"
             >
               <Field
@@ -186,7 +183,7 @@ export function ProfileForm({
                     className="w-full data-[size=default]:h-10"
                     aria-invalid={errors.length > 0}
                   >
-                    <SelectValue placeholder="Select..." />
+                    <SelectValue placeholder="Chọn..." />
                   </SelectTrigger>
                   <SelectContent>
                     {biologicalSexOptions.map((option) => (
@@ -207,7 +204,7 @@ export function ProfileForm({
         {(field) => {
           const errors = errorsFor("date_of_birth", field.state.meta.errors)
           return (
-            <SettingsRow label="Date of birth" htmlFor="settings-date_of_birth">
+            <SettingsRow label="Ngày sinh" htmlFor="settings-date_of_birth">
               <Field
                 data-invalid={errors.length > 0 || undefined}
                 className="sm:max-w-xs"
@@ -241,14 +238,14 @@ export function ProfileForm({
                 role="status"
                 className="text-sm text-muted-foreground sm:mr-auto"
               >
-                Changes saved.
+                Đã lưu thay đổi.
               </p>
             ) : null}
             <Button type="button" variant="ghost" onClick={onCancel}>
-              Close
+              Đóng
             </Button>
             <Button type="submit" disabled={!isDirty || isSubmitting}>
-              {isSubmitting ? "Saving..." : "Save changes"}
+              {isSubmitting ? "Đang lưu..." : "Lưu thay đổi"}
             </Button>
           </div>
         )}

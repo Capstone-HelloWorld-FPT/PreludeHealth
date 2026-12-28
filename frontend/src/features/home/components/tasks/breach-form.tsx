@@ -30,26 +30,26 @@ export function BreachForm({
   const [actions, setActions] = useState(breach.actions_taken ?? "")
   const [level, setLevel] = useState(breach.breach_level ?? "")
   const [isResolved, setIsResolved] = useState(false)
-  const save = useChange({ success: "Data breach updated.", onDone })
+  const save = useChange({ success: "Đã cập nhật vụ lộ dữ liệu.", onDone })
 
   const steps: Array<{ step: Step; label: string; due: string }> = [
     ...(breach.attack_due_at
       ? [
           {
             step: "attack_reported_at" as const,
-            label: "Attack reported",
+            label: "Đã báo cáo tấn công",
             due: breach.attack_due_at,
           },
         ]
       : []),
     {
       step: "authority_notified_at",
-      label: "Authority told",
+      label: "Đã thông báo cơ quan chức năng",
       due: breach.authority_due_at,
     },
     {
       step: "patients_notified_at",
-      label: "Patients told",
+      label: "Đã thông báo người bệnh",
       due: breach.authority_due_at,
     },
   ]
@@ -74,8 +74,8 @@ export function BreachForm({
   return (
     <>
       <dl className="grid gap-3 sm:grid-cols-2">
-        <Fact label="Found">{formatMoment(breach.detected_at)}</Fact>
-        <Fact label="Reported by">{breach.reported_by.full_name}</Fact>
+        <Fact label="Phát hiện lúc">{formatMoment(breach.detected_at)}</Fact>
+        <Fact label="Người báo cáo">{breach.reported_by.full_name}</Fact>
         {steps
           .filter(({ step }) => breach[step])
           .map(({ step, label }) => (
@@ -90,9 +90,9 @@ export function BreachForm({
           .map(({ step, label, due }) => (
             <Labelled
               key={step}
-              label={`${label} on`}
+              label={`Thời điểm: ${label.toLowerCase()}`}
               htmlFor={`${id}-${step}`}
-              hint={`Due ${formatMoment(due)}`}
+              hint={`Hạn ${formatMoment(due)}`}
             >
               <Input
                 id={`${id}-${step}`}
@@ -104,7 +104,7 @@ export function BreachForm({
               />
             </Labelled>
           ))}
-        <Labelled label="People affected" htmlFor={`${id}-affected`}>
+        <Labelled label="Số người bị ảnh hưởng" htmlFor={`${id}-affected`}>
           <Input
             id={`${id}-affected`}
             type="number"
@@ -115,21 +115,25 @@ export function BreachForm({
         </Labelled>
       </div>
       <TextField
-        label="Consequences"
+        label="Hậu quả"
         value={consequences}
         onChange={setConsequences}
       />
-      <TextField label="Actions taken" value={actions} onChange={setActions} />
+      <TextField
+        label="Biện pháp đã thực hiện"
+        value={actions}
+        onChange={setActions}
+      />
       {access?.nodes.includes("data_breaches.conclude") ? (
         <TextField
-          label="Conclusion: how serious it is"
+          label="Kết luận: mức độ nghiêm trọng"
           value={level}
           onChange={setLevel}
         />
       ) : (
         breach.breach_level && (
           <dl>
-            <Fact label="Conclusion">{breach.breach_level}</Fact>
+            <Fact label="Kết luận">{breach.breach_level}</Fact>
           </dl>
         )
       )}
@@ -138,7 +142,7 @@ export function BreachForm({
           checked={isResolved}
           onCheckedChange={(isChecked) => setIsResolved(isChecked)}
         />
-        Everything is done. Take it off the list.
+        Đã xử lý xong, gỡ khỏi danh sách.
       </label>
       <FormError error={save.error} />
       <DialogFooter>
@@ -157,7 +161,7 @@ export function BreachForm({
             })
           }
         >
-          Save
+          Lưu
         </Button>
       </DialogFooter>
     </>

@@ -19,8 +19,8 @@ export function ClinicRoleSection({ userId }: { userId: number }) {
   if (!data) return null
   return (
     <SheetSection
-      title="Work in the clinic"
-      description="Who can be chosen as a patient's doctor or therapist. What they may do still comes from their roles."
+      title="Làm việc tại phòng khám"
+      description="Những ai có thể được chọn làm bác sĩ hoặc kỹ thuật viên của người bệnh. Quyền thao tác vẫn dựa trên vai trò của họ."
     >
       <ClinicRoleForm key={JSON.stringify(data)} userId={userId} role={data} />
     </SheetSection>
@@ -44,7 +44,7 @@ function ClinicRoleForm({
       // Who can be chosen as a doctor or therapist, and who gets shifts.
       void queryClient.invalidateQueries({ queryKey: homeKeys.all })
     },
-    success: "Saved",
+    success: "Đã lưu",
   })
 
   return (
@@ -61,11 +61,11 @@ function ClinicRoleForm({
       <div className="flex min-h-9 flex-wrap items-center gap-x-4 gap-y-2">
         <label className="flex cursor-pointer items-center gap-3">
           <Checkbox checked={isDoctor} onCheckedChange={setIsDoctor} />
-          Doctor
+          Bác sĩ
         </label>
         {isDoctor && (
           <label className="flex items-center gap-2 text-muted-foreground">
-            Up to
+            Tối đa
             <Input
               type="number"
               required
@@ -75,7 +75,7 @@ function ClinicRoleForm({
               value={max}
               onChange={(event) => setMax(event.target.value)}
             />
-            patients
+            người bệnh
           </label>
         )}
       </div>
@@ -98,7 +98,7 @@ function ClinicRoleForm({
       )}
       <FormError error={save.error} />
       <Button type="submit" size="sm" disabled={save.isPending}>
-        Save
+        Lưu
       </Button>
     </form>
   )

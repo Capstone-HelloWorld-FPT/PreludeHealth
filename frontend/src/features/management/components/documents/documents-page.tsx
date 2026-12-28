@@ -18,7 +18,7 @@ import type { DataTableView } from "../data-table/data-table"
 import type { PdfDocument } from "../../types"
 
 const VIEWS: Array<DataTableView> = [
-  { id: "all", label: "All", columnFilters: [] },
+  { id: "all", label: "Tất cả", columnFilters: [] },
   ...Object.entries(STATUS_LABELS).map(([status, label]) => ({
     id: status,
     label,
@@ -40,7 +40,7 @@ export function DocumentsPage({
   const input = useRef<HTMLInputElement>(null)
   const upload = useManagementMutation({
     mutationFn: uploadDocument,
-    success: "PDF uploaded",
+    success: "Đã tải PDF lên",
   })
 
   if (documents.isPending) return <TableSkeleton />
@@ -49,8 +49,8 @@ export function DocumentsPage({
     return (
       <QueryError
         error={documents.error}
-        forbidden="Your account isn't allowed to view documents."
-        fallback="Couldn't load documents. Try reloading the page."
+        forbidden="Tài khoản của bạn không có quyền xem tài liệu."
+        fallback="Không thể tải tài liệu. Thử tải lại trang."
       />
     )
   }
@@ -68,7 +68,7 @@ export function DocumentsPage({
         ref={input}
         type="file"
         accept="application/pdf,.pdf"
-        aria-label="PDF file"
+        aria-label="Tệp PDF"
         className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0]
@@ -84,11 +84,11 @@ export function DocumentsPage({
         data={documents.data}
         getRowId={getDocumentId}
         views={VIEWS}
-        searchPlaceholder="Search by file name"
+        searchPlaceholder="Tìm theo tên tệp"
         emptyMessage={
           documents.data.length === 0
-            ? "No documents yet. Upload a PDF of up to 64 MB."
-            : "No matching documents."
+            ? "Chưa có tài liệu nào. Tải lên tệp PDF tối đa 64 MB."
+            : "Không có tài liệu phù hợp."
         }
         toolbar={() => (
           <Button
@@ -101,7 +101,7 @@ export function DocumentsPage({
             ) : (
               <UploadIcon aria-hidden />
             )}
-            {upload.isPending ? "Uploading…" : "Upload PDF"}
+            {upload.isPending ? "Đang tải lên…" : "Tải PDF lên"}
           </Button>
         )}
       />

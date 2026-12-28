@@ -7,79 +7,88 @@ export const clinicToday = () =>
 
 /** The time of an instant, such as 09:30. */
 export const formatTime = (instant: string) =>
-  new Intl.DateTimeFormat("en-GB", { timeZone, timeStyle: "short" }).format(
-    new Date(instant)
-  )
-
-export const formatMoment = (instant: string) =>
-  new Intl.DateTimeFormat("en-GB", {
+  new Intl.DateTimeFormat("vi-VN", {
     timeZone,
-    dateStyle: "medium",
-    timeStyle: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
   }).format(new Date(instant))
 
-/** A YYYY-MM-DD day, such as Tuesday 29 December. */
+export const formatMoment = (instant: string) =>
+  new Intl.DateTimeFormat("vi-VN", {
+    timeZone,
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(new Date(instant))
+
+/** A YYYY-MM-DD day, such as Thứ Ba, 29 tháng 12. */
 export const formatDay = (day: string) =>
-  new Intl.DateTimeFormat("en-GB", {
+  new Intl.DateTimeFormat("vi-VN", {
     timeZone: "UTC",
     weekday: "long",
     day: "numeric",
     month: "long",
   }).format(new Date(day))
 
-/** A YYYY-MM-DD day, such as 29 Dec. */
+/** A YYYY-MM-DD day, such as 29/12. */
 export const formatShortDay = (day: string) =>
-  new Intl.DateTimeFormat("en-GB", {
+  new Intl.DateTimeFormat("vi-VN", {
     timeZone: "UTC",
     day: "numeric",
-    month: "short",
+    month: "numeric",
   }).format(new Date(day))
 
 export const formatBirthDate = (day: string) =>
-  new Intl.DateTimeFormat("en-GB", {
+  new Intl.DateTimeFormat("vi-VN", {
     timeZone: "UTC",
-    dateStyle: "medium",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
   }).format(new Date(day))
 
 // The parts of a Vietnamese day: sáng, trưa, chiều, tối and khuya. Each lasts
 // until its hour, and khuya goes on after midnight until 5.
 const lateNight = [
-  "Up late, {name}?",
-  "Still awake, {name}?",
-  "Get some rest soon, {name}",
+  "Khuya rồi, {name}",
+  "Bạn vẫn thức à, {name}?",
+  "Nghỉ ngơi sớm nhé, {name}",
 ]
 const dayParts = [
   { until: 5, greetings: lateNight },
   {
     until: 11,
     greetings: [
-      "Good morning, {name}",
-      "Morning, {name}",
-      "Have a good day, {name}",
+      "Chào buổi sáng, {name}",
+      "Sáng tốt lành nhé, {name}",
+      "Chúc {name} một ngày tốt lành",
     ],
   },
   {
     until: 13,
     greetings: [
-      "Enjoy your lunch, {name}",
-      "Time for a break, {name}",
-      "Had lunch yet, {name}?",
+      "Chúc {name} ngon miệng",
+      "Nghỉ trưa một chút nhé, {name}",
+      "{name} đã ăn trưa chưa?",
     ],
   },
   {
     until: 18,
     greetings: [
-      "Good afternoon, {name}",
-      "Hope your day is going well, {name}",
-      "Hello again, {name}",
+      "Chào buổi chiều, {name}",
+      "Buổi chiều suôn sẻ nhé, {name}",
+      "Chào {name}",
     ],
   },
   {
     until: 22,
     greetings: [
-      "Good evening, {name}",
-      "Hope you had a good day, {name}",
-      "Have a restful evening, {name}",
+      "Chào buổi tối, {name}",
+      "Mong {name} đã có một ngày vui",
+      "Buổi tối thư thả nhé, {name}",
     ],
   },
   { until: 24, greetings: lateNight },
@@ -95,11 +104,11 @@ export function greeting(name: string, now: number) {
   return greetings[day % greetings.length].replace("{name}", () => name)
 }
 
-/** How long ago in the clinic's days: today, yesterday, 3 days ago. */
+/** How long ago in the clinic's days: hôm nay, hôm qua, 3 ngày trước. */
 export function formatAge(instant: string) {
   const days =
     (Date.parse(dayOf(instant)) - Date.parse(clinicToday())) / 86_400_000
-  return new Intl.RelativeTimeFormat("en", { numeric: "auto" }).format(
+  return new Intl.RelativeTimeFormat("vi", { numeric: "auto" }).format(
     days,
     "day"
   )
@@ -123,15 +132,15 @@ export function addDays(day: string, days: number) {
   return date.toISOString().slice(0, 10)
 }
 
-/** The weekday and the date of an instant, such as Thu and 31 Dec. */
+/** The weekday and the date of an instant, such as Th 5 and 31/12. */
 export function formatDateParts(instant: string) {
   const part = (options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat("en-GB", { timeZone, ...options }).format(
+    new Intl.DateTimeFormat("vi-VN", { timeZone, ...options }).format(
       new Date(instant)
     )
   return {
     weekday: part({ weekday: "short" }),
-    date: part({ day: "numeric", month: "short" }),
+    date: part({ day: "numeric", month: "numeric" }),
   }
 }
 

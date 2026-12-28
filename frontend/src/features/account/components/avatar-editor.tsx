@@ -26,7 +26,7 @@ export function AvatarEditor({ user }: { user: AuthUser }) {
   }
 
   return (
-    <SettingsRow label="Profile photo">
+    <SettingsRow label="Ảnh đại diện">
       <div className="flex items-center gap-4">
         <div className="relative">
           <AccountAvatar user={user} className="size-12" />
@@ -49,10 +49,10 @@ export function AvatarEditor({ user }: { user: AuthUser }) {
             onClick={() => inputRef.current?.click()}
           >
             {upload.isPending
-              ? "Uploading..."
+              ? "Đang tải lên..."
               : user.avatar_url
-                ? "Change"
-                : "Upload"}
+                ? "Đổi ảnh"
+                : "Tải lên"}
           </Button>
           {user.avatar_url ? (
             <Button
@@ -66,7 +66,7 @@ export function AvatarEditor({ user }: { user: AuthUser }) {
                 remove.mutate()
               }}
             >
-              Remove
+              Xóa
             </Button>
           ) : null}
         </div>
@@ -107,7 +107,7 @@ export function AvatarEditor({ user }: { user: AuthUser }) {
         </p>
       ) : (
         <p className="mt-3 text-sm text-muted-foreground">
-          Only accepts JPG, PNG, WebP, GIF or BMP.
+          Chỉ hỗ trợ tệp JPG, PNG, WebP, GIF hoặc BMP.
         </p>
       )}
     </SettingsRow>
@@ -122,5 +122,5 @@ function avatarErrorMessage(error: Error) {
   if (error instanceof AvatarUploadError || error instanceof ApiError) {
     return error.message
   }
-  return "Unable to update your photo right now. Please try again."
+  return "Hiện chưa cập nhật được ảnh. Bạn thử lại sau."
 }

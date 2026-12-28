@@ -92,7 +92,7 @@ func mayDraft(ctx context.Context, db *ent.Client, cs *care.Case) error {
 	}
 	stage, err := care.ConfirmedStage(ctx, db, cs.Episode.ID)
 	if err == nil && stage == "" {
-		err = rest.Refuse("missing_data", "The clinical stage isn't confirmed yet.")
+		err = rest.Refuse("missing_data", "Giai đoạn lâm sàng chưa được xác nhận.")
 	}
 	return err
 }
@@ -117,7 +117,7 @@ func (f *Feature) sources(ctx context.Context, acc *ent.Account, in *SourcesInpu
 		return nil, err
 	}
 	if f.Library == nil {
-		return nil, rest.NotConnected("the guideline search")
+		return nil, rest.NotConnected("tìm kiếm hướng dẫn chuyên môn")
 	}
 	techniques, err := f.DB.Technique.Query().Where(technique.IDIn(in.TechniqueIDs...)).All(ctx)
 	if err != nil {
@@ -191,7 +191,7 @@ func requireNoDraft(ctx context.Context, db *ent.Client, episodeID uuid.UUID) er
 	hasDraft, err := db.RoadmapVersion.Query().
 		Where(roadmapversion.EpisodeIDEQ(episodeID), roadmapversion.StatusEQ(roadmapversion.StatusDraft)).Exist(ctx)
 	if err == nil && hasDraft {
-		err = rest.Refuse("draft_exists", "There is a draft already. Change or decide that one first.")
+		err = rest.Refuse("draft_exists", "Đã có một bản nháp đang mở. Hãy sửa hoặc duyệt/từ chối bản đó trước.")
 	}
 	return err
 }
@@ -337,14 +337,14 @@ func (f *Feature) storeItems(ctx context.Context, db *ent.Client, draft *ent.Roa
 	for i, in := range wanted {
 		field := fmt.Sprintf("items[%d]", i)
 		if slices.ContainsFunc(wanted[:i], func(it ItemInput) bool { return it.TechniqueID == in.TechniqueID }) {
-			return rest.Invalid(field+".technique_id", "Each exercise can be there once.")
+			return rest.Invalid(field+".technique_id", "Mỗi bài tập chỉ được thêm một lần.")
 		}
 		if slices.ContainsFunc(in.HomeDays, func(day int) bool { return day < 1 || day > 7 }) {
-			return rest.Invalid(field+".home_days", "Choose days from Monday to Sunday.")
+			return rest.Invalid(field+".home_days", "Hãy chọn các ngày từ thứ Hai đến Chủ nhật.")
 		}
 		t, err := db.Technique.Query().Where(technique.IDEQ(in.TechniqueID), technique.IsActiveEQ(true)).Only(ctx)
 		if ent.IsNotFound(err) {
-			return rest.Invalid(field+".technique_id", "This exercise isn't in use.")
+			return rest.Invalid(field+".technique_id", "Bài tập này hiện không còn được sử dụng.")
 		}
 		if err != nil {
 			return err
@@ -385,7 +385,7 @@ func cite(ctx context.Context, db *ent.Client, itemID uuid.UUID, passages []int6
 		passage, err := db.GuidelineChunk.Query().Where(guidelinechunk.IDEQ(id), guidelinechunk.HasRevisionWith(
 			guidelinerevision.StatusEQ(guidelinerevision.StatusPublished))).Only(ctx)
 		if ent.IsNotFound(err) {
-			return rest.Invalid(field+".passage_ids", "This passage is no longer in the library.")
+			return rest.Invalid(field+".passage_ids", "Đoạn trích này không còn trong thư viện.")
 		}
 		if err != nil {
 			return err

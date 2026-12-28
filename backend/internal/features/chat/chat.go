@@ -49,31 +49,31 @@ func (f *Feature) answer(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	p, _ := authn.FromContext(ctx)
 	if err := f.Checker.RequireAny(ctx, p.Account, rbac.GuidelinesAsk); errors.Is(err, rbac.ErrForbidden) {
-		authn.WriteProblem(w, http.StatusForbidden, "You do not have permission to ask the assistant.")
+		authn.WriteProblem(w, http.StatusForbidden, "Bạn không có quyền đặt câu hỏi cho trợ lý.")
 		return
 	} else if err != nil {
 		slog.ErrorContext(ctx, "chat permission check failed", "err", err)
-		authn.WriteProblem(w, http.StatusInternalServerError, "Something went wrong. Please try again.")
+		authn.WriteProblem(w, http.StatusInternalServerError, "Đã xảy ra lỗi. Hãy thử lại.")
 		return
 	}
 	if f.Model == nil {
-		authn.WriteProblem(w, http.StatusServiceUnavailable, "The assistant isn't set up yet.")
+		authn.WriteProblem(w, http.StatusServiceUnavailable, "Trợ lý chưa được thiết lập.")
 		return
 	}
 	if !f.Limiter.Allow("chat:"+strconv.FormatInt(p.Account.ID, 10), maxPerMinute, time.Minute) {
-		authn.WriteProblem(w, http.StatusTooManyRequests, "Too many questions. Wait a minute and try again.")
+		authn.WriteProblem(w, http.StatusTooManyRequests, "Bạn đặt quá nhiều câu hỏi. Chờ một phút rồi thử lại.")
 		return
 	}
 	var body struct {
 		Messages []aisdk.UIMessage `json:"messages"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBytes)).Decode(&body); err != nil {
-		authn.WriteProblem(w, http.StatusUnprocessableEntity, "The chat could not be read, or is too long.")
+		authn.WriteProblem(w, http.StatusUnprocessableEntity, "Không đọc được cuộc trò chuyện hoặc nội dung quá dài.")
 		return
 	}
 	conversation, ok := conversationOf(body.Messages)
 	if !ok {
-		authn.WriteProblem(w, http.StatusUnprocessableEntity, "The last message must be a question.")
+		authn.WriteProblem(w, http.StatusUnprocessableEntity, "Tin nhắn cuối phải là một câu hỏi.")
 		return
 	}
 	if err := f.stream(ctx, w, conversation); err != nil && ctx.Err() == nil {
@@ -130,7 +130,9 @@ func (f *Feature) stream(ctx context.Context, w http.ResponseWriter, conversatio
 	return aisdk.WriteUIMessageStream(w, result,
 		aisdk.WithUIMessageStreamReasoning(false),
 		aisdk.WithUIMessageStreamMessageMetadata(support()),
-		aisdk.OnUIMessageStreamError(func(error) string { return "The assistant couldn't finish this reply. Try again." }),
+		aisdk.OnUIMessageStreamError(func(error) string {
+			return "Trợ lý không thể hoàn thành câu trả lời này. Hãy thử lại."
+		}),
 	)
 }
 

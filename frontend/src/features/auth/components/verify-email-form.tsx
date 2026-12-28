@@ -22,7 +22,7 @@ import { FieldError } from "./field-error"
 const RESEND_COOLDOWN_SECONDS = 60
 
 const verifySchema = z.object({
-  code: z.string().regex(/^\d{6}$/, "Enter the 6-digit verification code."),
+  code: z.string().regex(/^\d{6}$/, "Nhập mã xác minh gồm 6 chữ số."),
 })
 
 export function VerifyEmailPage() {
@@ -31,11 +31,11 @@ export function VerifyEmailPage() {
   if (isPending) {
     return (
       <AuthShell
-        title="Verify your email"
-        description="Loading your account details..."
+        title="Xác minh email"
+        description="Đang tải thông tin tài khoản..."
       >
         <div className="py-6 text-center text-sm text-muted-foreground">
-          Loading...
+          Đang tải...
         </div>
       </AuthShell>
     )
@@ -85,14 +85,14 @@ function VerifyEmailForm({ email }: { email: string }) {
         setFormError(error.message)
         return
       }
-      setFormError("Unable to verify code right now. Please try again.")
+      setFormError("Hiện chưa xác minh được mã. Bạn thử lại sau.")
     },
   })
 
   const resendMutation = useMutation({
     mutationFn: resendEmailOtp,
     onSuccess: () => {
-      setStatusMessage("A new verification code has been sent to your email.")
+      setStatusMessage("Mã xác minh mới đã được gửi đến email của bạn.")
       setFormError(null)
       setCooldown(RESEND_COOLDOWN_SECONDS)
     },
@@ -101,7 +101,7 @@ function VerifyEmailForm({ email }: { email: string }) {
       setFormError(
         error instanceof ApiError
           ? error.message
-          : "Unable to resend verification code right now."
+          : "Hiện chưa gửi lại được mã xác minh."
       )
     },
   })
@@ -126,16 +126,16 @@ function VerifyEmailForm({ email }: { email: string }) {
 
   return (
     <AuthShell
-      title="Verify your email"
+      title="Xác minh email"
       description={
         <>
-          Enter the 6-digit code sent to{" "}
+          Nhập mã gồm 6 chữ số đã gửi đến{" "}
           <span className="font-medium text-foreground">{email}</span>.
         </>
       }
       footer={
         <>
-          Wrong email?{" "}
+          Sai email?{" "}
           <button
             type="button"
             className="cursor-pointer underline underline-offset-4 hover:text-primary disabled:opacity-50"
@@ -146,7 +146,7 @@ function VerifyEmailForm({ email }: { email: string }) {
               })
             }}
           >
-            Sign out
+            Đăng xuất
           </button>
         </>
       }
@@ -182,7 +182,7 @@ function VerifyEmailForm({ email }: { email: string }) {
             {(field) => (
               <Field>
                 <FieldLabel htmlFor="otp-code" className="sr-only">
-                  Verification code
+                  Mã xác minh
                 </FieldLabel>
                 <div className="flex justify-center pt-1">
                   <InputOTP
@@ -224,8 +224,8 @@ function VerifyEmailForm({ email }: { email: string }) {
                   disabled={isSubmitting || verifyMutation.isPending}
                 >
                   {isSubmitting || verifyMutation.isPending
-                    ? "Verifying..."
-                    : "Verify email"}
+                    ? "Đang xác minh..."
+                    : "Xác minh email"}
                 </Button>
               )}
             </form.Subscribe>
@@ -240,10 +240,10 @@ function VerifyEmailForm({ email }: { email: string }) {
               onClick={() => resendMutation.mutate(email)}
             >
               {resendMutation.isPending
-                ? "Sending..."
+                ? "Đang gửi..."
                 : cooldown > 0
-                  ? `Resend code (${cooldown}s)`
-                  : "Resend code"}
+                  ? `Gửi lại mã (${cooldown} giây)`
+                  : "Gửi lại mã"}
             </Button>
           </Field>
         </FieldGroup>

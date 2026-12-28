@@ -2,23 +2,25 @@ import { ApiError } from "@/features/auth"
 
 import type { PermissionCatalog, PermissionDefinition } from "../../types"
 
-export const formatDate = new Intl.DateTimeFormat("en", { dateStyle: "long" })
-  .format
+export const formatDate = new Intl.DateTimeFormat("vi-VN", {
+  dateStyle: "long",
+}).format
 
-export const formatDateTime = new Intl.DateTimeFormat("en", {
+export const formatDateTime = new Intl.DateTimeFormat("vi-VN", {
   dateStyle: "medium",
   timeStyle: "short",
+  hour12: false,
 }).format
 
 export function errorMessage(error: unknown) {
   if (!(error instanceof ApiError)) {
-    return "Couldn't reach the server. Try again later."
+    return "Không thể kết nối máy chủ. Thử lại sau."
   }
   if (error.status === 403) {
-    return "Your account isn't allowed to do this."
+    return "Tài khoản của bạn không có quyền thực hiện thao tác này."
   }
   if (error.status === 404) {
-    return "This no longer exists. The list has been refreshed."
+    return "Mục này không còn tồn tại. Danh sách đã được làm mới."
   }
   const firstFieldError = Object.values(error.errors ?? {})
     .at(0)
@@ -31,10 +33,10 @@ export function describeNode(
   node: string,
   catalog: PermissionCatalog | undefined
 ) {
-  if (node === "*") return "Every permission"
+  if (node === "*") return "Mọi quyền"
 
   for (const module of catalog?.modules ?? []) {
-    if (module.wildcard === node) return `Every permission · ${module.label}`
+    if (module.wildcard === node) return `Mọi quyền · ${module.label}`
     const permission = module.permissions.find((item) => item.node === node)
     if (permission) return permission.label
   }

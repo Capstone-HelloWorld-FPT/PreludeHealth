@@ -45,7 +45,7 @@ async function openPdf(fileId: number, page: number) {
   } catch (error) {
     tab?.close()
     toast.error(
-      error instanceof Error ? error.message : "The PDF could not be opened."
+      error instanceof Error ? error.message : "Không mở được tệp PDF."
     )
   }
 }

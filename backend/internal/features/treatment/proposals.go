@@ -206,14 +206,14 @@ func (f *Feature) storeProposal(ctx context.Context, db *ent.Client, actor care.
 		return uuid.Nil, err
 	}
 	if !slices.Contains(treating, actor.Account.ID) {
-		return uuid.Nil, rest.Refuse("not_assigned", "Only the therapist treating this patient may propose changes.")
+		return uuid.Nil, rest.Refuse("not_assigned", "Chỉ kỹ thuật viên đang điều trị người bệnh này mới có thể gửi đề nghị thay đổi.")
 	}
 	doctor, err := care.MainDoctorID(ctx, db, cs.Episode.ID)
 	if err != nil {
 		return uuid.Nil, err
 	}
 	if doctor == 0 {
-		return uuid.Nil, rest.Refuse("wrong_state", "This episode has no main doctor.")
+		return uuid.Nil, rest.Refuse("wrong_state", "Đợt điều trị này chưa có bác sĩ chính.")
 	}
 	kind := proposal.Kind(in.Body.Kind)
 	isPending, err := db.Proposal.Query().
@@ -222,7 +222,7 @@ func (f *Feature) storeProposal(ctx context.Context, db *ent.Client, actor care.
 		return uuid.Nil, err
 	}
 	if isPending {
-		return uuid.Nil, rest.Refuse("proposal_pending", "The main doctor still has a proposal of this kind to decide.")
+		return uuid.Nil, rest.Refuse("proposal_pending", "Bác sĩ chính vẫn còn một đề nghị cùng loại đang chờ xử lý.")
 	}
 	if id := in.Body.EvidenceSessionID; id != nil {
 		isTheirs, err := db.TherapySession.Query().
@@ -231,7 +231,7 @@ func (f *Feature) storeProposal(ctx context.Context, db *ent.Client, actor care.
 			return uuid.Nil, err
 		}
 		if !isTheirs {
-			return uuid.Nil, rest.Invalid("evidence_session_id", "This session belongs to another episode.")
+			return uuid.Nil, rest.Invalid("evidence_session_id", "Buổi tập này thuộc về đợt điều trị khác.")
 		}
 	}
 
@@ -261,14 +261,14 @@ func (f *Feature) storeProposal(ctx context.Context, db *ent.Client, actor care.
 func (f *Feature) setStageChange(ctx context.Context, db *ent.Client, cs *care.Case, in *ProposalInput, create *ent.ProposalCreate) error {
 	target := in.Body.TargetStage
 	if target == "" {
-		return rest.Invalid("target_stage", "Choose the stage you propose.")
+		return rest.Invalid("target_stage", "Hãy chọn giai đoạn bạn đề nghị.")
 	}
 	stage, err := care.ConfirmedStage(ctx, db, cs.Episode.ID)
 	if err != nil {
 		return err
 	}
 	if string(stage) == target {
-		return rest.Invalid("target_stage", "The patient is already in this stage.")
+		return rest.Invalid("target_stage", "Người bệnh hiện đã ở giai đoạn này.")
 	}
 	maxDays, err := settings.Number(ctx, db, "evidence_max_days")
 	if err != nil {
@@ -281,10 +281,10 @@ func (f *Feature) setStageChange(ctx context.Context, db *ent.Client, cs *care.C
 		return err
 	}
 	if err != nil || care.DateOf(score.RecordedAt).Before(f.Today().AddDate(0, 0, -maxDays)) {
-		return rest.Refuse("evidence_too_old", "The latest ordered assessment is missing or too old. Score the patient again first.")
+		return rest.Refuse("evidence_too_old", "Chưa có hoặc đã quá hạn lượng giá theo chỉ định gần nhất. Hãy lượng giá lại cho người bệnh trước.")
 	}
 	if id := in.Body.EvidenceAssessmentID; id != nil && *id != score.ID {
-		return rest.Invalid("evidence_assessment_id", "Use the latest assessment.")
+		return rest.Invalid("evidence_assessment_id", "Hãy sử dụng kết quả lượng giá gần nhất.")
 	}
 	create.SetTargetStage(proposal.TargetStage(target)).SetAssessmentID(score.ID)
 	return nil
@@ -292,7 +292,7 @@ func (f *Feature) setStageChange(ctx context.Context, db *ent.Client, cs *care.C
 
 func (f *Feature) setRoadmapChange(ctx context.Context, db *ent.Client, cs *care.Case, changes []ChangeInput, create *ent.ProposalCreate) error {
 	if len(changes) == 0 {
-		return rest.Invalid("changes", "Name at least one exercise.")
+		return rest.Invalid("changes", "Hãy chọn ít nhất một bài tập.")
 	}
 	running, err := requireRunning(ctx, db, cs.Episode.ID)
 	if err != nil {
@@ -315,7 +315,7 @@ func (f *Feature) setRoadmapChange(ctx context.Context, db *ent.Client, cs *care
 		}
 		isRepeated := slices.ContainsFunc(changes[:i], func(it ChangeInput) bool { return it.TechniqueID == change.TechniqueID })
 		if !isKnown || isRepeated {
-			return rest.Invalid(fmt.Sprintf("changes[%d].technique_id", i), "This exercise can't be changed this way.")
+			return rest.Invalid(fmt.Sprintf("changes[%d].technique_id", i), "Không thể thay đổi bài tập này theo cách đã chọn.")
 		}
 		stored[i] = schema.RoadmapChange{Action: change.Action, TechniqueID: change.TechniqueID}
 		if change.Note != nil {
@@ -339,7 +339,7 @@ func (f *Feature) setRoadmapChange(ctx context.Context, db *ent.Client, cs *care
 		group := fits[it.TechniqueID].Group
 		return (it.Action == "add" || it.Action == "change") && (group == care.FitLocked || group == care.FitNotYet)
 	}) {
-		return rest.Refuse("exercise_not_allowed", "The latest examination doesn't allow this exercise. Ask the doctor to examine the patient again.")
+		return rest.Refuse("exercise_not_allowed", "Lần khám gần nhất không cho phép bài tập này. Hãy đề nghị bác sĩ khám lại người bệnh.")
 	}
 	create.SetRoadmapVersionID(running.ID).SetChanges(stored)
 	return nil
@@ -356,7 +356,7 @@ func actionPrefix(p *ent.Proposal) string {
 func requireRunning(ctx context.Context, db *ent.Client, episodeID uuid.UUID) (*ent.RoadmapVersion, error) {
 	running, err := care.ApprovedRoadmap(ctx, db, episodeID)
 	if err == nil && running == nil {
-		err = rest.Refuse("roadmap_not_approved", "The patient has no approved roadmap.")
+		err = rest.Refuse("roadmap_not_approved", "Người bệnh chưa có lộ trình được duyệt.")
 	}
 	return running, err
 }

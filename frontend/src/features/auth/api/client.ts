@@ -7,7 +7,7 @@ export class ApiError extends Error {
 
   constructor(status: number, problem: ProblemDetails) {
     super(
-      problem.detail ?? problem.title ?? `Request failed with status ${status}`
+      problem.detail ?? problem.title ?? `Yêu cầu thất bại (mã lỗi ${status})`
     )
     this.name = "ApiError"
     this.status = status

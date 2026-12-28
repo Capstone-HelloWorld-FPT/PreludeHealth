@@ -79,3 +79,4 @@ Start at `<slice>/<slice>.go`: it lists every route and the method that serves i
 6. Set-or-update writes use a unique index with `OnConflictColumns(...)`, never query-then-write.
 7. Register the slice in `internal/api/api.go`.
 8. Keep files cohesive (< 250 lines when practical), prefer Go stdlib, and never leave dead code or legacy shims behind.
+9. Write every message people can read in Vietnamese ("người bệnh", never "bệnh nhân"), including error details and permission labels. Error codes, logs and API docs stay in English.

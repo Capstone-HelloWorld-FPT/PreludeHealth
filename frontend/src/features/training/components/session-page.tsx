@@ -29,7 +29,7 @@ import { ExerciseRow } from "./exercise-row"
 export function SessionPage({ sessionId }: { sessionId: string }) {
   return (
     <WorkPage
-      title="Therapy session"
+      title="Buổi tập"
       needs={["patients.roadmaps.view", "patients.roadmaps.view_all"]}
     >
       {({ nodes }) => (
@@ -68,7 +68,7 @@ function Session({
                 </h2>
                 <p className="text-sm text-muted-foreground">
                   {formatMoment(session.starts_at)}
-                  {session.is_assessment_only && " · Assessment only"}
+                  {session.is_assessment_only && " · Chỉ lượng giá"}
                 </p>
               </div>
               {mayReport && <ReportButton episodeId={session.episode_id} />}
@@ -93,11 +93,9 @@ function Work({ session }: { session: SessionWork }) {
         </div>
       )}
       {!session.is_assessment_only && (
-        <Group title="Exercises" count={session.exercises.length}>
+        <Group title="Bài tập" count={session.exercises.length}>
           {session.exercises.length === 0 && (
-            <GroupNote>
-              The roadmap has no exercise for this kind of therapy.
-            </GroupNote>
+            <GroupNote>Lộ trình chưa có bài tập cho chuyên môn này.</GroupNote>
           )}
           {session.exercises.map((item) => (
             <ExerciseRow key={item.id} item={item} />
@@ -110,8 +108,8 @@ function Work({ session }: { session: SessionWork }) {
         <div className="mt-4">
           <GroupNote>
             {session.status === "booked"
-              ? "Check the patient in to record this session."
-              : "Only its therapist records this session."}
+              ? "Xác nhận người bệnh đã đến để ghi nhận buổi tập."
+              : "Chỉ kỹ thuật viên phụ trách mới ghi nhận buổi tập này."}
           </GroupNote>
         </div>
       )}
@@ -130,7 +128,7 @@ function RecordForm({ session }: { session: SessionWork }) {
     Record<string, { result?: ExerciseResult; reason?: string }>
   >({})
   const [note, setNote] = useState("")
-  const save = useChange({ success: "Session saved." })
+  const save = useChange({ success: "Đã lưu buổi tập." })
   // What may not be done can still be written down as not done.
   const trains = !session.is_assessment_only && session.exercises.length > 0
   const number = (value: string) => (value ? Number(value) : undefined)
@@ -139,7 +137,7 @@ function RecordForm({ session }: { session: SessionWork }) {
 
   return (
     <form
-      aria-label="Record the session"
+      aria-label="Ghi nhận buổi tập"
       onSubmit={(event) => {
         event.preventDefault()
         save.mutate({
@@ -167,13 +165,13 @@ function RecordForm({ session }: { session: SessionWork }) {
         })
       }}
     >
-      <Group title="Before you start">
+      <Group title="Trước khi tập">
         <div className="grid grid-cols-3 gap-4 px-3 py-2">
           {(
             [
-              ["systolic", "Systolic, mmHg", 40, 300],
-              ["diastolic", "Diastolic, mmHg", 20, 200],
-              ["pulse", "Pulse a minute", 20, 250],
+              ["systolic", "Tâm thu, mmHg", 40, 300],
+              ["diastolic", "Tâm trương, mmHg", 20, 200],
+              ["pulse", "Mạch (lần/phút)", 20, 250],
             ] as const
           ).map(([name, label, min, max]) => (
             <Labelled key={name} label={label} htmlFor={`${id}-${name}`}>
@@ -191,7 +189,7 @@ function RecordForm({ session }: { session: SessionWork }) {
           ))}
         </div>
       </Group>
-      <Group title="How it went">
+      <Group title="Kết quả buổi tập">
         {trains &&
           session.exercises.map((item) => {
             const { result, reason = "" } = results[item.id] ?? {}
@@ -207,8 +205,8 @@ function RecordForm({ session }: { session: SessionWork }) {
                 {result && result !== "done" && (
                   <div className="px-3 pb-2">
                     <Input
-                      aria-label={`Why ${item.name} wasn't done in full`}
-                      placeholder="Why?"
+                      aria-label={`Lý do ${item.name} chưa tập đủ`}
+                      placeholder="Lý do?"
                       required
                       maxLength={500}
                       value={reason}
@@ -223,7 +221,7 @@ function RecordForm({ session }: { session: SessionWork }) {
           })}
         <div className="px-3 py-2">
           <TextField
-            label={trains ? "Note (optional)" : "What you found"}
+            label={trains ? "Ghi chú (không bắt buộc)" : "Ghi nhận lượng giá"}
             value={note}
             onChange={setNote}
           />
@@ -233,7 +231,7 @@ function RecordForm({ session }: { session: SessionWork }) {
         <FormError error={save.error} />
         <div className="flex justify-end">
           <Button type="submit" disabled={save.isPending}>
-            Save and finish
+            Lưu và hoàn tất
           </Button>
         </div>
       </div>
@@ -244,20 +242,20 @@ function RecordForm({ session }: { session: SessionWork }) {
 function Outcome({ session }: { session: SessionWork }) {
   const { systolic, diastolic, pulse, note, results } = session
   return (
-    <Group title="How it went">
+    <Group title="Kết quả buổi tập">
       <dl className="grid gap-x-6 gap-y-3 px-3 py-4 text-sm sm:grid-cols-3">
         {systolic !== null && (
-          <Fact label="Blood pressure">
+          <Fact label="Huyết áp">
             {systolic}/{diastolic}
           </Fact>
         )}
-        {pulse !== null && <Fact label="Pulse">{pulse}</Fact>}
+        {pulse !== null && <Fact label="Mạch">{pulse}</Fact>}
         {results.map((it) => (
           <Fact key={it.id} label={it.name}>
             {[resultLabels[it.result], it.reason].filter(Boolean).join(": ")}
           </Fact>
         ))}
-        {note && <Fact label="Note">{note}</Fact>}
+        {note && <Fact label="Ghi chú">{note}</Fact>}
       </dl>
     </Group>
   )

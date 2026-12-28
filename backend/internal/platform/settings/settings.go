@@ -149,19 +149,19 @@ func (d Definition) Problem(value any) string {
 	switch {
 	case d.words != nil:
 		if word, ok := value.(string); !ok || !slices.Contains(d.words, word) {
-			return "The value must be one of: " + strings.Join(d.words, ", ") + "."
+			return "Giá trị phải là một trong các lựa chọn: " + strings.Join(d.words, ", ") + "."
 		}
 	case d.IsSwitch():
 		if _, ok := value.(bool); !ok {
-			return "The value must be true or false."
+			return "Giá trị phải là bật hoặc tắt (true/false)."
 		}
 	default:
 		number, ok := value.(float64)
 		if !ok || number != math.Trunc(number) || number < float64(d.min) || number > float64(d.max) || int(number)%d.step != 0 {
 			if d.step > 1 {
-				return fmt.Sprintf("The value must be a whole number from %d to %d and a multiple of %d.", d.min, d.max, d.step)
+				return fmt.Sprintf("Giá trị phải là số nguyên từ %d đến %d và là bội số của %d.", d.min, d.max, d.step)
 			}
-			return fmt.Sprintf("The value must be a whole number from %d to %d.", d.min, d.max)
+			return fmt.Sprintf("Giá trị phải là số nguyên từ %d đến %d.", d.min, d.max)
 		}
 	}
 	return ""

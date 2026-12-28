@@ -30,8 +30,8 @@ export function OutlineReview({
     return (
       <QueryError
         error={outline.error}
-        forbidden="Your account isn't allowed to view guidelines."
-        fallback="Couldn't load this version's content. Try reloading the page."
+        forbidden="Tài khoản của bạn không có quyền xem hướng dẫn chuyên môn."
+        fallback="Không thể tải nội dung bản sửa đổi này. Thử tải lại trang."
       />
     )
   }
@@ -47,15 +47,15 @@ export function OutlineReview({
     <section className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-semibold">
-          {count(articles.length, "title")}
+          {count(articles.length, "tiêu đề")}
           <span className="font-normal text-muted-foreground">
             {" "}
-            · {count(chunks.length, "passage")}
+            · {count(chunks.length, "đoạn")}
           </span>
         </h3>
         <p className="text-xs text-muted-foreground tabular-nums">
-          Coverage {coverage}% · Stitched {report.stats.stitched_paragraphs}{" "}
-          sentences &amp; {report.stats.stitched_tables} tables across pages
+          Độ phủ {coverage}% · Nối {report.stats.stitched_paragraphs} câu &amp;{" "}
+          {report.stats.stitched_tables} bảng qua trang
         </p>
       </div>
 
@@ -63,7 +63,7 @@ export function OutlineReview({
         <Alert variant="destructive">
           <AlertDescription>
             <p className="mb-1 font-medium">
-              Blocking QA issues ({report.blocking_errors.length})
+              Lỗi kiểm tra chặn duyệt ({report.blocking_errors.length})
             </p>
             <ul className="list-disc space-y-1 pl-4">
               {report.blocking_errors.map((issue, index) => (
@@ -78,7 +78,7 @@ export function OutlineReview({
         <Alert>
           <AlertDescription>
             <p className="mb-1 font-medium">
-              QA warnings ({report.warnings.length})
+              Cảnh báo kiểm tra ({report.warnings.length})
             </p>
             <ul className="list-disc space-y-1 pl-4">
               {report.warnings.map((issue, index) => (
@@ -94,12 +94,12 @@ export function OutlineReview({
           <li key={index}>
             {section.kind === "front_matter" ? (
               <p className="flex justify-between gap-3 px-4 py-3 text-sm text-muted-foreground">
-                Text before the first title, not searched
+                Phần mở đầu trước tiêu đề đầu tiên, không đưa vào tra cứu
                 <span>{pages(section.first_page, section.last_page)}</span>
               </p>
             ) : section.kind === "references" ? (
               <p className="flex justify-between gap-3 px-4 py-3 text-sm text-muted-foreground">
-                {section.title} (references, excluded from search)
+                {section.title} (tài liệu tham khảo, không đưa vào tra cứu)
                 <span>{pages(section.first_page, section.last_page)}</span>
               </p>
             ) : (
@@ -130,11 +130,13 @@ function Article({
         />
         <span className="min-w-0 flex-1 font-medium">{section.title}</span>
         {section.kind === "appendix" && (
-          <Badge variant="outline">Appendix</Badge>
+          <Badge variant="outline">Phụ lục</Badge>
         )}
-        {passages.length === 0 && <Badge variant="destructive">No text</Badge>}
+        {passages.length === 0 && (
+          <Badge variant="destructive">Không có nội dung</Badge>
+        )}
         <span className="shrink-0 text-muted-foreground">
-          {count(passages.length, "passage")} ·{" "}
+          {count(passages.length, "đoạn")} ·{" "}
           {pages(section.first_page, section.last_page)}
         </span>
       </summary>

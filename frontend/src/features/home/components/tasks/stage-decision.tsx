@@ -14,30 +14,32 @@ export function StageDecision({
   onDone: () => void
 }) {
   const [reason, setReason] = useState("")
-  const decide = useChange({ success: "Your decision is saved.", onDone })
+  const decide = useChange({ success: "Đã lưu quyết định của bạn.", onDone })
 
   return (
     <>
       <dl className="space-y-3">
-        <Fact label="Proposed stage">{stageLabels[stage.clinical_stage]}</Fact>
-        <Fact label="Examined by">
+        <Fact label="Giai đoạn đề nghị">
+          {stageLabels[stage.clinical_stage]}
+        </Fact>
+        <Fact label="Bác sĩ khám">
           {stage.proposed_by.full_name}, {formatMoment(stage.proposed_at)}
         </Fact>
-        {stage.reason && <Fact label="Note">{stage.reason}</Fact>}
+        {stage.reason && <Fact label="Ghi chú">{stage.reason}</Fact>}
       </dl>
       <p className="text-muted-foreground">
-        Confirming it checks the roadmap&apos;s exercises again, and may lock
-        some of them.
+        Khi xác nhận, hệ thống sẽ kiểm tra lại các bài tập trong lộ trình và có
+        thể khóa một số bài tập.
       </p>
       <TextField
-        label="Reason"
-        hint="Needed to reject."
+        label="Lý do"
+        hint="Bắt buộc khi từ chối."
         value={reason}
         onChange={setReason}
       />
       <FormError error={decide.error} />
       <DecisionFooter
-        accept="Confirm"
+        accept="Xác nhận"
         reason={reason}
         isPending={decide.isPending}
         onDecide={(confirmed) =>

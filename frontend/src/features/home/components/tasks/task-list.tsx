@@ -49,7 +49,7 @@ export function TaskList({
 
   return (
     <Group
-      title="Needs you"
+      title="Cần bạn xử lý"
       count={isComplete ? tasks.length : undefined}
       actions={
         tasks.length > SHOWN && (
@@ -58,7 +58,7 @@ export function TaskList({
             size="sm"
             onClick={() => setShowsAll(!showsAll)}
           >
-            {showsAll ? "Show fewer" : `Show all ${tasks.length}`}
+            {showsAll ? "Thu gọn" : `Xem tất cả ${tasks.length}`}
           </Button>
         )
       }
@@ -68,24 +68,23 @@ export function TaskList({
           isAlert
           action={
             <Button variant="outline" size="sm" onClick={retry}>
-              Try again
+              Thử lại
             </Button>
           }
         >
-          Couldn&apos;t load {failed.join(", ")}. Something may be waiting
-          there.
+          Không tải được {failed.join(", ")}. Có thể có việc đang chờ ở đó.
         </GroupNote>
       )}
       {hidesLogged && (
         <GroupNote
           action={
             <Button variant="outline" size="sm" onClick={onShowLogged}>
-              Show them
+              Hiển thị
             </Button>
           }
         >
-          Orders, proposals, doctor changes and treatments to end aren&apos;t
-          shown. Opening them is recorded in the audit log.
+          Chỉ định tập, đề nghị, yêu cầu đổi bác sĩ và yêu cầu đóng đợt điều trị
+          đang được ẩn. Việc mở danh sách sẽ được ghi vào nhật ký hoạt động.
         </GroupNote>
       )}
       {tasks.length > 0 ? (
@@ -104,7 +103,9 @@ export function TaskList({
           <Skeleton className="h-6 w-1/2" />
         </div>
       ) : (
-        isComplete && <GroupNote>Nothing needs you right now.</GroupNote>
+        isComplete && (
+          <GroupNote>Hiện không có việc nào cần bạn xử lý.</GroupNote>
+        )
       )}
 
       {open && (
@@ -158,7 +159,7 @@ function TaskRow({ task, onOpen }: { task: Task; onOpen: () => void }) {
           )}
         >
           {due
-            ? `${isLate ? "Was due" : "Due"} ${formatMoment(due)}`
+            ? `${isLate ? "Quá hạn" : "Hạn"} ${formatMoment(due)}`
             : formatAge(task.since)}
         </span>
       </button>
@@ -175,19 +176,22 @@ function describe(task: Task): {
     case "alert":
       return {
         icon: HeartPulseIcon,
-        title: task.item.level === "urgent" ? "Unwell, urgent" : "Unwell",
+        title:
+          task.item.level === "urgent"
+            ? "Thấy không ổn, khẩn cấp"
+            : "Thấy không ổn",
         detail: task.item.symptoms.map((it) => symptomLabels[it]).join(", "),
       }
     case "call":
       return {
         icon: PhoneIcon,
-        title: "Phone call",
+        title: "Cuộc gọi cần thực hiện",
         detail: callLabels[task.item.kind],
       }
     case "order":
       return {
         icon: ClipboardListIcon,
-        title: "Order without a therapist",
+        title: "Chỉ định chưa có kỹ thuật viên",
         detail: skillLabels[task.item.skill],
       }
     case "proposal":
@@ -195,45 +199,45 @@ function describe(task: Task): {
         icon: MessageSquareTextIcon,
         title:
           task.item.kind === "clinical_stage"
-            ? "Stage proposal"
-            : "Roadmap proposal",
-        detail: `From ${task.item.sent_by.full_name}`,
+            ? "Đề nghị đổi giai đoạn"
+            : "Đề nghị đổi lộ trình",
+        detail: `Từ ${task.item.sent_by.full_name}`,
       }
     case "handover":
       return {
         icon: NotebookPenIcon,
-        title: "Handover to write",
-        detail: `For ${task.item.to.full_name}`,
+        title: "Bàn giao cần viết",
+        detail: `Cho ${task.item.to.full_name}`,
       }
     case "doctor_change":
       return {
         icon: UserRoundCogIcon,
-        title: "Main doctor change",
+        title: "Đổi bác sĩ chính",
         detail: `${task.item.from.full_name} → ${task.item.to.full_name}`,
       }
     case "draft":
       return {
         icon: FileClockIcon,
-        title: "Roadmap to approve",
-        detail: `Version ${task.item.version_no}`,
+        title: "Lộ trình chờ duyệt",
+        detail: `Phiên bản ${task.item.version_no}`,
       }
     case "stage":
       return {
         icon: ActivityIcon,
-        title: "Stage to confirm",
-        detail: `${stageLabels[task.item.clinical_stage]}, from ${task.item.proposed_by.full_name}`,
+        title: "Giai đoạn chờ xác nhận",
+        detail: `${stageLabels[task.item.clinical_stage]}, từ ${task.item.proposed_by.full_name}`,
       }
     case "closure":
       return {
         icon: DoorOpenIcon,
-        title: "Treatment to end",
+        title: "Đợt điều trị chờ đóng",
         detail: closeReasonLabels[task.item.reason],
       }
     case "breach":
       return {
         icon: ShieldAlertIcon,
-        title: task.item.is_attack ? "Data breach (attack)" : "Data breach",
-        detail: `Reported by ${task.item.reported_by.full_name}`,
+        title: task.item.is_attack ? "Lộ dữ liệu (tấn công)" : "Lộ dữ liệu",
+        detail: `Người báo cáo: ${task.item.reported_by.full_name}`,
       }
   }
 }

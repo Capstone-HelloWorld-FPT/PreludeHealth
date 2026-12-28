@@ -35,7 +35,7 @@ type UpdateInput struct {
 func (f *Feature) create(ctx context.Context, in *CreateInput) (*DetailResponse, error) {
 	p, _ := authn.FromContext(ctx)
 	if err := f.Checker.RequireAny(ctx, p.Account, rbac.RolesCreate); err != nil {
-		return nil, huma.Error403Forbidden("Missing permission: roles.create")
+		return nil, huma.Error403Forbidden("Thiếu quyền: roles.create")
 	}
 	created, err := db.WithTxValue(ctx, f.DB, func(tx *ent.Tx) (*ent.Role, error) {
 		r, err := tx.Role.Create().
@@ -54,9 +54,9 @@ func (f *Feature) create(ctx context.Context, in *CreateInput) (*DetailResponse,
 	})
 	if err != nil {
 		if ent.IsConstraintError(err) {
-			return nil, huma.Error409Conflict("Role name already exists.")
+			return nil, huma.Error409Conflict("Tên vai trò đã tồn tại.")
 		}
-		return nil, huma.Error500InternalServerError("Failed to create role.")
+		return nil, huma.Error500InternalServerError("Không tạo được vai trò. Hãy thử lại.")
 	}
 	return f.detail(ctx, created.ID)
 }
@@ -64,12 +64,12 @@ func (f *Feature) create(ctx context.Context, in *CreateInput) (*DetailResponse,
 func (f *Feature) update(ctx context.Context, in *UpdateInput) (*DetailResponse, error) {
 	p, _ := authn.FromContext(ctx)
 	if err := f.Checker.RequireAny(ctx, p.Account, rbac.RolesUpdate); err != nil {
-		return nil, huma.Error403Forbidden("Missing permission: roles.update")
+		return nil, huma.Error403Forbidden("Thiếu quyền: roles.update")
 	}
 	// The weight decides which role wins, so changing it can give or take access...
 	if in.Body.Weight != nil {
 		if err := f.Checker.RequireMayChangeRole(ctx, p.Account, in.RoleID); err != nil {
-			return nil, ChangeError(ctx, err, "Role not found.", "Failed to update role.")
+			return nil, ChangeError(ctx, err, "Không tìm thấy vai trò.", "Không cập nhật được vai trò. Hãy thử lại.")
 		}
 	}
 	updated, err := db.WithTxValue(ctx, f.DB, func(tx *ent.Tx) (*ent.Role, error) {
@@ -93,10 +93,10 @@ func (f *Feature) update(ctx context.Context, in *UpdateInput) (*DetailResponse,
 		return r, nil
 	})
 	if ent.IsNotFound(err) {
-		return nil, huma.Error404NotFound("Role not found.")
+		return nil, huma.Error404NotFound("Không tìm thấy vai trò.")
 	}
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to update role.")
+		return nil, huma.Error500InternalServerError("Không cập nhật được vai trò. Hãy thử lại.")
 	}
 	return f.detail(ctx, updated.ID)
 }
@@ -104,20 +104,20 @@ func (f *Feature) update(ctx context.Context, in *UpdateInput) (*DetailResponse,
 func (f *Feature) destroy(ctx context.Context, in *PathInput) (*struct{}, error) {
 	p, _ := authn.FromContext(ctx)
 	if err := f.Checker.RequireAny(ctx, p.Account, rbac.RolesDelete); err != nil {
-		return nil, huma.Error403Forbidden("Missing permission: roles.delete")
+		return nil, huma.Error403Forbidden("Thiếu quyền: roles.delete")
 	}
 	r, err := f.DB.Role.Get(ctx, in.RoleID)
 	if ent.IsNotFound(err) {
-		return nil, huma.Error404NotFound("Role not found.")
+		return nil, huma.Error404NotFound("Không tìm thấy vai trò.")
 	}
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to load role.")
+		return nil, huma.Error500InternalServerError("Không tải được vai trò. Hãy thử lại.")
 	}
 	if r.Name == rbac.RoleDefault {
-		return nil, huma.Error409Conflict("The default account role cannot be deleted.")
+		return nil, huma.Error409Conflict("Không thể xóa vai trò tài khoản mặc định.")
 	}
 	if err := f.Checker.RequireMayChangeRole(ctx, p.Account, r.ID); err != nil {
-		return nil, ChangeError(ctx, err, "Role not found.", "Failed to delete role.")
+		return nil, ChangeError(ctx, err, "Không tìm thấy vai trò.", "Không xóa được vai trò. Hãy thử lại.")
 	}
 	err = db.WithTx(ctx, f.DB, func(tx *ent.Tx) error {
 		// The database removes its links and assignments, but nodes only name their subject...
@@ -133,7 +133,7 @@ func (f *Feature) destroy(ctx context.Context, in *PathInput) (*struct{}, error)
 		return audit.By(p.Account.ID, "role.deleted").On("role", r.ID).Record(ctx, tx.Client())
 	})
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to delete role.")
+		return nil, huma.Error500InternalServerError("Không xóa được vai trò. Hãy thử lại.")
 	}
 	return nil, nil
 }

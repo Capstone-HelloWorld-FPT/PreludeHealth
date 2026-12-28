@@ -32,9 +32,7 @@ export function NotificationsMenu({
             className={cn("relative size-10", triggerClassName)}
           />
         }
-        aria-label={
-          unread > 0 ? `Notifications, ${unread} unread` : "Notifications"
-        }
+        aria-label={unread > 0 ? `Thông báo, ${unread} chưa đọc` : "Thông báo"}
       >
         <BellIcon aria-hidden className="size-5" />
         {unread > 0 && (
@@ -66,7 +64,7 @@ export function NotificationsMenu({
               )}
             />
             <span className="min-w-0 flex-1">
-              {!item.read_at && <span className="sr-only">Unread: </span>}
+              {!item.read_at && <span className="sr-only">Chưa đọc: </span>}
               <span className={cn("block", !item.read_at && "font-medium")}>
                 {item.title}
               </span>
@@ -80,10 +78,10 @@ export function NotificationsMenu({
         {!data?.notifications.length && (
           <p className="px-3 py-6 text-center text-sm text-muted-foreground">
             {isError
-              ? "Couldn't load your notifications."
+              ? "Không tải được thông báo."
               : data
-                ? "No notifications yet."
-                : "Loading…"}
+                ? "Chưa có thông báo nào."
+                : "Đang tải…"}
           </p>
         )}
       </DropdownMenuContent>

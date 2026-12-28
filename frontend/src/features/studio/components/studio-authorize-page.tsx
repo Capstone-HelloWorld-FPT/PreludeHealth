@@ -7,7 +7,7 @@ import { ApiError, AuthShell, useCurrentUser } from "@/features/auth"
 import { authorizeStudio, studioAuthorizePath } from "../api/studio"
 import type { StudioAuthorizationRequest } from "../types"
 
-const title = "Sign in to Prelude Studio"
+const title = "Đăng nhập Prelude Studio"
 
 export function StudioAuthorizePage({
   request,
@@ -24,7 +24,7 @@ export function StudioAuthorizePage({
     return (
       <AuthShell
         title={title}
-        description="This link is incomplete. Start again from Prelude Studio."
+        description="Liên kết không đầy đủ. Hãy bắt đầu lại từ Prelude Studio."
       >
         {null}
       </AuthShell>
@@ -33,7 +33,7 @@ export function StudioAuthorizePage({
 
   if (isPending) {
     return (
-      <AuthShell title={title} description="Loading your account...">
+      <AuthShell title={title} description="Đang tải tài khoản của bạn...">
         {null}
       </AuthShell>
     )
@@ -43,7 +43,7 @@ export function StudioAuthorizePage({
     return (
       <AuthShell
         title={title}
-        description="We couldn't load your account. Please reload this page."
+        description="Không tải được tài khoản của bạn. Hãy tải lại trang này."
       >
         {null}
       </AuthShell>
@@ -65,8 +65,9 @@ export function StudioAuthorizePage({
       title={title}
       description={
         <>
-          Prelude Studio on this computer will act as <b>{user.email}</b>. Only
-          continue if you just started signing in from the app.
+          Prelude Studio trên máy tính này sẽ hoạt động bằng tài khoản{" "}
+          <b>{user.email}</b>. Chỉ tiếp tục nếu bạn vừa bắt đầu đăng nhập từ ứng
+          dụng.
         </>
       }
     >
@@ -78,8 +79,8 @@ export function StudioAuthorizePage({
           >
             {authorize.error instanceof ApiError &&
             authorize.error.status === 403
-              ? "Your account can't use Prelude Studio. Ask an administrator for access to guidelines."
-              : "Unable to sign in right now. Please try again."}
+              ? "Tài khoản của bạn không có quyền dùng Prelude Studio. Hãy liên hệ quản trị viên để được cấp quyền truy cập hướng dẫn chuyên môn."
+              : "Hiện chưa đăng nhập được. Bạn thử lại sau."}
           </p>
         ) : null}
         <Button
@@ -89,8 +90,8 @@ export function StudioAuthorizePage({
           onClick={() => authorize.mutate(request)}
         >
           {authorize.isPending || authorize.isSuccess
-            ? "Opening Prelude Studio..."
-            : "Continue"}
+            ? "Đang mở Prelude Studio..."
+            : "Tiếp tục"}
         </Button>
         <Button
           variant="outline"
@@ -98,7 +99,7 @@ export function StudioAuthorizePage({
           nativeButton={false}
           render={<Link to="/home" />}
         >
-          Cancel
+          Hủy
         </Button>
       </div>
     </AuthShell>

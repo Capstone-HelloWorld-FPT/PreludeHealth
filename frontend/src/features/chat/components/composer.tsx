@@ -33,8 +33,8 @@ export function Composer({
       <InputGroup>
         <InputGroupTextarea
           autoFocus
-          aria-label="Question"
-          placeholder="Ask about a condition or a technique"
+          aria-label="Câu hỏi"
+          placeholder="Hỏi về một tình trạng hoặc kỹ thuật tập"
           className="max-h-48"
           maxLength={4000}
           value={text}
@@ -58,7 +58,7 @@ export function Composer({
               className="ml-auto"
               size="icon-sm"
               variant="secondary"
-              aria-label="Stop"
+              aria-label="Dừng"
               onClick={onStop}
             >
               <SquareIcon aria-hidden />
@@ -70,7 +70,7 @@ export function Composer({
               className="ml-auto"
               size="icon-sm"
               variant="default"
-              aria-label="Send"
+              aria-label="Gửi"
               disabled={!ready}
             >
               <ArrowUpIcon aria-hidden />
@@ -79,8 +79,8 @@ export function Composer({
         </InputGroupAddon>
       </InputGroup>
       <p className="px-10 pt-2 text-center text-xs text-muted-foreground md:px-0">
-        Don&apos;t include anything that identifies a patient. AI can make
-        mistakes: check the passages before relying on a reply.
+        Không nhập thông tin có thể nhận diện người bệnh. AI có thể sai sót: hãy
+        kiểm tra lại đoạn trích trước khi áp dụng câu trả lời.
       </p>
     </form>
   )
