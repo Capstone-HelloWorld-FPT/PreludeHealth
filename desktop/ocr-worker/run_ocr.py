@@ -33,6 +33,8 @@ GGUF_MMPROJ_FILE = "PaddleOCR-VL-1.8-GGUF-mmproj.gguf"
 VLM_MODEL_ALIAS = "PaddleOCR-VL-1.8-0.9B"
 VLM_MAX_CONCURRENCY = 2
 REGION_DPI = 200
+PIPELINE_NAME = "PaddleOCR-VL-1.8"
+LAYOUT_ONNX_DIR = "PP-DocLayoutV4_onnx"
 
 _PIPELINE: tuple[str, Any] | None = None
 _PDF_CACHE: tuple[str, int, int, Any] | None = None
@@ -288,13 +290,15 @@ def check_health() -> dict[str, Any]:
     gguf_model = gguf_dir / GGUF_MODEL_FILE
     gguf_mmproj = gguf_dir / GGUF_MMPROJ_FILE
 
-    layout_ready = (models_dir / "PP-DocLayoutV4").is_dir()
+    layout_runtime_ready = _installed_version("onnxruntime-directml") is not None
+    layout_ready = (models_dir / LAYOUT_ONNX_DIR / "inference.onnx").is_file()
     gguf_ready = gguf_model.is_file() and gguf_mmproj.is_file()
 
     return {
         "paddleocr_version": paddleocr_version,
         "paddle_version": paddle_version,
-        "models_ready": layout_ready and gguf_ready,
+        "layout_runtime_ready": layout_runtime_ready,
+        "models_ready": layout_runtime_ready and layout_ready and gguf_ready,
         "gguf_ready": gguf_ready,
         "gguf_model_path": str(gguf_model),
         "gguf_mmproj_path": str(gguf_mmproj),
@@ -318,13 +322,35 @@ def download_gguf() -> dict[str, str]:
     }
 
 
+def _layout_engine_config() -> dict[str, Any]:
+    """Runs PP-DocLayoutV4 on the GPU; ONNX Runtime retries on the CPU if it can't."""
+    import onnxruntime as ort  # type: ignore
+
+    if "DmlExecutionProvider" not in ort.get_available_providers():
+        return {"providers": ["CPUExecutionProvider"]}
+    return {
+        "providers": ["DmlExecutionProvider", "CPUExecutionProvider"],
+        # DirectML's default adapter can be the integrated GPU, which is slower
+        # than the CPU here.
+        "provider_options": [{"performance_preference": "high_performance"}, {}],
+    }
+
+
 def get_pipeline(server_url: str) -> Any:
     global _PIPELINE
     if _PIPELINE is not None and _PIPELINE[0] == server_url:
         return _PIPELINE[1]
     from paddleocr import PaddleOCRVL  # type: ignore
+    from paddlex.inference import load_pipeline_config  # type: ignore
 
+    # PaddleOCRVL's own `engine` argument would also apply to the VLM.
+    config = load_pipeline_config(PIPELINE_NAME)
+    config["SubModules"]["LayoutDetection"].update(
+        engine="onnxruntime",
+        engine_config={"onnxruntime": _layout_engine_config()},
+    )
     pipeline = PaddleOCRVL(
+        paddlex_config=config,
         pipeline_version="v1.8",
         vl_rec_backend="llama-cpp-server",
         vl_rec_server_url=server_url,

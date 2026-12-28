@@ -79,6 +79,8 @@ struct RenderWorkerOutput {
 struct HealthOutput {
     paddleocr_version: Option<String>,
     #[serde(default)]
+    layout_runtime_ready: bool,
+    #[serde(default)]
     models_ready: bool,
     #[serde(default)]
     gguf_ready: bool,
@@ -814,12 +816,12 @@ fn uv_command(uv: &Path) -> Command {
 }
 
 /// Bootstraps standalone Python 3.12 via `uv` and installs the locked
-/// PaddleOCR-VL 1.8 packages (lightweight CPU PaddlePaddle for PP-DocLayoutV4).
+/// PaddleOCR-VL 1.8 packages (PP-DocLayoutV4 runs on ONNX Runtime with DirectML).
 pub fn ensure_paddle_installed(python_override: Option<&str>) -> Result<String, String> {
     let current = resolve_python_executable(python_override);
+    // An environment made by an older Studio has no ONNX Runtime yet.
     if check_health_one_shot(&current)
-        .and_then(|h| h.paddleocr_version)
-        .is_some()
+        .is_some_and(|h| h.paddleocr_version.is_some() && h.layout_runtime_ready)
     {
         return Ok(current);
     }

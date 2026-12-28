@@ -66,6 +66,8 @@ filelock==4.5.3
     #   modelscope
     #   modelscope-hub
     #   paddlex
+flatbuffers==26.12.11
+    # via onnxruntime-directml
 frozenlist==1.8.0
     # via
     #   aiohttp
@@ -126,6 +128,8 @@ modelscope-hub==0.7.3
     # via modelscope
 more-itertools==11.2.1
     # via cssutils
+mpmath==1.3.0
+    # via sympy
 multidict==7.2.1
     # via
     #   aiohttp
@@ -136,6 +140,7 @@ networkx==3.7
     # via paddlepaddle
 numpy==2.3.5
     # via
+    #   onnxruntime-directml
     #   opencv-contrib-python
     #   opt-einsum
     #   paddlepaddle
@@ -144,6 +149,8 @@ numpy==2.3.5
     #   scikit-learn
     #   scipy
     #   shapely
+onnxruntime-directml==1.24.4
+    # via -r requirements.txt
 openai==3.68.0
     # via paddlex
 opencv-contrib-python==4.10.0.84
@@ -156,18 +163,19 @@ packaging==26.4
     # via
     #   huggingface-hub
     #   modelscope
+    #   onnxruntime-directml
     #   paddlex
 paddleocr==3.8.0
-    # via -r requirements-cpu.txt
+    # via -r requirements.txt
 paddlepaddle==3.3.1
-    # via -r requirements-cpu.txt
+    # via -r requirements.txt
 paddlex==3.8.0
     # via paddleocr
 pandas==3.1.2
     # via paddlex
 pillow==13.0.0
     # via
-    #   -r requirements-cpu.txt
+    #   -r requirements.txt
     #   paddlepaddle
     #   paddlex
 premailer==3.10.0
@@ -181,7 +189,9 @@ propcache==0.5.4
     #   aiohttp
     #   yarl
 protobuf==7.37.0
-    # via paddlepaddle
+    # via
+    #   onnxruntime-directml
+    #   paddlepaddle
 psutil==7.2.2
     # via aistudio-sdk
 py-cpuinfo==9.0.0
@@ -200,7 +210,7 @@ pydantic-core==2.50.5
     # via pydantic
 pypdfium2==5.15.2
     # via
-    #   -r requirements-cpu.txt
+    #   -r requirements.txt
     #   paddlex
 python-bidi==0.6.12
     # via paddlex
@@ -252,6 +262,8 @@ sniffio==1.3.1
     # via openai
 soupsieve==4.1.5
     # via beautifulsoup4
+sympy==1.14.0
+    # via onnxruntime-directml
 threadpoolctl==3.8.0
     # via scikit-learn
 tiktoken==0.14.0

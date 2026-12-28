@@ -5,7 +5,7 @@
 ## Tính năng
 
 - **Duyệt khối ngay trên Markdown:** rê chuột vào một khối sẽ khoanh nó cả trên Markdown lẫn trên trang PDF. Bấm vào khối để chọn, rồi **Sửa**, **Duyệt** hoặc **Bỏ qua** tại chỗ. Bấm một khung trên PDF sẽ cuộn Markdown tới khối đó. Bật "Đồng bộ trang" thì đọc tới đâu, trang PDF lật theo tới đó.
-- **Tách `llama-server` Vulkan + `PP-DocLayoutV4` CPU:** `PP-DocLayoutV4` chạy nhẹ trên CPU trong worker Python, còn VLM 0.9B (`PaddleOCR-VL-1.8-GGUF`) chạy trên `llama-server.exe` bản Vulkan — tăng tốc GPU trên cả **NVIDIA, AMD lẫn Intel**, chỉ chiếm ~2 GB VRAM và không cần cài gói CUDA nặng.
+- **Tách `llama-server` Vulkan + `PP-DocLayoutV4` DirectML:** `PP-DocLayoutV4` (bản ONNX) chạy trên GPU qua ONNX Runtime DirectML trong worker Python, tự chuyển sang CPU nếu GPU không dùng được, còn VLM 0.9B (`PaddleOCR-VL-1.8-GGUF`) chạy trên `llama-server.exe` bản Vulkan — tăng tốc GPU trên cả **NVIDIA, AMD lẫn Intel**, chỉ chiếm ~2 GB VRAM và không cần cài gói CUDA nặng.
 - **Tối ưu giao diện GPUI & lật trang:** danh sách khối Markdown và thẻ khối dùng virtualized list (`ListState`), cache kết quả kiểm tra lâm sàng, cache trang PDF đã render và nạp trước trang kế tiếp.
 - **Kiểm tra lâm sàng:** cảnh báo glyph font cũ (`ƣ`), ký hiệu độ `°` bị đọc thành số `0`, và bảng có ô gộp.
 - **Nắn trang cong, nghiêng (`PP-DocLayoutV4`):** bật trong menu ở cuối thanh bên, hoặc dùng **Phân tích lại trang hiện tại (chỉnh biến dạng + DPI cao)** trong menu `⋯` cho trang chụp nghiêng/bảng phức tạp.
@@ -27,7 +27,7 @@ Lần đầu mở, app tự làm các bước sau. Tiến độ hiện ở cuố
 
 1. Dùng `uv` (tự tải vào `%LOCALAPPDATA%\Prelude Studio\tools\uv.exe` nếu máy chưa có) để tải Python 3.12 độc lập vào `%LOCALAPPDATA%\Prelude Studio\python`.
 2. Tạo môi trường riêng ở `%LOCALAPPDATA%\Prelude Studio\venv`, rồi cài lockfile duy nhất `ocr-worker/locks/py3.12.txt` (~150 MB).
-3. Tải `PaddleOCR-VL-1.8-GGUF` và `PP-DocLayoutV4` vào `%USERPROFILE%\.paddlex\official_models` (`llama-server.exe` Vulkan đã được đóng gói sẵn trong thư mục cài đặt `{app}\llama\`; khi chạy `cargo run` lúc dev thì app tự tải về `%LOCALAPPDATA%\Prelude Studio\tools\llama\`).
+3. Tải `PaddleOCR-VL-1.8-GGUF` và `PP-DocLayoutV4_onnx` vào `%USERPROFILE%\.paddlex\official_models` (`llama-server.exe` Vulkan đã được đóng gói sẵn trong thư mục cài đặt `{app}\llama\`; khi chạy `cargo run` lúc dev thì app tự tải về `%LOCALAPPDATA%\Prelude Studio\tools\llama\`).
 
 Gỡ cài đặt sẽ xóa luôn `%LOCALAPPDATA%\Prelude Studio`. Model ở `%USERPROFILE%\.paddlex` được giữ lại để các lần cài lại không phải tải lại model.
 
@@ -58,7 +58,7 @@ cargo run -- "E:\đường\dẫn\tài-liệu.pdf"   # đường dẫn PDF là t�
 ```
 
 - App dùng `ocr-worker/.venv` nếu thư mục này đã có. Nếu không, app tạo môi trường ở `%LOCALAPPDATA%\Prelude Studio\venv` như bản đã cài.
-- `PADDLE_PYTHON` trỏ tới một Python có sẵn `paddleocr` + `pypdfium2`, dùng thay cho cả hai.
+- `PADDLE_PYTHON` trỏ tới một Python có sẵn các gói trong `ocr-worker/requirements.txt`, dùng thay cho cả hai.
 - Bản debug (`cargo run`) đăng nhập vào `http://localhost:3000` của `make dev`; bản release và bộ cài dùng bản production. `PRELUDE_URL` đổi máy chủ cho cả hai.
 - Kiểm tra: `cargo fmt`, `cargo clippy --all-targets -- -D warnings` và `cargo test`.
 
