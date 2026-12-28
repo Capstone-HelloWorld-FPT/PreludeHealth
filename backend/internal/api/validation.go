@@ -8,6 +8,7 @@ func init() {
 	validation.MsgExpectedRFC3339DateTime = "Ngày giờ không hợp lệ."
 	validation.MsgExpectedRFC3339Date = "Ngày không hợp lệ."
 	validation.MsgExpectedRFC3339Time = "Giờ không hợp lệ."
+	validation.MsgExpectedRFC5322Email = "Địa chỉ email không hợp lệ.%.0v" // Leaves the technical reason out.
 	validation.MsgExpectedRFC5322EmailBare = "Địa chỉ email không hợp lệ."
 	validation.MsgExpectedNumber = "Hãy nhập một số."
 	validation.MsgExpectedInteger = "Hãy nhập một số nguyên."
