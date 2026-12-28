@@ -182,6 +182,15 @@ func TestTheRefreshCookieAloneRenewsTheSessionOnce(t *testing.T) {
 	a.send("GET", "/api/auth/me", login.get("access_token").(string), nil).want(200)
 }
 
+func TestTheRustBackendsCookieDoesNotEndTheSession(t *testing.T) {
+	a := newApp(t)
+	a.signUp("an@example.test")
+	login := a.send("POST", "/api/auth/session", "", M{"email": "an@example.test", "password": password}).want(200)
+	cookie := login.Result().Cookies()[0]
+	a.send("POST", "/api/auth/session/tokens", "", nil,
+		"Cookie", cookie.Name+"="+cookie.Value+"; prelude_refresh_token=old").want(200)
+}
+
 func TestARevokedSessionStopsEverywhere(t *testing.T) {
 	a := newApp(t)
 	id, token := a.signUp("an@example.test")

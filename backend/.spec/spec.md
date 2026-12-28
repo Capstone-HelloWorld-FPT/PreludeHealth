@@ -20,7 +20,7 @@ Tài liệu này là đặc tả chuẩn cho `backend/` sau khi chuyển hoàn t
 
 ### 2.2 Phiên đăng nhập (Stateless Access JWT + Rotating Refresh Session)
 - `POST /api/auth/register`: tạo tài khoản bằng `email` + `password`, gửi mã OTP xác thực qua email, cấp phiên đăng nhập.
-- `POST /api/auth/session`: đăng nhập, tạo bản ghi `refresh_tokens` (lưu SHA-256 hash), trả Access JWT (HS256, mặc định 15 phút) + HttpOnly cookie `prelude_refresh_token`.
+- `POST /api/auth/session`: đăng nhập, tạo bản ghi `refresh_tokens` (lưu SHA-256 hash), trả Access JWT (HS256, mặc định 15 phút) + HttpOnly cookie `prelude_session`.
 - `POST /api/auth/session/tokens`: xoay vòng refresh token: thay hash của token ngay trên bản ghi phiên, nên token cũ hết dùng được, `expires_at` gốc giữ nguyên để không kéo dài vô hạn, và ID phiên không đổi để access token ở các tab khác vẫn còn hiệu lực.
 - `DELETE /api/auth/session`: thu hồi refresh token và xóa cookie.
 - `GET /api/auth/me`: trả thông tin tài khoản hiện tại.

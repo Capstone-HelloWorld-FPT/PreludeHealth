@@ -113,14 +113,14 @@ type SessionResponse struct {
 }
 
 type RefreshInput struct {
-	RefreshCookie http.Cookie `cookie:"prelude_refresh_token"`
+	RefreshCookie http.Cookie `cookie:"prelude_session"`
 	Body          *struct {
 		RefreshToken string `json:"refresh_token,omitempty"`
 	}
 }
 
 type LogoutInput struct {
-	RefreshCookie http.Cookie `cookie:"prelude_refresh_token"`
+	RefreshCookie http.Cookie `cookie:"prelude_session"`
 }
 
 type LogoutResponse struct {

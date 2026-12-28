@@ -17,7 +17,9 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-const RefreshCookieName = "prelude_refresh_token"
+// RefreshCookieName differs from the old Rust backend's prelude_refresh_token on purpose. Browsers still hold that one, on
+// another path, and would send both under one name.
+const RefreshCookieName = "prelude_session"
 
 type Claims struct {
 	jwt.RegisteredClaims
