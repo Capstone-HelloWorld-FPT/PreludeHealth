@@ -505,7 +505,7 @@ Xóa chat AI khi đóng đợt (BR-67-19): backend phát sự kiện đóng đ�
 | `emergency_identity_months` | 1 | BE-11 |
 | `skipped_days_limit`, `adherence_percent_min` | 3 ngày, 50% | BE-32 |
 | `alert_urgent_accept_minutes`, `alert_urgent_result_minutes` | 5, 30 | BE-33 |
-| `alert_caution_accept_minutes`, `alert_caution_result` | 60, trong ngày làm việc | BE-33 |
+| `alert_caution_accept_minutes` (hạn ghi kết quả là trong ngày làm việc, không phải một con số nên không có khóa) | 60 | BE-33 |
 | `alert_caution_call_attempts` | 3 | BE-33 |
 | `hospital_label_days` | 30 | BE-34 |
 | `video_max_seconds`, `video_max_megabytes` | 120, 100 | BE-32 |
@@ -524,7 +524,7 @@ Xóa chat AI khi đóng đợt (BR-67-19): backend phát sự kiện đóng đ�
 | `closure_calendar_reminder_days` (Quản trị) | 30 | BE-44 |
 | `terms_notice_days` (Quản trị) | 15 | BE-45 |
 | `complaint_answer_working_days` (Quản trị) | Mặc định 7, vì không được chặn việc nhận khiếu nại | BE-47 |
-| `file_link_minutes` | 5 | BE-05 |
+| `file_link_minutes` (Quản trị) | Mặc định 5 | BE-05 |
 
 Con số của phần AI, sao lưu, khóa mã hóa và diễn tập ở mục 7.1 không nằm trong bảng này vì không do API nghiệp vụ dùng.
 

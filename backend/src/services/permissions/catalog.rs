@@ -6,17 +6,25 @@ use super::pattern::NodePattern;
 #[serde(rename_all = "snake_case")]
 pub enum Module {
     Accounts,
+    Clinic,
     Roles,
     Patients,
     AuditLogs,
 }
 
 impl Module {
-    pub const ALL: [Self; 4] = [Self::Accounts, Self::Roles, Self::Patients, Self::AuditLogs];
+    pub const ALL: [Self; 5] = [
+        Self::Accounts,
+        Self::Clinic,
+        Self::Roles,
+        Self::Patients,
+        Self::AuditLogs,
+    ];
 
     pub const fn key(self) -> &'static str {
         match self {
             Self::Accounts => "accounts",
+            Self::Clinic => "clinic",
             Self::Roles => "roles",
             Self::Patients => "patients",
             Self::AuditLogs => "audit_logs",
@@ -26,6 +34,7 @@ impl Module {
     pub const fn label(self) -> &'static str {
         match self {
             Self::Accounts => "Account management",
+            Self::Clinic => "Clinic setup",
             Self::Roles => "Role management",
             Self::Patients => "Patient management",
             Self::AuditLogs => "Audit log",
@@ -99,6 +108,11 @@ permissions! {
     AccountsDepartmentHeadManage = "accounts.department_head.manage" in Accounts {
         label: "Choose the department head",
         description: "Choose the department head, who stands in for them and who approves for them.",
+        sensitive: true,
+    }
+    ClinicSettingsManage = "clinic.settings.manage" in Clinic {
+        label: "Change technical settings",
+        description: "See every setting and change the technical ones. The department head decides the clinical ones.",
         sensitive: true,
     }
     RolesView = "roles.view" in Roles {

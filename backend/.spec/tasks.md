@@ -19,7 +19,7 @@ Mỗi quy tắc thuộc về việc *hoàn tất* nó. Việc đứng trước v
 
 - [~] `BE-01`: Spec và harness cho backend (SMALL)
 - [~] `BE-02`: Nhật ký đi cùng thao tác, gửi lại không trùng (COMPLEX). Cần trước: BE-01
-- [ ] `BE-03`: Cấu hình có phiên bản, thiếu số thì khóa chức năng (MEDIUM). Cần trước: BE-04
+- [/] `BE-03`: Cấu hình có phiên bản, thiếu số thì khóa chức năng (MEDIUM). Cần trước: BE-04
 - [/] `BE-04`: Vai trò, Trưởng khoa, ủy quyền, người duyệt thứ hai (COMPLEX). Cần trước: BE-05
 - [ ] `BE-05`: Mã hóa, mật khẩu, file (COMPLEX). Cần trước: BE-02
 

@@ -14,7 +14,7 @@ mod work_shift;
 
 pub use account::{Account, AccountFactory, AccountPolicy, AccountStatus, BiologicalSex};
 pub use account_violation::AccountViolation;
-pub use clinic::{ClinicClosure, ClinicSetting};
+pub use clinic::{ClinicClosure, ClinicSetting, ClinicSettingPolicy};
 pub use head_delegation::{DelegationKind, HeadDelegation, HeadDelegationPolicy};
 pub use permission_audit_log::{AuditAction, AuditLogPolicy, PermissionAuditLog};
 pub use permission_node::{PermissionNode, PermissionPolicy, Subject, SubjectType};

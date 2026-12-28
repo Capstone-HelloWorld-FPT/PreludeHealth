@@ -10,10 +10,8 @@ use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 
 use crate::config::permissions::Permissions;
+use crate::port::settings::Settings;
 use crate::services::permissions::{self, Permission, PermissionContext};
-
-const MAX_FAILED_LOGINS: i16 = 5;
-const LOCK_MINUTES: i64 = 15;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -113,12 +111,15 @@ impl Account {
     /// Counts a wrong password and locks the account at the limit, in one statement so that
     /// parallel guesses all count.
     pub async fn record_failed_login(&self) -> laravel::Result<()> {
-        let locked_until = laravel::now().plus(LOCK_MINUTES.minutes()).timestamp();
+        let settings = laravel::resolve::<dyn Settings>().await?;
+        let limit = settings.number("login_failures_max").await?;
+        let minutes = settings.number("login_lock_minutes").await?;
+        let locked_until = laravel::now().plus(minutes.minutes()).timestamp();
 
         db::query!(
             "UPDATE accounts SET \
-             locked_until = CASE WHEN failed_login_count + 1 >= {MAX_FAILED_LOGINS} THEN {locked_until} ELSE locked_until END, \
-             failed_login_count = CASE WHEN failed_login_count + 1 >= {MAX_FAILED_LOGINS} THEN 0 ELSE failed_login_count + 1 END \
+             locked_until = CASE WHEN failed_login_count + 1 >= {limit} THEN {locked_until} ELSE locked_until END, \
+             failed_login_count = CASE WHEN failed_login_count + 1 >= {limit} THEN 0 ELSE failed_login_count + 1 END \
              WHERE id = {self.id}"
         )
         .update()
