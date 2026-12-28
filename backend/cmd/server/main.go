@@ -15,7 +15,6 @@ import (
 
 	"preludehealth/backend/ent/migrate/migrations"
 	"preludehealth/backend/internal"
-	"preludehealth/backend/internal/features/assistant"
 	"preludehealth/backend/internal/features/guidelines"
 	"preludehealth/backend/internal/platform/config"
 	"preludehealth/backend/internal/platform/db"
@@ -70,16 +69,6 @@ func main() {
 		os.Exit(1)
 	}
 
-	aiSvc, err := assistant.NewService(ctx, assistant.Config{
-		APIKey:  cfg.OpenAIAPIKey,
-		Model:   cfg.OpenAIModel,
-		BaseURL: cfg.OpenAIBaseURL,
-	})
-	if err != nil {
-		slog.Error("failed to initialize Eino AI service", "err", err)
-		os.Exit(1)
-	}
-
 	embedder, err := guidelines.NewEmbedder(ctx, cfg.OpenAIAPIKey, cfg.OpenAIBaseURL, cfg.EmbeddingsModel)
 	if err != nil {
 		slog.Error("failed to initialize the embedding model", "err", err)
@@ -90,7 +79,7 @@ func main() {
 	}
 	go publisher.Run(ctx)
 
-	handler, _ := internal.NewApp(cfg, entClient, aiSvc)
+	handler, _ := internal.NewApp(cfg, entClient, embedder)
 	srv := &http.Server{
 		Addr:              cfg.ListenAddr,
 		Handler:           handler,

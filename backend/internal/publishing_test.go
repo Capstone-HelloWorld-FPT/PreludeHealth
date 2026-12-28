@@ -16,7 +16,8 @@ import (
 
 var palsy = []string{"# BẠI NÃO", "## I. ĐẠI CƯƠNG\nTổn thương não không tiến triển.", "## II. ĐIỀU TRỊ\nKéo giãn gân gót 30 giây."}
 
-// fakeModels embeds cerebral palsy on one axis and everything else on another.
+// fakeModels embeds cerebral palsy on one axis and everything else on another. Its chat model searches for the question,
+// then cites the first passage unless the question says "uncited".
 func fakeModels(t *testing.T) string {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /embeddings", func(w http.ResponseWriter, r *http.Request) {
@@ -37,6 +38,7 @@ func fakeModels(t *testing.T) string {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(M{"data": data})
 	})
+	mux.HandleFunc("POST /chat/completions", completeChat)
 	server := httptest.NewServer(mux)
 	t.Cleanup(server.Close)
 	return server.URL

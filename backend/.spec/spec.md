@@ -7,7 +7,7 @@ Tài liệu này là đặc tả chuẩn cho `backend/` sau khi chuyển hoàn t
 - **HTTP & OpenAPI 3.1**: Huma v2 (`humago` trên Go stdlib `net/http.ServeMux`). TypeScript client SDK được sinh trực tiếp từ `go run ./cmd/openapi`.
 - **ORM & Migration**: Ent (`ent/schema/`) + SQL migrations có phiên bản (`ent/migrate/migrations/`), sinh từ schema bằng `go run ./cmd/migration <tên>` và chạy bằng Goose nhúng trong binary (`server -migrate`).
 - **Cấu trúc mã nguồn**: Vertical Slice Architecture (`internal/platform/` tối giản + `internal/features/<slice>/` colocate endpoint, logic, DTO và test).
-- **AI**: CloudWeGo Eino (`openai` / OpenAI-compatible) + wrapper Vercel AI SDK UI Message Stream Protocol (`x-vercel-ai-ui-message-stream: v1`).
+- **AI**: Grafana AI SDK cho chat (tương thích `@ai-sdk/react`), CloudWeGo Eino cho vector; cả hai gọi một endpoint tương thích OpenAI.
 
 ## 2. Hệ thống xác thực (Authentication)
 
@@ -79,9 +79,10 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - `GET /api/profile/avatar`: gọi private Imgproxy (ký HMAC-SHA256, đàm phán `AVIF`/`WebP`/`JPEG` theo `Accept`), trả ảnh kèm `Cache-Control: private, no-store`. URL của Imgproxy không bao giờ lộ ra client.
 - `DELETE /api/profile/avatar`: xóa `avatar_path`.
 
-## 5. Trợ lý AI (Eino + Vercel AI SDK)
-- `POST /api/assistant/complete`: completion JSON không stream qua Eino (`ChatModel.Generate`).
-- `POST /api/assistant/chat`: streaming SSE theo giao thức **Vercel AI SDK UI Message Stream Protocol v1** (`x-vercel-ai-ui-message-stream: v1`), tương thích trực tiếp với `@ai-sdk/react` (`useChat`).
+## 5. Trợ lý AI (`chat`)
+- `POST /api/chat-messages`: cần quyền `guidelines.ask`, tối đa 10 câu mỗi phút cho mỗi tài khoản và 300 KB mỗi lần gửi. Trả lời dạng stream cho `useChat` của `@ai-sdk/react`.
+- Mô hình tự tìm trong các hướng dẫn đang có hiệu lực bằng tool `searchGuidelines` và trích dẫn mã đoạn, ví dụ `[k2f9c]`. Khi kết thúc, `messageMetadata.supported` cho biết câu trả lời có dẫn nguồn và chỉ dẫn những đoạn đã tìm thấy hay không.
+- Server chỉ đọc phần chữ của người dùng và trợ lý, từ chối tin nhắn `system`, và không lưu hay ghi log hội thoại. Lỗi của nhà cung cấp không được gửi ra trình duyệt.
 
 ## 6. Thư viện hướng dẫn của Bộ Y tế (`guidelines`)
 - Bảng: `guidelines`, `guideline_relations`, `guideline_files`, `guideline_revisions`, `guideline_blocks`, `guideline_block_edits`, `guideline_page_claims`. Quyền: `guidelines.view/import/edit/review/publish/archive/ask`.

@@ -38,7 +38,9 @@ type Config struct {
 	ImgproxyKey  string
 	ImgproxySalt string
 
-	OpenAIAPIKey  string
+	// OpenAIAPIKey is empty when the chat is off and guidelines can't be published.
+	OpenAIAPIKey string
+	// OpenAIModel answers in the chat. It must be able to call tools.
 	OpenAIModel   string
 	OpenAIBaseURL string
 	// EmbeddingsModel makes the vectors that guidelines are searched with, of 1024 numbers each.
@@ -79,7 +81,7 @@ func Load() Config {
 
 		OpenAIAPIKey:    envStr("OPENAI_API_KEY", ""),
 		OpenAIModel:     envStr("OPENAI_MODEL", "gpt-4o-mini"),
-		OpenAIBaseURL:   envStr("OPENAI_BASE_URL", ""),
+		OpenAIBaseURL:   envStr("OPENAI_BASE_URL", "https://api.openai.com/v1"),
 		EmbeddingsModel: envStr("EMBEDDINGS_MODEL", "google/gemini-embedding-2"),
 	}
 }

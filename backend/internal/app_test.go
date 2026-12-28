@@ -34,7 +34,7 @@ type app struct {
 	sql     *sql.DB
 }
 
-func newApp(t *testing.T) *app {
+func newApp(t *testing.T, change ...func(*config.Config)) *app {
 	t.Helper()
 	t.Parallel()
 	client, sqlDB := dbtest.New(t)
@@ -42,7 +42,10 @@ func newApp(t *testing.T) *app {
 		AppName: "Test", JWTSecret: strings.Repeat("s", 32), JWTAccessTTL: 15 * time.Minute, JWTRefreshTTL: time.Hour,
 		OTPTTL: 5 * time.Minute, SuperAdmins: []string{superAdmin}, S3Endpoint: fakeBucket(t), S3PrivateBucket: "private",
 	}
-	handler, _ := internal.NewApp(cfg, client, nil)
+	for _, set := range change {
+		set(&cfg)
+	}
+	handler, _ := internal.NewApp(cfg, client, embedder(t, cfg.OpenAIBaseURL, "first"))
 	return &app{T: t, handler: handler, db: client, sql: sqlDB}
 }
 
@@ -183,10 +186,10 @@ func TestARevokedSessionStopsEverywhere(t *testing.T) {
 	a := newApp(t)
 	id, token := a.signUp("an@example.test")
 	a.send("GET", "/api/profile/avatar", token, nil).want(404)
-	a.send("POST", "/api/assistant/chat", token, M{"messages": []M{{"role": "user", "content": "Hi"}}}).want(503)
+	a.send("POST", "/api/chat-messages", token, nil).want(403)
 
 	a.db.RefreshToken.Update().SetRevokedAt(time.Now()).ExecX(context.Background())
-	for _, path := range []string{"GET /api/auth/me", "GET /api/profile/avatar", "POST /api/assistant/chat"} {
+	for _, path := range []string{"GET /api/auth/me", "GET /api/profile/avatar", "POST /api/chat-messages"} {
 		method, path, _ := strings.Cut(path, " ")
 		a.send(method, path, token, nil).want(401)
 	}

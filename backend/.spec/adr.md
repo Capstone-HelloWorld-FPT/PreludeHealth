@@ -13,7 +13,7 @@
 - **HTTP**: Dùng `github.com/danielgtaylor/huma/v2` với adapter `humago` trên `net/http.ServeMux` chuẩn của Go. Không dùng router bên thứ ba.
 - **ORM & Migration**: Dùng `entgo.io/ent` cho schema & truy vấn type-safe, kết hợp SQL migrations có phiên bản (xem ADR-07).
 - **Auth & Storage**: Tự cài đặt gọn nhẹ bằng Go stdlib + `x/crypto/argon2` + `golang-jwt/jwt/v5` (Argon2id, HS256 JWT, AWS SigV4 presign, Imgproxy HMAC-SHA256, Resend HTTP client) thay vì kéo thêm các SDK nặng hoặc auth framework không tương thích Ent.
-- **AI**: Dùng CloudWeGo Eino (`eino-ext/components/model/openai`) kèm adapter SSE chuẩn Vercel AI SDK v5/v6 (`x-vercel-ai-ui-message-stream: v1`).
+- **AI**: Chat dùng Grafana AI SDK, vector của hướng dẫn dùng CloudWeGo Eino (xem ADR-10).
 
 ## ADR-04: Sinh TypeScript Client SDK từ OpenAPI 3.1
 - **Quyết định**: Huma v2 tự sinh đặc tả OpenAPI 3.1 qua `cmd/openapi` mà không cần kết nối DB. Frontend sinh TypeScript types/client từ đặc tả này (`openapi-typescript` / `openapi-fetch`) thay vì viết tay DTO hoặc phụ thuộc vào client SDK của bên thứ ba.
@@ -37,3 +37,8 @@
 - **Quyết định**: Không dùng hàng đợi riêng. `guidelines.Publisher` hỏi database mỗi 3 giây để tìm bản được yêu cầu xuất bản, thử lại khi mô hình embedding lỗi, rồi ghi lỗi lên bản đó.
 - **Lý do**: Đây là công việc nền duy nhất và hiếm khi chạy; `publish_requested_at` và `embedding_model` đã đủ để biết còn việc gì.
 - **Hệ quả**: Khi hai server chạy cùng lúc lúc deploy, tệ nhất là vài đoạn được tạo vector hai lần. Database cần extension `vector`.
+
+## ADR-10: Chat dùng Grafana AI SDK
+- **Quyết định**: Slice `chat` dùng `github.com/grafana/ai-sdk` với provider `openai-compatible` để gọi mô hình, chạy tool và stream về trình duyệt. Eino chỉ còn tạo vector, vì SDK này không có embedding.
+- **Lý do**: SDK nói đúng giao thức của `@ai-sdk/react` và được test với đúng phiên bản web đang dùng, nên không phải tự viết lớp chuyển đổi SSE.
+- **Hệ quả**: SDK còn ở bản alpha nên ghim phiên bản, và chạy lại `internal/chat_test.go` khi nâng cấp. Bản đầu giữ đơn giản: không có mô hình sàng lọc câu hỏi như backend Rust, phạm vi trả lời do prompt quy định.

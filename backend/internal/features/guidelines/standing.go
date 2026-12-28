@@ -13,14 +13,15 @@ import (
 // A guideline takes effect at midnight in Vietnam, wherever the server runs.
 var vietnam = time.FixedZone("ICT", 7*60*60)
 
-func today() time.Time {
+// Today is the date in Vietnam, where guidelines take effect.
+func Today() time.Time {
 	now := time.Now().In(vietnam)
 	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 }
 
 // describe adds to each guideline where it stands in the library.
 func (f *Feature) describe(ctx context.Context, rows []*ent.Guideline) ([]DetailsDTO, error) {
-	replaced, err := f.replacedOn(ctx, today())
+	replaced, err := f.replacedOn(ctx, Today())
 	if err != nil {
 		return nil, err
 	}
@@ -47,7 +48,7 @@ func (f *Feature) describe(ctx context.Context, rows []*ent.Guideline) ([]Detail
 	byID := make(map[int64]*DetailsDTO, len(rows))
 	for i, g := range rows {
 		out[i] = DetailsDTO{GuidelineDTO: toGuidelineDTO(g), Validity: "in_force", Replaces: []int64{}, Amends: []int64{}, Draft: drafts[g.ID]}
-		if g.EffectiveOn.After(today()) {
+		if g.EffectiveOn.After(Today()) {
 			out[i].Validity = "upcoming"
 		} else if replaced[g.ID] {
 			out[i].Validity = "replaced"

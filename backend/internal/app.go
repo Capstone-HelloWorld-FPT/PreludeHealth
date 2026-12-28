@@ -5,11 +5,12 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
+	openaicompatible "github.com/grafana/ai-sdk/providers/openai-compatible"
 
 	"preludehealth/backend/ent"
 	faccounts "preludehealth/backend/internal/features/accounts"
-	"preludehealth/backend/internal/features/assistant"
 	fauth "preludehealth/backend/internal/features/auth"
+	"preludehealth/backend/internal/features/chat"
 	"preludehealth/backend/internal/features/guidelines"
 	fperms "preludehealth/backend/internal/features/permissions"
 	"preludehealth/backend/internal/features/profile"
@@ -23,7 +24,7 @@ import (
 
 // NewApp wires platform primitives and all vertical feature slices onto net/http + Huma v2.
 // Passing client == nil is supported so cmd/openapi can emit OpenAPI 3.1 without a database.
-func NewApp(cfg config.Config, client *ent.Client, aiSvc *assistant.Service) (http.Handler, huma.API) {
+func NewApp(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder) (http.Handler, huma.API) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /up", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -64,11 +65,13 @@ func NewApp(cfg config.Config, client *ent.Client, aiSvc *assistant.Service) (ht
 		Bucket: cfg.S3PrivateBucket,
 	}
 
+	limiter := pauth.NewRateLimiter()
+
 	authFeature := &fauth.Feature{
 		DB:      client,
 		Tokens:  tokens,
 		Checker: checker,
-		Limiter: pauth.NewRateLimiter(),
+		Limiter: limiter,
 		Mailer:  mail,
 		OTPTTL:  cfg.OTPTTL,
 	}
@@ -89,7 +92,15 @@ func NewApp(cfg config.Config, client *ent.Client, aiSvc *assistant.Service) (ht
 	roles.Register(authed, client, checker)
 	faccounts.Register(authed, client, checker)
 	guidelines.Register(authed, mux, authenticator, &guidelines.Feature{DB: client, Checker: checker, Files: s3})
-	assistant.Register(authed, mux, aiSvc, authenticator)
+
+	assistant := &chat.Feature{
+		Checker: checker, Limiter: limiter, Searcher: &guidelines.Searcher{DB: client, Embedder: embedder},
+	}
+	if cfg.OpenAIAPIKey != "" {
+		assistant.Model = openaicompatible.New(cfg.OpenAIModel,
+			openaicompatible.WithBaseURL(cfg.OpenAIBaseURL), openaicompatible.WithAPIKey(cfg.OpenAIAPIKey))
+	}
+	chat.Register(mux, authenticator, assistant)
 
 	return mux, api
 }
