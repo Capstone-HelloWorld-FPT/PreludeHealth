@@ -57,6 +57,26 @@ func (_u *RefreshTokenUpdate) SetNillableTokenHash(v *string) *RefreshTokenUpdat
 	return _u
 }
 
+// SetPreviousTokenHash sets the "previous_token_hash" field.
+func (_u *RefreshTokenUpdate) SetPreviousTokenHash(v string) *RefreshTokenUpdate {
+	_u.mutation.SetPreviousTokenHash(v)
+	return _u
+}
+
+// SetNillablePreviousTokenHash sets the "previous_token_hash" field if the given value is not nil.
+func (_u *RefreshTokenUpdate) SetNillablePreviousTokenHash(v *string) *RefreshTokenUpdate {
+	if v != nil {
+		_u.SetPreviousTokenHash(*v)
+	}
+	return _u
+}
+
+// ClearPreviousTokenHash clears the value of the "previous_token_hash" field.
+func (_u *RefreshTokenUpdate) ClearPreviousTokenHash() *RefreshTokenUpdate {
+	_u.mutation.ClearPreviousTokenHash()
+	return _u
+}
+
 // SetExpiresAt sets the "expires_at" field.
 func (_u *RefreshTokenUpdate) SetExpiresAt(v time.Time) *RefreshTokenUpdate {
 	_u.mutation.SetExpiresAt(v)
@@ -177,6 +197,12 @@ func (_u *RefreshTokenUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if value, ok := _u.mutation.TokenHash(); ok {
 		_spec.SetField(refreshtoken.FieldTokenHash, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.PreviousTokenHash(); ok {
+		_spec.SetField(refreshtoken.FieldPreviousTokenHash, field.TypeString, value)
+	}
+	if _u.mutation.PreviousTokenHashCleared() {
+		_spec.ClearField(refreshtoken.FieldPreviousTokenHash, field.TypeString)
+	}
 	if value, ok := _u.mutation.ExpiresAt(); ok {
 		_spec.SetField(refreshtoken.FieldExpiresAt, field.TypeTime, value)
 	}
@@ -263,6 +289,26 @@ func (_u *RefreshTokenUpdateOne) SetNillableTokenHash(v *string) *RefreshTokenUp
 	if v != nil {
 		_u.SetTokenHash(*v)
 	}
+	return _u
+}
+
+// SetPreviousTokenHash sets the "previous_token_hash" field.
+func (_u *RefreshTokenUpdateOne) SetPreviousTokenHash(v string) *RefreshTokenUpdateOne {
+	_u.mutation.SetPreviousTokenHash(v)
+	return _u
+}
+
+// SetNillablePreviousTokenHash sets the "previous_token_hash" field if the given value is not nil.
+func (_u *RefreshTokenUpdateOne) SetNillablePreviousTokenHash(v *string) *RefreshTokenUpdateOne {
+	if v != nil {
+		_u.SetPreviousTokenHash(*v)
+	}
+	return _u
+}
+
+// ClearPreviousTokenHash clears the value of the "previous_token_hash" field.
+func (_u *RefreshTokenUpdateOne) ClearPreviousTokenHash() *RefreshTokenUpdateOne {
+	_u.mutation.ClearPreviousTokenHash()
 	return _u
 }
 
@@ -415,6 +461,12 @@ func (_u *RefreshTokenUpdateOne) sqlSave(ctx context.Context) (_node *RefreshTok
 	}
 	if value, ok := _u.mutation.TokenHash(); ok {
 		_spec.SetField(refreshtoken.FieldTokenHash, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.PreviousTokenHash(); ok {
+		_spec.SetField(refreshtoken.FieldPreviousTokenHash, field.TypeString, value)
+	}
+	if _u.mutation.PreviousTokenHashCleared() {
+		_spec.ClearField(refreshtoken.FieldPreviousTokenHash, field.TypeString)
 	}
 	if value, ok := _u.mutation.ExpiresAt(); ok {
 		_spec.SetField(refreshtoken.FieldExpiresAt, field.TypeTime, value)

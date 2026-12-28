@@ -12,17 +12,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { ApiError } from "@/features/auth"
+import { ApiError, biologicalSexOptions, today } from "@/features/auth"
 import type { AuthUser, BiologicalSex } from "@/features/auth"
 
 import { useUpdateProfile } from "../hooks/use-account"
 import { SettingsRow } from "./settings-row"
-
-const biologicalSexOptions: Array<{ value: BiologicalSex; label: string }> = [
-  { value: "female", label: "Female" },
-  { value: "male", label: "Male" },
-  { value: "intersex", label: "Intersex" },
-]
 
 const profileSchema = z.object({
   first_name: z.string().trim().min(1, "First name is required.").max(100),
@@ -261,11 +255,4 @@ export function ProfileForm({
       </form.Subscribe>
     </form>
   )
-}
-
-/** Today as YYYY-MM-DD in the user's own timezone, as a date input reads it. */
-function today() {
-  const now = new Date()
-  const offset = now.getTimezoneOffset() * 60_000
-  return new Date(now.getTime() - offset).toISOString().slice(0, 10)
 }

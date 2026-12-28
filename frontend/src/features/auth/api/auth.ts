@@ -1,6 +1,13 @@
 import { queryOptions } from "@tanstack/react-query"
+import type { QueryClient } from "@tanstack/react-query"
 
-import { ApiError, apiFetch, apiFetchImage, setAccessToken } from "./client"
+import {
+  ApiError,
+  apiFetch,
+  apiFetchImage,
+  setAccessToken,
+  withSessionLock,
+} from "./client"
 import type {
   AuthUser,
   LoginPayload,
@@ -30,7 +37,8 @@ export const authQueries = {
           throw error
         }
       },
-      retry: false,
+      // Such as while the API is being deployed: a guard would take "no user" for signed out.
+      retry: 3,
     }),
   /** The image as a data URL: an <img> can't send the access token itself. */
   avatar: (url: string | undefined) =>
@@ -53,14 +61,22 @@ function toDataUrl(image: Blob) {
   })
 }
 
-async function startSession(path: string, payload: unknown) {
-  const session = await apiFetch<Session>(
-    path,
-    { method: "POST", body: JSON.stringify(payload) },
-    { authenticated: false }
-  )
-  setAccessToken(session.access_token)
-  return session
+function startSession(path: string, payload: unknown) {
+  return withSessionLock(async () => {
+    const session = await apiFetch<Session>(
+      path,
+      { method: "POST", body: JSON.stringify(payload) },
+      { authenticated: false }
+    )
+    setAccessToken(session.access_token)
+    return session
+  })
+}
+
+/** Drops a check for a session that began before signing in: its "no user" would come late and sign the person out. */
+export async function signedIn(queryClient: QueryClient, user: AuthUser) {
+  await queryClient.cancelQueries({ queryKey: authKeys.me })
+  queryClient.setQueryData(authKeys.me, user)
 }
 
 export const registerUser = (payload: RegisterPayload) =>
@@ -92,11 +108,13 @@ export async function updateProfile(payload: ProfilePayload) {
   })
 }
 
-export async function logoutUser() {
-  await apiFetch<void>(
-    "/api/auth/session",
-    { method: "DELETE" },
-    { authenticated: false }
-  )
-  setAccessToken(null)
+export function logoutUser() {
+  return withSessionLock(async () => {
+    await apiFetch<void>(
+      "/api/auth/session",
+      { method: "DELETE" },
+      { authenticated: false }
+    )
+    setAccessToken(null)
+  })
 }

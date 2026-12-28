@@ -1,12 +1,11 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useForm } from "@tanstack/react-form"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { Link, useNavigate } from "@tanstack/react-router"
+import { Navigate, useNavigate } from "@tanstack/react-router"
 import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import {
   InputOTP,
   InputOTPGroup,
@@ -15,30 +14,57 @@ import {
 
 import { authQueries, resendEmailOtp, verifyEmailOtp } from "../api/auth"
 import { ApiError } from "../api/client"
+import { useCurrentUser, useLogout } from "../hooks/use-auth"
 import { nextPage } from "../next-page"
 import { AuthShell } from "./auth-shell"
 import { FieldError } from "./field-error"
 
+const RESEND_COOLDOWN_SECONDS = 60
+
 const verifySchema = z.object({
-  email: z.email("Please enter a valid email address."),
   code: z.string().regex(/^\d{6}$/, "Enter the 6-digit verification code."),
 })
 
-export function VerifyEmailPage({
-  initialEmail = "",
-}: {
-  initialEmail?: string
-}) {
+export function VerifyEmailPage() {
+  const { data: user, isPending } = useCurrentUser()
+
+  if (isPending) {
+    return (
+      <AuthShell
+        title="Verify your email"
+        description="Loading your account details..."
+      >
+        <div className="py-6 text-center text-sm text-muted-foreground">
+          Loading...
+        </div>
+      </AuthShell>
+    )
+  }
+
+  if (!user) return <Navigate to="/login" />
+  if (user.email_verified_at) return <Navigate {...nextPage(user)} />
+
+  return <VerifyEmailForm email={user.email} />
+}
+
+function VerifyEmailForm({ email }: { email: string }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const logoutMutation = useLogout()
   const [formError, setFormError] = useState<string | null>(null)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [cooldown, setCooldown] = useState(0)
+
+  useEffect(() => {
+    if (cooldown <= 0) return
+    const timer = window.setTimeout(() => setCooldown((c) => c - 1), 1000)
+    return () => window.clearTimeout(timer)
+  }, [cooldown])
 
   const verifyMutation = useMutation({
     mutationFn: verifyEmailOtp,
     onSuccess: async () => {
-      // The code may be entered without a session, such as on another device...
       const user = await queryClient.fetchQuery({
         ...authQueries.me(),
         staleTime: 0,
@@ -66,10 +92,9 @@ export function VerifyEmailPage({
   const resendMutation = useMutation({
     mutationFn: resendEmailOtp,
     onSuccess: () => {
-      setStatusMessage(
-        "If this address still needs verifying, a new code is on its way."
-      )
+      setStatusMessage("A new verification code has been sent to your email.")
       setFormError(null)
+      setCooldown(RESEND_COOLDOWN_SECONDS)
     },
     onError: (error) => {
       setStatusMessage(null)
@@ -83,7 +108,6 @@ export function VerifyEmailPage({
 
   const form = useForm({
     defaultValues: {
-      email: initialEmail,
       code: "",
     },
     validators: {
@@ -94,7 +118,7 @@ export function VerifyEmailPage({
       setStatusMessage(null)
       setFieldErrors({})
       await verifyMutation.mutateAsync({
-        email: value.email.trim(),
+        email,
         code: value.code.trim(),
       })
     },
@@ -103,10 +127,27 @@ export function VerifyEmailPage({
   return (
     <AuthShell
       title="Verify your email"
-      description="Enter the 6-digit code sent to your email address."
+      description={
+        <>
+          Enter the 6-digit code sent to{" "}
+          <span className="font-medium text-foreground">{email}</span>.
+        </>
+      }
       footer={
         <>
-          Back to <Link to="/login">Sign in</Link>
+          Wrong email?{" "}
+          <button
+            type="button"
+            className="cursor-pointer underline underline-offset-4 hover:text-primary disabled:opacity-50"
+            disabled={logoutMutation.isPending}
+            onClick={() => {
+              logoutMutation.mutate(undefined, {
+                onSuccess: () => void navigate({ to: "/login" }),
+              })
+            }}
+          >
+            Sign out
+          </button>
         </>
       }
     >
@@ -137,39 +178,18 @@ export function VerifyEmailPage({
             </p>
           ) : null}
 
-          <form.Field name="email">
-            {(field) => (
-              <Field>
-                <FieldLabel htmlFor={field.name}>Email</FieldLabel>
-                <Input
-                  id={field.name}
-                  name={field.name}
-                  type="email"
-                  autoComplete="email"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                  aria-invalid={
-                    field.state.meta.errors.length > 0 ||
-                    Boolean(fieldErrors.email)
-                  }
-                />
-                <FieldError
-                  errors={field.state.meta.errors}
-                  serverError={fieldErrors.email}
-                />
-              </Field>
-            )}
-          </form.Field>
-
           <form.Field name="code">
             {(field) => (
               <Field>
-                <FieldLabel htmlFor="otp-code">Verification code</FieldLabel>
+                <FieldLabel htmlFor="otp-code" className="sr-only">
+                  Verification code
+                </FieldLabel>
                 <div className="flex justify-center pt-1">
                   <InputOTP
                     id="otp-code"
                     maxLength={6}
+                    autoFocus
+                    autoComplete="one-time-code"
                     value={field.state.value}
                     onChange={(value) => field.handleChange(value)}
                     aria-invalid={
@@ -212,19 +232,19 @@ export function VerifyEmailPage({
           </Field>
 
           <Field>
-            <form.Subscribe selector={(state) => state.values.email}>
-              {(email) => (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full"
-                  disabled={!email.trim() || resendMutation.isPending}
-                  onClick={() => resendMutation.mutate(email.trim())}
-                >
-                  {resendMutation.isPending ? "Sending..." : "Resend code"}
-                </Button>
-              )}
-            </form.Subscribe>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              disabled={resendMutation.isPending || cooldown > 0}
+              onClick={() => resendMutation.mutate(email)}
+            >
+              {resendMutation.isPending
+                ? "Sending..."
+                : cooldown > 0
+                  ? `Resend code (${cooldown}s)`
+                  : "Resend code"}
+            </Button>
           </Field>
         </FieldGroup>
       </form>

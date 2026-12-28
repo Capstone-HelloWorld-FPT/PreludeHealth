@@ -15,13 +15,13 @@ Tài liệu này là đặc tả chuẩn cho `backend/` sau khi chuyển hoàn t
 - Bảng: `accounts`, `refresh_tokens`, `verification_codes`.
 - Đăng nhập bằng `email` + `password` (chỉ dùng email, không dùng số điện thoại).
 - Mật khẩu băm bằng **Argon2id** (PHC format, salt ngẫu nhiên 16 byte mỗi tài khoản). Không giữ fallback legacy bcrypt.
-- Sai mật khẩu **5 lần liên tiếp**: khóa đăng nhập 15 phút (`locked_until`). Phản hồi lỗi đăng nhập luôn chung một thông điệp (`401 Invalid credentials`) để không lộ tài khoản tồn tại.
+- Sai mật khẩu **5 lần liên tiếp**: khóa đăng nhập 15 phút (`locked_until`), rồi đếm lại từ đầu. Phản hồi lỗi đăng nhập luôn chung một thông điệp (`401 Invalid credentials`) để không lộ tài khoản tồn tại.
 - Không có Google OAuth.
 
 ### 2.2 Phiên đăng nhập (Stateless Access JWT + Rotating Refresh Session)
-- `POST /api/auth/register`: tạo tài khoản bằng `email` + `password`, gửi mã OTP xác thực qua email, cấp phiên đăng nhập.
+- `POST /api/auth/register`: tạo tài khoản với đủ hồ sơ (họ tên, `biological_sex`, `date_of_birth`), `email` và `password`, gửi mã OTP xác thực qua email, cấp phiên đăng nhập.
 - `POST /api/auth/session`: đăng nhập, tạo bản ghi `refresh_tokens` (lưu SHA-256 hash), trả Access JWT (HS256, mặc định 15 phút) + HttpOnly cookie `prelude_session`.
-- `POST /api/auth/session/tokens`: xoay vòng refresh token: thay hash của token ngay trên bản ghi phiên, nên token cũ hết dùng được, `expires_at` gốc giữ nguyên để không kéo dài vô hạn, và ID phiên không đổi để access token ở các tab khác vẫn còn hiệu lực.
+- `POST /api/auth/session/tokens`: xoay vòng refresh token: thay hash của token ngay trên bản ghi phiên, token cũ chỉ còn dùng được 30 giây (để tải lại trang giữa lúc làm mới không bị đăng xuất), `expires_at` gốc giữ nguyên để không kéo dài vô hạn, và ID phiên không đổi để access token ở các tab khác vẫn còn hiệu lực.
 - `DELETE /api/auth/session`: thu hồi refresh token và xóa cookie.
 - `GET /api/auth/me`: trả thông tin tài khoản hiện tại.
 - Middleware `RequireAuth` kiểm tra Access JWT, đồng thời kiểm tra phiên trong `refresh_tokens` chưa bị thu hồi và tài khoản không bị `suspended` (thu hồi phiên hoặc khóa tài khoản có hiệu lực ngay lập tức).

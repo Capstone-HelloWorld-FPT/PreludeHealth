@@ -26,22 +26,24 @@ const (
 	lockDuration       = 15 * time.Minute
 	maxOTPAttempts     = 3
 	purposeEmailVerify = "email_verification"
+	// refreshLeeway is how long a swapped refresh token still works. A page that is reloaded while it renews its session
+	// never gets the new cookie, and would be signed out.
+	refreshLeeway = 30 * time.Second
 )
 
 type AccountDTO struct {
-	ID                  int64      `json:"id"`
-	FirstName           string     `json:"first_name"`
-	MiddleName          *string    `json:"middle_name,omitempty"`
-	LastName            string     `json:"last_name"`
-	FullName            string     `json:"full_name"`
-	Email               string     `json:"email"`
-	EmailVerifiedAt     *time.Time `json:"email_verified_at,omitempty"`
-	BiologicalSex       *string    `json:"biological_sex,omitempty"`
-	DateOfBirth         *string    `json:"date_of_birth,omitempty" format:"date"`
-	AvatarURL           *string    `json:"avatar_url,omitempty"`
-	Status              string     `json:"status"`
-	HasCompletedProfile bool       `json:"has_completed_profile"`
-	CreatedAt           time.Time  `json:"created_at"`
+	ID              int64      `json:"id"`
+	FirstName       string     `json:"first_name"`
+	MiddleName      *string    `json:"middle_name,omitempty"`
+	LastName        string     `json:"last_name"`
+	FullName        string     `json:"full_name"`
+	Email           string     `json:"email"`
+	EmailVerifiedAt *time.Time `json:"email_verified_at,omitempty"`
+	BiologicalSex   *string    `json:"biological_sex,omitempty"`
+	DateOfBirth     *string    `json:"date_of_birth,omitempty" format:"date"`
+	AvatarURL       *string    `json:"avatar_url,omitempty"`
+	Status          string     `json:"status"`
+	CreatedAt       time.Time  `json:"created_at"`
 }
 
 func FullName(a *ent.Account) string {
@@ -70,29 +72,40 @@ func ToAccountDTO(a *ent.Account) AccountDTO {
 		dateOfBirth = &date
 	}
 	return AccountDTO{
-		ID:                  a.ID,
-		FirstName:           a.FirstName,
-		MiddleName:          a.MiddleName,
-		LastName:            a.LastName,
-		FullName:            FullName(a),
-		Email:               a.Email,
-		EmailVerifiedAt:     a.EmailVerifiedAt,
-		BiologicalSex:       sex,
-		DateOfBirth:         dateOfBirth,
-		AvatarURL:           avatarURL,
-		Status:              string(a.Status),
-		HasCompletedProfile: a.BiologicalSex != nil && a.DateOfBirth != nil,
-		CreatedAt:           a.CreatedAt,
+		ID:              a.ID,
+		FirstName:       a.FirstName,
+		MiddleName:      a.MiddleName,
+		LastName:        a.LastName,
+		FullName:        FullName(a),
+		Email:           a.Email,
+		EmailVerifiedAt: a.EmailVerifiedAt,
+		BiologicalSex:   sex,
+		DateOfBirth:     dateOfBirth,
+		AvatarURL:       avatarURL,
+		Status:          string(a.Status),
+		CreatedAt:       a.CreatedAt,
 	}
+}
+
+// ParseDateOfBirth reads the body's date_of_birth.
+func ParseDateOfBirth(value string) (time.Time, error) {
+	date, err := time.Parse(time.DateOnly, value)
+	if err != nil || !date.Before(time.Now()) {
+		return time.Time{}, huma.Error422UnprocessableEntity("Date of birth must be in the past.",
+			&huma.ErrorDetail{Location: "body.date_of_birth", Message: "must be a date in the past"})
+	}
+	return date, nil
 }
 
 type RegisterInput struct {
 	Body struct {
-		FirstName  string  `json:"first_name" minLength:"1" maxLength:"100"`
-		MiddleName *string `json:"middle_name,omitempty" maxLength:"100"`
-		LastName   string  `json:"last_name" minLength:"1" maxLength:"100"`
-		Email      string  `json:"email" format:"email"`
-		Password   string  `json:"password" minLength:"8" maxLength:"128"`
+		FirstName     string  `json:"first_name" minLength:"1" maxLength:"100" pattern:"\\S" patternDescription:"some text"`
+		MiddleName    *string `json:"middle_name,omitempty" maxLength:"100"`
+		LastName      string  `json:"last_name" minLength:"1" maxLength:"100" pattern:"\\S" patternDescription:"some text"`
+		BiologicalSex string  `json:"biological_sex" enum:"male,female,intersex"`
+		DateOfBirth   string  `json:"date_of_birth" format:"date" doc:"YYYY-MM-DD"`
+		Email         string  `json:"email" format:"email" maxLength:"255"`
+		Password      string  `json:"password" minLength:"8" maxLength:"128"`
 	}
 }
 
@@ -233,6 +246,16 @@ func (f *Feature) register(ctx context.Context, in *RegisterInput) (*SessionResp
 	if !f.Limiter.Allow("register:"+email, 5, time.Minute) {
 		return nil, huma.Error429TooManyRequests("Too many registration attempts.")
 	}
+	dateOfBirth, err := ParseDateOfBirth(in.Body.DateOfBirth)
+	if err != nil {
+		return nil, err
+	}
+	var middleName *string
+	if in.Body.MiddleName != nil {
+		if name := strings.TrimSpace(*in.Body.MiddleName); name != "" {
+			middleName = &name
+		}
+	}
 
 	hashed, err := pauth.HashPassword(in.Body.Password)
 	if err != nil {
@@ -246,8 +269,10 @@ func (f *Feature) register(ctx context.Context, in *RegisterInput) (*SessionResp
 	acc, err := db.WithTxValue(ctx, f.DB, func(tx *ent.Tx) (*ent.Account, error) {
 		created, err := tx.Account.Create().
 			SetFirstName(strings.TrimSpace(in.Body.FirstName)).
-			SetNillableMiddleName(in.Body.MiddleName).
+			SetNillableMiddleName(middleName).
 			SetLastName(strings.TrimSpace(in.Body.LastName)).
+			SetBiologicalSex(account.BiologicalSex(in.Body.BiologicalSex)).
+			SetDateOfBirth(dateOfBirth).
 			SetEmail(email).
 			SetPassword(hashed).
 			Save(ctx)
@@ -291,8 +316,11 @@ func (f *Feature) login(ctx context.Context, in *LoginInput) (*SessionResponse, 
 
 	invalidErr := huma.Error401Unauthorized("Invalid credentials.")
 	acc, err := f.DB.Account.Query().Where(account.EmailEQ(email)).Only(ctx)
-	if err != nil {
+	if ent.IsNotFound(err) {
 		return nil, invalidErr
+	}
+	if err != nil {
+		return nil, huma.Error500InternalServerError("Failed to sign in.")
 	}
 
 	now := time.Now()
@@ -303,10 +331,12 @@ func (f *Feature) login(ctx context.Context, in *LoginInput) (*SessionResponse, 
 
 	valid, err := pauth.VerifyPassword(in.Body.Password, acc.Password)
 	if err != nil || !valid {
-		attempts := acc.FailedLoginCount + 1
-		upd := f.DB.Account.UpdateOneID(acc.ID).AddFailedLoginCount(1)
-		if attempts >= maxFailedLogins {
-			upd.SetLockedUntil(now.Add(lockDuration))
+		upd := f.DB.Account.UpdateOneID(acc.ID)
+		if acc.FailedLoginCount+1 >= maxFailedLogins {
+			// Counting starts over, or one typo after the wait would lock the account again.
+			upd.SetLockedUntil(now.Add(lockDuration)).SetFailedLoginCount(0)
+		} else {
+			upd.AddFailedLoginCount(1)
 		}
 		_ = upd.Exec(ctx)
 		_ = audit.By(acc.ID, "auth.login_failed").Denied().Record(ctx, f.DB)
@@ -335,15 +365,26 @@ func (f *Feature) refresh(ctx context.Context, in *RefreshInput) (*SessionRespon
 }
 
 func (f *Feature) rotate(ctx context.Context, raw string) (*SessionResponse, error) {
-	now := time.Now()
+	now, hash := time.Now(), pauth.HashToken(raw)
+	usable := refreshtoken.And(
+		refreshtoken.Or(
+			refreshtoken.TokenHashEQ(hash),
+			refreshtoken.And(
+				refreshtoken.PreviousTokenHashEQ(hash),
+				refreshtoken.UpdatedAtGT(now.Add(-refreshLeeway)),
+			),
+		),
+		refreshtoken.RevokedAtIsNil(),
+		refreshtoken.ExpiresAtGT(now),
+	)
 	existing, err := f.DB.RefreshToken.Query().
-		Where(
-			refreshtoken.TokenHashEQ(pauth.HashToken(raw)),
-			refreshtoken.RevokedAtIsNil(),
-			refreshtoken.ExpiresAtGT(now),
-		).
+		Where(usable).
 		WithAccount().
 		Only(ctx)
+	if err != nil && !ent.IsNotFound(err) {
+		// Not a 401, which would sign the person out.
+		return nil, huma.Error500InternalServerError("Failed to renew the session.")
+	}
 	if err != nil || existing.Edges.Account == nil || existing.Edges.Account.Status == account.StatusSuspended {
 		return nil, huma.Error401Unauthorized("Invalid or expired refresh token.")
 	}
@@ -352,15 +393,12 @@ func (f *Feature) rotate(ctx context.Context, raw string) (*SessionResponse, err
 	if err != nil {
 		return nil, huma.Error500InternalServerError("Failed to rotate token.")
 	}
-	// Two requests may swap the same token at once; the condition on the old hash lets only one of them through. The
-	// session keeps its ID, so access tokens held by the person's other tabs stay valid until they expire.
+	// The token is checked again, since the session may have ended in between. It keeps its ID, so access tokens held by
+	// the person's other tabs stay valid until they expire.
 	swapped, err := f.DB.RefreshToken.Update().
-		Where(
-			refreshtoken.IDEQ(existing.ID),
-			refreshtoken.TokenHashEQ(existing.TokenHash),
-			refreshtoken.RevokedAtIsNil(),
-		).
+		Where(refreshtoken.IDEQ(existing.ID), usable).
 		SetTokenHash(newHash).
+		SetPreviousTokenHash(hash).
 		Save(ctx)
 	if err != nil {
 		return nil, huma.Error500InternalServerError("Failed to rotate session.")
@@ -389,8 +427,12 @@ func (f *Feature) logout(ctx context.Context, in *LogoutInput) (*LogoutResponse,
 }
 
 func (f *Feature) revoke(ctx context.Context, raw string) error {
+	hash := pauth.HashToken(raw)
 	return f.DB.RefreshToken.Update().
-		Where(refreshtoken.TokenHashEQ(pauth.HashToken(raw)), refreshtoken.RevokedAtIsNil()).
+		Where(
+			refreshtoken.Or(refreshtoken.TokenHashEQ(hash), refreshtoken.PreviousTokenHashEQ(hash)),
+			refreshtoken.RevokedAtIsNil(),
+		).
 		SetRevokedAt(time.Now()).
 		Exec(ctx)
 }
@@ -420,12 +462,19 @@ func (f *Feature) verifyEmail(ctx context.Context, in *VerifyEmailInput) (*struc
 		).
 		Order(ent.Desc(verificationcode.FieldID)).
 		First(ctx)
-	if err != nil || vc.Attempts >= maxOTPAttempts {
+	if err != nil {
 		return nil, invalidErr
 	}
 
-	if vc.CodeHash != pauth.HashToken(strings.TrimSpace(in.Body.Code)) {
-		_ = f.DB.VerificationCode.UpdateOneID(vc.ID).AddAttempts(1).Exec(ctx)
+	// Counted before the code is compared, so guesses sent at the same moment can't get past the limit.
+	counted, err := f.DB.VerificationCode.Update().
+		Where(verificationcode.IDEQ(vc.ID), verificationcode.AttemptsLT(maxOTPAttempts)).
+		AddAttempts(1).
+		Save(ctx)
+	if err != nil {
+		return nil, huma.Error500InternalServerError("Failed to verify email.")
+	}
+	if counted == 0 || vc.CodeHash != pauth.HashToken(strings.TrimSpace(in.Body.Code)) {
 		return nil, invalidErr
 	}
 

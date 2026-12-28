@@ -22,9 +22,9 @@ import (
 
 type UpdateInput struct {
 	Body struct {
-		FirstName     *string `json:"first_name,omitempty" minLength:"1" maxLength:"100"`
+		FirstName     *string `json:"first_name,omitempty" minLength:"1" maxLength:"100" pattern:"\\S" patternDescription:"some text"`
 		MiddleName    *string `json:"middle_name,omitempty" maxLength:"100"`
-		LastName      *string `json:"last_name,omitempty" minLength:"1" maxLength:"100"`
+		LastName      *string `json:"last_name,omitempty" minLength:"1" maxLength:"100" pattern:"\\S" patternDescription:"some text"`
 		BiologicalSex *string `json:"biological_sex,omitempty" enum:"male,female,intersex"`
 		DateOfBirth   *string `json:"date_of_birth,omitempty" format:"date" doc:"YYYY-MM-DD"`
 	}
@@ -68,9 +68,8 @@ func Register(grp *huma.Group, mux *http.ServeMux, client *ent.Client, authentic
 		var dateOfBirth time.Time
 		if in.Body.DateOfBirth != nil {
 			var err error
-			if dateOfBirth, err = time.Parse(time.DateOnly, *in.Body.DateOfBirth); err != nil || !dateOfBirth.Before(time.Now()) {
-				return nil, huma.Error422UnprocessableEntity("Date of birth must be in the past.",
-					&huma.ErrorDetail{Location: "body.date_of_birth", Message: "must be a date in the past"})
+			if dateOfBirth, err = fauth.ParseDateOfBirth(*in.Body.DateOfBirth); err != nil {
+				return nil, err
 			}
 		}
 

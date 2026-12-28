@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  hashKey,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
 
 import { authKeys, authQueries, logoutUser } from "../api/auth"
 
@@ -12,6 +17,10 @@ export function useLogout() {
   return useMutation({
     mutationFn: logoutUser,
     onSuccess: () => {
+      // The next person on this computer must not see what this one loaded.
+      queryClient.removeQueries({
+        predicate: ({ queryKey }) => hashKey(queryKey) !== hashKey(authKeys.me),
+      })
       queryClient.setQueryData(authKeys.me, null)
     },
   })

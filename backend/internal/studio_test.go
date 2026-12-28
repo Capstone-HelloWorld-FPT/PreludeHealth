@@ -65,13 +65,14 @@ func TestOnlyAccountsThatMayViewGuidelinesCanAuthorizeTheStudio(t *testing.T) {
 	a.send("POST", "/api/auth/studio/authorizations", a.with(), M{"code_challenge": challenge}).want(403)
 }
 
-func TestStudioRefreshTokensWorkOnceAndLogoutEndsTheSession(t *testing.T) {
+func TestStudioRefreshTokensAreReplacedAndLogoutEndsTheSession(t *testing.T) {
 	a := newApp(t)
 	session := a.send("POST", "/api/auth/studio/session", "",
 		M{"code": a.studioCode(a.with("guidelines.view")), "code_verifier": verifier}).want(200)
 	first := M{"refresh_token": session.get("refresh_token")}
 
 	renewed := a.send("POST", "/api/auth/studio/refresh", "", first).want(200)
+	a.db.RefreshToken.Update().SetUpdatedAt(time.Now().Add(-time.Minute)).ExecX(context.Background())
 	a.send("POST", "/api/auth/studio/refresh", "", first).want(401)
 
 	second := M{"refresh_token": renewed.get("refresh_token")}
