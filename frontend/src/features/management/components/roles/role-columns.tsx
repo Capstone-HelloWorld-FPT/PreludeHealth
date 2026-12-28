@@ -10,6 +10,11 @@ import type { Role } from "../../types"
 
 const helper = createColumnHelper<DataTableFeatures, Role>()
 
+// The columns are made again when the roles change. A new function here would close the sheet that is open.
+const ActionsCell = ({ row }: { row: { original: Role } }) => (
+  <RoleRowMenu role={row.original} />
+)
+
 /** Columns for the roles table; `roles` resolves parent ids to names. */
 export function roleColumns(roles: Array<Role>) {
   const names = new Map(roles.map((role) => [role.id, role.label]))
@@ -116,7 +121,7 @@ export function roleColumns(roles: Array<Role>) {
     }),
     helper.display({
       id: "actions",
-      cell: ({ row }) => <RoleRowMenu role={row.original} />,
+      cell: ActionsCell,
       meta: { className: "w-10" },
     }),
   ])
