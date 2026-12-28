@@ -96,14 +96,6 @@ impl StitchMode {
             Self::Split => Some(false),
         }
     }
-
-    pub fn from_db(value: Option<bool>) -> Self {
-        match value {
-            None => Self::Auto,
-            Some(true) => Self::Merge,
-            Some(false) => Self::Split,
-        }
-    }
 }
 
 /// A paragraph, table or image as laid out on the page. The Studio picks the `id`, so sending a

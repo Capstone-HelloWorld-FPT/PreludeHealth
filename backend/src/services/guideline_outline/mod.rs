@@ -52,23 +52,7 @@ pub struct OutlineSection {
 }
 
 impl Outline {
-    /// `blocks` must be in reading order. Excluded ones are skipped.
-    pub fn of_blocks(blocks: &[GuidelineBlock]) -> Self {
-        let inputs: Vec<BlockInput<'_>> = blocks
-            .iter()
-            .filter(|block| block.status != BlockStatus::Excluded)
-            .map(|block| BlockInput {
-                id: block.id,
-                page: block.page,
-                kind: block.kind,
-                markdown: block.markdown.as_str(),
-                continues_previous: block.continues_previous,
-            })
-            .collect();
-        Self::build(&inputs).0
-    }
-
-    /// Full pipeline with deterministic QA validation report.
+    /// Full pipeline with deterministic QA validation report. `blocks` must be in reading order; excluded ones are skipped.
     pub fn build_with_report(blocks: &[GuidelineBlock], page_count: i32, blank_pages: &[i32]) -> OutlineWithReport {
         let inputs: Vec<BlockInput<'_>> = blocks
             .iter()
