@@ -31,7 +31,7 @@ import { GrantScope } from "../shared/grant-details"
 import { NodeGrantForm } from "../shared/node-grant-form"
 import { NodeList } from "../shared/node-list"
 import { QueryError } from "../shared/query-state"
-import { SheetSection } from "../shared/section"
+import { SheetBody, SheetSection } from "../shared/section"
 import { UserAvatar } from "@/components/user-avatar"
 import type {
   ManagedUser,
@@ -69,7 +69,7 @@ export function UserAccessSheet({
           </div>
         </SheetHeader>
 
-        <div className="flex-1 space-y-8 overflow-y-auto p-4">
+        <SheetBody>
           {access.isPending ? (
             <div className="space-y-3" aria-hidden>
               {Array.from({ length: 6 }, (_, index) => (
@@ -85,7 +85,7 @@ export function UserAccessSheet({
           ) : (
             <AccessDetails userId={user.id} access={access.data} />
           )}
-        </div>
+        </SheetBody>
       </SheetContent>
     </Sheet>
   )

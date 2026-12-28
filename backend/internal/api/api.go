@@ -4,15 +4,17 @@ package api
 import (
 	"net/http"
 
+	"github.com/anthropics/anthropic-sdk-go/option"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
-	openaicompatible "github.com/grafana/ai-sdk/providers/openai-compatible"
+	"github.com/grafana/ai-sdk/providers/anthropic"
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/internal/features/accounts"
 	"preludehealth/backend/internal/features/auditlogs"
 	"preludehealth/backend/internal/features/auth"
 	"preludehealth/backend/internal/features/chat"
+	"preludehealth/backend/internal/features/documents"
 	"preludehealth/backend/internal/features/guidelines"
 	"preludehealth/backend/internal/features/permissions"
 	"preludehealth/backend/internal/features/profile"
@@ -53,14 +55,7 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder) (
 		ResendAPIKey: cfg.ResendAPIKey,
 		IsProduction: cfg.IsProduction(),
 	}
-	s3 := &storage.S3{
-		Endpoint:       cfg.S3Endpoint,
-		PublicEndpoint: cfg.S3PublicEndpoint,
-		Region:         cfg.S3Region,
-		Bucket:         cfg.S3PrivateBucket,
-		AccessKey:      cfg.S3AccessKey,
-		SecretKey:      cfg.S3SecretKey,
-	}
+	s3 := PrivateBucket(cfg)
 	imgproxy := &storage.Imgproxy{
 		URL:    cfg.ImgproxyURL,
 		Key:    cfg.ImgproxyKey,
@@ -96,16 +91,30 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder) (
 	(&accounts.Feature{DB: client, Checker: checker}).Register(authed)
 	(&guidelines.Feature{DB: client, Checker: checker, Files: s3}).Register(authed, mux, authenticator)
 
+	(&documents.Feature{DB: client, Checker: checker, Files: s3, CanProcess: cfg.AIAPIKey != ""}).Register(authed, mux, authenticator)
+
 	assistant := &chat.Feature{
 		Checker:  checker,
 		Limiter:  limiter,
 		Searcher: &guidelines.Searcher{DB: client, Embedder: embedder},
 	}
-	if cfg.OpenAIAPIKey != "" {
-		assistant.Model = openaicompatible.New(cfg.OpenAIModel,
-			openaicompatible.WithBaseURL(cfg.OpenAIBaseURL), openaicompatible.WithAPIKey(cfg.OpenAIAPIKey))
+	if cfg.AIAPIKey != "" {
+		assistant.Model = anthropic.New(cfg.AIAPIKey, cfg.ChatModel,
+			anthropic.WithRequestOptions(option.WithBaseURL(cfg.AIBaseURL)))
 	}
 	assistant.Register(mux, authenticator)
 
 	return mux, humaAPI
+}
+
+// PrivateBucket is where guidelines' PDFs and avatars are stored.
+func PrivateBucket(cfg config.Config) *storage.S3 {
+	return &storage.S3{
+		Endpoint:       cfg.S3Endpoint,
+		PublicEndpoint: cfg.S3PublicEndpoint,
+		Region:         cfg.S3Region,
+		Bucket:         cfg.S3PrivateBucket,
+		AccessKey:      cfg.S3AccessKey,
+		SecretKey:      cfg.S3SecretKey,
+	}
 }

@@ -22,7 +22,7 @@ export function AccountSettingsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[calc(100svh-2rem)] gap-0 overflow-y-auto p-0 sm:max-w-3xl">
+      <DialogContent className="gap-0 p-0 sm:max-w-3xl">
         <DialogHeader className="border-b px-6 py-5 sm:px-8">
           <DialogTitle className="text-lg">Settings</DialogTitle>
           <DialogDescription>

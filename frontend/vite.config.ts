@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from "vite"
 import { devtools } from "@tanstack/devtools-vite"
 import { tanstackRouter } from "@tanstack/router-plugin/vite"
@@ -19,4 +20,9 @@ export default defineConfig({
     viteReact(),
     babel({ presets: [reactCompilerPreset()] }),
   ],
+  test: {
+    environment: "jsdom",
+    setupFiles: "./src/test/setup.ts",
+    unstubGlobals: true,
+  },
 })

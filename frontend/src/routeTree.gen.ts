@@ -22,8 +22,10 @@ import { Route as ManagementPermissionsRouteImport } from './routes/management/p
 import { Route as ManagementRolesRouteImport } from './routes/management/roles'
 import { Route as ManagementUsersRouteImport } from './routes/management/users'
 import { Route as StudioAuthorizeRouteImport } from './routes/studio.authorize'
+import { Route as ManagementDocumentsIndexRouteImport } from './routes/management/documents.index'
 import { Route as ManagementGuidelinesIndexRouteImport } from './routes/management/guidelines.index'
 import { Route as ManagementGuidelinesGuidelineIdRouteImport } from './routes/management/guidelines.$guidelineId'
+import { Route as ManagementDocumentsDocumentIdReviewRouteImport } from './routes/management/documents.$documentId.review'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -90,6 +92,12 @@ const StudioAuthorizeRoute = StudioAuthorizeRouteImport.update({
   path: '/studio/authorize',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ManagementDocumentsIndexRoute =
+  ManagementDocumentsIndexRouteImport.update({
+    id: '/documents/',
+    path: '/documents/',
+    getParentRoute: () => ManagementRoute,
+  } as any)
 const ManagementGuidelinesIndexRoute =
   ManagementGuidelinesIndexRouteImport.update({
     id: '/guidelines/',
@@ -100,6 +108,12 @@ const ManagementGuidelinesGuidelineIdRoute =
   ManagementGuidelinesGuidelineIdRouteImport.update({
     id: '/guidelines/$guidelineId',
     path: '/guidelines/$guidelineId',
+    getParentRoute: () => ManagementRoute,
+  } as any)
+const ManagementDocumentsDocumentIdReviewRoute =
+  ManagementDocumentsDocumentIdReviewRouteImport.update({
+    id: '/documents/$documentId/review',
+    path: '/documents/$documentId/review',
     getParentRoute: () => ManagementRoute,
   } as any)
 
@@ -118,7 +132,9 @@ export interface FileRoutesByFullPath {
   '/studio/authorize': typeof StudioAuthorizeRoute
   '/management/': typeof ManagementIndexRoute
   '/management/guidelines/$guidelineId': typeof ManagementGuidelinesGuidelineIdRoute
+  '/management/documents/': typeof ManagementDocumentsIndexRoute
   '/management/guidelines/': typeof ManagementGuidelinesIndexRoute
+  '/management/documents/$documentId/review': typeof ManagementDocumentsDocumentIdReviewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -134,7 +150,9 @@ export interface FileRoutesByTo {
   '/studio/authorize': typeof StudioAuthorizeRoute
   '/management': typeof ManagementIndexRoute
   '/management/guidelines/$guidelineId': typeof ManagementGuidelinesGuidelineIdRoute
+  '/management/documents': typeof ManagementDocumentsIndexRoute
   '/management/guidelines': typeof ManagementGuidelinesIndexRoute
+  '/management/documents/$documentId/review': typeof ManagementDocumentsDocumentIdReviewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -152,7 +170,9 @@ export interface FileRoutesById {
   '/studio/authorize': typeof StudioAuthorizeRoute
   '/management/': typeof ManagementIndexRoute
   '/management/guidelines/$guidelineId': typeof ManagementGuidelinesGuidelineIdRoute
+  '/management/documents/': typeof ManagementDocumentsIndexRoute
   '/management/guidelines/': typeof ManagementGuidelinesIndexRoute
+  '/management/documents/$documentId/review': typeof ManagementDocumentsDocumentIdReviewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -171,7 +191,9 @@ export interface FileRouteTypes {
     | '/studio/authorize'
     | '/management/'
     | '/management/guidelines/$guidelineId'
+    | '/management/documents/'
     | '/management/guidelines/'
+    | '/management/documents/$documentId/review'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -187,7 +209,9 @@ export interface FileRouteTypes {
     | '/studio/authorize'
     | '/management'
     | '/management/guidelines/$guidelineId'
+    | '/management/documents'
     | '/management/guidelines'
+    | '/management/documents/$documentId/review'
   id:
     | '__root__'
     | '/'
@@ -204,7 +228,9 @@ export interface FileRouteTypes {
     | '/studio/authorize'
     | '/management/'
     | '/management/guidelines/$guidelineId'
+    | '/management/documents/'
     | '/management/guidelines/'
+    | '/management/documents/$documentId/review'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -311,6 +337,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudioAuthorizeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/management/documents/': {
+      id: '/management/documents/'
+      path: '/documents'
+      fullPath: '/management/documents/'
+      preLoaderRoute: typeof ManagementDocumentsIndexRouteImport
+      parentRoute: typeof ManagementRoute
+    }
     '/management/guidelines/': {
       id: '/management/guidelines/'
       path: '/guidelines'
@@ -325,6 +358,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ManagementGuidelinesGuidelineIdRouteImport
       parentRoute: typeof ManagementRoute
     }
+    '/management/documents/$documentId/review': {
+      id: '/management/documents/$documentId/review'
+      path: '/documents/$documentId/review'
+      fullPath: '/management/documents/$documentId/review'
+      preLoaderRoute: typeof ManagementDocumentsDocumentIdReviewRouteImport
+      parentRoute: typeof ManagementRoute
+    }
   }
 }
 
@@ -335,7 +375,9 @@ interface ManagementRouteChildren {
   ManagementUsersRoute: typeof ManagementUsersRoute
   ManagementIndexRoute: typeof ManagementIndexRoute
   ManagementGuidelinesGuidelineIdRoute: typeof ManagementGuidelinesGuidelineIdRoute
+  ManagementDocumentsIndexRoute: typeof ManagementDocumentsIndexRoute
   ManagementGuidelinesIndexRoute: typeof ManagementGuidelinesIndexRoute
+  ManagementDocumentsDocumentIdReviewRoute: typeof ManagementDocumentsDocumentIdReviewRoute
 }
 
 const ManagementRouteChildren: ManagementRouteChildren = {
@@ -345,7 +387,10 @@ const ManagementRouteChildren: ManagementRouteChildren = {
   ManagementUsersRoute: ManagementUsersRoute,
   ManagementIndexRoute: ManagementIndexRoute,
   ManagementGuidelinesGuidelineIdRoute: ManagementGuidelinesGuidelineIdRoute,
+  ManagementDocumentsIndexRoute: ManagementDocumentsIndexRoute,
   ManagementGuidelinesIndexRoute: ManagementGuidelinesIndexRoute,
+  ManagementDocumentsDocumentIdReviewRoute:
+    ManagementDocumentsDocumentIdReviewRoute,
 }
 
 const ManagementRouteWithChildren = ManagementRoute._addFileChildren(

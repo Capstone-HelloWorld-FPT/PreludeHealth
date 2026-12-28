@@ -135,7 +135,7 @@ func (p *Publisher) embedAll(ctx context.Context, revisionID int64) error {
 		}
 		for i, chunk := range chunks {
 			if err := p.DB.GuidelineChunk.UpdateOneID(chunk.ID).
-				SetEmbedding(vectors[i]).SetEmbeddingModel(p.Embedder.model).Exec(ctx); err != nil {
+				SetEmbedding(vectors[i]).SetEmbeddingModel(p.Embedder.Model).Exec(ctx); err != nil {
 				return err
 			}
 		}
@@ -143,7 +143,7 @@ func (p *Publisher) embedAll(ctx context.Context, revisionID int64) error {
 }
 
 func (p *Publisher) notEmbedded() predicate.GuidelineChunk {
-	return guidelinechunk.Or(guidelinechunk.EmbeddingModelIsNil(), guidelinechunk.EmbeddingModelNEQ(p.Embedder.model))
+	return guidelinechunk.Or(guidelinechunk.EmbeddingModelIsNil(), guidelinechunk.EmbeddingModelNEQ(p.Embedder.Model))
 }
 
 func (p *Publisher) swapIn(ctx context.Context, id int64) error {

@@ -23,10 +23,11 @@ import (
 
 const (
 	// The page sends at most 30 messages, and every token is paid for.
-	maxBytes        = 300_000
-	maxMessages     = 50
-	maxPerMinute    = 10
-	maxOutputTokens = 8000
+	maxBytes     = 300_000
+	maxMessages  = 50
+	maxPerMinute = 10
+	// maxOutputTokens covers one step, with the model's thinking.
+	maxOutputTokens = 16_000
 	// maxSteps only stops a run that goes in circles.
 	maxSteps = 10
 )

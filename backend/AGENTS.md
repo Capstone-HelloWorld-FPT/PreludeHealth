@@ -33,6 +33,7 @@ Start at `<slice>/<slice>.go`: it lists every route and the method that serves i
 | `auditlogs` | The audit log's page. `platform/audit` writes it |
 | `profile` | `profile.go` (details), `avatar.go` |
 | `guidelines` | `library.go` (list, show), `manage.go` (add, correct, delete), `files.go` (PDFs), `drafts.go`, `blocks.go`, `claims.go` (who works on which pages), `review.go`, `publisher.go`, `embedder.go`, `searcher.go`. `outline/` splits a guideline into passages |
+| `documents` | PDFs read into Markdown on the web: `documents.go` (list, show, pages, start), `files.go` (upload, download), `pdf.go` (PDFium: metadata, page images), `reader.go` (the model's batches and its prompt), `processor.go` (background work: sends and collects them, on the `gocron` scheduler that `cmd/server` creates) |
 | `chat` | `chat.go` (the assistant), `prompt.go`, `citations.go` |
 
 `features/auth` is the endpoints; `platform/authn` is tokens, passwords and the middleware that reads the caller (`authn.FromContext`).
@@ -42,7 +43,7 @@ Start at `<slice>/<slice>.go`: it lists every route and the method that serves i
 - **ORM & Migrations**: `entgo.io/ent` on PostgreSQL (pgx) + `pressly/goose` (embedded). PostgreSQL only.
 - **Auth & AuthZ**: Email + Password (Argon2id) + Email OTP + HS256 JWT + opaque refresh sessions. Pure Permission-Based Auth (`permission_nodes`, scoped/expiring `role_parents` with cycle check, scoped/expiring `account_roles`, `SUPER_ADMINS`). No hardcoded role names.
 - **Storage & Mail**: AWS SDK v2 S3 (`storage.S3`: presigned avatar uploads + guideline PDFs), private Imgproxy HMAC-SHA256 (`Cache-Control: private, no-store`), Resend HTTP API mailer.
-- **AI**: `github.com/grafana/ai-sdk` + `providers/openai-compatible` for the chat (`internal/features/chat`), which `@ai-sdk/react` reads as is. Standard `net/http` client against OpenAI-compatible `/embeddings` embeds the guidelines.
+- **AI**: Everything goes through Anthropic's Messages API on `AI_BASE_URL` (Vercel AI Gateway). The chat uses `github.com/grafana/ai-sdk` + `providers/anthropic`, whose stream `@ai-sdk/react` reads as is. `documents/reader.go` uses `anthropic-sdk-go` for Message Batches, on the major version that the provider uses; `klippa-app/go-pdfium` renders the pages as WebAssembly (no CGO). Anthropic has no embeddings, so `guidelines/embedder.go` calls the gateway's `/v1/embeddings` with `net/http`.
 
 ## Commands
 - Verify everything: `go vet ./... && go test ./... && go build ./...` (or `npm run check -- --filter=backend` from the root). Tests need PostgreSQL (`npm run up`); each one creates and drops its own database on `TEST_DATABASE_URL`'s server.

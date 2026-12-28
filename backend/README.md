@@ -3,7 +3,7 @@
 Clean, Go-native REST API built with:
 - **HTTP / OpenAPI 3.1**: [Huma v2](https://huma.rocks) on Go standard library `net/http` (`humago` adapter)
 - **ORM & Migrations**: [Ent](https://entgo.io) on PostgreSQL + [Goose](https://pressly.github.io/goose/) SQL migrations, embedded in the server
-- **AI**: [Grafana AI SDK](https://github.com/grafana/ai-sdk) for the chat, an OpenAI-compatible `/embeddings` endpoint for embeddings
+- **AI**: Claude through [Vercel AI Gateway](https://vercel.com/ai-gateway): [Grafana AI SDK](https://github.com/grafana/ai-sdk) for the chat, the [Anthropic SDK](https://github.com/anthropics/anthropic-sdk-go) for reading PDFs in batches; `/v1/embeddings` for guideline search
 - **Auth / AuthZ**: Argon2id passwords, email OTP, HS256 JWT + rotating refresh sessions, permission nodes with scoped and expiring roles, append-only `access_logs`
 
 ## Common Commands

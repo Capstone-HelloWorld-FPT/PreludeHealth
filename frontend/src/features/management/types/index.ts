@@ -249,3 +249,37 @@ export interface GuidelineOutline {
   page_count: number
   blank_pages: Array<number>
 }
+
+export type DocumentStatus = "uploaded" | "processing" | "ready" | "failed"
+
+/** A run of consecutive pages, both ends included. */
+export interface PageRange {
+  from: number
+  to: number
+}
+
+/** A PDF uploaded on the web, and how far reading it has come. */
+export interface PdfDocument {
+  id: number
+  original_name: string
+  size_bytes: number
+  page_count: number
+  pages_done: number
+  pages_read: Array<PageRange>
+  /** The pages last asked for. */
+  from_page: number | null
+  to_page: number | null
+  /** What the PDF says about itself; often empty. */
+  pdf_title: string
+  pdf_author: string
+  pdf_creator: string
+  pdf_created_at: string | null
+  status: DocumentStatus
+  error: string | null
+  created_at: string
+}
+
+export interface DocumentPageText {
+  page: number
+  markdown: string
+}

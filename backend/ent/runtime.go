@@ -6,6 +6,8 @@ import (
 	"preludehealth/backend/ent/accesslog"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/accountrole"
+	"preludehealth/backend/ent/document"
+	"preludehealth/backend/ent/documentpage"
 	"preludehealth/backend/ent/guideline"
 	"preludehealth/backend/ent/guidelineblock"
 	"preludehealth/backend/ent/guidelineblockedit"
@@ -180,6 +182,86 @@ func init() {
 	accountroleDescID := accountroleFields[0].Descriptor()
 	// accountrole.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	accountrole.IDValidator = accountroleDescID.Validators[0].(func(int64) error)
+	documentFields := schema.Document{}.Fields()
+	_ = documentFields
+	// documentDescSha256 is the schema descriptor for sha256 field.
+	documentDescSha256 := documentFields[1].Descriptor()
+	// document.Sha256Validator is a validator for the "sha256" field. It is called by the builders before save.
+	document.Sha256Validator = func() func(string) error {
+		validators := documentDescSha256.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(sha256 string) error {
+			for _, fn := range fns {
+				if err := fn(sha256); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// documentDescOriginalName is the schema descriptor for original_name field.
+	documentDescOriginalName := documentFields[2].Descriptor()
+	// document.OriginalNameValidator is a validator for the "original_name" field. It is called by the builders before save.
+	document.OriginalNameValidator = documentDescOriginalName.Validators[0].(func(string) error)
+	// documentDescSizeBytes is the schema descriptor for size_bytes field.
+	documentDescSizeBytes := documentFields[3].Descriptor()
+	// document.SizeBytesValidator is a validator for the "size_bytes" field. It is called by the builders before save.
+	document.SizeBytesValidator = documentDescSizeBytes.Validators[0].(func(int64) error)
+	// documentDescPageCount is the schema descriptor for page_count field.
+	documentDescPageCount := documentFields[4].Descriptor()
+	// document.PageCountValidator is a validator for the "page_count" field. It is called by the builders before save.
+	document.PageCountValidator = documentDescPageCount.Validators[0].(func(int) error)
+	// documentDescPdfTitle is the schema descriptor for pdf_title field.
+	documentDescPdfTitle := documentFields[5].Descriptor()
+	// document.DefaultPdfTitle holds the default value on creation for the pdf_title field.
+	document.DefaultPdfTitle = documentDescPdfTitle.Default.(string)
+	// documentDescPdfAuthor is the schema descriptor for pdf_author field.
+	documentDescPdfAuthor := documentFields[6].Descriptor()
+	// document.DefaultPdfAuthor holds the default value on creation for the pdf_author field.
+	document.DefaultPdfAuthor = documentDescPdfAuthor.Default.(string)
+	// documentDescPdfCreator is the schema descriptor for pdf_creator field.
+	documentDescPdfCreator := documentFields[7].Descriptor()
+	// document.DefaultPdfCreator holds the default value on creation for the pdf_creator field.
+	document.DefaultPdfCreator = documentDescPdfCreator.Default.(string)
+	// documentDescFromPage is the schema descriptor for from_page field.
+	documentDescFromPage := documentFields[10].Descriptor()
+	// document.FromPageValidator is a validator for the "from_page" field. It is called by the builders before save.
+	document.FromPageValidator = documentDescFromPage.Validators[0].(func(int) error)
+	// documentDescToPage is the schema descriptor for to_page field.
+	documentDescToPage := documentFields[11].Descriptor()
+	// document.ToPageValidator is a validator for the "to_page" field. It is called by the builders before save.
+	document.ToPageValidator = documentDescToPage.Validators[0].(func(int) error)
+	// documentDescCreatedAt is the schema descriptor for created_at field.
+	documentDescCreatedAt := documentFields[15].Descriptor()
+	// document.DefaultCreatedAt holds the default value on creation for the created_at field.
+	document.DefaultCreatedAt = documentDescCreatedAt.Default.(func() time.Time)
+	// documentDescUpdatedAt is the schema descriptor for updated_at field.
+	documentDescUpdatedAt := documentFields[16].Descriptor()
+	// document.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	document.DefaultUpdatedAt = documentDescUpdatedAt.Default.(func() time.Time)
+	// document.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	document.UpdateDefaultUpdatedAt = documentDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// documentDescID is the schema descriptor for id field.
+	documentDescID := documentFields[0].Descriptor()
+	// document.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	document.IDValidator = documentDescID.Validators[0].(func(int64) error)
+	documentpageFields := schema.DocumentPage{}.Fields()
+	_ = documentpageFields
+	// documentpageDescPage is the schema descriptor for page field.
+	documentpageDescPage := documentpageFields[2].Descriptor()
+	// documentpage.PageValidator is a validator for the "page" field. It is called by the builders before save.
+	documentpage.PageValidator = documentpageDescPage.Validators[0].(func(int) error)
+	// documentpageDescCreatedAt is the schema descriptor for created_at field.
+	documentpageDescCreatedAt := documentpageFields[4].Descriptor()
+	// documentpage.DefaultCreatedAt holds the default value on creation for the created_at field.
+	documentpage.DefaultCreatedAt = documentpageDescCreatedAt.Default.(func() time.Time)
+	// documentpageDescID is the schema descriptor for id field.
+	documentpageDescID := documentpageFields[0].Descriptor()
+	// documentpage.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	documentpage.IDValidator = documentpageDescID.Validators[0].(func(int64) error)
 	guidelineFields := schema.Guideline{}.Fields()
 	_ = guidelineFields
 	// guidelineDescDocumentNumber is the schema descriptor for document_number field.

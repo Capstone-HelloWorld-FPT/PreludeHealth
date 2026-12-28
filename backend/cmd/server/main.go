@@ -14,8 +14,12 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/go-co-op/gocron/v2"
+	"github.com/google/uuid"
+
 	"preludehealth/backend/ent/migrate/migrations"
 	"preludehealth/backend/internal/api"
+	"preludehealth/backend/internal/features/documents"
 	"preludehealth/backend/internal/features/guidelines"
 	"preludehealth/backend/internal/platform/config"
 	"preludehealth/backend/internal/platform/db"
@@ -74,19 +78,30 @@ func main() {
 		os.Exit(1)
 	}
 
+	scheduler, err := newScheduler(ctx)
+	if err != nil {
+		slog.Error("failed to create the scheduler", "err", err)
+		os.Exit(1)
+	}
+
 	var embedder *guidelines.Embedder
 	var bg sync.WaitGroup
-	if cfg.OpenAIAPIKey != "" {
-		embedder, err = guidelines.NewEmbedder(ctx, cfg.OpenAIAPIKey, cfg.OpenAIBaseURL, cfg.EmbeddingsModel)
-		if err != nil {
-			slog.Error("failed to initialize the embedding model", "err", err)
-			os.Exit(1)
-		}
+	if cfg.AIAPIKey != "" {
+		embedder = &guidelines.Embedder{APIKey: cfg.AIAPIKey, BaseURL: cfg.AIBaseURL, Model: cfg.EmbeddingsModel}
 		publisher := &guidelines.Publisher{
 			DB: entClient, Embedder: embedder, Retries: []time.Duration{10 * time.Second, time.Minute},
 		}
 		bg.Go(func() { publisher.Run(ctx) })
+		processor := &documents.Processor{
+			DB: entClient, Files: api.PrivateBucket(cfg),
+			Reader: documents.NewBatchReader(cfg.AIAPIKey, cfg.AIBaseURL, cfg.OCRModel),
+		}
+		if err := processor.Schedule(scheduler); err != nil {
+			slog.Error("failed to schedule the document processor", "err", err)
+			os.Exit(1)
+		}
 	}
+	scheduler.Start()
 
 	handler, _ := api.New(cfg, entClient, embedder)
 	srv := &http.Server{
@@ -110,7 +125,23 @@ func main() {
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		slog.Error("graceful shutdown failed", "err", err)
 	}
+	if err := scheduler.ShutdownWithContext(shutdownCtx); err != nil {
+		slog.Error("scheduled jobs did not stop in time", "err", err)
+	}
 	bg.Wait()
+}
+
+// newScheduler runs periodic jobs until ctx ends. A job that is still running skips its next turn.
+func newScheduler(ctx context.Context) (gocron.Scheduler, error) {
+	return gocron.NewScheduler(gocron.WithGlobalJobOptions(
+		gocron.WithContext(ctx),
+		gocron.WithSingletonMode(gocron.LimitModeReschedule),
+		gocron.WithEventListeners(gocron.AfterJobRunsWithError(func(_ uuid.UUID, job string, err error) {
+			if ctx.Err() == nil {
+				slog.Error("scheduled job failed", "job", job, "err", err)
+			}
+		})),
+	))
 }
 
 func checkHealth(listenAddr string) error {

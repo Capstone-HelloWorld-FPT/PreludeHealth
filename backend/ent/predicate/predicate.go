@@ -15,6 +15,12 @@ type Account func(*sql.Selector)
 // AccountRole is the predicate function for accountrole builders.
 type AccountRole func(*sql.Selector)
 
+// Document is the predicate function for document builders.
+type Document func(*sql.Selector)
+
+// DocumentPage is the predicate function for documentpage builders.
+type DocumentPage func(*sql.Selector)
+
 // Guideline is the predicate function for guideline builders.
 type Guideline func(*sql.Selector)
 

@@ -1,4 +1,4 @@
-h1:Epb4+vuIzxm+YuM12waiBXDJ2seiKtiZqlW5xS/WI1Q=
+h1:DTx4t1W8/x+/r8ME8xsk4VIHM6lC9kcggVzHH13a+Vw=
 20261228095104_create_tables.sql h1:pBZWKATmoWpqKFLfaiM1xbs0DCtgyL2Z0Mt9WYlIL+I=
 20261228095206_protect_access_logs.sql h1:ICWA4ypO2PI2ImdmZ0tb3Xdz2ERytZNrTtczz1VAXGU=
 20261228104213_create_guidelines.sql h1:MH8g0UZIRMuTyixUb7AjjiSg1TvddjRylWd/flQRYnA=
@@ -6,3 +6,6 @@ h1:Epb4+vuIzxm+YuM12waiBXDJ2seiKtiZqlW5xS/WI1Q=
 20261228105645_create_guideline_chunks.sql h1:7rNt6viv5wjK8BCCCV/BU3KiYpPJEcxQQJKSqo8tCQk=
 20261228105646_fill_guideline_chunk_search.sql h1:IBX78ZTqoPeARnliI8nylT3NT0hPoScD+Gq22JvnWNk=
 20261228115331_accept_previous_refresh_token.sql h1:vtkJPStmD9h8ndBYsiCCfNSC7zHzmg8/JaNjrnaAxnI=
+20261228141645_create_documents.sql h1:4QSh2UstyMnhokzfd+mGsnGcdLdLnZ0JzK1uKNEojO0=
+20261228142953_add_document_batches.sql h1:WxOAr+shk6d4MxwcgSYutdkjzLi2Nxc5NiTbtHxzcJo=
+20261228143716_add_document_page_range.sql h1:4EziYIasw+iHbFsO8PDQ87gn+Cks6a10T52PWNoilK0=

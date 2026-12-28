@@ -7,7 +7,7 @@ Tài liệu này là đặc tả chuẩn cho `backend/` sau khi chuyển hoàn t
 - **HTTP & OpenAPI 3.1**: Huma v2 (`humago` trên Go stdlib `net/http.ServeMux`). TypeScript client SDK được sinh trực tiếp từ `go run ./cmd/openapi`.
 - **ORM & Migration**: Ent (`ent/schema/`) + SQL migrations có phiên bản (`ent/migrate/migrations/`), sinh từ schema bằng `go run ./cmd/migration <tên>` và chạy bằng Goose nhúng trong binary (`server -migrate`).
 - **Cấu trúc mã nguồn**: Vertical Slice Architecture (`internal/platform/` tối giản + `internal/features/<slice>/` colocate endpoint, logic, DTO và test).
-- **AI**: Grafana AI SDK cho chat (tương thích `@ai-sdk/react`), `net/http` cho vector; cả hai gọi một endpoint tương thích OpenAI.
+- **AI**: Gọi Claude qua Messages API của Anthropic trên Vercel AI Gateway: Grafana AI SDK cho chat (tương thích `@ai-sdk/react`), Anthropic SDK cho đọc PDF theo lô. Anthropic không có embedding nên vector gọi `/v1/embeddings` của gateway bằng `net/http`.
 
 ## 2. Hệ thống xác thực (Authentication)
 
@@ -99,3 +99,9 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - `POST/DELETE .../submission` (gửi duyệt, rút lại), `POST .../change-requests` (trả lại kèm ghi chú), `POST/DELETE .../approval` (duyệt, mở lại), `POST/DELETE .../publication` (xuất bản nền, trả `202`; lưu trữ). Không gửi duyệt được khi thiếu trang, còn khối chưa duyệt hoặc có nội dung bị rơi mất khi cắt đoạn.
 - `guideline_chunks` chỉ được tạo khi duyệt, không bao giờ sửa tay. `Publisher` chạy nền trong server, tạo vector rồi thay bản cũ trong một transaction. Trạng thái nằm trong database nên khởi động lại thì chạy tiếp. Đổi `EMBEDDINGS_MODEL` thì các bản đang xuất bản được tạo lại vector tự động.
 - Tìm kiếm kết hợp vector (pgvector) và từ khóa theo cặp âm tiết, chỉ trong các hướng dẫn đang có hiệu lực. Câu hỏi có thể mô tả người bệnh nên không được ghi log hay lưu lại.
+
+## 7. Đọc PDF thành Markdown trên web (`documents`)
+- Bảng: `documents` (PDF, metadata, trạng thái `uploaded/processing/ready/failed`) và `document_pages` (Markdown của từng trang). Dùng quyền `guidelines.view` để xem và `guidelines.import` để tải lên, xử lý. Chưa nối với `guidelines`, chưa cắt đoạn và chưa đưa vào tìm kiếm.
+- `POST /api/documents` (multipart, PDF ≤ 64 MB): lưu PDF và đọc metadata. Tải lại đúng file cũ trả về tài liệu đã có.
+- `GET /api/documents`, `GET /api/documents/{id}`: metadata và số trang đã đọc. `GET .../pages`: Markdown. `GET .../file`: PDF gốc, lưu tại `documents/<sha256>.pdf` trong bucket riêng.
+- `POST /api/documents/{id}/processing` với `{from, to}`: đọc nền các trang trong khoảng đó, bỏ qua trang đã đọc, trả `202`; đang đọc hoặc cả khoảng đã đọc xong thì trả `409`, chưa cấu hình mô hình thì trả `503`. Các trang được gửi theo lô nên có thể mất tới 24 giờ. `ready` nghĩa là khoảng vừa yêu cầu đã đọc xong, không nhất thiết cả PDF; có thể yêu cầu khoảng khác.
