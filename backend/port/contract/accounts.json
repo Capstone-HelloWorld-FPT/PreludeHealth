@@ -1151,7 +1151,7 @@
         "summary": "Vai trò của tôi",
         "tags": ["accounts"],
         "x-ticket": "BE-04",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["any"],
         "responses": {
           "200": {

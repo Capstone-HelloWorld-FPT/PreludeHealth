@@ -1,6 +1,7 @@
 pub mod audit;
 pub mod avatars;
 pub mod client_requests;
+pub mod heads;
 pub mod imgproxy;
 pub mod jwt;
 pub mod otp;

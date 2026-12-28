@@ -4,6 +4,7 @@ use laravel::prelude::*;
 
 use crate::models::Account;
 use crate::services::jwt::{self, ACCESS_TOKEN_COOKIE};
+use crate::services::permissions;
 
 #[singleton]
 pub struct JwtGuard;
@@ -20,9 +21,11 @@ impl RequestGuard for JwtGuard {
             return Ok(None);
         };
 
-        let Some(account_id) = jwt::verify_access_token(&token) else {
+        let Some((account_id, area)) = jwt::verify_access_token(&token) else {
             return Ok(None);
         };
+
+        permissions::enter_area(area);
 
         Ok(Account::find(account_id)
             .await?

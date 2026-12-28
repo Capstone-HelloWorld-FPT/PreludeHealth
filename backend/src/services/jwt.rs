@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::config::auth::AuthConfig;
-use crate::models::{Account, RefreshToken};
+use crate::models::{Account, Area, RefreshToken};
 
 pub const ACCESS_TOKEN_COOKIE: &str = "prelude_access_token";
 pub const REFRESH_TOKEN_COOKIE: &str = "prelude_refresh_token";
@@ -22,18 +22,23 @@ pub struct TokenPair {
 #[derive(Debug, Serialize, Deserialize)]
 struct Claims {
     sub: i64,
+    /// Tokens issued before areas existed have none.
+    #[serde(default)]
+    area: Area,
     iat: i64,
     exp: i64,
 }
 
-/// Starts a session. `request` tells which device it belongs to; there is none outside HTTP.
+/// Starts a session, at work until BE-09 lets people switch: without a job, that area grants nothing.
+/// `request` tells which device it belongs to; there is none outside HTTP.
 pub async fn issue_tokens(account: &Account, request: Option<&Request>) -> laravel::Result<TokenPair> {
-    let (tokens, _) = issue_tokens_for_family(account, str::uuid7(), request).await?;
+    let (tokens, _) = issue_tokens_for_family(account, str::uuid7(), Area::Work, request).await?;
 
     Ok(tokens)
 }
 
-pub fn verify_access_token(token: &str) -> Option<i64> {
+/// The account a valid token belongs to, and the area its session is in.
+pub fn verify_access_token(token: &str) -> Option<(i64, Area)> {
     let secret = jwt_secret()?;
     let mut validation = Validation::new(Algorithm::HS256);
     validation.validate_exp = false;
@@ -46,7 +51,7 @@ pub fn verify_access_token(token: &str) -> Option<i64> {
         return None;
     }
 
-    Some(data.claims.sub)
+    Some((data.claims.sub, data.claims.area))
 }
 
 pub async fn rotate_refresh_token(raw_token: &str, request: &Request) -> laravel::Result<Option<(Account, TokenPair)>> {
@@ -72,7 +77,7 @@ pub async fn rotate_refresh_token(raw_token: &str, request: &Request) -> laravel
         return Ok(None);
     }
 
-    let (pair, replacement) = issue_tokens_for_family(&account, record.family_id, Some(request)).await?;
+    let (pair, replacement) = issue_tokens_for_family(&account, record.family_id, record.area, Some(request)).await?;
     update!(record {
         revoked_at: laravel::now(),
         replaced_by_id: Some(replacement.id),
@@ -135,6 +140,7 @@ pub fn sha256_hex(input: &str) -> String {
 async fn issue_tokens_for_family(
     account: &Account,
     family_id: Uuid,
+    area: Area,
     request: Option<&Request>,
 ) -> laravel::Result<(TokenPair, RefreshToken)> {
     // A client picks its own user agent, so cut it to what the column holds...
@@ -151,6 +157,7 @@ async fn issue_tokens_for_family(
 
     let claims = Claims {
         sub: account.id,
+        area,
         iat: now.timestamp().as_second(),
         exp: access_exp.timestamp().as_second(),
     };
@@ -170,6 +177,7 @@ async fn issue_tokens_for_family(
     let record = create!(RefreshToken {
         account_id: account.id,
         family_id,
+        area,
         token_hash,
         expires_at: refresh_exp.timestamp(),
         user_agent,

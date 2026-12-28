@@ -21,6 +21,7 @@ SET LOCAL session_replication_role = replica;
 ALTER TABLE accounts DROP CONSTRAINT accounts_email_or_phone_check;
 ALTER TABLE assignments DROP CONSTRAINT assignments_one_assignee_check;
 ALTER TABLE citations DROP CONSTRAINT citations_one_source_check;
+DROP INDEX doctors_one_department_head;
 CREATE TEMP TABLE enum_columns (tbl text, col text, val text) ON COMMIT DROP;
 INSERT INTO enum_columns VALUES
     ('accounts', 'biological_sex', 'female'), ('accounts', 'status', 'active'),
@@ -35,6 +36,7 @@ INSERT INTO enum_columns VALUES
     ('patients', 'biological_sex', 'female'), ('exercise_sessions', 'result', 'done'),
     ('symptom_reports', 'severity', 'mild'), ('proposals', 'target_stage', 'acute'), ('proposals', 'status', 'pending'),
     ('roadmap_versions', 'phase', 'inpatient'), ('roadmap_versions', 'status', 'draft'), ('roadmap_items', 'label', 'new'),
+    ('head_delegations', 'kind', 'head'), ('refresh_tokens', 'area', 'work'),
     ('access_logs', 'ip_address', '203.0.113.7'), ('refresh_tokens', 'ip_address', '203.0.113.7');
 FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'migrations' LOOP
     FOR n IN 1..2 LOOP

@@ -96,6 +96,11 @@ permissions! {
         description: "Grant, deny or remove permissions directly on an account.",
         sensitive: true,
     }
+    AccountsDepartmentHeadManage = "accounts.department_head.manage" in Accounts {
+        label: "Choose the department head",
+        description: "Choose the department head, who stands in for them and who approves for them.",
+        sensitive: true,
+    }
     RolesView = "roles.view" in Roles {
         label: "View roles",
         description: "See roles, what they inherit and the permissions each one grants.",
@@ -151,6 +156,16 @@ permissions! {
 impl Permission {
     pub const fn node(self) -> &'static str {
         self.definition().node
+    }
+
+    /// What administering never opens: anything about patients.
+    pub const fn is_about_patients(self) -> bool {
+        matches!(self.definition().module, Module::Patients)
+    }
+
+    /// What administrators must never read, even with another role: medical records.
+    pub const fn is_clinical(self) -> bool {
+        matches!(self, Self::PatientsRecordsView | Self::PatientsRecordsExport)
     }
 }
 
