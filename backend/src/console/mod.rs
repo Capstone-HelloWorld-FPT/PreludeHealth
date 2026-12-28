@@ -1,4 +1,7 @@
+mod embed_guidelines;
+
 use laravel::schedule::{self, Schedule};
+use laravel::time::ToSpan;
 
 use crate::services::{audit, avatars, heads};
 
@@ -37,4 +40,13 @@ fn schedule(schedule: &mut Schedule) {
         .daily_at("01:00")
         .on_one_runner()
         .without_overlapping();
+
+    // Production has no worker of its own: publishing a guideline can wait a minute. Last, because
+    // the tasks of one run wait for each other. `npm run dev` starts a worker instead...
+    schedule
+        .command("queue:work --stop-when-empty")
+        .every_minute()
+        .environments(["production"])
+        .on_one_runner()
+        .without_overlapping_for(30.minutes());
 }

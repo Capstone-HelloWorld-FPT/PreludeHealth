@@ -1,8 +1,22 @@
+[workspace]
+members = ["crates/*"]
+default-members = [".", "crates/*"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.99"
+
+[workspace.dependencies]
+rig-agent = { version = "0.47.2", default-features = false }
+rig-core = { version = "0.47.2", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
 [package]
 name = "backend"
 version = "0.1.0"
-edition = "2024"
-rust-version = "1.99"
+edition.workspace = true
+rust-version.workspace = true
 publish = false
 
 # Keep `app` as the library name when renaming the package.
@@ -16,15 +30,22 @@ hex = "0.4.3"
 hmac = "0.13"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp"] }
 jsonwebtoken = { version = "12.0.0", features = ["rust_crypto"] }
-laravel-rust = { version = "0.1", features = ["database-postgres", "redis", "s3", "sqs"] }
+laravel-rust = { version = "0.1", features = ["database-postgres", "redis", "s3"] }
 mimalloc = "0.1"
+pdf-inspector = "1.27.2"
 rand = "0.10.4"
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+regex = "1"
+rig-agent.workspace = true
+rig-core = { workspace = true, features = ["reqwest", "rustls"] }
+rig-ui-message-stream = { path = "crates/rig-ui-message-stream", features = ["laravel"] }
+schemars = "1"
+serde.workspace = true
+serde_json.workspace = true
 sha2 = "0.11.3"
 thiserror = "2"
 tokio = { version = "1", features = ["fs", "io-util", "macros"] }
 tracing = "0.1"
+unicode-normalization = "0.1"
 
 # Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
 [profile.dev]
@@ -33,11 +54,18 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false
 
-[lints.rust]
+# Strip debug symbols from the release binary to shrink the container image without slowing compilation.
+[profile.release]
+strip = "symbols"
+
+[lints]
+workspace = true
+
+[workspace.lints.rust]
 unsafe_code = "forbid"
 unused_qualifications = "warn"
 
-[lints.clippy]
+[workspace.lints.clippy]
 pedantic = { level = "warn", priority = -1 }
 
 # Pragmatic overrides for a REST web backend.

@@ -1,6 +1,9 @@
 //! Keeps `port/contract/` true: the files parse and refer to each other correctly, their examples fit their types, and
 //! what they call `live` is what the application really serves.
 
+// clippy.toml allows these in tests, but on Windows Clippy doesn't count helpers outside `#[test]` functions.
+#![allow(clippy::unwrap_used, clippy::panic)]
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::{env, fs};

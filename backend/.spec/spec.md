@@ -19,7 +19,7 @@ Bản này chỉ tóm tắt. Trước khi làm một việc phải đọc nguyê
 
 **Làm:** 15 luồng vận hành phòng khám: CAP-60, 61, 62, 63, 64, 65, 66, 70.1, 70.2, 77, 78, 104, 105, 106, 107, phần backend của quy tắc chung (mục 5 SRS), và các việc đã hứa trong điều khoản (mục 10).
 
-**Không làm:** CAP-67 (hỏi đáp AI), CAP-68 (nạp tài liệu), CAP-69 (cập nhật khi tài liệu đổi). Backend chỉ cung cấp phần giao tiếp, xem mục 8. Nhánh `guideline-library` là bản thử nghiệm, không phải nguồn cho bản này.
+**Không làm:** CAP-67 (hỏi đáp AI), CAP-68 (nạp tài liệu), CAP-69 (cập nhật khi tài liệu đổi). Backend chỉ cung cấp phần giao tiếp, xem mục 8. Thư viện hướng dẫn và trợ lý từ nhánh `guideline-library` đã vào `main` ở BE-50 (ADR-16), không phải nguồn cho 15 luồng này.
 
 **Ngoài MVP theo SRS:** thu phí, hóa đơn, thanh toán bảo hiểm, nghiên cứu, kết nối trực tiếp với phần mềm bệnh án.
 

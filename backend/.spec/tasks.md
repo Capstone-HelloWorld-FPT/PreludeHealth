@@ -81,3 +81,7 @@ Mỗi quy tắc thuộc về việc *hoàn tất* nó. Việc đứng trước v
 - [ ] `BE-47`: Khiếu nại (MEDIUM). Cần trước: BE-43, BE-44
 - [ ] `BE-48`: Yêu cầu về dữ liệu (MEDIUM). Cần trước: BE-12, BE-44
 - [ ] `BE-49`: Lộ dữ liệu (SMALL). Cần trước: BE-04, BE-43
+
+## Tài liệu và trợ lý
+
+- [/] `BE-50`: Thư viện hướng dẫn, trợ lý hỏi đáp và Prelude Studio (COMPLEX). Xem ADR-16

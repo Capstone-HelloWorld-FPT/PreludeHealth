@@ -4,6 +4,7 @@ name: preludehealth
 
 services:
   postgres:
+    # PostgreSQL with the pgvector extension, which guideline search needs.
     image: pgvector/pgvector:pg19
     # Parallel tests each rebuild the whole schema in one transaction, which outgrows the default 64.
     command: postgres -c max_locks_per_transaction=256

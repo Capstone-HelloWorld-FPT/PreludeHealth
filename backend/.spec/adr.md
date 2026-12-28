@@ -70,3 +70,7 @@ Mỗi mục ghi quyết định, lý do và điều kéo theo. Thêm mục mới
 **Quyết định (27/12/2026):** PUT đặt một trạng thái. Trạng thái đã đúng như yêu cầu thì trả kết quả như lần đầu và không làm gì thêm. `409` chỉ khi nội dung khác hoặc sai trạng thái. PUT không trả `201`.
 **Lý do:** điện thoại mất mạng sau khi máy chủ đã làm xong sẽ gửi lại; báo lỗi lúc đó khiến người dùng tưởng chưa xong. HTTP cũng quy định PUT gửi lại phải cho cùng kết quả.
 **Kéo theo:** mỗi API PUT cần một test gửi hai lần: lần hai trả như lần đầu, số phiên bản, nhật ký và thông báo không tăng. Việc duyệt hoặc từ chối dùng chung một đường dẫn `/decision`.
+
+## ADR-16 Đưa thư viện hướng dẫn và trợ lý vào `main` (Thay ADR-02)
+**Quyết định (28/12/2026):** nhánh `guideline-library` được merge vào `main`: thư viện hướng dẫn của Bộ Y tế, trợ lý hỏi đáp trên các hướng dẫn đã xuất bản, và Prelude Studio (BE-50).
+**Kéo theo:** hướng dẫn nằm ở các bảng `guidelines`, `guideline_*`, tách khỏi `documents`, `document_sections`. Chưa quyết định gộp hai bên. 15 luồng vận hành vẫn phải chạy đủ khi không có AI, và BE-39 vẫn là phần giao tiếp của chúng.

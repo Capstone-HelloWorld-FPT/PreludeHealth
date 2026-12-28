@@ -34,42 +34,54 @@ async function refreshSession(): Promise<boolean> {
   return refreshInFlight
 }
 
+/** `fetch` with the user's session, which is refreshed once when it has expired. */
+export async function authFetch(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+  options: { retryOnUnauthorized?: boolean } = {}
+): Promise<Response> {
+  const { retryOnUnauthorized = true } = options
+  const makeRequest = () => fetch(input, { ...init, credentials: "include" })
+
+  const response = await makeRequest()
+  if (
+    response.status === 401 &&
+    retryOnUnauthorized &&
+    (await refreshSession())
+  ) {
+    return makeRequest()
+  }
+  return response
+}
+
+export async function apiError(response: Response) {
+  const body = (await response.json().catch(() => ({}))) as ApiErrorBody
+  return new ApiError(response.status, body)
+}
+
 export async function apiFetch<T>(
   path: string,
   init: RequestInit = {},
   options: { retryOnUnauthorized?: boolean } = {}
 ): Promise<T> {
-  const { retryOnUnauthorized = true } = options
-
-  const makeRequest = () =>
-    fetch(path, {
+  const response = await authFetch(
+    path,
+    {
       ...init,
-      credentials: "include",
       headers: {
         Accept: "application/json",
         ...(init.body ? { "Content-Type": "application/json" } : {}),
         ...init.headers,
       },
-    })
+    },
+    options
+  )
 
-  let response = await makeRequest()
-
-  if (response.status === 401 && retryOnUnauthorized) {
-    const refreshed = await refreshSession()
-    if (refreshed) {
-      response = await makeRequest()
-    }
+  if (!response.ok) {
+    throw await apiError(response)
   }
-
   if (response.status === 204) {
     return undefined as T
   }
-
-  const data = (await response.json().catch(() => ({}))) as T & ApiErrorBody
-
-  if (!response.ok) {
-    throw new ApiError(response.status, data)
-  }
-
-  return data
+  return (await response.json().catch(() => ({}))) as T
 }
