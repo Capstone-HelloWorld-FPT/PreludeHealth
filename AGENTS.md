@@ -100,7 +100,7 @@ Production runs on Dokploy as separate services; each app's `Dockerfile` builds 
 - Frontend: Dokploy builds and deploys it itself on a push to `main` (watch path `frontend/**`).
 - Desktop: `.github/workflows/desktop.yml` checks it and builds the Windows installer (Inno Setup) on a push or pull request touching `desktop/`; the installer is a workflow artifact, never a release.
 
-- `prelude.quanphung.dev` → frontend (static files served by Caddy, port 3000; see `frontend/Caddyfile`). Traefik routes `prelude.quanphung.dev/api` straight to the backend.
+- `prelude.quanphung.dev` → frontend (static files served by Nginx, port 3000; see `frontend/nginx.conf`). Traefik routes `prelude.quanphung.dev/api` straight to the backend.
 - `prelude-api.quanphung.dev` → backend (port 8000). Its `TRUSTED_HOSTS` lists both domains, since the backend answers only trusted hosts in production.
 - `prelude-postgres` needs the `vector` extension: use the `pgvector/pgvector:pg19` image.
 - Services reach each other on `dokploy-network` by fixed aliases: `prelude-backend`, `prelude-postgres`, `prelude-redis`.
