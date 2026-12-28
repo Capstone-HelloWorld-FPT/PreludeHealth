@@ -3,7 +3,6 @@
 use std::collections::BTreeMap;
 
 use async_trait::async_trait;
-use laravel::container::singleton;
 
 use super::Canned;
 use crate::services::refusal::Refusal;
@@ -26,7 +25,8 @@ pub struct Choices {
 
 #[async_trait]
 pub trait Settings: Send + Sync {
-    /// The number in force for `key`. Refuses with `setting_missing` while nobody has saved one.
+    /// The number in force for `key`, one of `services::settings::ALL`. Refuses with `setting_missing` while nobody
+    /// has saved one, unless it is a technical number with a default.
     async fn number(&self, key: &str) -> laravel::Result<i64>;
 
     async fn choices(&self) -> laravel::Result<Choices>;
@@ -50,9 +50,4 @@ impl Settings for FakeSettings {
     async fn choices(&self) -> laravel::Result<Choices> {
         Ok(self.choices.get())
     }
-}
-
-#[singleton(as = dyn Settings)]
-async fn settings() -> laravel::Result<FakeSettings> {
-    super::fake("settings")
 }

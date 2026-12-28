@@ -6,6 +6,7 @@ use std::{env, fs};
 
 use app::port::NotConnected;
 use app::port::care::{Care, FakeCare, Relation};
+use app::port::files::Files;
 use app::port::roadmaps::{ApprovedRoadmap, FakeRoadmaps, Roadmaps};
 use app::port::settings::{FakeSettings, Settings, TherapistAssigner};
 use app::port::shifts::{FakeShifts, HeldSlot, Shifts};
@@ -113,6 +114,10 @@ async fn limit(settings: Inject<dyn Settings>) -> laravel::Result<Json<i64>> {
     Ok(Json(settings.number("follow_up_tolerance_days").await?))
 }
 
+async fn usable(files: Inject<dyn Files>) -> laravel::Result<Json<bool>> {
+    Ok(Json(files.is_usable(uuid7(), "photo", 1).await?))
+}
+
 #[laravel::test]
 async fn nothing_risky_is_switched_on_by_default(_app: Application) -> laravel::Result<()> {
     let choices = FakeSettings::default().choices().await?;
@@ -140,7 +145,7 @@ fn app_with_a_consumer_on_staging() -> Application {
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_routing(|routing, _| {
             routing.api(|route: &mut Router| {
-                route.get("/limit", limit);
+                route.get("/usable", usable);
             });
         })
         .with_envs([
@@ -174,7 +179,7 @@ async fn a_refusal_tells_the_client_why(app: Application) -> laravel::Result<()>
 /// The application still starts, so one unfinished flow can't take the others down.
 #[laravel::test(app = app_with_a_consumer_on_staging)]
 async fn a_fake_never_answers_real_people(app: Application) {
-    app.get("/api/limit")
+    app.get("/api/usable")
         .await
         .assert_status(500)
         .assert_error::<NotConnected>();

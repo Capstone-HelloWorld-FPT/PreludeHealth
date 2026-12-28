@@ -63,7 +63,7 @@
         "summary": "Con số cấu hình",
         "tags": ["clinic"],
         "x-ticket": "BE-03",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["department_head", "admin"],
         "responses": {
           "200": {
@@ -89,10 +89,12 @@
         "summary": "Đặt con số",
         "tags": ["clinic"],
         "x-ticket": "BE-03",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["department_head", "admin"],
-        "description": "Số không hợp lý thì trả 422, ví dụ mức giảm Barthel phải từ 5 đến 100 và chia hết cho 5.",
-        "parameters": [{"name": "key", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "description": "Số không hợp lý thì trả 422, ví dụ mức giảm Barthel phải từ 5 đến 100 và chia hết cho 5. Trưởng khoa chỉ sửa số có `owner` là `department_head`, Quản trị chỉ sửa số có `owner` là `admin`; sai người thì trả 403. Đổi một giá trị đang có hiệu lực, kể cả giá trị `default`, thì bắt buộc có `reason`.",
+        "parameters": [
+          {"name": "key", "in": "path", "required": true, "schema": {"type": "string", "examples": ["login_failures_max"]}}
+        ],
         "requestBody": {
           "required": true,
           "content": {

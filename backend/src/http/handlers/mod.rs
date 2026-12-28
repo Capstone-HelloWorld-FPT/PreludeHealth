@@ -15,3 +15,4 @@ pub mod profiles;
 pub mod role_parents;
 pub mod role_permissions;
 pub mod roles;
+pub mod settings;

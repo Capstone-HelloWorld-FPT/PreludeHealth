@@ -7,3 +7,4 @@ pub mod jwt;
 pub mod otp;
 pub mod permissions;
 pub mod refusal;
+pub mod settings;

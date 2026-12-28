@@ -366,12 +366,20 @@ struct Client<'a> {
 }
 
 impl Client<'_> {
+    fn example_of(&self, path: &str, method: &str) -> String {
+        let parameter = &self.contract[self.file]["paths"][path][method.to_lowercase()]["parameters"][0]["schema"];
+
+        sample(self.contract, self.file, parameter).as_str().unwrap().to_owned()
+    }
+
     async fn call(&self, method: &str, path: &str, ids: &[i64], overrides: Value) -> Value {
         let mut url = String::new();
         let mut ids = ids.iter();
         for segment in path.split('/').skip(1) {
             let segment = if segment.starts_with('{') {
-                ids.next().unwrap().to_string()
+                // Without an id, the path is about the example the contract gives...
+                ids.next()
+                    .map_or_else(|| self.example_of(path, method), ToString::to_string)
             } else {
                 segment.to_owned()
             };
@@ -551,7 +559,7 @@ async fn managing_permissions_works_as_the_contract_says(app: Application) -> la
 }
 
 #[laravel::test]
-async fn choosing_the_head_works_as_the_contract_says(app: Application) -> laravel::Result<()> {
+async fn setting_up_the_clinic_works_as_the_contract_says(app: Application) -> laravel::Result<()> {
     let contract = contract();
     let (_, token) = admin().await?;
     let client = Client {
@@ -582,6 +590,11 @@ async fn choosing_the_head_works_as_the_contract_says(app: Application) -> larav
     let delegation = json!({ "delegate_id": doctors[1], "kind": "second_approver", "starts_on": heads::today()? });
     client.call("POST", "/api/head-delegations", &[], delegation).await;
     client.call("GET", "/api/head-delegations", &[], json!({})).await;
+
+    client
+        .call("PUT", "/api/settings/{key}", &[], json!({ "reason": "Thử" }))
+        .await;
+    client.call("GET", "/api/settings", &[], json!({})).await;
 
     Ok(())
 }
