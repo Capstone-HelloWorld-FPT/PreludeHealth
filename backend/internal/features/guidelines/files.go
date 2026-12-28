@@ -15,6 +15,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 
+	"preludehealth/backend/ent"
 	"preludehealth/backend/internal/platform/rbac"
 )
 
@@ -23,6 +24,18 @@ const (
 	maxPages     = 5000
 	formInMemory = 1 << 20 // The rest of the PDF waits in a temporary file.
 )
+
+type FileDTO struct {
+	ID           int64  `json:"id"`
+	SHA256       string `json:"sha256"`
+	OriginalName string `json:"original_name"`
+	SizeBytes    int64  `json:"size_bytes"`
+	PageCount    int    `json:"page_count"`
+}
+
+func toFileDTO(f *ent.GuidelineFile) FileDTO {
+	return FileDTO{ID: f.ID, SHA256: f.Sha256, OriginalName: f.OriginalName, SizeBytes: f.SizeBytes, PageCount: f.PageCount}
+}
 
 // fileKey is where a PDF lives in the private bucket. Named by its content, so storing it twice is harmless.
 func fileKey(sha256 string) string { return "guidelines/" + sha256 + ".pdf" }

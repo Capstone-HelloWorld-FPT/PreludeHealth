@@ -10,15 +10,17 @@ import (
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/internal/features/accounts"
-	fauth "preludehealth/backend/internal/features/auth"
+	"preludehealth/backend/internal/features/auditlogs"
+	"preludehealth/backend/internal/features/auth"
 	"preludehealth/backend/internal/features/chat"
 	"preludehealth/backend/internal/features/guidelines"
 	"preludehealth/backend/internal/features/permissions"
 	"preludehealth/backend/internal/features/profile"
 	"preludehealth/backend/internal/features/roles"
-	pauth "preludehealth/backend/internal/platform/auth"
+	"preludehealth/backend/internal/platform/authn"
 	"preludehealth/backend/internal/platform/config"
 	"preludehealth/backend/internal/platform/mailer"
+	"preludehealth/backend/internal/platform/ratelimit"
 	"preludehealth/backend/internal/platform/rbac"
 	"preludehealth/backend/internal/platform/storage"
 )
@@ -38,13 +40,13 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder) (
 	}
 	humaAPI := humago.New(mux, humaCfg)
 
-	tokens := &pauth.TokenIssuer{
+	tokens := &authn.TokenIssuer{
 		Secret:        cfg.JWTSecret,
 		AccessTTL:     cfg.JWTAccessTTL,
 		RefreshTTL:    cfg.JWTRefreshTTL,
 		SecureCookies: cfg.IsProduction(),
 	}
-	authenticator := &pauth.Authenticator{DB: client, Tokens: tokens}
+	authenticator := &authn.Authenticator{DB: client, Tokens: tokens}
 	checker := &rbac.Checker{DB: client, SuperAdmins: cfg.SuperAdmins}
 	mail := &mailer.Sender{
 		From:         cfg.MailFrom,
@@ -65,9 +67,9 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder) (
 		Salt:   cfg.ImgproxySalt,
 		Bucket: cfg.S3PrivateBucket,
 	}
-	limiter := pauth.NewRateLimiter()
+	limiter := ratelimit.New()
 
-	authFeature := &fauth.Feature{
+	authFeature := &auth.Feature{
 		DB:      client,
 		Tokens:  tokens,
 		Checker: checker,
@@ -89,6 +91,7 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder) (
 	authFeature.RegisterAuthed(authed)
 	(&profile.Feature{DB: client, Auth: authenticator, S3: s3, Imgproxy: imgproxy}).Register(authed, mux)
 	(&permissions.Feature{DB: client, Checker: checker}).Register(authed)
+	(&auditlogs.Feature{DB: client, Checker: checker}).Register(authed)
 	(&roles.Feature{DB: client, Checker: checker}).Register(authed)
 	(&accounts.Feature{DB: client, Checker: checker}).Register(authed)
 	(&guidelines.Feature{DB: client, Checker: checker, Files: s3}).Register(authed, mux, authenticator)
@@ -104,5 +107,5 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder) (
 	}
 	assistant.Register(mux, authenticator)
 
-	return pauth.ClientIPMiddleware(mux), humaAPI
+	return mux, humaAPI
 }

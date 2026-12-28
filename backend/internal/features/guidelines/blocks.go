@@ -3,6 +3,8 @@ package guidelines
 import (
 	"context"
 	"fmt"
+	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -15,7 +17,91 @@ import (
 	"preludehealth/backend/ent/guidelineblockedit"
 	"preludehealth/backend/ent/guidelinerevision"
 	"preludehealth/backend/internal/platform/db"
+	"preludehealth/backend/internal/platform/rbac"
 )
+
+const emptyApproval = "An empty block can't be approved. Exclude it instead."
+
+type BlockDTO struct {
+	ID                uuid.UUID  `json:"id"`
+	RevisionID        int64      `json:"revision_id"`
+	Page              int        `json:"page"`
+	Position          int        `json:"position"`
+	Kind              string     `json:"kind"`
+	BBox              [4]float64 `json:"bbox" doc:"[x1, y1, x2, y2], as fractions of the page"`
+	RawMarkdown       string     `json:"raw_markdown" doc:"What the extractor read"`
+	Markdown          string     `json:"markdown"`
+	Status            string     `json:"status" enum:"pending,approved,excluded"`
+	ContinuesPrevious *bool      `json:"continues_previous" doc:"Null lets the outline decide"`
+	LockVersion       int        `json:"lock_version"`
+	EditedBy          *int64     `json:"edited_by"`
+	ReviewedBy        *int64     `json:"reviewed_by"`
+	ReviewedAt        *time.Time `json:"reviewed_at"`
+	UpdatedAt         time.Time  `json:"updated_at"`
+}
+
+func toBlockDTO(b *ent.GuidelineBlock) BlockDTO {
+	return BlockDTO{
+		ID:                b.ID,
+		RevisionID:        b.RevisionID,
+		Page:              b.Page,
+		Position:          b.Position,
+		Kind:              string(b.Kind),
+		BBox:              b.Bbox,
+		RawMarkdown:       b.RawMarkdown,
+		Markdown:          b.Markdown,
+		Status:            string(b.Status),
+		ContinuesPrevious: b.ContinuesPrevious,
+		LockVersion:       b.LockVersion,
+		EditedBy:          b.EditedBy,
+		ReviewedBy:        b.ReviewedBy,
+		ReviewedAt:        b.ReviewedAt,
+		UpdatedAt:         b.UpdatedAt,
+	}
+}
+
+type syncInput struct {
+	IDInput
+	UpdatedAfter time.Time `query:"updated_after"`
+}
+
+type syncBody struct {
+	Blocks         []BlockDTO `json:"blocks"`
+	Claims         []ClaimDTO `json:"claims"`
+	RevisionStatus string     `json:"revision_status"`
+	ReviewNote     *string    `json:"review_note"`
+	BlankPages     []int      `json:"blank_pages"`
+	ServerTime     time.Time  `json:"server_time" doc:"Send it back as updated_after"`
+}
+
+func (f *Feature) sync(ctx context.Context, _ int64, in *syncInput) (*body[syncBody], error) {
+	// In UTC, since the Studio puts it in a URL as it is, where the "+" of an offset would read as a space.
+	serverTime := time.Now().UTC()
+	revision, err := f.DB.GuidelineRevision.Get(ctx, in.ID)
+	if err != nil {
+		return nil, err
+	}
+	blocks, err := f.blocks(ctx, in.ID, in.UpdatedAfter)
+	if err != nil {
+		return nil, err
+	}
+	claims, err := f.claims(ctx, in.ID)
+	if err != nil {
+		return nil, err
+	}
+	return &body[syncBody]{syncBody{blocks, claims, string(revision.Status), revision.ReviewNote, revision.BlankPages, serverTime}}, nil
+}
+
+func (f *Feature) blocks(ctx context.Context, revisionID int64, since time.Time) ([]BlockDTO, error) {
+	query := f.DB.GuidelineBlock.Query().
+		Where(guidelineblock.RevisionIDEQ(revisionID)).
+		Order(ent.Asc(guidelineblock.FieldPage, guidelineblock.FieldPosition))
+	if !since.IsZero() {
+		query.Where(guidelineblock.UpdatedAtGT(since))
+	}
+	rows, err := query.All(ctx)
+	return toDTOs(rows, toBlockDTO), err
+}
 
 type BlockInput struct {
 	ID                uuid.UUID  `json:"id"`
@@ -29,11 +115,24 @@ type BlockInput struct {
 	ContinuesPrevious *bool      `json:"continues_previous,omitempty" nullable:"true"`
 }
 
+type blocksInput struct {
+	IDInput
+	Body struct {
+		Blocks []BlockInput `json:"blocks" minItems:"1" maxItems:"1000"`
+	}
+}
+
 // addPages adds whole pages. A page is extracted once per draft: sending the same blocks again changes nothing, and
 // another extraction of it is refused rather than mixed in.
-func (f *Feature) addPages(ctx context.Context, actor, revisionID int64, blocks []BlockInput) error {
+func (f *Feature) addPages(ctx context.Context, actor int64, in *blocksInput) (*struct{}, error) {
+	blocks := in.Body.Blocks
+	if slices.ContainsFunc(blocks, func(b BlockInput) bool { return b.Status == "approved" }) {
+		if _, err := f.require(ctx, rbac.GuidelinesEdit); err != nil {
+			return nil, err
+		}
+	}
 	err := db.WithTx(ctx, f.DB, func(tx *ent.Tx) error {
-		revision, err := tx.GuidelineRevision.Query().Where(guidelinerevision.IDEQ(revisionID)).ForUpdate().Only(ctx)
+		revision, err := tx.GuidelineRevision.Query().Where(guidelinerevision.IDEQ(in.ID)).ForUpdate().Only(ctx)
 		if err != nil {
 			return err
 		}
@@ -101,9 +200,9 @@ func (f *Feature) addPages(ctx context.Context, actor, revisionID int64, blocks 
 	})
 	if sqlgraph.IsUniqueConstraintError(err) {
 		// Blocks keep their IDs for good, so these were sent to another draft before.
-		return huma.Error409Conflict("These blocks already belong to another draft.")
+		return nil, huma.Error409Conflict("These blocks already belong to another draft.")
 	}
-	return err
+	return nil, err
 }
 
 type BlockChange struct {
@@ -113,9 +212,35 @@ type BlockChange struct {
 	StitchMode  *string `json:"stitch_mode,omitempty" enum:"auto,merge,split" doc:"Whether the block continues the one before it"`
 }
 
-// updateBlock saves a change made to the version the person was looking at, and reports false with the block as it
+type blockInput struct {
+	ID   uuid.UUID `path:"id"`
+	Body BlockChange
+}
+
+type blockResponse struct {
+	Status int
+	Body   struct {
+		Detail string   `json:"detail,omitempty"`
+		Block  BlockDTO `json:"block"`
+	}
+}
+
+func (f *Feature) updateBlock(ctx context.Context, actor int64, in *blockInput) (*blockResponse, error) {
+	block, saved, err := f.changeBlock(ctx, actor, in.ID, in.Body)
+	if err != nil {
+		return nil, err
+	}
+	resp := &blockResponse{Status: http.StatusOK}
+	if !saved {
+		resp.Status, resp.Body.Detail = http.StatusConflict, "Someone else has changed this block."
+	}
+	resp.Body.Block = toBlockDTO(block)
+	return resp, nil
+}
+
+// changeBlock saves a change made to the version the person was looking at, and reports false with the block as it
 // stands when someone else changed it first. New text needs approving again.
-func (f *Feature) updateBlock(ctx context.Context, actor int64, id uuid.UUID, change BlockChange) (block *ent.GuidelineBlock, saved bool, err error) {
+func (f *Feature) changeBlock(ctx context.Context, actor int64, id uuid.UUID, change BlockChange) (block *ent.GuidelineBlock, saved bool, err error) {
 	block, err = db.WithTxValue(ctx, f.DB, func(tx *ent.Tx) (*ent.GuidelineBlock, error) {
 		revision, err := tx.GuidelineRevision.Query().
 			Where(guidelinerevision.HasBlocksWith(guidelineblock.IDEQ(id))).ForShare().Only(ctx)

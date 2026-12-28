@@ -2,22 +2,14 @@ package guidelines
 
 import (
 	"context"
-	"fmt"
-	"log/slog"
-	"slices"
 	"time"
-
-	"entgo.io/ent/dialect/sql/sqlgraph"
-	"github.com/danielgtaylor/huma/v2"
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/guideline"
 	"preludehealth/backend/ent/guidelineblock"
-	"preludehealth/backend/ent/guidelinefile"
+	"preludehealth/backend/ent/guidelinechunk"
 	"preludehealth/backend/ent/guidelinerelation"
 	"preludehealth/backend/ent/guidelinerevision"
-	"preludehealth/backend/internal/platform/audit"
-	"preludehealth/backend/internal/platform/db"
 )
 
 // A guideline takes effect at midnight in Vietnam, wherever the server runs.
@@ -27,6 +19,113 @@ var vietnam = time.FixedZone("ICT", 7*60*60)
 func Today() time.Time {
 	now := time.Now().In(vietnam)
 	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+}
+
+type GuidelineDTO struct {
+	ID             int64     `json:"id"`
+	DocumentNumber string    `json:"document_number"`
+	Title          string    `json:"title"`
+	Kind           string    `json:"kind"`
+	IssuedOn       string    `json:"issued_on" format:"date"`
+	EffectiveOn    string    `json:"effective_on" format:"date"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
+}
+
+func toGuidelineDTO(g *ent.Guideline) GuidelineDTO {
+	return GuidelineDTO{
+		ID:             g.ID,
+		DocumentNumber: g.DocumentNumber,
+		Title:          g.Title,
+		Kind:           string(g.Kind),
+		IssuedOn:       g.IssuedOn.Format(time.DateOnly),
+		EffectiveOn:    g.EffectiveOn.Format(time.DateOnly),
+		CreatedAt:      g.CreatedAt,
+		UpdatedAt:      g.UpdatedAt,
+	}
+}
+
+// DetailsDTO is a guideline with where it stands in the library.
+type DetailsDTO struct {
+	GuidelineDTO
+	Validity            string         `json:"validity" enum:"upcoming,in_force,replaced"`
+	Replaces            []int64        `json:"replaces" doc:"The guidelines it replaces"`
+	Amends              []int64        `json:"amends" doc:"The guidelines it amends"`
+	Draft               *DraftProgress `json:"draft" doc:"Its open revision, if any"`
+	Published           bool           `json:"published" doc:"Whether search finds it, once it is in force"`
+	PublishedRevisionID *int64         `json:"published_revision_id"`
+}
+
+type DraftProgress struct {
+	RevisionID    int64      `json:"revision_id"`
+	Status        string     `json:"status" enum:"draft,in_review,approved"`
+	Blocks        int        `json:"blocks" doc:"Without excluded ones: there is nothing left to do about them"`
+	Approved      int        `json:"approved"`
+	HasReviewNote bool       `json:"has_review_note"`
+	SubmittedAt   *time.Time `json:"submitted_at"`
+	Publishing    bool       `json:"publishing"`
+}
+
+type libraryBody struct {
+	Guidelines []DetailsDTO `json:"guidelines"`
+}
+
+func (f *Feature) list(ctx context.Context, _ int64, _ *struct{}) (*body[libraryBody], error) {
+	today := Today()
+	rows, err := withLibraryEdges(f.DB.Guideline.Query(), today).
+		Order(ent.Desc(guideline.FieldIssuedOn, guideline.FieldID)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	all, err := f.describe(ctx, rows, today)
+	return &body[libraryBody]{libraryBody{all}}, err
+}
+
+// RevisionProgress also tells how far publishing has come.
+type RevisionProgress struct {
+	RevisionDTO
+	Chunks         int `json:"chunks"`
+	EmbeddedChunks int `json:"embedded_chunks"`
+}
+
+type detailsBody struct {
+	Guideline DetailsDTO         `json:"guideline"`
+	Revisions []RevisionProgress `json:"revisions" doc:"Newest first, without discarded ones"`
+}
+
+func (f *Feature) show(ctx context.Context, _ int64, in *IDInput) (*body[detailsBody], error) {
+	today := Today()
+	g, err := withLibraryEdges(f.DB.Guideline.Query().Where(guideline.IDEQ(in.ID)), today).Only(ctx)
+	if err != nil {
+		return nil, err
+	}
+	described, err := f.describe(ctx, []*ent.Guideline{g}, today)
+	if err != nil {
+		return nil, err
+	}
+	revisions, err := g.QueryRevisions().
+		Where(guidelinerevision.StatusNEQ(guidelinerevision.StatusDiscarded)).
+		WithCreator().WithSubmitter().WithReviewRequester().WithApprover().
+		Order(ent.Desc(guidelinerevision.FieldNumber)).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	progress := toDTOs(revisions, func(r *ent.GuidelineRevision) RevisionProgress {
+		return RevisionProgress{RevisionDTO: toRevisionDTO(r)}
+	})
+	if len(revisions) > 0 {
+		revIDs := toDTOs(revisions, func(r *ent.GuidelineRevision) int64 { return r.ID })
+		counts, err := f.chunkCounts(ctx, revIDs)
+		if err != nil {
+			return nil, err
+		}
+		for i, revision := range revisions {
+			c := counts[revision.ID]
+			progress[i].Chunks, progress[i].EmbeddedChunks = c.total, c.embedded
+		}
+	}
+	return &body[detailsBody]{detailsBody{described[0], progress}}, nil
 }
 
 // withLibraryEdges eager-loads the Ent graph edges needed to describe each guideline's standing.
@@ -143,190 +242,42 @@ func (f *Feature) draftBlockCounts(ctx context.Context, revisionIDs []int64) (ma
 	return out, nil
 }
 
-type SaveInput struct {
-	DocumentNumber string  `json:"document_number" minLength:"1" maxLength:"50"`
-	Title          string  `json:"title" minLength:"1" maxLength:"500"`
-	Kind           string  `json:"kind" enum:"treatment,procedure"`
-	IssuedOn       string  `json:"issued_on" format:"date"`
-	EffectiveOn    *string `json:"effective_on,omitempty" nullable:"true" format:"date" doc:"The issue date when left out, as most decrees take effect once signed"`
-	Replaces       []int64 `json:"replaces,omitempty" maxItems:"20" uniqueItems:"true"`
-	Amends         []int64 `json:"amends,omitempty" maxItems:"20" uniqueItems:"true"`
+type chunkCount struct {
+	total    int
+	embedded int
 }
 
-// details is a SaveInput that passed validation.
-type details struct {
-	number, title     string
-	kind              guideline.Kind
-	issued, effective time.Time
-	replaces, amends  []int64
-}
-
-func (in SaveInput) parse() (*details, error) {
-	number, ok := NormalizeNumber(in.DocumentNumber)
-	if !ok {
-		return nil, invalid("document_number", "Enter the decree's number, such as 3109/QĐ-BYT.")
+func (f *Feature) chunkCounts(ctx context.Context, revisionIDs []int64) (map[int64]chunkCount, error) {
+	type row struct {
+		RevisionID int64 `json:"revision_id"`
+		Count      int   `json:"count"`
 	}
-	title := NormalizeText(in.Title)
-	if title == "" {
-		return nil, invalid("title", "Enter the guideline's title.")
-	}
-	issued, err := time.Parse(time.DateOnly, in.IssuedOn)
-	if err != nil {
-		return nil, invalid("issued_on", "Enter a date.")
-	}
-	effective := issued
-	if in.EffectiveOn != nil {
-		if effective, err = time.Parse(time.DateOnly, *in.EffectiveOn); err != nil || effective.Before(issued) {
-			return nil, invalid("effective_on", "A guideline can't take effect before it is issued.")
-		}
-	}
-	for _, target := range in.Amends {
-		if slices.Contains(in.Replaces, target) {
-			return nil, invalid("amends", "A guideline can't both replace and amend the same decree.")
-		}
-	}
-	return &details{number, title, guideline.Kind(in.Kind), issued, effective, in.Replaces, in.Amends}, nil
-}
-
-func (f *Feature) create(ctx context.Context, actor int64, in SaveInput) (*ent.Guideline, error) {
-	d, err := in.parse()
-	if err != nil {
+	var totals []row
+	if err := f.DB.GuidelineChunk.Query().
+		Where(guidelinechunk.RevisionIDIn(revisionIDs...)).
+		GroupBy(guidelinechunk.FieldRevisionID).
+		Aggregate(ent.Count()).
+		Scan(ctx, &totals); err != nil {
 		return nil, err
 	}
-	return db.WithTxValue(ctx, f.DB, func(tx *ent.Tx) (*ent.Guideline, error) {
-		g, err := tx.Guideline.Create().
-			SetDocumentNumber(d.number).
-			SetTitle(d.title).
-			SetKind(d.kind).
-			SetIssuedOn(d.issued).
-			SetIssuedYear(d.issued.Year()).
-			SetEffectiveOn(d.effective).
-			SetCreatedBy(actor).
-			Save(ctx)
-		if err != nil {
-			return nil, duplicateNumber(err)
-		}
-		if err := saveRelations(ctx, tx, g.ID, d); err != nil {
-			return nil, err
-		}
-		return g, audit.By(actor, "guideline.created").On("guideline", g.ID).Record(ctx, tx.Client())
-	})
-}
-
-func (f *Feature) update(ctx context.Context, actor, id int64, in SaveInput) (*ent.Guideline, error) {
-	d, err := in.parse()
-	if err != nil {
+	var embedded []row
+	if err := f.DB.GuidelineChunk.Query().
+		Where(guidelinechunk.RevisionIDIn(revisionIDs...), guidelinechunk.EmbeddingModelNotNil()).
+		GroupBy(guidelinechunk.FieldRevisionID).
+		Aggregate(ent.Count()).
+		Scan(ctx, &embedded); err != nil {
 		return nil, err
 	}
-	if slices.Contains(d.replaces, id) {
-		return nil, invalid("replaces", "A guideline can't replace itself.")
+	out := make(map[int64]chunkCount, len(revisionIDs))
+	for _, r := range totals {
+		c := out[r.RevisionID]
+		c.total = r.Count
+		out[r.RevisionID] = c
 	}
-	if slices.Contains(d.amends, id) {
-		return nil, invalid("amends", "A guideline can't amend itself.")
+	for _, r := range embedded {
+		c := out[r.RevisionID]
+		c.embedded = r.Count
+		out[r.RevisionID] = c
 	}
-	return db.WithTxValue(ctx, f.DB, func(tx *ent.Tx) (*ent.Guideline, error) {
-		g, err := tx.Guideline.UpdateOneID(id).
-			SetDocumentNumber(d.number).
-			SetTitle(d.title).
-			SetKind(d.kind).
-			SetIssuedOn(d.issued).
-			SetIssuedYear(d.issued.Year()).
-			SetEffectiveOn(d.effective).
-			Save(ctx)
-		if err != nil {
-			return nil, duplicateNumber(err)
-		}
-		if _, err := tx.GuidelineRelation.Delete().Where(guidelinerelation.GuidelineIDEQ(id)).Exec(ctx); err != nil {
-			return nil, err
-		}
-		if err := saveRelations(ctx, tx, id, d); err != nil {
-			return nil, err
-		}
-		return g, audit.By(actor, "guideline.updated").On("guideline", id).Record(ctx, tx.Client())
-	})
-}
-
-// duplicateNumber: two admins may add the same decree at once, so the database has the last word.
-func duplicateNumber(err error) error {
-	if sqlgraph.IsUniqueConstraintError(err) {
-		return invalid("document_number", "This decree has already been added for that year.")
-	}
-	return err
-}
-
-func saveRelations(ctx context.Context, tx *ent.Tx, id int64, d *details) error {
-	var rows []*ent.GuidelineRelationCreate
-	add := func(field string, kind guidelinerelation.Kind, targets []int64) error {
-		found, err := tx.Guideline.Query().Where(guideline.IDIn(targets...)).Count(ctx)
-		if err != nil {
-			return err
-		}
-		if found != len(targets) {
-			return invalid(field, "One of these guidelines no longer exists.")
-		}
-		for _, target := range targets {
-			rows = append(rows, tx.GuidelineRelation.Create().SetGuidelineID(id).SetTargetID(target).SetKind(kind))
-		}
-		return nil
-	}
-	if err := add("replaces", guidelinerelation.KindReplaces, d.replaces); err != nil {
-		return err
-	}
-	if err := add("amends", guidelinerelation.KindAmends, d.amends); err != nil {
-		return err
-	}
-	return tx.GuidelineRelation.CreateBulk(rows...).Exec(ctx)
-}
-
-// destroy is for guidelines added by mistake. One with a draft or a published past is kept: discard the draft or
-// archive it instead.
-func (f *Feature) destroy(ctx context.Context, actor, id int64) error {
-	var files []*ent.GuidelineFile
-	err := db.WithTx(ctx, f.DB, func(tx *ent.Tx) error {
-		g, err := tx.Guideline.Query().Where(guideline.IDEQ(id)).ForUpdate().Only(ctx)
-		if err != nil {
-			return err
-		}
-		inUse, err := tx.GuidelineRevision.Query().
-			Where(guidelinerevision.GuidelineIDEQ(id), guidelinerevision.StatusNEQ(guidelinerevision.StatusDiscarded)).
-			Exist(ctx)
-		if err != nil {
-			return err
-		}
-		if inUse {
-			return huma.Error409Conflict(g.DocumentNumber + " has a draft or was published, so it can't be deleted.")
-		}
-		named, err := tx.GuidelineRelation.Query().Where(guidelinerelation.TargetIDEQ(id)).Exist(ctx)
-		if err != nil {
-			return err
-		}
-		if named {
-			return huma.Error409Conflict(fmt.Sprintf("Another guideline replaces or amends %s. Edit that one first.", g.DocumentNumber))
-		}
-
-		if _, err := tx.GuidelineRevision.Delete().Where(guidelinerevision.GuidelineIDEQ(id)).Exec(ctx); err != nil {
-			return err
-		}
-		if files, err = tx.GuidelineFile.Query().Where(guidelinefile.GuidelineIDEQ(id)).All(ctx); err != nil {
-			return err
-		}
-		if _, err := tx.GuidelineFile.Delete().Where(guidelinefile.GuidelineIDEQ(id)).Exec(ctx); err != nil {
-			return err
-		}
-		if err := tx.Guideline.DeleteOne(g).Exec(ctx); err != nil {
-			return err
-		}
-		return audit.By(actor, "guideline.deleted").On("guideline", id).
-			With(map[string]any{"document_number": g.DocumentNumber}).Record(ctx, tx.Client())
-	})
-	if err != nil {
-		return err
-	}
-	for _, file := range files {
-		// The guideline is gone either way; a PDF left behind is only wasted space.
-		if err := f.Files.Delete(ctx, fileKey(file.Sha256)); err != nil {
-			slog.ErrorContext(ctx, "guideline file could not be deleted", "sha256", file.Sha256, "err", err)
-		}
-	}
-	return nil
+	return out, nil
 }

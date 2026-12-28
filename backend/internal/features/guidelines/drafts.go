@@ -10,13 +10,11 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
-	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/guideline"
 	"preludehealth/backend/ent/guidelineblock"
 	"preludehealth/backend/ent/guidelinefile"
 	"preludehealth/backend/ent/guidelinepageclaim"
 	"preludehealth/backend/ent/guidelinerevision"
-	fauth "preludehealth/backend/internal/features/auth"
 	"preludehealth/backend/internal/platform/audit"
 	"preludehealth/backend/internal/platform/db"
 )
@@ -25,10 +23,33 @@ import (
 // corrected and approved block by block. Every step may be sent again after a lost connection, and none overwrites what
 // someone else has done since. Each locks the guideline first, then its revision, then a block.
 
-const (
-	emptyApproval = "An empty block can't be approved. Exclude it instead."
-	claimTTL      = 30 * time.Minute
-)
+type draftBody struct {
+	Revision  RevisionDTO  `json:"revision"`
+	Guideline GuidelineDTO `json:"guideline"`
+	File      FileDTO      `json:"file"`
+	Blocks    []BlockDTO   `json:"blocks"`
+	Claims    []ClaimDTO   `json:"claims"`
+}
+
+func (f *Feature) open(ctx context.Context, _ int64, in *IDInput) (*body[draftBody], error) {
+	revision, err := f.DB.GuidelineRevision.Query().Where(guidelinerevision.IDEQ(in.ID)).
+		WithGuideline().WithFile().WithCreator().WithSubmitter().WithReviewRequester().WithApprover().
+		Only(ctx)
+	if err != nil {
+		return nil, err
+	}
+	blocks, err := f.blocks(ctx, in.ID, time.Time{})
+	if err != nil {
+		return nil, err
+	}
+	claims, err := f.claims(ctx, in.ID)
+	if err != nil {
+		return nil, err
+	}
+	return &body[draftBody]{draftBody{
+		toRevisionDTO(revision), toGuidelineDTO(revision.Edges.Guideline), toFileDTO(revision.Edges.File), blocks, claims,
+	}}, nil
+}
 
 type newDraft struct {
 	importKey     uuid.UUID
@@ -137,13 +158,22 @@ func (f *Feature) discard(ctx context.Context, actor, revisionID int64) error {
 	})
 }
 
+type blankPagesBody struct {
+	BlankPages []int `json:"blank_pages" maxItems:"500"`
+}
+
+type blankPagesInput struct {
+	IDInput
+	Body blankPagesBody
+}
+
 // setBlankPages records pages left blank on purpose, so that the outline's checks don't report them as missing.
-func (f *Feature) setBlankPages(ctx context.Context, revisionID int64, pages []int) ([]int, error) {
-	pages = append([]int{}, pages...)
+func (f *Feature) setBlankPages(ctx context.Context, _ int64, in *blankPagesInput) (*body[blankPagesBody], error) {
+	pages := append([]int{}, in.Body.BlankPages...)
 	slices.Sort(pages)
 	pages = slices.Compact(pages)
-	return pages, db.WithTx(ctx, f.DB, func(tx *ent.Tx) error {
-		revision, err := tx.GuidelineRevision.Query().Where(guidelinerevision.IDEQ(revisionID)).ForUpdate().Only(ctx)
+	err := db.WithTx(ctx, f.DB, func(tx *ent.Tx) error {
+		revision, err := tx.GuidelineRevision.Query().Where(guidelinerevision.IDEQ(in.ID)).ForUpdate().Only(ctx)
 		if err != nil {
 			return err
 		}
@@ -159,18 +189,19 @@ func (f *Feature) setBlankPages(ctx context.Context, revisionID int64, pages []i
 		}
 		return revision.Update().SetBlankPages(pages).Exec(ctx)
 	})
+	return &body[blankPagesBody]{blankPagesBody{pages}}, err
 }
 
 // clone makes a new draft from a published or archived revision, with its PDF and blocks, so that a correction doesn't
 // need the text extracted again.
-func (f *Feature) clone(ctx context.Context, actor, revisionID int64) (*ent.GuidelineRevision, error) {
-	return db.WithTxValue(ctx, f.DB, func(tx *ent.Tx) (*ent.GuidelineRevision, error) {
+func (f *Feature) clone(ctx context.Context, actor int64, in *IDInput) (*body[revisionBody], error) {
+	cloned, err := db.WithTxValue(ctx, f.DB, func(tx *ent.Tx) (*ent.GuidelineRevision, error) {
 		g, err := tx.Guideline.Query().
-			Where(guideline.HasRevisionsWith(guidelinerevision.IDEQ(revisionID))).ForUpdate().Only(ctx)
+			Where(guideline.HasRevisionsWith(guidelinerevision.IDEQ(in.ID))).ForUpdate().Only(ctx)
 		if err != nil {
 			return nil, err
 		}
-		source, err := tx.GuidelineRevision.Query().Where(guidelinerevision.IDEQ(revisionID)).ForShare().Only(ctx)
+		source, err := tx.GuidelineRevision.Query().Where(guidelinerevision.IDEQ(in.ID)).ForShare().Only(ctx)
 		if err != nil {
 			return nil, err
 		}
@@ -228,6 +259,10 @@ func (f *Feature) clone(ctx context.Context, actor, revisionID int64) (*ent.Guid
 		return created, audit.By(actor, "guideline.draft_cloned").On("guideline_revision", created.ID).
 			With(map[string]any{"from": source.ID}).Record(ctx, tx.Client())
 	})
+	if err != nil {
+		return nil, err
+	}
+	return &body[revisionBody]{revisionBody{toRevisionDTO(cloned)}}, nil
 }
 
 func requireDraft(revision *ent.GuidelineRevision) error {
@@ -235,52 +270,4 @@ func requireDraft(revision *ent.GuidelineRevision) error {
 		return huma.Error409Conflict("This draft is closed. Reload the list of guidelines.")
 	}
 	return nil
-}
-
-// claims lists who is working on which pages.
-func (f *Feature) claims(ctx context.Context, revisionID int64) ([]ClaimDTO, error) {
-	rows, err := f.DB.GuidelinePageClaim.Query().
-		Where(guidelinepageclaim.RevisionIDEQ(revisionID), guidelinepageclaim.ExpiresAtGT(time.Now())).
-		Order(ent.Asc(guidelinepageclaim.FieldFirstPage, guidelinepageclaim.FieldAccountID)).
-		WithAccount(func(q *ent.AccountQuery) {
-			q.Select(account.FieldFirstName, account.FieldMiddleName, account.FieldLastName)
-		}).
-		All(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return toDTOs(rows, func(c *ent.GuidelinePageClaim) ClaimDTO {
-		return ClaimDTO{c.AccountID, fauth.FullName(c.Edges.Account), c.FirstPage, c.LastPage, c.ExpiresAt}
-	}), nil
-}
-
-// claim takes a range of pages, or moves and renews the one the person already has.
-func (f *Feature) claim(ctx context.Context, actor, revisionID int64, first, last int) error {
-	return db.WithTx(ctx, f.DB, func(tx *ent.Tx) error {
-		revision, err := tx.GuidelineRevision.Query().Where(guidelinerevision.IDEQ(revisionID)).ForShare().Only(ctx)
-		if err != nil {
-			return err
-		}
-		if err := requireDraft(revision); err != nil {
-			return err
-		}
-		file, err := tx.GuidelineFile.Get(ctx, revision.GuidelineFileID)
-		if err != nil {
-			return err
-		}
-		if last < first || last > file.PageCount {
-			return invalid("first_page", fmt.Sprintf("Choose pages between 1 and %d, in order.", file.PageCount))
-		}
-		return tx.GuidelinePageClaim.Create().
-			SetRevisionID(revisionID).
-			SetAccountID(actor).
-			SetFirstPage(first).
-			SetLastPage(last).
-			SetExpiresAt(time.Now().Add(claimTTL)).
-			OnConflictColumns(guidelinepageclaim.FieldRevisionID, guidelinepageclaim.FieldAccountID).
-			Update(func(u *ent.GuidelinePageClaimUpsert) {
-				u.UpdateFirstPage().UpdateLastPage().UpdateExpiresAt().UpdateUpdatedAt()
-			}).
-			Exec(ctx)
-	})
 }

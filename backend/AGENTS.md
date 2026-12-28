@@ -12,13 +12,30 @@ cmd/
   openapi/main.go       # Emits OpenAPI 3.1 JSON (no DB needed)
   migration/main.go     # Writes a migration from the changes in ent/schema
 ent/
-  schema/               # Ent entity schemas (only active tables)
+  schema/               # Ent entity schemas (only active tables). The rest of ent/ is generated: never edit it
   migrate/migrations/   # Goose SQL migrations, embedded in the server
 internal/
-  api/                  # Wires platform + feature slices into net/http + Huma v2
-  platform/             # Minimal shared primitives: config, db, audit, auth, rbac, mailer, storage, dbtest
-  features/<slice>/     # Colocated vertical slice: endpoint.go, service.go (if needed), *_test.go
+  api/                  # Wires platform + feature slices into net/http + Huma v2 (api.go), and holds the API tests:
+                        # they send HTTP requests to the whole app, on a real database (harness_test.go has the helpers)
+  platform/             # Minimal shared primitives: config, db, audit, authn, ratelimit, rbac, mailer, storage, dbtest
+  features/<slice>/     # Vertical slice. <slice>.go holds Feature and every route; other files are named after what they do
 ```
+
+## Where Things Are
+Start at `<slice>/<slice>.go`: it lists every route and the method that serves it.
+
+| Slice | Files |
+|---|---|
+| `auth` | `register.go`, `login.go`, `session.go` (refresh, sign-out), `verify_email.go`, `studio.go` (Prelude Studio's sign-in), `account.go` (`AccountDTO`, `/auth/me`) |
+| `accounts` | Managing other people's accounts: `accounts.go` (list), `permissions.go`, `roles.go` |
+| `roles` | `library.go` (list, show), `manage.go` (create, update, delete), `permissions.go`, `parents.go` |
+| `permissions` | The permission catalog and the caller's own roles |
+| `auditlogs` | The audit log's page. `platform/audit` writes it |
+| `profile` | `profile.go` (details), `avatar.go` |
+| `guidelines` | `library.go` (list, show), `manage.go` (add, correct, delete), `files.go` (PDFs), `drafts.go`, `blocks.go`, `claims.go` (who works on which pages), `review.go`, `publisher.go`, `embedder.go`, `searcher.go`. `outline/` splits a guideline into passages |
+| `chat` | `chat.go` (the assistant), `prompt.go`, `citations.go` |
+
+`features/auth` is the endpoints; `platform/authn` is tokens, passwords and the middleware that reads the caller (`authn.FromContext`).
 
 ## Stack
 - **HTTP / OpenAPI 3.1**: `github.com/danielgtaylor/huma/v2` (`adapters/humago`) on stdlib `net/http.ServeMux`.
@@ -29,6 +46,7 @@ internal/
 
 ## Commands
 - Verify everything: `go vet ./... && go test ./... && go build ./...` (or `npm run check -- --filter=backend` from the root). Tests need PostgreSQL (`npm run up`); each one creates and drops its own database on `TEST_DATABASE_URL`'s server.
+- Run one API test: `go test ./internal/api -run TestFiveWrongPasswordsLockTheAccount`
 - Run the server with pending migrations applied: `go run ./cmd/server -migrate`
 - Regenerate Ent after editing `ent/schema/*.go`: `go generate ./ent`
 - Create a migration from schema changes: `go run ./cmd/migration <name>` (replays the existing ones in a scratch database beside `DATABASE_URL`)
@@ -37,7 +55,7 @@ internal/
 - Export OpenAPI 3.1 for TypeScript SDK: `go run ./cmd/openapi > openapi.json`
 
 ## Rules for Adding a Feature Slice
-1. Create `internal/features/<feature>/` with `endpoint.go`, optional `service.go`, and colocated `*_test.go`.
+1. Create `internal/features/<feature>/` with `<feature>.go` for `Feature` and its routes: `Register` only lists routes and points each to a named method. Put each task in a file named after it, with its inputs, outputs and handlers together; no `dto.go`, `endpoint.go` or `utils.go`. Test pure logic beside it, and endpoints in `internal/api/*_test.go` with `newApp`, once per test.
 2. Authorize using `checker.RequireAny(ctx, p.Account, rbac.<Permission>)` — never check role names directly.
 3. Query Ent directly inside the slice; wrap writes + `audit.By(...).Record(ctx, tx.Client())` in `db.WithTx`.
 4. Anything that changes permissions or roles must call `checker.RequireMayChangeNode` / `RequireMayChangeRole` first.

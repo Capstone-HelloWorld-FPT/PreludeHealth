@@ -6,7 +6,6 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"errors"
-	"net/http"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -14,7 +13,7 @@ import (
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/studioauthorization"
-	pauth "preludehealth/backend/internal/platform/auth"
+	"preludehealth/backend/internal/platform/authn"
 	"preludehealth/backend/internal/platform/rbac"
 )
 
@@ -60,54 +59,9 @@ type StudioSessionResponse struct {
 	}
 }
 
-func (f *Feature) registerStudio(grp *huma.Group) {
-	huma.Register(grp, huma.Operation{
-		OperationID: "studio-create-session",
-		Method:      http.MethodPost,
-		Path:        "/studio/session",
-		Summary:     "Trade a one-time code for Prelude Studio's session",
-		Tags:        []string{"Studio"},
-	}, f.studioSession)
-
-	huma.Register(grp, huma.Operation{
-		OperationID: "studio-refresh-session",
-		Method:      http.MethodPost,
-		Path:        "/studio/refresh",
-		Summary:     "Rotate Prelude Studio's refresh token",
-		Tags:        []string{"Studio"},
-	}, func(ctx context.Context, in *StudioRefreshInput) (*StudioSessionResponse, error) {
-		return studioResponse(f.rotate(ctx, in.Body.RefreshToken))
-	})
-
-	huma.Register(grp, huma.Operation{
-		OperationID:   "studio-destroy-session",
-		Method:        http.MethodPost,
-		Path:          "/studio/logout",
-		Summary:       "Sign Prelude Studio out",
-		Tags:          []string{"Studio"},
-		DefaultStatus: http.StatusNoContent,
-	}, func(ctx context.Context, in *StudioRefreshInput) (*struct{}, error) {
-		if err := f.revoke(ctx, in.Body.RefreshToken); err != nil {
-			return nil, huma.Error500InternalServerError("Failed to sign out.")
-		}
-		return nil, nil
-	})
-}
-
-func (f *Feature) registerStudioAuthorizations(grp *huma.Group) {
-	huma.Register(grp, huma.Operation{
-		OperationID:   "studio-authorize",
-		Method:        http.MethodPost,
-		Path:          "/auth/studio/authorizations",
-		Summary:       "Approve Prelude Studio on this computer",
-		Tags:          []string{"Studio"},
-		DefaultStatus: http.StatusCreated,
-	}, f.authorizeStudio)
-}
-
 func (f *Feature) authorizeStudio(ctx context.Context, in *StudioAuthorizationInput) (*StudioAuthorizationResponse, error) {
 	failed := huma.Error500InternalServerError("Failed to authorize Prelude Studio.")
-	p, _ := pauth.FromContext(ctx)
+	p, _ := authn.FromContext(ctx)
 	if err := f.Checker.RequireAny(ctx, p.Account, rbac.GuidelinesView); errors.Is(err, rbac.ErrForbidden) {
 		return nil, huma.Error403Forbidden("You do not have permission to view guidelines.")
 	} else if err != nil {
@@ -118,7 +72,7 @@ func (f *Feature) authorizeStudio(ctx context.Context, in *StudioAuthorizationIn
 	if _, err := f.DB.StudioAuthorization.Delete().Where(studioauthorization.ExpiresAtLT(now)).Exec(ctx); err != nil {
 		return nil, failed
 	}
-	code, hash, err := pauth.GenerateOpaqueToken()
+	code, hash, err := authn.GenerateOpaqueToken()
 	if err != nil {
 		return nil, failed
 	}
@@ -140,7 +94,7 @@ func (f *Feature) studioSession(ctx context.Context, in *StudioSessionInput) (*S
 	refused := huma.Error401Unauthorized("Invalid or expired code.")
 	failed := huma.Error500InternalServerError("Failed to sign in.")
 	pending, err := f.DB.StudioAuthorization.Query().
-		Where(studioauthorization.CodeHashEQ(pauth.HashToken(in.Body.Code))).
+		Where(studioauthorization.CodeHashEQ(authn.HashToken(in.Body.Code))).
 		WithAccount().
 		Only(ctx)
 	if ent.IsNotFound(err) {
@@ -163,6 +117,17 @@ func (f *Feature) studioSession(ctx context.Context, in *StudioSessionInput) (*S
 		return nil, refused
 	}
 	return studioResponse(f.issueSession(ctx, pending.Edges.Account))
+}
+
+func (f *Feature) studioRefresh(ctx context.Context, in *StudioRefreshInput) (*StudioSessionResponse, error) {
+	return studioResponse(f.rotate(ctx, in.Body.RefreshToken))
+}
+
+func (f *Feature) studioLogout(ctx context.Context, in *StudioRefreshInput) (*struct{}, error) {
+	if err := f.revoke(ctx, in.Body.RefreshToken); err != nil {
+		return nil, huma.Error500InternalServerError("Failed to sign out.")
+	}
+	return nil, nil
 }
 
 func studioResponse(session *SessionResponse, err error) (*StudioSessionResponse, error) {

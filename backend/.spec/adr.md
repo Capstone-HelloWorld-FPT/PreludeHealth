@@ -6,14 +6,14 @@
 - **Hệ quả**: Thêm vai trò hay chính sách mới không cần sửa code; kiểm quyền đồng nhất trên mọi vertical slice.
 
 ## ADR-02: Vertical Slice Architecture (Agent-First)
-- **Quyết định**: Tổ chức mã nguồn theo từng tính năng (`internal/features/<slice>/`) thay vì tách lớp ngang (`handlers/`, `services/`, `repositories/`). Mỗi slice chứa trọn vẹn Huma endpoints, DTO, domain logic và unit test; `internal/platform/` chỉ giữ các primitive dùng chung thực sự (`config`, `db`, `audit`, `auth`, `rbac`, `mailer`, `storage`).
+- **Quyết định**: Tổ chức mã nguồn theo từng tính năng (`internal/features/<slice>/`) thay vì tách lớp ngang (`handlers/`, `services/`, `repositories/`). Mỗi slice chứa trọn vẹn Huma endpoints, DTO, domain logic và unit test; `internal/platform/` chỉ giữ các primitive dùng chung thực sự (`config`, `db`, `audit`, `authn`, `ratelimit`, `rbac`, `mailer`, `storage`).
 - **Lý do**: Giảm nhiễu ngữ cảnh khi cả con người lẫn AI coding agents đọc/sửa một tính năng, không phải nhảy qua nhiều thư mục.
 
-## ADR-03: Go Native First — Huma v2 (`net/http`) + Ent + Goose + Eino
+## ADR-03: Go Native First — Huma v2 (`net/http`) + Ent + Goose
 - **HTTP**: Dùng `github.com/danielgtaylor/huma/v2` với adapter `humago` trên `net/http.ServeMux` chuẩn của Go. Không dùng router bên thứ ba.
 - **ORM & Migration**: Dùng `entgo.io/ent` cho schema & truy vấn type-safe, kết hợp SQL migrations có phiên bản (xem ADR-07).
-- **Auth & Storage**: Tự cài đặt gọn nhẹ bằng Go stdlib + `x/crypto/argon2` + `golang-jwt/jwt/v5` (Argon2id, HS256 JWT, AWS SigV4 presign, Imgproxy HMAC-SHA256, Resend HTTP client) thay vì kéo thêm các SDK nặng hoặc auth framework không tương thích Ent.
-- **AI**: Chat dùng Grafana AI SDK, vector của hướng dẫn dùng CloudWeGo Eino (xem ADR-10).
+- **Auth & Storage**: Tự cài đặt gọn nhẹ bằng Go stdlib + `x/crypto/argon2` + `golang-jwt/jwt/v5` (Argon2id, HS256 JWT, Imgproxy HMAC-SHA256, Resend HTTP client) thay vì dùng auth framework không tương thích Ent. S3 dùng AWS SDK v2 (`storage.S3`).
+- **AI**: Chat dùng Grafana AI SDK, vector của hướng dẫn gọi thẳng `/embeddings` bằng `net/http` (xem ADR-10).
 
 ## ADR-04: Sinh TypeScript Client SDK từ OpenAPI 3.1
 - **Quyết định**: Huma v2 tự sinh đặc tả OpenAPI 3.1 qua `cmd/openapi` mà không cần kết nối DB. Frontend sinh TypeScript types/client từ đặc tả này (`openapi-typescript` / `openapi-fetch`) thay vì viết tay DTO hoặc phụ thuộc vào client SDK của bên thứ ba.
@@ -39,6 +39,6 @@
 - **Hệ quả**: Khi hai server chạy cùng lúc lúc deploy, tệ nhất là vài đoạn được tạo vector hai lần. Database cần extension `vector`.
 
 ## ADR-10: Chat dùng Grafana AI SDK
-- **Quyết định**: Slice `chat` dùng `github.com/grafana/ai-sdk` với provider `openai-compatible` để gọi mô hình, chạy tool và stream về trình duyệt. Eino chỉ còn tạo vector, vì SDK này không có embedding.
+- **Quyết định**: Slice `chat` dùng `github.com/grafana/ai-sdk` với provider `openai-compatible` để gọi mô hình, chạy tool và stream về trình duyệt. SDK này không có embedding, nên `guidelines.Embedder` gọi thẳng `/embeddings` bằng `net/http`.
 - **Lý do**: SDK nói đúng giao thức của `@ai-sdk/react` và được test với đúng phiên bản web đang dùng, nên không phải tự viết lớp chuyển đổi SSE.
-- **Hệ quả**: SDK còn ở bản alpha nên ghim phiên bản, và chạy lại `internal/chat_test.go` khi nâng cấp. Bản đầu giữ đơn giản: không có mô hình sàng lọc câu hỏi như backend Rust, phạm vi trả lời do prompt quy định.
+- **Hệ quả**: SDK còn ở bản alpha nên ghim phiên bản, và chạy lại `internal/api/chat_test.go` khi nâng cấp. Bản đầu giữ đơn giản: không có mô hình sàng lọc câu hỏi như backend Rust, phạm vi trả lời do prompt quy định.

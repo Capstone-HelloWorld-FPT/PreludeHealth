@@ -1,0 +1,6 @@
+# Left out of searches (ripgrep, and the agents that use it). Git still tracks these.
+/archieved/
+/Screen/
+/blobs/
+/package-lock.json
+/backend/ent/migrate/migrations/atlas.sum
