@@ -44,6 +44,30 @@ func (f AccountRoleFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value,
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AccountRoleMutation", m)
 }
 
+// The DocumentFunc type is an adapter to allow the use of ordinary
+// function as Document mutator.
+type DocumentFunc func(context.Context, *ent.DocumentMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f DocumentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.DocumentMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DocumentMutation", m)
+}
+
+// The DocumentPageFunc type is an adapter to allow the use of ordinary
+// function as DocumentPage mutator.
+type DocumentPageFunc func(context.Context, *ent.DocumentPageMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f DocumentPageFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.DocumentPageMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DocumentPageMutation", m)
+}
+
 // The GuidelineFunc type is an adapter to allow the use of ordinary
 // function as Guideline mutator.
 type GuidelineFunc func(context.Context, *ent.GuidelineMutation) (ent.Value, error)

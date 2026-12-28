@@ -22,3 +22,15 @@ export function SheetSection({
     </section>
   )
 }
+
+/**
+ * The scrolling part of a sheet. Its own opaque background lets Chrome scroll
+ * it on the compositor instead of redoing layers on every frame.
+ */
+export function SheetBody({ children }: { children: ReactNode }) {
+  return (
+    <div className="min-h-0 flex-1 space-y-8 overflow-y-auto overscroll-contain bg-popover p-4">
+      {children}
+    </div>
+  )
+}

@@ -1,14 +1,17 @@
 import { queryOptions } from "@tanstack/react-query"
 
-import { apiFetch } from "@/features/auth"
+import { apiError, apiFetch, authFetch } from "@/features/auth"
 
 import type {
   AuditLog,
+  DocumentPageText,
   Guideline,
   GuidelineDetails,
   GuidelineOutline,
   ManagedUser,
   NodeGrantPayload,
+  PageRange,
+  PdfDocument,
   PermissionCatalog,
   Role,
   RolePayload,
@@ -30,6 +33,13 @@ export const managementKeys = {
     ["management", "guidelines", guidelineId] as const,
   outline: (revisionId: number) =>
     ["management", "guidelines", "outline", revisionId] as const,
+  documents: ["management", "documents"] as const,
+  document: (documentId: number) =>
+    ["management", "documents", documentId] as const,
+  documentPages: (documentId: number) =>
+    ["management", "documents", documentId, "pages"] as const,
+  // Outside "management": a mutation needn't download the PDF again.
+  documentFile: (documentId: number) => ["document-file", documentId] as const,
   auditLogs: ["management", "audit-logs"] as const,
 }
 
@@ -85,6 +95,49 @@ export const managementQueries = {
           `/api/guideline-revisions/${revisionId}/outline`
         ),
     }),
+  documents: () =>
+    queryOptions({
+      queryKey: managementKeys.documents,
+      queryFn: async () =>
+        (await apiFetch<{ documents: Array<PdfDocument> }>("/api/documents"))
+          .documents,
+      refetchInterval: ({ state }) =>
+        state.data?.some(({ status }) => status === "processing")
+          ? 10_000
+          : false,
+    }),
+  document: (documentId: number) =>
+    queryOptions({
+      queryKey: managementKeys.document(documentId),
+      queryFn: async () =>
+        (
+          await apiFetch<{ document: PdfDocument }>(
+            `/api/documents/${documentId}`
+          )
+        ).document,
+      refetchInterval: ({ state }) =>
+        state.data?.status === "processing" ? 10_000 : false,
+    }),
+  documentPages: (documentId: number) =>
+    queryOptions({
+      queryKey: managementKeys.documentPages(documentId),
+      queryFn: async () =>
+        (
+          await apiFetch<{ pages: Array<DocumentPageText> }>(
+            `/api/documents/${documentId}/pages`
+          )
+        ).pages,
+    }),
+  documentFile: (documentId: number) =>
+    queryOptions({
+      queryKey: managementKeys.documentFile(documentId),
+      queryFn: async () => {
+        const response = await authFetch(`/api/documents/${documentId}/file`)
+        if (!response.ok) throw await apiError(response)
+        return response.blob()
+      },
+      staleTime: Infinity,
+    }),
   auditLogs: () =>
     queryOptions({
       queryKey: managementKeys.auditLogs,
@@ -96,6 +149,21 @@ const json = (method: string, body?: unknown): RequestInit => ({
   method,
   body: body === undefined ? undefined : JSON.stringify(body),
 })
+
+export async function uploadDocument(file: File) {
+  const form = new FormData()
+  form.set("file", file)
+  // Not apiFetch, which sends JSON: the browser sets the form's own type.
+  const response = await authFetch("/api/documents", {
+    method: "POST",
+    body: form,
+  })
+  if (!response.ok) throw await apiError(response)
+  return ((await response.json()) as { document: PdfDocument }).document
+}
+
+export const processDocument = (documentId: number, range: PageRange) =>
+  apiFetch<void>(`/api/documents/${documentId}/processing`, json("POST", range))
 
 export const requestRevisionChanges = (revisionId: number, note: string) =>
   apiFetch<void>(

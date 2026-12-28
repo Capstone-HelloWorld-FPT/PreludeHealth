@@ -9,6 +9,8 @@ import (
 	"preludehealth/backend/ent/accesslog"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/accountrole"
+	"preludehealth/backend/ent/document"
+	"preludehealth/backend/ent/documentpage"
 	"preludehealth/backend/ent/guideline"
 	"preludehealth/backend/ent/guidelineblock"
 	"preludehealth/backend/ent/guidelineblockedit"
@@ -45,6 +47,8 @@ const (
 	TypeAccessLog           = "AccessLog"
 	TypeAccount             = "Account"
 	TypeAccountRole         = "AccountRole"
+	TypeDocument            = "Document"
+	TypeDocumentPage        = "DocumentPage"
 	TypeGuideline           = "Guideline"
 	TypeGuidelineBlock      = "GuidelineBlock"
 	TypeGuidelineBlockEdit  = "GuidelineBlockEdit"
@@ -3205,6 +3209,2155 @@ func (m *AccountRoleMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown AccountRole edge %s", name)
+}
+
+// DocumentMutation represents an operation that mutates the Document nodes in the graph.
+type DocumentMutation struct {
+	config
+	op              Op
+	typ             string
+	id              *int64
+	sha256          *string
+	original_name   *string
+	size_bytes      *int64
+	addsize_bytes   *int64
+	page_count      *int
+	addpage_count   *int
+	pdf_title       *string
+	pdf_author      *string
+	pdf_creator     *string
+	pdf_created_at  *time.Time
+	status          *document.Status
+	from_page       *int
+	addfrom_page    *int
+	to_page         *int
+	addto_page      *int
+	batch_ids       *[]string
+	appendbatch_ids []string
+	error           *string
+	created_at      *time.Time
+	updated_at      *time.Time
+	clearedFields   map[string]struct{}
+	pages           map[int64]struct{}
+	removedpages    map[int64]struct{}
+	clearedpages    bool
+	uploader        *int64
+	cleareduploader bool
+	done            bool
+	oldValue        func(context.Context) (*Document, error)
+	predicates      []predicate.Document
+}
+
+var _ ent.Mutation = (*DocumentMutation)(nil)
+
+// documentOption allows management of the mutation configuration using functional options.
+type documentOption func(*DocumentMutation)
+
+// newDocumentMutation creates new mutation for the Document entity.
+func newDocumentMutation(c config, op Op, opts ...documentOption) *DocumentMutation {
+	m := &DocumentMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeDocument,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withDocumentID sets the ID field of the mutation.
+func withDocumentID(id int64) documentOption {
+	return func(m *DocumentMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *Document
+		)
+		m.oldValue = func(ctx context.Context) (*Document, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().Document.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withDocument sets the old Document of the mutation.
+func withDocument(node *Document) documentOption {
+	return func(m *DocumentMutation) {
+		m.oldValue = func(context.Context) (*Document, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m DocumentMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m DocumentMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of Document entities.
+func (m *DocumentMutation) SetID(id int64) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *DocumentMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *DocumentMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().Document.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetSha256 sets the "sha256" field.
+func (m *DocumentMutation) SetSha256(s string) {
+	m.sha256 = &s
+}
+
+// Sha256 returns the value of the "sha256" field in the mutation.
+func (m *DocumentMutation) Sha256() (r string, exists bool) {
+	v := m.sha256
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSha256 returns the old "sha256" field's value of the Document entity.
+// If the Document object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentMutation) OldSha256(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSha256 is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSha256 requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSha256: %w", err)
+	}
+	return oldValue.Sha256, nil
+}
+
+// ResetSha256 resets all changes to the "sha256" field.
+func (m *DocumentMutation) ResetSha256() {
+	m.sha256 = nil
+}
+
+// SetOriginalName sets the "original_name" field.
+func (m *DocumentMutation) SetOriginalName(s string) {
+	m.original_name = &s
+}
+
+// OriginalName returns the value of the "original_name" field in the mutation.
+func (m *DocumentMutation) OriginalName() (r string, exists bool) {
+	v := m.original_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOriginalName returns the old "original_name" field's value of the Document entity.
+// If the Document object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentMutation) OldOriginalName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOriginalName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOriginalName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOriginalName: %w", err)
+	}
+	return oldValue.OriginalName, nil
+}
+
+// ResetOriginalName resets all changes to the "original_name" field.
+func (m *DocumentMutation) ResetOriginalName() {
+	m.original_name = nil
+}
+
+// SetSizeBytes sets the "size_bytes" field.
+func (m *DocumentMutation) SetSizeBytes(i int64) {
+	m.size_bytes = &i
+	m.addsize_bytes = nil
+}
+
+// SizeBytes returns the value of the "size_bytes" field in the mutation.
+func (m *DocumentMutation) SizeBytes() (r int64, exists bool) {
+	v := m.size_bytes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSizeBytes returns the old "size_bytes" field's value of the Document entity.
+// If the Document object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentMutation) OldSizeBytes(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSizeBytes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSizeBytes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSizeBytes: %w", err)
+	}
+	return oldValue.SizeBytes, nil
+}
+
+// AddSizeBytes adds i to the "size_bytes" field.
+func (m *DocumentMutation) AddSizeBytes(i int64) {
+	if m.addsize_bytes != nil {
+		*m.addsize_bytes += i
+	} else {
+		m.addsize_bytes = &i
+	}
+}
+
+// AddedSizeBytes returns the value that was added to the "size_bytes" field in this mutation.
+func (m *DocumentMutation) AddedSizeBytes() (r int64, exists bool) {
+	v := m.addsize_bytes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSizeBytes resets all changes to the "size_bytes" field.
+func (m *DocumentMutation) ResetSizeBytes() {
+	m.size_bytes = nil
+	m.addsize_bytes = nil
+}
+
+// SetPageCount sets the "page_count" field.
+func (m *DocumentMutation) SetPageCount(i int) {
+	m.page_count = &i
+	m.addpage_count = nil
+}
+
+// PageCount returns the value of the "page_count" field in the mutation.
+func (m *DocumentMutation) PageCount() (r int, exists bool) {
+	v := m.page_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPageCount returns the old "page_count" field's value of the Document entity.
+// If the Document object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentMutation) OldPageCount(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPageCount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPageCount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPageCount: %w", err)
+	}
+	return oldValue.PageCount, nil
+}
+
+// AddPageCount adds i to the "page_count" field.
+func (m *DocumentMutation) AddPageCount(i int) {
+	if m.addpage_count != nil {
+		*m.addpage_count += i
+	} else {
+		m.addpage_count = &i
+	}
+}
+
+// AddedPageCount returns the value that was added to the "page_count" field in this mutation.
+func (m *DocumentMutation) AddedPageCount() (r int, exists bool) {
+	v := m.addpage_count
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetPageCount resets all changes to the "page_count" field.
+func (m *DocumentMutation) ResetPageCount() {
+	m.page_count = nil
+	m.addpage_count = nil
+}
+
+// SetPdfTitle sets the "pdf_title" field.
+func (m *DocumentMutation) SetPdfTitle(s string) {
+	m.pdf_title = &s
+}
+
+// PdfTitle returns the value of the "pdf_title" field in the mutation.
+func (m *DocumentMutation) PdfTitle() (r string, exists bool) {
+	v := m.pdf_title
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPdfTitle returns the old "pdf_title" field's value of the Document entity.
+// If the Document object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentMutation) OldPdfTitle(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPdfTitle is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPdfTitle requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPdfTitle: %w", err)
+	}
+	return oldValue.PdfTitle, nil
+}
+
+// ResetPdfTitle resets all changes to the "pdf_title" field.
+func (m *DocumentMutation) ResetPdfTitle() {
+	m.pdf_title = nil
+}
+
+// SetPdfAuthor sets the "pdf_author" field.
+func (m *DocumentMutation) SetPdfAuthor(s string) {
+	m.pdf_author = &s
+}
+
+// PdfAuthor returns the value of the "pdf_author" field in the mutation.
+func (m *DocumentMutation) PdfAuthor() (r string, exists bool) {
+	v := m.pdf_author
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPdfAuthor returns the old "pdf_author" field's value of the Document entity.
+// If the Document object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentMutation) OldPdfAuthor(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPdfAuthor is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPdfAuthor requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPdfAuthor: %w", err)
+	}
+	return oldValue.PdfAuthor, nil
+}
+
+// ResetPdfAuthor resets all changes to the "pdf_author" field.
+func (m *DocumentMutation) ResetPdfAuthor() {
+	m.pdf_author = nil
+}
+
+// SetPdfCreator sets the "pdf_creator" field.
+func (m *DocumentMutation) SetPdfCreator(s string) {
+	m.pdf_creator = &s
+}
+
+// PdfCreator returns the value of the "pdf_creator" field in the mutation.
+func (m *DocumentMutation) PdfCreator() (r string, exists bool) {
+	v := m.pdf_creator
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPdfCreator returns the old "pdf_creator" field's value of the Document entity.
+// If the Document object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentMutation) OldPdfCreator(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPdfCreator is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPdfCreator requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPdfCreator: %w", err)
+	}
+	return oldValue.PdfCreator, nil
+}
+
+// ResetPdfCreator resets all changes to the "pdf_creator" field.
+func (m *DocumentMutation) ResetPdfCreator() {
+	m.pdf_creator = nil
+}
+
+// SetPdfCreatedAt sets the "pdf_created_at" field.
+func (m *DocumentMutation) SetPdfCreatedAt(t time.Time) {
+	m.pdf_created_at = &t
+}
+
+// PdfCreatedAt returns the value of the "pdf_created_at" field in the mutation.
+func (m *DocumentMutation) PdfCreatedAt() (r time.Time, exists bool) {
+	v := m.pdf_created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPdfCreatedAt returns the old "pdf_created_at" field's value of the Document entity.
+// If the Document object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentMutation) OldPdfCreatedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPdfCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPdfCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPdfCreatedAt: %w", err)
+	}
+	return oldValue.PdfCreatedAt, nil
+}
+
+// ClearPdfCreatedAt clears the value of the "pdf_created_at" field.
+func (m *DocumentMutation) ClearPdfCreatedAt() {
+	m.pdf_created_at = nil
+	m.clearedFields[document.FieldPdfCreatedAt] = struct{}{}
+}
+
+// PdfCreatedAtCleared returns if the "pdf_created_at" field was cleared in this mutation.
+func (m *DocumentMutation) PdfCreatedAtCleared() bool {
+	_, ok := m.clearedFields[document.FieldPdfCreatedAt]
+	return ok
+}
+
+// ResetPdfCreatedAt resets all changes to the "pdf_created_at" field.
+func (m *DocumentMutation) ResetPdfCreatedAt() {
+	m.pdf_created_at = nil
+	delete(m.clearedFields, document.FieldPdfCreatedAt)
+}
+
+// SetStatus sets the "status" field.
+func (m *DocumentMutation) SetStatus(d document.Status) {
+	m.status = &d
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *DocumentMutation) Status() (r document.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the Document entity.
+// If the Document object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentMutation) OldStatus(ctx context.Context) (v document.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *DocumentMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetFromPage sets the "from_page" field.
+func (m *DocumentMutation) SetFromPage(i int) {
+	m.from_page = &i
+	m.addfrom_page = nil
+}
+
+// FromPage returns the value of the "from_page" field in the mutation.
+func (m *DocumentMutation) FromPage() (r int, exists bool) {
+	v := m.from_page
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFromPage returns the old "from_page" field's value of the Document entity.
+// If the Document object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentMutation) OldFromPage(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFromPage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFromPage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFromPage: %w", err)
+	}
+	return oldValue.FromPage, nil
+}
+
+// AddFromPage adds i to the "from_page" field.
+func (m *DocumentMutation) AddFromPage(i int) {
+	if m.addfrom_page != nil {
+		*m.addfrom_page += i
+	} else {
+		m.addfrom_page = &i
+	}
+}
+
+// AddedFromPage returns the value that was added to the "from_page" field in this mutation.
+func (m *DocumentMutation) AddedFromPage() (r int, exists bool) {
+	v := m.addfrom_page
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearFromPage clears the value of the "from_page" field.
+func (m *DocumentMutation) ClearFromPage() {
+	m.from_page = nil
+	m.addfrom_page = nil
+	m.clearedFields[document.FieldFromPage] = struct{}{}
+}
+
+// FromPageCleared returns if the "from_page" field was cleared in this mutation.
+func (m *DocumentMutation) FromPageCleared() bool {
+	_, ok := m.clearedFields[document.FieldFromPage]
+	return ok
+}
+
+// ResetFromPage resets all changes to the "from_page" field.
+func (m *DocumentMutation) ResetFromPage() {
+	m.from_page = nil
+	m.addfrom_page = nil
+	delete(m.clearedFields, document.FieldFromPage)
+}
+
+// SetToPage sets the "to_page" field.
+func (m *DocumentMutation) SetToPage(i int) {
+	m.to_page = &i
+	m.addto_page = nil
+}
+
+// ToPage returns the value of the "to_page" field in the mutation.
+func (m *DocumentMutation) ToPage() (r int, exists bool) {
+	v := m.to_page
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldToPage returns the old "to_page" field's value of the Document entity.
+// If the Document object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentMutation) OldToPage(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldToPage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldToPage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldToPage: %w", err)
+	}
+	return oldValue.ToPage, nil
+}
+
+// AddToPage adds i to the "to_page" field.
+func (m *DocumentMutation) AddToPage(i int) {
+	if m.addto_page != nil {
+		*m.addto_page += i
+	} else {
+		m.addto_page = &i
+	}
+}
+
+// AddedToPage returns the value that was added to the "to_page" field in this mutation.
+func (m *DocumentMutation) AddedToPage() (r int, exists bool) {
+	v := m.addto_page
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearToPage clears the value of the "to_page" field.
+func (m *DocumentMutation) ClearToPage() {
+	m.to_page = nil
+	m.addto_page = nil
+	m.clearedFields[document.FieldToPage] = struct{}{}
+}
+
+// ToPageCleared returns if the "to_page" field was cleared in this mutation.
+func (m *DocumentMutation) ToPageCleared() bool {
+	_, ok := m.clearedFields[document.FieldToPage]
+	return ok
+}
+
+// ResetToPage resets all changes to the "to_page" field.
+func (m *DocumentMutation) ResetToPage() {
+	m.to_page = nil
+	m.addto_page = nil
+	delete(m.clearedFields, document.FieldToPage)
+}
+
+// SetBatchIds sets the "batch_ids" field.
+func (m *DocumentMutation) SetBatchIds(s []string) {
+	m.batch_ids = &s
+	m.appendbatch_ids = nil
+}
+
+// BatchIds returns the value of the "batch_ids" field in the mutation.
+func (m *DocumentMutation) BatchIds() (r []string, exists bool) {
+	v := m.batch_ids
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBatchIds returns the old "batch_ids" field's value of the Document entity.
+// If the Document object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentMutation) OldBatchIds(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBatchIds is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBatchIds requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBatchIds: %w", err)
+	}
+	return oldValue.BatchIds, nil
+}
+
+// AppendBatchIds adds s to the "batch_ids" field.
+func (m *DocumentMutation) AppendBatchIds(s []string) {
+	m.appendbatch_ids = append(m.appendbatch_ids, s...)
+}
+
+// AppendedBatchIds returns the list of values that were appended to the "batch_ids" field in this mutation.
+func (m *DocumentMutation) AppendedBatchIds() ([]string, bool) {
+	if len(m.appendbatch_ids) == 0 {
+		return nil, false
+	}
+	return m.appendbatch_ids, true
+}
+
+// ClearBatchIds clears the value of the "batch_ids" field.
+func (m *DocumentMutation) ClearBatchIds() {
+	m.batch_ids = nil
+	m.appendbatch_ids = nil
+	m.clearedFields[document.FieldBatchIds] = struct{}{}
+}
+
+// BatchIdsCleared returns if the "batch_ids" field was cleared in this mutation.
+func (m *DocumentMutation) BatchIdsCleared() bool {
+	_, ok := m.clearedFields[document.FieldBatchIds]
+	return ok
+}
+
+// ResetBatchIds resets all changes to the "batch_ids" field.
+func (m *DocumentMutation) ResetBatchIds() {
+	m.batch_ids = nil
+	m.appendbatch_ids = nil
+	delete(m.clearedFields, document.FieldBatchIds)
+}
+
+// SetError sets the "error" field.
+func (m *DocumentMutation) SetError(s string) {
+	m.error = &s
+}
+
+// Error returns the value of the "error" field in the mutation.
+func (m *DocumentMutation) Error() (r string, exists bool) {
+	v := m.error
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldError returns the old "error" field's value of the Document entity.
+// If the Document object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentMutation) OldError(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldError is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldError requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldError: %w", err)
+	}
+	return oldValue.Error, nil
+}
+
+// ClearError clears the value of the "error" field.
+func (m *DocumentMutation) ClearError() {
+	m.error = nil
+	m.clearedFields[document.FieldError] = struct{}{}
+}
+
+// ErrorCleared returns if the "error" field was cleared in this mutation.
+func (m *DocumentMutation) ErrorCleared() bool {
+	_, ok := m.clearedFields[document.FieldError]
+	return ok
+}
+
+// ResetError resets all changes to the "error" field.
+func (m *DocumentMutation) ResetError() {
+	m.error = nil
+	delete(m.clearedFields, document.FieldError)
+}
+
+// SetUploadedBy sets the "uploaded_by" field.
+func (m *DocumentMutation) SetUploadedBy(i int64) {
+	m.uploader = &i
+}
+
+// UploadedBy returns the value of the "uploaded_by" field in the mutation.
+func (m *DocumentMutation) UploadedBy() (r int64, exists bool) {
+	v := m.uploader
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUploadedBy returns the old "uploaded_by" field's value of the Document entity.
+// If the Document object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentMutation) OldUploadedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUploadedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUploadedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUploadedBy: %w", err)
+	}
+	return oldValue.UploadedBy, nil
+}
+
+// ClearUploadedBy clears the value of the "uploaded_by" field.
+func (m *DocumentMutation) ClearUploadedBy() {
+	m.uploader = nil
+	m.clearedFields[document.FieldUploadedBy] = struct{}{}
+}
+
+// UploadedByCleared returns if the "uploaded_by" field was cleared in this mutation.
+func (m *DocumentMutation) UploadedByCleared() bool {
+	_, ok := m.clearedFields[document.FieldUploadedBy]
+	return ok
+}
+
+// ResetUploadedBy resets all changes to the "uploaded_by" field.
+func (m *DocumentMutation) ResetUploadedBy() {
+	m.uploader = nil
+	delete(m.clearedFields, document.FieldUploadedBy)
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *DocumentMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *DocumentMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the Document entity.
+// If the Document object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *DocumentMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *DocumentMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *DocumentMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the Document entity.
+// If the Document object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *DocumentMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// AddPageIDs adds the "pages" edge to the DocumentPage entity by ids.
+func (m *DocumentMutation) AddPageIDs(ids ...int64) {
+	if m.pages == nil {
+		m.pages = make(map[int64]struct{})
+	}
+	for i := range ids {
+		m.pages[ids[i]] = struct{}{}
+	}
+}
+
+// ClearPages clears the "pages" edge to the DocumentPage entity.
+func (m *DocumentMutation) ClearPages() {
+	m.clearedpages = true
+}
+
+// PagesCleared reports if the "pages" edge to the DocumentPage entity was cleared.
+func (m *DocumentMutation) PagesCleared() bool {
+	return m.clearedpages
+}
+
+// RemovePageIDs removes the "pages" edge to the DocumentPage entity by IDs.
+func (m *DocumentMutation) RemovePageIDs(ids ...int64) {
+	if m.removedpages == nil {
+		m.removedpages = make(map[int64]struct{})
+	}
+	for i := range ids {
+		delete(m.pages, ids[i])
+		m.removedpages[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedPages returns the removed IDs of the "pages" edge to the DocumentPage entity.
+func (m *DocumentMutation) RemovedPagesIDs() (ids []int64) {
+	for id := range m.removedpages {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// PagesIDs returns the "pages" edge IDs in the mutation.
+func (m *DocumentMutation) PagesIDs() (ids []int64) {
+	for id := range m.pages {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetPages resets all changes to the "pages" edge.
+func (m *DocumentMutation) ResetPages() {
+	m.pages = nil
+	m.clearedpages = false
+	m.removedpages = nil
+}
+
+// SetUploaderID sets the "uploader" edge to the Account entity by id.
+func (m *DocumentMutation) SetUploaderID(id int64) {
+	m.uploader = &id
+}
+
+// ClearUploader clears the "uploader" edge to the Account entity.
+func (m *DocumentMutation) ClearUploader() {
+	m.cleareduploader = true
+	m.clearedFields[document.FieldUploadedBy] = struct{}{}
+}
+
+// UploaderCleared reports if the "uploader" edge to the Account entity was cleared.
+func (m *DocumentMutation) UploaderCleared() bool {
+	return m.UploadedByCleared() || m.cleareduploader
+}
+
+// UploaderID returns the "uploader" edge ID in the mutation.
+func (m *DocumentMutation) UploaderID() (id int64, exists bool) {
+	if m.uploader != nil {
+		return *m.uploader, true
+	}
+	return
+}
+
+// UploaderIDs returns the "uploader" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UploaderID instead. It exists only for internal usage by the builders.
+func (m *DocumentMutation) UploaderIDs() (ids []int64) {
+	if id := m.uploader; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUploader resets all changes to the "uploader" edge.
+func (m *DocumentMutation) ResetUploader() {
+	m.uploader = nil
+	m.cleareduploader = false
+}
+
+// Where appends a list predicates to the DocumentMutation builder.
+func (m *DocumentMutation) Where(ps ...predicate.Document) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the DocumentMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *DocumentMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.Document, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *DocumentMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *DocumentMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (Document).
+func (m *DocumentMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *DocumentMutation) Fields() []string {
+	fields := make([]string, 0, 16)
+	if m.sha256 != nil {
+		fields = append(fields, document.FieldSha256)
+	}
+	if m.original_name != nil {
+		fields = append(fields, document.FieldOriginalName)
+	}
+	if m.size_bytes != nil {
+		fields = append(fields, document.FieldSizeBytes)
+	}
+	if m.page_count != nil {
+		fields = append(fields, document.FieldPageCount)
+	}
+	if m.pdf_title != nil {
+		fields = append(fields, document.FieldPdfTitle)
+	}
+	if m.pdf_author != nil {
+		fields = append(fields, document.FieldPdfAuthor)
+	}
+	if m.pdf_creator != nil {
+		fields = append(fields, document.FieldPdfCreator)
+	}
+	if m.pdf_created_at != nil {
+		fields = append(fields, document.FieldPdfCreatedAt)
+	}
+	if m.status != nil {
+		fields = append(fields, document.FieldStatus)
+	}
+	if m.from_page != nil {
+		fields = append(fields, document.FieldFromPage)
+	}
+	if m.to_page != nil {
+		fields = append(fields, document.FieldToPage)
+	}
+	if m.batch_ids != nil {
+		fields = append(fields, document.FieldBatchIds)
+	}
+	if m.error != nil {
+		fields = append(fields, document.FieldError)
+	}
+	if m.uploader != nil {
+		fields = append(fields, document.FieldUploadedBy)
+	}
+	if m.created_at != nil {
+		fields = append(fields, document.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, document.FieldUpdatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *DocumentMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case document.FieldSha256:
+		return m.Sha256()
+	case document.FieldOriginalName:
+		return m.OriginalName()
+	case document.FieldSizeBytes:
+		return m.SizeBytes()
+	case document.FieldPageCount:
+		return m.PageCount()
+	case document.FieldPdfTitle:
+		return m.PdfTitle()
+	case document.FieldPdfAuthor:
+		return m.PdfAuthor()
+	case document.FieldPdfCreator:
+		return m.PdfCreator()
+	case document.FieldPdfCreatedAt:
+		return m.PdfCreatedAt()
+	case document.FieldStatus:
+		return m.Status()
+	case document.FieldFromPage:
+		return m.FromPage()
+	case document.FieldToPage:
+		return m.ToPage()
+	case document.FieldBatchIds:
+		return m.BatchIds()
+	case document.FieldError:
+		return m.Error()
+	case document.FieldUploadedBy:
+		return m.UploadedBy()
+	case document.FieldCreatedAt:
+		return m.CreatedAt()
+	case document.FieldUpdatedAt:
+		return m.UpdatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *DocumentMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case document.FieldSha256:
+		return m.OldSha256(ctx)
+	case document.FieldOriginalName:
+		return m.OldOriginalName(ctx)
+	case document.FieldSizeBytes:
+		return m.OldSizeBytes(ctx)
+	case document.FieldPageCount:
+		return m.OldPageCount(ctx)
+	case document.FieldPdfTitle:
+		return m.OldPdfTitle(ctx)
+	case document.FieldPdfAuthor:
+		return m.OldPdfAuthor(ctx)
+	case document.FieldPdfCreator:
+		return m.OldPdfCreator(ctx)
+	case document.FieldPdfCreatedAt:
+		return m.OldPdfCreatedAt(ctx)
+	case document.FieldStatus:
+		return m.OldStatus(ctx)
+	case document.FieldFromPage:
+		return m.OldFromPage(ctx)
+	case document.FieldToPage:
+		return m.OldToPage(ctx)
+	case document.FieldBatchIds:
+		return m.OldBatchIds(ctx)
+	case document.FieldError:
+		return m.OldError(ctx)
+	case document.FieldUploadedBy:
+		return m.OldUploadedBy(ctx)
+	case document.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case document.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown Document field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *DocumentMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case document.FieldSha256:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSha256(v)
+		return nil
+	case document.FieldOriginalName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOriginalName(v)
+		return nil
+	case document.FieldSizeBytes:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSizeBytes(v)
+		return nil
+	case document.FieldPageCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPageCount(v)
+		return nil
+	case document.FieldPdfTitle:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPdfTitle(v)
+		return nil
+	case document.FieldPdfAuthor:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPdfAuthor(v)
+		return nil
+	case document.FieldPdfCreator:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPdfCreator(v)
+		return nil
+	case document.FieldPdfCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPdfCreatedAt(v)
+		return nil
+	case document.FieldStatus:
+		v, ok := value.(document.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case document.FieldFromPage:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFromPage(v)
+		return nil
+	case document.FieldToPage:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetToPage(v)
+		return nil
+	case document.FieldBatchIds:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBatchIds(v)
+		return nil
+	case document.FieldError:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetError(v)
+		return nil
+	case document.FieldUploadedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUploadedBy(v)
+		return nil
+	case document.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case document.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Document field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *DocumentMutation) AddedFields() []string {
+	var fields []string
+	if m.addsize_bytes != nil {
+		fields = append(fields, document.FieldSizeBytes)
+	}
+	if m.addpage_count != nil {
+		fields = append(fields, document.FieldPageCount)
+	}
+	if m.addfrom_page != nil {
+		fields = append(fields, document.FieldFromPage)
+	}
+	if m.addto_page != nil {
+		fields = append(fields, document.FieldToPage)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *DocumentMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case document.FieldSizeBytes:
+		return m.AddedSizeBytes()
+	case document.FieldPageCount:
+		return m.AddedPageCount()
+	case document.FieldFromPage:
+		return m.AddedFromPage()
+	case document.FieldToPage:
+		return m.AddedToPage()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *DocumentMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case document.FieldSizeBytes:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSizeBytes(v)
+		return nil
+	case document.FieldPageCount:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPageCount(v)
+		return nil
+	case document.FieldFromPage:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddFromPage(v)
+		return nil
+	case document.FieldToPage:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddToPage(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Document numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *DocumentMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(document.FieldPdfCreatedAt) {
+		fields = append(fields, document.FieldPdfCreatedAt)
+	}
+	if m.FieldCleared(document.FieldFromPage) {
+		fields = append(fields, document.FieldFromPage)
+	}
+	if m.FieldCleared(document.FieldToPage) {
+		fields = append(fields, document.FieldToPage)
+	}
+	if m.FieldCleared(document.FieldBatchIds) {
+		fields = append(fields, document.FieldBatchIds)
+	}
+	if m.FieldCleared(document.FieldError) {
+		fields = append(fields, document.FieldError)
+	}
+	if m.FieldCleared(document.FieldUploadedBy) {
+		fields = append(fields, document.FieldUploadedBy)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *DocumentMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *DocumentMutation) ClearField(name string) error {
+	switch name {
+	case document.FieldPdfCreatedAt:
+		m.ClearPdfCreatedAt()
+		return nil
+	case document.FieldFromPage:
+		m.ClearFromPage()
+		return nil
+	case document.FieldToPage:
+		m.ClearToPage()
+		return nil
+	case document.FieldBatchIds:
+		m.ClearBatchIds()
+		return nil
+	case document.FieldError:
+		m.ClearError()
+		return nil
+	case document.FieldUploadedBy:
+		m.ClearUploadedBy()
+		return nil
+	}
+	return fmt.Errorf("unknown Document nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *DocumentMutation) ResetField(name string) error {
+	switch name {
+	case document.FieldSha256:
+		m.ResetSha256()
+		return nil
+	case document.FieldOriginalName:
+		m.ResetOriginalName()
+		return nil
+	case document.FieldSizeBytes:
+		m.ResetSizeBytes()
+		return nil
+	case document.FieldPageCount:
+		m.ResetPageCount()
+		return nil
+	case document.FieldPdfTitle:
+		m.ResetPdfTitle()
+		return nil
+	case document.FieldPdfAuthor:
+		m.ResetPdfAuthor()
+		return nil
+	case document.FieldPdfCreator:
+		m.ResetPdfCreator()
+		return nil
+	case document.FieldPdfCreatedAt:
+		m.ResetPdfCreatedAt()
+		return nil
+	case document.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case document.FieldFromPage:
+		m.ResetFromPage()
+		return nil
+	case document.FieldToPage:
+		m.ResetToPage()
+		return nil
+	case document.FieldBatchIds:
+		m.ResetBatchIds()
+		return nil
+	case document.FieldError:
+		m.ResetError()
+		return nil
+	case document.FieldUploadedBy:
+		m.ResetUploadedBy()
+		return nil
+	case document.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case document.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown Document field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *DocumentMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.pages != nil {
+		edges = append(edges, document.EdgePages)
+	}
+	if m.uploader != nil {
+		edges = append(edges, document.EdgeUploader)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *DocumentMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case document.EdgePages:
+		ids := make([]ent.Value, 0, len(m.pages))
+		for id := range m.pages {
+			ids = append(ids, id)
+		}
+		return ids
+	case document.EdgeUploader:
+		if id := m.uploader; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *DocumentMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.removedpages != nil {
+		edges = append(edges, document.EdgePages)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *DocumentMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case document.EdgePages:
+		ids := make([]ent.Value, 0, len(m.removedpages))
+		for id := range m.removedpages {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *DocumentMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedpages {
+		edges = append(edges, document.EdgePages)
+	}
+	if m.cleareduploader {
+		edges = append(edges, document.EdgeUploader)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *DocumentMutation) EdgeCleared(name string) bool {
+	switch name {
+	case document.EdgePages:
+		return m.clearedpages
+	case document.EdgeUploader:
+		return m.cleareduploader
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *DocumentMutation) ClearEdge(name string) error {
+	switch name {
+	case document.EdgeUploader:
+		m.ClearUploader()
+		return nil
+	}
+	return fmt.Errorf("unknown Document unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *DocumentMutation) ResetEdge(name string) error {
+	switch name {
+	case document.EdgePages:
+		m.ResetPages()
+		return nil
+	case document.EdgeUploader:
+		m.ResetUploader()
+		return nil
+	}
+	return fmt.Errorf("unknown Document edge %s", name)
+}
+
+// DocumentPageMutation represents an operation that mutates the DocumentPage nodes in the graph.
+type DocumentPageMutation struct {
+	config
+	op              Op
+	typ             string
+	id              *int64
+	page            *int
+	addpage         *int
+	markdown        *string
+	created_at      *time.Time
+	clearedFields   map[string]struct{}
+	document        *int64
+	cleareddocument bool
+	done            bool
+	oldValue        func(context.Context) (*DocumentPage, error)
+	predicates      []predicate.DocumentPage
+}
+
+var _ ent.Mutation = (*DocumentPageMutation)(nil)
+
+// documentpageOption allows management of the mutation configuration using functional options.
+type documentpageOption func(*DocumentPageMutation)
+
+// newDocumentPageMutation creates new mutation for the DocumentPage entity.
+func newDocumentPageMutation(c config, op Op, opts ...documentpageOption) *DocumentPageMutation {
+	m := &DocumentPageMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeDocumentPage,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withDocumentPageID sets the ID field of the mutation.
+func withDocumentPageID(id int64) documentpageOption {
+	return func(m *DocumentPageMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *DocumentPage
+		)
+		m.oldValue = func(ctx context.Context) (*DocumentPage, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().DocumentPage.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withDocumentPage sets the old DocumentPage of the mutation.
+func withDocumentPage(node *DocumentPage) documentpageOption {
+	return func(m *DocumentPageMutation) {
+		m.oldValue = func(context.Context) (*DocumentPage, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m DocumentPageMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m DocumentPageMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of DocumentPage entities.
+func (m *DocumentPageMutation) SetID(id int64) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *DocumentPageMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *DocumentPageMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().DocumentPage.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetDocumentID sets the "document_id" field.
+func (m *DocumentPageMutation) SetDocumentID(i int64) {
+	m.document = &i
+}
+
+// DocumentID returns the value of the "document_id" field in the mutation.
+func (m *DocumentPageMutation) DocumentID() (r int64, exists bool) {
+	v := m.document
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDocumentID returns the old "document_id" field's value of the DocumentPage entity.
+// If the DocumentPage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentPageMutation) OldDocumentID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDocumentID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDocumentID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDocumentID: %w", err)
+	}
+	return oldValue.DocumentID, nil
+}
+
+// ResetDocumentID resets all changes to the "document_id" field.
+func (m *DocumentPageMutation) ResetDocumentID() {
+	m.document = nil
+}
+
+// SetPage sets the "page" field.
+func (m *DocumentPageMutation) SetPage(i int) {
+	m.page = &i
+	m.addpage = nil
+}
+
+// Page returns the value of the "page" field in the mutation.
+func (m *DocumentPageMutation) Page() (r int, exists bool) {
+	v := m.page
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPage returns the old "page" field's value of the DocumentPage entity.
+// If the DocumentPage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentPageMutation) OldPage(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPage: %w", err)
+	}
+	return oldValue.Page, nil
+}
+
+// AddPage adds i to the "page" field.
+func (m *DocumentPageMutation) AddPage(i int) {
+	if m.addpage != nil {
+		*m.addpage += i
+	} else {
+		m.addpage = &i
+	}
+}
+
+// AddedPage returns the value that was added to the "page" field in this mutation.
+func (m *DocumentPageMutation) AddedPage() (r int, exists bool) {
+	v := m.addpage
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetPage resets all changes to the "page" field.
+func (m *DocumentPageMutation) ResetPage() {
+	m.page = nil
+	m.addpage = nil
+}
+
+// SetMarkdown sets the "markdown" field.
+func (m *DocumentPageMutation) SetMarkdown(s string) {
+	m.markdown = &s
+}
+
+// Markdown returns the value of the "markdown" field in the mutation.
+func (m *DocumentPageMutation) Markdown() (r string, exists bool) {
+	v := m.markdown
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMarkdown returns the old "markdown" field's value of the DocumentPage entity.
+// If the DocumentPage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentPageMutation) OldMarkdown(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMarkdown is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMarkdown requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMarkdown: %w", err)
+	}
+	return oldValue.Markdown, nil
+}
+
+// ResetMarkdown resets all changes to the "markdown" field.
+func (m *DocumentPageMutation) ResetMarkdown() {
+	m.markdown = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *DocumentPageMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *DocumentPageMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the DocumentPage entity.
+// If the DocumentPage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DocumentPageMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *DocumentPageMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// ClearDocument clears the "document" edge to the Document entity.
+func (m *DocumentPageMutation) ClearDocument() {
+	m.cleareddocument = true
+	m.clearedFields[documentpage.FieldDocumentID] = struct{}{}
+}
+
+// DocumentCleared reports if the "document" edge to the Document entity was cleared.
+func (m *DocumentPageMutation) DocumentCleared() bool {
+	return m.cleareddocument
+}
+
+// DocumentIDs returns the "document" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// DocumentID instead. It exists only for internal usage by the builders.
+func (m *DocumentPageMutation) DocumentIDs() (ids []int64) {
+	if id := m.document; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetDocument resets all changes to the "document" edge.
+func (m *DocumentPageMutation) ResetDocument() {
+	m.document = nil
+	m.cleareddocument = false
+}
+
+// Where appends a list predicates to the DocumentPageMutation builder.
+func (m *DocumentPageMutation) Where(ps ...predicate.DocumentPage) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the DocumentPageMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *DocumentPageMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.DocumentPage, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *DocumentPageMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *DocumentPageMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (DocumentPage).
+func (m *DocumentPageMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *DocumentPageMutation) Fields() []string {
+	fields := make([]string, 0, 4)
+	if m.document != nil {
+		fields = append(fields, documentpage.FieldDocumentID)
+	}
+	if m.page != nil {
+		fields = append(fields, documentpage.FieldPage)
+	}
+	if m.markdown != nil {
+		fields = append(fields, documentpage.FieldMarkdown)
+	}
+	if m.created_at != nil {
+		fields = append(fields, documentpage.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *DocumentPageMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case documentpage.FieldDocumentID:
+		return m.DocumentID()
+	case documentpage.FieldPage:
+		return m.Page()
+	case documentpage.FieldMarkdown:
+		return m.Markdown()
+	case documentpage.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *DocumentPageMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case documentpage.FieldDocumentID:
+		return m.OldDocumentID(ctx)
+	case documentpage.FieldPage:
+		return m.OldPage(ctx)
+	case documentpage.FieldMarkdown:
+		return m.OldMarkdown(ctx)
+	case documentpage.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown DocumentPage field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *DocumentPageMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case documentpage.FieldDocumentID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDocumentID(v)
+		return nil
+	case documentpage.FieldPage:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPage(v)
+		return nil
+	case documentpage.FieldMarkdown:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMarkdown(v)
+		return nil
+	case documentpage.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown DocumentPage field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *DocumentPageMutation) AddedFields() []string {
+	var fields []string
+	if m.addpage != nil {
+		fields = append(fields, documentpage.FieldPage)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *DocumentPageMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case documentpage.FieldPage:
+		return m.AddedPage()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *DocumentPageMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case documentpage.FieldPage:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPage(v)
+		return nil
+	}
+	return fmt.Errorf("unknown DocumentPage numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *DocumentPageMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *DocumentPageMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *DocumentPageMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown DocumentPage nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *DocumentPageMutation) ResetField(name string) error {
+	switch name {
+	case documentpage.FieldDocumentID:
+		m.ResetDocumentID()
+		return nil
+	case documentpage.FieldPage:
+		m.ResetPage()
+		return nil
+	case documentpage.FieldMarkdown:
+		m.ResetMarkdown()
+		return nil
+	case documentpage.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown DocumentPage field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *DocumentPageMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.document != nil {
+		edges = append(edges, documentpage.EdgeDocument)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *DocumentPageMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case documentpage.EdgeDocument:
+		if id := m.document; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *DocumentPageMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *DocumentPageMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *DocumentPageMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.cleareddocument {
+		edges = append(edges, documentpage.EdgeDocument)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *DocumentPageMutation) EdgeCleared(name string) bool {
+	switch name {
+	case documentpage.EdgeDocument:
+		return m.cleareddocument
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *DocumentPageMutation) ClearEdge(name string) error {
+	switch name {
+	case documentpage.EdgeDocument:
+		m.ClearDocument()
+		return nil
+	}
+	return fmt.Errorf("unknown DocumentPage unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *DocumentPageMutation) ResetEdge(name string) error {
+	switch name {
+	case documentpage.EdgeDocument:
+		m.ResetDocument()
+		return nil
+	}
+	return fmt.Errorf("unknown DocumentPage edge %s", name)
 }
 
 // GuidelineMutation represents an operation that mutates the Guideline nodes in the graph.

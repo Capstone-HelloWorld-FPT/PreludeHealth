@@ -26,7 +26,7 @@ import { FormFieldError, submitErrors } from "../shared/form"
 import { GrantScope } from "../shared/grant-details"
 import { NodeGrantForm } from "../shared/node-grant-form"
 import { NodeList } from "../shared/node-list"
-import { SheetSection } from "../shared/section"
+import { SheetBody, SheetSection } from "../shared/section"
 import {
   DescriptionField,
   DisplayNameField,
@@ -60,13 +60,13 @@ export function RoleSheet({
                 {role.is_default && " · Every account holds this role"}
               </SheetDescription>
             </SheetHeader>
-            <div className="flex-1 space-y-8 overflow-y-auto p-4">
+            <SheetBody>
               <SheetSection title="Details">
                 <RoleDetailsForm role={role} />
               </SheetSection>
               <RolePermissions role={role} />
               <RoleParents role={role} roles={roles} />
-            </div>
+            </SheetBody>
           </>
         )}
       </SheetContent>

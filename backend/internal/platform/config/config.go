@@ -41,11 +41,14 @@ type Config struct {
 	ImgproxyKey  string `env:"IMGPROXY_KEY"`
 	ImgproxySalt string `env:"IMGPROXY_SALT"`
 
-	// OpenAIAPIKey is empty when the chat is off and guidelines can't be published.
-	OpenAIAPIKey string `env:"OPENAI_API_KEY"`
-	// OpenAIModel answers in the chat. It must be able to call tools.
-	OpenAIModel   string `env:"OPENAI_MODEL" envDefault:"gpt-4o-mini"`
-	OpenAIBaseURL string `env:"OPENAI_BASE_URL" envDefault:"https://api.openai.com/v1"`
+	// AIAPIKey is empty when the chat is off, PDFs can't be read and guidelines can't be published.
+	AIAPIKey string `env:"AI_API_KEY"`
+	// AIBaseURL serves Anthropic's Messages API under /v1, and /v1/embeddings, as Vercel AI Gateway does.
+	AIBaseURL string `env:"AI_BASE_URL" envDefault:"https://ai-gateway.vercel.sh"`
+	// ChatModel answers in the chat.
+	ChatModel string `env:"CHAT_MODEL" envDefault:"anthropic/claude-haiku-5.5"`
+	// OCRModel reads the pages of uploaded PDFs, in batches.
+	OCRModel string `env:"OCR_MODEL" envDefault:"anthropic/claude-haiku-5.5"`
 	// EmbeddingsModel makes the vectors that guidelines are searched with, of 1024 numbers each.
 	EmbeddingsModel string `env:"EMBEDDINGS_MODEL" envDefault:"google/gemini-embedding-2"`
 }

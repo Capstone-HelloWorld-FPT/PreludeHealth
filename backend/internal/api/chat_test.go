@@ -14,45 +14,71 @@ import (
 
 var passageID = regexp.MustCompile(`k[0-9a-f]{4}`)
 
+// completeChat stands in for Claude: it thinks, searches for the question, then cites the first passage found.
 func completeChat(w http.ResponseWriter, r *http.Request) {
+	type block struct{ Type, Text, Signature, Content any }
 	var in struct {
+		System   []block
+		Tools    []any
 		Messages []struct {
 			Role    string
-			Content any
+			Content []block
 		}
-		Tools []any
 	}
-	_ = json.NewDecoder(r.Body).Decode(&in)
-	last := in.Messages[len(in.Messages)-1]
-	said := fmt.Sprint(last.Content)
-	if strings.Contains(said, "hỏng") {
-		http.Error(w, `{"error":{"message":"secret `+said+`"}}`, http.StatusBadRequest)
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	if in.Messages[0].Role != "system" || !strings.Contains(fmt.Sprint(in.Tools), "ví dụ: chống chỉ định của điện xung") {
+	question := fmt.Sprint(in.Messages[0].Content[0].Text)
+	last := in.Messages[len(in.Messages)-1].Content[0]
+	if strings.Contains(question, "hỏng") {
+		http.Error(w, `{"error":{"message":"secret `+question+`"}}`, http.StatusBadRequest)
+		return
+	}
+	if len(in.System) == 0 || !strings.Contains(fmt.Sprint(in.Tools), "ví dụ: chống chỉ định của điện xung") {
 		http.Error(w, "the instructions or the tool's description are missing", http.StatusBadRequest)
 		return
 	}
 	w.Header().Set("Content-Type", "text/event-stream")
-	send := func(delta M, finish any) {
-		data, _ := json.Marshal(M{"id": "1", "choices": []M{{"index": 0, "delta": delta, "finish_reason": finish}}})
-		fmt.Fprintf(w, "data: %s\n\n", data)
+	send := func(event M) {
+		data, _ := json.Marshal(event)
+		fmt.Fprintf(w, "event: %s\ndata: %s\n\n", event["type"], data)
 	}
-	if last.Role != "tool" {
-		query, _ := json.Marshal(M{"query": said})
-		send(M{"tool_calls": []M{{"index": 0, "id": "call_1", "type": "function",
-			"function": M{"name": "searchGuidelines", "arguments": string(query)}}}}, nil)
-		send(M{}, "tool_calls")
-	} else {
-		send(M{"content": "Kéo giãn "}, nil)
-		if question := fmt.Sprint(in.Messages[len(in.Messages)-3].Content); strings.Contains(question, "uncited") {
-			send(M{"content": "30 giây."}, nil)
-		} else {
-			send(M{"content": "30 giây [" + passageID.FindString(said) + "]."}, nil)
+	index := 0
+	write := func(content M, deltas ...M) {
+		send(M{"type": "content_block_start", "index": index, "content_block": content})
+		for _, delta := range deltas {
+			send(M{"type": "content_block_delta", "index": index, "delta": delta})
 		}
-		send(M{}, "stop")
+		send(M{"type": "content_block_stop", "index": index})
+		index++
 	}
-	fmt.Fprint(w, "data: [DONE]\n\n")
+	text := func(text string) M { return M{"type": "text_delta", "text": text} }
+	end := func(reason string) {
+		send(M{"type": "message_delta", "delta": M{"stop_reason": reason}, "usage": M{"output_tokens": 1}})
+		send(M{"type": "message_stop"})
+	}
+	send(M{"type": "message_start", "message": M{"id": "1", "type": "message", "role": "assistant", "content": []M{}}})
+	switch {
+	case last.Type != "tool_result":
+		query, _ := json.Marshal(M{"query": question})
+		write(M{"type": "thinking", "thinking": "", "signature": ""}, M{"type": "signature_delta", "signature": "signed"})
+		write(M{"type": "tool_use", "id": "call_1", "name": "searchGuidelines", "input": M{}},
+			M{"type": "input_json_delta", "partial_json": string(query[:5])}, M{"type": "input_json_delta", "partial_json": string(query[5:])})
+		end("tool_use")
+	case in.Messages[len(in.Messages)-2].Content[0].Signature != "signed":
+		send(M{"type": "error", "error": M{"type": "invalid_request_error", "message": "the thinking is missing"}})
+	case strings.Contains(question, "uncited"):
+		write(M{"type": "text", "text": ""}, text("Kéo giãn "), text("30 giây."))
+		end("end_turn")
+	default:
+		write(M{"type": "text", "text": ""}, text("Kéo giãn "), text("30 giây ["+passageID.FindString(fmt.Sprint(last.Content))+"]."))
+		if strings.Contains(question, "refused") {
+			end("refusal")
+		} else {
+			end("end_turn")
+		}
+	}
 }
 
 func said(role, text string) M {
@@ -61,7 +87,7 @@ func said(role, text string) M {
 
 func withChat(models string) func(*config.Config) {
 	return func(cfg *config.Config) {
-		cfg.OpenAIAPIKey, cfg.OpenAIBaseURL, cfg.OpenAIModel = "test", models, "test"
+		cfg.AIAPIKey, cfg.AIBaseURL, cfg.ChatModel = "test", models, "test"
 	}
 }
 
@@ -110,12 +136,23 @@ func TestTheChatCitesPublishedGuidelines(t *testing.T) {
 	if len(passages) != 1 || passages[0].(map[string]any)["heading"] != "BẠI NÃO" {
 		t.Errorf("got %v", passages)
 	}
+	var text strings.Builder
+	for _, chunk := range chunks {
+		if chunk["type"] == "text-delta" {
+			text.WriteString(chunk["delta"].(string))
+		}
+	}
+	if !strings.HasPrefix(text.String(), "Kéo giãn 30 giây [k") {
+		t.Errorf("got %q", text.String())
+	}
 	metadata := func(chunks []M) string { return fmt.Sprint(chunkOf(chunks, "finish")["messageMetadata"]) }
 	if got := metadata(chunks); got != "map[supported:true]" {
 		t.Errorf("got %s in %v", got, chunks)
 	}
-	if got := metadata(a.ask(token, said("user", "Kéo giãn bao lâu? uncited"))); got != "map[supported:false]" {
-		t.Errorf("got %s", got)
+	for _, question := range []string{"Kéo giãn bao lâu? uncited", "Kéo giãn bao lâu? refused"} {
+		if got := metadata(a.ask(token, said("user", question))); got != "map[supported:false]" {
+			t.Errorf("%s: got %s", question, got)
+		}
 	}
 }
 

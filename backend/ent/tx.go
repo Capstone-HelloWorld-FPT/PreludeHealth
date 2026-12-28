@@ -20,6 +20,10 @@ type Tx struct {
 	Account *AccountClient
 	// AccountRole is the client for interacting with the AccountRole builders.
 	AccountRole *AccountRoleClient
+	// Document is the client for interacting with the Document builders.
+	Document *DocumentClient
+	// DocumentPage is the client for interacting with the DocumentPage builders.
+	DocumentPage *DocumentPageClient
 	// Guideline is the client for interacting with the Guideline builders.
 	Guideline *GuidelineClient
 	// GuidelineBlock is the client for interacting with the GuidelineBlock builders.
@@ -182,6 +186,8 @@ func (tx *Tx) init() {
 	tx.AccessLog = NewAccessLogClient(tx.config)
 	tx.Account = NewAccountClient(tx.config)
 	tx.AccountRole = NewAccountRoleClient(tx.config)
+	tx.Document = NewDocumentClient(tx.config)
+	tx.DocumentPage = NewDocumentPageClient(tx.config)
 	tx.Guideline = NewGuidelineClient(tx.config)
 	tx.GuidelineBlock = NewGuidelineBlockClient(tx.config)
 	tx.GuidelineBlockEdit = NewGuidelineBlockEditClient(tx.config)

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	aisdk "github.com/grafana/ai-sdk"
+	"github.com/grafana/ai-sdk/provider"
 
 	"preludehealth/backend/internal/features/guidelines"
 )
@@ -15,7 +16,7 @@ import (
 // citation matches `[k2f9c]`, `[k2f9c, k81b3]` and bare numbers: a model that makes up its own must not pass.
 var citation = regexp.MustCompile(`\s*\[(?:k[0-9a-f]{4}|\d+)(?:\s*,\s*(?:k[0-9a-f]{4}|\d+))*\]`)
 
-// support tells the page, once the reply is finished, whether it cites passages it found and only those.
+// support tells the page, once the reply is over, whether it was finished and cites passages it found, and only those.
 func support() func(aisdk.TextStreamPart) json.RawMessage {
 	var reply strings.Builder
 	var found []string
@@ -31,7 +32,8 @@ func support() func(aisdk.TextStreamPart) json.RawMessage {
 				}
 			}
 		case aisdk.StreamFinish:
-			return json.RawMessage(`{"supported":` + strconv.FormatBool(citesOnly(reply.String(), found)) + `}`)
+			finished := part.FinishReason.Unified == provider.FinishReasonStop
+			return json.RawMessage(`{"supported":` + strconv.FormatBool(finished && citesOnly(reply.String(), found)) + `}`)
 		}
 		return nil
 	}

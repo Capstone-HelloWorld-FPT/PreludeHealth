@@ -117,6 +117,76 @@ var (
 			},
 		},
 	}
+	// DocumentsColumns holds the columns for the "documents" table.
+	DocumentsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "sha256", Type: field.TypeString, Unique: true, Size: 64},
+		{Name: "original_name", Type: field.TypeString, Size: 255},
+		{Name: "size_bytes", Type: field.TypeInt64},
+		{Name: "page_count", Type: field.TypeInt},
+		{Name: "pdf_title", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "pdf_author", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "pdf_creator", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "pdf_created_at", Type: field.TypeTime, Nullable: true},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"uploaded", "processing", "ready", "failed"}, Default: "uploaded"},
+		{Name: "from_page", Type: field.TypeInt, Nullable: true},
+		{Name: "to_page", Type: field.TypeInt, Nullable: true},
+		{Name: "batch_ids", Type: field.TypeJSON, Nullable: true},
+		{Name: "error", Type: field.TypeString, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "uploaded_by", Type: field.TypeInt64, Nullable: true},
+	}
+	// DocumentsTable holds the schema information for the "documents" table.
+	DocumentsTable = &schema.Table{
+		Name:       "documents",
+		Columns:    DocumentsColumns,
+		PrimaryKey: []*schema.Column{DocumentsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "documents_accounts_uploader",
+				Columns:    []*schema.Column{DocumentsColumns[16]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "document_status",
+				Unique:  false,
+				Columns: []*schema.Column{DocumentsColumns[9]},
+			},
+		},
+	}
+	// DocumentPagesColumns holds the columns for the "document_pages" table.
+	DocumentPagesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "page", Type: field.TypeInt},
+		{Name: "markdown", Type: field.TypeString, Size: 2147483647},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "document_id", Type: field.TypeInt64},
+	}
+	// DocumentPagesTable holds the schema information for the "document_pages" table.
+	DocumentPagesTable = &schema.Table{
+		Name:       "document_pages",
+		Columns:    DocumentPagesColumns,
+		PrimaryKey: []*schema.Column{DocumentPagesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "document_pages_documents_pages",
+				Columns:    []*schema.Column{DocumentPagesColumns[4]},
+				RefColumns: []*schema.Column{DocumentsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "documentpage_document_id_page",
+				Unique:  true,
+				Columns: []*schema.Column{DocumentPagesColumns[4], DocumentPagesColumns[1]},
+			},
+		},
+	}
 	// GuidelinesColumns holds the columns for the "guidelines" table.
 	GuidelinesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -687,6 +757,8 @@ var (
 		AccessLogsTable,
 		AccountsTable,
 		AccountRolesTable,
+		DocumentsTable,
+		DocumentPagesTable,
 		GuidelinesTable,
 		GuidelineBlocksTable,
 		GuidelineBlockEditsTable,
@@ -707,6 +779,8 @@ var (
 func init() {
 	AccountRolesTable.ForeignKeys[0].RefTable = AccountsTable
 	AccountRolesTable.ForeignKeys[1].RefTable = RolesTable
+	DocumentsTable.ForeignKeys[0].RefTable = AccountsTable
+	DocumentPagesTable.ForeignKeys[0].RefTable = DocumentsTable
 	GuidelinesTable.ForeignKeys[0].RefTable = AccountsTable
 	GuidelinesTable.Annotation = &entsql.Annotation{}
 	GuidelinesTable.Annotation.Checks = map[string]string{

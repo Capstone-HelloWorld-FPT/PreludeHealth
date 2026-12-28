@@ -20,7 +20,7 @@ var palsy = []string{"# BẠI NÃO", "## I. ĐẠI CƯƠNG\nTổn thương não 
 // then cites the first passage unless the question says "uncited".
 func fakeModels(t *testing.T) string {
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /embeddings", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("POST /v1/embeddings", func(w http.ResponseWriter, r *http.Request) {
 		var in struct{ Input []string }
 		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 			t.Error(err)
@@ -38,19 +38,14 @@ func fakeModels(t *testing.T) string {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(M{"data": data})
 	})
-	mux.HandleFunc("POST /chat/completions", completeChat)
+	mux.HandleFunc("POST /v1/messages", completeChat)
 	server := httptest.NewServer(mux)
 	t.Cleanup(server.Close)
 	return server.URL
 }
 
-func embedder(t *testing.T, url, model string) *guidelines.Embedder {
-	t.Helper()
-	e, err := guidelines.NewEmbedder(context.Background(), "test", url, model)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return e
+func embedder(url, model string) *guidelines.Embedder {
+	return &guidelines.Embedder{APIKey: "test", BaseURL: url, Model: model}
 }
 
 // reviewed starts a guideline whose blocks, one per page, are all approved, and returns its draft's path.
@@ -81,7 +76,7 @@ func (a *app) publish(token, revision, models string) {
 
 func (a *app) work(models, model string) {
 	a.Helper()
-	publisher := guidelines.Publisher{DB: a.db, Embedder: embedder(a.T, models, model)}
+	publisher := guidelines.Publisher{DB: a.db, Embedder: embedder(models, model)}
 	if err := publisher.Work(context.Background()); err != nil {
 		a.Fatal(err)
 	}
@@ -89,7 +84,7 @@ func (a *app) work(models, model string) {
 
 func (a *app) search(models, model, question string) []guidelines.Passage {
 	a.Helper()
-	searcher := guidelines.Searcher{DB: a.db, Embedder: embedder(a.T, models, model)}
+	searcher := guidelines.Searcher{DB: a.db, Embedder: embedder(models, model)}
 	passages, err := searcher.Search(context.Background(), question)
 	if err != nil {
 		a.Fatal(err)

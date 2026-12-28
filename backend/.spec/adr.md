@@ -13,7 +13,7 @@
 - **HTTP**: Dùng `github.com/danielgtaylor/huma/v2` với adapter `humago` trên `net/http.ServeMux` chuẩn của Go. Không dùng router bên thứ ba.
 - **ORM & Migration**: Dùng `entgo.io/ent` cho schema & truy vấn type-safe, kết hợp SQL migrations có phiên bản (xem ADR-07).
 - **Auth & Storage**: Tự cài đặt gọn nhẹ bằng Go stdlib + `x/crypto/argon2` + `golang-jwt/jwt/v5` (Argon2id, HS256 JWT, Imgproxy HMAC-SHA256, Resend HTTP client) thay vì dùng auth framework không tương thích Ent. S3 dùng AWS SDK v2 (`storage.S3`).
-- **AI**: Chat dùng Grafana AI SDK, vector của hướng dẫn gọi thẳng `/embeddings` bằng `net/http` (xem ADR-10).
+- **AI**: Chat dùng Grafana AI SDK với provider `anthropic`, đọc PDF dùng Anthropic SDK, vector của hướng dẫn gọi thẳng `/v1/embeddings` bằng `net/http` (xem ADR-10, ADR-11).
 
 ## ADR-04: Sinh TypeScript Client SDK từ OpenAPI 3.1
 - **Quyết định**: Huma v2 tự sinh đặc tả OpenAPI 3.1 qua `cmd/openapi` mà không cần kết nối DB. Frontend sinh TypeScript types/client từ đặc tả này (`openapi-typescript` / `openapi-fetch`) thay vì viết tay DTO hoặc phụ thuộc vào client SDK của bên thứ ba.
@@ -39,6 +39,11 @@
 - **Hệ quả**: Khi hai server chạy cùng lúc lúc deploy, tệ nhất là vài đoạn được tạo vector hai lần. Database cần extension `vector`.
 
 ## ADR-10: Chat dùng Grafana AI SDK
-- **Quyết định**: Slice `chat` dùng `github.com/grafana/ai-sdk` với provider `openai-compatible` để gọi mô hình, chạy tool và stream về trình duyệt. SDK này không có embedding, nên `guidelines.Embedder` gọi thẳng `/embeddings` bằng `net/http`.
-- **Lý do**: SDK nói đúng giao thức của `@ai-sdk/react` và được test với đúng phiên bản web đang dùng, nên không phải tự viết lớp chuyển đổi SSE.
+- **Quyết định**: Slice `chat` dùng `github.com/grafana/ai-sdk` với provider `anthropic` để gọi Claude qua Messages API (`CHAT_MODEL`), chạy tool và stream về trình duyệt. Anthropic không có embedding, nên `guidelines.Embedder` gọi thẳng `/v1/embeddings` của gateway bằng `net/http`.
+- **Lý do**: SDK nói đúng giao thức của `@ai-sdk/react` và được test với đúng phiên bản web đang dùng, nên không phải tự viết vòng lặp tool và lớp chuyển đổi SSE. Dùng thẳng Messages API thay vì định dạng của OpenAI để giữ nguyên phần suy luận của Claude giữa các bước.
 - **Hệ quả**: SDK còn ở bản alpha nên ghim phiên bản, và chạy lại `internal/api/chat_test.go` khi nâng cấp. Bản đầu giữ đơn giản: không có mô hình sàng lọc câu hỏi như backend Rust, phạm vi trả lời do prompt quy định.
+
+## ADR-11: Đọc PDF bằng mô hình ngôn ngữ, từng trang một
+- **Quyết định**: `documents.Processor` dựng mỗi trang thành ảnh xám 200 DPI bằng PDFium (WebAssembly) và gửi cho `OCR_MODEL` (mặc định `anthropic/claude-haiku-5.5`, tắt suy luận) qua Message Batches của Vercel AI Gateway bằng Anthropic SDK (SDK tự gửi lại khi lỗi tạm thời), mỗi lô tối đa 15 MB (khoảng 60 trang). Mã các lô đang chờ nằm ở `documents.batch_ids`; cứ 30 giây kiểm tra một lần (lịch chạy do `gocron` quản lý, tạo ở `cmd/server`, mỗi việc không chạy chồng lên chính nó), lô nào xong thì lưu Markdown của từng trang. Chạy nền như ADR-09, trạng thái nằm trong PostgreSQL. `Idempotency-Key` lấy từ tài liệu, lần yêu cầu và trang đầu của lô, nên máy chủ dừng giữa lúc gửi cũng không trả tiền hai lần.
+- **Lý do**: Lớp chữ của PDF Bộ Y tế bị lỗi font nên chỉ ảnh là đáng tin. Trên 20 trang của `HD_2014.pdf` (6.342 từ), cấu hình này sai 0 đến 3 từ mỗi lần chạy, không sai số. Giá gọi từng trang khoảng 1 USD mỗi 1.000 trang, gửi theo lô bằng một nửa. Ảnh 150 DPI rẻ hơn không đáng kể nhưng nhầm dấu tiếng Việt nhiều hơn.
+- **Hệ quả**: Kết quả không có ngay, một lô có thể mất tới 24 giờ. Đổi sang nhà cung cấp không có Message Batches thì phải viết lại `reader.go`. Mô hình có thể thay một từ bằng từ khác nghe vẫn hợp lý, nên người duyệt phải so với PDF. Chưa đối chiếu tự động với lớp chữ.
