@@ -4,7 +4,6 @@ use app::models::{
 };
 use app::port::settings::{Choices, TherapistAssigner};
 use app::port::shifts::HeldSlot;
-use app::services::permissions::Permission;
 use app::services::staffing::orders::remind_waiting;
 use laravel::model::create;
 use laravel::prelude::*;
@@ -56,7 +55,7 @@ async fn only_the_main_doctor_orders_and_therapy_waits_for_an_approved_roadmap(
     let clinic = Clinic::open(&app);
     let case = Treated::new(&clinic).await?;
     let url = format!("/api/episodes/{}/therapy-orders", case.episode);
-    let desk = staff(&[Permission::AppointmentsStaffAssign]).await?;
+    let desk = staff("receptionist").await?;
 
     clinic.post(&desk, &url, order("therapy")).await?.refused(403);
     clinic
@@ -88,8 +87,7 @@ async fn only_the_main_doctor_orders_and_therapy_waits_for_an_approved_roadmap(
         .await?
         .ok();
     assert_ne!(rest["orders"][0]["id"], seen["orders"][0]["id"]);
-    let nothing = clinic.get(&person().await?, "/api/therapy-orders").await?.ok();
-    assert_eq!(nothing["orders"], json!([]));
+    clinic.get(&person().await?, "/api/therapy-orders").await?.refused(403);
 
     Ok(())
 }
@@ -101,7 +99,7 @@ async fn candidates_have_the_skill_and_a_free_slot_with_the_preferred_one_first(
     let clinic = Clinic::open(&app);
     let case = Treated::new(&clinic).await?;
     case.approved(&clinic, &[technique("Tập ngồi").await?]).await?;
-    let desk = staff(&[Permission::AppointmentsStaffAssign]).await?;
+    let desk = staff("receptionist").await?;
     let (first, preferred, off_duty) = (
         therapist(TherapyType::Physical).await?,
         therapist(TherapyType::Physical).await?,
@@ -147,7 +145,7 @@ async fn the_head_decides_who_assigns_therapists(app: Application) -> laravel::R
     let clinic = Clinic::open(&app);
     let case = Treated::new(&clinic).await?;
     case.approved(&clinic, &[technique("Tập ngồi").await?]).await?;
-    let desk = staff(&[Permission::AppointmentsStaffAssign]).await?;
+    let desk = staff("receptionist").await?;
     let physiotherapist = therapist(TherapyType::Physical).await?;
     clinic.open_slot(&physiotherapist, 48).await?;
     let url = format!(
@@ -173,7 +171,7 @@ async fn one_therapist_per_skill_changes_in_one_step_after_the_handover(app: App
     let clinic = Clinic::open(&app);
     let case = Treated::new(&clinic).await?;
     case.approved(&clinic, &[technique("Tập ngồi").await?]).await?;
-    let desk = staff(&[Permission::AppointmentsStaffAssign]).await?;
+    let desk = staff("receptionist").await?;
     let (old, new) = (
         therapist(TherapyType::Physical).await?,
         therapist(TherapyType::Physical).await?,
@@ -260,7 +258,7 @@ async fn an_assessment_takes_no_place_and_a_cancelled_order_frees_its_sessions(
     let clinic = Clinic::open(&app);
     let case = Treated::new(&clinic).await?;
     case.approved(&clinic, &[technique("Tập ngồi").await?]).await?;
-    let desk = staff(&[Permission::AppointmentsStaffAssign]).await?;
+    let desk = staff("receptionist").await?;
     let (scorer, treating) = (
         therapist(TherapyType::Physical).await?,
         therapist(TherapyType::Physical).await?,

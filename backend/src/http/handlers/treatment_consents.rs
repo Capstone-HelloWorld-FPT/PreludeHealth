@@ -20,7 +20,7 @@ pub async fn store(
         .require(
             &account,
             &[
-                Party::MainDoctor,
+                Party::MainDoctor(Permission::PatientsRoadmapsApprove),
                 Party::Reception(Permission::PatientsTreatmentConsentsRecord),
             ],
             ("roadmap_version", version_id),

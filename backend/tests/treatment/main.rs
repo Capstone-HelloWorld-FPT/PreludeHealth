@@ -3,6 +3,7 @@
 mod bookings;
 mod data_breaches;
 mod doctor_changes;
+mod permissions;
 mod proposals;
 mod roadmap_changes;
 mod roadmaps;

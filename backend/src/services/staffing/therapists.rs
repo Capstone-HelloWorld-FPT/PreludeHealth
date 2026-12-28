@@ -33,7 +33,7 @@ pub async fn assigner() -> laravel::Result<Party> {
 
     Ok(match choices.therapist_assigned_by {
         TherapistAssigner::Receptionist => Party::Reception(Permission::AppointmentsStaffAssign),
-        TherapistAssigner::MainDoctor => Party::MainDoctor,
+        TherapistAssigner::MainDoctor => Party::MainDoctor(Permission::PatientsTherapyOrdersManage),
     })
 }
 
@@ -139,7 +139,7 @@ pub async fn write_handover(
         let mut assignment = open_assignment(&order)
             .await?
             .ok_or_else(|| Refusal::new("wrong_state", "This order has no therapist now."))?;
-        if actor.party == Party::Therapist && assignment.therapist_id != Some(account.id) {
+        if matches!(actor.party, Party::Therapist(_)) && assignment.therapist_id != Some(account.id) {
             laravel::abort!(403);
         }
         if assignment.handover_note.as_deref() == Some(note.as_str()) {

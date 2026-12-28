@@ -168,14 +168,49 @@ permissions! {
         description: "Ask for another main doctor, and assign or change therapists.",
         sensitive: false,
     }
+    PatientsRoadmapsView = "patients.roadmaps.view" in Patients {
+        label: "View treatment roadmaps",
+        description: "See the roadmap, therapy orders and handover notes of the patients they treat.",
+        sensitive: true,
+    }
+    PatientsRoadmapsApprove = "patients.roadmaps.approve" in Patients {
+        label: "Approve treatment roadmaps",
+        description: "Approve, reject and pause their patients' roadmaps, and confirm the stage and consent behind them.",
+        sensitive: true,
+    }
+    PatientsTherapyOrdersManage = "patients.therapy_orders.manage" in Patients {
+        label: "Order therapy",
+        description: "Order therapy for their patients, and cancel it.",
+        sensitive: true,
+    }
+    PatientsProposalsSend = "patients.proposals.send" in Patients {
+        label: "Propose changes to a roadmap",
+        description: "Send the main doctor a proposal about a patient they treat.",
+        sensitive: false,
+    }
+    PatientsProposalsDecide = "patients.proposals.decide" in Patients {
+        label: "Decide proposals",
+        description: "Accept or turn down what therapists propose about their patients.",
+        sensitive: true,
+    }
+    PatientsVisitsManage = "patients.visits.manage" in Patients {
+        label: "Manage their patients' visits",
+        description: "See, book, change and cancel visits of the patients they treat.",
+        sensitive: false,
+    }
+    PatientsHandoversWrite = "patients.handovers.write" in Patients {
+        label: "Write handover notes",
+        description: "Write the note for whoever takes over a patient they treat.",
+        sensitive: false,
+    }
     PatientsTreatmentConsentsRecord = "patients.treatment_consents.record" in Patients {
         label: "Record treatment consents",
-        description: "Record what a patient decided about a treatment roadmap.",
+        description: "Record at the desk what a patient decided about a treatment roadmap.",
         sensitive: false,
     }
     DataBreachesReport = "data_breaches.report" in DataBreaches {
         label: "Report data breaches",
-        description: "Report a leak of personal data. Doctors and therapists always may.",
+        description: "Report a leak of personal data.",
         sensitive: false,
     }
     DataBreachesManage = "data_breaches.manage" in DataBreaches {

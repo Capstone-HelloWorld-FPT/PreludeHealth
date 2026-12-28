@@ -6,6 +6,7 @@ use crate::models::Account;
 use crate::port::caregivers::CaregiverGroup;
 use crate::services::care_access::Party;
 use crate::services::cases::Case;
+use crate::services::permissions::Permission;
 use crate::services::roadmaps::{approved_version, view};
 use crate::services::treatment_consents;
 
@@ -19,10 +20,10 @@ pub async fn show(
         .require(
             &account,
             &[
-                Party::MainDoctor,
-                Party::CoveringDoctor,
-                Party::Therapist,
-                Party::CoveringTherapist,
+                Party::MainDoctor(Permission::PatientsRoadmapsView),
+                Party::CoveringDoctor(Permission::PatientsRoadmapsView),
+                Party::Therapist(Permission::PatientsRoadmapsView),
+                Party::CoveringTherapist(Permission::PatientsRoadmapsView),
                 Party::DepartmentHead,
                 Party::Patient,
                 Party::Decider,

@@ -6,7 +6,6 @@ use app::port::bookings::Bookings;
 use app::port::caregivers::CaregiverGroup;
 use app::port::shifts::HeldSlot;
 use app::services::bookings::planned::alert_missing_shifts;
-use app::services::permissions::Permission;
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -200,7 +199,7 @@ async fn a_planned_week_waits_for_a_shift_and_the_head_hears_when_none_comes(app
     let doctor_id = case.doctor.id;
     db::transaction(async |_| bookings.shift_confirmed(doctor_id, day[..10].parse()?).await).await?;
     assert_eq!(calls(CallTaskKind::BookPlanned).await?, 1);
-    let desk = staff(&[Permission::AppointmentsManage]).await?;
+    let desk = staff("receptionist").await?;
     let slot = clinic.open_slot(&case.doctor, 24 * 10).await?;
     let url = format!("/api/visits/{}", planned["visit"]["id"].as_str().unwrap());
     let moved = clinic.patch(&desk, &url, at(&slot)).await?.ok();
@@ -214,7 +213,7 @@ async fn a_planned_week_waits_for_a_shift_and_the_head_hears_when_none_comes(app
 async fn a_covering_doctor_sees_the_patient_once_and_no_answer_keeps_the_day(app: Application) -> laravel::Result<()> {
     let clinic = clinic_with_numbers(&app);
     let case = Treated::new(&clinic).await?;
-    let desk = staff(&[Permission::AppointmentsManage]).await?;
+    let desk = staff("receptionist").await?;
     let covering = doctor().await?;
     let (id, slot) = booked(&clinic, &case, 72).await?;
     let url = format!("/api/visits/{id}");
@@ -258,7 +257,7 @@ async fn the_desk_phones_a_patient_without_the_application(app: Application) -> 
     let clinic = clinic_with_numbers(&app);
     let case = Treated::new(&clinic).await?;
     clinic.consents.agreed.set(Vec::new());
-    let desk = staff(&[Permission::AppointmentsManage]).await?;
+    let desk = staff("receptionist").await?;
     let covering = doctor().await?;
     let (id, slot) = booked(&clinic, &case, 72).await?;
     clinic.open_slot(&covering, 72).await?;
@@ -336,7 +335,7 @@ async fn a_shift_change_lists_the_bookings_and_cancels_none(app: Application) ->
 async fn patients_move_a_visit_in_time_and_near_the_chosen_day(app: Application) -> laravel::Result<()> {
     let clinic = clinic_with_numbers(&app);
     let case = Treated::new(&clinic).await?;
-    let desk = staff(&[Permission::AppointmentsManage]).await?;
+    let desk = staff("receptionist").await?;
     let caregiver = person().await?;
     clinic
         .caregivers
@@ -460,7 +459,7 @@ async fn the_doctor_hears_after_several_cancelled_sessions_in_a_row(app: Applica
     let clinic = clinic_with_numbers(&app);
     clinic.set_number("missed_sessions_limit", 3);
     let case = Treated::new(&clinic).await?;
-    let desk = staff(&[Permission::AppointmentsManage]).await?;
+    let desk = staff("receptionist").await?;
     let physiotherapist = therapist(TherapyType::Physical).await?;
     case.assign(&physiotherapist, TherapyType::Physical).await?;
     let mut sessions = Vec::new();
@@ -532,7 +531,7 @@ async fn a_session_moves_to_a_slot_of_the_therapist_and_stopping_the_episode_can
 async fn asking_for_another_day_at_the_last_minute_becomes_a_call(app: Application) -> laravel::Result<()> {
     let clinic = clinic_with_numbers(&app);
     let case = Treated::new(&clinic).await?;
-    let desk = staff(&[Permission::AppointmentsManage]).await?;
+    let desk = staff("receptionist").await?;
     let covering = doctor().await?;
     let (id, slot) = booked(&clinic, &case, 20).await?;
     clinic.open_slot(&covering, 20).await?;
@@ -593,7 +592,7 @@ async fn moving_away_or_stopping_the_episode_opens_the_slot_as_well(app: Applica
     let waiting = with_doctor_of(&clinic, &case).await?;
     let day = |hours: i64| laravel::now().timestamp().plus(hours.hours()).to_string()[..10].to_owned();
     wait_for_visit(&clinic, &waiting, &day(24), &day(120)).await?;
-    let desk = staff(&[Permission::AppointmentsManage]).await?;
+    let desk = staff("receptionist").await?;
     let (moved, early) = booked(&clinic, &case, 73).await?;
     let late = clinic.open_slot(&case.doctor, 74).await?;
     assert_eq!(called().await?, [] as [Uuid; 0]);

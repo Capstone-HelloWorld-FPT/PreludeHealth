@@ -3,7 +3,6 @@ use app::models::{
     RoadmapVersion, TherapyOrder, Visit, VisitStatus,
 };
 use app::port::heads::Head;
-use app::services::permissions::Permission;
 use laravel::db;
 use laravel::model::update;
 use laravel::prelude::*;
@@ -22,7 +21,7 @@ struct Change {
 
 impl Change {
     async fn ask(clinic: &Clinic, case: &Treated) -> laravel::Result<Self> {
-        let desk = staff(&[Permission::AppointmentsStaffAssign, Permission::AppointmentsManage]).await?;
+        let desk = staff("receptionist").await?;
         let (head, new) = (doctor().await?, doctor().await?);
         clinic.appoint_head(&head);
         let answer = clinic
@@ -213,7 +212,7 @@ async fn a_rejection_keeps_the_doctor_and_the_head_writes_for_one_who_left(app: 
 async fn a_full_doctor_takes_nobody_and_pending_proposals_follow_the_patient(app: Application) -> laravel::Result<()> {
     let clinic = Clinic::open(&app);
     let case = Treated::new(&clinic).await?;
-    let desk = staff(&[Permission::AppointmentsStaffAssign]).await?;
+    let desk = staff("receptionist").await?;
     let full = doctor().await?;
     let mut limits = Doctor::find_or_fail(full.id).await?;
     update!(limits { max_patients: 0_i16 }).await?;

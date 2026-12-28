@@ -7,6 +7,7 @@ use crate::models::{Account, ClinicalRecord};
 use crate::services::care_access::Party;
 use crate::services::cases::Case;
 use crate::services::examinations;
+use crate::services::permissions::Permission;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -23,7 +24,11 @@ pub async fn update(
     let record = ClinicalRecord::find_or_fail(id).await?;
     let mut case = Case::load(record.episode_id).await?;
     let actor = case
-        .require(&account, &[Party::MainDoctor], ("clinical_record", id))
+        .require(
+            &account,
+            &[Party::MainDoctor(Permission::PatientsRoadmapsApprove)],
+            ("clinical_record", id),
+        )
         .await?;
     let reason = input.reason.filter(|it| !it.trim().is_empty());
     if !input.confirmed && reason.is_none() {

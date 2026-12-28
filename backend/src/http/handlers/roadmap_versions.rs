@@ -5,10 +5,12 @@ use serde_json::{Value, json};
 use crate::models::{Account, RoadmapVersion, RoadmapVersionStatus};
 use crate::services::care_access::{Actor, Party};
 use crate::services::cases::Case;
+use crate::services::permissions::Permission;
 use crate::services::roadmaps::{comparison, view};
 use crate::services::treatment_consents::{self, ConsentView};
 
-const READERS: [Party; 2] = [Party::MainDoctor, Party::DepartmentHead];
+const MAIN_DOCTOR: Party = Party::MainDoctor(Permission::PatientsRoadmapsView);
+const READERS: [Party; 2] = [MAIN_DOCTOR, Party::DepartmentHead];
 
 pub async fn index(
     Authenticated(account): Authenticated<Account>,
@@ -43,7 +45,7 @@ pub async fn show(
     let entity = ("roadmap_version", id);
     let mut actor = case.require(&account, &READERS, entity).await?;
     if !may_read(actor, &version) {
-        actor = case.require(&account, &[Party::MainDoctor], entity).await?;
+        actor = case.require(&account, &[MAIN_DOCTOR], entity).await?;
     }
     if actor.party == Party::DepartmentHead {
         case.log_head_view(&account, actor).await?;
@@ -63,7 +65,7 @@ pub async fn show(
 
 /// The head sees what was approved, never what is still being decided or was turned down.
 fn may_read(actor: Actor, version: &RoadmapVersion) -> bool {
-    actor.party == Party::MainDoctor
+    actor.party == MAIN_DOCTOR
         || matches!(
             version.status,
             RoadmapVersionStatus::Approved | RoadmapVersionStatus::Archived

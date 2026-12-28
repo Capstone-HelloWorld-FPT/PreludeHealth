@@ -2,7 +2,6 @@ use app::models::{AccessLog, Account, Representative, TreatmentConsent};
 use app::port::decision_makers::DecisionMaker;
 use app::port::exercise_fit::FitGroup;
 use app::port::treatment_consents::TreatmentConsents;
-use app::services::permissions::Permission;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::str::{Uuid, uuid7};
@@ -38,7 +37,7 @@ async fn is_agreed(app: &Application, version: Uuid) -> laravel::Result<bool> {
 async fn the_latest_decision_counts_and_a_no_blocks_the_roadmap(app: Application) -> laravel::Result<()> {
     let clinic = Clinic::open(&app);
     let case = Treated::new(&clinic).await?;
-    let receptionist = staff(&[Permission::PatientsTreatmentConsentsRecord]).await?;
+    let receptionist = staff("receptionist").await?;
     let sit = technique("Tập ngồi").await?;
     clinic
         .consents

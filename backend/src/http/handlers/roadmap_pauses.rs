@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 use crate::models::{Account, RoadmapVersion};
 use crate::services::care_access::Party;
 use crate::services::cases::Case;
+use crate::services::permissions::Permission;
 use crate::services::roadmaps::{changes, view};
 
 #[laravel::input]
@@ -22,7 +23,11 @@ pub async fn update(
     let version = RoadmapVersion::find_or_fail(id).await?;
     let mut case = Case::load(version.episode_id).await?;
     let actor = case
-        .require(&account, &[Party::MainDoctor], ("roadmap_version", id))
+        .require(
+            &account,
+            &[Party::MainDoctor(Permission::PatientsRoadmapsApprove)],
+            ("roadmap_version", id),
+        )
         .await?;
     let version = changes::pause(&account, actor, &mut case, id, input.reason).await?;
 
@@ -36,7 +41,11 @@ pub async fn destroy(
     let version = RoadmapVersion::find_or_fail(id).await?;
     let mut case = Case::load(version.episode_id).await?;
     let actor = case
-        .require(&account, &[Party::MainDoctor], ("roadmap_version", id))
+        .require(
+            &account,
+            &[Party::MainDoctor(Permission::PatientsRoadmapsApprove)],
+            ("roadmap_version", id),
+        )
         .await?;
     let version = changes::resume(&account, actor, &mut case, id).await?;
 

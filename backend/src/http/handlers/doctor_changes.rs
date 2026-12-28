@@ -10,7 +10,7 @@ use crate::models::{Account, AccountStatus, AssignmentRequest, RequestKind, Requ
 use crate::services::care_access::{self, Party};
 use crate::services::cases::{self, Case};
 use crate::services::pages;
-use crate::services::permissions::{self, Permission, PermissionContext};
+use crate::services::permissions::Permission;
 use crate::services::refusal::Refusal;
 use crate::services::staffing::doctor_changes::{self, NewDoctorChange};
 
@@ -28,9 +28,9 @@ pub async fn index(
     Query(query): Query<RequestQuery>,
 ) -> laravel::Result<Json<Value>> {
     let mut requests = AssignmentRequest::query().filter(AssignmentRequest::kind.ne(RequestKind::DoctorWaitlist));
-    let sees_all = care_access::head(&account).await?.is_some()
-        || permissions::check(&account, RECEPTION, &PermissionContext::global()).await?;
+    let sees_all = care_access::head(&account).await?.is_some() || care_access::holds(&account, RECEPTION).await?;
     if !sees_all {
+        care_access::require_permission(&account, Permission::PatientsRoadmapsView).await?;
         let episodes = cases::ids_as_doctor(account.id).await?;
         requests = requests.filter(AssignmentRequest::episode_id.is_in(episodes));
     }
@@ -72,11 +72,14 @@ pub async fn show(
     Params(id): Params<Uuid>,
 ) -> laravel::Result<Json<Value>> {
     let (request, case) = load(id).await?;
-    let mut readers = vec![Party::MainDoctor, Party::DepartmentHead];
+    let mut readers = vec![
+        Party::MainDoctor(Permission::PatientsRoadmapsView),
+        Party::DepartmentHead,
+    ];
     // The second approver sees only the requests that are theirs to decide...
     readers.extend(doctor_changes::decider(&request, &case).await?.map(|it| it.party));
     let actor = case.require(&account, &readers, ("assignment_request", id)).await?;
-    if actor.party != Party::MainDoctor {
+    if !matches!(actor.party, Party::MainDoctor(_)) {
         case.log_head_view(&account, actor).await?;
     }
 
@@ -95,7 +98,7 @@ pub async fn update_handover(
     let old_doctor = Account::find(request.from_account_id.or_abort(404)?).await?;
     // The head writes it only when the old doctor has left...
     let writer = if old_doctor.is_some_and(|it| it.status == AccountStatus::Active) {
-        Party::MainDoctor
+        Party::MainDoctor(Permission::PatientsHandoversWrite)
     } else {
         Party::DepartmentHead
     };

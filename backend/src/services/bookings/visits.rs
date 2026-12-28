@@ -236,7 +236,7 @@ pub async fn move_to(
             })
             .await?;
         }
-        if actor.party == Party::MainDoctor {
+        if matches!(actor.party, Party::MainDoctor(_)) {
             update!(visit {
                 due_from: day,
                 due_until: day,
@@ -289,7 +289,7 @@ fn require_within_tolerance(actor: Actor, visit: &Visit, day: Date) -> Result<()
     };
     let tolerance = i64::from(tolerance).days();
     let is_near = from.minus(tolerance) <= day && day <= until.plus(tolerance);
-    if is_near || actor.party == Party::MainDoctor {
+    if is_near || matches!(actor.party, Party::MainDoctor(_)) {
         return Ok(());
     }
 

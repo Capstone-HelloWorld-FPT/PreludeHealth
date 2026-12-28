@@ -3,10 +3,10 @@
 use std::sync::Arc;
 
 use app::models::{
-    AccessLog, Account, AssignRole, Assignment, ClinicalRecord, ClinicalStage, ClinicalStageStatus, Condition, Doctor,
-    Document, DocumentSection, DocumentStatus, EpisodeStatus, ItemGroup, ItemOrigin, Patient, PermissionNode,
-    ProfileStatus, RoadmapItem, RoadmapItemLabel, RoadmapVersion, RoadmapVersionStatus, SessionStatus, SubjectType,
-    Technique, Therapist, TherapistSkill, TherapySession, TherapyType, TreatmentEpisode, Visit, VisitStatus, WorkShift,
+    AccessLog, Account, AccountRole, AssignRole, Assignment, ClinicalRecord, ClinicalStage, ClinicalStageStatus,
+    Condition, Doctor, Document, DocumentSection, DocumentStatus, EpisodeStatus, ItemGroup, ItemOrigin, Patient,
+    ProfileStatus, RoadmapItem, RoadmapItemLabel, RoadmapVersion, RoadmapVersionStatus, Role, SessionStatus, Technique,
+    Therapist, TherapistSkill, TherapySession, TherapyType, TreatmentEpisode, Visit, VisitStatus, WorkShift,
 };
 use app::port::care::{Care, OpenEpisode, Relation};
 use app::port::caregivers::{Caregivers, FakeCaregivers};
@@ -20,7 +20,6 @@ use app::port::notices::{FakeNotices, Notices};
 use app::port::settings::{FakeSettings, Settings};
 use app::port::shifts::{FakeShifts, HeldSlot, Shifts};
 use app::services::jwt;
-use app::services::permissions::{NodePattern, Permission};
 use async_trait::async_trait;
 use laravel::model::create;
 use laravel::prelude::*;
@@ -382,23 +381,20 @@ pub async fn person() -> laravel::Result<Account> {
     Account::factory().create().await
 }
 
-pub async fn staff(permissions: &[Permission]) -> laravel::Result<Account> {
+/// Someone with one of the clinic's roles, holding what the migrations grant it.
+pub async fn staff(role: &str) -> laravel::Result<Account> {
     let account = person().await?;
-    for permission in permissions {
-        create!(PermissionNode {
-            subject_type: SubjectType::Account,
-            subject_id: account.id,
-            node: NodePattern::new(permission.node()),
-            allowed: true,
-        })
-        .await?;
-    }
+    create!(AccountRole {
+        account_id: account.id,
+        role_id: Role::query().filter(Role::name.eq(role)).first_or_fail().await?.id,
+    })
+    .await?;
 
     Ok(account)
 }
 
 pub async fn doctor() -> laravel::Result<Account> {
-    let account = person().await?;
+    let account = staff("doctor").await?;
     create!(Doctor {
         account_id: account.id,
         max_patients: 10_i16
@@ -409,7 +405,7 @@ pub async fn doctor() -> laravel::Result<Account> {
 }
 
 pub async fn therapist(skill: TherapyType) -> laravel::Result<Account> {
-    let account = person().await?;
+    let account = staff("therapist").await?;
     create!(Therapist {
         account_id: account.id,
         max_patients: 10_i16

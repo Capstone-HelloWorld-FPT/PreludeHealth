@@ -11,16 +11,17 @@ use crate::port::heads::Heads;
 use crate::services::audit::Entry;
 use crate::services::permissions::{self, Permission, PermissionContext};
 
+/// The relation to the patient. Those who treat also need the permission, and lose access with either one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Party {
-    MainDoctor,
-    CoveringDoctor,
+    MainDoctor(Permission),
+    CoveringDoctor(Permission),
     DepartmentHead,
     /// Decides when the head would decide about their own patient or record.
     SecondApprover,
-    Therapist,
-    CoveringTherapist,
-    /// Staff at the desk who hold the permission.
+    Therapist(Permission),
+    CoveringTherapist(Permission),
+    /// Staff at the desk: the permission alone opens every patient.
     Reception(Permission),
     /// The patient, looking at their own data.
     Patient,
@@ -50,12 +51,12 @@ impl Actor {
     /// The name the log keeps.
     pub fn role(&self) -> &'static str {
         match self.party {
-            Party::MainDoctor => "main_doctor",
-            Party::CoveringDoctor => "covering_doctor",
+            Party::MainDoctor(_) => "main_doctor",
+            Party::CoveringDoctor(_) => "covering_doctor",
             Party::DepartmentHead => "department_head",
             Party::SecondApprover => "second_approver",
-            Party::Therapist => "therapist",
-            Party::CoveringTherapist => "covering_therapist",
+            Party::Therapist(_) => "therapist",
+            Party::CoveringTherapist(_) => "covering_therapist",
             Party::Reception(_) => "receptionist",
             Party::Decider if self.is_representative => "representative",
             Party::Patient | Party::Decider => "patient",
@@ -93,19 +94,19 @@ pub async fn find(account: &Account, patient: &Patient, allowed: &[Party]) -> la
 
     for &party in allowed {
         let actor = match party {
-            Party::MainDoctor => related(&relations, Relation::MainDoctor, party),
-            Party::CoveringDoctor => related(&relations, Relation::CoveringDoctor, party),
-            Party::Therapist => related(&relations, Relation::Therapist, party),
-            Party::CoveringTherapist => related(&relations, Relation::CoveringTherapist, party),
             Party::DepartmentHead | Party::SecondApprover | Party::Reception(_) if is_own_record => None,
+            Party::MainDoctor(permission)
+            | Party::CoveringDoctor(permission)
+            | Party::Therapist(permission)
+            | Party::CoveringTherapist(permission) => {
+                (is_related(&relations, party) && holds(account, permission).await?).then(|| Actor::new(party))
+            }
             Party::DepartmentHead => head(account).await?,
             Party::SecondApprover => {
                 let second = laravel::resolve::<dyn Heads>().await?.second_approver().await?;
                 (second == Some(account.id)).then(|| Actor::new(party))
             }
-            Party::Reception(permission) => permissions::check(account, permission, &PermissionContext::global())
-                .await?
-                .then(|| Actor::new(party)),
+            Party::Reception(permission) => holds(account, permission).await?.then(|| Actor::new(party)),
             Party::Patient => (is_own_record && uses_app(patient.id).await?).then(|| Actor::new(party)),
             Party::Decider => decider(account, patient).await?,
             Party::Caregiver(group) => laravel::resolve::<dyn Caregivers>()
@@ -142,9 +143,14 @@ pub async fn require(
     Err(laravel::abort(403))
 }
 
+/// Whether the account's roles, or the account itself, have the permission everywhere.
+pub async fn holds(account: &Account, permission: Permission) -> laravel::Result<bool> {
+    permissions::check(account, permission, &PermissionContext::global()).await
+}
+
 /// For lists that aren't about one patient.
-pub async fn require_reception(account: &Account, permission: Permission) -> laravel::Result<()> {
-    if permissions::check(account, permission, &PermissionContext::global()).await? {
+pub async fn require_permission(account: &Account, permission: Permission) -> laravel::Result<()> {
+    if holds(account, permission).await? {
         return Ok(());
     }
 
@@ -208,6 +214,14 @@ async fn decider(account: &Account, patient: &Patient) -> laravel::Result<Option
     }))
 }
 
-fn related(relations: &[Relation], relation: Relation, party: Party) -> Option<Actor> {
-    relations.contains(&relation).then(|| Actor::new(party))
+fn is_related(relations: &[Relation], party: Party) -> bool {
+    relations.iter().any(|relation| {
+        matches!(
+            (relation, party),
+            (Relation::MainDoctor, Party::MainDoctor(_))
+                | (Relation::CoveringDoctor, Party::CoveringDoctor(_))
+                | (Relation::Therapist, Party::Therapist(_))
+                | (Relation::CoveringTherapist, Party::CoveringTherapist(_))
+        )
+    })
 }

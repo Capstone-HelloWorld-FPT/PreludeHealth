@@ -4,8 +4,9 @@ use laravel::str::Uuid;
 use serde_json::{Value, json};
 
 use crate::models::{Account, Proposal, ProposalStatus};
-use crate::services::care_access::Party;
+use crate::services::care_access::{self, Party};
 use crate::services::cases::{self, Case};
+use crate::services::permissions::Permission;
 use crate::services::proposals::decisions::{self, Decision};
 use crate::services::proposals::sending::{self, NewProposal};
 use crate::services::{pages, proposals};
@@ -22,8 +23,23 @@ pub async fn index(
     Authenticated(account): Authenticated<Account>,
     Query(query): Query<ProposalQuery>,
 ) -> laravel::Result<Json<Value>> {
-    let as_doctor = cases::ids_as_doctor(account.id).await?;
-    let as_therapist = cases::ids_as_therapist(account.id).await?;
+    let (decides, sends) = (
+        care_access::holds(&account, Permission::PatientsProposalsDecide).await?,
+        care_access::holds(&account, Permission::PatientsProposalsSend).await?,
+    );
+    if !decides {
+        care_access::require_permission(&account, Permission::PatientsProposalsSend).await?;
+    }
+    let as_doctor = if decides {
+        cases::ids_as_doctor(account.id).await?
+    } else {
+        Vec::new()
+    };
+    let as_therapist = if sends {
+        cases::ids_as_therapist(account.id).await?
+    } else {
+        Vec::new()
+    };
     let mut proposals = Proposal::query().filter(
         Proposal::episode_id.is_in(as_doctor)
             | (Proposal::episode_id.is_in(as_therapist) & Proposal::therapist_id.eq(account.id)),
@@ -53,7 +69,11 @@ pub async fn store(
 ) -> laravel::Result<Created<Value>> {
     let mut case = Case::load(episode_id).await?;
     let actor = case
-        .require(&account, &[Party::Therapist], ("treatment_episode", episode_id))
+        .require(
+            &account,
+            &[Party::Therapist(Permission::PatientsProposalsSend)],
+            ("treatment_episode", episode_id),
+        )
         .await?;
     let proposal = Box::pin(sending::send(&account, actor, &mut case, input)).await?;
 
@@ -67,7 +87,13 @@ pub async fn decide(
 ) -> laravel::Result<Json<Value>> {
     let proposal = Proposal::find_or_fail(id).await?;
     let mut case = Case::load(proposal.episode_id).await?;
-    let actor = case.require(&account, &[Party::MainDoctor], ("proposal", id)).await?;
+    let actor = case
+        .require(
+            &account,
+            &[Party::MainDoctor(Permission::PatientsProposalsDecide)],
+            ("proposal", id),
+        )
+        .await?;
     let mut proposal = Box::pin(decisions::decide(&account, actor, &mut case, id, input)).await?;
     proposal.refresh().await?;
 

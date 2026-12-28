@@ -10,7 +10,7 @@ use crate::models::{Account, DataBreach, Doctor, Therapist};
 use crate::services::care_access;
 use crate::services::data_breaches::{self, BreachProgress, NewBreach};
 use crate::services::people::{AccountRef, People};
-use crate::services::permissions::{self, Permission, PermissionContext};
+use crate::services::permissions::Permission;
 
 #[derive(Serialize)]
 struct BreachView {
@@ -113,24 +113,23 @@ async fn follower_role(account: &Account) -> laravel::Result<Option<&'static str
         return Ok(Some("department_head"));
     }
 
-    Ok(holds(account, Permission::DataBreachesManage).await?.then_some("admin"))
+    Ok(care_access::holds(account, Permission::DataBreachesManage)
+        .await?
+        .then_some("admin"))
 }
 
-/// Any member of staff who notices a leak must report it at once.
+/// Any member of staff who notices a leak must report it at once. The log says who they are at the clinic.
 async fn reporter_role(account: &Account) -> laravel::Result<Option<&'static str>> {
+    let is_follower = care_access::holds(account, Permission::DataBreachesManage).await?;
+    if !is_follower && !care_access::holds(account, Permission::DataBreachesReport).await? {
+        return Ok(None);
+    }
     if Doctor::find(account.id).await?.is_some() {
         return Ok(Some("doctor"));
     }
     if Therapist::find(account.id).await?.is_some() {
         return Ok(Some("therapist"));
     }
-    if holds(account, Permission::DataBreachesManage).await? {
-        return Ok(Some("admin"));
-    }
 
-    Ok(holds(account, Permission::DataBreachesReport).await?.then_some("staff"))
-}
-
-async fn holds(account: &Account, permission: Permission) -> laravel::Result<bool> {
-    permissions::check(account, permission, &PermissionContext::global()).await
+    Ok(Some(if is_follower { "admin" } else { "staff" }))
 }

@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use crate::models::{Account, TherapyOrder};
 use crate::services::care_access::Party;
 use crate::services::cases::Case;
+use crate::services::permissions::Permission;
 use crate::services::staffing::therapists::{self, TherapistChange};
 use crate::services::staffing::{candidates, orders};
 
@@ -74,8 +75,8 @@ pub async fn show_handover(
 ) -> laravel::Result<Json<Value>> {
     let order = TherapyOrder::find_or_fail(id).await?;
     let case = Case::load(order.episode_id).await?;
-    case.require(&account, &[Party::MainDoctor, Party::Therapist], ("therapy_order", id))
-        .await?;
+    let readers = [Party::MainDoctor, Party::Therapist].map(|party| party(Permission::PatientsRoadmapsView));
+    case.require(&account, &readers, ("therapy_order", id)).await?;
 
     Ok(Json(json!({ "handover_note": therapists::handover(&order).await? })))
 }
@@ -87,9 +88,8 @@ pub async fn update_handover(
 ) -> laravel::Result<NoContent> {
     let order = TherapyOrder::find_or_fail(id).await?;
     let mut case = Case::load(order.episode_id).await?;
-    let actor = case
-        .require(&account, &[Party::MainDoctor, Party::Therapist], ("therapy_order", id))
-        .await?;
+    let writers = [Party::MainDoctor, Party::Therapist].map(|party| party(Permission::PatientsHandoversWrite));
+    let actor = case.require(&account, &writers, ("therapy_order", id)).await?;
     therapists::write_handover(&account, actor, &mut case, id, input.handover_note).await?;
 
     Ok(NoContent)

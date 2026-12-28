@@ -24,7 +24,7 @@ pub async fn index(
     Authenticated(account): Authenticated<Account>,
     Query(query): Query<CallTaskQuery>,
 ) -> laravel::Result<Json<Value>> {
-    care_access::require_reception(&account, Permission::AppointmentsManage).await?;
+    care_access::require_permission(&account, Permission::AppointmentsManage).await?;
     let page = CallTask::query()
         .filter(CallTask::done_at.is_null())
         .order_by(CallTask::created_at.asc())

@@ -8,9 +8,10 @@ use crate::models::{Account, CancelReason, Patient, Visit, VisitStatus};
 use crate::services::bookings::visits::{self, NewVisit};
 use crate::services::bookings::{Cancellation, NewTime, planned};
 use crate::services::care_access::{self, Actor, Party};
-use crate::services::permissions::{self, Permission, PermissionContext};
+use crate::services::permissions::Permission;
 use crate::services::{cases, clinic_time, pages};
 
+const MAIN_DOCTOR: Party = Party::MainDoctor(Permission::PatientsVisitsManage);
 pub(super) const RECEPTION: Party = Party::Reception(Permission::AppointmentsManage);
 
 #[laravel::query]
@@ -42,8 +43,9 @@ pub async fn index(
         )
         .filter(Visit::cancel_reason.is_null() | Visit::cancel_reason.ne(CancelReason::Rescheduled));
     let sees_all = care_access::head(&account).await?.is_some()
-        || permissions::check(&account, Permission::AppointmentsManage, &PermissionContext::global()).await?;
+        || care_access::holds(&account, Permission::AppointmentsManage).await?;
     if !sees_all {
+        care_access::require_permission(&account, Permission::PatientsVisitsManage).await?;
         let episodes = cases::ids_as_doctor(account.id).await?;
         visits = visits.filter(
             Visit::episode_id.is_in(episodes)
@@ -76,13 +78,7 @@ pub async fn store(
     Valid(input): Valid<NewVisit>,
 ) -> laravel::Result<Created<Value>> {
     let patient = Patient::find_or_fail(input.patient_id).await?;
-    let actor = care_access::require(
-        &account,
-        &patient,
-        &[Party::MainDoctor, RECEPTION],
-        ("patient", patient.id),
-    )
-    .await?;
+    let actor = care_access::require(&account, &patient, &[MAIN_DOCTOR, RECEPTION], ("patient", patient.id)).await?;
     let visit = Box::pin(visits::book(&account, actor, &patient, input)).await?;
 
     Ok(Created(json!({ "visit": visits::view(visit).await? })))
@@ -97,8 +93,8 @@ pub async fn show(
     // visit. The booking itself holds no medical information...
     let is_theirs =
         visit.covering_doctor_id == Some(account.id) || (visit.episode_id.is_none() && visit.doctor_id == account.id);
-    if !is_theirs {
-        access(&account, &visit, &[Party::MainDoctor, RECEPTION]).await?;
+    if !is_theirs || !care_access::holds(&account, Permission::PatientsVisitsManage).await? {
+        access(&account, &visit, &[MAIN_DOCTOR, RECEPTION]).await?;
     }
 
     Ok(Json(json!({ "visit": visits::view(visit).await? })))
@@ -110,7 +106,7 @@ pub async fn update(
     Valid(input): Valid<NewTime>,
 ) -> laravel::Result<Json<Value>> {
     let visit = Visit::find_or_fail(id).await?;
-    let (actor, patient) = access(&account, &visit, &[Party::MainDoctor, RECEPTION, Party::Decider]).await?;
+    let (actor, patient) = access(&account, &visit, &[MAIN_DOCTOR, RECEPTION, Party::Decider]).await?;
     let visit = Box::pin(visits::move_to(&account, actor, &patient, id, input)).await?;
 
     Ok(Json(json!({ "visit": visits::view(visit).await? })))
@@ -122,7 +118,7 @@ pub async fn cancel(
     Valid(input): Valid<Cancellation>,
 ) -> laravel::Result<Json<Value>> {
     let visit = Visit::find_or_fail(id).await?;
-    let (actor, patient) = access(&account, &visit, &[Party::MainDoctor, RECEPTION, Party::Decider]).await?;
+    let (actor, patient) = access(&account, &visit, &[MAIN_DOCTOR, RECEPTION, Party::Decider]).await?;
     let visit = Box::pin(visits::cancel(&account, actor, &patient, id, input)).await?;
 
     Ok(Json(json!({ "visit": visits::view(visit).await? })))

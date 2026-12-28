@@ -1,13 +1,12 @@
-use app::models::{AccessLog, Account, DataBreach};
+use app::models::{AccessLog, Account, DataBreach, TherapyType};
 use app::services::data_breaches::remind;
-use app::services::permissions::Permission;
 use laravel::db;
 use laravel::prelude::*;
 use laravel::str::uuid7;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
-use crate::support::{Clinic, doctor, staff};
+use crate::support::{Clinic, doctor, person, staff, therapist};
 
 fn report(is_attack: bool) -> Value {
     json!({
@@ -25,14 +24,14 @@ async fn admin_and_head(clinic: &Clinic) -> laravel::Result<(Account, Account)> 
     let head = doctor().await?;
     clinic.appoint_head(&head);
 
-    Ok((staff(&[Permission::DataBreachesManage]).await?, head))
+    Ok((staff("admin").await?, head))
 }
 
 #[laravel::test]
 async fn any_staff_member_reports_a_leak_and_admins_and_the_head_hear_at_once(app: Application) -> laravel::Result<()> {
     let clinic = Clinic::open(&app);
     let (admin, head) = admin_and_head(&clinic).await?;
-    let receptionist = staff(&[Permission::DataBreachesReport]).await?;
+    let receptionist = staff("receptionist").await?;
     let body = report(false);
 
     let first = clinic
@@ -55,15 +54,19 @@ async fn any_staff_member_reports_a_leak_and_admins_and_the_head_hear_at_once(ap
             .await?
     );
 
+    for account in [
+        doctor().await?,
+        therapist(TherapyType::Physical).await?,
+        staff("curator").await?,
+    ] {
+        clinic.post(&account, "/api/data-breaches", report(true)).await?.ok();
+    }
     clinic
-        .post(&doctor().await?, "/api/data-breaches", report(true))
-        .await?
-        .ok();
-    clinic
-        .post(&staff(&[]).await?, "/api/data-breaches", report(true))
+        .post(&person().await?, "/api/data-breaches", report(true))
         .await?
         .refused(403);
     clinic.get(&receptionist, "/api/data-breaches").await?.refused(403);
+    clinic.get(&admin, "/api/data-breaches").await?.ok();
 
     Ok(())
 }

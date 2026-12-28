@@ -10,7 +10,7 @@ use crate::services::care_access::{self, Party};
 use crate::services::permissions::Permission;
 
 pub async fn index(Authenticated(account): Authenticated<Account>) -> laravel::Result<Json<Value>> {
-    care_access::require_reception(&account, Permission::AppointmentsManage).await?;
+    care_access::require_permission(&account, Permission::AppointmentsManage).await?;
 
     Ok(Json(
         json!({ "entries": waitlist::views(waitlist::open().await?).await? }),
