@@ -25,7 +25,7 @@ import {
 } from "./role-detail-fields"
 import { newRoleSchema } from "./role-schema"
 
-const EMPTY_ROLE = { name: "", display_name: "", description: "", weight: 0 }
+const EMPTY_ROLE = { name: "", label: "", description: "", weight: 0 }
 
 export function CreateRoleDialog() {
   const [open, setOpen] = useState(false)
@@ -42,8 +42,8 @@ export function CreateRoleDialog() {
         submitErrors(
           create.mutateAsync({
             name: value.name.trim().toLowerCase(),
-            display_name: value.display_name.trim(),
-            description: value.description.trim() || null,
+            label: value.label.trim(),
+            description: value.description.trim(),
             weight: value.weight,
           })
         ),
@@ -103,7 +103,7 @@ export function CreateRoleDialog() {
                 </Field>
               )}
             </form.Field>
-            <form.Field name="display_name">
+            <form.Field name="label">
               {(field) => <DisplayNameField field={field} />}
             </form.Field>
             <form.Field name="description">

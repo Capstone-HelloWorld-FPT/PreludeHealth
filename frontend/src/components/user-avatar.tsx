@@ -16,7 +16,7 @@ const GRADIENTS = [
 const ANGLES = [0, 45, 90, 135] as const
 
 /**
- * A user's photo when they have one (`src` is a same-origin API URL), else
+ * A user's photo when they have one (`src` is a data URL), else
  * their Prelude avatar. Decorative: the user's name always sits beside it.
  */
 export function UserAvatar({
@@ -25,7 +25,7 @@ export function UserAvatar({
   className,
 }: {
   id: number
-  src?: string | null
+  src?: string
   className?: string
 }) {
   return (

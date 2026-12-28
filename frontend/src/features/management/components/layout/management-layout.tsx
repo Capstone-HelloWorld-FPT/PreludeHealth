@@ -29,7 +29,7 @@ export function ManagementLayout() {
     return null
   }
 
-  if (!user.profile_completed) {
+  if (!user.has_completed_profile) {
     void navigate({ to: "/complete-profile" })
     return null
   }

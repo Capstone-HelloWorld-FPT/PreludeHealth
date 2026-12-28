@@ -2,8 +2,7 @@ import { useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
-import { UserAvatar } from "@/components/user-avatar"
-import { ApiError } from "@/features/auth"
+import { AccountAvatar, ApiError } from "@/features/auth"
 import type { AuthUser } from "@/features/auth"
 
 import { AVATAR_ACCEPT, AvatarUploadError } from "../api/account"
@@ -30,7 +29,7 @@ export function AvatarEditor({ user }: { user: AuthUser }) {
     <SettingsRow label="Profile photo">
       <div className="flex items-center gap-4">
         <div className="relative">
-          <UserAvatar id={user.id} src={user.avatar_url} className="size-12" />
+          <AccountAvatar user={user} className="size-12" />
           {isBusy ? (
             <div className="absolute inset-0 grid place-items-center rounded-full bg-background/70">
               <Spinner className="size-4" />
@@ -39,9 +38,7 @@ export function AvatarEditor({ user }: { user: AuthUser }) {
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{user.full_name}</p>
-          <p className="truncate text-sm text-muted-foreground">
-            {user.email ?? user.phone}
-          </p>
+          <p className="truncate text-sm text-muted-foreground">{user.email}</p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <Button

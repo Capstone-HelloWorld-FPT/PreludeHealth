@@ -19,7 +19,7 @@ export function GrantScope({
   expiresAt,
 }: {
   context: PermissionContext
-  expiresAt: string | null
+  expiresAt?: string
 }) {
   const entries = Object.entries(context)
   if (entries.length === 0 && !expiresAt) return null

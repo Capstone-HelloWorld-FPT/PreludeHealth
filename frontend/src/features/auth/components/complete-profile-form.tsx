@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 
-import { authKeys, completeProfile } from "../api/auth"
+import { authKeys, updateProfile } from "../api/auth"
 import { ApiError } from "../api/client"
 import { useCurrentUser } from "../hooks/use-auth"
 import type { BiologicalSex } from "../types"
@@ -90,7 +90,7 @@ function CompleteProfileForm({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
   const mutation = useMutation({
-    mutationFn: completeProfile,
+    mutationFn: updateProfile,
     onSuccess: async ({ account: user }) => {
       queryClient.setQueryData(authKeys.me, user)
       await navigate({ to: "/home" })
@@ -129,7 +129,7 @@ function CompleteProfileForm({
       setFieldErrors({})
       await mutation.mutateAsync({
         first_name: value.first_name.trim(),
-        middle_name: value.middle_name.trim() || null,
+        middle_name: value.middle_name.trim(),
         last_name: value.last_name.trim(),
         biological_sex: value.biological_sex as BiologicalSex,
         date_of_birth: value.date_of_birth,

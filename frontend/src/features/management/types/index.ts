@@ -1,3 +1,5 @@
+import type { AuthUser } from "@/features/auth"
+
 /** Key/value scope of a grant, such as `{ clinic_id: "2" }`. Empty means global. */
 export type PermissionContext = Record<string, string>
 
@@ -24,65 +26,47 @@ export interface PermissionCatalog {
 /** A permission node set on a user or a role: an exact node or a wildcard. */
 export interface PermissionNode {
   id: number
-  subject_type: "account" | "role"
-  subject_id: number
   node: string
   allowed: boolean
   context: PermissionContext
-  expires_at: string | null
-  created_at: string
+  expires_at?: string
 }
 
 export interface RoleParentLink {
   id: number
-  role_id: number
   parent_role_id: number
   context: PermissionContext
-  expires_at: string | null
-}
-
-export interface Role {
-  id: number
-  name: string
-  display_name: string
-  description: string | null
-  weight: number
-  /** The `user` role: every account holds it implicitly, and it can't be deleted or assigned. */
-  is_default: boolean
-  created_at: string
-  parents: Array<RoleParentLink>
-  permissions: Array<PermissionNode>
+  expires_at?: string
 }
 
 export interface RoleSummary {
   id: number
   name: string
-  display_name: string
+  label: string
+  description?: string
   weight: number
+  /** Every account holds this role implicitly, and it can't be deleted or assigned. */
+  is_default: boolean
+  created_at: string
 }
 
-export interface ManagedUser {
-  id: number
-  full_name: string
-  email: string | null
-  phone: string | null
-  status: "active" | "suspended"
-  email_verified: boolean
+export interface Role extends RoleSummary {
+  parents: Array<RoleParentLink>
+  permissions: Array<PermissionNode>
+}
+
+export interface ManagedUser extends AuthUser {
   /** Listed in the server's SUPER_ADMINS: every permission, and read-only here. */
   is_super_admin: boolean
-  created_at: string
   roles: Array<RoleSummary>
 }
 
 /** A role the user holds; `id` is the membership's own id. */
 export interface Membership {
   id: number
-  role_id: number
-  name: string
-  display_name: string
-  weight: number
+  role: RoleSummary
   context: PermissionContext
-  expires_at: string | null
+  expires_at?: string
 }
 
 export type DecisionSource =
@@ -99,57 +83,45 @@ export interface PermissionDecision {
 }
 
 export interface UserAccess {
-  account: {
-    id: number
-    full_name: string
-    email: string | null
-    is_super_admin: boolean
-  }
+  account: ManagedUser
   roles: Array<Membership>
   direct_permissions: Array<PermissionNode>
-  effective_permissions: Array<PermissionDecision>
+  decisions: Array<PermissionDecision>
 }
 
 export interface NodeGrantPayload {
   node: string
   allowed: boolean
-  expires_at: string | null
+  expires_at?: string
 }
 
 export interface RolePayload {
   name: string
-  display_name: string
-  description: string | null
+  label: string
+  /** Empty clears it. */
+  description: string
   weight: number
 }
 
 export type RoleUpdatePayload = Omit<RolePayload, "name">
 
-export type AuditAction =
-  | "role.created"
-  | "role.updated"
-  | "role.deleted"
-  | "role.permission.upserted"
-  | "role.permission.deleted"
-  | "role.parent.attached"
-  | "role.parent.detached"
-  | "account.permission.upserted"
-  | "account.permission.deleted"
-  | "account.role.assigned"
-  | "account.role.removed"
-
 export interface AuditEntry {
-  id: number
-  action: AuditAction
-  /** `null` once the account that made the change is deleted. */
-  actor: { id: number; full_name: string; email: string | null } | null
-  target: { type: "account" | "role"; id: number; label: string | null }
+  id: string
+  /** Such as `role.created`; the server may add more. */
+  action: string
+  result: "allowed" | "denied"
+  /** Missing once the account that did it is deleted. */
+  actor?: { id: number; full_name: string; email: string }
+  entity_type?: string
+  entity_id?: string
+  /** The name of the account or role it changed, while that exists. */
+  target?: string
   metadata: Record<string, unknown>
-  created_at: string
+  occurred_at: string
 }
 
 export interface AuditLog {
-  entries: Array<AuditEntry>
+  logs: Array<AuditEntry>
   /** The API returns at most this many of the newest entries. */
   limit: number
 }

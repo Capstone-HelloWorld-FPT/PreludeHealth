@@ -18,7 +18,7 @@ export function OverviewPage() {
   const roles = useQuery({ ...managementQueries.roles(), retry: false })
   const catalog = useQuery({ ...managementQueries.catalog(), retry: false })
 
-  const pending = users.data?.filter((user) => !user.email_verified).length
+  const pending = users.data?.filter((user) => !user.email_verified_at).length
   const withoutRole = users.data?.filter(
     (user) => user.roles.length === 0
   ).length
@@ -71,7 +71,7 @@ export function OverviewPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{user.full_name}</p>
                     <p className="truncate text-xs text-muted-foreground">
-                      {user.email ?? user.phone}
+                      {user.email}
                     </p>
                   </div>
                   <span className="hidden text-sm text-muted-foreground tabular-nums sm:block">
@@ -95,7 +95,7 @@ export function OverviewPage() {
               {roles.data?.map((role) => (
                 <li key={role.id} className="flex items-center gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{role.display_name}</p>
+                    <p className="truncate font-medium">{role.label}</p>
                     <code className="text-xs text-muted-foreground">
                       {role.name}
                     </code>

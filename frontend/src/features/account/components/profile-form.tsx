@@ -70,7 +70,7 @@ export function ProfileForm({
       try {
         const { account: saved } = await mutation.mutateAsync({
           first_name: value.first_name.trim(),
-          middle_name: value.middle_name.trim() || null,
+          middle_name: value.middle_name.trim(),
           last_name: value.last_name.trim(),
           biological_sex: value.biological_sex as BiologicalSex,
           date_of_birth: value.date_of_birth,

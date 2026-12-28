@@ -53,5 +53,5 @@ export function findPermission(
 
 /** Converts a `datetime-local` value into the RFC 3339 instant the API expects. */
 export function toInstant(local: string) {
-  return local ? new Date(local).toISOString() : null
+  return local ? new Date(local).toISOString() : undefined
 }

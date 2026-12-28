@@ -54,7 +54,7 @@ export function RoleSheet({
         {role && (
           <>
             <SheetHeader className="border-b">
-              <SheetTitle>{role.display_name}</SheetTitle>
+              <SheetTitle>{role.label}</SheetTitle>
               <SheetDescription>
                 <code>{role.name}</code> · Priority {role.weight}
                 {role.is_default && " · Every account holds this role"}
@@ -83,7 +83,7 @@ function RoleDetailsForm({ role }: { role: Role }) {
 
   const form = useForm({
     defaultValues: {
-      display_name: role.display_name,
+      label: role.label,
       description: role.description ?? "",
       weight: role.weight,
     },
@@ -92,8 +92,8 @@ function RoleDetailsForm({ role }: { role: Role }) {
       onSubmitAsync: ({ value }) =>
         submitErrors(
           update.mutateAsync({
-            display_name: value.display_name.trim(),
-            description: value.description.trim() || null,
+            label: value.label.trim(),
+            description: value.description.trim(),
             weight: value.weight,
           })
         ),
@@ -112,7 +112,7 @@ function RoleDetailsForm({ role }: { role: Role }) {
       }}
     >
       <FieldGroup>
-        <form.Field name="display_name">
+        <form.Field name="label">
           {(field) => <DisplayNameField field={field} />}
         </form.Field>
         <form.Field name="description">
@@ -168,7 +168,7 @@ function RolePermissions({ role }: { role: Role }) {
 }
 
 function RoleParents({ role, roles }: { role: Role; roles: Array<Role> }) {
-  const names = new Map(roles.map((item) => [item.id, item.display_name]))
+  const names = new Map(roles.map((item) => [item.id, item.label]))
   const linked = new Set(role.parents.map((link) => link.parent_role_id))
   const candidates = roles.filter(
     (item) => item.id !== role.id && !linked.has(item.id)
@@ -198,7 +198,7 @@ function RoleParents({ role, roles }: { role: Role; roles: Array<Role> }) {
   return (
     <SheetSection
       title="Inheritance"
-      description={`${role.display_name} gets every permission of its parent roles.`}
+      description={`${role.label} gets every permission of its parent roles.`}
     >
       {role.parents.length === 0 ? (
         <p className="text-sm text-muted-foreground">
@@ -257,7 +257,7 @@ function RoleParents({ role, roles }: { role: Role; roles: Array<Role> }) {
                     key={candidate.id}
                     value={String(candidate.id)}
                   >
-                    {candidate.display_name}
+                    {candidate.label}
                   </NativeSelectOption>
                 ))}
               </NativeSelect>

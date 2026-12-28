@@ -5,60 +5,34 @@ import { Link, useNavigate } from "@tanstack/react-router"
 import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
-import {
-  Field,
-  FieldGroup,
-  FieldLabel,
-  FieldSeparator,
-} from "@/components/ui/field"
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 
 import { authKeys, loginUser } from "../api/auth"
 import { ApiError } from "../api/client"
+import { nextPage } from "../next-page"
 import { AuthShell } from "./auth-shell"
 import { FieldError } from "./field-error"
-import { GoogleAuthButton } from "./google-auth-button"
 
 const loginSchema = z.object({
   email: z.email("Please enter a valid email address."),
   password: z.string().min(1, "Password is required."),
 })
 
-const oauthErrorMessages: Record<string, string> = {
-  oauth_denied: "Google sign-in was cancelled.",
-  account_suspended: "This account has been suspended.",
-  oauth_unverified_email: "We couldn't confirm your Google email address.",
-}
-
-export function LoginPage({ oauthError }: { oauthError?: string }) {
+export function LoginPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [formError, setFormError] = useState<string | null>(
-    oauthError ? (oauthErrorMessages[oauthError] ?? "Sign-in failed.") : null
-  )
+  const [formError, setFormError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
   const loginMutation = useMutation({
     mutationFn: loginUser,
     onSuccess: async ({ account: user }) => {
       queryClient.setQueryData(authKeys.me, user)
-      await navigate({
-        to: user.profile_completed ? "/home" : "/complete-profile",
-      })
+      await navigate(nextPage(user))
     },
-    onError: async (error) => {
+    onError: (error) => {
       if (error instanceof ApiError) {
-        if (
-          error.status === 403 &&
-          error.code === "email_unverified" &&
-          error.email
-        ) {
-          await navigate({
-            to: "/verify-email",
-            search: { email: error.email },
-          })
-          return
-        }
         if (error.errors) {
           const next: Record<string, string> = {}
           for (const [key, messages] of Object.entries(error.errors)) {
@@ -182,12 +156,6 @@ export function LoginPage({ oauthError }: { oauthError?: string }) {
                 </Button>
               )}
             </form.Subscribe>
-          </Field>
-
-          <FieldSeparator>Or</FieldSeparator>
-
-          <Field>
-            <GoogleAuthButton />
           </Field>
         </FieldGroup>
       </form>

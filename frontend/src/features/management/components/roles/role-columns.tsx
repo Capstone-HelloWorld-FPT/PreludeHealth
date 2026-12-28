@@ -12,17 +12,17 @@ const helper = createColumnHelper<DataTableFeatures, Role>()
 
 /** Columns for the roles table; `roles` resolves parent ids to names. */
 export function roleColumns(roles: Array<Role>) {
-  const names = new Map(roles.map((role) => [role.id, role.display_name]))
+  const names = new Map(roles.map((role) => [role.id, role.label]))
 
   return helper.columns([
-    helper.accessor("display_name", {
+    helper.accessor("label", {
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Role" />
       ),
       cell: ({ row }) => (
         <div className="flex flex-col">
           <span className="flex items-center gap-1.5 font-medium">
-            {row.original.display_name}
+            {row.original.label}
             {row.original.is_default && (
               <Badge variant="secondary" title="Every account holds this role">
                 Default

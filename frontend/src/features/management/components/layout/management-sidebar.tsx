@@ -31,9 +31,8 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { UserAvatar } from "@/components/user-avatar"
 import { AccountSettingsDialog } from "@/features/account"
-import { useLogout } from "@/features/auth"
+import { AccountAvatar, useLogout } from "@/features/auth"
 import type { AuthUser } from "@/features/auth"
 
 import { managementQueries } from "../../api/management"
@@ -134,7 +133,7 @@ function usePendingAccounts(enabled: boolean) {
     ...managementQueries.users(),
     enabled,
     retry: false,
-    select: (users) => users.filter((user) => !user.email_verified).length,
+    select: (users) => users.filter((user) => !user.email_verified_at).length,
   })
   return data ?? 0
 }
@@ -153,7 +152,7 @@ function AccountMenu({ user }: { user: AuthUser }) {
             render={<SidebarMenuButton variant="outline" className="h-10" />}
             aria-label={`Account menu for ${user.full_name}`}
           >
-            <UserAvatar id={user.id} src={user.avatar_url} className="size-6" />
+            <AccountAvatar user={user} className="size-6" />
             <span className="min-w-0 flex-1 truncate font-medium">
               {user.full_name}
             </span>

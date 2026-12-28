@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 const details = {
-  display_name: z
+  label: z
     .string()
     .trim()
     .min(1, "Enter a display name.")
@@ -20,7 +20,7 @@ export const newRoleSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, "Enter a key.")
+    .min(2, "At least 2 characters.")
     .max(64, "At most 64 characters.")
     .regex(
       /^[a-z0-9_-]+$/i,

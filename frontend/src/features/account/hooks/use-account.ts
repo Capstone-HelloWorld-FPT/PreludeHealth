@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
-import { authKeys } from "@/features/auth"
+import { authKeys, updateProfile } from "@/features/auth"
 import type { AuthUser } from "@/features/auth"
 
-import { removeAvatar, updateProfile, uploadAvatar } from "../api/account"
+import { removeAvatar, uploadAvatar } from "../api/account"
 
 function useSetCurrentUser() {
   const queryClient = useQueryClient()
@@ -32,7 +32,7 @@ export function useRemoveAvatar() {
     mutationFn: removeAvatar,
     onSuccess: () =>
       queryClient.setQueryData<AuthUser | null>(authKeys.me, (user) =>
-        user ? { ...user, avatar_url: null } : user
+        user ? { ...user, avatar_url: undefined } : user
       ),
   })
 }

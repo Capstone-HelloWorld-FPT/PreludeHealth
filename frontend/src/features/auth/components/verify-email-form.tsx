@@ -13,8 +13,9 @@ import {
   InputOTPSlot,
 } from "@/components/ui/input-otp"
 
-import { authKeys, resendEmailOtp, verifyEmailOtp } from "../api/auth"
+import { authQueries, resendEmailOtp, verifyEmailOtp } from "../api/auth"
 import { ApiError } from "../api/client"
+import { nextPage } from "../next-page"
 import { AuthShell } from "./auth-shell"
 import { FieldError } from "./field-error"
 
@@ -36,11 +37,13 @@ export function VerifyEmailPage({
 
   const verifyMutation = useMutation({
     mutationFn: verifyEmailOtp,
-    onSuccess: async ({ account: user }) => {
-      queryClient.setQueryData(authKeys.me, user)
-      await navigate({
-        to: user.profile_completed ? "/home" : "/complete-profile",
+    onSuccess: async () => {
+      // The code may be entered without a session, such as on another device...
+      const user = await queryClient.fetchQuery({
+        ...authQueries.me(),
+        staleTime: 0,
       })
+      await navigate(user ? nextPage(user) : { to: "/login" })
     },
     onError: (error) => {
       if (error instanceof ApiError) {
@@ -62,8 +65,10 @@ export function VerifyEmailPage({
 
   const resendMutation = useMutation({
     mutationFn: resendEmailOtp,
-    onSuccess: ({ message }) => {
-      setStatusMessage(message)
+    onSuccess: () => {
+      setStatusMessage(
+        "If this address still needs verifying, a new code is on its way."
+      )
       setFormError(null)
     },
     onError: (error) => {

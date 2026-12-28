@@ -3,10 +3,10 @@ import { useNavigate } from "@tanstack/react-router"
 import { Settings2Icon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { UserAvatar } from "@/components/user-avatar"
 import { AccountSettingsDialog } from "@/features/account"
 
 import { useCurrentUser, useLogout } from "../hooks/use-auth"
+import { AccountAvatar } from "./account-avatar"
 import { AuthShell } from "./auth-shell"
 
 export function HomePage() {
@@ -30,19 +30,16 @@ export function HomePage() {
     return null
   }
 
-  if (!user.profile_completed) {
+  if (!user.has_completed_profile) {
     void navigate({ to: "/complete-profile" })
     return null
   }
 
   return (
-    <AuthShell
-      title={`Welcome, ${user.first_name}`}
-      description={user.email ?? user.phone}
-    >
+    <AuthShell title={`Welcome, ${user.first_name}`} description={user.email}>
       <div className="flex flex-col gap-4">
         <div className="flex justify-center">
-          <UserAvatar id={user.id} src={user.avatar_url} className="size-16" />
+          <AccountAvatar user={user} className="size-16" />
         </div>
         <div className="rounded-xl border border-border p-4 text-sm">
           <dl className="grid grid-cols-2 gap-y-2">
