@@ -1,21 +1,15 @@
-# Packages the release binary CI builds with `cargo build --release` (see .github/workflows/ci.yml),
-# so Rust never compiles inside Docker. The base matches the CI runner (ubuntu-24.04-arm, as the server is ARM64) so the glibc
-# the binary links against is always present: build the binary on that runner, not on a newer host.
-FROM ubuntu:24.04
-# tzdata: the scheduler resolves time zones (even UTC) from the system database.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl tzdata \
-    && rm -rf /var/lib/apt/lists/*
-WORKDIR /app
-COPY target/release/backend ./backend
-COPY storage ./storage
+FROM golang:1.27-alpine AS builder
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/server ./cmd/server
 
-ENV APP_ENV=production \
-    APP_DEBUG=false \
-    LOG_CHANNEL=stderr \
-    SERVER_HOST=0.0.0.0 \
-    SERVER_PORT=8000
+FROM gcr.io/distroless/static-debian13:nonroot
+COPY --from=builder /out/server /server
+ENV APP_ENV=production
 EXPOSE 8000
-HEALTHCHECK --interval=15s --timeout=5s --start-period=30s CMD curl -fsS http://localhost:8000/up || exit 1
-
-CMD ["sh", "-c", "./backend migrate --force && exec ./backend"]
+HEALTHCHECK --interval=10s --timeout=5s --start-period=30s CMD ["/server", "-healthcheck"]
+ENTRYPOINT ["/server"]
+# Applies pending migrations first, under a PostgreSQL lock, so instances may start together.
+CMD ["-migrate"]

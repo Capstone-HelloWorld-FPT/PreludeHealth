@@ -1,14 +1,16 @@
-FROM node:latest AS build
+# Build it from the repository root, where the lockfile is: docker build -f frontend/Dockerfile .
+FROM node:26 AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
+COPY frontend/package.json frontend/
 RUN npm ci
-COPY . .
-RUN npm run build
+COPY frontend frontend
+RUN npm run build -w frontend
 
 # Nitro bundles the server and its dependencies into .output, so no node_modules here.
-FROM node:slim
+FROM node:26-slim
 WORKDIR /app
-COPY --from=build /app/.output ./
+COPY --from=build /app/frontend/.output ./
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3000

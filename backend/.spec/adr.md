@@ -1,72 +1,34 @@
-# Quyết định thiết kế backend
+# Quyết định Kiến trúc (ADR) — PreludeHealth Go Backend
 
-Mỗi mục ghi quyết định, lý do và điều kéo theo. Thêm mục mới, không sửa mục cũ; thay đổi thì ghi "Thay ADR-…".
+## ADR-01: Chuyển sang Pure Permission-Based Auth System
+- **Bối cảnh**: Mô hình cũ trộn lẫn permission động với các role phòng khám cố định (`BuiltInRoles`, `Work/Personal` area, `DepartmentHead`/`HeadDelegations`), gây phức tạp và rẽ nhánh kiểm quyền ở nhiều nơi.
+- **Quyết định**: Mọi kiểm quyền trong hệ thống chỉ dựa trên **permission nodes** (hỗ trợ wildcard, allow/deny, `context` scope, `expires_at`) kết hợp **role inheritance** có kiểm tra chống vòng lặp (`role_parents`). Bỏ hoàn toàn hardcode theo tên role và bỏ phân vùng phiên `work`/`personal`.
+- **Hệ quả**: Thêm vai trò hay chính sách mới không cần sửa code; kiểm quyền đồng nhất trên mọi vertical slice.
 
-## ADR-01 SRS-V3 là chuẩn
-**Quyết định (27/12/2026):** code, bảng và API làm theo SRS-V3 bản 27/12/2026 cả nhóm đã duyệt. Chỗ code đang khác thì sửa code.
-**Kéo theo:** chỗ SRS ghi là chờ mentor vẫn làm theo SRS trước (mục 9 của `spec.md`).
+## ADR-02: Vertical Slice Architecture (Agent-First)
+- **Quyết định**: Tổ chức mã nguồn theo từng tính năng (`internal/features/<slice>/`) thay vì tách lớp ngang (`handlers/`, `services/`, `repositories/`). Mỗi slice chứa trọn vẹn Huma endpoints, DTO, domain logic và unit test; `internal/platform/` chỉ giữ các primitive dùng chung thực sự (`config`, `db`, `audit`, `auth`, `rbac`, `mailer`, `storage`).
+- **Lý do**: Giảm nhiễu ngữ cảnh khi cả con người lẫn AI coding agents đọc/sửa một tính năng, không phải nhảy qua nhiều thư mục.
 
-## ADR-02 Không làm ba luồng AI và tài liệu
-**Quyết định (27/12/2026):** CAP-67, 68, 69 nằm ngoài. Backend chỉ có phần giao tiếp (BE-39) và phải chạy đủ khi chưa có AI.
-**Lý do:** SRS cho bác sĩ lập lộ trình thủ công (BR-63-11). Nhánh `guideline-library` là bản thử nghiệm.
+## ADR-03: Go Native First — Huma v2 (`net/http`) + Ent + Goose + Eino
+- **HTTP**: Dùng `github.com/danielgtaylor/huma/v2` với adapter `humago` trên `net/http.ServeMux` chuẩn của Go. Không dùng router bên thứ ba.
+- **ORM & Migration**: Dùng `entgo.io/ent` cho schema & truy vấn type-safe, kết hợp SQL migrations có phiên bản (xem ADR-07).
+- **Auth & Storage**: Tự cài đặt gọn nhẹ bằng Go stdlib + `x/crypto/argon2` + `golang-jwt/jwt/v5` (Argon2id, HS256 JWT, AWS SigV4 presign, Imgproxy HMAC-SHA256, Resend HTTP client) thay vì kéo thêm các SDK nặng hoặc auth framework không tương thích Ent.
+- **AI**: Dùng CloudWeGo Eino (`eino-ext/components/model/openai`) kèm adapter SSE chuẩn Vercel AI SDK v5/v6 (`x-vercel-ai-ui-message-stream: v1`).
 
-## ADR-03 Theo dõi quy tắc bằng bảng và kiểm bằng `cargo test`
-**Quyết định:** `rules.tsv` liệt kê mọi quy tắc của SRS. `tests/spec.rs` đọc bảng này và báo lỗi khi thiếu quy tắc, việc không tồn tại, hoặc quy tắc ghi "done" mà không có test.
-**Lý do:** nằm trong `cargo test` nên CI hiện có tự chạy, không cần cài thêm gì.
-**Giới hạn:** bảng chỉ có mã `BR` và `QC`; mã `DK`, `CS` ở mục 8 SRS không được theo dõi (mục 10 của `spec.md`). Chỉ kiểm được test có tồn tại. Test có kiểm đúng quy tắc không là việc của người review.
+## ADR-04: Sinh TypeScript Client SDK từ OpenAPI 3.1
+- **Quyết định**: Huma v2 tự sinh đặc tả OpenAPI 3.1 qua `cmd/openapi` mà không cần kết nối DB. Frontend sinh TypeScript types/client từ đặc tả này (`openapi-typescript` / `openapi-fetch`) thay vì viết tay DTO hoặc phụ thuộc vào client SDK của bên thứ ba.
 
-## ADR-04 Nhật ký trong cùng transaction, trừ việc cấp cứu
-**Quyết định:** thao tác và nhật ký cùng một transaction. Với việc ở QC-25, thao tác được lưu trước; nếu ghi `access_logs` lỗi thì sự kiện vào bảng chờ và được ghi bù.
-**Lý do:** SRS yêu cầu không ghi được nhật ký thì thao tác thất bại, nhưng cấp cứu không được chờ nhật ký.
-**Giới hạn:** cơ sở dữ liệu ngừng hẳn thì không lưu được gì. Lúc đó ứng dụng giữ việc trên máy và gửi lại (QC-30).
+## ADR-05: Append-Only Audit Log trong cùng Transaction
+- **Quyết định**: Mọi thay đổi dữ liệu và phân quyền đều ghi `access_logs` trong cùng `db.WithTx`. PostgreSQL trigger chặn mọi thao tác `UPDATE`, `DELETE` và `TRUNCATE` trên `access_logs`.
 
-## ADR-05 Quyền hai lớp
-**Quyết định:** quyền theo vai trò dùng hệ `permission_nodes` đang có. Quan hệ với người bệnh (bác sĩ chính, khám thay, KTV phụ trách, tập thay, bác sĩ giữ cảnh báo, người nhà theo nhóm) kiểm bằng policy đọc dữ liệu hiện tại, không lưu thành quyền.
-**Lý do:** đổi bác sĩ, hết buổi hoặc gỡ liên kết phải mất quyền ngay. Lưu thành quyền thì dễ quên thu hồi.
-**Kéo theo:** không lưu tạm (cache) kết quả lớp 2. `SUPER_ADMINS` hiện có mọi quyền theo vai trò; lớp 2 vẫn phải chặn họ đọc bệnh án.
+## ADR-06: Không giữ Legacy Backward Compatibility
+- **Quyết định**: Chỉ hỗ trợ Argon2id (bỏ legacy bcrypt), chỉ giữ tài nguyên phiên `/api/auth/session` (bỏ alias `/login`, `/refresh`, `/logout`), bỏ Google OAuth, và chỉ giữ trong `ent/schema/` những bảng đang được sử dụng thực tế.
 
-## ADR-06 Thiếu cấu hình thì khóa chức năng
-**Quyết định:** đọc cấu hình qua một hàm trả lỗi `setting_missing` khi chưa có giá trị đã lưu. Không đặt giá trị mặc định trong code hay migration.
-**Kéo theo:** test của chức năng phải có một ca thiếu cấu hình.
+## ADR-07: Goose chạy migration, Ent sinh migration
+- **Quyết định**: `cmd/migration` dùng API versioned migration của Ent (`NamedDiff`, `ModeReplay`, thư mục định dạng Goose) để sinh file SQL từ `ent/schema/`. Server nhúng các file đó và chạy bằng Goose Provider với session lock của PostgreSQL. Chỉ hỗ trợ PostgreSQL.
+- **Lý do**: Image production chỉ có một binary, không cần cài Atlas CLI trên máy dev, CI hay server. Trigger và function viết tay bằng SQL thường, không cần Atlas Pro.
+- **Hệ quả**: `atlas.sum` giữ checksum; sửa migration bằng tay phải chạy `go run ./cmd/migration -rehash`. Test tự so migration với `ent/schema/`.
 
-## ADR-07 Thêm phiên bản, không ghi đè
-**Quyết định:** dữ liệu chuyên môn, đồng ý, quyền người nhà, cấu hình: mỗi lần đổi là dòng mới có `version_no`. Chỉ các cột kết thúc (ngày kết thúc, người duyệt) được điền sau.
-**Kéo theo:** quy tắc "chỉ một dòng đang hiệu lực" đặt bằng unique index có điều kiện ở cơ sở dữ liệu, không chỉ kiểm trong code.
-
-## ADR-08 Giờ
-**Quyết định:** lưu UTC. Ngày, buổi, ngày làm việc tính theo giờ Việt Nam và giờ mở cửa trong cấu hình. Code lấy giờ qua `laravel::now()` để test đặt được giờ.
-
-## ADR-09 Tự đăng ký chỉ dành cho người nhà, bỏ đăng nhập Google
-**Quyết định:** tài khoản người bệnh do quầy tạo (BE-14), tài khoản nhân viên do Quản trị tạo (BE-07). Người nhà tự đăng ký bằng số điện thoại và OTP, bắt buộc có mã mời còn hạn (BE-37).
-**Lý do:** BR-107-01, BR-107-02, BR-70-04. SRS không có đăng nhập Google. SRS không ghi rõ phải kiểm mã trước khi tạo tài khoản; backend kiểm trước để không ai tạo được tài khoản khi chưa được mời.
-**Kéo theo:** frontend đang dùng hai cách này nên phải đổi cùng lúc. Quản trị đầu tiên vẫn vào được nhờ `SUPER_ADMINS`, nhưng cần một lệnh tạo tài khoản đó.
-
-## ADR-10 Harness tự đủ
-**Quyết định:** `harness/verify.sh` chỉ cần Bash, Rust và Docker. Nó chạy đúng các bước của CI và luôn dùng cơ sở dữ liệu cục bộ trong Docker, không đọc `DATABASE_URL` của máy.
-**Lý do:** ai trong nhóm cũng chạy được, và không thể vô tình chạy test vào cơ sở dữ liệu thật.
-
-## ADR-11 Hợp đồng API và port để các bên làm song song
-**Quyết định:** `port/contract/` ghi mọi API bằng OpenAPI, mỗi luồng một file. `port/mock/` trả dữ liệu ví dụ từ chính các file đó. `port/*.rs` là trait mà luồng này cần ở luồng khác, kèm bản giả dùng tới khi có bản thật.
-**Lý do:** frontend và mobile không phải chờ backend; hai người làm hai luồng backend không phải chờ nhau, và ít khi sửa cùng một file.
-**Kéo theo:** hợp đồng viết trước code, nên có thể sai khi làm thật. Khi đó sửa hợp đồng trong cùng thay đổi với code. `tests/contract.rs` giữ API `live` khớp với API đang chạy; `tests/port.rs` không cho việc đã đóng còn dùng bản giả.
-**Giới hạn:** bản giả chỉ chạy ở `local` và `testing`. Nơi khác, luồng cần nó trả lỗi 500 thay vì dữ liệu giả. Vì vậy một luồng chỉ được bật cho người dùng khi mọi port nó dùng đã nối thật.
-
-## ADR-12 Ba loại cấu hình (Thay ADR-06 ở phần giá trị mặc định)
-**Quyết định (27/12/2026):** mỗi khóa cấu hình là "phải nhập", "gợi ý" hoặc "mặc định". Hai loại đầu vẫn theo ADR-06: chưa lưu thì khóa chức năng. Loại "mặc định" có giá trị chạy ngay, khai báo ở cùng một chỗ với danh sách khóa.
-**Lý do:** nhóm chốt ba lựa chọn của Trưởng khoa có mặc định (lễ tân xếp KTV; bài thận trọng không tập ở nhà; giấy ra viện không bắt buộc). Các số kỹ thuật như đăng nhập cũng chạy ngay từ lúc cài đặt, vì chưa có chúng thì chưa ai đăng nhập an toàn được (BR-106-11).
-**Kéo theo:** con số chuyên môn không bao giờ thuộc loại "mặc định".
-
-## ADR-13 Một tài khoản, hai phần
-**Quyết định (27/12/2026):** nhân viên cũng là người bệnh hoặc người nhà thì dùng một tài khoản, có phần Làm việc và phần Cá nhân. Mỗi phiên ghi đang ở phần nào (`refresh_tokens.area`). Lớp 2 chặn quyền nhân viên trên hồ sơ của chính người đó.
-**Lý do:** một số điện thoại là một tài khoản. Nghỉ việc chỉ được tắt phần Làm việc.
-**Kéo theo:** "khóa vì nghỉ việc" và "khóa cả tài khoản" là hai trạng thái khác nhau. `accounts.suspended_at` hiện khóa cả tài khoản nên không dùng cho nghỉ việc được.
-
-## ADR-14 Phiên đăng nhập là một tài nguyên
-**Quyết định (27/12/2026):** `POST /api/auth/session` là đăng nhập, `DELETE /api/auth/session` là đăng xuất, `POST /api/auth/session/tokens` là làm mới. Tạo mới trả 201, xóa trả 204.
-**Lý do:** REST đặt tên theo thứ được tạo hay xóa, không theo hành động. Làm mới là POST vì mỗi refresh token chỉ dùng một lần, gửi lại không cho cùng kết quả; PUT đòi gửi lại phải như nhau.
-**Kéo theo:** `/login`, `/refresh`, `/logout` còn chạy và được đánh dấu `deprecated`, vì web đang gọi. Web và mobile chuyển xong thì xóa ba route cũ cùng test của chúng.
-
-## ADR-15 Gửi lại PUT không báo lỗi
-**Quyết định (27/12/2026):** PUT đặt một trạng thái. Trạng thái đã đúng như yêu cầu thì trả kết quả như lần đầu và không làm gì thêm. `409` chỉ khi nội dung khác hoặc sai trạng thái. PUT không trả `201`.
-**Lý do:** điện thoại mất mạng sau khi máy chủ đã làm xong sẽ gửi lại; báo lỗi lúc đó khiến người dùng tưởng chưa xong. HTTP cũng quy định PUT gửi lại phải cho cùng kết quả.
-**Kéo theo:** mỗi API PUT cần một test gửi hai lần: lần hai trả như lần đầu, số phiên bản, nhật ký và thông báo không tăng. Việc duyệt hoặc từ chối dùng chung một đường dẫn `/decision`.
+## ADR-08: Chỉ được thay đổi quyền mình đang có
+- **Bối cảnh**: Người có `roles.update` hoặc `accounts.permissions.manage` có thể tự cấp cho mình `*`.
+- **Quyết định**: Mọi thay đổi quyền kiểm tra người thực hiện đang có toàn bộ quyền bị ảnh hưởng, gồm cả quyền bị chặn vì gỡ một lệnh chặn cũng là cấp quyền.

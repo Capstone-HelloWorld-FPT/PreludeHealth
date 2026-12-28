@@ -6,48 +6,34 @@ Public repository under a proprietary license (see `LICENSE`): the code is visib
 
 ```
 .
-├── backend/    REST API — Laravel for Rust (PostgreSQL, Redis). No server-rendered UI.
+├── backend/    REST API — Go (Huma, Ent, PostgreSQL). No server-rendered UI. See backend/AGENTS.md
 ├── frontend/   TanStack Start (React 19, TypeScript, SSR, React Compiler enabled), consumes the backend API
 ├── desktop/    Prelude Studio: Windows app (Rust, GPUI) that extracts Bộ Y tế guideline PDFs with MinerU for review (see desktop/README.md)
-├── .agents/    Agent skills for the backend (see "Skills" below)
-├── Makefile    `make dev`: Docker services + backend + frontend. `make up` / `make down`: services only. `make check`: all checks. `make hooks`: enable git hooks
-├── compose.local.yml  Local PostgreSQL + Redis
+├── archieved/  Old code kept for reference: `backend/` is the previous Laravel for Rust API. Never build on it or edit it
+├── turbo.json, go.work, package.json   Turborepo: `backend` (Go workspace) and `frontend` (npm workspace). One `package-lock.json`, at the root
+├── compose.local.yml  Local PostgreSQL, Redis, SeaweedFS (S3) and imgproxy
 ├── AGENTS.md   This file (CLAUDE.md imports it)
 └── LICENSE
 ```
 
-Each app is an independent project. Run commands from inside the app's folder, never from the root.
+Run `npm install` once, then everything from the root with npm:
+
+- `npm run dev`: Docker services, backend and frontend. `npm run up` / `npm run down`: services only
+- `npm run check`: format, lint, types and tests. `npm run build`, `npm test`, `npm run lint`: one of them
+- `npm run hooks`: enable the git hooks
+- Add `-- --filter=backend` or `-- --filter=frontend` to `check`, `build`, `test` or `lint` for one app
+- Add a frontend package: `npm install <package> -w frontend`
+
+Turborepo runs these tasks. `desktop/` isn't part of it: run its commands from its own folder.
 
 ## Backend (`backend/`)
 
-### Layout
+`backend/AGENTS.md` has its layout, commands and rules; `backend/.spec/` has the spec and the decisions behind it. Read them before working there. In short:
 
-- `src/app.rs` — Application configuration (`Application::configure()`): migrations, routing, middleware, auth.
-- `src/routes/api.rs` — All HTTP routes. Registered in the `api` group: stateless, prefixed with `/api`, JSON errors. Health check at `/up`.
-- `src/http/handlers/` — Request handlers organized by resource (create it when adding the first endpoint).
-- `src/models/` — Database models, factories and policies.
-- `src/config/` — Configuration sections (`cors`, `database`).
-- `database/migrations/` — Migrations (forward-only). `database/seeders/` — Seeders.
-- `tests/` — HTTP feature tests (`#[laravel::test]`). Require a running PostgreSQL.
-
-### Commands
-
-- Everything (from the repo root): `make dev` — starts PostgreSQL + Redis, then `laravel dev` here and `npm run dev` in `frontend/`
-- Dev (server + queue worker + scheduler, hot-reloading): `laravel dev` (runs `npm run dev` from `package.json`); needs `watchexec` (`cargo install --locked watchexec-cli`) and `npm install` once
-- Run server alone: `cargo run` (queue worker: `cargo run -- queue:work`)
-- Tests: `cargo test` (filter by name, e.g. `cargo test posts`)
-- App commands: `laravel <command>` (e.g. `laravel migrate`, `laravel route:list`), or `cargo run -- <command>`
-- Lint / format: `cargo clippy --all-targets -- -D warnings` / `cargo fmt` (or `make check-backend` from the repo root; strict lints are configured in `Cargo.toml` and `clippy.toml`)
-
-### Conventions
-
-- Check the installed framework docs first. Never guess Laravel for Rust APIs from Laravel PHP or other Rust frameworks — use the `writing-laravel-rust-apps` skill to read the docs for the installed `laravel-rust` version.
-- REST only: return `Json<T>` / `laravel::Result<Json<T>>`, never HTML, views or Inertia pages. Ignore Inertia/session/form sections in the skills and docs. Use proper status codes (`201` create, `204` delete, `401`/`403`, `404`, `422` validation).
-- Keep handlers lean and resource-oriented (`index`, `show`, `store`, `update`, `destroy` — no `create`/`edit`). For operations that don't fit, add a focused sub-resource handler instead of custom verbs.
-- Authentication is stateless (no sessions or cookies): use a bearer-token `RequestGuard` with `Authenticate::via` (see `authentication.md#request-guards`). No guard is registered yet.
-- Match existing patterns in sibling files. Organize by domain; keep a model's factory and policy in the model's file.
-- Write direct, idiomatic Rust: clear domain names, short cohesive functions, shallow structure, no speculative abstractions. Comment only the non-obvious *why*.
-- Test behavior with HTTP feature tests against `/api/...` (`app.get`, `app.post`, …) and subsystem fakes (`queue::fake`, `mail::fake`, …). Don't test the framework itself.
+- Code is organized by feature (`internal/features/<slice>/`), over a small shared `internal/platform/`.
+- REST only, under `/api`, with problem-details errors. Health check at `/up`, OpenAPI docs at `/docs`.
+- Bearer access tokens; the refresh token is an HttpOnly cookie limited to `/api/auth`.
+- PostgreSQL only: change `ent/schema/`, run `go generate ./ent`, then `go run ./cmd/migration <name>`.
 
 ## Frontend (`frontend/`)
 
@@ -67,7 +53,7 @@ Stack: TanStack Start (file-based TanStack Router, SSR on a Nitro Node server), 
 
 ### Commands
 
-- Dev server: `npm run dev` (port 3000; Nitro's `devProxy` forwards `/api` to the backend at `http://localhost:8000`)
+- Dev server, from `frontend/`: `npm run dev` (port 3000; Nitro's `devProxy` forwards `/api` to the backend at `http://localhost:8000`)
 - Build: `npm run build` (output in `.output/`; run it with `node .output/server/index.mjs`)
 - Typecheck / lint / format: `npm run typecheck` / `npm run lint` / `npm run format`
 - Add a shadcn component: `npx shadcn@latest add <component>`
@@ -76,6 +62,7 @@ Stack: TanStack Start (file-based TanStack Router, SSR on a Nitro Node server), 
 
 - Function components and hooks only, strict TypeScript.
 - React Compiler handles memoization — don't add `useMemo` / `useCallback` / `memo` by default.
+- Call the API with `apiFetch` from `@/features/auth`: it holds the access token in memory and refreshes it. Never store the token.
 - Server state goes through TanStack Query (`useQuery` / `useMutation`), never `useEffect` + `fetch`. Keep query keys consistent arrays (e.g. `['patients', id]`); invalidate on mutation success. Get the client from route context (`context.queryClient`) or `useQueryClient()`, never a module-level singleton (it would be shared between users during SSR).
 - Routing: add a file under `src/routes/` (`createFileRoute`). Use `<Link>` / `useNavigate` from `@tanstack/react-router`, not `<a href>`, for internal navigation.
 - UI: build with shadcn/ui components and Tailwind utilities; theme via CSS variables in `styles.css`. Base UI uses the `render` prop (not `asChild`) for polymorphism, e.g. `<Button nativeButton={false} render={<Link to="/" />}>`.
@@ -85,12 +72,12 @@ Stack: TanStack Start (file-based TanStack Router, SSR on a Nitro Node server), 
 
 Production runs on Dokploy as separate services; each app's `Dockerfile` builds its image.
 
-- Backend: GitHub Actions (`.github/workflows/ci.yml`) deploys it on a push to `main` that touches `backend/`, once CI passes. It builds the release binary on the `ubuntu-24.04-arm` runner (the Dokploy server is ARM64) (mold linker, `Swatinem/rust-cache`), packages it with `backend/Dockerfile` (which copies `target/release/backend`, never compiles), pushes `ghcr.io/capstone-helloworld-fpt/prelude-backend:<sha>`, then `.github/scripts/dokploy-deploy.sh` points the Dokploy app at that tag, deploys it and fails the run unless a healthy container runs that image. Dokploy's own autodeploy is off for the backend; to roll back, redeploy an older run. The repository secret `DOKPLOY_API_KEY` holds a Dokploy API key.
-- Frontend: Dokploy builds and deploys it itself on a push to `main` (watch path `frontend/**`).
+- Backend: GitHub Actions (`.github/workflows/ci.yml`) deploys it on a push to `main` that touches `backend/`, once CI passes. It builds `backend/Dockerfile` on the `ubuntu-24.04-arm` runner (the Dokploy server is ARM64), pushes `ghcr.io/capstone-helloworld-fpt/prelude-backend:<sha>`, then `.github/scripts/dokploy-deploy.sh` points the Dokploy app at that tag, deploys it and fails the run unless a healthy container runs that image. The container applies pending migrations before it serves. Dokploy's own autodeploy is off for the backend; to roll back, redeploy an older run. The repository secret `DOKPLOY_API_KEY` holds a Dokploy API key.
+- Frontend: Dokploy builds and deploys it itself on a push to `main`. Its Docker context is the repository root (the lockfile is there), with Dockerfile `frontend/Dockerfile` and watch paths `frontend/**`, `package.json` and `package-lock.json`.
 - Desktop: `.github/workflows/desktop.yml` checks it and builds the Windows installer (Inno Setup) on a push or pull request touching `desktop/`; the installer is a workflow artifact, never a release.
 
 - `prelude.quanphung.dev` → frontend (Node, port 3000). Traefik routes `prelude.quanphung.dev/api` straight to the backend.
-- `prelude-api.quanphung.dev` → backend (port 8000). Its `TRUSTED_HOSTS` lists both domains, since the backend answers only trusted hosts in production.
+- `prelude-api.quanphung.dev` → backend (port 8000).
 - Services reach each other on `dokploy-network` by fixed aliases: `prelude-backend`, `prelude-postgres`, `prelude-redis`.
 - Images live in the SeaweedFS S3 shared with Vedora (`vedora-blob:8333`, Dokploy project Vedora → Blob), in two buckets: `prelude-public` and `prelude-private`. Never put patient images in `prelude-public`.
 - `img.quanphung.dev` → `imgproxy-public` (Dokploy project Shared), one resizer shared by every project and cached by Cloudflare. It reads the `<project>-public` buckets only. URLs are unsigned but presets-only: `/_/<preset>/plain/s3://<bucket>/<key>@<format>`, with presets `w320`, `w640`, `w960`, `w1280`, `w1920`. A Cloudflare WAF rule blocks every other URL shape (chained presets, query strings, any first segment other than `_`), so each image has a fixed set of cached variants. To add a width, add it to `IMGPROXY_PRESETS` on the service and to `imageWidths` in `src/lib/images.ts`.
@@ -99,19 +86,8 @@ Production runs on Dokploy as separate services; each app's `Dockerfile` builds 
 ## General Rules
 
 - This is a health product: never log, commit, or hard-code patient data, secrets, or credentials. Keep secrets in `.env` (git-ignored); document new keys in `backend/.env.example`.
-- Verify changes with `make check-backend`, `make check-frontend`, or `make check` before calling work done. Never suppress lints with `#[allow(...)]` or `eslint-disable` without a brief comment explaining why.
+- Verify changes with `npm run check` before calling work done. Never suppress lints with `#[allow(...)]` or `eslint-disable` without a brief comment explaining why.
 
 ## Git
 
 - Never add AI attribution to commits or pull requests: no `Co-Authored-By: Claude ...` trailer, no "Generated with Claude Code" line, or any similar AI co-author/attribution text.
-
-## Skills
-
-Load the relevant skill under `.agents/skills/` when working on the backend:
-
-- `writing-laravel-rust-apps` — Framework docs, app structure, resource handlers, Rust style.
-- `database-and-models` — Models, typed queries, relationships, migrations, schema builder, factories.
-- `validation-and-input` — Typed request bodies (`Valid<T>`), query structs (`Query<T>`), custom rules.
-- `auth-and-authorization` — Request guards, `#[policy]` structs, permission checks.
-- `queues-and-workflows` — Queued jobs, durable workflows, events, listeners, scheduled tasks.
-- `testing-laravel-rust-apps` — Feature tests, database/factory/seeder setup, fakes, testing jobs directly.

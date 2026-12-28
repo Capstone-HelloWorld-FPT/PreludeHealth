@@ -1,29 +1,47 @@
-# Backend: spec and harness
+# PreludeHealth Backend (Go) — Agent Rules
 
-The root `AGENTS.md` still applies. This file only covers the backend's spec and checks.
+## Architecture: Vertical Slice (Agent-First) + Pure Permission-Based Auth
+Code is organized by **business feature**, never by horizontal technical layers. See `.spec/spec.md` and `.spec/adr.md` for full requirements.
 
-- `.spec/spec.md` says what to build (in Vietnamese), `.spec/adr.md` why, `.spec/tasks.md` in which order. SRS-V3 wins over all of them, and over the existing code.
-- `.spec/rules.tsv` lists every `BR` and `QC` rule of the SRS with its ticket, status and tests. `tests/spec.rs` checks it as part of `cargo test`.
-- `port/` holds the API contract for the web and mobile teams, a mock server for it, and the ports (trait plus fake) that let one flow be built before another exists. Read `port/README.md`.
+```text
+.spec/
+  spec.md               # Authoritative backend spec (Email+OTP + Permission-Based Auth)
+  adr.md                # Architecture decision records
+cmd/
+  server/main.go        # HTTP entrypoint only
+  openapi/main.go       # Emits OpenAPI 3.1 JSON (no DB needed)
+  migration/main.go     # Writes a migration from the changes in ent/schema
+ent/
+  schema/               # Ent entity schemas (only active tables)
+  migrate/migrations/   # Goose SQL migrations, embedded in the server
+internal/
+  app.go                # Wires platform + feature slices into net/http + Huma v2
+  platform/             # Minimal shared primitives: config, db, audit, auth, rbac, mailer, storage, dbtest
+  features/<slice>/     # Colocated vertical slice: endpoint.go, service.go (if needed), *_test.go
+```
 
-## Working on a ticket
+## Stack
+- **HTTP / OpenAPI 3.1**: `github.com/danielgtaylor/huma/v2` (`adapters/humago`) on stdlib `net/http.ServeMux`.
+- **ORM & Migrations**: `entgo.io/ent` on PostgreSQL (pgx) + `pressly/goose` (embedded). PostgreSQL only.
+- **Auth & AuthZ**: Email + Password (Argon2id) + Email OTP + HS256 JWT + opaque refresh sessions. Pure Permission-Based Auth (`permission_nodes`, scoped/expiring `role_parents` with cycle check, scoped/expiring `account_roles`, `SUPER_ADMINS`). No hardcoded role names.
+- **Storage & Mail**: Pure Go AWS SigV4 presigned S3 PUT, private Imgproxy HMAC-SHA256 (`Cache-Control: private, no-store`), Resend HTTP API mailer.
+- **AI**: `github.com/cloudwego/eino` + `eino-ext/components/model/openai` + Vercel AI SDK v5/v6 SSE wrapper (`internal/features/assistant/aisdk.go`).
 
-1. Read the ticket's section in `spec.md`, section 2 (rules for every API) and its rows in `rules.tsv`. Those are summaries: then read the full text of each rule and the permission table 3.2 in the SRS itself. It isn't in this repo; ask the team for "SRS-V3.docx", last edited 27/12/2026. The 24/12 export is outdated.
-2. Build the API as `port/contract/` describes it. When that turns out wrong, change the contract in the same pull request and tell the web and mobile teams. When you need a flow that isn't finished, use its port; never query another flow's tables for something a port offers.
-3. Write the tests with the code. For each rule, cover the allowed case, the refused case and, when the action is logged, a failing log.
-4. Set the rule to `done` and name its tests: `tests/patients.rs::a_duplicate_id_is_refused`, separated by spaces. A fake may stand in only for a port owned by a later ticket; `tasks.md` says when that is enough to close.
-5. Set the finished operations to `live` in the contract and connect your port, if the ticket owns one.
-6. Run `./harness/verify.sh --ticket BE-10`. Use `--quick` while working; it doesn't run the API tests.
-7. Mark the ticket `[~]` in `tasks.md`. Someone else reviews it before it becomes `[x]`.
+## Commands
+- Verify everything: `go vet ./... && go test ./... && go build ./...` (or `npm run check -- --filter=backend` from the root). Tests need PostgreSQL (`npm run up`); each one creates and drops its own database on `TEST_DATABASE_URL`'s server.
+- Run the server with pending migrations applied: `go run ./cmd/server -migrate`
+- Regenerate Ent after editing `ent/schema/*.go`: `go generate ./ent`
+- Create a migration from schema changes: `go run ./cmd/migration <name>` (replays the existing ones in a scratch database beside `DATABASE_URL`)
+- After writing or editing a migration by hand: `go run ./cmd/migration -rehash`. Wrap functions and triggers in `-- +goose StatementBegin` / `StatementEnd`. Never edit a migration that has been deployed.
+- Apply migrations only: `go run ./cmd/server -migrate-only`
+- Export OpenAPI 3.1 for TypeScript SDK: `go run ./cmd/openapi > openapi.json`
 
-## Rule statuses
-
-| Status | Meaning |
-|---|---|
-| `todo` | Nothing yet, or only tables |
-| `partial` | Some of it works through the API; the note says what is missing |
-| `conflict` | The code does something the SRS forbids; the note says what |
-| `done` | Works and has tests |
-| `outside` | Not this backend's job; the note says whose |
-
-Never mark a rule `done` to make the check pass, and never delete a rule: the check knows how many the SRS has. If the SRS changes, update the rows and the counts in `tests/spec.rs` together.
+## Rules for Adding a Feature Slice
+1. Create `internal/features/<feature>/` with `endpoint.go`, optional `service.go`, and colocated `*_test.go`.
+2. Authorize using `checker.RequireAny(ctx, p.Account, rbac.<Permission>)` — never check role names directly.
+3. Query Ent directly inside the slice; wrap writes + `audit.By(...).Record(ctx, tx.Client())` in `db.WithTx`.
+4. Anything that changes permissions or roles must call `checker.RequireMayChangeNode` / `RequireMayChangeRole` first.
+5. Protect plain `net/http` handlers with `authenticator.Handler`, never by parsing the token yourself.
+6. Set-or-update writes use a unique index with `OnConflictColumns(...)`, never query-then-write.
+7. Register the slice in `internal/app.go`.
+8. Keep files cohesive (< 250 lines when practical), prefer Go stdlib, and never leave dead code or legacy shims behind.

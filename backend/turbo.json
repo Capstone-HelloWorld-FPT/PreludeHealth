@@ -1,0 +1,44 @@
+{
+  "extends": [
+    "//"
+  ],
+  "tasks": {
+    "build": {
+      "command": [
+        "go",
+        "build",
+        "-o",
+        "bin/",
+        "./cmd/server"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!bin/**"
+      ],
+      "outputs": [
+        "bin/**"
+      ]
+    },
+    "check": {
+      "command": [
+        "gofmt",
+        "-d",
+        "."
+      ]
+    },
+    "test": {
+      "env": [
+        "TEST_DATABASE_URL"
+      ]
+    },
+    "dev": {
+      "command": [
+        "go",
+        "run",
+        "./cmd/server",
+        "-migrate"
+      ],
+      "interruptible": true
+    }
+  }
+}
