@@ -200,16 +200,13 @@ func (f *Feature) limitsOf(ctx context.Context, v *ent.RoadmapVersion, items []*
 			l.locked[lock.RoadmapItemID] = true
 		}
 	}
-	for _, item := range items {
-		isLocked, err := f.Alerts.IsLocked(ctx, f.DB, item.ID)
-		if err != nil {
-			return l, err
-		}
-		if isLocked {
+	open, err := openAlert(ctx, f.DB, v.EpisodeID)
+	if open != nil {
+		for _, item := range items {
 			l.locked[item.ID] = true
 		}
 	}
-	return l, nil
+	return l, err
 }
 
 type currentBody struct {
@@ -317,9 +314,7 @@ func (f *Feature) version(ctx context.Context, acc *ent.Account, in *rest.ID) (*
 		return nil, err
 	}
 	if !mayRead(actor, version) {
-		if _, err := f.Require(ctx, acc, cs.Patient, "roadmap_version", in.ID, versionReaders[0]); err != nil {
-			return nil, err
-		}
+		return nil, f.Refuse(ctx, acc, cs.Patient, "roadmap_version", in.ID)
 	}
 	if err := f.LogView(ctx, actor, cs, "roadmap_version", in.ID); err != nil {
 		return nil, err

@@ -118,6 +118,8 @@ func (f *Feature) storeConsent(ctx context.Context, db *ent.Client, actor care.A
 // checkSignature: somebody present signs on paper or a tablet, which leaves a file; somebody away sends back a code.
 func (f *Feature) checkSignature(ctx context.Context, db *ent.Client, accountID int64, cs *care.Case, in *ConsentInput) error {
 	if in.Body.Method == "otp" {
+		// Nobody checks a file sent along with a code, so none is kept.
+		in.Body.EvidenceFileID = nil
 		isRight, err := f.Consents.UseSigningCode(ctx, db, cs.Patient.ID, in.Body.OTP)
 		if err == nil && !isRight {
 			err = rest.Invalid("otp", "This code is wrong or has expired.")

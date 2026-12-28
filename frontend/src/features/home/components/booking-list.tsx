@@ -21,11 +21,10 @@ import {
   addDays,
   clinicToday,
   dayOf,
-  formatDateParts,
   formatDay,
+  formatShortDay,
   formatTime,
   mondayOf,
-  toInstant,
 } from "../clinic-time"
 import { useBookings } from "../hooks/use-bookings"
 import type { BookingSources } from "../hooks/use-bookings"
@@ -83,7 +82,7 @@ export function BookingList({
         title={
           seesEverybody
             ? formatDay(day)
-            : `${shortDate(from)} – ${shortDate(to)}`
+            : `${formatShortDay(from)} – ${formatShortDay(to)}`
         }
         day={day}
         step={seesEverybody ? 1 : 7}
@@ -122,6 +121,11 @@ export function BookingList({
         <BookingDialog
           entry={opened}
           canCheckIn={canCheckIn(opened)}
+          canMarkMissed={
+            checksIn &&
+            opened.status === "booked" &&
+            Date.parse(opened.ends_at ?? opened.starts_at) <= Date.now()
+          }
           canExamine={
             opened.status === "checked_in" &&
             opened.staff.id === examinerId &&
@@ -134,9 +138,6 @@ export function BookingList({
     </section>
   )
 }
-
-const shortDate = (day: string) =>
-  formatDateParts(toInstant(`${day}T12:00`)).date
 
 /** Who is here comes first, and what is over comes last. */
 const statusOrder: Array<DayStatus> = [

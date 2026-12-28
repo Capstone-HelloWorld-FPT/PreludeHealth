@@ -12,7 +12,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Fact, ageOf, formatBirthDate } from "@/features/home"
+import {
+  Fact,
+  FormError,
+  ageOf,
+  formatBirthDate,
+  useChange,
+} from "@/features/home"
 
 import { openEpisode } from "../api/patients"
 import type { Patient, Sex } from "../api/patients"
@@ -53,6 +59,10 @@ export function PatientDialog({
   // What the last change answered, until the list has loaded it too.
   const [changed, setChanged] = useState<Patient | null>(null)
   const patient = changed ?? shown
+  const goOn = useChange({
+    success: "The treatment goes on.",
+    onDone: onClose,
+  })
 
   const mayAssign = nodes.includes("appointments.staff.assign")
   const seesRecord =
@@ -76,6 +86,7 @@ export function PatientDialog({
   }
 
   const episode = openEpisode(patient)
+  const books = episode && !episode.is_closing
   const back = () => setStep("details")
   const about = [
     patient.date_of_birth &&
@@ -143,7 +154,13 @@ export function PatientDialog({
               ? "Uses it"
               : "Agreed, no account yet"}
         </Fact>
+        {(episode?.is_closing || episode?.hospitalized_at) && (
+          <Fact label="Treatment">
+            {episode.is_closing ? "About to end" : "In hospital"}
+          </Fact>
+        )}
       </dl>
+      <FormError error={goOn.error} />
       <DialogFooter>
         {nodes.includes("patients.update") && (
           <Button variant="outline" onClick={() => setStep("edit")}>
@@ -164,7 +181,20 @@ export function PatientDialog({
             Open record
           </Button>
         )}
-        {episode && nodes.includes("appointments.manage") && mayAssign && (
+        {episode?.is_closing && nodes.includes("appointments.manage") && (
+          <Button
+            disabled={goOn.isPending}
+            onClick={() =>
+              goOn.mutate({
+                method: "DELETE",
+                path: `/api/episodes/${episode.id}/closure`,
+              })
+            }
+          >
+            They came back
+          </Button>
+        )}
+        {books && nodes.includes("appointments.manage") && mayAssign && (
           <Button variant="outline" onClick={() => setStep("therapy")}>
             Book therapy
           </Button>
@@ -172,7 +202,7 @@ export function PatientDialog({
         {!episode && mayAssign && (
           <Button onClick={() => setStep("doctor")}>Choose a doctor</Button>
         )}
-        {episode && mayBook && (
+        {books && mayBook && (
           <Button onClick={() => setStep("book")}>Book a visit</Button>
         )}
       </DialogFooter>

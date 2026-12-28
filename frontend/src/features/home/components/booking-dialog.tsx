@@ -21,7 +21,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 
-import { isTherapy, useCheckIn } from "../api/home"
+import { isTherapy, useCheckIn, useMarkMissed } from "../api/home"
 import {
   ageOf,
   dayOf,
@@ -37,17 +37,21 @@ import { FormError } from "./tasks/parts"
 export function BookingDialog({
   entry,
   canCheckIn,
+  canMarkMissed,
   canExamine,
   canOpenSession,
   onClose,
 }: {
   entry: DayEntry
   canCheckIn: boolean
+  canMarkMissed: boolean
   canExamine: boolean
   canOpenSession: boolean
   onClose: () => void
 }) {
   const checkIn = useCheckIn()
+  const markMissed = useMarkMissed()
+  const isPending = checkIn.isPending || markMissed.isPending
   const { patient, staff, starts_at, ends_at } = entry
 
   return (
@@ -80,7 +84,7 @@ export function BookingDialog({
             </Line>
           )}
         </ul>
-        <FormError error={checkIn.error} />
+        <FormError error={checkIn.error ?? markMissed.error} />
         {canExamine && (
           <DialogFooter>
             <Button
@@ -112,14 +116,25 @@ export function BookingDialog({
             </Button>
           </DialogFooter>
         )}
-        {canCheckIn && (
+        {(canCheckIn || canMarkMissed) && (
           <DialogFooter>
-            <Button
-              disabled={checkIn.isPending}
-              onClick={() => checkIn.mutate(entry, { onSuccess: onClose })}
-            >
-              Check in
-            </Button>
+            {canMarkMissed && (
+              <Button
+                variant="outline"
+                disabled={isPending}
+                onClick={() => markMissed.mutate(entry, { onSuccess: onClose })}
+              >
+                Didn&apos;t come
+              </Button>
+            )}
+            {canCheckIn && (
+              <Button
+                disabled={isPending}
+                onClick={() => checkIn.mutate(entry, { onSuccess: onClose })}
+              >
+                Check in
+              </Button>
+            )}
           </DialogFooter>
         )}
       </DialogContent>

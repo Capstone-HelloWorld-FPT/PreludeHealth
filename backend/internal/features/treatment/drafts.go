@@ -48,11 +48,17 @@ func (f *Feature) options(ctx context.Context, acc *ent.Account, in *rest.ID) (*
 		return nil, err
 	}
 	out := optionsBody{Options: []OptionDTO{}}
-	if refusal, ok := errors.AsType[*rest.Refusal](mayDraft(ctx, f.DB, cs)); ok {
+	err = mayDraft(ctx, f.DB, cs)
+	if refusal, ok := errors.AsType[*rest.Refusal](err); ok {
 		out.Blocked = &refusal.Detail
+	} else if err != nil {
+		return nil, err
 	}
 	examination, err := care.LatestExamination(ctx, f.DB, in.ID)
-	if err != nil || examination == nil {
+	if err != nil {
+		return nil, err
+	}
+	if examination == nil {
 		return rest.OK(out)
 	}
 	fits, err := f.ExerciseFits.For(ctx, f.DB, examination.ID)
@@ -180,6 +186,16 @@ type RedraftInput struct {
 	Body DraftItems
 }
 
+// requireNoDraft keeps an episode to one draft at a time.
+func requireNoDraft(ctx context.Context, db *ent.Client, episodeID uuid.UUID) error {
+	hasDraft, err := db.RoadmapVersion.Query().
+		Where(roadmapversion.EpisodeIDEQ(episodeID), roadmapversion.StatusEQ(roadmapversion.StatusDraft)).Exist(ctx)
+	if err == nil && hasDraft {
+		err = rest.Refuse("draft_exists", "There is a draft already. Change or decide that one first.")
+	}
+	return err
+}
+
 // createDraft starts a new version. Nobody but the main doctor sees it until they approve it.
 func (f *Feature) createDraft(ctx context.Context, acc *ent.Account, in *DraftInput) (*rest.Body[roadmapBody], error) {
 	actor, cs, err := f.openEpisode(ctx, acc, in.ID.ID, approver)
@@ -194,12 +210,8 @@ func (f *Feature) createDraft(ctx context.Context, acc *ent.Account, in *DraftIn
 			return uuid.Nil, err
 		}
 		versions := db.RoadmapVersion.Query().Where(roadmapversion.EpisodeIDEQ(cs.Episode.ID))
-		hasDraft, err := versions.Clone().Where(roadmapversion.StatusEQ(roadmapversion.StatusDraft)).Exist(ctx)
-		if err != nil {
+		if err := requireNoDraft(ctx, db, cs.Episode.ID); err != nil {
 			return uuid.Nil, err
-		}
-		if hasDraft {
-			return uuid.Nil, rest.Refuse("draft_exists", "There is a draft already. Change that one.")
 		}
 		versionNo := 1
 		latest, err := versions.Order(ent.Desc(roadmapversion.FieldVersionNo)).First(ctx)

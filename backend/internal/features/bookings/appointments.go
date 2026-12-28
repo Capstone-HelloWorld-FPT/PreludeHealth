@@ -8,7 +8,6 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
-	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/therapysession"
 	"preludehealth/backend/ent/treatmentepisode"
 	"preludehealth/backend/ent/visit"
@@ -30,7 +29,7 @@ type AppointmentDTO struct {
 }
 
 type AppointmentsInput struct {
-	PatientID string `query:"patient_id" format:"uuid" doc:"Left out for the caller's own calendar"`
+	PatientID string `query:"patient_id" format:"uuid" doc:"Left out for the caller's own calendar, or that of the patient they decide for"`
 	From      string `query:"from" format:"date" doc:"Today when left out"`
 }
 
@@ -39,11 +38,13 @@ type appointmentsBody struct {
 }
 
 func (f *Feature) myAppointments(ctx context.Context, acc *ent.Account, in *AppointmentsInput) (*rest.Body[appointmentsBody], error) {
-	isTheirs := patient.AccountIDEQ(acc.ID)
-	if id, err := uuid.Parse(in.PatientID); err == nil {
-		isTheirs = patient.IDEQ(id)
+	var person *ent.Patient
+	var err error
+	if id, parseErr := uuid.Parse(in.PatientID); parseErr == nil {
+		person, err = f.DB.Patient.Get(ctx, id)
+	} else {
+		person, err = f.PatientOf(ctx, acc.ID)
 	}
-	person, err := f.DB.Patient.Query().Where(isTheirs).Only(ctx)
 	if err != nil {
 		return nil, err
 	}

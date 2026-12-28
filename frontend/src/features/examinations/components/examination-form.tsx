@@ -147,7 +147,8 @@ export function ExaminationForm({
                 comorbidities: text.comorbidities.split("\n"),
                 current_medicines: text.medicines.split("\n"),
                 discharge_paper_issuer: text.issuer || undefined,
-                discharge_paper_date: text.paperDate || undefined,
+                discharge_paper_date:
+                  (text.issuer && text.paperDate) || undefined,
                 no_discharge_paper_reason: text.issuer
                   ? undefined
                   : text.noPaper || undefined,

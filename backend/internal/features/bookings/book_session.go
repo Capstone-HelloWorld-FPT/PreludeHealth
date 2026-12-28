@@ -42,6 +42,9 @@ func (f *Feature) bookSession(ctx context.Context, acc *ent.Account, in *BookSes
 		if err := cs.RequireActive(); err != nil {
 			return uuid.Nil, err
 		}
+		if err := cs.RequireNotClosing(ctx, db); err != nil {
+			return uuid.Nil, err
+		}
 		order, err := db.TherapyOrder.Get(ctx, order.ID)
 		if err != nil {
 			return uuid.Nil, err
@@ -89,9 +92,12 @@ func (f *Feature) bookSession(ctx context.Context, acc *ent.Account, in *BookSes
 
 // checkInSession is what opens the session to its therapist.
 func (f *Feature) checkInSession(ctx context.Context, acc *ent.Account, in *rest.ID) (*rest.Body[sessionBody], error) {
-	return f.changeSessionAs(ctx, acc, in.ID, func(db *ent.Client, actor care.Actor, cs *care.Case, s *ent.TherapySession) error {
+	return f.changeSession(ctx, acc, in.ID, func(db *ent.Client, actor care.Actor, cs *care.Case, s *ent.TherapySession) error {
 		if s.Status == therapysession.StatusCheckedIn {
 			return nil
+		}
+		if actor.Is(care.Therapist) && s.TherapistID != acc.ID {
+			return rbac.ErrForbidden
 		}
 		if s.Status != therapysession.StatusBooked || !care.DateOf(s.StartsAt).Equal(f.Today()) {
 			return rest.Refuse("wrong_state", "Only a session booked for today can start.")

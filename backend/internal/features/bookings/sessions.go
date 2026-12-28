@@ -8,7 +8,9 @@ import (
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/calltask"
+	"preludehealth/backend/ent/therapyorder"
 	"preludehealth/backend/ent/therapysession"
+	"preludehealth/backend/ent/treatmentepisode"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rbac"
 	"preludehealth/backend/internal/platform/rest"
@@ -73,6 +75,7 @@ func (f *Feature) listSessions(ctx context.Context, acc *ent.Account, in *Sessio
 			therapysession.CoveringTherapistIDEQ(acc.ID),
 		))
 	}
+	query.Where(therapysession.HasEpisodeWith(treatmentepisode.HasPatientWith(care.NotOwn(acc.ID))))
 	if cursor, ok := in.After(); ok {
 		query.Where(therapysession.IDGT(cursor))
 	}
@@ -99,13 +102,6 @@ func (f *Feature) listSessions(ctx context.Context, acc *ent.Account, in *Sessio
 // changeSession checks that the account may, then runs change on the session while nobody else can change it.
 func (f *Feature) changeSession(
 	ctx context.Context, acc *ent.Account, id uuid.UUID,
-	change func(db *ent.Client, actor care.Actor, cs *care.Case, s *ent.TherapySession) error,
-) (*rest.Body[sessionBody], error) {
-	return f.changeSessionAs(ctx, acc, id, change, reception, decider)
-}
-
-func (f *Feature) changeSessionAs(
-	ctx context.Context, acc *ent.Account, id uuid.UUID,
 	change func(db *ent.Client, actor care.Actor, cs *care.Case, s *ent.TherapySession) error, allowed ...care.Party,
 ) (*rest.Body[sessionBody], error) {
 	session, err := f.DB.TherapySession.Get(ctx, id)
@@ -121,6 +117,9 @@ func (f *Feature) changeSessionAs(
 		return nil, err
 	}
 	err = f.InTx(ctx, func(db *ent.Client) error {
+		if err := cs.Lock(ctx, db); err != nil {
+			return err
+		}
 		s, err := db.TherapySession.Query().Where(therapysession.IDEQ(id)).ForUpdate().Only(ctx)
 		if err != nil {
 			return err
@@ -162,11 +161,17 @@ func (f *Feature) moveSession(ctx context.Context, acc *ent.Account, in *MoveInp
 		if err := f.requireSessionChangeable(ctx, db, actor, s); err != nil {
 			return err
 		}
-		slot, err := f.hold(ctx, db, in.Body)
-		if err != nil {
+		if err := cs.RequireActive(); err != nil {
 			return err
 		}
 		order, err := db.TherapyOrder.Get(ctx, s.OrderID)
+		if err != nil {
+			return err
+		}
+		if order.Status != therapyorder.StatusAssigned {
+			return rest.Refuse("wrong_state", "This order has no therapist, or is over.")
+		}
+		slot, err := f.hold(ctx, db, in.Body)
 		if err != nil {
 			return err
 		}
@@ -207,7 +212,7 @@ func (f *Feature) moveSession(ctx context.Context, acc *ent.Account, in *MoveInp
 			return err
 		}
 		return f.offerSlot(ctx, db, waitsForSession, s.TherapistID, s.StartsAt, cs.Patient.ID)
-	})
+	}, reception, decider)
 }
 
 func (f *Feature) cancelSession(ctx context.Context, acc *ent.Account, in *CancelInput) (*rest.Body[sessionBody], error) {
@@ -224,8 +229,8 @@ func (f *Feature) cancelSession(ctx context.Context, acc *ent.Account, in *Cance
 		if err := f.tellAboutSession(ctx, db, actor, cs, s, "Buổi tập đã hủy"); err != nil {
 			return err
 		}
-		return f.reportRepeatedCancelling(ctx, db, cs, s.ID)
-	})
+		return f.reportRepeatedAbsence(ctx, db, cs, s.ID)
+	}, reception, decider)
 }
 
 // endSession cancels the session, closes the calls about it and offers its slot to whoever waits.
@@ -299,8 +304,8 @@ func (f *Feature) tellAboutSession(
 	return f.TellOrCall(ctx, db, cs.Patient, news, isSoon, calltask.KindTellChange, care.About{SessionID: s.ID})
 }
 
-// reportRepeatedCancelling tells the main doctor when this session completes a run that the patient cancelled.
-func (f *Feature) reportRepeatedCancelling(ctx context.Context, db *ent.Client, cs *care.Case, sessionID uuid.UUID) error {
+// reportRepeatedAbsence tells the main doctor when this session completes a run that the patient cancelled or missed.
+func (f *Feature) reportRepeatedAbsence(ctx context.Context, db *ent.Client, cs *care.Case, sessionID uuid.UUID) error {
 	limit, isSet, err := settings.NumberIfSet(ctx, db, "missed_sessions_limit")
 	if err != nil || !isSet {
 		return err
@@ -317,7 +322,7 @@ func (f *Feature) reportRepeatedCancelling(ctx context.Context, db *ent.Client, 
 	}
 	run, isInRun := 0, false
 	for _, s := range sessions {
-		if s.Status == therapysession.StatusCancelled {
+		if s.Status == therapysession.StatusCancelled || s.Status == therapysession.StatusMissed {
 			run++
 			isInRun = isInRun || s.ID == sessionID
 		} else if isInRun {
@@ -334,8 +339,8 @@ func (f *Feature) reportRepeatedCancelling(ctx context.Context, db *ent.Client, 
 		return err
 	}
 	err = f.Tell(ctx, db, care.Notice{
-		Type: "session.cancelled_repeatedly", Title: "Người bệnh hủy nhiều buổi liền",
-		Body: "Một người bệnh đã hủy nhiều buổi tập liền nhau. Mở ứng dụng để xem.",
+		Type: "session.cancelled_repeatedly", Title: "Người bệnh hủy hoặc vắng nhiều buổi liền",
+		Body: "Một người bệnh đã hủy hoặc vắng nhiều buổi tập liền nhau. Mở ứng dụng để xem.",
 	}, doctor)
 	if err != nil {
 		return err

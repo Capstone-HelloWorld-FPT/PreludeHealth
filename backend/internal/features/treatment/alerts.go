@@ -11,13 +11,18 @@ import (
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/alert"
 	"preludehealth/backend/ent/roadmapversion"
+	"preludehealth/backend/ent/treatmentepisode"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rbac"
 	"preludehealth/backend/internal/platform/rest"
+	"preludehealth/backend/internal/platform/settings"
 )
 
-// urgentSymptoms may be a stroke or a heart attack. Any other symptom needs attention. No AI decides this.
-var urgentSymptoms = []string{"face_droop", "weakness", "speech", "chest_or_breath", "faint_or_seizure"}
+// urgentSymptoms need 113 at once, such as a stroke or a heart attack. Any other symptom needs attention. No AI decides
+// this.
+var urgentSymptoms = []string{
+	"face_droop", "weakness", "speech", "chest_or_breath", "faint_or_seizure", "choking", "fracture", "confusion",
+}
 
 func levelOf(symptoms []string) alert.Level {
 	if slices.ContainsFunc(symptoms, func(it string) bool { return slices.Contains(urgentSymptoms, it) }) {
@@ -26,24 +31,7 @@ func levelOf(symptoms []string) alert.Level {
 	return alert.LevelAttention
 }
 
-// Alerts is care.Alerts: while somebody feels unwell, none of their exercises may be done.
-type Alerts struct{}
-
-var _ care.Alerts = Alerts{}
-
-func (Alerts) IsLocked(ctx context.Context, db *ent.Client, roadmapItemID uuid.UUID) (bool, error) {
-	item, err := db.RoadmapItem.Get(ctx, roadmapItemID)
-	if err != nil {
-		return false, err
-	}
-	version, err := db.RoadmapVersion.Get(ctx, item.RoadmapVersionID)
-	if err != nil {
-		return false, err
-	}
-	open, err := openAlert(ctx, db, version.EpisodeID)
-	return open != nil, err
-}
-
+// openAlert is the one that stops every exercise of the episode, or nil.
 func openAlert(ctx context.Context, db *ent.Client, episodeID uuid.UUID) (*ent.Alert, error) {
 	open, err := db.Alert.Query().Where(alert.EpisodeIDEQ(episodeID), alert.ClosedAtIsNil()).Only(ctx)
 	if ent.IsNotFound(err) {
@@ -93,7 +81,11 @@ func (f *Feature) listAlerts(ctx context.Context, acc *ent.Account, _ *struct{})
 		if err := f.RequirePermission(ctx, acc, rbac.RoadmapsView); err != nil {
 			return nil, err
 		}
-		query.Where(alert.Or(alert.HasEpisodeWith(care.TreatsAsDoctor(acc.ID)), alert.HasEpisodeWith(care.TreatsAsTherapist(acc.ID))))
+		query.Where(alert.HasEpisodeWith(treatmentepisode.Or(care.TreatsAsDoctor(acc.ID), care.TreatsAsTherapist(acc.ID))))
+	}
+	query.Where(alert.HasEpisodeWith(treatmentepisode.HasPatientWith(care.NotOwn(acc.ID))))
+	if err := f.LogListView(ctx, acc, "alerts"); err != nil {
+		return nil, err
 	}
 	rows, err := query.All(ctx)
 	if err != nil {
@@ -127,7 +119,7 @@ type ReportInput struct {
 	rest.ID
 	Body struct {
 		ClientKey uuid.UUID `json:"client_key"`
-		Symptoms  []string  `json:"symptoms" minItems:"1" maxItems:"10" enum:"face_droop,weakness,speech,chest_or_breath,faint_or_seizure,fall,pain,other"`
+		Symptoms  []string  `json:"symptoms" minItems:"1" maxItems:"20" enum:"face_droop,weakness,speech,chest_or_breath,faint_or_seizure,choking,fracture,confusion,fall,pain,other"`
 		Note      string    `json:"note,omitempty" maxLength:"1000"`
 	}
 }
@@ -176,8 +168,12 @@ func (f *Feature) storeAlert(ctx context.Context, db *ent.Client, accountID int6
 	if open.Note != nil && note != nil {
 		*note = *open.Note + "\n" + *note
 	}
-	return open.Update().SetLevel(levelOf(symptoms)).SetSymptoms(symptoms).SetNillableNote(note).
-		SetReportedBy(accountID).SetReportedAt(f.Now()).Save(ctx)
+	update := open.Update().SetLevel(levelOf(symptoms)).SetSymptoms(symptoms).SetNillableNote(note).
+		SetReportedBy(accountID).SetReportedAt(f.Now())
+	if levelOf(symptoms) != open.Level {
+		update.ClearEscalatedAt()
+	}
+	return update.Save(ctx)
 }
 
 // tellAboutAlert also tells those who see every roadmap when it is urgent, or when the main doctor isn't here.
@@ -213,6 +209,44 @@ func (f *Feature) tellAboutAlert(ctx context.Context, db *ent.Client, cs *care.C
 	}
 	told = append(told, doctor)
 	return f.Tell(ctx, db, news, slices.DeleteFunc(holders, func(id int64) bool { return slices.Contains(told, id) })...)
+}
+
+// Escalate tells those who see every roadmap once about an alert that is still open after the clinic's limit.
+func (f *Feature) Escalate(ctx context.Context) error {
+	for level, key := range map[alert.Level]string{
+		alert.LevelUrgent: "alert_urgent_result_minutes", alert.LevelAttention: "alert_caution_accept_minutes",
+	} {
+		minutes, isSet, err := settings.NumberIfSet(ctx, f.DB, key)
+		if err != nil {
+			return err
+		}
+		if !isSet {
+			continue
+		}
+		isLate := alert.And(alert.LevelEQ(level), alert.ClosedAtIsNil(), alert.EscalatedAtIsNil(),
+			alert.CreatedAtLTE(f.Now().Add(-time.Duration(minutes)*time.Minute)))
+		late, err := f.DB.Alert.Query().Where(isLate).All(ctx)
+		if err != nil {
+			return err
+		}
+		for _, a := range late {
+			err := f.InTx(ctx, func(db *ent.Client) error {
+				// Skip one that was closed, or that another server told about, in the meantime.
+				told, err := db.Alert.Update().Where(alert.IDEQ(a.ID), isLate).SetEscalatedAt(f.Now()).Save(ctx)
+				if err != nil || told == 0 {
+					return err
+				}
+				return f.TellHolders(ctx, db, care.Notice{
+					Type: "alert.late", Title: "Cảnh báo quá hạn chưa xử lý",
+					Body: "Một người bệnh báo thấy không ổn mà chưa được xử lý. Mở ứng dụng để xem ngay.",
+				}, rbac.RoadmapsViewAll)
+			})
+			if err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 type CloseAlertInput struct {

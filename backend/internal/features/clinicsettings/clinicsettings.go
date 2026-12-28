@@ -60,7 +60,7 @@ func permissionFor(kind string) rbac.Permission {
 }
 
 func (f *Feature) list(ctx context.Context, acc *ent.Account, _ *struct{}) (*rest.Body[settingsBody], error) {
-	if err := f.Checker.RequireAny(ctx, acc, rbac.ClinicSettingsManage, rbac.ClinicClinicalSettingsManage); err != nil {
+	if err := f.RequirePermission(ctx, acc, rbac.ClinicSettingsManage, rbac.ClinicClinicalSettingsManage); err != nil {
 		return nil, err
 	}
 	// The newest version of a key comes last, so it is the one that stays in the map.
@@ -98,14 +98,14 @@ type SaveInput struct {
 }
 
 func (f *Feature) save(ctx context.Context, acc *ent.Account, in *SaveInput) (*rest.Body[settingBody], error) {
-	if err := f.Checker.RequireAny(ctx, acc, rbac.ClinicSettingsManage, rbac.ClinicClinicalSettingsManage); err != nil {
+	if err := f.RequirePermission(ctx, acc, rbac.ClinicSettingsManage, rbac.ClinicClinicalSettingsManage); err != nil {
 		return nil, err
 	}
 	definition, ok := settings.Find(in.Key)
 	if !ok {
 		return nil, huma.Error404NotFound("There is no such setting.")
 	}
-	if err := f.Checker.RequireAny(ctx, acc, permissionFor(definition.Kind)); err != nil {
+	if err := f.RequirePermission(ctx, acc, permissionFor(definition.Kind)); err != nil {
 		return nil, err
 	}
 	if problem := definition.Problem(in.Body.Value); problem != "" {
@@ -154,6 +154,10 @@ func (f *Feature) saveVersion(
 		return rest.Invalid("reason", "Changing a value that is in force needs a reason.")
 	}
 
+	if err := requireRange(ctx, db, definition.Key, value); err != nil {
+		return err
+	}
+
 	create := db.ClinicSetting.Create().
 		SetKey(definition.Key).SetVersionNo(versionNo).SetValue(value).SetChangedBy(acc.ID).SetCreatedAt(f.Now())
 	if reason != "" {
@@ -163,4 +167,34 @@ func (f *Feature) saveVersion(
 		return err
 	}
 	return audit.By(acc.ID, "setting.changed").On("setting", definition.Key).Record(ctx, db)
+}
+
+// ranges are the settings that only make sense when the first is below the second.
+var ranges = [][2]string{
+	{"training_systolic_min", "training_systolic_max"}, {"training_pulse_min", "training_pulse_max"},
+}
+
+// requireRange: with its limits the wrong way round, nobody could be trained at all.
+func requireRange(ctx context.Context, db *ent.Client, key string, value json.RawMessage) error {
+	for _, r := range ranges {
+		if key != r[0] && key != r[1] {
+			continue
+		}
+		var saved int
+		if err := json.Unmarshal(value, &saved); err != nil {
+			return err
+		}
+		other, message := r[1], "This must be below the highest value."
+		if key == r[1] {
+			other, message = r[0], "This must be above the lowest value."
+		}
+		limit, isSet, err := settings.NumberIfSet(ctx, db, other)
+		if err != nil {
+			return err
+		}
+		if isSet && (key == r[0]) != (saved < limit) || isSet && saved == limit {
+			return rest.Invalid("value", message)
+		}
+	}
+	return nil
 }

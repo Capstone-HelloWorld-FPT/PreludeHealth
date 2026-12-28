@@ -2,6 +2,7 @@ package care
 
 import (
 	"context"
+	"errors"
 	"slices"
 
 	"github.com/google/uuid"
@@ -9,6 +10,7 @@ import (
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/assignment"
+	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/predicate"
 	"preludehealth/backend/ent/representative"
 	"preludehealth/backend/ent/therapysession"
@@ -126,6 +128,21 @@ func (c *Clinic) Find(ctx context.Context, acc *ent.Account, patient *ent.Patien
 	return Actor{}, false, nil
 }
 
+// PatientOf is the caller as a patient, or else the patient they represent. It says nothing about what they may see.
+func (c *Clinic) PatientOf(ctx context.Context, accountID int64) (*ent.Patient, error) {
+	person, err := c.DB.Patient.Query().Where(patient.AccountIDEQ(accountID)).Only(ctx)
+	if !ent.IsNotFound(err) {
+		return person, err
+	}
+	deciding, err := c.DB.Representative.Query().
+		Where(representative.AccountIDEQ(accountID), representative.EndedAtIsNil()).
+		Order(ent.Desc(representative.FieldID)).WithPatient().First(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return deciding.Edges.Patient, nil
+}
+
 // Require is Find that refuses and logs the attempt. Call it before opening a transaction, or the refusal undoes the
 // entry.
 func (c *Clinic) Require(
@@ -150,12 +167,11 @@ func (c *Clinic) Refuse(ctx context.Context, acc *ent.Account, patient *ent.Pati
 
 // Holds says whether the account has any of the permissions everywhere. For lists that aren't about one patient.
 func (c *Clinic) Holds(ctx context.Context, acc *ent.Account, anyOf ...rbac.Permission) (bool, error) {
-	for _, permission := range anyOf {
-		if ok, err := c.Checker.Can(ctx, acc, permission, rbac.Global()); err != nil || ok {
-			return ok, err
-		}
+	err := c.Checker.RequireAny(ctx, acc, anyOf...)
+	if errors.Is(err, rbac.ErrForbidden) {
+		return false, nil
 	}
-	return false, nil
+	return err == nil, err
 }
 
 // RequirePermission is Holds that refuses and logs the attempt.
@@ -196,7 +212,7 @@ func (c *Clinic) relations(ctx context.Context, accountID int64, patientID uuid.
 	}
 	// Covering somebody opens the record only while the patient is there.
 	covers, err := c.DB.Visit.Query().Where(
-		visit.HasEpisodeWith(ofPatient), visit.CoveringDoctorIDEQ(accountID), visit.StatusEQ(visit.StatusCheckedIn),
+		visit.PatientIDEQ(patientID), visit.CoveringDoctorIDEQ(accountID), visit.StatusEQ(visit.StatusCheckedIn),
 	).Exist(ctx)
 	if err != nil {
 		return nil, err
@@ -236,6 +252,11 @@ func (c *Clinic) decider(ctx context.Context, db *ent.Client, patient *ent.Patie
 		}
 	}
 	return 0, "", nil
+}
+
+// NotOwn leaves the account's own record out of a list: nobody uses the clinic's permissions on it.
+func NotOwn(accountID int64) predicate.Patient {
+	return patient.Or(patient.AccountIDIsNil(), patient.AccountIDNEQ(accountID))
 }
 
 // TreatsAsDoctor and TreatsAsTherapist match the open episodes that this account treats.

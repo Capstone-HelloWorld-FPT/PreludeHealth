@@ -11,6 +11,7 @@ export {
   formatDateParts,
   formatDay,
   formatMoment,
+  formatShortDay,
   formatTime,
   mondayOf,
   toInstant,
@@ -24,6 +25,7 @@ export { WorkPage } from "./components/work-page"
 export { ReportButton } from "./components/unwell"
 export { TaskDialog } from "./components/tasks/task-dialog"
 export {
+  closeReasonLabels,
   kindLabels,
   resultLabels,
   skillLabels,
@@ -33,6 +35,8 @@ export {
 export type {
   Access,
   ClinicalStage,
+  CloseReason,
+  Closure,
   ExerciseResult,
   Person,
   TherapyOrder,

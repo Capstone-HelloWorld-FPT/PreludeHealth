@@ -101,6 +101,7 @@ func (TreatmentEpisode) Fields() []ent.Field {
 		field.Time("admitted_at").Default(time.Now),
 		// Set while a hospital stay interrupts the treatment.
 		field.Time("hospitalized_at").Optional().Nillable(),
+		field.Time("closed_at").Optional().Nillable(),
 	}
 }
 
@@ -108,9 +109,54 @@ func (TreatmentEpisode) Edges() []ent.Edge {
 	return []ent.Edge{
 		link("patient", Patient.Type, "patient_id"),
 		edge.From("assignments", Assignment.Type).Ref("episode"),
+		edge.From("closures", EpisodeClosure.Type).Ref("episode"),
 	}
 }
 
 func (TreatmentEpisode) Indexes() []ent.Index {
 	return []ent.Index{index.Fields("patient_id")}
+}
+
+// EpisodeClosure is one attempt to end a treatment. Ending it early takes a notice and somebody's approval, and the
+// patient may come back until then.
+type EpisodeClosure struct {
+	ent.Schema
+}
+
+func (EpisodeClosure) Fields() []ent.Field {
+	return []ent.Field{
+		recordID(),
+		field.UUID("episode_id", uuidType),
+		field.Enum("reason").Values(
+			"completed", "transferred", "patient_stopped", "lost_contact", "doctor_stopped", "out_of_scope", "condition_changed", "deceased",
+		),
+		// approved: the doctor may stop, but the notice is still running.
+		field.Enum("status").Values("pending", "approved", "closed", "withdrawn", "rejected").Default("pending"),
+		field.Text("summary"),
+		// The patient signed on paper that they stop against advice.
+		field.Bool("is_commitment_signed").Default(false),
+		// The first day it may end, once the notice has run.
+		field.Time("due_on").SchemaType(dateColumn).Optional().Nillable(),
+		field.Bool("is_due_told").Default(false),
+		field.Int64("requested_by"),
+		createdAt(),
+		field.Int64("decided_by").Optional().Nillable(),
+		field.Text("decision_note").Optional().Nillable(),
+		field.Time("decided_at").Optional().Nillable(),
+	}
+}
+
+func (EpisodeClosure) Edges() []ent.Edge {
+	return []ent.Edge{
+		link("episode", TreatmentEpisode.Type, "episode_id"),
+		link("requester", Account.Type, "requested_by"),
+		optionalLink("decider", Account.Type, "decided_by"),
+	}
+}
+
+func (EpisodeClosure) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("episode_id").Unique().StorageKey("episode_closures_one_open").
+			Annotations(entsql.IndexWhere("(((status)::text = 'pending'::text) OR ((status)::text = 'approved'::text))")),
+	}
 }

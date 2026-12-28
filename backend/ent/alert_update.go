@@ -120,6 +120,26 @@ func (_u *AlertUpdate) SetNillableReportedAt(v *time.Time) *AlertUpdate {
 	return _u
 }
 
+// SetEscalatedAt sets the "escalated_at" field.
+func (_u *AlertUpdate) SetEscalatedAt(v time.Time) *AlertUpdate {
+	_u.mutation.SetEscalatedAt(v)
+	return _u
+}
+
+// SetNillableEscalatedAt sets the "escalated_at" field if the given value is not nil.
+func (_u *AlertUpdate) SetNillableEscalatedAt(v *time.Time) *AlertUpdate {
+	if v != nil {
+		_u.SetEscalatedAt(*v)
+	}
+	return _u
+}
+
+// ClearEscalatedAt clears the value of the "escalated_at" field.
+func (_u *AlertUpdate) ClearEscalatedAt() *AlertUpdate {
+	_u.mutation.ClearEscalatedAt()
+	return _u
+}
+
 // SetIsFalseAlarm sets the "is_false_alarm" field.
 func (_u *AlertUpdate) SetIsFalseAlarm(v bool) *AlertUpdate {
 	_u.mutation.SetIsFalseAlarm(v)
@@ -326,6 +346,12 @@ func (_u *AlertUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.ReportedAt(); ok {
 		_spec.SetField(alert.FieldReportedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.EscalatedAt(); ok {
+		_spec.SetField(alert.FieldEscalatedAt, field.TypeTime, value)
+	}
+	if _u.mutation.EscalatedAtCleared() {
+		_spec.ClearField(alert.FieldEscalatedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.IsFalseAlarm(); ok {
 		_spec.SetField(alert.FieldIsFalseAlarm, field.TypeBool, value)
@@ -534,6 +560,26 @@ func (_u *AlertUpdateOne) SetNillableReportedAt(v *time.Time) *AlertUpdateOne {
 	if v != nil {
 		_u.SetReportedAt(*v)
 	}
+	return _u
+}
+
+// SetEscalatedAt sets the "escalated_at" field.
+func (_u *AlertUpdateOne) SetEscalatedAt(v time.Time) *AlertUpdateOne {
+	_u.mutation.SetEscalatedAt(v)
+	return _u
+}
+
+// SetNillableEscalatedAt sets the "escalated_at" field if the given value is not nil.
+func (_u *AlertUpdateOne) SetNillableEscalatedAt(v *time.Time) *AlertUpdateOne {
+	if v != nil {
+		_u.SetEscalatedAt(*v)
+	}
+	return _u
+}
+
+// ClearEscalatedAt clears the value of the "escalated_at" field.
+func (_u *AlertUpdateOne) ClearEscalatedAt() *AlertUpdateOne {
+	_u.mutation.ClearEscalatedAt()
 	return _u
 }
 
@@ -773,6 +819,12 @@ func (_u *AlertUpdateOne) sqlSave(ctx context.Context) (_node *Alert, err error)
 	}
 	if value, ok := _u.mutation.ReportedAt(); ok {
 		_spec.SetField(alert.FieldReportedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.EscalatedAt(); ok {
+		_spec.SetField(alert.FieldEscalatedAt, field.TypeTime, value)
+	}
+	if _u.mutation.EscalatedAtCleared() {
+		_spec.ClearField(alert.FieldEscalatedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.IsFalseAlarm(); ok {
 		_spec.SetField(alert.FieldIsFalseAlarm, field.TypeBool, value)

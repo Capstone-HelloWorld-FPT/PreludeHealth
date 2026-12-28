@@ -9,6 +9,7 @@ import (
 
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/calltask"
+	"preludehealth/backend/ent/therapyorder"
 	"preludehealth/backend/internal/features/bookings"
 	"preludehealth/backend/internal/platform/care"
 )
@@ -238,9 +239,12 @@ func TestASessionMovesToASlotOfTheTherapist(t *testing.T) {
 	p.approved(p.technique("Tập ngồi"))
 	physio := p.therapist("physical")
 	p.assign(physio, "physical")
-	id := p.session(p.order("therapy"), p.openSlot(physio, 48*hours))
+	order := p.order("therapy")
+	id := p.session(order, p.openSlot(physio, 48*hours))
 	own, foreign := p.openSlot(physio, 72*hours), p.openSlot(p.therapist("physical"), 72*hours)
 	url := "/api/therapy-sessions/" + id.String()
+	p.patch(p.account, url, at(own)).refused("wrong_state")
+	p.db.TherapyOrder.UpdateOneID(order).SetStatus(therapyorder.StatusAssigned).ExecX(ctx)
 	p.patch(p.account, url, at(foreign)).want(422)
 	p.patch(p.account, url, at(own)).want(200).is("session.id", id)
 	old := p.db.TherapySession.GetX(ctx, *p.db.TherapySession.GetX(ctx, id).ReplacesSessionID)

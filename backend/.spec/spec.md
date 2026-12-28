@@ -126,6 +126,7 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - Giai đoạn thời gian tính từ giờ khởi phát; chưa cho ghi đè. Giai đoạn lâm sàng do bác sĩ chính ghi là `confirmed`, bác sĩ khám thay ghi chỉ là `proposed`.
 - Chỉ bác sĩ chính quyết định đủ điều kiện ngoại trú. Thiếu giấy ra viện thì phải ghi lý do, hoặc bị từ chối khi `discharge_paper_required` bật.
 - Nghi đột quỵ mới hoặc khởi phát dưới 24 giờ là cấp cứu (`is_emergency`): vẫn lưu, nhưng không ghi được "đủ điều kiện ngoại trú", không duyệt được lộ trình và lộ trình đang chạy bị tạm dừng.
+- Người bệnh đang nằm viện (9.4) vẫn đặt lịch và khám được. Bác sĩ chính khám lại và ghi đủ điều kiện ngoại trú thì hết trạng thái nằm viện.
 - Lần khám mới làm bản nháp lộ trình thành `outdated` và xét lại bản đang dùng.
 
 ### 9.3 Lộ trình (`treatment`)
@@ -140,22 +141,32 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 ### 9.4 Nhân sự (`staffing`)
 - Bác sĩ chính chỉ định tập (`/api/therapy-orders`); người xếp KTV là lễ tân hoặc bác sĩ chính theo thiết lập `therapist_assigned_by` (danh sách chỉ định trả về trong `assigned_by`). Đổi KTV hay bác sĩ chính phải có ghi chú bàn giao trước.
 - Đổi bác sĩ chính cần người có `patients.doctor_changes.decide` duyệt. Người liên quan đến yêu cầu không được tự duyệt, trừ khi không còn ai khác có quyền; khi đó phải ghi lý do và nhật ký có `doctor_change.decided_by_involved`.
+- Đóng đợt điều trị (`PUT /api/episodes/{id}/closure`, bác sĩ chính, luôn kèm tóm tắt): mọi lịch còn lại bị hủy, chỉ định, đề xuất và việc gọi điện khép lại, lộ trình được lưu trữ, và người điều trị hết quyền ngay.
+  - Đóng ngay: `completed`, `transferred`, `out_of_scope`, `deceased`, `patient_stopped` khi người bệnh đã ký cam kết, và `condition_changed` (mở luôn đợt mới với cùng bác sĩ). Người bệnh đã mất thì không báo hay gọi cho gia đình.
+  - `lost_contact` cần lễ tân đã gọi không được vào `contact_attempts_min` ngày khác nhau trong `contact_attempts_window_days` (`not_phoned_enough`). Lịch bị hủy ngay, hết `close_notice_days` thì người có `patients.closures.decide` duyệt. `patient_stopped` chưa ký cam kết cũng vậy, với `stop_commitment_days`.
+  - `doctor_stopped`: duyệt trước, rồi báo trước `discontinuation_notice_days`, rồi bác sĩ chính gửi lại để đóng.
+  - Người duyệt không phải bác sĩ chính, trừ khi không còn ai khác có quyền (`episode_closure.decided_by_doctor`). Người bệnh quay lại thì bác sĩ chính hoặc lễ tân rút yêu cầu (`DELETE`). Trong lúc chờ không đặt được lịch mới (`closing`).
+  - Đang có cảnh báo mở thì chưa đóng được (`alert_open`), trừ khi người bệnh đã mất hoặc đã chuyển viện.
+- Nằm viện (`PUT /api/episodes/{id}/hospital-stay`, bác sĩ chính): hủy lịch và ngừng tập đến lần khám lại (9.2).
 
 ### 9.5 Lịch hẹn (`bookings`)
-- Lượt khám và buổi tập chiếm chỗ trong ca đã xác nhận. Người bệnh tự đổi được trong `follow_up_tolerance_days` và trước `late_change_hours`; ngoài ra lễ tân làm. Giờ cũ luôn được giữ lại.
+- Lượt khám và buổi tập chiếm chỗ trong ca đã xác nhận. Người bệnh tự đổi được trong `follow_up_tolerance_days` và trước `late_change_hours`; quá giờ đó thì lễ tân làm, còn xa hơn số ngày đó thì chỉ bác sĩ chính dời. Giờ cũ luôn được giữ lại.
 - `GET /api/therapy-sessions?from&to`: lễ tân thấy mọi buổi tập, KTV chỉ thấy buổi của người bệnh mình đang phụ trách hoặc tập thay.
 - Lễ tân đặt buổi tập (`POST /api/therapy-sessions`) vào ca của KTV đang phụ trách, không quá số buổi được chỉ định, và ghi nhận người bệnh đã đến (`/check-in`).
 - Lịch theo tuần chờ đến khi có ca; server kiểm tra mỗi giờ và báo trước `follow_up_plan_alert_days` nếu vẫn chưa có.
+- Người bệnh không đến: khi hết giờ hẹn, lễ tân ghi vắng (`/absence`), và có việc gọi điện để tìm giờ mới. Buổi vắng không tính vào số buổi được chỉ định.
+- Mỗi cuộc gọi có kết quả (`outcome`). Không ai nghe hoặc sai số thì việc gọi trở lại danh sách; gọi đủ số lần, người bệnh muốn dừng hoặc đang nằm viện thì báo bác sĩ chính.
+- Hạn theo ngày làm việc tính thứ Hai đến thứ Sáu; chưa có lịch nghỉ lễ.
 - Người bệnh không dùng ứng dụng thì mọi thông báo thành việc gọi điện của lễ tân (`/api/call-tasks`).
 
 ### 9.6 Phần chưa xây dựng
-`care.Ports` khai báo những gì điều trị cần từ các phần chưa có: mã ký và ngày làm việc. Khi chưa nối, việc cần đến chúng trả `503`. Người bệnh chưa mở được hồ sơ cho người nhà, nên chưa người nhà nào xem được gì. Chưa có hình ảnh hướng dẫn cho từng bài tập, và AI chưa tự viết bản nháp lộ trình.
+`care.Ports` khai báo những gì điều trị cần từ các phần chưa có: mã ký. Khi chưa nối, việc cần đến chúng trả `503`. Người bệnh chưa mở được hồ sơ cho người nhà, nên chưa người nhà nào xem được gì. Chưa có hình ảnh hướng dẫn cho từng bài tập, và AI chưa tự viết bản nháp lộ trình. So với SRS còn thiếu: năm mục đích đồng ý riêng, hồ sơ tạm khi cấp cứu, báo cáo sự cố y khoa, trưởng khoa ủy quyền, mục tiêu điều trị và danh sách kiểm khi đóng đợt, theo dõi sau khi đóng đợt, nhắc khi người bệnh bỏ tập, hẹn ngày gọi lại khi nằm viện, lịch nghỉ lễ và dùng ngoại tuyến.
 
 ### 9.7 Người bệnh (`patients`)
 - `GET/POST /api/patients`, `GET/PUT /api/patients/{id}`: thông tin hành chính, cần `patients.view/create/update`. Người đang điều trị (có `patients.roadmaps.view`) chỉ thấy người bệnh của mình. Trùng họ tên, ngày sinh và số điện thoại thì từ chối (`patient_exists`).
 - Lễ tân ghi việc đồng ý dùng ứng dụng (`app_agreed_at`) và có thể nối với tài khoản đã xác thực email. Chưa đồng ý hoặc chưa có tài khoản thì mọi thông báo thành việc gọi điện.
 - Người quyết định: người đại diện đang có hiệu lực, nếu không thì người nhà ký tạm (`contact_name`, bắt buộc khi dưới 18 tuổi), nếu không thì chính người bệnh.
-- `POST /api/patients/{id}/episodes` (`appointments.staff.assign`): mở đợt điều trị với bác sĩ chính còn chỗ. `GET /api/doctors`: số người bệnh hiện có, số tối đa và có đang trong ca không.
+- `POST /api/patients/{id}/episodes` (`appointments.staff.assign`): mở đợt điều trị với bác sĩ chính còn chỗ. Mỗi người bệnh có một đợt đang điều trị (`episode_open`), vì quyền tính theo người bệnh. `GET /api/doctors`: số người bệnh hiện có, số tối đa và có đang trong ca không.
 
 ### 9.8 Ca làm (`shifts`)
 - `GET/POST /api/shifts`, `DELETE /api/shifts/{id}`: thêm và hủy cần `clinic.shifts.manage`. Ca của một người không được chồng nhau. Ca còn lịch thì không hủy được (`shift_booked`).
@@ -167,29 +178,35 @@ Phòng khám tự tạo role; code không biết tên role nào.
 
 | Công việc | Permission |
 |---|---|
-| Bác sĩ | `patients.roadmaps.view`, `patients.roadmaps.approve`, `patients.therapy_orders.manage`, `patients.proposals.decide`, `patients.visits.manage`, `patients.handovers.write`, `data_breaches.report` |
-| KTV | `patients.roadmaps.view`, `patients.proposals.send`, `patients.therapy_sessions.record`, `patients.handovers.write`, `data_breaches.report` |
+| Bác sĩ | `patients.roadmaps.view`, `patients.roadmaps.approve`, `patients.therapy_orders.manage`, `patients.proposals.decide`, `patients.visits.manage`, `patients.handovers.write`, `data_breaches.report`, `guidelines.ask` |
+| KTV | `patients.roadmaps.view`, `patients.proposals.send`, `patients.therapy_sessions.record`, `patients.handovers.write`, `data_breaches.report`, `guidelines.ask` |
 | Lễ tân | `patients.view`, `patients.create`, `patients.update`, `appointments.manage`, `appointments.staff.assign`, `patients.treatment_consents.record`, `data_breaches.report` |
-| Trưởng khoa | `patients.view`, `patients.roadmaps.view_all`, `patients.doctor_changes.decide`, `patients.treatment_consents.decide`, `appointments.covers.assign`, `clinic.shifts.manage`, `clinic.clinical_settings.manage`, `data_breaches.conclude` |
-| Quản trị | `clinic.settings.manage`, `data_breaches.report`, `data_breaches.manage` |
+| Trưởng khoa | `patients.view`, `patients.roadmaps.view_all`, `patients.doctor_changes.decide`, `patients.closures.decide`, `patients.treatment_consents.decide`, `appointments.covers.assign`, `clinic.shifts.manage`, `clinic.clinical_settings.manage`, `data_breaches.conclude`, `guidelines.ask` |
+| Quản trị | `clinic.settings.manage`, `accounts.view`, `accounts.update`, `accounts.roles.manage`, `roles.view`, `audit_logs.view`, `data_breaches.report`, `data_breaches.manage` |
+| Người quản lý thư viện | `guidelines.view`, `guidelines.import`, `guidelines.edit`, `guidelines.review`, `guidelines.publish`, `guidelines.archive` |
+
+Trưởng khoa vẫn khám thì có thêm role bác sĩ. Quản trị không đọc hồ sơ bệnh án.
 
 Permission chưa đủ để được chọn làm bác sĩ chính hay KTV: `PUT /api/accounts/{account}/clinic-role` (`accounts.roles.manage`) đặt số người bệnh tối đa của bác sĩ và kỹ năng của KTV. Không bỏ được vai trò khi người đó còn đang điều trị cho ai (`still_treating`).
 
 ### 9.10 Bài tập (`exercises`)
 - Sáu bài đầu tiên (quy trình 32, 34, 35, 36, 37, 42 của Quyết định 3553/QĐ-BYT) có sẵn nhưng chưa dùng được. Người có `clinic.clinical_settings.manage` xem quy tắc rồi duyệt từng bài (`PUT /api/exercises/{id}/review`).
 - Nhóm của bài do quy tắc cố định trong `exercises/rules.go` quyết định, không phải AI: `locked`, `not_yet`, `missing_data`, `caution`, `suitable`, lấy nhóm chặt nhất. Câu hỏi khám chưa trả lời là `missing_data`.
-- Quyết định 3553 không nhắc đến gãy xương ở các bài đứng và đi; mức thận trọng ở đó do nhóm phát triển thêm và cần bác sĩ xác nhận.
+- Quyết định 3553 không nhắc đến gãy xương ở các bài đứng và đi, hay tụt huyết áp tư thế ở bài 32 và 42; hai mức chặn đó do nhóm phát triển thêm và cần bác sĩ xác nhận.
 
 ### 9.11 Tập luyện (`treatment/training.go`)
 - KTV phụ trách hoặc tập thay ghi buổi tập một lần (`PUT /api/therapy-sessions/{id}/record`, `patients.therapy_sessions.record`), sau khi người bệnh đã đến. Bài không làm đủ phải có lý do.
 - Buổi có tập phải ghi huyết áp và mạch, và phải nằm trong giới hạn của phòng khám (`training_*`). Chưa đặt giới hạn thì trả `setting_missing`; ngoài giới hạn là `vitals_out_of_range`. Buổi lượng giá chỉ cần ghi chú.
-- Không ai được tập khi lộ trình tạm dừng, chưa có đồng ý điều trị, cần xét lại, hoặc đang có cảnh báo mở.
+- Không ai được tập khi lộ trình tạm dừng, chưa có đồng ý điều trị hoặc đang có cảnh báo mở. Lộ trình cần xét lại chỉ nhắc bác sĩ chính, họ quyết định có tạm dừng không; bài bị khóa sau khi khám thì không tập được.
+- Nghỉ tập quá `reassess_after_absent_days` thì phải khám lại trước khi tập tiếp ở phòng khám (`absent_too_long`).
+- Buổi tập không tập được bài nào là `not_done` và không tính vào số buổi được chỉ định.
 - Người bệnh, hoặc người quyết định thay, xem bài tập hôm nay ở `GET /api/me/exercises` và ghi kết quả từng lần.
 
 ### 9.12 Thấy không ổn (`treatment/alerts.go`)
 - Người bệnh, người quyết định thay, bác sĩ chính hoặc KTV báo triệu chứng (`POST /api/episodes/{id}/alerts`). Mọi bài tập dừng ngay; báo thêm thì cộng vào cảnh báo đang mở.
-- Mức do danh sách cố định quyết định: méo miệng, yếu, nói khó, đau ngực hoặc khó thở, ngất hoặc co giật là `urgent`; còn lại là `attention`. Giao diện hiện số cấp cứu 113 khi khẩn cấp.
+- Mức do danh sách cố định quyết định: méo miệng, yếu, nói khó, đau ngực hoặc khó thở, ngất hoặc co giật, sặc rồi khó thở, ngã nghi gãy xương, lú lẫn đột ngột là `urgent`; còn lại là `attention`. Giao diện hiện số cấp cứu 113 khi khẩn cấp.
 - Chỉ bác sĩ chính đóng cảnh báo và cho tập lại, kèm kết quả. Cảnh báo khẩn cấp phải khám lại trước (`not_examined`), trừ khi là báo nhầm.
+- Cảnh báo quá `alert_urgent_result_minutes` hoặc `alert_caution_accept_minutes` mà chưa đóng thì báo một lần cho người có `patients.roadmaps.view_all`.
 
 ### 9.13 File làm bằng chứng (`uploads`)
 `POST /api/treatment-consent-files` nhận thẳng file (PDF, JPEG, PNG, tối đa 10 MB; loại đọc từ nội dung), lưu trong bucket riêng tư. Chỉ người tải lên dùng được file cho một lần đồng ý. Người xem được lộ trình tải lại qua `GET /api/treatment-consents/{id}/file`.

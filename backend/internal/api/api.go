@@ -141,7 +141,7 @@ func NewClinic(cfg config.Config, client *ent.Client) *care.Clinic {
 	ports := care.Unconnected()
 	ports.Shifts = shifts.Calendar{}
 	ports.Consents, ports.DecisionMakers, ports.Caregivers = patients.Consents{}, patients.DecisionMakers{}, patients.Caregivers{}
-	ports.Alerts, ports.ExerciseFits, ports.Files = treatment.Alerts{}, exercises.Fits{}, uploads.Files{}
+	ports.ExerciseFits, ports.Files = exercises.Fits{}, uploads.Files{}
 	return &care.Clinic{
 		DB: client, Checker: &rbac.Checker{DB: client, SuperAdmins: cfg.SuperAdmins}, Clock: time.Now, Ports: ports,
 	}

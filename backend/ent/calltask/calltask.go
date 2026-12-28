@@ -28,6 +28,8 @@ const (
 	FieldKind = "kind"
 	// FieldResult holds the string denoting the result field in the database.
 	FieldResult = "result"
+	// FieldOutcome holds the string denoting the outcome field in the database.
+	FieldOutcome = "outcome"
 	// FieldDoneAt holds the string denoting the done_at field in the database.
 	FieldDoneAt = "done_at"
 	// FieldDoneBy holds the string denoting the done_by field in the database.
@@ -92,6 +94,7 @@ var Columns = []string{
 	FieldTherapySessionID,
 	FieldKind,
 	FieldResult,
+	FieldOutcome,
 	FieldDoneAt,
 	FieldDoneBy,
 	FieldCreatedAt,
@@ -141,6 +144,32 @@ func KindValidator(k Kind) error {
 	}
 }
 
+// Outcome defines the type for the "outcome" enum field.
+type Outcome string
+
+// Outcome values.
+const (
+	OutcomeReached     Outcome = "reached"
+	OutcomeNoAnswer    Outcome = "no_answer"
+	OutcomeWrongNumber Outcome = "wrong_number"
+	OutcomeWantsToStop Outcome = "wants_to_stop"
+	OutcomeInHospital  Outcome = "in_hospital"
+)
+
+func (o Outcome) String() string {
+	return string(o)
+}
+
+// OutcomeValidator is a validator for the "outcome" field enum values. It is called by the builders before save.
+func OutcomeValidator(o Outcome) error {
+	switch o {
+	case OutcomeReached, OutcomeNoAnswer, OutcomeWrongNumber, OutcomeWantsToStop, OutcomeInHospital:
+		return nil
+	default:
+		return fmt.Errorf("calltask: invalid enum value for outcome field: %q", o)
+	}
+}
+
 // OrderOption defines the ordering options for the CallTask queries.
 type OrderOption func(*sql.Selector)
 
@@ -177,6 +206,11 @@ func ByKind(opts ...sql.OrderTermOption) OrderOption {
 // ByResult orders the results by the result field.
 func ByResult(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldResult, opts...).ToFunc()
+}
+
+// ByOutcome orders the results by the outcome field.
+func ByOutcome(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOutcome, opts...).ToFunc()
 }
 
 // ByDoneAt orders the results by the done_at field.

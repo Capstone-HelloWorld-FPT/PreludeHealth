@@ -142,6 +142,26 @@ func (_u *CallTaskUpdate) ClearResult() *CallTaskUpdate {
 	return _u
 }
 
+// SetOutcome sets the "outcome" field.
+func (_u *CallTaskUpdate) SetOutcome(v calltask.Outcome) *CallTaskUpdate {
+	_u.mutation.SetOutcome(v)
+	return _u
+}
+
+// SetNillableOutcome sets the "outcome" field if the given value is not nil.
+func (_u *CallTaskUpdate) SetNillableOutcome(v *calltask.Outcome) *CallTaskUpdate {
+	if v != nil {
+		_u.SetOutcome(*v)
+	}
+	return _u
+}
+
+// ClearOutcome clears the value of the "outcome" field.
+func (_u *CallTaskUpdate) ClearOutcome() *CallTaskUpdate {
+	_u.mutation.ClearOutcome()
+	return _u
+}
+
 // SetDoneAt sets the "done_at" field.
 func (_u *CallTaskUpdate) SetDoneAt(v time.Time) *CallTaskUpdate {
 	_u.mutation.SetDoneAt(v)
@@ -290,6 +310,11 @@ func (_u *CallTaskUpdate) check() error {
 			return &ValidationError{Name: "kind", err: fmt.Errorf(`ent: validator failed for field "CallTask.kind": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Outcome(); ok {
+		if err := calltask.OutcomeValidator(v); err != nil {
+			return &ValidationError{Name: "outcome", err: fmt.Errorf(`ent: validator failed for field "CallTask.outcome": %w`, err)}
+		}
+	}
 	if _u.mutation.PatientCleared() && len(_u.mutation.PatientIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "CallTask.patient"`)
 	}
@@ -316,6 +341,12 @@ func (_u *CallTaskUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.ResultCleared() {
 		_spec.ClearField(calltask.FieldResult, field.TypeString)
+	}
+	if value, ok := _u.mutation.Outcome(); ok {
+		_spec.SetField(calltask.FieldOutcome, field.TypeEnum, value)
+	}
+	if _u.mutation.OutcomeCleared() {
+		_spec.ClearField(calltask.FieldOutcome, field.TypeEnum)
 	}
 	if value, ok := _u.mutation.DoneAt(); ok {
 		_spec.SetField(calltask.FieldDoneAt, field.TypeTime, value)
@@ -596,6 +627,26 @@ func (_u *CallTaskUpdateOne) ClearResult() *CallTaskUpdateOne {
 	return _u
 }
 
+// SetOutcome sets the "outcome" field.
+func (_u *CallTaskUpdateOne) SetOutcome(v calltask.Outcome) *CallTaskUpdateOne {
+	_u.mutation.SetOutcome(v)
+	return _u
+}
+
+// SetNillableOutcome sets the "outcome" field if the given value is not nil.
+func (_u *CallTaskUpdateOne) SetNillableOutcome(v *calltask.Outcome) *CallTaskUpdateOne {
+	if v != nil {
+		_u.SetOutcome(*v)
+	}
+	return _u
+}
+
+// ClearOutcome clears the value of the "outcome" field.
+func (_u *CallTaskUpdateOne) ClearOutcome() *CallTaskUpdateOne {
+	_u.mutation.ClearOutcome()
+	return _u
+}
+
 // SetDoneAt sets the "done_at" field.
 func (_u *CallTaskUpdateOne) SetDoneAt(v time.Time) *CallTaskUpdateOne {
 	_u.mutation.SetDoneAt(v)
@@ -757,6 +808,11 @@ func (_u *CallTaskUpdateOne) check() error {
 			return &ValidationError{Name: "kind", err: fmt.Errorf(`ent: validator failed for field "CallTask.kind": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Outcome(); ok {
+		if err := calltask.OutcomeValidator(v); err != nil {
+			return &ValidationError{Name: "outcome", err: fmt.Errorf(`ent: validator failed for field "CallTask.outcome": %w`, err)}
+		}
+	}
 	if _u.mutation.PatientCleared() && len(_u.mutation.PatientIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "CallTask.patient"`)
 	}
@@ -800,6 +856,12 @@ func (_u *CallTaskUpdateOne) sqlSave(ctx context.Context) (_node *CallTask, err 
 	}
 	if _u.mutation.ResultCleared() {
 		_spec.ClearField(calltask.FieldResult, field.TypeString)
+	}
+	if value, ok := _u.mutation.Outcome(); ok {
+		_spec.SetField(calltask.FieldOutcome, field.TypeEnum, value)
+	}
+	if _u.mutation.OutcomeCleared() {
+		_spec.ClearField(calltask.FieldOutcome, field.TypeEnum)
 	}
 	if value, ok := _u.mutation.DoneAt(); ok {
 		_spec.SetField(calltask.FieldDoneAt, field.TypeTime, value)

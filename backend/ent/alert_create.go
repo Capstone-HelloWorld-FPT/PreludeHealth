@@ -84,6 +84,20 @@ func (_c *AlertCreate) SetNillableCreatedAt(v *time.Time) *AlertCreate {
 	return _c
 }
 
+// SetEscalatedAt sets the "escalated_at" field.
+func (_c *AlertCreate) SetEscalatedAt(v time.Time) *AlertCreate {
+	_c.mutation.SetEscalatedAt(v)
+	return _c
+}
+
+// SetNillableEscalatedAt sets the "escalated_at" field if the given value is not nil.
+func (_c *AlertCreate) SetNillableEscalatedAt(v *time.Time) *AlertCreate {
+	if v != nil {
+		_c.SetEscalatedAt(*v)
+	}
+	return _c
+}
+
 // SetIsFalseAlarm sets the "is_false_alarm" field.
 func (_c *AlertCreate) SetIsFalseAlarm(v bool) *AlertCreate {
 	_c.mutation.SetIsFalseAlarm(v)
@@ -328,6 +342,10 @@ func (_c *AlertCreate) createSpec() (*Alert, *sqlgraph.CreateSpec) {
 		_spec.SetField(alert.FieldCreatedAt, field.TypeTime, value)
 		_node.CreatedAt = value
 	}
+	if value, ok := _c.mutation.EscalatedAt(); ok {
+		_spec.SetField(alert.FieldEscalatedAt, field.TypeTime, value)
+		_node.EscalatedAt = &value
+	}
 	if value, ok := _c.mutation.IsFalseAlarm(); ok {
 		_spec.SetField(alert.FieldIsFalseAlarm, field.TypeBool, value)
 		_node.IsFalseAlarm = value
@@ -518,6 +536,24 @@ func (u *AlertUpsert) SetReportedAt(v time.Time) *AlertUpsert {
 // UpdateReportedAt sets the "reported_at" field to the value that was provided on create.
 func (u *AlertUpsert) UpdateReportedAt() *AlertUpsert {
 	u.SetExcluded(alert.FieldReportedAt)
+	return u
+}
+
+// SetEscalatedAt sets the "escalated_at" field.
+func (u *AlertUpsert) SetEscalatedAt(v time.Time) *AlertUpsert {
+	u.Set(alert.FieldEscalatedAt, v)
+	return u
+}
+
+// UpdateEscalatedAt sets the "escalated_at" field to the value that was provided on create.
+func (u *AlertUpsert) UpdateEscalatedAt() *AlertUpsert {
+	u.SetExcluded(alert.FieldEscalatedAt)
+	return u
+}
+
+// ClearEscalatedAt clears the value of the "escalated_at" field.
+func (u *AlertUpsert) ClearEscalatedAt() *AlertUpsert {
+	u.SetNull(alert.FieldEscalatedAt)
 	return u
 }
 
@@ -726,6 +762,27 @@ func (u *AlertUpsertOne) SetReportedAt(v time.Time) *AlertUpsertOne {
 func (u *AlertUpsertOne) UpdateReportedAt() *AlertUpsertOne {
 	return u.Update(func(s *AlertUpsert) {
 		s.UpdateReportedAt()
+	})
+}
+
+// SetEscalatedAt sets the "escalated_at" field.
+func (u *AlertUpsertOne) SetEscalatedAt(v time.Time) *AlertUpsertOne {
+	return u.Update(func(s *AlertUpsert) {
+		s.SetEscalatedAt(v)
+	})
+}
+
+// UpdateEscalatedAt sets the "escalated_at" field to the value that was provided on create.
+func (u *AlertUpsertOne) UpdateEscalatedAt() *AlertUpsertOne {
+	return u.Update(func(s *AlertUpsert) {
+		s.UpdateEscalatedAt()
+	})
+}
+
+// ClearEscalatedAt clears the value of the "escalated_at" field.
+func (u *AlertUpsertOne) ClearEscalatedAt() *AlertUpsertOne {
+	return u.Update(func(s *AlertUpsert) {
+		s.ClearEscalatedAt()
 	})
 }
 
@@ -1112,6 +1169,27 @@ func (u *AlertUpsertBulk) SetReportedAt(v time.Time) *AlertUpsertBulk {
 func (u *AlertUpsertBulk) UpdateReportedAt() *AlertUpsertBulk {
 	return u.Update(func(s *AlertUpsert) {
 		s.UpdateReportedAt()
+	})
+}
+
+// SetEscalatedAt sets the "escalated_at" field.
+func (u *AlertUpsertBulk) SetEscalatedAt(v time.Time) *AlertUpsertBulk {
+	return u.Update(func(s *AlertUpsert) {
+		s.SetEscalatedAt(v)
+	})
+}
+
+// UpdateEscalatedAt sets the "escalated_at" field to the value that was provided on create.
+func (u *AlertUpsertBulk) UpdateEscalatedAt() *AlertUpsertBulk {
+	return u.Update(func(s *AlertUpsert) {
+		s.UpdateEscalatedAt()
+	})
+}
+
+// ClearEscalatedAt clears the value of the "escalated_at" field.
+func (u *AlertUpsertBulk) ClearEscalatedAt() *AlertUpsertBulk {
+	return u.Update(func(s *AlertUpsert) {
+		s.ClearEscalatedAt()
 	})
 }
 

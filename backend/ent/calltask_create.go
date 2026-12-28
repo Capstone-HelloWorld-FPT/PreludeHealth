@@ -97,6 +97,20 @@ func (_c *CallTaskCreate) SetNillableResult(v *string) *CallTaskCreate {
 	return _c
 }
 
+// SetOutcome sets the "outcome" field.
+func (_c *CallTaskCreate) SetOutcome(v calltask.Outcome) *CallTaskCreate {
+	_c.mutation.SetOutcome(v)
+	return _c
+}
+
+// SetNillableOutcome sets the "outcome" field if the given value is not nil.
+func (_c *CallTaskCreate) SetNillableOutcome(v *calltask.Outcome) *CallTaskCreate {
+	if v != nil {
+		_c.SetOutcome(*v)
+	}
+	return _c
+}
+
 // SetDoneAt sets the "done_at" field.
 func (_c *CallTaskCreate) SetDoneAt(v time.Time) *CallTaskCreate {
 	_c.mutation.SetDoneAt(v)
@@ -250,6 +264,11 @@ func (_c *CallTaskCreate) check() error {
 			return &ValidationError{Name: "kind", err: fmt.Errorf(`ent: validator failed for field "CallTask.kind": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.Outcome(); ok {
+		if err := calltask.OutcomeValidator(v); err != nil {
+			return &ValidationError{Name: "outcome", err: fmt.Errorf(`ent: validator failed for field "CallTask.outcome": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "CallTask.created_at"`)}
 	}
@@ -299,6 +318,10 @@ func (_c *CallTaskCreate) createSpec() (*CallTask, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Result(); ok {
 		_spec.SetField(calltask.FieldResult, field.TypeString, value)
 		_node.Result = &value
+	}
+	if value, ok := _c.mutation.Outcome(); ok {
+		_spec.SetField(calltask.FieldOutcome, field.TypeEnum, value)
+		_node.Outcome = &value
 	}
 	if value, ok := _c.mutation.DoneAt(); ok {
 		_spec.SetField(calltask.FieldDoneAt, field.TypeTime, value)
@@ -541,6 +564,24 @@ func (u *CallTaskUpsert) ClearResult() *CallTaskUpsert {
 	return u
 }
 
+// SetOutcome sets the "outcome" field.
+func (u *CallTaskUpsert) SetOutcome(v calltask.Outcome) *CallTaskUpsert {
+	u.Set(calltask.FieldOutcome, v)
+	return u
+}
+
+// UpdateOutcome sets the "outcome" field to the value that was provided on create.
+func (u *CallTaskUpsert) UpdateOutcome() *CallTaskUpsert {
+	u.SetExcluded(calltask.FieldOutcome)
+	return u
+}
+
+// ClearOutcome clears the value of the "outcome" field.
+func (u *CallTaskUpsert) ClearOutcome() *CallTaskUpsert {
+	u.SetNull(calltask.FieldOutcome)
+	return u
+}
+
 // SetDoneAt sets the "done_at" field.
 func (u *CallTaskUpsert) SetDoneAt(v time.Time) *CallTaskUpsert {
 	u.Set(calltask.FieldDoneAt, v)
@@ -737,6 +778,27 @@ func (u *CallTaskUpsertOne) UpdateResult() *CallTaskUpsertOne {
 func (u *CallTaskUpsertOne) ClearResult() *CallTaskUpsertOne {
 	return u.Update(func(s *CallTaskUpsert) {
 		s.ClearResult()
+	})
+}
+
+// SetOutcome sets the "outcome" field.
+func (u *CallTaskUpsertOne) SetOutcome(v calltask.Outcome) *CallTaskUpsertOne {
+	return u.Update(func(s *CallTaskUpsert) {
+		s.SetOutcome(v)
+	})
+}
+
+// UpdateOutcome sets the "outcome" field to the value that was provided on create.
+func (u *CallTaskUpsertOne) UpdateOutcome() *CallTaskUpsertOne {
+	return u.Update(func(s *CallTaskUpsert) {
+		s.UpdateOutcome()
+	})
+}
+
+// ClearOutcome clears the value of the "outcome" field.
+func (u *CallTaskUpsertOne) ClearOutcome() *CallTaskUpsertOne {
+	return u.Update(func(s *CallTaskUpsert) {
+		s.ClearOutcome()
 	})
 }
 
@@ -1109,6 +1171,27 @@ func (u *CallTaskUpsertBulk) UpdateResult() *CallTaskUpsertBulk {
 func (u *CallTaskUpsertBulk) ClearResult() *CallTaskUpsertBulk {
 	return u.Update(func(s *CallTaskUpsert) {
 		s.ClearResult()
+	})
+}
+
+// SetOutcome sets the "outcome" field.
+func (u *CallTaskUpsertBulk) SetOutcome(v calltask.Outcome) *CallTaskUpsertBulk {
+	return u.Update(func(s *CallTaskUpsert) {
+		s.SetOutcome(v)
+	})
+}
+
+// UpdateOutcome sets the "outcome" field to the value that was provided on create.
+func (u *CallTaskUpsertBulk) UpdateOutcome() *CallTaskUpsertBulk {
+	return u.Update(func(s *CallTaskUpsert) {
+		s.UpdateOutcome()
+	})
+}
+
+// ClearOutcome clears the value of the "outcome" field.
+func (u *CallTaskUpsertBulk) ClearOutcome() *CallTaskUpsertBulk {
+	return u.Update(func(s *CallTaskUpsert) {
+		s.ClearOutcome()
 	})
 }
 

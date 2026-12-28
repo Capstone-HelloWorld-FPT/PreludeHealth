@@ -13,25 +13,19 @@ import (
 // Unconnected answers for every part that isn't built with a 503, so nobody treats a patient on a made-up answer.
 func Unconnected() Ports {
 	return Ports{
-		Alerts: noAlerts{}, Caregivers: noCaregivers{}, Consents: noConsents{}, DecisionMakers: noDecisionMakers{},
-		Deadlines: noDeadlines{}, ExerciseFits: noExerciseFits{}, Files: noFiles{}, Shifts: noShifts{},
+		Caregivers: noCaregivers{}, Consents: noConsents{}, DecisionMakers: noDecisionMakers{},
+		ExerciseFits: noExerciseFits{}, Files: noFiles{}, Shifts: noShifts{},
 	}
 }
 
 type (
-	noAlerts         struct{}
 	noCaregivers     struct{}
 	noConsents       struct{}
 	noDecisionMakers struct{}
-	noDeadlines      struct{}
 	noExerciseFits   struct{}
 	noFiles          struct{}
 	noShifts         struct{}
 )
-
-func (noAlerts) IsLocked(context.Context, *ent.Client, uuid.UUID) (bool, error) {
-	return false, rest.NotConnected("symptom alerts")
-}
 
 func (noCaregivers) WhoMaySee(context.Context, *ent.Client, uuid.UUID, Group) ([]int64, error) {
 	return nil, rest.NotConnected("caregivers")
@@ -47,10 +41,6 @@ func (noConsents) UseSigningCode(context.Context, *ent.Client, uuid.UUID, string
 
 func (noDecisionMakers) For(context.Context, *ent.Client, uuid.UUID) (DecisionMaker, error) {
 	return DecisionMaker{}, rest.NotConnected("who decides for a patient")
-}
-
-func (noDeadlines) AfterWorkingDays(context.Context, *ent.Client, time.Time, int) (time.Time, error) {
-	return time.Time{}, rest.NotConnected("the clinic's calendar")
 }
 
 func (noExerciseFits) For(context.Context, *ent.Client, uuid.UUID) (map[uuid.UUID]ExerciseFit, error) {

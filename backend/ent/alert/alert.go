@@ -30,6 +30,8 @@ const (
 	FieldReportedAt = "reported_at"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
+	// FieldEscalatedAt holds the string denoting the escalated_at field in the database.
+	FieldEscalatedAt = "escalated_at"
 	// FieldIsFalseAlarm holds the string denoting the is_false_alarm field in the database.
 	FieldIsFalseAlarm = "is_false_alarm"
 	// FieldOutcome holds the string denoting the outcome field in the database.
@@ -79,6 +81,7 @@ var Columns = []string{
 	FieldReportedBy,
 	FieldReportedAt,
 	FieldCreatedAt,
+	FieldEscalatedAt,
 	FieldIsFalseAlarm,
 	FieldOutcome,
 	FieldClosedBy,
@@ -163,6 +166,11 @@ func ByReportedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByCreatedAt orders the results by the created_at field.
 func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCreatedAt, opts...).ToFunc()
+}
+
+// ByEscalatedAt orders the results by the escalated_at field.
+func ByEscalatedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEscalatedAt, opts...).ToFunc()
 }
 
 // ByIsFalseAlarm orders the results by the is_false_alarm field.

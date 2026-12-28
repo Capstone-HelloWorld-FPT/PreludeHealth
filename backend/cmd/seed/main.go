@@ -110,7 +110,7 @@ var (
 		rbac.TreatmentConsentsRecord, rbac.DataBreachesReport,
 	}}
 	headRole = demoRole{"demo-head", "Trưởng khoa (mẫu)", []rbac.Permission{
-		rbac.PatientsView, rbac.RoadmapsViewAll, rbac.DoctorChangesDecide, rbac.TreatmentConsentsDecide, rbac.ClinicShiftsManage,
+		rbac.PatientsView, rbac.RoadmapsViewAll, rbac.DoctorChangesDecide, rbac.ClosuresDecide, rbac.TreatmentConsentsDecide, rbac.ClinicShiftsManage,
 		rbac.AppointmentsCoversAssign, rbac.ClinicClinicalSettingsManage, rbac.DataBreachesConclude, rbac.GuidelinesAsk,
 	}}
 )

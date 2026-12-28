@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
+	"preludehealth/backend/ent/episodeclosure"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/treatmentepisode"
 	"preludehealth/backend/internal/platform/care"
@@ -35,10 +36,15 @@ func (f *Feature) Register(grp *huma.Group) {
 }
 
 type EpisodeDTO struct {
-	ID         uuid.UUID        `json:"id"`
-	Status     string           `json:"status" enum:"admitted,discharged,cancelled"`
-	AdmittedAt time.Time        `json:"admitted_at"`
-	Doctor     *care.AccountRef `json:"doctor" doc:"The main doctor now"`
+	ID         uuid.UUID  `json:"id"`
+	Status     string     `json:"status" enum:"admitted,discharged,cancelled"`
+	AdmittedAt time.Time  `json:"admitted_at"`
+	ClosedAt   *time.Time `json:"closed_at"`
+	// Both stop the bookings.
+	HospitalizedAt *time.Time `json:"hospitalized_at" doc:"Set while a hospital stay interrupts the treatment"`
+	IsClosing      bool       `json:"is_closing" doc:"Whether the treatment is about to end"`
+
+	Doctor *care.AccountRef `json:"doctor" doc:"The main doctor now"`
 }
 
 type PatientDTO struct {
@@ -58,6 +64,8 @@ func withEpisodes(q *ent.PatientQuery) *ent.PatientQuery {
 	return q.WithEpisodes(func(q *ent.TreatmentEpisodeQuery) {
 		q.Order(ent.Desc(treatmentepisode.FieldID)).WithAssignments(func(q *ent.AssignmentQuery) {
 			q.Where(isMainDoctor).WithDoctor()
+		}).WithClosures(func(q *ent.EpisodeClosureQuery) {
+			q.Where(episodeclosure.StatusIn(episodeclosure.StatusPending, episodeclosure.StatusApproved))
 		})
 	})
 }
@@ -69,7 +77,8 @@ func toDTO(p *ent.Patient) PatientDTO {
 		UsesApp: p.AppAgreedAt != nil, HasAccount: p.AccountID != nil, Episodes: make([]EpisodeDTO, len(p.Edges.Episodes)),
 	}
 	for i, e := range p.Edges.Episodes {
-		dto.Episodes[i] = EpisodeDTO{ID: e.ID, Status: string(e.Status), AdmittedAt: e.AdmittedAt}
+		dto.Episodes[i] = EpisodeDTO{ID: e.ID, Status: string(e.Status), AdmittedAt: e.AdmittedAt, ClosedAt: e.ClosedAt,
+			HospitalizedAt: e.HospitalizedAt, IsClosing: len(e.Edges.Closures) > 0}
 		for _, a := range e.Edges.Assignments {
 			ref := care.ToAccountRef(a.Edges.Doctor)
 			dto.Episodes[i].Doctor = &ref
@@ -103,6 +112,7 @@ func (f *Feature) list(ctx context.Context, acc *ent.Account, in *ListInput) (*r
 	} else if err := f.LogListView(ctx, acc, "patients"); err != nil {
 		return nil, err
 	}
+	query.Where(care.NotOwn(acc.ID))
 	// Every word must be in the name or the phone number.
 	for _, word := range strings.Fields(in.Query) {
 		query.Where(func(s *sql.Selector) {

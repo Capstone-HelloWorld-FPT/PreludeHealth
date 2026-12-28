@@ -47,6 +47,8 @@ export function RoadmapSection({
 }) {
   const isMain = doctorId === accountId
   const decides = isMain && nodes.includes("patients.roadmaps.approve")
+  const recordsConsent =
+    decides || nodes.includes("patients.treatment_consents.record")
   const orders = isMain && nodes.includes("patients.therapy_orders.manage")
   const [step, setStep] = useState<Step | null>(null)
   const current = useQuery(trainingQueries.current(episodeId))
@@ -150,6 +152,7 @@ export function RoadmapSection({
                     roadmap={roadmap}
                     isAgreed={isAgreed}
                     decides={decides}
+                    recordsConsent={recordsConsent}
                     isResuming={resume.isPending}
                     onStep={setStep}
                     onResume={() =>
@@ -185,10 +188,10 @@ export function RoadmapSection({
               onClose={close}
             />
           )}
-          {step === "consent" && roadmap && (
+          {step === "consent" && roadmap && doctorId && (
             <ConsentDialog
               roadmapId={roadmap.id}
-              doctorId={accountId}
+              doctorId={doctorId}
               onClose={close}
             />
           )}
@@ -234,6 +237,7 @@ function Running({
   roadmap,
   isAgreed,
   decides,
+  recordsConsent,
   isResuming,
   onStep,
   onResume,
@@ -241,6 +245,7 @@ function Running({
   roadmap: Roadmap
   isAgreed: boolean
   decides: boolean
+  recordsConsent: boolean
   isResuming: boolean
   onStep: (step: Step) => void
   onResume: () => void
@@ -270,7 +275,7 @@ function Running({
         <GroupNote
           isAlert
           action={
-            decides && (
+            recordsConsent && (
               <Button size="sm" onClick={() => onStep("consent")}>
                 Record consent
               </Button>

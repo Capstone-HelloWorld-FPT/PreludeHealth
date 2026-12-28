@@ -18,6 +18,7 @@ import (
 	"preludehealth/backend/ent/doctorchange"
 	"preludehealth/backend/ent/document"
 	"preludehealth/backend/ent/documentpage"
+	"preludehealth/backend/ent/episodeclosure"
 	"preludehealth/backend/ent/exerciselock"
 	"preludehealth/backend/ent/exerciseresult"
 	"preludehealth/backend/ent/guideline"
@@ -222,7 +223,7 @@ func init() {
 	// alert.DefaultCreatedAt holds the default value on creation for the created_at field.
 	alert.DefaultCreatedAt = alertDescCreatedAt.Default.(func() time.Time)
 	// alertDescIsFalseAlarm is the schema descriptor for is_false_alarm field.
-	alertDescIsFalseAlarm := alertFields[8].Descriptor()
+	alertDescIsFalseAlarm := alertFields[9].Descriptor()
 	// alert.DefaultIsFalseAlarm holds the default value on creation for the is_false_alarm field.
 	alert.DefaultIsFalseAlarm = alertDescIsFalseAlarm.Default.(bool)
 	// alertDescID is the schema descriptor for id field.
@@ -246,7 +247,7 @@ func init() {
 	calltaskFields := schema.CallTask{}.Fields()
 	_ = calltaskFields
 	// calltaskDescCreatedAt is the schema descriptor for created_at field.
-	calltaskDescCreatedAt := calltaskFields[9].Descriptor()
+	calltaskDescCreatedAt := calltaskFields[10].Descriptor()
 	// calltask.DefaultCreatedAt holds the default value on creation for the created_at field.
 	calltask.DefaultCreatedAt = calltaskDescCreatedAt.Default.(func() time.Time)
 	// calltaskDescID is the schema descriptor for id field.
@@ -457,6 +458,24 @@ func init() {
 	documentpageDescID := documentpageFields[0].Descriptor()
 	// documentpage.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	documentpage.IDValidator = documentpageDescID.Validators[0].(func(int64) error)
+	episodeclosureFields := schema.EpisodeClosure{}.Fields()
+	_ = episodeclosureFields
+	// episodeclosureDescIsCommitmentSigned is the schema descriptor for is_commitment_signed field.
+	episodeclosureDescIsCommitmentSigned := episodeclosureFields[5].Descriptor()
+	// episodeclosure.DefaultIsCommitmentSigned holds the default value on creation for the is_commitment_signed field.
+	episodeclosure.DefaultIsCommitmentSigned = episodeclosureDescIsCommitmentSigned.Default.(bool)
+	// episodeclosureDescIsDueTold is the schema descriptor for is_due_told field.
+	episodeclosureDescIsDueTold := episodeclosureFields[7].Descriptor()
+	// episodeclosure.DefaultIsDueTold holds the default value on creation for the is_due_told field.
+	episodeclosure.DefaultIsDueTold = episodeclosureDescIsDueTold.Default.(bool)
+	// episodeclosureDescCreatedAt is the schema descriptor for created_at field.
+	episodeclosureDescCreatedAt := episodeclosureFields[9].Descriptor()
+	// episodeclosure.DefaultCreatedAt holds the default value on creation for the created_at field.
+	episodeclosure.DefaultCreatedAt = episodeclosureDescCreatedAt.Default.(func() time.Time)
+	// episodeclosureDescID is the schema descriptor for id field.
+	episodeclosureDescID := episodeclosureFields[0].Descriptor()
+	// episodeclosure.DefaultID holds the default value on creation for the id field.
+	episodeclosure.DefaultID = episodeclosureDescID.Default.(func() uuid.UUID)
 	exerciselockFields := schema.ExerciseLock{}.Fields()
 	_ = exerciselockFields
 	// exerciselockDescIsHomeOnly is the schema descriptor for is_home_only field.

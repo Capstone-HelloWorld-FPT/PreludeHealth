@@ -27,6 +27,14 @@ export const formatDay = (day: string) =>
     month: "long",
   }).format(new Date(day))
 
+/** A YYYY-MM-DD day, such as 29 Dec. */
+export const formatShortDay = (day: string) =>
+  new Intl.DateTimeFormat("en-GB", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+  }).format(new Date(day))
+
 export const formatBirthDate = (day: string) =>
   new Intl.DateTimeFormat("en-GB", {
     timeZone: "UTC",
@@ -89,9 +97,8 @@ export function greeting(name: string, now: number) {
 
 /** How long ago in the clinic's days: today, yesterday, 3 days ago. */
 export function formatAge(instant: string) {
-  const dayOf = (at?: Date) =>
-    Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone }).format(at))
-  const days = Math.round((dayOf(new Date(instant)) - dayOf()) / 86_400_000)
+  const days =
+    (Date.parse(dayOf(instant)) - Date.parse(clinicToday())) / 86_400_000
   return new Intl.RelativeTimeFormat("en", { numeric: "auto" }).format(
     days,
     "day"

@@ -47,13 +47,12 @@ func (f *Feature) openEpisode(ctx context.Context, acc *ent.Account, in *OpenEpi
 		}
 		isOpen, err := db.TreatmentEpisode.Query().Where(
 			treatmentepisode.PatientIDEQ(p.ID), treatmentepisode.StatusEQ(treatmentepisode.StatusAdmitted),
-			treatmentepisode.ConditionCodeEQ(in.Body.ConditionCode),
 		).Exist(ctx)
 		if err != nil {
 			return uuid.Nil, err
 		}
 		if isOpen {
-			return uuid.Nil, rest.Refuse("episode_open", "This patient is already being treated for this.")
+			return uuid.Nil, rest.Refuse("episode_open", "This patient is already being treated.")
 		}
 		if in.Body.DoctorID == care.Or0(p.AccountID) {
 			return uuid.Nil, rest.Invalid("doctor_id", "Choose another doctor.")

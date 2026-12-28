@@ -12,8 +12,6 @@ import (
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/exerciseresult"
-	"preludehealth/backend/ent/patient"
-	"preludehealth/backend/ent/representative"
 	"preludehealth/backend/ent/therapysession"
 	"preludehealth/backend/ent/treatmentepisode"
 	"preludehealth/backend/internal/platform/care"
@@ -135,6 +133,9 @@ func (f *Feature) toSessionWork(ctx context.Context, s *ent.TherapySession, cs *
 		Systolic: s.Systolic, Diastolic: s.Diastolic, Pulse: s.Pulse, Note: s.Note,
 	}
 	version, err := f.trainable(ctx, f.DB, cs)
+	if err == nil {
+		err = f.requireRecentlySeen(ctx, f.DB, cs)
+	}
 	if refusal, ok := errors.AsType[*rest.Refusal](err); ok {
 		dto.Blocked = &refusal.Detail
 	} else if err != nil {
@@ -253,7 +254,7 @@ func (f *Feature) storeSession(
 		return err
 	}
 	status := therapysession.StatusRecorded
-	if len(body.Results) > 0 && !isTrained {
+	if !s.IsAssessmentOnly && !isTrained {
 		status = therapysession.StatusNotDone
 	}
 	err = s.Update().SetStatus(status).SetNillableSystolic(body.Systolic).SetNillableDiastolic(body.Diastolic).
@@ -271,6 +272,11 @@ func (f *Feature) checkResults(
 	// What wasn't done can always be written down.
 	if err != nil && (isTrained || version == nil) {
 		return err
+	}
+	if isTrained {
+		if err := f.requireRecentlySeen(ctx, db, cs); err != nil {
+			return err
+		}
 	}
 	items, err := itemsOf(ctx, db, version.ID)
 	if err != nil {
@@ -296,7 +302,35 @@ func (f *Feature) checkResults(
 	return nil
 }
 
-// checkVitals refuses with setting_missing until the clinic has decided its limits: until then sessions only assess.
+// requireRecentlySeen: somebody who stayed away for long is examined again before they go on training at the clinic.
+func (f *Feature) requireRecentlySeen(ctx context.Context, db *ent.Client, cs *care.Case) error {
+	days, isSet, err := settings.NumberIfSet(ctx, db, "reassess_after_absent_days")
+	if err != nil || !isSet {
+		return err
+	}
+	last, err := db.TherapySession.Query().Where(therapysession.EpisodeIDEQ(cs.Episode.ID), therapysession.StatusEQ(therapysession.StatusRecorded)).
+		Order(ent.Desc(therapysession.FieldRecordedAt)).First(ctx)
+	if ent.IsNotFound(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	seen := *last.RecordedAt
+	examination, err := care.LatestExamination(ctx, db, cs.Episode.ID)
+	if err != nil {
+		return err
+	}
+	if examination != nil && examination.RecordedAt.After(seen) {
+		seen = examination.RecordedAt
+	}
+	if f.Today().After(care.DateOf(seen).AddDate(0, 0, days)) {
+		return rest.Refuse("absent_too_long", "They stayed away for long. The main doctor has to examine them again first.")
+	}
+	return nil
+}
+
+// checkVitals refuses with setting_missing until the clinic has decided its limits.
 func checkVitals(ctx context.Context, db *ent.Client, systolic, diastolic, pulse *int) error {
 	if systolic == nil || diastolic == nil || pulse == nil {
 		return rest.Invalid("systolic", "Measure the blood pressure and the pulse before any exercise.")
@@ -305,12 +339,9 @@ func checkVitals(ctx context.Context, db *ent.Client, systolic, diastolic, pulse
 	for _, key := range []string{
 		"training_systolic_min", "training_systolic_max", "training_diastolic_max", "training_pulse_min", "training_pulse_max",
 	} {
-		limit, isSet, err := settings.NumberIfSet(ctx, db, key)
+		limit, err := settings.Number(ctx, db, key)
 		if err != nil {
 			return err
-		}
-		if !isSet {
-			return rest.Refuse("setting_missing", "The clinic hasn't set its limits for blood pressure and pulse, so this session can only assess.")
 		}
 		limits[key] = limit
 	}
@@ -345,15 +376,7 @@ type myExercisesBody struct {
 
 // mine finds the caller's own open episode, or that of the patient they decide for.
 func (f *Feature) mine(ctx context.Context, acc *ent.Account) (care.Actor, *ent.Patient, *care.Case, error) {
-	person, err := f.DB.Patient.Query().Where(patient.AccountIDEQ(acc.ID)).Only(ctx)
-	if ent.IsNotFound(err) {
-		var deciding *ent.Representative
-		deciding, err = f.DB.Representative.Query().Where(representative.AccountIDEQ(acc.ID), representative.EndedAtIsNil()).
-			Order(ent.Desc(representative.FieldID)).WithPatient().First(ctx)
-		if err == nil {
-			person = deciding.Edges.Patient
-		}
-	}
+	person, err := f.PatientOf(ctx, acc.ID)
 	if err != nil {
 		return care.Actor{}, nil, nil, err
 	}

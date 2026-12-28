@@ -216,6 +216,9 @@ export type Symptom =
   | "speech"
   | "chest_or_breath"
   | "faint_or_seizure"
+  | "choking"
+  | "fracture"
+  | "confusion"
   | "fall"
   | "pain"
   | "other"
@@ -266,6 +269,36 @@ type TaskOf<TKind extends string, TItem> = {
   item: TItem
 }
 
+export type CloseReason =
+  | "completed"
+  | "patient_stopped"
+  | "lost_contact"
+  | "doctor_stopped"
+  | "condition_changed"
+  | "out_of_scope"
+  | "transferred"
+  | "deceased"
+
+/** An attempt to end a treatment. Whoever ends it early needs a second side. */
+export type Closure = {
+  id: string
+  episode_id: string
+  patient: Patient
+  reason: CloseReason
+  status: "pending" | "approved" | "closed" | "withdrawn" | "rejected"
+  summary: string
+  is_commitment_signed: boolean
+  /** The first day it may end, as YYYY-MM-DD. */
+  due_on: string | null
+  /** Whether somebody can act on it now. */
+  is_due: boolean
+  requested_by: Person
+  requested_at: string
+  decided_by: Person | null
+  decision_note: string | null
+  closed_at: string | null
+}
+
 /** Something that waits for this account. */
 export type Task =
   | TaskOf<"alert", UnwellAlert>
@@ -277,6 +310,7 @@ export type Task =
   | TaskOf<"draft", WaitingDraft>
   | TaskOf<"stage", WaitingStage>
   | TaskOf<"breach", DataBreach>
+  | TaskOf<"closure", Closure>
 
 /** One of the patient's own bookings. */
 export type Appointment = {

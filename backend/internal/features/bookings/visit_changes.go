@@ -15,9 +15,15 @@ import (
 
 // changeVisit runs change on the visit while nobody else can change it.
 func (f *Feature) changeVisit(
-	ctx context.Context, id uuid.UUID, change func(db *ent.Client, v *ent.Visit) error,
+	ctx context.Context, cs *care.Case, id uuid.UUID, change func(db *ent.Client, v *ent.Visit) error,
 ) (*rest.Body[visitBody], error) {
 	err := f.InTx(ctx, func(db *ent.Client) error {
+		// The episode comes first, as everywhere, so a change of main doctor waits for this one.
+		if cs.Episode != nil {
+			if err := cs.Lock(ctx, db); err != nil {
+				return err
+			}
+		}
 		v, err := db.Visit.Query().Where(visit.IDEQ(id)).ForUpdate().Only(ctx)
 		if err != nil {
 			return err
@@ -43,7 +49,7 @@ func (f *Feature) moveVisit(ctx context.Context, acc *ent.Account, in *MoveInput
 	if err != nil {
 		return nil, err
 	}
-	return f.changeVisit(ctx, in.ID.ID, func(db *ent.Client, v *ent.Visit) error {
+	return f.changeVisit(ctx, cs, in.ID.ID, func(db *ent.Client, v *ent.Visit) error {
 		if v.Status == visit.StatusBooked && *v.ShiftID == in.Body.ShiftID && v.StartsAt.Equal(in.Body.StartsAt) {
 			return nil
 		}
@@ -63,6 +69,9 @@ func (f *Feature) moveVisit(ctx context.Context, acc *ent.Account, in *MoveInput
 		// After a change of main doctor, the new one sees the patient.
 		doctorID := v.DoctorID
 		if cs.Episode != nil {
+			if err := cs.RequireOpen(); err != nil {
+				return err
+			}
 			current, err := care.MainDoctorID(ctx, db, cs.Episode.ID)
 			if err != nil {
 				return err
@@ -148,7 +157,7 @@ func (f *Feature) cancelVisit(ctx context.Context, acc *ent.Account, in *CancelI
 	if err := requireOwnReason(actor, in.Body.Reason); err != nil {
 		return nil, err
 	}
-	return f.changeVisit(ctx, in.ID.ID, func(db *ent.Client, v *ent.Visit) error {
+	return f.changeVisit(ctx, cs, in.ID.ID, func(db *ent.Client, v *ent.Visit) error {
 		if v.Status == visit.StatusCancelled {
 			return nil
 		}
@@ -184,7 +193,7 @@ func (f *Feature) checkIn(ctx context.Context, acc *ent.Account, in *rest.ID) (*
 	if err != nil {
 		return nil, err
 	}
-	return f.changeVisit(ctx, in.ID, func(db *ent.Client, v *ent.Visit) error {
+	return f.changeVisit(ctx, cs, in.ID, func(db *ent.Client, v *ent.Visit) error {
 		if v.Status == visit.StatusCheckedIn {
 			return nil
 		}

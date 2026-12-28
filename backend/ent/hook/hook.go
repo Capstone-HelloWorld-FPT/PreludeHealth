@@ -188,6 +188,18 @@ func (f DocumentPageFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DocumentPageMutation", m)
 }
 
+// The EpisodeClosureFunc type is an adapter to allow the use of ordinary
+// function as EpisodeClosure mutator.
+type EpisodeClosureFunc func(context.Context, *ent.EpisodeClosureMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f EpisodeClosureFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.EpisodeClosureMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.EpisodeClosureMutation", m)
+}
+
 // The ExerciseLockFunc type is an adapter to allow the use of ordinary
 // function as ExerciseLock mutator.
 type ExerciseLockFunc func(context.Context, *ent.ExerciseLockMutation) (ent.Value, error)

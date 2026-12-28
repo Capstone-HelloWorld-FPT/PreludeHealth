@@ -22,6 +22,8 @@ func ScheduleReminders(scheduler gocron.Scheduler, clinic *care.Clinic) error {
 	}{
 		{"data_breaches.remind", "*/5 * * * *", (&databreaches.Feature{Clinic: clinic}).Remind},
 		{"treatment.remind", "0 * * * *", (&treatment.Feature{Clinic: clinic}).Remind},
+		{"episode_closures.remind", "0 * * * *", (&staffing.Feature{Clinic: clinic}).RemindClosures},
+		{"alerts.escalate", "*/5 * * * *", (&treatment.Feature{Clinic: clinic}).Escalate},
 		{"therapy_orders.remind", "0 * * * *", (&staffing.Feature{Clinic: clinic}).RemindWaiting},
 		{"visits.check_planned", "0 * * * *", (&bookings.Feature{Clinic: clinic}).CheckPlanned},
 	} {

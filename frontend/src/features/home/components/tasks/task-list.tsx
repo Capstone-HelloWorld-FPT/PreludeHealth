@@ -2,6 +2,7 @@ import { useState } from "react"
 import {
   ActivityIcon,
   ClipboardListIcon,
+  DoorOpenIcon,
   FileClockIcon,
   HeartPulseIcon,
   MessageSquareTextIcon,
@@ -22,6 +23,7 @@ import { nextDeadline } from "../../hooks/use-tasks"
 import type { Tasks } from "../../hooks/use-tasks"
 import {
   callLabels,
+  closeReasonLabels,
   skillLabels,
   stageLabels,
   symptomLabels,
@@ -82,7 +84,7 @@ export function TaskList({
             </Button>
           }
         >
-          Orders, proposals and doctor changes of every patient aren&apos;t
+          Orders, proposals, doctor changes and treatments to end aren&apos;t
           shown. Opening them is recorded in the audit log.
         </GroupNote>
       )}
@@ -220,6 +222,12 @@ function describe(task: Task): {
         icon: ActivityIcon,
         title: "Stage to confirm",
         detail: `${stageLabels[task.item.clinical_stage]}, from ${task.item.proposed_by.full_name}`,
+      }
+    case "closure":
+      return {
+        icon: DoorOpenIcon,
+        title: "Treatment to end",
+        detail: closeReasonLabels[task.item.reason],
       }
     case "breach":
       return {

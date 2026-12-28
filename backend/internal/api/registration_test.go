@@ -46,6 +46,8 @@ func TestTheReceptionRegistersAPatient(t *testing.T) {
 	a.post(desk, "/api/patients", newPatient(nil)).refused("patient_exists")
 	a.check(a.logged("patient.registered") == 1, "registering wasn't logged once")
 
+	a.post(desk, "/api/patients", newPatient(M{"middle_name": "Thị"})).want(201)
+
 	path := "/api/patients/" + id.String()
 	delete(body, "client_key")
 	body["uses_app"], body["account_email"] = true, email
@@ -91,7 +93,7 @@ func TestTreatmentStartsWithADoctorWhoHasRoom(t *testing.T) {
 	start("0900000003", doctor).refused("doctor_full")
 
 	path := "/api/patients/" + opened.get("patient.id").(string) + "/episodes"
-	a.post(desk, path, M{"client_key": uuid.New(), "doctor_id": a.doctor().id, "condition_code": "I63"}).refused("episode_open")
+	a.post(desk, path, M{"client_key": uuid.New(), "doctor_id": a.doctor().id, "condition_code": "I61"}).refused("episode_open")
 	a.post(a.person(rbac.PatientsView), path, M{"client_key": uuid.New(), "doctor_id": doctor.id, "condition_code": "I64"}).want(403)
 
 	a.openSlotAt(doctor, a.clinic.Now().Add(-time.Minute))

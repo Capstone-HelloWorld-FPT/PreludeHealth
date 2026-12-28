@@ -1,0 +1,156 @@
+package bookings
+
+import (
+	"context"
+	"time"
+
+	"preludehealth/backend/ent"
+	"preludehealth/backend/ent/calltask"
+	"preludehealth/backend/ent/slotwaitlistentry"
+	"preludehealth/backend/ent/therapysession"
+	"preludehealth/backend/ent/treatmentepisode"
+	"preludehealth/backend/ent/visit"
+	"preludehealth/backend/internal/platform/care"
+	"preludehealth/backend/internal/platform/rest"
+)
+
+// missVisit records that the patient didn't come, and has the reception phone them for another time.
+func (f *Feature) missVisit(ctx context.Context, acc *ent.Account, in *rest.ID) (*rest.Body[visitBody], error) {
+	actor, cs, err := f.openVisit(ctx, acc, in.ID, reception)
+	if err != nil {
+		return nil, err
+	}
+	return f.changeVisit(ctx, cs, in.ID, func(db *ent.Client, v *ent.Visit) error {
+		if v.Status == visit.StatusMissed {
+			return nil
+		}
+		if err := requireBooked(v); err != nil {
+			return err
+		}
+		if err := f.requireOver(*v.StartsAt, v.EndsAt); err != nil {
+			return err
+		}
+		if err := v.Update().SetStatus(visit.StatusMissed).Exec(ctx); err != nil {
+			return err
+		}
+		if err := f.Log(ctx, db, actor, cs, "visit.missed", "visit", v.ID); err != nil {
+			return err
+		}
+		return f.askForNewTime(ctx, db, actor, cs, care.About{VisitID: v.ID})
+	})
+}
+
+// missSession is missVisit for a therapy session. A missed session doesn't use up one of the order.
+func (f *Feature) missSession(ctx context.Context, acc *ent.Account, in *rest.ID) (*rest.Body[sessionBody], error) {
+	return f.changeSession(ctx, acc, in.ID, func(db *ent.Client, actor care.Actor, cs *care.Case, s *ent.TherapySession) error {
+		if s.Status == therapysession.StatusMissed {
+			return nil
+		}
+		if s.Status != therapysession.StatusBooked {
+			return rest.Refuse("wrong_state", "Only a booked session can be missed.")
+		}
+		if err := f.requireOver(s.StartsAt, &s.EndsAt); err != nil {
+			return err
+		}
+		if err := s.Update().SetStatus(therapysession.StatusMissed).Exec(ctx); err != nil {
+			return err
+		}
+		if err := f.Log(ctx, db, actor, cs, "therapy_session.missed", "therapy_session", s.ID); err != nil {
+			return err
+		}
+		if err := f.askForNewTime(ctx, db, actor, cs, care.About{SessionID: s.ID}); err != nil {
+			return err
+		}
+		if cs.Episode.HospitalizedAt != nil {
+			return nil
+		}
+		return f.reportRepeatedAbsence(ctx, db, cs, s.ID)
+	}, reception)
+}
+
+// requireOver: until the end they may only be late.
+func (f *Feature) requireOver(startsAt time.Time, endsAt *time.Time) error {
+	if endsAt == nil {
+		endsAt = &startsAt
+	}
+	if f.Now().Before(*endsAt) {
+		return rest.Refuse("wrong_state", "This time isn't over yet. They may only be late.")
+	}
+	return nil
+}
+
+// askForNewTime replaces every call about the booking. Nobody is phoned once the treatment is over, or during a hospital
+// stay.
+func (f *Feature) askForNewTime(ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, about care.About) error {
+	if err := f.FinishCalls(ctx, db, about, actor.Account.ID); err != nil {
+		return err
+	}
+	if cs.Episode != nil && (cs.Episode.Status != treatmentepisode.StatusAdmitted || cs.Episode.HospitalizedAt != nil) {
+		return nil
+	}
+	return f.AskToCall(ctx, db, cs.Patient.ID, calltask.KindRebook, about)
+}
+
+// StopTreatment frees every slot the episode still holds and drops the calls about it. It refuses while the patient is
+// here for one of them.
+func (f *Feature) StopTreatment(ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case) error {
+	ofVisit, ofSession := visit.EpisodeIDEQ(cs.Episode.ID), therapysession.EpisodeIDEQ(cs.Episode.ID)
+	isHere, err := db.Visit.Query().Where(ofVisit, visit.StatusEQ(visit.StatusCheckedIn)).Exist(ctx)
+	if err == nil && !isHere {
+		isHere, err = db.TherapySession.Query().Where(ofSession, therapysession.StatusEQ(therapysession.StatusCheckedIn)).Exist(ctx)
+	}
+	if err != nil {
+		return err
+	}
+	if isHere {
+		return rest.Refuse("wrong_state", "The patient is here now. Finish their visit or session first.")
+	}
+
+	err = db.CallTask.Update().Where(calltask.DoneAtIsNil(), calltask.Or(
+		calltask.EpisodeIDEQ(cs.Episode.ID), calltask.HasVisitWith(ofVisit), calltask.HasTherapySessionWith(ofSession),
+		calltask.And(calltask.PatientIDEQ(cs.Patient.ID), calltask.KindEQ(calltask.KindSlotFree)),
+	)).SetDoneAt(f.Now()).SetDoneBy(actor.Account.ID).Exec(ctx)
+	if err != nil {
+		return err
+	}
+	err = db.SlotWaitlistEntry.Update().Where(slotwaitlistentry.PatientIDEQ(cs.Patient.ID), slotwaitlistentry.EndedAtIsNil()).
+		SetEndedAt(f.Now()).Exec(ctx)
+	if err != nil {
+		return err
+	}
+
+	sessions, err := db.TherapySession.Query().Where(
+		ofSession, therapysession.StatusEQ(therapysession.StatusBooked), therapysession.EndsAtGT(f.Now()),
+	).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, s := range sessions {
+		if err := f.endSession(ctx, db, actor, cs, s, therapysession.CancelReasonTreatmentStopped, nil); err != nil {
+			return err
+		}
+	}
+	visits, err := db.Visit.Query().Where(ofVisit, visit.Or(
+		visit.StatusEQ(visit.StatusPlanned), visit.And(visit.StatusEQ(visit.StatusBooked), visit.EndsAtGT(f.Now())),
+	)).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, v := range visits {
+		err := v.Update().SetStatus(visit.StatusCancelled).SetCancelReason(visit.CancelReasonTreatmentStopped).
+			SetCancelledBy(actor.Account.ID).SetCancelledAt(f.Now()).Exec(ctx)
+		if err != nil {
+			return err
+		}
+		if err := f.Log(ctx, db, actor, cs, "visit.cancelled", "visit", v.ID); err != nil {
+			return err
+		}
+		if v.StartsAt == nil {
+			continue
+		}
+		if err := f.offerSlot(ctx, db, waitsForVisit, v.DoctorID, *v.StartsAt, cs.Patient.ID); err != nil {
+			return err
+		}
+	}
+	return nil
+}

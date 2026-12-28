@@ -54,6 +54,7 @@ const (
 	HandoversWrite           Permission = "patients.handovers.write"
 	TherapySessionsRecord    Permission = "patients.therapy_sessions.record"
 	DoctorChangesDecide      Permission = "patients.doctor_changes.decide"
+	ClosuresDecide           Permission = "patients.closures.decide"
 	TreatmentConsentsRecord  Permission = "patients.treatment_consents.record"
 	TreatmentConsentsDecide  Permission = "patients.treatment_consents.decide"
 	AppointmentsManage       Permission = "appointments.manage"
@@ -114,6 +115,7 @@ var definitions = []Definition{
 	{Node: TherapySessionsRecord, Module: ModulePatients, Label: "Record therapy sessions", Description: "Record how the sessions of the patients they treat went.", Sensitive: true},
 	{Node: HandoversWrite, Module: ModulePatients, Label: "Write handover notes", Description: "Write the note for whoever takes over a patient they treat."},
 	{Node: DoctorChangesDecide, Module: ModulePatients, Label: "Decide main doctor changes", Description: "Approve or turn down giving a patient another main doctor, and write the handover for one who left.", Sensitive: true},
+	{Node: ClosuresDecide, Module: ModulePatients, Label: "Approve ending a treatment early", Description: "Approve or turn down ending the treatment of a patient who can't be reached, stops without signing, or whose doctor stops.", Sensitive: true},
 	{Node: TreatmentConsentsRecord, Module: ModulePatients, Label: "Record treatment consents", Description: "Record at the desk what a patient decided about a treatment roadmap."},
 	{Node: TreatmentConsentsDecide, Module: ModulePatients, Label: "Decide for patients who can't", Description: "Agree to or refuse treatment for a patient who can't decide and has no representative.", Sensitive: true},
 	{Node: AppointmentsManage, Module: ModuleAppointments, Label: "Manage appointments", Description: "Book, change and cancel visits and sessions, and phone patients."},

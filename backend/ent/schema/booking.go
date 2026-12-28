@@ -181,6 +181,8 @@ func (CallTask) Fields() []ent.Field {
 		field.Enum("kind").
 			Values("choose_day", "rebook", "book_planned", "slot_free", "tell_change", "ask_why_cancelled"),
 		field.Text("result").Optional().Nillable(),
+		// Nothing, when the system closed it. Nobody was reached by no_answer and wrong_number.
+		field.Enum("outcome").Values("reached", "no_answer", "wrong_number", "wants_to_stop", "in_hospital").Optional().Nillable(),
 		field.Time("done_at").Optional().Nillable(),
 		// Nobody, when the system closed it.
 		field.Int64("done_by").Optional().Nillable(),

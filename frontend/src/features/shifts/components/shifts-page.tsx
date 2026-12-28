@@ -15,6 +15,7 @@ import {
   errorMessage,
   formatDateParts,
   formatDay,
+  formatShortDay,
   formatTime,
   mondayOf,
   skillLabels,
@@ -65,7 +66,7 @@ function WeekOfShifts({ isManager }: { isManager: boolean }) {
   return (
     <section aria-label="Shifts" className="mt-6">
       <DateToolbar
-        title={`${shortDate(monday)} – ${shortDate(days[6])}`}
+        title={`${formatShortDay(monday)} – ${formatShortDay(days[6])}`}
         day={day}
         step={7}
         onDay={setChosen}
@@ -159,9 +160,6 @@ function WeekOfShifts({ isManager }: { isManager: boolean }) {
     </section>
   )
 }
-
-const shortDate = (day: string) =>
-  formatDateParts(toInstant(`${day}T12:00`)).date
 
 function StaffRow({
   who,

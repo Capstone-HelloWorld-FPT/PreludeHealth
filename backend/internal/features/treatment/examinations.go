@@ -175,7 +175,7 @@ func (f *Feature) storeExamination(
 	if err := cs.Lock(ctx, db); err != nil {
 		return uuid.Nil, err
 	}
-	if err := cs.RequireActive(); err != nil {
+	if err := cs.RequireOpen(); err != nil {
 		return uuid.Nil, err
 	}
 	body := &in.Body
@@ -230,6 +230,15 @@ func (f *Feature) storeExamination(
 	}
 	if err := f.Log(ctx, db, actor, cs, "examination.recorded", "clinical_record", record.ID); err != nil {
 		return uuid.Nil, err
+	}
+	// Only the main doctor can say so, see checkExamination.
+	if cs.Episode.HospitalizedAt != nil && body.OutpatientFitness != nil && body.OutpatientFitness.IsFit {
+		if err := db.TreatmentEpisode.UpdateOneID(cs.Episode.ID).ClearHospitalizedAt().Exec(ctx); err != nil {
+			return uuid.Nil, err
+		}
+		if err := f.Log(ctx, db, actor, cs, "episode.hospital_stay_ended", "episode", cs.Episode.ID); err != nil {
+			return uuid.Nil, err
+		}
 	}
 
 	isProposed := actor.Is(care.CoveringDoctor)

@@ -37,7 +37,7 @@ var (
 	}
 	headMay = []rbac.Permission{
 		rbac.RoadmapsViewAll, rbac.DoctorChangesDecide, rbac.AppointmentsCoversAssign, rbac.TreatmentConsentsDecide,
-		rbac.ClinicClinicalSettingsManage, rbac.DataBreachesConclude,
+		rbac.ClosuresDecide, rbac.ClinicClinicalSettingsManage, rbac.DataBreachesConclude,
 	}
 	adminMay = []rbac.Permission{rbac.ClinicSettingsManage, rbac.DataBreachesReport, rbac.DataBreachesManage}
 )

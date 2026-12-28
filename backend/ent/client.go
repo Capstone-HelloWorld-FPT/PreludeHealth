@@ -26,6 +26,7 @@ import (
 	"preludehealth/backend/ent/doctorchange"
 	"preludehealth/backend/ent/document"
 	"preludehealth/backend/ent/documentpage"
+	"preludehealth/backend/ent/episodeclosure"
 	"preludehealth/backend/ent/exerciselock"
 	"preludehealth/backend/ent/exerciseresult"
 	"preludehealth/backend/ent/guideline"
@@ -105,6 +106,8 @@ type Client struct {
 	Document *DocumentClient
 	// DocumentPage is the client for interacting with the DocumentPage builders.
 	DocumentPage *DocumentPageClient
+	// EpisodeClosure is the client for interacting with the EpisodeClosure builders.
+	EpisodeClosure *EpisodeClosureClient
 	// ExerciseLock is the client for interacting with the ExerciseLock builders.
 	ExerciseLock *ExerciseLockClient
 	// ExerciseResult is the client for interacting with the ExerciseResult builders.
@@ -199,6 +202,7 @@ func (c *Client) init() {
 	c.DoctorChange = NewDoctorChangeClient(c.config)
 	c.Document = NewDocumentClient(c.config)
 	c.DocumentPage = NewDocumentPageClient(c.config)
+	c.EpisodeClosure = NewEpisodeClosureClient(c.config)
 	c.ExerciseLock = NewExerciseLockClient(c.config)
 	c.ExerciseResult = NewExerciseResultClient(c.config)
 	c.Guideline = NewGuidelineClient(c.config)
@@ -340,6 +344,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		DoctorChange:        NewDoctorChangeClient(cfg),
 		Document:            NewDocumentClient(cfg),
 		DocumentPage:        NewDocumentPageClient(cfg),
+		EpisodeClosure:      NewEpisodeClosureClient(cfg),
 		ExerciseLock:        NewExerciseLockClient(cfg),
 		ExerciseResult:      NewExerciseResultClient(cfg),
 		Guideline:           NewGuidelineClient(cfg),
@@ -408,6 +413,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		DoctorChange:        NewDoctorChangeClient(cfg),
 		Document:            NewDocumentClient(cfg),
 		DocumentPage:        NewDocumentPageClient(cfg),
+		EpisodeClosure:      NewEpisodeClosureClient(cfg),
 		ExerciseLock:        NewExerciseLockClient(cfg),
 		ExerciseResult:      NewExerciseResultClient(cfg),
 		Guideline:           NewGuidelineClient(cfg),
@@ -474,10 +480,10 @@ func (c *Client) Use(hooks ...Hook) {
 		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.CallTask,
 		c.ClientRequest, c.ClinicSetting, c.ClinicalFinding, c.ClinicalRecord,
 		c.DataBreach, c.Doctor, c.DoctorChange, c.Document, c.DocumentPage,
-		c.ExerciseLock, c.ExerciseResult, c.Guideline, c.GuidelineBlock,
-		c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile, c.GuidelinePageClaim,
-		c.GuidelineRelation, c.GuidelineRevision, c.Notification, c.Patient,
-		c.PermissionNode, c.Proposal, c.RefreshToken, c.Representative,
+		c.EpisodeClosure, c.ExerciseLock, c.ExerciseResult, c.Guideline,
+		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
+		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision, c.Notification,
+		c.Patient, c.PermissionNode, c.Proposal, c.RefreshToken, c.Representative,
 		c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role, c.RoleParent,
 		c.Shift, c.SlotWaitlistEntry, c.StageAssessment, c.StudioAuthorization,
 		c.Technique, c.TherapistSkill, c.TherapyOrder, c.TherapySession,
@@ -494,10 +500,10 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.CallTask,
 		c.ClientRequest, c.ClinicSetting, c.ClinicalFinding, c.ClinicalRecord,
 		c.DataBreach, c.Doctor, c.DoctorChange, c.Document, c.DocumentPage,
-		c.ExerciseLock, c.ExerciseResult, c.Guideline, c.GuidelineBlock,
-		c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile, c.GuidelinePageClaim,
-		c.GuidelineRelation, c.GuidelineRevision, c.Notification, c.Patient,
-		c.PermissionNode, c.Proposal, c.RefreshToken, c.Representative,
+		c.EpisodeClosure, c.ExerciseLock, c.ExerciseResult, c.Guideline,
+		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
+		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision, c.Notification,
+		c.Patient, c.PermissionNode, c.Proposal, c.RefreshToken, c.Representative,
 		c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role, c.RoleParent,
 		c.Shift, c.SlotWaitlistEntry, c.StageAssessment, c.StudioAuthorization,
 		c.Technique, c.TherapistSkill, c.TherapyOrder, c.TherapySession,
@@ -540,6 +546,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Document.mutate(ctx, m)
 	case *DocumentPageMutation:
 		return c.DocumentPage.mutate(ctx, m)
+	case *EpisodeClosureMutation:
+		return c.EpisodeClosure.mutate(ctx, m)
 	case *ExerciseLockMutation:
 		return c.ExerciseLock.mutate(ctx, m)
 	case *ExerciseResultMutation:
@@ -3229,6 +3237,187 @@ func (c *DocumentPageClient) mutate(ctx context.Context, m *DocumentPageMutation
 		return (&DocumentPageDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown DocumentPage mutation op: %q", m.Op())
+	}
+}
+
+// EpisodeClosureClient is a client for the EpisodeClosure schema.
+type EpisodeClosureClient struct {
+	config
+}
+
+// NewEpisodeClosureClient returns a client for the EpisodeClosure from the given config.
+func NewEpisodeClosureClient(c config) *EpisodeClosureClient {
+	return &EpisodeClosureClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `episodeclosure.Hooks(f(g(h())))`.
+func (c *EpisodeClosureClient) Use(hooks ...Hook) {
+	c.hooks.EpisodeClosure = append(c.hooks.EpisodeClosure, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `episodeclosure.Intercept(f(g(h())))`.
+func (c *EpisodeClosureClient) Intercept(interceptors ...Interceptor) {
+	c.inters.EpisodeClosure = append(c.inters.EpisodeClosure, interceptors...)
+}
+
+// Create returns a builder for creating a EpisodeClosure entity.
+func (c *EpisodeClosureClient) Create() *EpisodeClosureCreate {
+	mutation := newEpisodeClosureMutation(c.config, OpCreate)
+	return &EpisodeClosureCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of EpisodeClosure entities.
+func (c *EpisodeClosureClient) CreateBulk(builders ...*EpisodeClosureCreate) *EpisodeClosureCreateBulk {
+	return &EpisodeClosureCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *EpisodeClosureClient) MapCreateBulk(slice any, setFunc func(*EpisodeClosureCreate, int)) *EpisodeClosureCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &EpisodeClosureCreateBulk{err: fmt.Errorf("calling to EpisodeClosureClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*EpisodeClosureCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &EpisodeClosureCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for EpisodeClosure.
+func (c *EpisodeClosureClient) Update() *EpisodeClosureUpdate {
+	mutation := newEpisodeClosureMutation(c.config, OpUpdate)
+	return &EpisodeClosureUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *EpisodeClosureClient) UpdateOne(_m *EpisodeClosure) *EpisodeClosureUpdateOne {
+	mutation := newEpisodeClosureMutation(c.config, OpUpdateOne, withEpisodeClosure(_m))
+	return &EpisodeClosureUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *EpisodeClosureClient) UpdateOneID(id uuid.UUID) *EpisodeClosureUpdateOne {
+	mutation := newEpisodeClosureMutation(c.config, OpUpdateOne, withEpisodeClosureID(id))
+	return &EpisodeClosureUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for EpisodeClosure.
+func (c *EpisodeClosureClient) Delete() *EpisodeClosureDelete {
+	mutation := newEpisodeClosureMutation(c.config, OpDelete)
+	return &EpisodeClosureDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *EpisodeClosureClient) DeleteOne(_m *EpisodeClosure) *EpisodeClosureDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *EpisodeClosureClient) DeleteOneID(id uuid.UUID) *EpisodeClosureDeleteOne {
+	builder := c.Delete().Where(episodeclosure.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &EpisodeClosureDeleteOne{builder}
+}
+
+// Query returns a query builder for EpisodeClosure.
+func (c *EpisodeClosureClient) Query() *EpisodeClosureQuery {
+	return &EpisodeClosureQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeEpisodeClosure},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a EpisodeClosure entity by its id.
+func (c *EpisodeClosureClient) Get(ctx context.Context, id uuid.UUID) (*EpisodeClosure, error) {
+	return c.Query().Where(episodeclosure.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *EpisodeClosureClient) GetX(ctx context.Context, id uuid.UUID) *EpisodeClosure {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEpisode queries the episode edge of a EpisodeClosure.
+func (c *EpisodeClosureClient) QueryEpisode(_m *EpisodeClosure) *TreatmentEpisodeQuery {
+	query := (&TreatmentEpisodeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(episodeclosure.Table, episodeclosure.FieldID, id),
+			sqlgraph.To(treatmentepisode.Table, treatmentepisode.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, episodeclosure.EpisodeTable, episodeclosure.EpisodeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRequester queries the requester edge of a EpisodeClosure.
+func (c *EpisodeClosureClient) QueryRequester(_m *EpisodeClosure) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(episodeclosure.Table, episodeclosure.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, episodeclosure.RequesterTable, episodeclosure.RequesterColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryDecider queries the decider edge of a EpisodeClosure.
+func (c *EpisodeClosureClient) QueryDecider(_m *EpisodeClosure) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(episodeclosure.Table, episodeclosure.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, episodeclosure.DeciderTable, episodeclosure.DeciderColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *EpisodeClosureClient) Hooks() []Hook {
+	return c.hooks.EpisodeClosure
+}
+
+// Interceptors returns the client interceptors.
+func (c *EpisodeClosureClient) Interceptors() []Interceptor {
+	return c.inters.EpisodeClosure
+}
+
+func (c *EpisodeClosureClient) mutate(ctx context.Context, m *EpisodeClosureMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&EpisodeClosureCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&EpisodeClosureUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&EpisodeClosureUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&EpisodeClosureDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown EpisodeClosure mutation op: %q", m.Op())
 	}
 }
 
@@ -8978,6 +9167,22 @@ func (c *TreatmentEpisodeClient) QueryAssignments(_m *TreatmentEpisode) *Assignm
 	return query
 }
 
+// QueryClosures queries the closures edge of a TreatmentEpisode.
+func (c *TreatmentEpisodeClient) QueryClosures(_m *TreatmentEpisode) *EpisodeClosureQuery {
+	query := (&EpisodeClosureClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(treatmentepisode.Table, treatmentepisode.FieldID, id),
+			sqlgraph.To(episodeclosure.Table, episodeclosure.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, treatmentepisode.ClosuresTable, treatmentepisode.ClosuresColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *TreatmentEpisodeClient) Hooks() []Hook {
 	return c.hooks.TreatmentEpisode
@@ -9583,10 +9788,10 @@ type (
 	hooks struct {
 		AccessLog, Account, AccountRole, Alert, Assignment, CallTask, ClientRequest,
 		ClinicSetting, ClinicalFinding, ClinicalRecord, DataBreach, Doctor,
-		DoctorChange, Document, DocumentPage, ExerciseLock, ExerciseResult, Guideline,
-		GuidelineBlock, GuidelineBlockEdit, GuidelineChunk, GuidelineFile,
-		GuidelinePageClaim, GuidelineRelation, GuidelineRevision, Notification,
-		Patient, PermissionNode, Proposal, RefreshToken, Representative,
+		DoctorChange, Document, DocumentPage, EpisodeClosure, ExerciseLock,
+		ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
+		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
+		Notification, Patient, PermissionNode, Proposal, RefreshToken, Representative,
 		RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent, Shift,
 		SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
 		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
@@ -9595,10 +9800,10 @@ type (
 	inters struct {
 		AccessLog, Account, AccountRole, Alert, Assignment, CallTask, ClientRequest,
 		ClinicSetting, ClinicalFinding, ClinicalRecord, DataBreach, Doctor,
-		DoctorChange, Document, DocumentPage, ExerciseLock, ExerciseResult, Guideline,
-		GuidelineBlock, GuidelineBlockEdit, GuidelineChunk, GuidelineFile,
-		GuidelinePageClaim, GuidelineRelation, GuidelineRevision, Notification,
-		Patient, PermissionNode, Proposal, RefreshToken, Representative,
+		DoctorChange, Document, DocumentPage, EpisodeClosure, ExerciseLock,
+		ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
+		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
+		Notification, Patient, PermissionNode, Proposal, RefreshToken, Representative,
 		RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent, Shift,
 		SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
 		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,

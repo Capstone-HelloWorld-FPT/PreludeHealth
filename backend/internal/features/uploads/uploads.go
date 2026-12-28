@@ -41,9 +41,13 @@ type Files struct{}
 var _ care.Files = Files{}
 
 func (Files) IsUsable(ctx context.Context, db *ent.Client, id uuid.UUID, kind string, accountID int64) (bool, error) {
-	isTheirs, err := db.Upload.Query().
-		Where(upload.IDEQ(id), upload.KindEQ(upload.Kind(kind)), upload.UploadedByEQ(accountID)).Exist(ctx)
-	if err != nil || !isTheirs {
+	// Two decisions with the same file wait for each other here.
+	_, err := db.Upload.Query().
+		Where(upload.IDEQ(id), upload.KindEQ(upload.Kind(kind)), upload.UploadedByEQ(accountID)).ForUpdate().Only(ctx)
+	if ent.IsNotFound(err) {
+		return false, nil
+	}
+	if err != nil {
 		return false, err
 	}
 	// One signature proves one decision.

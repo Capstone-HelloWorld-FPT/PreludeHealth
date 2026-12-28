@@ -209,7 +209,11 @@ func requireNew(ctx context.Context, db *ent.Client, d *Details) error {
 	if d.Phone == nil {
 		return nil
 	}
-	same, err := db.Patient.Query().Where(
+	sameMiddleName := patient.MiddleNameIsNil()
+	if d.MiddleName != nil {
+		sameMiddleName = patient.MiddleNameEqualFold(*d.MiddleName)
+	}
+	same, err := db.Patient.Query().Where(sameMiddleName,
 		patient.PhoneEQ(*d.Phone), patient.DateOfBirthEQ(care.ParseDay(d.DateOfBirth)),
 		patient.FirstNameEqualFold(d.FirstName), patient.LastNameEqualFold(d.LastName),
 	).Exist(ctx)

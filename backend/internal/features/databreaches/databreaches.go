@@ -82,7 +82,7 @@ func toDTO(b *ent.DataBreach) BreachDTO {
 	dto := BreachDTO{
 		ID: b.ID, DetectedAt: b.DetectedAt, IsAttack: b.IsAttack, DataKinds: b.DataKinds, AffectedCount: b.AffectedCount,
 		Consequences: b.Consequences, ActionsTaken: b.ActionsTaken,
-		ReportedBy:       care.AccountRef{ID: b.ReportedBy, FullName: care.AccountName(b.Edges.Reporter)},
+		ReportedBy:       care.ToAccountRef(b.Edges.Reporter),
 		AuthorityDueAt:   b.DetectedAt.Add(notifyWithin),
 		AttackReportedAt: b.AttackReportedAt, AuthorityNotifiedAt: b.AuthorityNotifiedAt, PatientsNotifiedAt: b.PatientsNotifiedAt,
 		ResolvedAt: b.ResolvedAt, BreachLevel: b.BreachLevel, ConcludedAt: b.ConcludedAt,
@@ -171,8 +171,10 @@ func (f *Feature) update(ctx context.Context, acc *ent.Account, in *UpdateInput)
 		set(&changed, "actions_taken", body.ActionsTaken, mutation.SetActionsTaken, mutation.ClearActionsTaken)
 		set(&changed, "resolved_at", body.ResolvedAt, mutation.SetResolvedAt, mutation.ClearResolvedAt)
 		set(&changed, "breach_level", body.BreachLevel, mutation.SetBreachLevel, mutation.ClearBreachLevel)
-		if body.BreachLevel.Sent {
+		if body.BreachLevel.Value != nil {
 			update.SetConcludedBy(acc.ID).SetConcludedAt(f.Now())
+		} else if body.BreachLevel.Sent {
+			update.ClearConcludedBy().ClearConcludedAt()
 		}
 		action, before := "data_breach.updated", len(changed)
 		set(&changed, "attack_reported_at", body.AttackReportedAt, mutation.SetAttackReportedAt, mutation.ClearAttackReportedAt)

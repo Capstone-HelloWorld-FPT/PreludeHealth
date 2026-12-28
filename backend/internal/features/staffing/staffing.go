@@ -1,5 +1,5 @@
-// Package staffing is who treats a patient: therapy orders and the therapists who take them, and changing the main
-// doctor.
+// Package staffing is who treats a patient: therapy orders and the therapists who take them, changing the main
+// doctor, and ending the treatment.
 package staffing
 
 import (
@@ -27,6 +27,13 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, orders, "therapy-orders-change-therapist", http.MethodPost, "/therapy-orders/{id}/therapist-changes", "Change the therapist", 201, f.changeTherapist)
 	rest.Add(grp, orders, "therapy-orders-handover", http.MethodGet, "/therapy-orders/{id}/handover", "Read the therapist's handover", 200, f.readTherapistHandover)
 	rest.Add(grp, orders, "therapy-orders-write-handover", http.MethodPut, "/therapy-orders/{id}/handover", "Write the therapist's handover", 204, f.writeTherapistHandover)
+
+	rest.Add(grp, "Patients", "episodes-closure", http.MethodGet, "/episodes/{id}/closure", "Show how a treatment ended, or is about to", 200, f.showClosure)
+	rest.Add(grp, "Patients", "episodes-close", http.MethodPut, "/episodes/{id}/closure", "End a treatment, or ask to", 200, f.closeEpisode)
+	rest.Add(grp, "Patients", "episodes-close-withdraw", http.MethodDelete, "/episodes/{id}/closure", "Go on treating a patient who came back", 204, f.withdrawClosure)
+	rest.Add(grp, "Patients", "episodes-close-decide", http.MethodPut, "/episodes/{id}/closure/decision", "Approve or reject ending a treatment early", 200, f.decideClosure)
+	rest.Add(grp, "Patients", "episode-closures-list", http.MethodGet, "/episode-closures", "List treatments whose end waits for approval", 200, f.listClosures)
+	rest.Add(grp, "Patients", "episodes-hospital-stay", http.MethodPut, "/episodes/{id}/hospital-stay", "Interrupt the treatment for a hospital stay", 204, f.startHospitalStay)
 
 	rest.Add(grp, "Accounts", "clinic-role-get", http.MethodGet, "/accounts/{account}/clinic-role", "Show whether somebody is a doctor or therapist", 200, f.showClinicRole)
 	rest.Add(grp, "Accounts", "clinic-role-set", http.MethodPut, "/accounts/{account}/clinic-role", "Make somebody a doctor or therapist", 200, f.setClinicRole)

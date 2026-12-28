@@ -290,7 +290,8 @@ export function ProposalDialog({
   })
   const catalogue = useQuery({
     retry,
-    queryKey: [...homeKeys.all, "exercises"],
+    // The clinic page reads the same list.
+    queryKey: [...homeKeys.all, "exercises", "rules"],
     queryFn: async () =>
       (
         await apiFetch<{

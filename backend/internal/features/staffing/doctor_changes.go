@@ -12,7 +12,9 @@ import (
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/doctorchange"
+	"preludehealth/backend/ent/episodeclosure"
 	"preludehealth/backend/ent/proposal"
+	"preludehealth/backend/ent/treatmentepisode"
 	"preludehealth/backend/ent/visit"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rbac"
@@ -99,6 +101,7 @@ func (f *Feature) listChanges(ctx context.Context, acc *ent.Account, in *ChangeL
 		}
 		query.Where(doctorchange.HasEpisodeWith(care.TreatsAsDoctor(acc.ID)))
 	}
+	query.Where(doctorchange.HasEpisodeWith(treatmentepisode.HasPatientWith(care.NotOwn(acc.ID))))
 	if err := f.LogListView(ctx, acc, "doctor_changes"); err != nil {
 		return nil, err
 	}
@@ -143,7 +146,7 @@ func (f *Feature) requestChange(ctx context.Context, acc *ent.Account, in *Chang
 		if err := cs.Lock(ctx, db); err != nil {
 			return uuid.Nil, err
 		}
-		if err := cs.RequireActive(); err != nil {
+		if err := cs.RequireOpen(); err != nil {
 			return uuid.Nil, err
 		}
 		current, err := care.MainDoctorID(ctx, db, cs.Episode.ID)
@@ -184,7 +187,7 @@ func (f *Feature) requestChange(ctx context.Context, acc *ent.Account, in *Chang
 }
 
 func isInvolved(accountID int64, cs *care.Case, request *ent.DoctorChange) bool {
-	return accountID == request.FromAccountID || accountID == request.RequestedBy || accountID == care.Or0(cs.Patient.AccountID)
+	return slices.Contains([]int64{request.FromAccountID, request.ToAccountID, request.RequestedBy, care.Or0(cs.Patient.AccountID)}, accountID)
 }
 
 // deciders are those who decide this request: whoever may and isn't involved in it, or everybody who may when all are.
@@ -395,7 +398,7 @@ func (f *Feature) decideChange(ctx context.Context, acc *ent.Account, in *Change
 // replaceDoctor ends one assignment and begins the other at the same moment. Pending proposals and planned visits move
 // along; the reception finds each booked visit a time with the new doctor.
 func (f *Feature) replaceDoctor(ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, request *ent.DoctorChange) error {
-	if err := cs.RequireActive(); err != nil {
+	if err := cs.RequireOpen(); err != nil {
 		return err
 	}
 	if request.HandoverNote == nil {
@@ -407,6 +410,12 @@ func (f *Feature) replaceDoctor(ctx context.Context, db *ent.Client, actor care.
 	if ent.IsNotFound(err) {
 		return rest.Refuse("wrong_state", "The main doctor has already changed.")
 	}
+	if err != nil {
+		return err
+	}
+	// The new doctor goes on with the treatment that the old one wanted to stop.
+	err = db.EpisodeClosure.Update().Where(episodeclosure.EpisodeIDEQ(cs.Episode.ID), isOpenClosure,
+		episodeclosure.ReasonEQ(episodeclosure.ReasonDoctorStopped)).SetStatus(episodeclosure.StatusWithdrawn).Exec(ctx)
 	if err != nil {
 		return err
 	}

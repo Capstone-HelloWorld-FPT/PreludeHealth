@@ -67,7 +67,8 @@ export function BreachForm({
     ["breach_level", level, breach.breach_level],
   ] as const
   for (const [field, value, before] of texts) {
-    if (value.trim() !== (before ?? "")) changed[field] = value.trim() || null
+    if (value.trim() !== (before ?? "").trim())
+      changed[field] = value.trim() || null
   }
 
   return (

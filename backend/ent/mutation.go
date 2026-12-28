@@ -22,6 +22,7 @@ import (
 	"preludehealth/backend/ent/doctorchange"
 	"preludehealth/backend/ent/document"
 	"preludehealth/backend/ent/documentpage"
+	"preludehealth/backend/ent/episodeclosure"
 	"preludehealth/backend/ent/exerciselock"
 	"preludehealth/backend/ent/exerciseresult"
 	"preludehealth/backend/ent/guideline"
@@ -91,6 +92,7 @@ const (
 	TypeDoctorChange        = "DoctorChange"
 	TypeDocument            = "Document"
 	TypeDocumentPage        = "DocumentPage"
+	TypeEpisodeClosure      = "EpisodeClosure"
 	TypeExerciseLock        = "ExerciseLock"
 	TypeExerciseResult      = "ExerciseResult"
 	TypeGuideline           = "Guideline"
@@ -3504,6 +3506,7 @@ type AlertMutation struct {
 	note            *string
 	reported_at     *time.Time
 	created_at      *time.Time
+	escalated_at    *time.Time
 	is_false_alarm  *bool
 	outcome         *string
 	closed_at       *time.Time
@@ -3903,6 +3906,55 @@ func (m *AlertMutation) ResetCreatedAt() {
 	m.created_at = nil
 }
 
+// SetEscalatedAt sets the "escalated_at" field.
+func (m *AlertMutation) SetEscalatedAt(t time.Time) {
+	m.escalated_at = &t
+}
+
+// EscalatedAt returns the value of the "escalated_at" field in the mutation.
+func (m *AlertMutation) EscalatedAt() (r time.Time, exists bool) {
+	v := m.escalated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEscalatedAt returns the old "escalated_at" field's value of the Alert entity.
+// If the Alert object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AlertMutation) OldEscalatedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEscalatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEscalatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEscalatedAt: %w", err)
+	}
+	return oldValue.EscalatedAt, nil
+}
+
+// ClearEscalatedAt clears the value of the "escalated_at" field.
+func (m *AlertMutation) ClearEscalatedAt() {
+	m.escalated_at = nil
+	m.clearedFields[alert.FieldEscalatedAt] = struct{}{}
+}
+
+// EscalatedAtCleared returns if the "escalated_at" field was cleared in this mutation.
+func (m *AlertMutation) EscalatedAtCleared() bool {
+	_, ok := m.clearedFields[alert.FieldEscalatedAt]
+	return ok
+}
+
+// ResetEscalatedAt resets all changes to the "escalated_at" field.
+func (m *AlertMutation) ResetEscalatedAt() {
+	m.escalated_at = nil
+	delete(m.clearedFields, alert.FieldEscalatedAt)
+}
+
 // SetIsFalseAlarm sets the "is_false_alarm" field.
 func (m *AlertMutation) SetIsFalseAlarm(b bool) {
 	m.is_false_alarm = &b
@@ -4227,7 +4279,7 @@ func (m *AlertMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AlertMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 12)
 	if m.episode != nil {
 		fields = append(fields, alert.FieldEpisodeID)
 	}
@@ -4248,6 +4300,9 @@ func (m *AlertMutation) Fields() []string {
 	}
 	if m.created_at != nil {
 		fields = append(fields, alert.FieldCreatedAt)
+	}
+	if m.escalated_at != nil {
+		fields = append(fields, alert.FieldEscalatedAt)
 	}
 	if m.is_false_alarm != nil {
 		fields = append(fields, alert.FieldIsFalseAlarm)
@@ -4283,6 +4338,8 @@ func (m *AlertMutation) Field(name string) (ent.Value, bool) {
 		return m.ReportedAt()
 	case alert.FieldCreatedAt:
 		return m.CreatedAt()
+	case alert.FieldEscalatedAt:
+		return m.EscalatedAt()
 	case alert.FieldIsFalseAlarm:
 		return m.IsFalseAlarm()
 	case alert.FieldOutcome:
@@ -4314,6 +4371,8 @@ func (m *AlertMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldReportedAt(ctx)
 	case alert.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
+	case alert.FieldEscalatedAt:
+		return m.OldEscalatedAt(ctx)
 	case alert.FieldIsFalseAlarm:
 		return m.OldIsFalseAlarm(ctx)
 	case alert.FieldOutcome:
@@ -4380,6 +4439,13 @@ func (m *AlertMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetCreatedAt(v)
 		return nil
+	case alert.FieldEscalatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEscalatedAt(v)
+		return nil
 	case alert.FieldIsFalseAlarm:
 		v, ok := value.(bool)
 		if !ok {
@@ -4444,6 +4510,9 @@ func (m *AlertMutation) ClearedFields() []string {
 	if m.FieldCleared(alert.FieldNote) {
 		fields = append(fields, alert.FieldNote)
 	}
+	if m.FieldCleared(alert.FieldEscalatedAt) {
+		fields = append(fields, alert.FieldEscalatedAt)
+	}
 	if m.FieldCleared(alert.FieldOutcome) {
 		fields = append(fields, alert.FieldOutcome)
 	}
@@ -4469,6 +4538,9 @@ func (m *AlertMutation) ClearField(name string) error {
 	switch name {
 	case alert.FieldNote:
 		m.ClearNote()
+		return nil
+	case alert.FieldEscalatedAt:
+		m.ClearEscalatedAt()
 		return nil
 	case alert.FieldOutcome:
 		m.ClearOutcome()
@@ -4507,6 +4579,9 @@ func (m *AlertMutation) ResetField(name string) error {
 		return nil
 	case alert.FieldCreatedAt:
 		m.ResetCreatedAt()
+		return nil
+	case alert.FieldEscalatedAt:
+		m.ResetEscalatedAt()
 		return nil
 	case alert.FieldIsFalseAlarm:
 		m.ResetIsFalseAlarm()
@@ -6036,6 +6111,7 @@ type CallTaskMutation struct {
 	id                     *uuid.UUID
 	kind                   *calltask.Kind
 	result                 *string
+	outcome                *calltask.Outcome
 	done_at                *time.Time
 	created_at             *time.Time
 	clearedFields          map[string]struct{}
@@ -6426,6 +6502,55 @@ func (m *CallTaskMutation) ResetResult() {
 	delete(m.clearedFields, calltask.FieldResult)
 }
 
+// SetOutcome sets the "outcome" field.
+func (m *CallTaskMutation) SetOutcome(c calltask.Outcome) {
+	m.outcome = &c
+}
+
+// Outcome returns the value of the "outcome" field in the mutation.
+func (m *CallTaskMutation) Outcome() (r calltask.Outcome, exists bool) {
+	v := m.outcome
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOutcome returns the old "outcome" field's value of the CallTask entity.
+// If the CallTask object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CallTaskMutation) OldOutcome(ctx context.Context) (v *calltask.Outcome, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOutcome is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOutcome requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOutcome: %w", err)
+	}
+	return oldValue.Outcome, nil
+}
+
+// ClearOutcome clears the value of the "outcome" field.
+func (m *CallTaskMutation) ClearOutcome() {
+	m.outcome = nil
+	m.clearedFields[calltask.FieldOutcome] = struct{}{}
+}
+
+// OutcomeCleared returns if the "outcome" field was cleared in this mutation.
+func (m *CallTaskMutation) OutcomeCleared() bool {
+	_, ok := m.clearedFields[calltask.FieldOutcome]
+	return ok
+}
+
+// ResetOutcome resets all changes to the "outcome" field.
+func (m *CallTaskMutation) ResetOutcome() {
+	m.outcome = nil
+	delete(m.clearedFields, calltask.FieldOutcome)
+}
+
 // SetDoneAt sets the "done_at" field.
 func (m *CallTaskMutation) SetDoneAt(t time.Time) {
 	m.done_at = &t
@@ -6742,7 +6867,7 @@ func (m *CallTaskMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *CallTaskMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 10)
 	if m.patient != nil {
 		fields = append(fields, calltask.FieldPatientID)
 	}
@@ -6760,6 +6885,9 @@ func (m *CallTaskMutation) Fields() []string {
 	}
 	if m.result != nil {
 		fields = append(fields, calltask.FieldResult)
+	}
+	if m.outcome != nil {
+		fields = append(fields, calltask.FieldOutcome)
 	}
 	if m.done_at != nil {
 		fields = append(fields, calltask.FieldDoneAt)
@@ -6790,6 +6918,8 @@ func (m *CallTaskMutation) Field(name string) (ent.Value, bool) {
 		return m.Kind()
 	case calltask.FieldResult:
 		return m.Result()
+	case calltask.FieldOutcome:
+		return m.Outcome()
 	case calltask.FieldDoneAt:
 		return m.DoneAt()
 	case calltask.FieldDoneBy:
@@ -6817,6 +6947,8 @@ func (m *CallTaskMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldKind(ctx)
 	case calltask.FieldResult:
 		return m.OldResult(ctx)
+	case calltask.FieldOutcome:
+		return m.OldOutcome(ctx)
 	case calltask.FieldDoneAt:
 		return m.OldDoneAt(ctx)
 	case calltask.FieldDoneBy:
@@ -6873,6 +7005,13 @@ func (m *CallTaskMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetResult(v)
+		return nil
+	case calltask.FieldOutcome:
+		v, ok := value.(calltask.Outcome)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOutcome(v)
 		return nil
 	case calltask.FieldDoneAt:
 		v, ok := value.(time.Time)
@@ -6940,6 +7079,9 @@ func (m *CallTaskMutation) ClearedFields() []string {
 	if m.FieldCleared(calltask.FieldResult) {
 		fields = append(fields, calltask.FieldResult)
 	}
+	if m.FieldCleared(calltask.FieldOutcome) {
+		fields = append(fields, calltask.FieldOutcome)
+	}
 	if m.FieldCleared(calltask.FieldDoneAt) {
 		fields = append(fields, calltask.FieldDoneAt)
 	}
@@ -6972,6 +7114,9 @@ func (m *CallTaskMutation) ClearField(name string) error {
 	case calltask.FieldResult:
 		m.ClearResult()
 		return nil
+	case calltask.FieldOutcome:
+		m.ClearOutcome()
+		return nil
 	case calltask.FieldDoneAt:
 		m.ClearDoneAt()
 		return nil
@@ -7003,6 +7148,9 @@ func (m *CallTaskMutation) ResetField(name string) error {
 		return nil
 	case calltask.FieldResult:
 		m.ResetResult()
+		return nil
+	case calltask.FieldOutcome:
+		m.ResetOutcome()
 		return nil
 	case calltask.FieldDoneAt:
 		m.ResetDoneAt()
@@ -16796,6 +16944,1186 @@ func (m *DocumentPageMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown DocumentPage edge %s", name)
+}
+
+// EpisodeClosureMutation represents an operation that mutates the EpisodeClosure nodes in the graph.
+type EpisodeClosureMutation struct {
+	config
+	op                   Op
+	typ                  string
+	id                   *uuid.UUID
+	reason               *episodeclosure.Reason
+	status               *episodeclosure.Status
+	summary              *string
+	is_commitment_signed *bool
+	due_on               *time.Time
+	is_due_told          *bool
+	created_at           *time.Time
+	decision_note        *string
+	decided_at           *time.Time
+	clearedFields        map[string]struct{}
+	episode              *uuid.UUID
+	clearedepisode       bool
+	requester            *int64
+	clearedrequester     bool
+	decider              *int64
+	cleareddecider       bool
+	done                 bool
+	oldValue             func(context.Context) (*EpisodeClosure, error)
+	predicates           []predicate.EpisodeClosure
+}
+
+var _ ent.Mutation = (*EpisodeClosureMutation)(nil)
+
+// episodeclosureOption allows management of the mutation configuration using functional options.
+type episodeclosureOption func(*EpisodeClosureMutation)
+
+// newEpisodeClosureMutation creates new mutation for the EpisodeClosure entity.
+func newEpisodeClosureMutation(c config, op Op, opts ...episodeclosureOption) *EpisodeClosureMutation {
+	m := &EpisodeClosureMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeEpisodeClosure,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withEpisodeClosureID sets the ID field of the mutation.
+func withEpisodeClosureID(id uuid.UUID) episodeclosureOption {
+	return func(m *EpisodeClosureMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *EpisodeClosure
+		)
+		m.oldValue = func(ctx context.Context) (*EpisodeClosure, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().EpisodeClosure.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withEpisodeClosure sets the old EpisodeClosure of the mutation.
+func withEpisodeClosure(node *EpisodeClosure) episodeclosureOption {
+	return func(m *EpisodeClosureMutation) {
+		m.oldValue = func(context.Context) (*EpisodeClosure, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m EpisodeClosureMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m EpisodeClosureMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of EpisodeClosure entities.
+func (m *EpisodeClosureMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *EpisodeClosureMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *EpisodeClosureMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().EpisodeClosure.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetEpisodeID sets the "episode_id" field.
+func (m *EpisodeClosureMutation) SetEpisodeID(u uuid.UUID) {
+	m.episode = &u
+}
+
+// EpisodeID returns the value of the "episode_id" field in the mutation.
+func (m *EpisodeClosureMutation) EpisodeID() (r uuid.UUID, exists bool) {
+	v := m.episode
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEpisodeID returns the old "episode_id" field's value of the EpisodeClosure entity.
+// If the EpisodeClosure object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EpisodeClosureMutation) OldEpisodeID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEpisodeID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEpisodeID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEpisodeID: %w", err)
+	}
+	return oldValue.EpisodeID, nil
+}
+
+// ResetEpisodeID resets all changes to the "episode_id" field.
+func (m *EpisodeClosureMutation) ResetEpisodeID() {
+	m.episode = nil
+}
+
+// SetReason sets the "reason" field.
+func (m *EpisodeClosureMutation) SetReason(e episodeclosure.Reason) {
+	m.reason = &e
+}
+
+// Reason returns the value of the "reason" field in the mutation.
+func (m *EpisodeClosureMutation) Reason() (r episodeclosure.Reason, exists bool) {
+	v := m.reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReason returns the old "reason" field's value of the EpisodeClosure entity.
+// If the EpisodeClosure object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EpisodeClosureMutation) OldReason(ctx context.Context) (v episodeclosure.Reason, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReason: %w", err)
+	}
+	return oldValue.Reason, nil
+}
+
+// ResetReason resets all changes to the "reason" field.
+func (m *EpisodeClosureMutation) ResetReason() {
+	m.reason = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *EpisodeClosureMutation) SetStatus(e episodeclosure.Status) {
+	m.status = &e
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *EpisodeClosureMutation) Status() (r episodeclosure.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the EpisodeClosure entity.
+// If the EpisodeClosure object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EpisodeClosureMutation) OldStatus(ctx context.Context) (v episodeclosure.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *EpisodeClosureMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetSummary sets the "summary" field.
+func (m *EpisodeClosureMutation) SetSummary(s string) {
+	m.summary = &s
+}
+
+// Summary returns the value of the "summary" field in the mutation.
+func (m *EpisodeClosureMutation) Summary() (r string, exists bool) {
+	v := m.summary
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSummary returns the old "summary" field's value of the EpisodeClosure entity.
+// If the EpisodeClosure object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EpisodeClosureMutation) OldSummary(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSummary is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSummary requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSummary: %w", err)
+	}
+	return oldValue.Summary, nil
+}
+
+// ResetSummary resets all changes to the "summary" field.
+func (m *EpisodeClosureMutation) ResetSummary() {
+	m.summary = nil
+}
+
+// SetIsCommitmentSigned sets the "is_commitment_signed" field.
+func (m *EpisodeClosureMutation) SetIsCommitmentSigned(b bool) {
+	m.is_commitment_signed = &b
+}
+
+// IsCommitmentSigned returns the value of the "is_commitment_signed" field in the mutation.
+func (m *EpisodeClosureMutation) IsCommitmentSigned() (r bool, exists bool) {
+	v := m.is_commitment_signed
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIsCommitmentSigned returns the old "is_commitment_signed" field's value of the EpisodeClosure entity.
+// If the EpisodeClosure object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EpisodeClosureMutation) OldIsCommitmentSigned(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIsCommitmentSigned is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIsCommitmentSigned requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIsCommitmentSigned: %w", err)
+	}
+	return oldValue.IsCommitmentSigned, nil
+}
+
+// ResetIsCommitmentSigned resets all changes to the "is_commitment_signed" field.
+func (m *EpisodeClosureMutation) ResetIsCommitmentSigned() {
+	m.is_commitment_signed = nil
+}
+
+// SetDueOn sets the "due_on" field.
+func (m *EpisodeClosureMutation) SetDueOn(t time.Time) {
+	m.due_on = &t
+}
+
+// DueOn returns the value of the "due_on" field in the mutation.
+func (m *EpisodeClosureMutation) DueOn() (r time.Time, exists bool) {
+	v := m.due_on
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDueOn returns the old "due_on" field's value of the EpisodeClosure entity.
+// If the EpisodeClosure object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EpisodeClosureMutation) OldDueOn(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDueOn is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDueOn requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDueOn: %w", err)
+	}
+	return oldValue.DueOn, nil
+}
+
+// ClearDueOn clears the value of the "due_on" field.
+func (m *EpisodeClosureMutation) ClearDueOn() {
+	m.due_on = nil
+	m.clearedFields[episodeclosure.FieldDueOn] = struct{}{}
+}
+
+// DueOnCleared returns if the "due_on" field was cleared in this mutation.
+func (m *EpisodeClosureMutation) DueOnCleared() bool {
+	_, ok := m.clearedFields[episodeclosure.FieldDueOn]
+	return ok
+}
+
+// ResetDueOn resets all changes to the "due_on" field.
+func (m *EpisodeClosureMutation) ResetDueOn() {
+	m.due_on = nil
+	delete(m.clearedFields, episodeclosure.FieldDueOn)
+}
+
+// SetIsDueTold sets the "is_due_told" field.
+func (m *EpisodeClosureMutation) SetIsDueTold(b bool) {
+	m.is_due_told = &b
+}
+
+// IsDueTold returns the value of the "is_due_told" field in the mutation.
+func (m *EpisodeClosureMutation) IsDueTold() (r bool, exists bool) {
+	v := m.is_due_told
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIsDueTold returns the old "is_due_told" field's value of the EpisodeClosure entity.
+// If the EpisodeClosure object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EpisodeClosureMutation) OldIsDueTold(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIsDueTold is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIsDueTold requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIsDueTold: %w", err)
+	}
+	return oldValue.IsDueTold, nil
+}
+
+// ResetIsDueTold resets all changes to the "is_due_told" field.
+func (m *EpisodeClosureMutation) ResetIsDueTold() {
+	m.is_due_told = nil
+}
+
+// SetRequestedBy sets the "requested_by" field.
+func (m *EpisodeClosureMutation) SetRequestedBy(i int64) {
+	m.requester = &i
+}
+
+// RequestedBy returns the value of the "requested_by" field in the mutation.
+func (m *EpisodeClosureMutation) RequestedBy() (r int64, exists bool) {
+	v := m.requester
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequestedBy returns the old "requested_by" field's value of the EpisodeClosure entity.
+// If the EpisodeClosure object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EpisodeClosureMutation) OldRequestedBy(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequestedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequestedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequestedBy: %w", err)
+	}
+	return oldValue.RequestedBy, nil
+}
+
+// ResetRequestedBy resets all changes to the "requested_by" field.
+func (m *EpisodeClosureMutation) ResetRequestedBy() {
+	m.requester = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *EpisodeClosureMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *EpisodeClosureMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the EpisodeClosure entity.
+// If the EpisodeClosure object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EpisodeClosureMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *EpisodeClosureMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetDecidedBy sets the "decided_by" field.
+func (m *EpisodeClosureMutation) SetDecidedBy(i int64) {
+	m.decider = &i
+}
+
+// DecidedBy returns the value of the "decided_by" field in the mutation.
+func (m *EpisodeClosureMutation) DecidedBy() (r int64, exists bool) {
+	v := m.decider
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDecidedBy returns the old "decided_by" field's value of the EpisodeClosure entity.
+// If the EpisodeClosure object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EpisodeClosureMutation) OldDecidedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDecidedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDecidedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDecidedBy: %w", err)
+	}
+	return oldValue.DecidedBy, nil
+}
+
+// ClearDecidedBy clears the value of the "decided_by" field.
+func (m *EpisodeClosureMutation) ClearDecidedBy() {
+	m.decider = nil
+	m.clearedFields[episodeclosure.FieldDecidedBy] = struct{}{}
+}
+
+// DecidedByCleared returns if the "decided_by" field was cleared in this mutation.
+func (m *EpisodeClosureMutation) DecidedByCleared() bool {
+	_, ok := m.clearedFields[episodeclosure.FieldDecidedBy]
+	return ok
+}
+
+// ResetDecidedBy resets all changes to the "decided_by" field.
+func (m *EpisodeClosureMutation) ResetDecidedBy() {
+	m.decider = nil
+	delete(m.clearedFields, episodeclosure.FieldDecidedBy)
+}
+
+// SetDecisionNote sets the "decision_note" field.
+func (m *EpisodeClosureMutation) SetDecisionNote(s string) {
+	m.decision_note = &s
+}
+
+// DecisionNote returns the value of the "decision_note" field in the mutation.
+func (m *EpisodeClosureMutation) DecisionNote() (r string, exists bool) {
+	v := m.decision_note
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDecisionNote returns the old "decision_note" field's value of the EpisodeClosure entity.
+// If the EpisodeClosure object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EpisodeClosureMutation) OldDecisionNote(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDecisionNote is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDecisionNote requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDecisionNote: %w", err)
+	}
+	return oldValue.DecisionNote, nil
+}
+
+// ClearDecisionNote clears the value of the "decision_note" field.
+func (m *EpisodeClosureMutation) ClearDecisionNote() {
+	m.decision_note = nil
+	m.clearedFields[episodeclosure.FieldDecisionNote] = struct{}{}
+}
+
+// DecisionNoteCleared returns if the "decision_note" field was cleared in this mutation.
+func (m *EpisodeClosureMutation) DecisionNoteCleared() bool {
+	_, ok := m.clearedFields[episodeclosure.FieldDecisionNote]
+	return ok
+}
+
+// ResetDecisionNote resets all changes to the "decision_note" field.
+func (m *EpisodeClosureMutation) ResetDecisionNote() {
+	m.decision_note = nil
+	delete(m.clearedFields, episodeclosure.FieldDecisionNote)
+}
+
+// SetDecidedAt sets the "decided_at" field.
+func (m *EpisodeClosureMutation) SetDecidedAt(t time.Time) {
+	m.decided_at = &t
+}
+
+// DecidedAt returns the value of the "decided_at" field in the mutation.
+func (m *EpisodeClosureMutation) DecidedAt() (r time.Time, exists bool) {
+	v := m.decided_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDecidedAt returns the old "decided_at" field's value of the EpisodeClosure entity.
+// If the EpisodeClosure object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EpisodeClosureMutation) OldDecidedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDecidedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDecidedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDecidedAt: %w", err)
+	}
+	return oldValue.DecidedAt, nil
+}
+
+// ClearDecidedAt clears the value of the "decided_at" field.
+func (m *EpisodeClosureMutation) ClearDecidedAt() {
+	m.decided_at = nil
+	m.clearedFields[episodeclosure.FieldDecidedAt] = struct{}{}
+}
+
+// DecidedAtCleared returns if the "decided_at" field was cleared in this mutation.
+func (m *EpisodeClosureMutation) DecidedAtCleared() bool {
+	_, ok := m.clearedFields[episodeclosure.FieldDecidedAt]
+	return ok
+}
+
+// ResetDecidedAt resets all changes to the "decided_at" field.
+func (m *EpisodeClosureMutation) ResetDecidedAt() {
+	m.decided_at = nil
+	delete(m.clearedFields, episodeclosure.FieldDecidedAt)
+}
+
+// ClearEpisode clears the "episode" edge to the TreatmentEpisode entity.
+func (m *EpisodeClosureMutation) ClearEpisode() {
+	m.clearedepisode = true
+	m.clearedFields[episodeclosure.FieldEpisodeID] = struct{}{}
+}
+
+// EpisodeCleared reports if the "episode" edge to the TreatmentEpisode entity was cleared.
+func (m *EpisodeClosureMutation) EpisodeCleared() bool {
+	return m.clearedepisode
+}
+
+// EpisodeIDs returns the "episode" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EpisodeID instead. It exists only for internal usage by the builders.
+func (m *EpisodeClosureMutation) EpisodeIDs() (ids []uuid.UUID) {
+	if id := m.episode; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEpisode resets all changes to the "episode" edge.
+func (m *EpisodeClosureMutation) ResetEpisode() {
+	m.episode = nil
+	m.clearedepisode = false
+}
+
+// SetRequesterID sets the "requester" edge to the Account entity by id.
+func (m *EpisodeClosureMutation) SetRequesterID(id int64) {
+	m.requester = &id
+}
+
+// ClearRequester clears the "requester" edge to the Account entity.
+func (m *EpisodeClosureMutation) ClearRequester() {
+	m.clearedrequester = true
+	m.clearedFields[episodeclosure.FieldRequestedBy] = struct{}{}
+}
+
+// RequesterCleared reports if the "requester" edge to the Account entity was cleared.
+func (m *EpisodeClosureMutation) RequesterCleared() bool {
+	return m.clearedrequester
+}
+
+// RequesterID returns the "requester" edge ID in the mutation.
+func (m *EpisodeClosureMutation) RequesterID() (id int64, exists bool) {
+	if m.requester != nil {
+		return *m.requester, true
+	}
+	return
+}
+
+// RequesterIDs returns the "requester" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// RequesterID instead. It exists only for internal usage by the builders.
+func (m *EpisodeClosureMutation) RequesterIDs() (ids []int64) {
+	if id := m.requester; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetRequester resets all changes to the "requester" edge.
+func (m *EpisodeClosureMutation) ResetRequester() {
+	m.requester = nil
+	m.clearedrequester = false
+}
+
+// SetDeciderID sets the "decider" edge to the Account entity by id.
+func (m *EpisodeClosureMutation) SetDeciderID(id int64) {
+	m.decider = &id
+}
+
+// ClearDecider clears the "decider" edge to the Account entity.
+func (m *EpisodeClosureMutation) ClearDecider() {
+	m.cleareddecider = true
+	m.clearedFields[episodeclosure.FieldDecidedBy] = struct{}{}
+}
+
+// DeciderCleared reports if the "decider" edge to the Account entity was cleared.
+func (m *EpisodeClosureMutation) DeciderCleared() bool {
+	return m.DecidedByCleared() || m.cleareddecider
+}
+
+// DeciderID returns the "decider" edge ID in the mutation.
+func (m *EpisodeClosureMutation) DeciderID() (id int64, exists bool) {
+	if m.decider != nil {
+		return *m.decider, true
+	}
+	return
+}
+
+// DeciderIDs returns the "decider" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// DeciderID instead. It exists only for internal usage by the builders.
+func (m *EpisodeClosureMutation) DeciderIDs() (ids []int64) {
+	if id := m.decider; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetDecider resets all changes to the "decider" edge.
+func (m *EpisodeClosureMutation) ResetDecider() {
+	m.decider = nil
+	m.cleareddecider = false
+}
+
+// Where appends a list predicates to the EpisodeClosureMutation builder.
+func (m *EpisodeClosureMutation) Where(ps ...predicate.EpisodeClosure) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the EpisodeClosureMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *EpisodeClosureMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.EpisodeClosure, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *EpisodeClosureMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *EpisodeClosureMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (EpisodeClosure).
+func (m *EpisodeClosureMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *EpisodeClosureMutation) Fields() []string {
+	fields := make([]string, 0, 12)
+	if m.episode != nil {
+		fields = append(fields, episodeclosure.FieldEpisodeID)
+	}
+	if m.reason != nil {
+		fields = append(fields, episodeclosure.FieldReason)
+	}
+	if m.status != nil {
+		fields = append(fields, episodeclosure.FieldStatus)
+	}
+	if m.summary != nil {
+		fields = append(fields, episodeclosure.FieldSummary)
+	}
+	if m.is_commitment_signed != nil {
+		fields = append(fields, episodeclosure.FieldIsCommitmentSigned)
+	}
+	if m.due_on != nil {
+		fields = append(fields, episodeclosure.FieldDueOn)
+	}
+	if m.is_due_told != nil {
+		fields = append(fields, episodeclosure.FieldIsDueTold)
+	}
+	if m.requester != nil {
+		fields = append(fields, episodeclosure.FieldRequestedBy)
+	}
+	if m.created_at != nil {
+		fields = append(fields, episodeclosure.FieldCreatedAt)
+	}
+	if m.decider != nil {
+		fields = append(fields, episodeclosure.FieldDecidedBy)
+	}
+	if m.decision_note != nil {
+		fields = append(fields, episodeclosure.FieldDecisionNote)
+	}
+	if m.decided_at != nil {
+		fields = append(fields, episodeclosure.FieldDecidedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *EpisodeClosureMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case episodeclosure.FieldEpisodeID:
+		return m.EpisodeID()
+	case episodeclosure.FieldReason:
+		return m.Reason()
+	case episodeclosure.FieldStatus:
+		return m.Status()
+	case episodeclosure.FieldSummary:
+		return m.Summary()
+	case episodeclosure.FieldIsCommitmentSigned:
+		return m.IsCommitmentSigned()
+	case episodeclosure.FieldDueOn:
+		return m.DueOn()
+	case episodeclosure.FieldIsDueTold:
+		return m.IsDueTold()
+	case episodeclosure.FieldRequestedBy:
+		return m.RequestedBy()
+	case episodeclosure.FieldCreatedAt:
+		return m.CreatedAt()
+	case episodeclosure.FieldDecidedBy:
+		return m.DecidedBy()
+	case episodeclosure.FieldDecisionNote:
+		return m.DecisionNote()
+	case episodeclosure.FieldDecidedAt:
+		return m.DecidedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *EpisodeClosureMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case episodeclosure.FieldEpisodeID:
+		return m.OldEpisodeID(ctx)
+	case episodeclosure.FieldReason:
+		return m.OldReason(ctx)
+	case episodeclosure.FieldStatus:
+		return m.OldStatus(ctx)
+	case episodeclosure.FieldSummary:
+		return m.OldSummary(ctx)
+	case episodeclosure.FieldIsCommitmentSigned:
+		return m.OldIsCommitmentSigned(ctx)
+	case episodeclosure.FieldDueOn:
+		return m.OldDueOn(ctx)
+	case episodeclosure.FieldIsDueTold:
+		return m.OldIsDueTold(ctx)
+	case episodeclosure.FieldRequestedBy:
+		return m.OldRequestedBy(ctx)
+	case episodeclosure.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case episodeclosure.FieldDecidedBy:
+		return m.OldDecidedBy(ctx)
+	case episodeclosure.FieldDecisionNote:
+		return m.OldDecisionNote(ctx)
+	case episodeclosure.FieldDecidedAt:
+		return m.OldDecidedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown EpisodeClosure field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *EpisodeClosureMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case episodeclosure.FieldEpisodeID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEpisodeID(v)
+		return nil
+	case episodeclosure.FieldReason:
+		v, ok := value.(episodeclosure.Reason)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReason(v)
+		return nil
+	case episodeclosure.FieldStatus:
+		v, ok := value.(episodeclosure.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case episodeclosure.FieldSummary:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSummary(v)
+		return nil
+	case episodeclosure.FieldIsCommitmentSigned:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIsCommitmentSigned(v)
+		return nil
+	case episodeclosure.FieldDueOn:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDueOn(v)
+		return nil
+	case episodeclosure.FieldIsDueTold:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIsDueTold(v)
+		return nil
+	case episodeclosure.FieldRequestedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequestedBy(v)
+		return nil
+	case episodeclosure.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case episodeclosure.FieldDecidedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDecidedBy(v)
+		return nil
+	case episodeclosure.FieldDecisionNote:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDecisionNote(v)
+		return nil
+	case episodeclosure.FieldDecidedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDecidedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown EpisodeClosure field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *EpisodeClosureMutation) AddedFields() []string {
+	var fields []string
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *EpisodeClosureMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *EpisodeClosureMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown EpisodeClosure numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *EpisodeClosureMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(episodeclosure.FieldDueOn) {
+		fields = append(fields, episodeclosure.FieldDueOn)
+	}
+	if m.FieldCleared(episodeclosure.FieldDecidedBy) {
+		fields = append(fields, episodeclosure.FieldDecidedBy)
+	}
+	if m.FieldCleared(episodeclosure.FieldDecisionNote) {
+		fields = append(fields, episodeclosure.FieldDecisionNote)
+	}
+	if m.FieldCleared(episodeclosure.FieldDecidedAt) {
+		fields = append(fields, episodeclosure.FieldDecidedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *EpisodeClosureMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *EpisodeClosureMutation) ClearField(name string) error {
+	switch name {
+	case episodeclosure.FieldDueOn:
+		m.ClearDueOn()
+		return nil
+	case episodeclosure.FieldDecidedBy:
+		m.ClearDecidedBy()
+		return nil
+	case episodeclosure.FieldDecisionNote:
+		m.ClearDecisionNote()
+		return nil
+	case episodeclosure.FieldDecidedAt:
+		m.ClearDecidedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown EpisodeClosure nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *EpisodeClosureMutation) ResetField(name string) error {
+	switch name {
+	case episodeclosure.FieldEpisodeID:
+		m.ResetEpisodeID()
+		return nil
+	case episodeclosure.FieldReason:
+		m.ResetReason()
+		return nil
+	case episodeclosure.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case episodeclosure.FieldSummary:
+		m.ResetSummary()
+		return nil
+	case episodeclosure.FieldIsCommitmentSigned:
+		m.ResetIsCommitmentSigned()
+		return nil
+	case episodeclosure.FieldDueOn:
+		m.ResetDueOn()
+		return nil
+	case episodeclosure.FieldIsDueTold:
+		m.ResetIsDueTold()
+		return nil
+	case episodeclosure.FieldRequestedBy:
+		m.ResetRequestedBy()
+		return nil
+	case episodeclosure.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case episodeclosure.FieldDecidedBy:
+		m.ResetDecidedBy()
+		return nil
+	case episodeclosure.FieldDecisionNote:
+		m.ResetDecisionNote()
+		return nil
+	case episodeclosure.FieldDecidedAt:
+		m.ResetDecidedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown EpisodeClosure field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *EpisodeClosureMutation) AddedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.episode != nil {
+		edges = append(edges, episodeclosure.EdgeEpisode)
+	}
+	if m.requester != nil {
+		edges = append(edges, episodeclosure.EdgeRequester)
+	}
+	if m.decider != nil {
+		edges = append(edges, episodeclosure.EdgeDecider)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *EpisodeClosureMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case episodeclosure.EdgeEpisode:
+		if id := m.episode; id != nil {
+			return []ent.Value{*id}
+		}
+	case episodeclosure.EdgeRequester:
+		if id := m.requester; id != nil {
+			return []ent.Value{*id}
+		}
+	case episodeclosure.EdgeDecider:
+		if id := m.decider; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *EpisodeClosureMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 3)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *EpisodeClosureMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *EpisodeClosureMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.clearedepisode {
+		edges = append(edges, episodeclosure.EdgeEpisode)
+	}
+	if m.clearedrequester {
+		edges = append(edges, episodeclosure.EdgeRequester)
+	}
+	if m.cleareddecider {
+		edges = append(edges, episodeclosure.EdgeDecider)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *EpisodeClosureMutation) EdgeCleared(name string) bool {
+	switch name {
+	case episodeclosure.EdgeEpisode:
+		return m.clearedepisode
+	case episodeclosure.EdgeRequester:
+		return m.clearedrequester
+	case episodeclosure.EdgeDecider:
+		return m.cleareddecider
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *EpisodeClosureMutation) ClearEdge(name string) error {
+	switch name {
+	case episodeclosure.EdgeEpisode:
+		m.ClearEpisode()
+		return nil
+	case episodeclosure.EdgeRequester:
+		m.ClearRequester()
+		return nil
+	case episodeclosure.EdgeDecider:
+		m.ClearDecider()
+		return nil
+	}
+	return fmt.Errorf("unknown EpisodeClosure unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *EpisodeClosureMutation) ResetEdge(name string) error {
+	switch name {
+	case episodeclosure.EdgeEpisode:
+		m.ResetEpisode()
+		return nil
+	case episodeclosure.EdgeRequester:
+		m.ResetRequester()
+		return nil
+	case episodeclosure.EdgeDecider:
+		m.ResetDecider()
+		return nil
+	}
+	return fmt.Errorf("unknown EpisodeClosure edge %s", name)
 }
 
 // ExerciseLockMutation represents an operation that mutates the ExerciseLock nodes in the graph.
@@ -50218,12 +51546,16 @@ type TreatmentEpisodeMutation struct {
 	status             *treatmentepisode.Status
 	admitted_at        *time.Time
 	hospitalized_at    *time.Time
+	closed_at          *time.Time
 	clearedFields      map[string]struct{}
 	patient            *uuid.UUID
 	clearedpatient     bool
 	assignments        map[uuid.UUID]struct{}
 	removedassignments map[uuid.UUID]struct{}
 	clearedassignments bool
+	closures           map[uuid.UUID]struct{}
+	removedclosures    map[uuid.UUID]struct{}
+	clearedclosures    bool
 	done               bool
 	oldValue           func(context.Context) (*TreatmentEpisode, error)
 	predicates         []predicate.TreatmentEpisode
@@ -50526,6 +51858,55 @@ func (m *TreatmentEpisodeMutation) ResetHospitalizedAt() {
 	delete(m.clearedFields, treatmentepisode.FieldHospitalizedAt)
 }
 
+// SetClosedAt sets the "closed_at" field.
+func (m *TreatmentEpisodeMutation) SetClosedAt(t time.Time) {
+	m.closed_at = &t
+}
+
+// ClosedAt returns the value of the "closed_at" field in the mutation.
+func (m *TreatmentEpisodeMutation) ClosedAt() (r time.Time, exists bool) {
+	v := m.closed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClosedAt returns the old "closed_at" field's value of the TreatmentEpisode entity.
+// If the TreatmentEpisode object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TreatmentEpisodeMutation) OldClosedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClosedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClosedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClosedAt: %w", err)
+	}
+	return oldValue.ClosedAt, nil
+}
+
+// ClearClosedAt clears the value of the "closed_at" field.
+func (m *TreatmentEpisodeMutation) ClearClosedAt() {
+	m.closed_at = nil
+	m.clearedFields[treatmentepisode.FieldClosedAt] = struct{}{}
+}
+
+// ClosedAtCleared returns if the "closed_at" field was cleared in this mutation.
+func (m *TreatmentEpisodeMutation) ClosedAtCleared() bool {
+	_, ok := m.clearedFields[treatmentepisode.FieldClosedAt]
+	return ok
+}
+
+// ResetClosedAt resets all changes to the "closed_at" field.
+func (m *TreatmentEpisodeMutation) ResetClosedAt() {
+	m.closed_at = nil
+	delete(m.clearedFields, treatmentepisode.FieldClosedAt)
+}
+
 // ClearPatient clears the "patient" edge to the Patient entity.
 func (m *TreatmentEpisodeMutation) ClearPatient() {
 	m.clearedpatient = true
@@ -50607,6 +51988,60 @@ func (m *TreatmentEpisodeMutation) ResetAssignments() {
 	m.removedassignments = nil
 }
 
+// AddClosureIDs adds the "closures" edge to the EpisodeClosure entity by ids.
+func (m *TreatmentEpisodeMutation) AddClosureIDs(ids ...uuid.UUID) {
+	if m.closures == nil {
+		m.closures = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		m.closures[ids[i]] = struct{}{}
+	}
+}
+
+// ClearClosures clears the "closures" edge to the EpisodeClosure entity.
+func (m *TreatmentEpisodeMutation) ClearClosures() {
+	m.clearedclosures = true
+}
+
+// ClosuresCleared reports if the "closures" edge to the EpisodeClosure entity was cleared.
+func (m *TreatmentEpisodeMutation) ClosuresCleared() bool {
+	return m.clearedclosures
+}
+
+// RemoveClosureIDs removes the "closures" edge to the EpisodeClosure entity by IDs.
+func (m *TreatmentEpisodeMutation) RemoveClosureIDs(ids ...uuid.UUID) {
+	if m.removedclosures == nil {
+		m.removedclosures = make(map[uuid.UUID]struct{})
+	}
+	for i := range ids {
+		delete(m.closures, ids[i])
+		m.removedclosures[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedClosures returns the removed IDs of the "closures" edge to the EpisodeClosure entity.
+func (m *TreatmentEpisodeMutation) RemovedClosuresIDs() (ids []uuid.UUID) {
+	for id := range m.removedclosures {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ClosuresIDs returns the "closures" edge IDs in the mutation.
+func (m *TreatmentEpisodeMutation) ClosuresIDs() (ids []uuid.UUID) {
+	for id := range m.closures {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetClosures resets all changes to the "closures" edge.
+func (m *TreatmentEpisodeMutation) ResetClosures() {
+	m.closures = nil
+	m.clearedclosures = false
+	m.removedclosures = nil
+}
+
 // Where appends a list predicates to the TreatmentEpisodeMutation builder.
 func (m *TreatmentEpisodeMutation) Where(ps ...predicate.TreatmentEpisode) {
 	m.predicates = append(m.predicates, ps...)
@@ -50641,7 +52076,7 @@ func (m *TreatmentEpisodeMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *TreatmentEpisodeMutation) Fields() []string {
-	fields := make([]string, 0, 5)
+	fields := make([]string, 0, 6)
 	if m.patient != nil {
 		fields = append(fields, treatmentepisode.FieldPatientID)
 	}
@@ -50656,6 +52091,9 @@ func (m *TreatmentEpisodeMutation) Fields() []string {
 	}
 	if m.hospitalized_at != nil {
 		fields = append(fields, treatmentepisode.FieldHospitalizedAt)
+	}
+	if m.closed_at != nil {
+		fields = append(fields, treatmentepisode.FieldClosedAt)
 	}
 	return fields
 }
@@ -50675,6 +52113,8 @@ func (m *TreatmentEpisodeMutation) Field(name string) (ent.Value, bool) {
 		return m.AdmittedAt()
 	case treatmentepisode.FieldHospitalizedAt:
 		return m.HospitalizedAt()
+	case treatmentepisode.FieldClosedAt:
+		return m.ClosedAt()
 	}
 	return nil, false
 }
@@ -50694,6 +52134,8 @@ func (m *TreatmentEpisodeMutation) OldField(ctx context.Context, name string) (e
 		return m.OldAdmittedAt(ctx)
 	case treatmentepisode.FieldHospitalizedAt:
 		return m.OldHospitalizedAt(ctx)
+	case treatmentepisode.FieldClosedAt:
+		return m.OldClosedAt(ctx)
 	}
 	return nil, fmt.Errorf("unknown TreatmentEpisode field %s", name)
 }
@@ -50738,6 +52180,13 @@ func (m *TreatmentEpisodeMutation) SetField(name string, value ent.Value) error 
 		}
 		m.SetHospitalizedAt(v)
 		return nil
+	case treatmentepisode.FieldClosedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClosedAt(v)
+		return nil
 	}
 	return fmt.Errorf("unknown TreatmentEpisode field %s", name)
 }
@@ -50771,6 +52220,9 @@ func (m *TreatmentEpisodeMutation) ClearedFields() []string {
 	if m.FieldCleared(treatmentepisode.FieldHospitalizedAt) {
 		fields = append(fields, treatmentepisode.FieldHospitalizedAt)
 	}
+	if m.FieldCleared(treatmentepisode.FieldClosedAt) {
+		fields = append(fields, treatmentepisode.FieldClosedAt)
+	}
 	return fields
 }
 
@@ -50787,6 +52239,9 @@ func (m *TreatmentEpisodeMutation) ClearField(name string) error {
 	switch name {
 	case treatmentepisode.FieldHospitalizedAt:
 		m.ClearHospitalizedAt()
+		return nil
+	case treatmentepisode.FieldClosedAt:
+		m.ClearClosedAt()
 		return nil
 	}
 	return fmt.Errorf("unknown TreatmentEpisode nullable field %s", name)
@@ -50811,18 +52266,24 @@ func (m *TreatmentEpisodeMutation) ResetField(name string) error {
 	case treatmentepisode.FieldHospitalizedAt:
 		m.ResetHospitalizedAt()
 		return nil
+	case treatmentepisode.FieldClosedAt:
+		m.ResetClosedAt()
+		return nil
 	}
 	return fmt.Errorf("unknown TreatmentEpisode field %s", name)
 }
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *TreatmentEpisodeMutation) AddedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.patient != nil {
 		edges = append(edges, treatmentepisode.EdgePatient)
 	}
 	if m.assignments != nil {
 		edges = append(edges, treatmentepisode.EdgeAssignments)
+	}
+	if m.closures != nil {
+		edges = append(edges, treatmentepisode.EdgeClosures)
 	}
 	return edges
 }
@@ -50841,15 +52302,24 @@ func (m *TreatmentEpisodeMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case treatmentepisode.EdgeClosures:
+		ids := make([]ent.Value, 0, len(m.closures))
+		for id := range m.closures {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *TreatmentEpisodeMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.removedassignments != nil {
 		edges = append(edges, treatmentepisode.EdgeAssignments)
+	}
+	if m.removedclosures != nil {
+		edges = append(edges, treatmentepisode.EdgeClosures)
 	}
 	return edges
 }
@@ -50864,18 +52334,27 @@ func (m *TreatmentEpisodeMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case treatmentepisode.EdgeClosures:
+		ids := make([]ent.Value, 0, len(m.removedclosures))
+		for id := range m.removedclosures {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *TreatmentEpisodeMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.clearedpatient {
 		edges = append(edges, treatmentepisode.EdgePatient)
 	}
 	if m.clearedassignments {
 		edges = append(edges, treatmentepisode.EdgeAssignments)
+	}
+	if m.clearedclosures {
+		edges = append(edges, treatmentepisode.EdgeClosures)
 	}
 	return edges
 }
@@ -50888,6 +52367,8 @@ func (m *TreatmentEpisodeMutation) EdgeCleared(name string) bool {
 		return m.clearedpatient
 	case treatmentepisode.EdgeAssignments:
 		return m.clearedassignments
+	case treatmentepisode.EdgeClosures:
+		return m.clearedclosures
 	}
 	return false
 }
@@ -50912,6 +52393,9 @@ func (m *TreatmentEpisodeMutation) ResetEdge(name string) error {
 		return nil
 	case treatmentepisode.EdgeAssignments:
 		m.ResetAssignments()
+		return nil
+	case treatmentepisode.EdgeClosures:
+		m.ResetClosures()
 		return nil
 	}
 	return fmt.Errorf("unknown TreatmentEpisode edge %s", name)

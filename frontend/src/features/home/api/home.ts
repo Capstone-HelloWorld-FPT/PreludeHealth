@@ -12,6 +12,7 @@ import type {
   Access,
   Appointment,
   CallTask,
+  Closure,
   DataBreach,
   DayEntry,
   DoctorChange,
@@ -139,6 +140,14 @@ export const homeQueries = {
             `/api/therapy-orders/${orderId}/therapist-candidates`
           )
         ).candidates,
+    }),
+  closures: () =>
+    queryOptions({
+      ...live,
+      queryKey: ["home", "closures"],
+      queryFn: async () =>
+        (await apiFetch<{ closures: Array<Closure> }>("/api/episode-closures"))
+          .closures,
     }),
   proposals: () =>
     queryOptions({
@@ -318,19 +327,24 @@ export function useChange<TAnswer>({
 export const isTherapy = ({ kind }: Pick<DayEntry, "kind">) =>
   kind === "therapy_session" || kind === "assessment"
 
-/** Checks a patient in for a visit or a therapy session. */
-export function useCheckIn() {
+const useRecordOn = (action: "check-in" | "absence") => {
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: (entry: DayEntry) =>
       apiFetch(
-        `/api/${isTherapy(entry) ? "therapy-sessions" : "visits"}/${entry.id}/check-in`,
+        `/api/${isTherapy(entry) ? "therapy-sessions" : "visits"}/${entry.id}/${action}`,
         { method: "PUT" }
       ),
     onSettled: () => queryClient.invalidateQueries({ queryKey: homeKeys.all }),
   })
 }
+
+/** Checks a patient in for a visit or a therapy session. */
+export const useCheckIn = () => useRecordOn("check-in")
+
+/** Records that they didn't come. The API then has the reception phone them. */
+export const useMarkMissed = () => useRecordOn("absence")
 
 export function useReadNotification() {
   const queryClient = useQueryClient()

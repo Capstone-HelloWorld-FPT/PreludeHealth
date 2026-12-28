@@ -76,6 +76,11 @@ func HospitalizedAt(v time.Time) predicate.TreatmentEpisode {
 	return predicate.TreatmentEpisode(sql.FieldEQ(FieldHospitalizedAt, v))
 }
 
+// ClosedAt applies equality check predicate on the "closed_at" field. It's identical to ClosedAtEQ.
+func ClosedAt(v time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldEQ(FieldClosedAt, v))
+}
+
 // PatientIDEQ applies the EQ predicate on the "patient_id" field.
 func PatientIDEQ(v uuid.UUID) predicate.TreatmentEpisode {
 	return predicate.TreatmentEpisode(sql.FieldEQ(FieldPatientID, v))
@@ -271,6 +276,56 @@ func HospitalizedAtNotNil() predicate.TreatmentEpisode {
 	return predicate.TreatmentEpisode(sql.FieldNotNull(FieldHospitalizedAt))
 }
 
+// ClosedAtEQ applies the EQ predicate on the "closed_at" field.
+func ClosedAtEQ(v time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldEQ(FieldClosedAt, v))
+}
+
+// ClosedAtNEQ applies the NEQ predicate on the "closed_at" field.
+func ClosedAtNEQ(v time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldNEQ(FieldClosedAt, v))
+}
+
+// ClosedAtIn applies the In predicate on the "closed_at" field.
+func ClosedAtIn(vs ...time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldIn(FieldClosedAt, vs...))
+}
+
+// ClosedAtNotIn applies the NotIn predicate on the "closed_at" field.
+func ClosedAtNotIn(vs ...time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldNotIn(FieldClosedAt, vs...))
+}
+
+// ClosedAtGT applies the GT predicate on the "closed_at" field.
+func ClosedAtGT(v time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldGT(FieldClosedAt, v))
+}
+
+// ClosedAtGTE applies the GTE predicate on the "closed_at" field.
+func ClosedAtGTE(v time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldGTE(FieldClosedAt, v))
+}
+
+// ClosedAtLT applies the LT predicate on the "closed_at" field.
+func ClosedAtLT(v time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldLT(FieldClosedAt, v))
+}
+
+// ClosedAtLTE applies the LTE predicate on the "closed_at" field.
+func ClosedAtLTE(v time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldLTE(FieldClosedAt, v))
+}
+
+// ClosedAtIsNil applies the IsNil predicate on the "closed_at" field.
+func ClosedAtIsNil() predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldIsNull(FieldClosedAt))
+}
+
+// ClosedAtNotNil applies the NotNil predicate on the "closed_at" field.
+func ClosedAtNotNil() predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldNotNull(FieldClosedAt))
+}
+
 // HasPatient applies the HasEdge predicate on the "patient" edge.
 func HasPatient() predicate.TreatmentEpisode {
 	return predicate.TreatmentEpisode(func(s *sql.Selector) {
@@ -309,6 +364,29 @@ func HasAssignments() predicate.TreatmentEpisode {
 func HasAssignmentsWith(preds ...predicate.Assignment) predicate.TreatmentEpisode {
 	return predicate.TreatmentEpisode(func(s *sql.Selector) {
 		step := newAssignmentsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasClosures applies the HasEdge predicate on the "closures" edge.
+func HasClosures() predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, ClosuresTable, ClosuresColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasClosuresWith applies the HasEdge predicate on the "closures" edge with a given conditions (other predicates).
+func HasClosuresWith(preds ...predicate.EpisodeClosure) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(func(s *sql.Selector) {
+		step := newClosuresStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

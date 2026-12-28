@@ -35,6 +35,8 @@ type CallTask struct {
 	Kind calltask.Kind `json:"kind,omitempty"`
 	// Result holds the value of the "result" field.
 	Result *string `json:"result,omitempty"`
+	// Outcome holds the value of the "outcome" field.
+	Outcome *calltask.Outcome `json:"outcome,omitempty"`
 	// DoneAt holds the value of the "done_at" field.
 	DoneAt *time.Time `json:"done_at,omitempty"`
 	// DoneBy holds the value of the "done_by" field.
@@ -128,7 +130,7 @@ func (*CallTask) scanValues(columns []string) ([]any, error) {
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case calltask.FieldDoneBy:
 			values[i] = new(sql.NullInt64)
-		case calltask.FieldKind, calltask.FieldResult:
+		case calltask.FieldKind, calltask.FieldResult, calltask.FieldOutcome:
 			values[i] = new(sql.NullString)
 		case calltask.FieldDoneAt, calltask.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -194,6 +196,13 @@ func (_m *CallTask) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Result = new(string)
 				*_m.Result = value.String
+			}
+		case calltask.FieldOutcome:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field outcome", values[i])
+			} else if value.Valid {
+				_m.Outcome = new(calltask.Outcome)
+				*_m.Outcome = calltask.Outcome(value.String)
 			}
 		case calltask.FieldDoneAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -300,6 +309,11 @@ func (_m *CallTask) String() string {
 	if v := _m.Result; v != nil {
 		builder.WriteString("result=")
 		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.Outcome; v != nil {
+		builder.WriteString("outcome=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
 	if v := _m.DoneAt; v != nil {

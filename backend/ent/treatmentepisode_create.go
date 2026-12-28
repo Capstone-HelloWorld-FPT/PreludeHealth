@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"preludehealth/backend/ent/assignment"
+	"preludehealth/backend/ent/episodeclosure"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/treatmentepisode"
 	"time"
@@ -80,6 +81,20 @@ func (_c *TreatmentEpisodeCreate) SetNillableHospitalizedAt(v *time.Time) *Treat
 	return _c
 }
 
+// SetClosedAt sets the "closed_at" field.
+func (_c *TreatmentEpisodeCreate) SetClosedAt(v time.Time) *TreatmentEpisodeCreate {
+	_c.mutation.SetClosedAt(v)
+	return _c
+}
+
+// SetNillableClosedAt sets the "closed_at" field if the given value is not nil.
+func (_c *TreatmentEpisodeCreate) SetNillableClosedAt(v *time.Time) *TreatmentEpisodeCreate {
+	if v != nil {
+		_c.SetClosedAt(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *TreatmentEpisodeCreate) SetID(v uuid.UUID) *TreatmentEpisodeCreate {
 	_c.mutation.SetID(v)
@@ -112,6 +127,21 @@ func (_c *TreatmentEpisodeCreate) AddAssignments(v ...*Assignment) *TreatmentEpi
 		ids[i] = v[i].ID
 	}
 	return _c.AddAssignmentIDs(ids...)
+}
+
+// AddClosureIDs adds the "closures" edge to the EpisodeClosure entity by IDs.
+func (_c *TreatmentEpisodeCreate) AddClosureIDs(ids ...uuid.UUID) *TreatmentEpisodeCreate {
+	_c.mutation.AddClosureIDs(ids...)
+	return _c
+}
+
+// AddClosures adds the "closures" edges to the EpisodeClosure entity.
+func (_c *TreatmentEpisodeCreate) AddClosures(v ...*EpisodeClosure) *TreatmentEpisodeCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddClosureIDs(ids...)
 }
 
 // Mutation returns the TreatmentEpisodeMutation object of the builder.
@@ -242,6 +272,10 @@ func (_c *TreatmentEpisodeCreate) createSpec() (*TreatmentEpisode, *sqlgraph.Cre
 		_spec.SetField(treatmentepisode.FieldHospitalizedAt, field.TypeTime, value)
 		_node.HospitalizedAt = &value
 	}
+	if value, ok := _c.mutation.ClosedAt(); ok {
+		_spec.SetField(treatmentepisode.FieldClosedAt, field.TypeTime, value)
+		_node.ClosedAt = &value
+	}
 	if nodes := _c.mutation.PatientIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -268,6 +302,22 @@ func (_c *TreatmentEpisodeCreate) createSpec() (*TreatmentEpisode, *sqlgraph.Cre
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(assignment.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ClosuresIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   treatmentepisode.ClosuresTable,
+			Columns: []string{treatmentepisode.ClosuresColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(episodeclosure.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -393,6 +443,24 @@ func (u *TreatmentEpisodeUpsert) ClearHospitalizedAt() *TreatmentEpisodeUpsert {
 	return u
 }
 
+// SetClosedAt sets the "closed_at" field.
+func (u *TreatmentEpisodeUpsert) SetClosedAt(v time.Time) *TreatmentEpisodeUpsert {
+	u.Set(treatmentepisode.FieldClosedAt, v)
+	return u
+}
+
+// UpdateClosedAt sets the "closed_at" field to the value that was provided on create.
+func (u *TreatmentEpisodeUpsert) UpdateClosedAt() *TreatmentEpisodeUpsert {
+	u.SetExcluded(treatmentepisode.FieldClosedAt)
+	return u
+}
+
+// ClearClosedAt clears the value of the "closed_at" field.
+func (u *TreatmentEpisodeUpsert) ClearClosedAt() *TreatmentEpisodeUpsert {
+	u.SetNull(treatmentepisode.FieldClosedAt)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -515,6 +583,27 @@ func (u *TreatmentEpisodeUpsertOne) UpdateHospitalizedAt() *TreatmentEpisodeUpse
 func (u *TreatmentEpisodeUpsertOne) ClearHospitalizedAt() *TreatmentEpisodeUpsertOne {
 	return u.Update(func(s *TreatmentEpisodeUpsert) {
 		s.ClearHospitalizedAt()
+	})
+}
+
+// SetClosedAt sets the "closed_at" field.
+func (u *TreatmentEpisodeUpsertOne) SetClosedAt(v time.Time) *TreatmentEpisodeUpsertOne {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.SetClosedAt(v)
+	})
+}
+
+// UpdateClosedAt sets the "closed_at" field to the value that was provided on create.
+func (u *TreatmentEpisodeUpsertOne) UpdateClosedAt() *TreatmentEpisodeUpsertOne {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.UpdateClosedAt()
+	})
+}
+
+// ClearClosedAt clears the value of the "closed_at" field.
+func (u *TreatmentEpisodeUpsertOne) ClearClosedAt() *TreatmentEpisodeUpsertOne {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.ClearClosedAt()
 	})
 }
 
@@ -807,6 +896,27 @@ func (u *TreatmentEpisodeUpsertBulk) UpdateHospitalizedAt() *TreatmentEpisodeUps
 func (u *TreatmentEpisodeUpsertBulk) ClearHospitalizedAt() *TreatmentEpisodeUpsertBulk {
 	return u.Update(func(s *TreatmentEpisodeUpsert) {
 		s.ClearHospitalizedAt()
+	})
+}
+
+// SetClosedAt sets the "closed_at" field.
+func (u *TreatmentEpisodeUpsertBulk) SetClosedAt(v time.Time) *TreatmentEpisodeUpsertBulk {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.SetClosedAt(v)
+	})
+}
+
+// UpdateClosedAt sets the "closed_at" field to the value that was provided on create.
+func (u *TreatmentEpisodeUpsertBulk) UpdateClosedAt() *TreatmentEpisodeUpsertBulk {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.UpdateClosedAt()
+	})
+}
+
+// ClearClosedAt clears the value of the "closed_at" field.
+func (u *TreatmentEpisodeUpsertBulk) ClearClosedAt() *TreatmentEpisodeUpsertBulk {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.ClearClosedAt()
 	})
 }
 

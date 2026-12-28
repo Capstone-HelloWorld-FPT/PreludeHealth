@@ -135,6 +135,9 @@ func (f *Feature) draftFrom(ctx context.Context, db *ent.Client, actor care.Acto
 	if len(changes) == 0 {
 		return uuid.Nil, rest.Invalid("accepted_technique_ids", "Choose at least one exercise of the proposal.")
 	}
+	if err := requireNoDraft(ctx, db, sent.EpisodeID); err != nil {
+		return uuid.Nil, err
+	}
 	running, err := requireRunning(ctx, db, sent.EpisodeID)
 	if err != nil {
 		return uuid.Nil, err

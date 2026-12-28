@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math"
 	"preludehealth/backend/ent/assignment"
+	"preludehealth/backend/ent/episodeclosure"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/predicate"
 	"preludehealth/backend/ent/treatmentepisode"
@@ -29,6 +30,7 @@ type TreatmentEpisodeQuery struct {
 	predicates      []predicate.TreatmentEpisode
 	withPatient     *PatientQuery
 	withAssignments *AssignmentQuery
+	withClosures    *EpisodeClosureQuery
 	modifiers       []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
@@ -103,6 +105,28 @@ func (_q *TreatmentEpisodeQuery) QueryAssignments() *AssignmentQuery {
 			sqlgraph.From(treatmentepisode.Table, treatmentepisode.FieldID, selector),
 			sqlgraph.To(assignment.Table, assignment.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, true, treatmentepisode.AssignmentsTable, treatmentepisode.AssignmentsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryClosures chains the current query on the "closures" edge.
+func (_q *TreatmentEpisodeQuery) QueryClosures() *EpisodeClosureQuery {
+	query := (&EpisodeClosureClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(treatmentepisode.Table, treatmentepisode.FieldID, selector),
+			sqlgraph.To(episodeclosure.Table, episodeclosure.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, treatmentepisode.ClosuresTable, treatmentepisode.ClosuresColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -304,6 +328,7 @@ func (_q *TreatmentEpisodeQuery) Clone() *TreatmentEpisodeQuery {
 		predicates:      append([]predicate.TreatmentEpisode{}, _q.predicates...),
 		withPatient:     _q.withPatient.Clone(),
 		withAssignments: _q.withAssignments.Clone(),
+		withClosures:    _q.withClosures.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -329,6 +354,17 @@ func (_q *TreatmentEpisodeQuery) WithAssignments(opts ...func(*AssignmentQuery))
 		opt(query)
 	}
 	_q.withAssignments = query
+	return _q
+}
+
+// WithClosures tells the query-builder to eager-load the nodes that are connected to
+// the "closures" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *TreatmentEpisodeQuery) WithClosures(opts ...func(*EpisodeClosureQuery)) *TreatmentEpisodeQuery {
+	query := (&EpisodeClosureClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withClosures = query
 	return _q
 }
 
@@ -410,9 +446,10 @@ func (_q *TreatmentEpisodeQuery) sqlAll(ctx context.Context, hooks ...queryHook)
 	var (
 		nodes       = []*TreatmentEpisode{}
 		_spec       = _q.querySpec()
-		loadedTypes = [2]bool{
+		loadedTypes = [3]bool{
 			_q.withPatient != nil,
 			_q.withAssignments != nil,
+			_q.withClosures != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -446,6 +483,13 @@ func (_q *TreatmentEpisodeQuery) sqlAll(ctx context.Context, hooks ...queryHook)
 		if err := _q.loadAssignments(ctx, query, nodes,
 			func(n *TreatmentEpisode) { n.Edges.Assignments = []*Assignment{} },
 			func(n *TreatmentEpisode, e *Assignment) { n.Edges.Assignments = append(n.Edges.Assignments, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withClosures; query != nil {
+		if err := _q.loadClosures(ctx, query, nodes,
+			func(n *TreatmentEpisode) { n.Edges.Closures = []*EpisodeClosure{} },
+			func(n *TreatmentEpisode, e *EpisodeClosure) { n.Edges.Closures = append(n.Edges.Closures, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -496,6 +540,36 @@ func (_q *TreatmentEpisodeQuery) loadAssignments(ctx context.Context, query *Ass
 	}
 	query.Where(predicate.Assignment(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(treatmentepisode.AssignmentsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.EpisodeID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "episode_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *TreatmentEpisodeQuery) loadClosures(ctx context.Context, query *EpisodeClosureQuery, nodes []*TreatmentEpisode, init func(*TreatmentEpisode), assign func(*TreatmentEpisode, *EpisodeClosure)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*TreatmentEpisode)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(episodeclosure.FieldEpisodeID)
+	}
+	query.Where(predicate.EpisodeClosure(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(treatmentepisode.ClosuresColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

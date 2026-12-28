@@ -34,14 +34,14 @@ var (
 )
 
 // rules follow Bộ Y tế's decision 3553/QĐ-BYT, in the order the exercises build on each other. It doesn't mention
-// fractures for the standing ones; the caution there is ours. A clinician still has to approve each exercise.
+// fractures for the standing ones, or a drop in blood pressure for the walking ones (32 and 42): those two are ours. A clinician still has to approve each exercise.
 var rules = []rule{
 	{code: "34", locks: []condition{fracture}, cautions: []condition{followsNoOrders}},
 	{code: "35", locks: []condition{fracture}, cautions: []condition{followsNoOrders}},
 	{code: "36", locks: []condition{pressureDrops}, cautions: []condition{losesBalance, followsNoOrders, fracture}},
 	{code: "37", locks: []condition{pressureDrops}, cautions: []condition{followsNoOrders, fracture}},
-	{code: "32", tooEarly: []condition{cannotSit, losesBalance, unstableHeart}, cautions: []condition{fracture}, notFlaccid: true},
-	{code: "42", locks: []condition{weakArms}, cautions: []condition{losesBalance, followsNoOrders, fracture}},
+	{code: "32", tooEarly: []condition{cannotSit, losesBalance, unstableHeart, pressureDrops}, cautions: []condition{fracture}, notFlaccid: true},
+	{code: "42", locks: []condition{weakArms}, tooEarly: []condition{pressureDrops}, cautions: []condition{losesBalance, followsNoOrders, fracture}},
 }
 
 // placeOf puts exercises without a rule last.

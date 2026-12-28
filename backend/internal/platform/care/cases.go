@@ -10,6 +10,7 @@ import (
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/clinicalrecord"
 	"preludehealth/backend/ent/doctor"
+	"preludehealth/backend/ent/episodeclosure"
 	"preludehealth/backend/ent/roadmapversion"
 	"preludehealth/backend/ent/stageassessment"
 	"preludehealth/backend/ent/treatmentepisode"
@@ -47,6 +48,27 @@ func (cs *Case) RequireActive() error {
 		return nil
 	}
 	return rest.Refuse("wrong_state", "This episode isn't being treated now.")
+}
+
+// RequireOpen refuses once the episode is closed. A hospital stay doesn't matter: the examination that ends it needs a
+// visit.
+func (cs *Case) RequireOpen() error {
+	if cs.Episode.Status == treatmentepisode.StatusAdmitted {
+		return nil
+	}
+	return rest.Refuse("wrong_state", "This treatment is already over.")
+}
+
+// RequireNotClosing refuses while the treatment is about to end.
+func (cs *Case) RequireNotClosing(ctx context.Context, db *ent.Client) error {
+	isClosing, err := db.EpisodeClosure.Query().Where(
+		episodeclosure.EpisodeIDEQ(cs.Episode.ID),
+		episodeclosure.StatusIn(episodeclosure.StatusPending, episodeclosure.StatusApproved),
+	).Exist(ctx)
+	if err == nil && isClosing {
+		err = rest.Refuse("closing", "This treatment is about to end. Go on with it before you book anything.")
+	}
+	return err
 }
 
 // Log records what the actor did to this patient, in the caller's transaction.

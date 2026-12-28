@@ -61,7 +61,7 @@ func (f *Feature) setClinicRole(ctx context.Context, acc *ent.Account, in *Clini
 		return nil, err
 	}
 	wanted := in.Body
-	wanted.Skills = slices.Sorted(slices.Values(append([]string{}, wanted.Skills...)))
+	wanted.Skills = slices.Sorted(slices.Values(wanted.Skills))
 	err := f.InTx(ctx, func(db *ent.Client) error {
 		if _, err := db.Account.Query().Where(account.IDEQ(in.Account)).ForUpdate().Only(ctx); err != nil {
 			return err

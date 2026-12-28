@@ -12,20 +12,12 @@ import (
 // Ports is what treatment needs from parts of the system that aren't built yet. Whoever builds one implements its
 // interface and connects it in api.NewClinic. Every method reads through the client it gets, to join a transaction.
 type Ports struct {
-	Alerts         Alerts
 	Caregivers     Caregivers
 	Consents       Consents
 	DecisionMakers DecisionMakers
-	Deadlines      Deadlines
 	ExerciseFits   ExerciseFits
 	Files          Files
 	Shifts         Shifts
-}
-
-// Alerts are about symptoms, and lock exercises.
-type Alerts interface {
-	// IsLocked says whether an alert stops this exercise now.
-	IsLocked(ctx context.Context, db *ent.Client, roadmapItemID uuid.UUID) (bool, error)
 }
 
 // Group is a part of the record that a patient may open to a caregiver.
@@ -67,11 +59,6 @@ type DecisionMaker struct {
 
 type DecisionMakers interface {
 	For(ctx context.Context, db *ent.Client, patientID uuid.UUID) (DecisionMaker, error)
-}
-
-type Deadlines interface {
-	// AfterWorkingDays is the last day of a deadline. The first one counted is the next working day after from.
-	AfterWorkingDays(ctx context.Context, db *ent.Client, from time.Time, days int) (time.Time, error)
 }
 
 type FitGroup string

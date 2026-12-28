@@ -301,6 +301,36 @@ func ResultContainsFold(v string) predicate.CallTask {
 	return predicate.CallTask(sql.FieldContainsFold(FieldResult, v))
 }
 
+// OutcomeEQ applies the EQ predicate on the "outcome" field.
+func OutcomeEQ(v Outcome) predicate.CallTask {
+	return predicate.CallTask(sql.FieldEQ(FieldOutcome, v))
+}
+
+// OutcomeNEQ applies the NEQ predicate on the "outcome" field.
+func OutcomeNEQ(v Outcome) predicate.CallTask {
+	return predicate.CallTask(sql.FieldNEQ(FieldOutcome, v))
+}
+
+// OutcomeIn applies the In predicate on the "outcome" field.
+func OutcomeIn(vs ...Outcome) predicate.CallTask {
+	return predicate.CallTask(sql.FieldIn(FieldOutcome, vs...))
+}
+
+// OutcomeNotIn applies the NotIn predicate on the "outcome" field.
+func OutcomeNotIn(vs ...Outcome) predicate.CallTask {
+	return predicate.CallTask(sql.FieldNotIn(FieldOutcome, vs...))
+}
+
+// OutcomeIsNil applies the IsNil predicate on the "outcome" field.
+func OutcomeIsNil() predicate.CallTask {
+	return predicate.CallTask(sql.FieldIsNull(FieldOutcome))
+}
+
+// OutcomeNotNil applies the NotNil predicate on the "outcome" field.
+func OutcomeNotNil() predicate.CallTask {
+	return predicate.CallTask(sql.FieldNotNull(FieldOutcome))
+}
+
 // DoneAtEQ applies the EQ predicate on the "done_at" field.
 func DoneAtEQ(v time.Time) predicate.CallTask {
 	return predicate.CallTask(sql.FieldEQ(FieldDoneAt, v))

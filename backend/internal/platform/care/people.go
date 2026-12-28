@@ -84,10 +84,10 @@ func (p People) Optional(id *int64) *AccountRef {
 	return &ref
 }
 
-// Or0 turns nobody into the account 0, for Tell and LoadPeople.
-func Or0(id *int64) int64 {
+// Or0 turns nobody into the zero ID, for Tell, LoadPeople and About.
+func Or0[T any](id *T) (zero T) {
 	if id == nil {
-		return 0
+		return zero
 	}
 	return *id
 }

@@ -21,6 +21,7 @@ import (
 	"preludehealth/backend/ent/doctorchange"
 	"preludehealth/backend/ent/document"
 	"preludehealth/backend/ent/documentpage"
+	"preludehealth/backend/ent/episodeclosure"
 	"preludehealth/backend/ent/exerciselock"
 	"preludehealth/backend/ent/exerciseresult"
 	"preludehealth/backend/ent/guideline"
@@ -136,6 +137,7 @@ func checkColumn(t, c string) error {
 			doctorchange.Table:        doctorchange.ValidColumn,
 			document.Table:            document.ValidColumn,
 			documentpage.Table:        documentpage.ValidColumn,
+			episodeclosure.Table:      episodeclosure.ValidColumn,
 			exerciselock.Table:        exerciselock.ValidColumn,
 			exerciseresult.Table:      exerciseresult.ValidColumn,
 			guideline.Table:           guideline.ValidColumn,

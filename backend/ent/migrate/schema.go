@@ -133,6 +133,7 @@ var (
 		{Name: "note", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "reported_at", Type: field.TypeTime},
 		{Name: "created_at", Type: field.TypeTime},
+		{Name: "escalated_at", Type: field.TypeTime, Nullable: true},
 		{Name: "is_false_alarm", Type: field.TypeBool, Default: false},
 		{Name: "outcome", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "closed_at", Type: field.TypeTime, Nullable: true},
@@ -148,19 +149,19 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "alerts_treatment_episodes_episode",
-				Columns:    []*schema.Column{AlertsColumns[9]},
+				Columns:    []*schema.Column{AlertsColumns[10]},
 				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "alerts_accounts_reporter",
-				Columns:    []*schema.Column{AlertsColumns[10]},
+				Columns:    []*schema.Column{AlertsColumns[11]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "alerts_accounts_closer",
-				Columns:    []*schema.Column{AlertsColumns[11]},
+				Columns:    []*schema.Column{AlertsColumns[12]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -169,7 +170,7 @@ var (
 			{
 				Name:    "alerts_one_open",
 				Unique:  true,
-				Columns: []*schema.Column{AlertsColumns[9]},
+				Columns: []*schema.Column{AlertsColumns[10]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "(closed_at IS NULL)",
 				},
@@ -274,6 +275,7 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "kind", Type: field.TypeEnum, Enums: []string{"choose_day", "rebook", "book_planned", "slot_free", "tell_change", "ask_why_cancelled"}},
 		{Name: "result", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "outcome", Type: field.TypeEnum, Nullable: true, Enums: []string{"reached", "no_answer", "wrong_number", "wants_to_stop", "in_hospital"}},
 		{Name: "done_at", Type: field.TypeTime, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "patient_id", Type: field.TypeUUID},
@@ -290,31 +292,31 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "call_tasks_patients_patient",
-				Columns:    []*schema.Column{CallTasksColumns[5]},
+				Columns:    []*schema.Column{CallTasksColumns[6]},
 				RefColumns: []*schema.Column{PatientsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "call_tasks_treatment_episodes_episode",
-				Columns:    []*schema.Column{CallTasksColumns[6]},
+				Columns:    []*schema.Column{CallTasksColumns[7]},
 				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "call_tasks_visits_visit",
-				Columns:    []*schema.Column{CallTasksColumns[7]},
+				Columns:    []*schema.Column{CallTasksColumns[8]},
 				RefColumns: []*schema.Column{VisitsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "call_tasks_therapy_sessions_therapy_session",
-				Columns:    []*schema.Column{CallTasksColumns[8]},
+				Columns:    []*schema.Column{CallTasksColumns[9]},
 				RefColumns: []*schema.Column{TherapySessionsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "call_tasks_accounts_finisher",
-				Columns:    []*schema.Column{CallTasksColumns[9]},
+				Columns:    []*schema.Column{CallTasksColumns[10]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -323,12 +325,12 @@ var (
 			{
 				Name:    "calltask_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{CallTasksColumns[4]},
+				Columns: []*schema.Column{CallTasksColumns[5]},
 			},
 			{
 				Name:    "call_tasks_one_open_per_patient",
 				Unique:  true,
-				Columns: []*schema.Column{CallTasksColumns[5], CallTasksColumns[1]},
+				Columns: []*schema.Column{CallTasksColumns[6], CallTasksColumns[1]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "((done_at IS NULL) AND (episode_id IS NULL) AND (visit_id IS NULL) AND (therapy_session_id IS NULL))",
 				},
@@ -336,7 +338,7 @@ var (
 			{
 				Name:    "call_tasks_one_open_per_episode",
 				Unique:  true,
-				Columns: []*schema.Column{CallTasksColumns[6], CallTasksColumns[1]},
+				Columns: []*schema.Column{CallTasksColumns[7], CallTasksColumns[1]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "((done_at IS NULL) AND (episode_id IS NOT NULL))",
 				},
@@ -344,7 +346,7 @@ var (
 			{
 				Name:    "call_tasks_one_open_per_visit",
 				Unique:  true,
-				Columns: []*schema.Column{CallTasksColumns[7], CallTasksColumns[1]},
+				Columns: []*schema.Column{CallTasksColumns[8], CallTasksColumns[1]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "((done_at IS NULL) AND (visit_id IS NOT NULL))",
 				},
@@ -352,7 +354,7 @@ var (
 			{
 				Name:    "call_tasks_one_open_per_session",
 				Unique:  true,
-				Columns: []*schema.Column{CallTasksColumns[8], CallTasksColumns[1]},
+				Columns: []*schema.Column{CallTasksColumns[9], CallTasksColumns[1]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "((done_at IS NULL) AND (therapy_session_id IS NOT NULL))",
 				},
@@ -713,6 +715,58 @@ var (
 				Name:    "documentpage_document_id_page",
 				Unique:  true,
 				Columns: []*schema.Column{DocumentPagesColumns[4], DocumentPagesColumns[1]},
+			},
+		},
+	}
+	// EpisodeClosuresColumns holds the columns for the "episode_closures" table.
+	EpisodeClosuresColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "reason", Type: field.TypeEnum, Enums: []string{"completed", "transferred", "patient_stopped", "lost_contact", "doctor_stopped", "out_of_scope", "condition_changed", "deceased"}},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "approved", "closed", "withdrawn", "rejected"}, Default: "pending"},
+		{Name: "summary", Type: field.TypeString, Size: 2147483647},
+		{Name: "is_commitment_signed", Type: field.TypeBool, Default: false},
+		{Name: "due_on", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "is_due_told", Type: field.TypeBool, Default: false},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "decision_note", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "decided_at", Type: field.TypeTime, Nullable: true},
+		{Name: "episode_id", Type: field.TypeUUID},
+		{Name: "requested_by", Type: field.TypeInt64},
+		{Name: "decided_by", Type: field.TypeInt64, Nullable: true},
+	}
+	// EpisodeClosuresTable holds the schema information for the "episode_closures" table.
+	EpisodeClosuresTable = &schema.Table{
+		Name:       "episode_closures",
+		Columns:    EpisodeClosuresColumns,
+		PrimaryKey: []*schema.Column{EpisodeClosuresColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "episode_closures_treatment_episodes_episode",
+				Columns:    []*schema.Column{EpisodeClosuresColumns[10]},
+				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "episode_closures_accounts_requester",
+				Columns:    []*schema.Column{EpisodeClosuresColumns[11]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "episode_closures_accounts_decider",
+				Columns:    []*schema.Column{EpisodeClosuresColumns[12]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "episode_closures_one_open",
+				Unique:  true,
+				Columns: []*schema.Column{EpisodeClosuresColumns[10]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "(((status)::text = 'pending'::text) OR ((status)::text = 'approved'::text))",
+				},
 			},
 		},
 	}
@@ -2160,6 +2214,7 @@ var (
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"admitted", "discharged", "cancelled"}, Default: "admitted"},
 		{Name: "admitted_at", Type: field.TypeTime},
 		{Name: "hospitalized_at", Type: field.TypeTime, Nullable: true},
+		{Name: "closed_at", Type: field.TypeTime, Nullable: true},
 		{Name: "patient_id", Type: field.TypeUUID},
 	}
 	// TreatmentEpisodesTable holds the schema information for the "treatment_episodes" table.
@@ -2170,7 +2225,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "treatment_episodes_patients_patient",
-				Columns:    []*schema.Column{TreatmentEpisodesColumns[5]},
+				Columns:    []*schema.Column{TreatmentEpisodesColumns[6]},
 				RefColumns: []*schema.Column{PatientsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -2179,7 +2234,7 @@ var (
 			{
 				Name:    "treatmentepisode_patient_id",
 				Unique:  false,
-				Columns: []*schema.Column{TreatmentEpisodesColumns[5]},
+				Columns: []*schema.Column{TreatmentEpisodesColumns[6]},
 			},
 		},
 	}
@@ -2359,6 +2414,7 @@ var (
 		DoctorChangesTable,
 		DocumentsTable,
 		DocumentPagesTable,
+		EpisodeClosuresTable,
 		ExerciseLocksTable,
 		ExerciseResultsTable,
 		GuidelinesTable,
@@ -2435,6 +2491,9 @@ func init() {
 	DoctorChangesTable.ForeignKeys[5].RefTable = AccountsTable
 	DocumentsTable.ForeignKeys[0].RefTable = AccountsTable
 	DocumentPagesTable.ForeignKeys[0].RefTable = DocumentsTable
+	EpisodeClosuresTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
+	EpisodeClosuresTable.ForeignKeys[1].RefTable = AccountsTable
+	EpisodeClosuresTable.ForeignKeys[2].RefTable = AccountsTable
 	ExerciseLocksTable.ForeignKeys[0].RefTable = PatientsTable
 	ExerciseLocksTable.ForeignKeys[1].RefTable = RoadmapItemsTable
 	ExerciseLocksTable.ForeignKeys[2].RefTable = ClinicalRecordsTable

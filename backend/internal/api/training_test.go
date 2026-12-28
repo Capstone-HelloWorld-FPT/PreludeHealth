@@ -11,7 +11,6 @@ import (
 	"preludehealth/backend/ent/technique"
 	"preludehealth/backend/ent/therapysession"
 	"preludehealth/backend/internal/features/exercises"
-	"preludehealth/backend/internal/features/treatment"
 	"preludehealth/backend/internal/features/uploads"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rbac"
@@ -21,7 +20,7 @@ import (
 func newClinicApp(t *testing.T) *app {
 	t.Helper()
 	a := newApp(t)
-	a.clinic.ExerciseFits, a.clinic.Alerts, a.clinic.Files = exercises.Fits{}, treatment.Alerts{}, uploads.Files{}
+	a.clinic.ExerciseFits, a.clinic.Files = exercises.Fits{}, uploads.Files{}
 	return a
 }
 
@@ -154,6 +153,10 @@ func TestATherapySessionFromBookingToItsResults(t *testing.T) {
 		{"item_id": first, "result": "done"}, {"item_id": second, "result": "partial", "reason": "Mệt"},
 	}}
 	a.send("PUT", path+"/record", therapist.token, record).refused("wrong_state")
+	colleague := a.therapist("speech")
+	a.allow(colleague, rbac.TherapySessionsRecord)
+	p.assign(colleague, "speech")
+	a.send("PUT", path+"/check-in", colleague.token, nil).want(403)
 	a.put(desk, path+"/check-in", nil).want(200)
 	a.get(therapist, path+"/work").is("session.may_record", true)
 	a.send("PUT", path+"/record", desk.token, record).want(403)
@@ -212,6 +215,43 @@ func TestThePatientExercisesAtHomeUntilTheyFeelUnwell(t *testing.T) {
 	a.put(p.doctor, closure, M{"outcome": "Ổn", "is_false_alarm": false}).want(200)
 	a.check(a.hears(p.account, "alert.closed") == 1, "the patient wasn't told")
 	a.get(p.account, "/api/me/exercises").want(200).is("state", "active")
+}
+
+func TestAnAlertNobodyLooksAtIsEscalatedOncePerLevel(t *testing.T) {
+	a := newClinicApp(t)
+	p, head := a.treat(), a.person(headMay...)
+	p.inTraining(everyDay(a.useExercises()["34"]))
+	a.set("alert_urgent_result_minutes", "30")
+	a.set("alert_caution_accept_minutes", "60")
+	report := M{"client_key": uuid.New(), "symptoms": []string{"pain"}}
+	a.post(p.account, p.path("/alerts"), report).want(201).is("alert.level", "attention")
+	p.ahead += 61 * time.Minute
+	a.noError(a.treatment().Escalate(ctx))
+	a.check(a.hears(head, "alert.late") == 1, "nobody heard that it is late")
+	// Now it is worse, so they hear again.
+	for _, symptom := range []string{"choking", "fracture", "confusion"} {
+		a.post(p.account, p.path("/alerts"), M{"client_key": uuid.New(), "symptoms": []string{symptom}}).want(201).is("alert.level", "urgent")
+	}
+	a.noError(a.treatment().Escalate(ctx))
+	a.noError(a.treatment().Escalate(ctx))
+	a.check(a.hears(head, "alert.late") == 2, "whoever sees every roadmap wasn't told once more")
+}
+
+func TestWhoeverStayedAwayIsExaminedBeforeTheyTrain(t *testing.T) {
+	a := newClinicApp(t)
+	p, therapist := a.treat(), a.therapist("physical")
+	p.inTraining(everyDay(a.useExercises()["34"]))
+	p.assign(therapist, "physical")
+	a.set("reassess_after_absent_days", "14")
+	order := p.order("therapy")
+	first, second := p.session(order, a.openSlot(therapist, 24*hours)), p.session(order, a.openSlot(therapist, 24*20*hours))
+	a.db.TherapySession.UpdateOneID(first).SetStatus(therapysession.StatusRecorded).SetRecordedAt(a.clinic.Now()).ExecX(ctx)
+	work := "/api/therapy-sessions/" + second.String() + "/work"
+	a.get(therapist, work).want(200).is("session.blocked", nil)
+	p.ahead = 24 * 20 * hours
+	a.get(therapist, work).want(200).is("session.blocked", "They stayed away for long. The main doctor has to examine them again first.")
+	p.examine(false)
+	a.get(therapist, work).want(200).is("session.blocked", nil)
 }
 
 func TestAnAccountBecomesADoctorOrTherapist(t *testing.T) {

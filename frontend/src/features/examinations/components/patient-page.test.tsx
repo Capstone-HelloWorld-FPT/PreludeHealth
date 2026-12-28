@@ -17,6 +17,7 @@ import { PatientPage } from "./patient-page"
 
 const me = { id: 7, full_name: "Test User" }
 const other = { id: 8, full_name: "Main Doctor" }
+const CLOSE = "PUT /api/episodes/e/closure"
 const SAVE = "POST /api/episodes/e/examinations"
 
 const last = {
@@ -43,7 +44,24 @@ const last = {
   recorded_at: "2026-02-01T01:00:00Z",
 }
 
-function open(mainDoctor: typeof me, permissions: Array<string>) {
+const closure = {
+  id: "c",
+  episode_id: "e",
+  reason: "lost_contact",
+  status: "pending",
+  summary: "Stopped coming",
+  is_commitment_signed: false,
+  due_on: "2026-03-01",
+  is_due: false,
+  requested_by: me,
+  requested_at: "2026-02-01T01:00:00Z",
+}
+
+function open(
+  mainDoctor: typeof me,
+  permissions: Array<string>,
+  state: { is_closing?: boolean; hospitalized_at?: string } = {}
+) {
   const today = clinicToday()
   const api = stubApi({
     "GET /api/auth/me": {
@@ -79,6 +97,10 @@ function open(mainDoctor: typeof me, permissions: Array<string>) {
               id: "e",
               status: "admitted",
               admitted_at: "2026-01-01",
+              closed_at: null,
+              hospitalized_at: null,
+              is_closing: false,
+              ...state,
               doctor: mainDoctor,
             },
           ],
@@ -98,6 +120,11 @@ function open(mainDoctor: typeof me, permissions: Array<string>) {
           ],
         },
       },
+    "GET /api/episodes/e/roadmap-versions": { body: { roadmaps: [] } },
+    "GET /api/episodes/e/closure": {
+      body: { closure: { ...closure, status: "approved", is_due: false } },
+    },
+    [CLOSE]: { body: { closure } },
     [SAVE]: { status: 201, body: { examination: last } },
   })
   const root = createRootRoute()
@@ -198,4 +225,38 @@ it("shows a therapist the examination, without a way to change it", async () => 
   expect(await screen.findByText("Ischemic stroke")).toBeInTheDocument()
   expect(screen.getAllByText("Unknown")).toHaveLength(7)
   expect(screen.queryByRole("button", { name: "New examination" })).toBeNull()
+})
+
+it("asks to end the treatment of somebody who can't be reached", async () => {
+  const api = open(me, [...doctorMay, "patients.roadmaps.approve"])
+  const user = userEvent.setup()
+  await user.click(
+    await screen.findByRole("button", { name: "End the treatment" })
+  )
+  await user.selectOptions(screen.getByLabelText("Reason"), "lost_contact")
+  await user.type(screen.getByLabelText("Summary"), "Stopped coming")
+  await user.click(screen.getByRole("button", { name: "Ask to end it" }))
+  // It only waits, so the doctor stays on the record.
+  expect(
+    await screen.findByRole("button", { name: "End the treatment" })
+  ).toBeInTheDocument()
+  expect(api.requests.find(({ route }) => route === CLOSE)?.body).toEqual({
+    reason: "lost_contact",
+    summary: "Stopped coming",
+    is_commitment_signed: false,
+  })
+})
+
+it("shows what holds the treatment up", async () => {
+  open(me, [...doctorMay, "patients.roadmaps.approve"], {
+    is_closing: true,
+    hospitalized_at: "2026-02-01T01:00:00Z",
+  })
+  expect(await screen.findByText(/In hospital since/)).toBeInTheDocument()
+  expect(
+    await screen.findByText(/The main doctor can end it from 1 Mar 2026/)
+  ).toBeInTheDocument()
+  expect(
+    screen.queryByRole("button", { name: "They are in hospital" })
+  ).toBeNull()
 })

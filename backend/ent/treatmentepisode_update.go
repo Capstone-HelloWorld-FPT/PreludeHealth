@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"preludehealth/backend/ent/assignment"
+	"preludehealth/backend/ent/episodeclosure"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/predicate"
 	"preludehealth/backend/ent/treatmentepisode"
@@ -107,6 +108,26 @@ func (_u *TreatmentEpisodeUpdate) ClearHospitalizedAt() *TreatmentEpisodeUpdate 
 	return _u
 }
 
+// SetClosedAt sets the "closed_at" field.
+func (_u *TreatmentEpisodeUpdate) SetClosedAt(v time.Time) *TreatmentEpisodeUpdate {
+	_u.mutation.SetClosedAt(v)
+	return _u
+}
+
+// SetNillableClosedAt sets the "closed_at" field if the given value is not nil.
+func (_u *TreatmentEpisodeUpdate) SetNillableClosedAt(v *time.Time) *TreatmentEpisodeUpdate {
+	if v != nil {
+		_u.SetClosedAt(*v)
+	}
+	return _u
+}
+
+// ClearClosedAt clears the value of the "closed_at" field.
+func (_u *TreatmentEpisodeUpdate) ClearClosedAt() *TreatmentEpisodeUpdate {
+	_u.mutation.ClearClosedAt()
+	return _u
+}
+
 // SetPatient sets the "patient" edge to the Patient entity.
 func (_u *TreatmentEpisodeUpdate) SetPatient(v *Patient) *TreatmentEpisodeUpdate {
 	return _u.SetPatientID(v.ID)
@@ -125,6 +146,21 @@ func (_u *TreatmentEpisodeUpdate) AddAssignments(v ...*Assignment) *TreatmentEpi
 		ids[i] = v[i].ID
 	}
 	return _u.AddAssignmentIDs(ids...)
+}
+
+// AddClosureIDs adds the "closures" edge to the EpisodeClosure entity by IDs.
+func (_u *TreatmentEpisodeUpdate) AddClosureIDs(ids ...uuid.UUID) *TreatmentEpisodeUpdate {
+	_u.mutation.AddClosureIDs(ids...)
+	return _u
+}
+
+// AddClosures adds the "closures" edges to the EpisodeClosure entity.
+func (_u *TreatmentEpisodeUpdate) AddClosures(v ...*EpisodeClosure) *TreatmentEpisodeUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddClosureIDs(ids...)
 }
 
 // Mutation returns the TreatmentEpisodeMutation object of the builder.
@@ -157,6 +193,27 @@ func (_u *TreatmentEpisodeUpdate) RemoveAssignments(v ...*Assignment) *Treatment
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveAssignmentIDs(ids...)
+}
+
+// ClearClosures clears all "closures" edges to the EpisodeClosure entity.
+func (_u *TreatmentEpisodeUpdate) ClearClosures() *TreatmentEpisodeUpdate {
+	_u.mutation.ClearClosures()
+	return _u
+}
+
+// RemoveClosureIDs removes the "closures" edge to EpisodeClosure entities by IDs.
+func (_u *TreatmentEpisodeUpdate) RemoveClosureIDs(ids ...uuid.UUID) *TreatmentEpisodeUpdate {
+	_u.mutation.RemoveClosureIDs(ids...)
+	return _u
+}
+
+// RemoveClosures removes "closures" edges to EpisodeClosure entities.
+func (_u *TreatmentEpisodeUpdate) RemoveClosures(v ...*EpisodeClosure) *TreatmentEpisodeUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveClosureIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -231,6 +288,12 @@ func (_u *TreatmentEpisodeUpdate) sqlSave(ctx context.Context) (_node int, err e
 	if _u.mutation.HospitalizedAtCleared() {
 		_spec.ClearField(treatmentepisode.FieldHospitalizedAt, field.TypeTime)
 	}
+	if value, ok := _u.mutation.ClosedAt(); ok {
+		_spec.SetField(treatmentepisode.FieldClosedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ClosedAtCleared() {
+		_spec.ClearField(treatmentepisode.FieldClosedAt, field.TypeTime)
+	}
 	if _u.mutation.PatientCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -298,6 +361,51 @@ func (_u *TreatmentEpisodeUpdate) sqlSave(ctx context.Context) (_node int, err e
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(assignment.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ClosuresCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   treatmentepisode.ClosuresTable,
+			Columns: []string{treatmentepisode.ClosuresColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(episodeclosure.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedClosuresIDs(); len(nodes) > 0 && !_u.mutation.ClosuresCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   treatmentepisode.ClosuresTable,
+			Columns: []string{treatmentepisode.ClosuresColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(episodeclosure.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ClosuresIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   treatmentepisode.ClosuresTable,
+			Columns: []string{treatmentepisode.ClosuresColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(episodeclosure.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -401,6 +509,26 @@ func (_u *TreatmentEpisodeUpdateOne) ClearHospitalizedAt() *TreatmentEpisodeUpda
 	return _u
 }
 
+// SetClosedAt sets the "closed_at" field.
+func (_u *TreatmentEpisodeUpdateOne) SetClosedAt(v time.Time) *TreatmentEpisodeUpdateOne {
+	_u.mutation.SetClosedAt(v)
+	return _u
+}
+
+// SetNillableClosedAt sets the "closed_at" field if the given value is not nil.
+func (_u *TreatmentEpisodeUpdateOne) SetNillableClosedAt(v *time.Time) *TreatmentEpisodeUpdateOne {
+	if v != nil {
+		_u.SetClosedAt(*v)
+	}
+	return _u
+}
+
+// ClearClosedAt clears the value of the "closed_at" field.
+func (_u *TreatmentEpisodeUpdateOne) ClearClosedAt() *TreatmentEpisodeUpdateOne {
+	_u.mutation.ClearClosedAt()
+	return _u
+}
+
 // SetPatient sets the "patient" edge to the Patient entity.
 func (_u *TreatmentEpisodeUpdateOne) SetPatient(v *Patient) *TreatmentEpisodeUpdateOne {
 	return _u.SetPatientID(v.ID)
@@ -419,6 +547,21 @@ func (_u *TreatmentEpisodeUpdateOne) AddAssignments(v ...*Assignment) *Treatment
 		ids[i] = v[i].ID
 	}
 	return _u.AddAssignmentIDs(ids...)
+}
+
+// AddClosureIDs adds the "closures" edge to the EpisodeClosure entity by IDs.
+func (_u *TreatmentEpisodeUpdateOne) AddClosureIDs(ids ...uuid.UUID) *TreatmentEpisodeUpdateOne {
+	_u.mutation.AddClosureIDs(ids...)
+	return _u
+}
+
+// AddClosures adds the "closures" edges to the EpisodeClosure entity.
+func (_u *TreatmentEpisodeUpdateOne) AddClosures(v ...*EpisodeClosure) *TreatmentEpisodeUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddClosureIDs(ids...)
 }
 
 // Mutation returns the TreatmentEpisodeMutation object of the builder.
@@ -451,6 +594,27 @@ func (_u *TreatmentEpisodeUpdateOne) RemoveAssignments(v ...*Assignment) *Treatm
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveAssignmentIDs(ids...)
+}
+
+// ClearClosures clears all "closures" edges to the EpisodeClosure entity.
+func (_u *TreatmentEpisodeUpdateOne) ClearClosures() *TreatmentEpisodeUpdateOne {
+	_u.mutation.ClearClosures()
+	return _u
+}
+
+// RemoveClosureIDs removes the "closures" edge to EpisodeClosure entities by IDs.
+func (_u *TreatmentEpisodeUpdateOne) RemoveClosureIDs(ids ...uuid.UUID) *TreatmentEpisodeUpdateOne {
+	_u.mutation.RemoveClosureIDs(ids...)
+	return _u
+}
+
+// RemoveClosures removes "closures" edges to EpisodeClosure entities.
+func (_u *TreatmentEpisodeUpdateOne) RemoveClosures(v ...*EpisodeClosure) *TreatmentEpisodeUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveClosureIDs(ids...)
 }
 
 // Where appends a list predicates to the TreatmentEpisodeUpdate builder.
@@ -555,6 +719,12 @@ func (_u *TreatmentEpisodeUpdateOne) sqlSave(ctx context.Context) (_node *Treatm
 	if _u.mutation.HospitalizedAtCleared() {
 		_spec.ClearField(treatmentepisode.FieldHospitalizedAt, field.TypeTime)
 	}
+	if value, ok := _u.mutation.ClosedAt(); ok {
+		_spec.SetField(treatmentepisode.FieldClosedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ClosedAtCleared() {
+		_spec.ClearField(treatmentepisode.FieldClosedAt, field.TypeTime)
+	}
 	if _u.mutation.PatientCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -622,6 +792,51 @@ func (_u *TreatmentEpisodeUpdateOne) sqlSave(ctx context.Context) (_node *Treatm
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(assignment.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ClosuresCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   treatmentepisode.ClosuresTable,
+			Columns: []string{treatmentepisode.ClosuresColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(episodeclosure.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedClosuresIDs(); len(nodes) > 0 && !_u.mutation.ClosuresCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   treatmentepisode.ClosuresTable,
+			Columns: []string{treatmentepisode.ClosuresColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(episodeclosure.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ClosuresIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: true,
+			Table:   treatmentepisode.ClosuresTable,
+			Columns: []string{treatmentepisode.ClosuresColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(episodeclosure.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

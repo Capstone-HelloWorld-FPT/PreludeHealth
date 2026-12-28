@@ -30,6 +30,11 @@ export type Patient = {
     id: string
     status: "admitted" | "discharged" | "cancelled"
     admitted_at: string
+    closed_at: string | null
+    /** Set while a hospital stay interrupts the treatment. */
+    hospitalized_at: string | null
+    /** Whether it is about to end. Nothing can be booked then. */
+    is_closing: boolean
     doctor: Person | null
   }>
 }

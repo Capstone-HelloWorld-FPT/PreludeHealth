@@ -1,14 +1,25 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 
 import { Button } from "@/components/ui/button"
 import { DialogFooter } from "@/components/ui/dialog"
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 
 import { homeQueries, useChange } from "../../api/home"
 import { formatMoment } from "../../clinic-time"
 import { callLabels } from "../../labels"
 import type { CallTask } from "../../types"
+import { Labelled } from "../labelled"
 import { FormError, TextField } from "./parts"
+
+const outcomes = {
+  reached: "Spoke with them",
+  no_answer: "Nobody answered",
+  wrong_number: "Wrong number",
+  wants_to_stop: "They want to stop the treatment",
+  in_hospital: "They are in hospital",
+}
+type Outcome = keyof typeof outcomes
 
 export function CallForm({
   call,
@@ -17,6 +28,8 @@ export function CallForm({
   call: CallTask
   onDone: () => void
 }) {
+  const id = useId()
+  const [outcome, setOutcome] = useState<Outcome>("reached")
   const [result, setResult] = useState("")
   const { data: visit } = useQuery({
     ...homeQueries.visit(call.visit_id ?? ""),
@@ -55,11 +68,33 @@ export function CallForm({
           </Button>
         </div>
       )}
-      <TextField
+      <Labelled
         label={
           call.kind === "choose_day"
             ? "Or close the call without an answer"
             : "How did the call go?"
+        }
+        htmlFor={`${id}-outcome`}
+      >
+        <NativeSelect
+          id={`${id}-outcome`}
+          className="w-full"
+          value={outcome}
+          onChange={(event) => setOutcome(event.target.value as Outcome)}
+        >
+          {Object.entries(outcomes).map(([value, label]) => (
+            <NativeSelectOption key={value} value={value}>
+              {label}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      </Labelled>
+      <TextField
+        label="Note"
+        hint={
+          outcome === "no_answer" || outcome === "wrong_number"
+            ? "The call stays on the list, to try again."
+            : undefined
         }
         value={result}
         onChange={setResult}
@@ -72,11 +107,11 @@ export function CallForm({
             save.mutate({
               method: "PUT",
               path: `/api/call-tasks/${call.id}/result`,
-              body: { result: result.trim() },
+              body: { outcome, result: result.trim() },
             })
           }
         >
-          Close the call
+          Save the call
         </Button>
       </DialogFooter>
     </>

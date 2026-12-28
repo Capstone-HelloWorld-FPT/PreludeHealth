@@ -30,6 +30,7 @@ import {
   strokeTypeLabels,
   timeStageLabels,
 } from "../labels"
+import { Closure, EndTreatment, TreatmentState } from "./closure"
 import { ExaminationForm } from "./examination-form"
 
 /** What doctors found out about one patient. `examines` starts a new examination at once. */
@@ -145,8 +146,10 @@ function Examinations({
     <Loaded query={examinations}>
       {(list) => {
         // The form starts from the last examination and closes a visit, so both must be known.
+        if (isExamining && seesVisits && !visits.data) {
+          return <Loaded query={visits}>{() => null}</Loaded>
+        }
         if (isExamining && seesVisits && (isMain || covered)) {
-          if (!visits.data) return <Loaded query={visits}>{() => null}</Loaded>
           return (
             <ExaminationForm
               episodeId={episode.id}
@@ -164,6 +167,7 @@ function Examinations({
         }
         return (
           <>
+            {active && <TreatmentState episode={active} isMain={isMain} />}
             <RoadmapSection
               patient={patient}
               episodeId={episode.id}
@@ -194,6 +198,17 @@ function Examinations({
                 />
               ))}
             </Group>
+            {patient.episodes
+              .filter(({ closed_at }) => closed_at)
+              .map(({ id }) => (
+                <Closure key={id} episodeId={id} />
+              ))}
+            {isMain && access.nodes.includes("patients.roadmaps.approve") && (
+              <EndTreatment
+                episode={active}
+                onEnded={() => navigate({ to: "/home" })}
+              />
+            )}
           </>
         )
       }}

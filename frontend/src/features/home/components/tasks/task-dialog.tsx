@@ -11,6 +11,7 @@ import type { Task } from "../../types"
 import { AlertForm } from "./alert-form"
 import { BreachForm } from "./breach-form"
 import { CallForm } from "./call-form"
+import { ClosureDecision } from "./closure-decision"
 import { ChangeDecision, HandoverForm } from "./doctor-change-forms"
 import { DraftDecision } from "./draft-decision"
 import { AssignForm } from "./assign-form"
@@ -27,6 +28,7 @@ const titles: Record<Task["kind"], string> = {
   draft: "Approve the roadmap",
   stage: "Confirm the clinical stage",
   breach: "Follow up a data breach",
+  closure: "End this treatment?",
 }
 
 export function TaskDialog({
@@ -79,5 +81,7 @@ function TaskForm({ task, onDone }: { task: Task; onDone: () => void }) {
       return <StageDecision stage={task.item} onDone={onDone} />
     case "breach":
       return <BreachForm breach={task.item} onDone={onDone} />
+    case "closure":
+      return <ClosureDecision closure={task.item} onDone={onDone} />
   }
 }

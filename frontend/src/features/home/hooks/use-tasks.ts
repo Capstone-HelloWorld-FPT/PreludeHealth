@@ -53,6 +53,7 @@ export function useTasks(
     proposals: may("patients.proposals.decide"),
     changes: decidesChanges || writesHandovers,
     waiting: may("patients.roadmaps.approve"),
+    closures: may("patients.closures.decide"),
   }
 
   const breaches = useQuery({
@@ -82,6 +83,10 @@ export function useTasks(
     ...homeQueries.doctorChanges(),
     ...loggedOptions(maySee.changes),
   })
+  const closures = useQuery({
+    ...homeQueries.closures(),
+    ...loggedOptions(maySee.closures),
+  })
 
   const tasks: Array<Task> = []
   for (const item of calls.data ?? []) {
@@ -107,6 +112,10 @@ export function useTasks(
     } else if (decidesChanges) {
       tasks.push({ kind: "doctor_change", id, since, item })
     }
+  }
+  for (const item of closures.data ?? []) {
+    const since = item.due_on ?? item.requested_at
+    tasks.push({ kind: "closure", id: item.id, since, item })
   }
   for (const item of waiting.data?.roadmap_drafts ?? []) {
     tasks.push({ kind: "draft", id: item.id, since: item.created_at, item })
@@ -142,6 +151,7 @@ export function useTasks(
     ["therapy orders", orders],
     ["proposals", proposals],
     ["doctor changes", changes],
+    ["treatments to end", closures],
     ["roadmaps and stages", waiting],
   ]
   const failed = lists.filter(([, query]) => query.isError)
@@ -157,7 +167,7 @@ export function useTasks(
     hidesLogged:
       access.isSuperAdmin &&
       !showsLogged &&
-      (maySee.orders || maySee.proposals || maySee.changes),
+      (maySee.orders || maySee.proposals || maySee.changes || maySee.closures),
   }
 }
 

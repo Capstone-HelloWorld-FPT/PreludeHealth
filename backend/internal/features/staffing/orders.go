@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
+	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/therapistskill"
 	"preludehealth/backend/ent/therapyorder"
@@ -114,6 +115,7 @@ func (f *Feature) listOrders(ctx context.Context, acc *ent.Account, in *OrderLis
 		}
 		query.Where(therapyorder.HasEpisodeWith(treatmentepisode.Or(care.TreatsAsDoctor(acc.ID), care.TreatsAsTherapist(acc.ID))))
 	}
+	query.Where(therapyorder.HasEpisodeWith(treatmentepisode.HasPatientWith(care.NotOwn(acc.ID))))
 	if err := f.LogListView(ctx, acc, "therapy_orders"); err != nil {
 		return nil, err
 	}
@@ -165,12 +167,14 @@ func (f *Feature) createOrder(ctx context.Context, acc *ent.Account, in *OrderIn
 		return nil, err
 	}
 	if preferred := in.Body.PreferredTherapistID; preferred != nil {
-		isTherapist, err := f.DB.TherapistSkill.Query().Where(therapistskill.TherapistIDEQ(*preferred)).Exist(ctx)
+		isTherapist, err := f.DB.TherapistSkill.Query().Where(therapistskill.TherapistIDEQ(*preferred),
+			therapistskill.SkillEQ(therapistskill.Skill(in.Body.Skill)),
+			therapistskill.HasTherapistWith(account.StatusEQ(account.StatusActive))).Exist(ctx)
 		if err != nil {
 			return nil, err
 		}
 		if !isTherapist || *preferred == care.Or0(cs.Patient.AccountID) {
-			return nil, rest.Invalid("preferred_therapist_id", "Choose a therapist of the clinic.")
+			return nil, rest.Invalid("preferred_therapist_id", "Choose a therapist of the clinic with this skill.")
 		}
 	}
 	id, err := f.Once(ctx, acc.ID, in.Body.ClientKey, "therapy_order.create", func(db *ent.Client) (uuid.UUID, error) {

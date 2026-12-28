@@ -29,6 +29,8 @@ type TreatmentEpisode struct {
 	AdmittedAt time.Time `json:"admitted_at,omitempty"`
 	// HospitalizedAt holds the value of the "hospitalized_at" field.
 	HospitalizedAt *time.Time `json:"hospitalized_at,omitempty"`
+	// ClosedAt holds the value of the "closed_at" field.
+	ClosedAt *time.Time `json:"closed_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the TreatmentEpisodeQuery when eager-loading is set.
 	Edges        TreatmentEpisodeEdges `json:"edges"`
@@ -41,9 +43,11 @@ type TreatmentEpisodeEdges struct {
 	Patient *Patient `json:"patient,omitempty"`
 	// Assignments holds the value of the assignments edge.
 	Assignments []*Assignment `json:"assignments,omitempty"`
+	// Closures holds the value of the closures edge.
+	Closures []*EpisodeClosure `json:"closures,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [3]bool
 }
 
 // PatientOrErr returns the Patient value or an error if the edge
@@ -66,6 +70,15 @@ func (e TreatmentEpisodeEdges) AssignmentsOrErr() ([]*Assignment, error) {
 	return nil, &NotLoadedError{edge: "assignments"}
 }
 
+// ClosuresOrErr returns the Closures value or an error if the edge
+// was not loaded in eager-loading.
+func (e TreatmentEpisodeEdges) ClosuresOrErr() ([]*EpisodeClosure, error) {
+	if e.loadedTypes[2] {
+		return e.Closures, nil
+	}
+	return nil, &NotLoadedError{edge: "closures"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*TreatmentEpisode) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
@@ -73,7 +86,7 @@ func (*TreatmentEpisode) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case treatmentepisode.FieldConditionCode, treatmentepisode.FieldStatus:
 			values[i] = new(sql.NullString)
-		case treatmentepisode.FieldAdmittedAt, treatmentepisode.FieldHospitalizedAt:
+		case treatmentepisode.FieldAdmittedAt, treatmentepisode.FieldHospitalizedAt, treatmentepisode.FieldClosedAt:
 			values[i] = new(sql.NullTime)
 		case treatmentepisode.FieldID, treatmentepisode.FieldPatientID:
 			values[i] = new(uuid.UUID)
@@ -129,6 +142,13 @@ func (_m *TreatmentEpisode) assignValues(columns []string, values []any) error {
 				_m.HospitalizedAt = new(time.Time)
 				*_m.HospitalizedAt = value.Time
 			}
+		case treatmentepisode.FieldClosedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field closed_at", values[i])
+			} else if value.Valid {
+				_m.ClosedAt = new(time.Time)
+				*_m.ClosedAt = value.Time
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -150,6 +170,11 @@ func (_m *TreatmentEpisode) QueryPatient() *PatientQuery {
 // QueryAssignments queries the "assignments" edge of the TreatmentEpisode entity.
 func (_m *TreatmentEpisode) QueryAssignments() *AssignmentQuery {
 	return NewTreatmentEpisodeClient(_m.config).QueryAssignments(_m)
+}
+
+// QueryClosures queries the "closures" edge of the TreatmentEpisode entity.
+func (_m *TreatmentEpisode) QueryClosures() *EpisodeClosureQuery {
+	return NewTreatmentEpisodeClient(_m.config).QueryClosures(_m)
 }
 
 // Update returns a builder for updating this TreatmentEpisode.
@@ -189,6 +214,11 @@ func (_m *TreatmentEpisode) String() string {
 	builder.WriteString(", ")
 	if v := _m.HospitalizedAt; v != nil {
 		builder.WriteString("hospitalized_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.ClosedAt; v != nil {
+		builder.WriteString("closed_at=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteByte(')')

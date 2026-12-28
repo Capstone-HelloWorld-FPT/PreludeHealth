@@ -5,7 +5,6 @@ import (
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/calltask"
-	"preludehealth/backend/ent/doctor"
 	"preludehealth/backend/ent/visit"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rbac"
@@ -27,18 +26,18 @@ func (f *Feature) cover(ctx context.Context, acc *ent.Account, in *CoverInput) (
 		return nil, err
 	}
 	doctorID := in.Body.DoctorID
-	return f.changeVisit(ctx, in.ID.ID, func(db *ent.Client, v *ent.Visit) error {
+	return f.changeVisit(ctx, cs, in.ID.ID, func(db *ent.Client, v *ent.Visit) error {
 		if v.CoveringDoctorID != nil && *v.CoveringDoctorID == doctorID {
 			return nil
 		}
 		if err := requireBooked(v); err != nil {
 			return err
 		}
-		isDoctor, err := db.Doctor.Query().Where(doctor.AccountIDEQ(doctorID)).Exist(ctx)
+		mayTreat, err := isDoctorFor(ctx, db, doctorID, cs.Patient)
 		if err != nil {
 			return err
 		}
-		if !isDoctor || doctorID == v.DoctorID || doctorID == care.Or0(cs.Patient.AccountID) {
+		if !mayTreat || doctorID == v.DoctorID {
 			return rest.Invalid("doctor_id", "This doctor can't cover this visit.")
 		}
 		isWorking, err := f.Shifts.IsWorking(ctx, db, doctorID, *v.StartsAt)
@@ -96,7 +95,7 @@ func (f *Feature) choose(ctx context.Context, acc *ent.Account, in *ChooseInput)
 		return nil, err
 	}
 	choice := visit.PatientChoice(in.Body.Choice)
-	return f.changeVisit(ctx, in.ID.ID, func(db *ent.Client, v *ent.Visit) error {
+	return f.changeVisit(ctx, cs, in.ID.ID, func(db *ent.Client, v *ent.Visit) error {
 		if v.PatientChoice != nil && *v.PatientChoice == choice {
 			return nil
 		}

@@ -148,13 +148,16 @@ func TestRejectingADraftNeedsAReasonAndKeepsTheRunningVersion(t *testing.T) {
 func TestADraftThatWaitsTooLongIsRemindedTwice(t *testing.T) {
 	p := newApp(t).treat()
 	head := p.person(headMay...)
+	// From a Monday, so the days until Friday all count.
+	monday := time.Duration((8-int(p.clinic.Today().Weekday()))%7) * 24 * hours
+	p.ahead = monday
 	p.draft(p.technique("Tập ngồi"))
 	p.set("pending_reminder_working_days", "2")
 	for _, step := range []struct {
 		after        time.Duration
 		doctor, head int
 	}{{48 * hours, 0, 0}, {72 * hours, 1, 0}, {120 * hours, 2, 1}, {336 * hours, 2, 1}} {
-		p.ahead = step.after
+		p.ahead = monday + step.after
 		p.noError(p.treatment().Remind(ctx))
 		p.noError(p.treatment().Remind(ctx))
 		if d, h := len(p.told(p.doctor)), len(p.told(head)); d != step.doctor || h != step.head {

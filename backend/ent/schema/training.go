@@ -60,6 +60,8 @@ func (Alert) Fields() []ent.Field {
 		// The last report, which an examination has to come after.
 		field.Time("reported_at"),
 		createdAt(),
+		// When those who see every roadmap heard that it is still open after the clinic's limit.
+		field.Time("escalated_at").Optional().Nillable(),
 		field.Bool("is_false_alarm").Default(false),
 		field.Text("outcome").Optional().Nillable(),
 		field.Int64("closed_by").Optional().Nillable(),

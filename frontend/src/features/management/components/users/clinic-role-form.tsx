@@ -1,21 +1,17 @@
 import { useState } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
+import { FormError, homeKeys, skillLabels } from "@/features/home"
 
 import { managementQueries, setClinicRole } from "../../api/management"
 import type { ClinicRole } from "../../api/management"
 import { useManagementMutation } from "../../hooks/use-management-mutation"
 import { SheetSection } from "../shared/section"
 
-const skills = {
-  physical: "Physical therapy",
-  occupational: "Occupational therapy",
-  speech: "Speech therapy",
-}
-type Skill = keyof typeof skills
+type Skill = keyof typeof skillLabels
 
 /** Makes somebody a doctor or a therapist. Nobody who may not manage roles sees it. */
 export function ClinicRoleSection({ userId }: { userId: number }) {
@@ -41,8 +37,13 @@ function ClinicRoleForm({
   const [isDoctor, setIsDoctor] = useState(role.max_patients !== null)
   const [max, setMax] = useState(String(role.max_patients ?? 20))
   const [chosen, setChosen] = useState<Array<Skill>>(role.skills)
+  const queryClient = useQueryClient()
   const save = useManagementMutation({
-    mutationFn: (payload: ClinicRole) => setClinicRole(userId, payload),
+    mutationFn: async (payload: ClinicRole) => {
+      await setClinicRole(userId, payload)
+      // Who can be chosen as a doctor or therapist, and who gets shifts.
+      void queryClient.invalidateQueries({ queryKey: homeKeys.all })
+    },
     success: "Saved",
   })
 
@@ -78,7 +79,7 @@ function ClinicRoleForm({
           </label>
         )}
       </div>
-      {(Object.entries(skills) as Array<[Skill, string]>).map(
+      {(Object.entries(skillLabels) as Array<[Skill, string]>).map(
         ([skill, label]) => (
           <label key={skill} className="flex cursor-pointer items-center gap-3">
             <Checkbox
@@ -95,6 +96,7 @@ function ClinicRoleForm({
           </label>
         )
       )}
+      <FormError error={save.error} />
       <Button type="submit" size="sm" disabled={save.isPending}>
         Save
       </Button>

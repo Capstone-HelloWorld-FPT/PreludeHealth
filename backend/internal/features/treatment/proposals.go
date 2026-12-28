@@ -82,7 +82,7 @@ func (f *Feature) toProposalDTOs(ctx context.Context, rows ...*ent.Proposal) ([]
 			Kind: string(p.Kind), TargetStage: (*string)(p.TargetStage), Changes: changes,
 			IsForEarlierVersion: version != nil && version.Status != roadmapversion.StatusApproved,
 			Reason:              p.Reason, EvidenceSessionID: p.TherapySessionID, EvidenceAssessmentID: p.AssessmentID, Status: string(p.Status),
-			SentBy:    care.AccountRef{ID: p.TherapistID, FullName: care.AccountName(p.Edges.Therapist)},
+			SentBy:    care.ToAccountRef(p.Edges.Therapist),
 			CreatedAt: p.CreatedAt, DecisionReason: p.DecisionReason, DecidedAt: p.DecidedAt,
 		}
 	}

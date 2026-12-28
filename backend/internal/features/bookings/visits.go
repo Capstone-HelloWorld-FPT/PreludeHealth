@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
+	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/doctor"
 	"preludehealth/backend/ent/treatmentepisode"
@@ -112,6 +113,7 @@ func (f *Feature) listVisits(ctx context.Context, acc *ent.Account, in *VisitLis
 			visit.CoveringDoctorIDEQ(acc.ID),
 		))
 	}
+	query.Where(visit.HasPatientWith(care.NotOwn(acc.ID)))
 	if in.DoctorID != 0 {
 		query.Where(visit.Or(visit.DoctorIDEQ(in.DoctorID), visit.CoveringDoctorIDEQ(in.DoctorID)))
 	}
@@ -225,9 +227,9 @@ func (f *Feature) storeVisit(ctx context.Context, db *ent.Client, actor care.Act
 		if doctorID != 0 && slot.AccountID != doctorID {
 			return uuid.Nil, errNotMainDoctorsShift()
 		}
-		if isDoctor, err := db.Doctor.Query().Where(doctor.AccountIDEQ(slot.AccountID)).Exist(ctx); err != nil {
+		if mayTreat, err := isDoctorFor(ctx, db, slot.AccountID, patient); err != nil {
 			return uuid.Nil, err
-		} else if !isDoctor {
+		} else if !mayTreat {
 			return uuid.Nil, rest.Invalid("shift_id", "Choose a shift of a doctor.")
 		}
 		day := care.DateOf(slot.StartsAt)
@@ -264,6 +266,15 @@ func (f *Feature) storeVisit(ctx context.Context, db *ent.Client, actor care.Act
 	return v.ID, f.tellAboutVisit(ctx, db, actor, patient, v, "Lịch khám mới")
 }
 
+// isDoctorFor says whether this is a doctor who works here now. Nobody examines themselves.
+func isDoctorFor(ctx context.Context, db *ent.Client, accountID int64, patient *ent.Patient) (bool, error) {
+	if accountID == care.Or0(patient.AccountID) {
+		return false, nil
+	}
+	return db.Doctor.Query().
+		Where(doctor.AccountIDEQ(accountID), doctor.HasAccountWith(account.StatusEQ(account.StatusActive))).Exist(ctx)
+}
+
 func errNotMainDoctorsShift() error {
 	return rest.Invalid("shift_id", "Choose a shift of the patient's main doctor.")
 }
@@ -285,7 +296,10 @@ func (f *Feature) doctorFor(ctx context.Context, db *ent.Client, cs *care.Case, 
 		return 0, rest.Invalid("episode_id", "This episode belongs to another patient.")
 	}
 	cs.Episode = episode
-	if err := cs.RequireActive(); err != nil {
+	if err := cs.RequireOpen(); err != nil {
+		return 0, err
+	}
+	if err := cs.RequireNotClosing(ctx, db); err != nil {
 		return 0, err
 	}
 	doctorID, err := care.MainDoctorID(ctx, db, episode.ID)

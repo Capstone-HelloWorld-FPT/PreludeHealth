@@ -454,3 +454,59 @@ it("puts who feels unwell first, and only their doctor closes it", async () => {
     screen.queryByRole("button", { name: "Allow exercises again" })
   ).not.toBeInTheDocument()
 })
+
+it("records who didn't come", async () => {
+  const absence = "PUT /api/visits/a/absence"
+  const { api } = open(["appointments.manage"], {
+    [VISITS]: {
+      body: { visits: [visit("a", "A Patient", "00:00")], next_cursor: null },
+    },
+    [absence]: {},
+  })
+  await userEvent.click(
+    await screen.findByRole("button", { name: /^A Patient, 00:00/ })
+  )
+  await userEvent.click(screen.getByRole("button", { name: "Didn't come" }))
+  await waitFor(() => expect(api.count(absence)).toBe(1))
+})
+
+it("needs a note to approve ending a treatment", async () => {
+  const decision = "PUT /api/episodes/e/closure/decision"
+  const { api } = open(["patients.closures.decide"], {
+    "GET /api/episode-closures": {
+      body: {
+        closures: [
+          {
+            id: "c",
+            episode_id: "e",
+            patient: {
+              id: "p",
+              full_name: "Lost Patient",
+              date_of_birth: null,
+            },
+            reason: "lost_contact",
+            status: "pending",
+            summary: "Phoned three times",
+            due_on: "2026-01-02",
+            is_due: true,
+            requested_by: { id: 1, full_name: "Doctor One" },
+            requested_at: "2026-01-01T00:00:00Z",
+          },
+        ],
+      },
+    },
+    [decision]: {},
+  })
+  await userEvent.click(
+    await screen.findByRole("button", { name: /Lost Patient/ })
+  )
+  const approve = screen.getByRole("button", { name: "End the treatment" })
+  expect(approve).toBeDisabled()
+  await userEvent.type(screen.getByLabelText("Note"), "Agreed")
+  await userEvent.click(approve)
+  await waitFor(() => expect(api.count(decision)).toBe(1))
+  expect(api.requests.find(({ route }) => route === decision)?.body).toEqual({
+    is_approved: true,
+    note: "Agreed",
+  })
+})

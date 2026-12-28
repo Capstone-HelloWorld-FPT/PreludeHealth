@@ -35,6 +35,8 @@ type Alert struct {
 	ReportedAt time.Time `json:"reported_at,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
+	// EscalatedAt holds the value of the "escalated_at" field.
+	EscalatedAt *time.Time `json:"escalated_at,omitempty"`
 	// IsFalseAlarm holds the value of the "is_false_alarm" field.
 	IsFalseAlarm bool `json:"is_false_alarm,omitempty"`
 	// Outcome holds the value of the "outcome" field.
@@ -108,7 +110,7 @@ func (*Alert) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullInt64)
 		case alert.FieldLevel, alert.FieldNote, alert.FieldOutcome:
 			values[i] = new(sql.NullString)
-		case alert.FieldReportedAt, alert.FieldCreatedAt, alert.FieldClosedAt:
+		case alert.FieldReportedAt, alert.FieldCreatedAt, alert.FieldEscalatedAt, alert.FieldClosedAt:
 			values[i] = new(sql.NullTime)
 		case alert.FieldID, alert.FieldEpisodeID:
 			values[i] = new(uuid.UUID)
@@ -177,6 +179,13 @@ func (_m *Alert) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field created_at", values[i])
 			} else if value.Valid {
 				_m.CreatedAt = value.Time
+			}
+		case alert.FieldEscalatedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field escalated_at", values[i])
+			} else if value.Valid {
+				_m.EscalatedAt = new(time.Time)
+				*_m.EscalatedAt = value.Time
 			}
 		case alert.FieldIsFalseAlarm:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -278,6 +287,11 @@ func (_m *Alert) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	if v := _m.EscalatedAt; v != nil {
+		builder.WriteString("escalated_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("is_false_alarm=")
 	builder.WriteString(fmt.Sprintf("%v", _m.IsFalseAlarm))

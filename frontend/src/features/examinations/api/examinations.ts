@@ -2,7 +2,7 @@ import { queryOptions } from "@tanstack/react-query"
 
 import { apiFetch } from "@/features/auth"
 import { clinicToday, homeKeys, retry } from "@/features/home"
-import type { ClinicalStage, Person, Visit } from "@/features/home"
+import type { ClinicalStage, Closure, Person, Visit } from "@/features/home"
 
 export type Answer = "yes" | "no"
 
@@ -58,6 +58,18 @@ export const examinationQueries = {
             `/api/episodes/${episodeId}/examinations`
           )
         ).examinations,
+    }),
+  /** How the treatment ended, or how somebody tried to end it. */
+  closure: (episodeId: string) =>
+    queryOptions({
+      retry,
+      queryKey: [...homeKeys.all, "closure", episodeId],
+      queryFn: async () =>
+        (
+          await apiFetch<{ closure: Closure | null }>(
+            `/api/episodes/${episodeId}/closure`
+          )
+        ).closure,
     }),
   /** The visits that the patient is at the clinic for now. */
   visitsNow: (patientId: string) =>

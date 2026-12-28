@@ -26,10 +26,14 @@ const (
 	FieldAdmittedAt = "admitted_at"
 	// FieldHospitalizedAt holds the string denoting the hospitalized_at field in the database.
 	FieldHospitalizedAt = "hospitalized_at"
+	// FieldClosedAt holds the string denoting the closed_at field in the database.
+	FieldClosedAt = "closed_at"
 	// EdgePatient holds the string denoting the patient edge name in mutations.
 	EdgePatient = "patient"
 	// EdgeAssignments holds the string denoting the assignments edge name in mutations.
 	EdgeAssignments = "assignments"
+	// EdgeClosures holds the string denoting the closures edge name in mutations.
+	EdgeClosures = "closures"
 	// Table holds the table name of the treatmentepisode in the database.
 	Table = "treatment_episodes"
 	// PatientTable is the table that holds the patient relation/edge.
@@ -46,6 +50,13 @@ const (
 	AssignmentsInverseTable = "assignments"
 	// AssignmentsColumn is the table column denoting the assignments relation/edge.
 	AssignmentsColumn = "episode_id"
+	// ClosuresTable is the table that holds the closures relation/edge.
+	ClosuresTable = "episode_closures"
+	// ClosuresInverseTable is the table name for the EpisodeClosure entity.
+	// It exists in this package in order to avoid circular dependency with the "episodeclosure" package.
+	ClosuresInverseTable = "episode_closures"
+	// ClosuresColumn is the table column denoting the closures relation/edge.
+	ClosuresColumn = "episode_id"
 )
 
 // Columns holds all SQL columns for treatmentepisode fields.
@@ -56,6 +67,7 @@ var Columns = []string{
 	FieldStatus,
 	FieldAdmittedAt,
 	FieldHospitalizedAt,
+	FieldClosedAt,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -137,6 +149,11 @@ func ByHospitalizedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldHospitalizedAt, opts...).ToFunc()
 }
 
+// ByClosedAt orders the results by the closed_at field.
+func ByClosedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldClosedAt, opts...).ToFunc()
+}
+
 // ByPatientField orders the results by patient field.
 func ByPatientField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -157,6 +174,20 @@ func ByAssignments(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newAssignmentsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByClosuresCount orders the results by closures count.
+func ByClosuresCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newClosuresStep(), opts...)
+	}
+}
+
+// ByClosures orders the results by closures terms.
+func ByClosures(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newClosuresStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newPatientStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -169,5 +200,12 @@ func newAssignmentsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(AssignmentsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, true, AssignmentsTable, AssignmentsColumn),
+	)
+}
+func newClosuresStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ClosuresInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, true, ClosuresTable, ClosuresColumn),
 	)
 }
