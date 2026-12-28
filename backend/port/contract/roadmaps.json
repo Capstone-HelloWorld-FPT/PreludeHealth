@@ -39,7 +39,7 @@
         "summary": "Lộ trình đã duyệt đang dùng",
         "tags": ["roadmaps"],
         "x-ticket": "BE-23",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["main_doctor", "covering_doctor", "department_head", "therapist", "patient", "representative", "caregiver"],
         "description": "Người nhà cần nhóm G2. Không bao giờ trả bản nháp.",
         "parameters": [{"name": "episode", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
@@ -71,7 +71,7 @@
         "summary": "Các phiên bản",
         "tags": ["roadmaps"],
         "x-ticket": "BE-23",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["main_doctor", "department_head"],
         "description": "Bản nháp chỉ có với bác sĩ chính.",
         "parameters": [{"name": "episode", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
@@ -164,7 +164,7 @@
         "summary": "Một phiên bản",
         "tags": ["roadmaps"],
         "x-ticket": "BE-22",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["main_doctor", "department_head"],
         "description": "Bản nháp chỉ bác sĩ chính xem được.",
         "parameters": [{"name": "version", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
@@ -254,7 +254,7 @@
         "summary": "Duyệt hoặc từ chối bản nháp",
         "tags": ["roadmaps"],
         "x-ticket": "BE-23",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["main_doctor"],
         "description": "Duyệt thì máy chủ kiểm lại từng bài theo hồ sơ mới nhất. Từ chối (`approved: false`) phải có `reason`, thiếu thì trả 422.",
         "parameters": [{"name": "version", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
@@ -295,6 +295,9 @@
               "application/json": {
                 "schema": {"$ref": "shared.json#/components/schemas/Error"},
                 "examples": {
+                  "home_plan_missing": {"$ref": "shared.json#/components/examples/home_plan_missing"},
+                  "safety_note_missing": {"$ref": "shared.json#/components/examples/safety_note_missing"},
+                  "caution_not_allowed_at_home": {"$ref": "shared.json#/components/examples/caution_not_allowed_at_home"},
                   "draft_outdated": {"$ref": "shared.json#/components/examples/draft_outdated"},
                   "exercise_not_allowed": {"$ref": "shared.json#/components/examples/exercise_not_allowed"},
                   "dose_missing": {"$ref": "shared.json#/components/examples/dose_missing"},
@@ -318,7 +321,7 @@
         "summary": "Tạm dừng lộ trình",
         "tags": ["roadmaps"],
         "x-ticket": "BE-25",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["main_doctor"],
         "parameters": [{"name": "version", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
         "requestBody": {
@@ -366,7 +369,7 @@
         "summary": "Mở lại lộ trình",
         "tags": ["roadmaps"],
         "x-ticket": "BE-25",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["main_doctor"],
         "parameters": [{"name": "version", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
         "responses": {
@@ -391,6 +394,9 @@
               "application/json": {
                 "schema": {"$ref": "shared.json#/components/schemas/Error"},
                 "examples": {
+                  "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"},
+                  "missing_data": {"$ref": "shared.json#/components/examples/missing_data"},
+                  "not_stroke": {"$ref": "shared.json#/components/examples/not_stroke"},
                   "not_outpatient_fit": {"$ref": "shared.json#/components/examples/not_outpatient_fit"},
                   "new_stroke_suspected": {"$ref": "shared.json#/components/examples/new_stroke_suspected"}
                 }
@@ -406,7 +412,7 @@
         "summary": "Đã xem lại, giữ nguyên lộ trình",
         "tags": ["roadmaps"],
         "x-ticket": "BE-25",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["main_doctor"],
         "parameters": [{"name": "version", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
         "requestBody": {
@@ -437,6 +443,17 @@
           "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
           "403": {"$ref": "shared.json#/components/responses/Forbidden"},
           "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}
+                }
+              }
+            }
+          },
           "422": {"$ref": "shared.json#/components/responses/Invalid"}
         }
       }
@@ -447,7 +464,7 @@
         "summary": "Ghi đồng ý, từ chối hoặc rút đồng ý điều trị",
         "tags": ["roadmaps"],
         "x-ticket": "BE-24",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["main_doctor", "receptionist"],
         "parameters": [{"name": "version", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
         "requestBody": {
@@ -496,6 +513,8 @@
               "application/json": {
                 "schema": {"$ref": "shared.json#/components/schemas/Error"},
                 "examples": {
+                  "head_unavailable": {"$ref": "shared.json#/components/examples/head_unavailable"},
+                  "client_key_reused": {"$ref": "shared.json#/components/examples/client_key_reused"},
                   "roadmap_not_approved": {"$ref": "shared.json#/components/examples/roadmap_not_approved"},
                   "otp_not_allowed": {"$ref": "shared.json#/components/examples/otp_not_allowed"}
                 }

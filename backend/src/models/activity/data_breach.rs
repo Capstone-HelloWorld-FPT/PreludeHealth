@@ -25,6 +25,12 @@ pub struct DataBreach {
     pub resolved_at: Option<Timestamp>,
     #[default]
     pub created_at: Timestamp,
+    #[default]
+    pub attack_reminders_sent: i16,
+    #[default]
+    pub authority_reminders_sent: i16,
+    #[default]
+    pub patient_reminders_sent: i16,
 
     #[belongs_to(foreign_key = "reported_by")]
     pub reporter: BelongsTo<Account>,

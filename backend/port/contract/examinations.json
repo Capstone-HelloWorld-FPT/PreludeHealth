@@ -146,7 +146,7 @@
         "summary": "Bác sĩ chính xác nhận hoặc bác giai đoạn do bác sĩ khám thay đề nghị",
         "tags": ["examinations"],
         "x-ticket": "BE-28",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["main_doctor"],
         "parameters": [{"name": "examination", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
         "requestBody": {
@@ -502,7 +502,7 @@
             "examples": ["early_recovery"]
           },
           "time_stage_source": {"type": ["string", "null"], "enum": ["auto", "override", null]},
-          "clinical_stage_status": {"type": ["string", "null"], "enum": ["confirmed", "proposed", null]},
+          "clinical_stage_status": {"type": ["string", "null"], "enum": ["confirmed", "proposed", "rejected", null]},
           "stage_reason": {"type": ["string", "null"], "examples": [null]},
           "outpatient_fitness": {"anyOf": [{"$ref": "#/components/schemas/OutpatientFitness"}, {"type": "null"}]},
           "recorded_by": {"$ref": "shared.json#/components/schemas/AccountRef"},

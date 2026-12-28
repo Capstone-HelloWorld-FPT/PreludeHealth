@@ -2,4 +2,8 @@
 
 use laravel::prelude::*;
 
-pub fn routes(_route: &mut Router) {}
+use crate::http::handlers::clinical_stages;
+
+pub fn routes(route: &mut Router) {
+    route.put("/examinations/{examination}/clinical-stage", clinical_stages::update);
+}

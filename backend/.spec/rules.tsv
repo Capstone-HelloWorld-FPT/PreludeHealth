@@ -37,11 +37,11 @@ BR-61-01	Điều kiện gán	BE-15	todo
 BR-61-02	Trưởng khoa	BE-04	todo		
 BR-61-03	Danh sách bác sĩ	BE-15	todo		
 BR-61-04	Chọn hợp lệ	BE-15	todo		Trên main (c9611a2) doctors.max_patients đã cho để trống
-BR-61-05	Yêu cầu đổi	BE-16	todo		
-BR-61-06	Chuyển giao	BE-16	todo		
-BR-61-07	Bác sĩ khám thay	BE-16	todo		
+BR-61-05	Yêu cầu đổi	BE-16	done	tests/treatment/doctor_changes.rs::the_change_needs_a_handover_and_moves_everything_in_one_step tests/treatment/doctor_changes.rs::the_second_approver_decides_when_the_head_is_the_old_doctor tests/treatment/doctor_changes.rs::without_a_second_doctor_the_head_must_say_why tests/treatment/doctor_changes.rs::a_rejection_keeps_the_doctor_and_the_head_writes_for_one_who_left	
+BR-61-06	Chuyển giao	BE-16	partial	tests/treatment/doctor_changes.rs::the_change_needs_a_handover_and_moves_everything_in_one_step tests/treatment/doctor_changes.rs::a_full_doctor_takes_nobody_and_pending_proposals_follow_the_patient	Quyền lấy từ port care, còn là bản giả tới khi BE-17 nối thật
+BR-61-07	Bác sĩ khám thay	BE-16	partial	tests/treatment/bookings.rs::a_covering_doctor_sees_the_patient_once_and_no_answer_keeps_the_day	Quyền lấy từ port care, còn là bản giả tới khi BE-17 nối thật
 BR-61-08	Đánh giá khả năng đồng ý	BE-13	todo		
-BR-61-09	Nhật ký	BE-16	todo		
+BR-61-09	Nhật ký	BE-16	partial	tests/treatment/doctor_changes.rs::the_change_needs_a_handover_and_moves_everything_in_one_step tests/treatment/doctor_changes.rs::a_rejection_keeps_the_doctor_and_the_head_writes_for_one_who_left tests/treatment/doctor_changes.rs::a_step_whose_log_cannot_be_written_changes_nothing	Mở đợt và danh sách chờ bác sĩ thuộc BE-15
 BR-61-10	Mở đợt điều trị đầu tiên	BE-15	todo		
 BR-61-11	Hết bác sĩ hoặc đầy tải	BE-15	todo		
 BR-61-12	Bác sĩ chính sau khi đóng đợt	BE-36	todo		
@@ -49,12 +49,12 @@ BR-62-01	Quyền mở màn khám	BE-17	todo
 BR-62-02	Lần khám đầu	BE-13	todo		
 BR-62-03	Phần bác sĩ nhập	BE-18	todo		
 BR-62-04	Ai chấm Barthel	BE-19	todo		
-BR-62-05	Ai nhập giai đoạn lâm sàng	BE-28	todo		
+BR-62-05	Ai nhập giai đoạn lâm sàng	BE-28	partial	tests/treatment/proposals.rs::the_main_doctor_confirms_the_stage_a_covering_doctor_entered	Phần bác sĩ nhập giai đoạn thuộc BE-20
 BR-62-06	Dải điểm	BE-18	todo		
-BR-62-07	Giai đoạn theo thời gian	BE-18	conflict		StageSource::Auto đang ghi là tính từ điểm NIHSS, mRS, Barthel; RehabStage có 3 giai đoạn, SRS có 4
+BR-62-07	Giai đoạn theo thời gian	BE-18	conflict		Bảng đã theo SRS: 4 giai đoạn, StageSource là auto hoặc override. Chưa có phần tính lúc lưu hồ sơ khám
 BR-62-08	Giai đoạn lâm sàng	BE-18	todo		
 BR-62-09	Đột quỵ cấp	BE-34	todo		
-BR-62-10	11	BE-25	todo		
+BR-62-10	11	BE-25	partial	tests/treatment/proposals.rs::accepting_a_stage_makes_a_new_examination_and_asks_to_review_the_roadmap tests/treatment/proposals.rs::the_main_doctor_confirms_the_stage_a_covering_doctor_entered	Phần lưu hồ sơ khám thuộc BE-20
 BR-62-11	Nhật ký	BE-18	todo		
 BR-62-12	Mục tiêu điều trị	BE-18	todo		
 BR-62-13	Điều kiện vận động và chống chỉ định	BE-18	todo		
@@ -73,39 +73,39 @@ BR-63-09	AI chỉ chọn từ danh sách đã lọc	BE-22	todo
 BR-63-10	Thứ tự bài	BE-22	todo		
 BR-63-11	Lập thủ công	BE-22	todo		
 BR-63-12	Lưu bản nháp	BE-22	todo		
-BR-63-13	63.2: Khi nào chạy	BE-25	todo		
-BR-63-14	63.2: Đột quỵ mới	BE-33	todo		
-BR-63-15	63.2: Thể trạng xấu đi	BE-25	todo		
-BR-63-16	63.2: Bản mới	BE-25	todo		
-BR-63-17	Nhật ký	BE-25	todo		
-BR-63-18	Bài đang tập trở thành chống chỉ định	BE-33	todo		
+BR-63-13	63.2: Khi nào chạy	BE-25	partial	tests/treatment/roadmap_changes.rs::an_exercise_that_became_unfit_is_locked_at_once_and_stays_locked_without_the_new_draft tests/treatment/roadmap_changes.rs::a_suspected_new_stroke_pauses_everything_until_the_main_doctor_examined_again	BE-20 phải gọi roadmaps.recheck khi lưu hồ sơ khám
+BR-63-14	63.2: Đột quỵ mới	BE-33	partial	tests/treatment/roadmap_changes.rs::a_suspected_new_stroke_pauses_everything_until_the_main_doctor_examined_again	Tạm dừng và mở lại đã có; cảnh báo và gọi 113 thuộc BE-33
+BR-63-15	63.2: Thể trạng xấu đi	BE-25	done	tests/treatment/roadmap_changes.rs::a_worse_score_only_suggests_and_the_doctor_pauses_with_a_reason	
+BR-63-16	63.2: Bản mới	BE-25	done	tests/treatment/roadmap_changes.rs::an_exercise_that_became_unfit_is_locked_at_once_and_stays_locked_without_the_new_draft tests/treatment/roadmap_changes.rs::a_suspected_new_stroke_pauses_everything_until_the_main_doctor_examined_again tests/treatment/roadmaps.rs::the_main_doctor_approves_and_the_patient_side_sees_only_that_version	
+BR-63-17	Nhật ký	BE-25	done	tests/treatment/roadmap_changes.rs::an_exercise_that_became_unfit_is_locked_at_once_and_stays_locked_without_the_new_draft tests/treatment/roadmap_changes.rs::a_suspected_new_stroke_pauses_everything_until_the_main_doctor_examined_again tests/treatment/doctor_changes.rs::a_step_whose_log_cannot_be_written_changes_nothing	
+BR-63-18	Bài đang tập trở thành chống chỉ định	BE-33	partial	tests/treatment/roadmap_changes.rs::an_exercise_that_became_unfit_is_locked_at_once_and_stays_locked_without_the_new_draft tests/treatment/roadmap_changes.rs::an_exercise_that_now_needs_caution_stops_at_home_even_when_the_head_allows_it	Hồ sơ khám và nhóm bài lấy từ port, còn là bản giả tới khi BE-20, BE-21 nối thật
 BR-63-19	Tìm căn cứ qua đồ thị	-	outside		Phần AI và tài liệu, không thuộc việc của backend này
-BR-64-01	Quyền truy cập	BE-23	todo		
-BR-64-02	Điều kiện có lộ trình	BE-23	todo		
-BR-64-03	Đề nghị của KTV	BE-26	todo		
-BR-64-04	Nguồn hết hiệu lực hoặc tạm ngưng	BE-23	todo		
-BR-64-05	EXPIRED và SUSPENDED	BE-23	todo		
-BR-64-06	Sửa lộ trình	BE-23	todo		
-BR-64-07	Từ chối	BE-23	todo		
-BR-64-08	Bài chống chỉ định và bài thận trọng	BE-23	todo		
-BR-64-09	Chặn duyệt	BE-23	todo		
-BR-64-10	Lưu bản đã duyệt	BE-23	conflict		RoadmapVersionStatus có pending_approval, thiếu outdated; RoadmapPhase có inpatient, SRS chỉ có ngoại trú
-BR-64-11	Sau khi duyệt	BE-23	todo		
-BR-64-12	Nhật ký	BE-23	todo		
-BR-64-13	Duyệt thứ tự bài	BE-23	todo		
-BR-64-14	Được tập ở nhà	BE-23	todo		
-BR-64-15	Nhắc và chuyển cấp	BE-23	todo		
-BR-64-16	Đồng ý điều trị	BE-24	todo		
-BR-65-01	Phạm vi	BE-26	conflict		Model Proposal: target_stage đang dùng giai đoạn thời gian; SRS đề nghị đổi giai đoạn lâm sàng
-BR-65-02	Ai đề nghị, ai quyết	BE-26	todo		
-BR-65-03	Nội dung đổi giai đoạn	BE-26	todo		
-BR-65-04	Đề nghị hợp lệ	BE-26	todo		
-BR-65-05	Người quyết	BE-26	todo		
-BR-65-06	Quyết định	BE-26	todo		
-BR-65-07	Thời gian xử lý	BE-26	todo		
-BR-65-08	Không dùng cho cấp cứu	BE-26	todo		
-BR-65-09	Nhật ký	BE-26	todo		
-BR-65-10	Nội dung chỉnh lộ trình	BE-26	todo		
+BR-64-01	Quyền truy cập	BE-23	done	tests/treatment/roadmaps.rs::only_the_main_doctor_decides_and_others_never_see_a_draft tests/treatment/permissions.rs::a_main_doctor_without_the_permission_is_refused	
+BR-64-02	Điều kiện có lộ trình	BE-23	partial	tests/treatment/roadmaps.rs::the_main_doctor_approves_and_the_patient_side_sees_only_that_version tests/treatment/roadmaps.rs::approval_groups_every_exercise_again_and_asks_for_what_only_a_doctor_can_write	Hồ sơ khám và nhóm bài lấy từ port, còn là bản giả tới khi BE-20, BE-21 nối thật
+BR-64-03	Đề nghị của KTV	BE-26	done	tests/treatment/proposals.rs::accepting_a_roadmap_change_only_makes_a_draft tests/treatment/proposals.rs::a_rejection_needs_a_reason_and_a_proposal_for_an_old_version_says_so	
+BR-64-04	Nguồn hết hiệu lực hoặc tạm ngưng	BE-23	partial	tests/treatment/roadmaps.rs::a_source_no_longer_in_use_outdates_the_draft	Bản nháp thành outdated khi bấm Duyệt; đổi ngay lúc tài liệu đổi trạng thái chờ sự kiện của phần tài liệu (CAP-69)
+BR-64-05	EXPIRED và SUSPENDED	BE-23	partial	tests/treatment/roadmaps.rs::a_source_no_longer_in_use_outdates_the_draft	Trạng thái tài liệu theo bộ của phần AI
+BR-64-06	Sửa lộ trình	BE-23	partial	tests/treatment/proposals.rs::accepting_a_roadmap_change_only_makes_a_draft	Sửa bản nháp và nhãn Doctor-Added thuộc BE-22
+BR-64-07	Từ chối	BE-23	done	tests/treatment/roadmaps.rs::rejecting_needs_a_reason_and_keeps_the_running_version	
+BR-64-08	Bài chống chỉ định và bài thận trọng	BE-23	partial	tests/treatment/roadmaps.rs::approval_groups_every_exercise_again_and_asks_for_what_only_a_doctor_can_write tests/treatment/roadmaps.rs::a_cautious_exercise_goes_home_only_when_the_head_allows_it	Hồ sơ khám và nhóm bài lấy từ port, còn là bản giả tới khi BE-20, BE-21 nối thật
+BR-64-09	Chặn duyệt	BE-23	partial	tests/treatment/roadmaps.rs::approval_groups_every_exercise_again_and_asks_for_what_only_a_doctor_can_write tests/treatment/roadmaps.rs::a_source_no_longer_in_use_outdates_the_draft	Hồ sơ khám và nhóm bài lấy từ port, còn là bản giả tới khi BE-20, BE-21 nối thật
+BR-64-10	Lưu bản đã duyệt	BE-23	done	tests/treatment/roadmaps.rs::the_main_doctor_approves_and_the_patient_side_sees_only_that_version tests/treatment/treatment_consents.rs::a_new_version_asks_again_only_when_it_adds_a_technique_or_a_risk	
+BR-64-11	Sau khi duyệt	BE-23	done	tests/treatment/roadmaps.rs::the_main_doctor_approves_and_the_patient_side_sees_only_that_version	
+BR-64-12	Nhật ký	BE-23	done	tests/treatment/roadmaps.rs::the_main_doctor_approves_and_the_patient_side_sees_only_that_version tests/treatment/roadmaps.rs::rejecting_needs_a_reason_and_keeps_the_running_version tests/treatment/doctor_changes.rs::a_step_whose_log_cannot_be_written_changes_nothing	
+BR-64-13	Duyệt thứ tự bài	BE-23	partial	tests/treatment/roadmaps.rs::the_main_doctor_approves_and_the_patient_side_sees_only_that_version	Cảnh báo ngược quan hệ phải có trước thuộc BE-22
+BR-64-14	Được tập ở nhà	BE-23	done	tests/treatment/roadmaps.rs::approval_groups_every_exercise_again_and_asks_for_what_only_a_doctor_can_write tests/treatment/roadmaps.rs::a_cautious_exercise_goes_home_only_when_the_head_allows_it	
+BR-64-15	Nhắc và chuyển cấp	BE-23	done	tests/treatment/roadmaps.rs::a_draft_that_waits_too_long_is_reminded_twice_then_reaches_the_head	
+BR-64-16	Đồng ý điều trị	BE-24	partial	tests/treatment/treatment_consents.rs::the_latest_decision_counts_and_a_no_blocks_the_roadmap tests/treatment/treatment_consents.rs::a_new_version_asks_again_only_when_it_adds_a_technique_or_a_risk tests/treatment/treatment_consents.rs::a_decision_needs_an_approved_roadmap_the_main_doctor_and_a_signature tests/treatment/treatment_consents.rs::whoever_decides_for_the_patient_is_stored_by_name	Chặn lúc tập ở BE-30, BE-32. Tăng liều viết bằng chữ thì không tự nhận ra, xem ADR-18
+BR-65-01	Phạm vi	BE-26	done	tests/treatment/proposals.rs::a_stage_proposal_needs_a_recent_ordered_score tests/treatment/proposals.rs::accepting_a_roadmap_change_only_makes_a_draft	
+BR-65-02	Ai đề nghị, ai quyết	BE-26	done	tests/treatment/proposals.rs::accepting_a_stage_makes_a_new_examination_and_asks_to_review_the_roadmap tests/treatment/proposals.rs::the_main_doctor_confirms_the_stage_a_covering_doctor_entered	
+BR-65-03	Nội dung đổi giai đoạn	BE-26	partial	tests/treatment/proposals.rs::a_stage_proposal_needs_a_recent_ordered_score	Điểm lượng giá do BE-19 lưu
+BR-65-04	Đề nghị hợp lệ	BE-26	done	tests/treatment/proposals.rs::a_stage_proposal_needs_a_recent_ordered_score tests/treatment/proposals.rs::accepting_a_roadmap_change_only_makes_a_draft	
+BR-65-05	Người quyết	BE-26	done	tests/treatment/proposals.rs::accepting_a_stage_makes_a_new_examination_and_asks_to_review_the_roadmap	
+BR-65-06	Quyết định	BE-26	partial	tests/treatment/proposals.rs::accepting_a_stage_makes_a_new_examination_and_asks_to_review_the_roadmap tests/treatment/proposals.rs::accepting_a_roadmap_change_only_makes_a_draft tests/treatment/proposals.rs::a_rejection_needs_a_reason_and_a_proposal_for_an_old_version_says_so	Báo người bệnh khi giai đoạn đổi chưa có; hiện chỉ báo KTV
+BR-65-07	Thời gian xử lý	BE-26	done	tests/treatment/proposals.rs::waiting_proposals_remind_the_doctor_then_the_head tests/treatment/doctor_changes.rs::a_full_doctor_takes_nobody_and_pending_proposals_follow_the_patient	
+BR-65-08	Không dùng cho cấp cứu	BE-26	partial	tests/treatment/roadmap_changes.rs::a_suspected_new_stroke_pauses_everything_until_the_main_doctor_examined_again	Cảnh báo đột quỵ thuộc BE-33
+BR-65-09	Nhật ký	BE-26	partial	tests/treatment/proposals.rs::accepting_a_stage_makes_a_new_examination_and_asks_to_review_the_roadmap tests/treatment/proposals.rs::a_rejection_needs_a_reason_and_a_proposal_for_an_old_version_says_so tests/treatment/doctor_changes.rs::a_step_whose_log_cannot_be_written_changes_nothing	Nhật ký chỉ trỏ tới hồ sơ khám và đề nghị; giai đoạn cũ, mới và lý do nằm ở hai bản ghi đó
+BR-65-10	Nội dung chỉnh lộ trình	BE-26	done	tests/treatment/proposals.rs::accepting_a_roadmap_change_only_makes_a_draft tests/treatment/proposals.rs::a_rejection_needs_a_reason_and_a_proposal_for_an_old_version_says_so tests/treatment/proposals.rs::the_draft_of_an_accepted_change_keeps_the_sources	
 BR-66-01	Đợt điều trị	BE-36	conflict		EpisodeStatus đang là admitted, discharged, cancelled
 BR-66-02	Ai đóng đợt	BE-36	todo		
 BR-66-03	Lý do đóng	BE-36	todo		
@@ -188,14 +188,14 @@ BR-70-11	Kiểm quyền và nhật ký truy cập	BE-38	todo
 BR-70-12	Nhật ký	BE-38	todo		
 BR-70-13	Người đại diện do gia đình chọn	BE-37	todo		
 BR-70-14	Người bệnh xem hồ sơ của mình	BE-38	todo		
-BR-77-01	Ai được ra chỉ định	BE-27	todo		
-BR-77-02	Nội dung chỉ định trị liệu	BE-27	todo		
-BR-77-03	Xếp KTV	BE-27	todo		
-BR-77-04	Số KTV	BE-27	todo		
-BR-77-05	Đổi KTV	BE-27	todo		
-BR-77-06	KTV tập thay	BE-27	todo		
-BR-77-07	Thông báo	BE-27	todo		
-BR-77-08	Nhật ký	BE-27	todo		
+BR-77-01	Ai được ra chỉ định	BE-27	partial	tests/treatment/therapy_orders.rs::only_the_main_doctor_orders_and_therapy_waits_for_an_approved_roadmap tests/treatment/permissions.rs::the_permission_alone_opens_nobody_elses_patient	Quyền lấy từ port care, còn là bản giả tới khi BE-17 nối thật
+BR-77-02	Nội dung chỉ định trị liệu	BE-27	done	tests/treatment/therapy_orders.rs::only_the_main_doctor_orders_and_therapy_waits_for_an_approved_roadmap tests/treatment/therapy_orders.rs::candidates_have_the_skill_and_a_free_slot_with_the_preferred_one_first	
+BR-77-03	Xếp KTV	BE-27	partial	tests/treatment/therapy_orders.rs::candidates_have_the_skill_and_a_free_slot_with_the_preferred_one_first tests/treatment/therapy_orders.rs::the_head_decides_who_assigns_therapists tests/treatment/therapy_orders.rs::the_doctor_hears_once_about_an_order_that_waits_too_long	Khung giờ lấy từ port shifts, còn là bản giả tới khi BE-08 nối thật
+BR-77-04	Số KTV	BE-27	done	tests/treatment/therapy_orders.rs::one_therapist_per_skill_changes_in_one_step_after_the_handover tests/treatment/therapy_orders.rs::an_assessment_takes_no_place_and_a_cancelled_order_frees_its_sessions	
+BR-77-05	Đổi KTV	BE-27	partial	tests/treatment/therapy_orders.rs::one_therapist_per_skill_changes_in_one_step_after_the_handover	Bác sĩ chính chưa có API để yêu cầu đổi KTV khi lễ tân là người xếp; hiện phải nói trực tiếp
+BR-77-06	KTV tập thay	BE-27	partial	tests/treatment/bookings.rs::a_session_moves_to_a_slot_of_the_therapist_and_stopping_the_episode_cancels_the_rest	Chọn KTV tập thay cho một buổi thuộc BE-30
+BR-77-07	Thông báo	BE-27	done	tests/treatment/therapy_orders.rs::one_therapist_per_skill_changes_in_one_step_after_the_handover tests/treatment/bookings.rs::the_desk_phones_a_patient_without_the_application	
+BR-77-08	Nhật ký	BE-27	partial	tests/treatment/therapy_orders.rs::only_the_main_doctor_orders_and_therapy_waits_for_an_approved_roadmap tests/treatment/therapy_orders.rs::one_therapist_per_skill_changes_in_one_step_after_the_handover tests/treatment/doctor_changes.rs::a_step_whose_log_cannot_be_written_changes_nothing	SESSION_COVERED thuộc BE-30
 BR-77-09	Tách chỉ định lượng giá	BE-19	todo		
 BR-77-10	Phân công lượng giá	BE-19	todo		
 BR-78-01	Bài được hiện	BE-32	todo		
@@ -233,18 +233,18 @@ BR-105-02	Ca của bác sĩ cơ hữu và KTV	BE-08	todo
 BR-105-03	Ca của bác sĩ cộng tác	BE-08	todo		
 BR-105-04	Báo Sở Y tế	BE-07	todo		
 BR-105-05	Ca đã chốt	BE-08	todo		
-BR-105-06	Đặt tái khám	BE-28	todo		
-BR-105-07	Báo cho người bệnh	BE-28	todo		
-BR-105-08	Đổi ca	BE-29	todo		
-BR-105-09	Bác sĩ khám thay	BE-28	todo		
-BR-105-10	Người bệnh chọn	BE-28	todo		
-BR-105-11	Đổi ca KTV	BE-29	todo		
-BR-105-12	Lễ tân gọi điện	BE-28	todo		
-BR-105-13	Nhật ký	BE-28	todo		
+BR-105-06	Đặt tái khám	BE-28	partial	tests/treatment/bookings.rs::a_visit_takes_a_slot_of_the_main_doctor tests/treatment/bookings.rs::a_planned_week_waits_for_a_shift_and_the_head_hears_when_none_comes tests/treatment/bookings.rs::a_week_that_already_has_a_shift_goes_to_the_reception_at_once	Khung giờ lấy từ port shifts, còn là bản giả tới khi BE-08 nối thật
+BR-105-07	Báo cho người bệnh	BE-28	done	tests/treatment/bookings.rs::a_covering_doctor_sees_the_patient_once_and_no_answer_keeps_the_day tests/treatment/bookings.rs::the_desk_phones_a_patient_without_the_application	
+BR-105-08	Đổi ca	BE-29	partial	tests/treatment/bookings.rs::a_shift_change_lists_the_bookings_and_cancels_none	BE-08 phải gọi bookings.affected_by và ask_to_rebook khi đổi ca, thêm ngày nghỉ
+BR-105-09	Bác sĩ khám thay	BE-28	partial	tests/treatment/bookings.rs::a_covering_doctor_sees_the_patient_once_and_no_answer_keeps_the_day tests/treatment/proposals.rs::the_main_doctor_confirms_the_stage_a_covering_doctor_entered	Quyền lấy từ port care, còn là bản giả tới khi BE-17 nối thật; chọn bác sĩ khám thay chưa kiểm ca của họ còn chỗ không
+BR-105-10	Người bệnh chọn	BE-28	done	tests/treatment/bookings.rs::a_covering_doctor_sees_the_patient_once_and_no_answer_keeps_the_day tests/treatment/bookings.rs::the_desk_phones_a_patient_without_the_application tests/treatment/bookings.rs::patients_move_a_visit_in_time_and_near_the_chosen_day tests/treatment/bookings.rs::asking_for_another_day_at_the_last_minute_becomes_a_call	
+BR-105-11	Đổi ca KTV	BE-29	partial	tests/treatment/bookings.rs::a_shift_change_lists_the_bookings_and_cancels_none tests/treatment/bookings.rs::a_session_moves_to_a_slot_of_the_therapist_and_stopping_the_episode_cancels_the_rest	Chọn KTV tập thay thuộc BE-30
+BR-105-12	Lễ tân gọi điện	BE-28	done	tests/treatment/bookings.rs::the_desk_phones_a_patient_without_the_application	
+BR-105-13	Nhật ký	BE-28	partial	tests/treatment/bookings.rs::patients_move_a_visit_in_time_and_near_the_chosen_day tests/treatment/doctor_changes.rs::a_step_whose_log_cannot_be_written_changes_nothing	Giờ rảnh và ca làm thuộc BE-08
 BR-105-14	Giờ đã đăng ký hành nghề	BE-08	todo		
 BR-105-15	Khung giờ và sức chứa	BE-08	todo		
-BR-105-16	Người bệnh xin đổi hoặc hủy	BE-29	todo		
-BR-105-17	Trạng thái CANCELLED	BE-29	todo		
+BR-105-16	Người bệnh xin đổi hoặc hủy	BE-29	partial	tests/treatment/bookings.rs::patients_move_a_visit_in_time_and_near_the_chosen_day tests/treatment/bookings.rs::cancelling_frees_the_slot_for_whoever_waits tests/treatment/bookings.rs::the_doctor_hears_after_several_cancelled_sessions_in_a_row	Khung giờ lấy từ port shifts, còn là bản giả tới khi BE-08 nối thật
+BR-105-17	Trạng thái CANCELLED	BE-29	partial	tests/treatment/bookings.rs::cancelling_frees_the_slot_for_whoever_waits tests/treatment/bookings.rs::moving_away_or_stopping_the_episode_opens_the_slot_as_well tests/treatment/bookings.rs::a_session_moves_to_a_slot_of_the_therapist_and_stopping_the_episode_cancels_the_rest tests/treatment/therapy_orders.rs::an_assessment_takes_no_place_and_a_cancelled_order_frees_its_sessions	Đóng đợt, nằm viện, mất điện gọi bookings.cancel_upcoming ở việc của chúng
 BR-106-01	Ai thiết lập	BE-04	todo		
 BR-106-02	Trưởng khoa	BE-04	todo		
 BR-106-03	Thông tin phòng khám	BE-06	todo		
@@ -260,8 +260,8 @@ BR-106-12	Dấu hiệu dừng tập	BE-06	conflict		Severity đang là mild, mod
 BR-106-13	Trưởng khoa vắng, ủy quyền	BE-04	todo		
 BR-106-14	Dữ liệu demo	-	outside		Nhãn DEMO do giao diện hiện
 BR-106-15	Nhật ký	BE-07	todo		
-BR-106-16	Người duyệt thứ hai	BE-36	todo		
-BR-106-17	Ba lựa chọn chuyên môn của Trưởng khoa	BE-27	todo		
+BR-106-16	Người duyệt thứ hai	BE-36	partial	tests/treatment/doctor_changes.rs::the_second_approver_decides_when_the_head_is_the_old_doctor tests/treatment/doctor_changes.rs::without_a_second_doctor_the_head_must_say_why	Mới dùng cho đổi bác sĩ chính
+BR-106-17	Ba lựa chọn chuyên môn của Trưởng khoa	BE-27	partial	tests/treatment/therapy_orders.rs::the_head_decides_who_assigns_therapists tests/treatment/roadmaps.rs::a_cautious_exercise_goes_home_only_when_the_head_allows_it	Màn hình đặt lựa chọn thuộc BE-03; giấy ra viện thuộc BE-20
 BR-107-01	Ai có tài khoản	BE-37	conflict		POST /auth/register mở cho mọi người, không cần mã mời; Google tự tạo tài khoản
 BR-107-02	Tên đăng nhập	BE-09	conflict		Đang đăng nhập bằng email, kể cả nhân viên
 BR-107-03	Kích hoạt	BE-09	todo		
@@ -288,12 +288,12 @@ QC-08	Ca đã chốt	BE-08	todo
 QC-09	Ai được chọn	BE-15	todo		
 QC-10	Mở đợt	BE-15	todo		
 QC-11	Không còn bác sĩ	BE-15	todo		
-QC-12	Đổi hẳn bác sĩ chính	BE-16	todo		
-QC-13	Chọn người khám thay	BE-28	todo		
-QC-14	Quyền	BE-28	todo		
-QC-15	Đặt lịch	BE-28	todo		
-QC-16	Bác sĩ đổi lịch	BE-28	todo		
-QC-17	Báo cho người bệnh	BE-28	todo		
+QC-12	Đổi hẳn bác sĩ chính	BE-16	done	tests/treatment/doctor_changes.rs::the_change_needs_a_handover_and_moves_everything_in_one_step	
+QC-13	Chọn người khám thay	BE-28	done	tests/treatment/bookings.rs::a_covering_doctor_sees_the_patient_once_and_no_answer_keeps_the_day	
+QC-14	Quyền	BE-28	partial	tests/treatment/bookings.rs::a_covering_doctor_sees_the_patient_once_and_no_answer_keeps_the_day tests/treatment/proposals.rs::the_main_doctor_confirms_the_stage_a_covering_doctor_entered	Quyền lấy từ port care, còn là bản giả tới khi BE-17 nối thật
+QC-15	Đặt lịch	BE-28	partial	tests/treatment/bookings.rs::a_visit_takes_a_slot_of_the_main_doctor tests/treatment/bookings.rs::a_planned_week_waits_for_a_shift_and_the_head_hears_when_none_comes	Khung giờ lấy từ port shifts, còn là bản giả tới khi BE-08 nối thật
+QC-16	Bác sĩ đổi lịch	BE-28	partial	tests/treatment/bookings.rs::a_covering_doctor_sees_the_patient_once_and_no_answer_keeps_the_day tests/treatment/bookings.rs::a_shift_change_lists_the_bookings_and_cancels_none	Khung giờ lấy từ port shifts, còn là bản giả tới khi BE-08 nối thật
+QC-17	Báo cho người bệnh	BE-28	done	tests/treatment/bookings.rs::the_desk_phones_a_patient_without_the_application	
 QC-18	Lý do chọn cách này	-	outside		Phần giải thích lý do, không có hành vi
 QC-19	Điều kiện chia sẻ	BE-38	todo		
 QC-20	Không bao giờ chia sẻ	BE-37	todo		
@@ -307,7 +307,7 @@ QC-27	Người đang tập khi mất điện	-	outside		Phòng khám
 QC-28	Chuẩn bị trước, ai cho chuyển sang giấy	BE-41	todo		
 QC-29	Ghi giấy: được làm gì, không được làm gì	-	outside		Phòng khám ghi giấy; phần nhập lại ở BE-40
 QC-30	Ứng dụng của người bệnh khi mất mạng	-	outside		Ứng dụng điện thoại; backend nhận gửi lại không trùng ở BE-02
-QC-31	Nhân viên rớt mạng giữa chừng	BE-27	todo		
+QC-31	Nhân viên rớt mạng giữa chừng	BE-27	partial	tests/treatment/therapy_orders.rs::one_therapist_per_skill_changes_in_one_step_after_the_handover tests/treatment/doctor_changes.rs::the_change_needs_a_handover_and_moves_everything_in_one_step	Phần màn hình thuộc frontend; gán bác sĩ và mở đợt thuộc BE-15
 QC-32	Nhập bù khi có lại	BE-40	todo		
 QC-33	Hạn và việc tự chạy	BE-40	todo		
 QC-34	Cảnh báo khi một bên mất kết nối	BE-33	todo		
@@ -323,4 +323,4 @@ QC-43	Lịch nghỉ và cách đếm hạn	BE-44	todo
 QC-44	Chọn nhà cung cấp SMS, AI, máy chủ	BE-43	todo		
 QC-45	Khiếu nại	BE-47	todo		
 QC-46	Yêu cầu về dữ liệu	BE-48	todo		
-QC-47	Lộ dữ liệu	BE-49	todo		
+QC-47	Lộ dữ liệu	BE-49	done	tests/treatment/data_breaches.rs::any_staff_member_reports_a_leak_and_admins_and_the_head_hear_at_once tests/treatment/data_breaches.rs::deadlines_run_from_the_detection_without_skipping_days tests/treatment/data_breaches.rs::only_the_head_concludes_how_serious_it_is tests/treatment/data_breaches.rs::nothing_is_stored_when_the_log_cannot_be_written	

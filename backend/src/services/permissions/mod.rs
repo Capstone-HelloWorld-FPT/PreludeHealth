@@ -11,7 +11,10 @@ use laravel::model::create;
 use laravel::time::Timestamp;
 use serde_json::Value;
 
-use crate::models::{Account, AuditAction, PermissionAuditLog, PermissionNode, Subject};
+use crate::config::permissions::Permissions;
+use crate::models::{
+    Account, AccountRole, AccountStatus, AuditAction, PermissionAuditLog, PermissionNode, Subject, SubjectType,
+};
 
 use resolver::resolve;
 
@@ -48,6 +51,31 @@ pub async fn require_any(account: &Account, any_of: &[Permission], denial: &str)
     }
 
     Ok(Access::deny(denial))
+}
+
+/// The accounts that hold the permission globally, to notify them. Skips suspended ones.
+pub async fn holders(permission: Permission) -> laravel::Result<Vec<Account>> {
+    let with_role = AccountRole::query().select_column(AccountRole::account_id);
+    let with_node = PermissionNode::query()
+        .filter(PermissionNode::subject_type.eq(SubjectType::Account))
+        .select_column(PermissionNode::subject_id);
+    let config = laravel::config();
+    let super_admins = &config.section::<Permissions>().super_admins;
+
+    let candidates = Account::query()
+        .filter(Account::id.is_in(with_role) | Account::id.is_in(with_node) | Account::email.is_in(super_admins))
+        .filter(Account::status.eq(AccountStatus::Active))
+        .get()
+        .await?;
+
+    let mut holders = Vec::new();
+    for account in candidates {
+        if check(&account, permission, &PermissionContext::global()).await? {
+            holders.push(account);
+        }
+    }
+
+    Ok(holders)
 }
 
 /// How every catalog permission resolves for the account, and why.

@@ -79,3 +79,31 @@ Mỗi mục ghi quyết định, lý do và điều kéo theo. Thêm mục mới
 **Quyết định (28/12/2026):** gỡ phần Làm việc và Cá nhân của phiên, API Trưởng khoa và ủy quyền, và các luật viết riêng cho vai trò `admin`. Mọi quyền chỉ do các node gán cho tài khoản hoặc vai trò quyết định; `SUPER_ADMINS` có mọi quyền.
 **Lý do:** đơn giản hóa backend.
 **Kéo theo:** `SUPER_ADMINS` và ai được cấp `*` lại xem được bệnh án, trái bảng 3.2 của SRS, nên phải chặn lại trước khi có dữ liệu người bệnh thật. Migration `2026_12_28_120000` đã chạy nên giữ nguyên: bảy vai trò của phòng khám vẫn còn, nhưng giờ là vai trò thường, sửa và xóa được.
+
+## ADR-18 Khi nào hỏi lại đồng ý điều trị
+**Quyết định (28/12/2026):** bản lộ trình mới phải hỏi lại khi có bài mới, có bài từ Phù hợp thành Thận trọng, có bài mới được tập ở nhà, hoặc bài tập ở nhà thêm ngày hay thêm số lần mỗi ngày. Các bản khác dùng tiếp lần đồng ý của bản trước (`roadmap_versions.consent_root_id`).
+**Lý do:** BR-64-16 đòi hỏi lại khi thêm kỹ thuật hoặc rủi ro, không hỏi khi chỉ giảm liều, bỏ bài hay đổi thứ tự. Bốn dấu hiệu trên là những gì so được bằng dữ liệu có cấu trúc.
+**Giới hạn:** liều là chữ tự do nên hệ thống không nhận ra liều tăng. Bác sĩ tăng liều thì tự hỏi lại người bệnh.
+
+## ADR-19 Đổi giờ giữ nguyên mã lịch
+**Quyết định (28/12/2026):** đổi giờ một lần khám hay buổi tập thì dòng cũ giữ mã và nhận giờ mới; giờ cũ được chép sang một dòng `cancelled`, lý do `rescheduled`, nối bằng `replaces_*`. Danh sách lịch không hiện các dòng chép này.
+**Lý do:** BR-105-13 đòi giữ bản cũ. Màn hình, thông báo và việc gọi điện đang trỏ tới mã lịch nên mã không được đổi.
+**Kéo theo:** đếm số buổi hủy phải bỏ qua `rescheduled`.
+
+## ADR-20 Quyền của người điều trị
+**Quyết định (28/12/2026):** API cho bác sĩ và KTV kiểm cả hai lớp của ADR-05. Trong code, mỗi quan hệ ghi kèm quyền cần có (`Party::MainDoctor(quyền)`); mất một trong hai là mất quyền vào. Danh sách không gắn với một người bệnh thì thiếu quyền là `403`, có quyền mà không phụ trách ai thì rỗng.
+
+| Quyền | Vai trò | Dùng cho |
+|---|---|---|
+| `patients.roadmaps.view` | bác sĩ, KTV | Xem lộ trình, các bản, chỉ định, bàn giao, yêu cầu đổi bác sĩ |
+| `patients.roadmaps.approve` | bác sĩ | Duyệt, từ chối, giữ, tạm dừng lộ trình; xác nhận giai đoạn; ghi đồng ý điều trị |
+| `patients.therapy_orders.manage` | bác sĩ | Ra và hủy chỉ định; xếp KTV khi Trưởng khoa giao việc đó cho bác sĩ chính |
+| `patients.proposals.send` | KTV | Gửi đề xuất |
+| `patients.proposals.decide` | bác sĩ | Quyết định đề xuất |
+| `patients.visits.manage` | bác sĩ | Xem, đặt, đổi, hủy lịch khám của người bệnh mình phụ trách |
+| `patients.handovers.write` | bác sĩ, KTV | Viết bàn giao |
+| `appointments.manage`, `appointments.staff.assign`, `patients.treatment_consents.record` | lễ tân | Việc ở quầy, với mọi người bệnh |
+| `data_breaches.report` | lễ tân, bác sĩ, KTV, Curator | Báo sự cố lộ dữ liệu |
+| `data_breaches.*` | quản trị | Báo và theo dõi sự cố |
+
+**Kéo theo:** ba quyền ở quầy không kèm quan hệ với người bệnh, nên không cấp cho bác sĩ hay KTV: có là mở được mọi người bệnh. Tài khoản bác sĩ, KTV phải được gán vai trò thì mới dùng được API. Trưởng khoa và người duyệt thứ hai vẫn kiểm qua `port::heads` cho tới khi làm BE-04.

@@ -54,16 +54,16 @@ Mỗi file `.rs` ở đây là một port: một trait, dữ liệu trao đổi,
 | `deadlines` | Hạn rơi vào ngày nào, sau khi trừ ngày nghỉ? |
 | `heads` | Ai đang là Trưởng khoa, ai duyệt thứ hai? |
 | `files` | Tệp này dùng được chưa? |
-| `shifts` | Khung giờ còn chỗ không, người này có đang trong ca không? |
+| `shifts` | Khung giờ còn chỗ không, người này có đang trong ca không, các khung trống sắp tới? |
 | `consents` | Người bệnh có đồng ý mục đích này không? |
 | `decision_makers` | Ai được quyết việc điều trị? |
 | `care` | Người này đang phụ trách người bệnh với tư cách gì? |
 | `examinations` | Lần khám mới nhất cho phép lập lộ trình không? |
 | `exercise_fit` | Bài nào phù hợp? |
 | `suggestions` | AI đề xuất bài nào? |
-| `roadmaps` | Lộ trình đang dùng là gì; tạm dừng, yêu cầu xem lại |
+| `roadmaps` | Lộ trình đang dùng là gì; tạm dừng, yêu cầu xem lại, kiểm lại sau khi khám |
 | `treatment_consents` | Đã đồng ý điều trị chưa? |
-| `bookings` | Hủy các buổi sắp tới |
+| `bookings` | Hủy các buổi sắp tới; lịch nào bị ảnh hưởng khi đổi ca; nhờ lễ tân gọi xếp lại |
 | `alerts` | Tạo cảnh báo; bài này có bị khóa không? |
 | `caregivers` | Người nhà được xem nhóm này không? |
 | `notices` | Gửi thông báo, SMS |

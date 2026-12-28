@@ -29,13 +29,23 @@ INSERT INTO enum_columns VALUES
     ('permission_nodes', 'subject_type', 'account'), ('therapist_skills', 'skill', 'pt'),
     ('access_logs', 'result', 'allowed'), ('assignments', 'assign_role', 'primary'), ('assignments', 'skill', 'pt'),
     ('clinical_records', 'stroke_type', 'ischemic'), ('clinical_records', 'affected_side', 'left'),
-    ('conditions', 'stage', 'acute'), ('conditions', 'stage_source', 'auto'), ('therapy_orders', 'skill', 'pt'),
-    ('treatment_episodes', 'status', 'admitted'), ('visits', 'status', 'scheduled'), ('documents', 'status', 'draft'),
+    ('conditions', 'stage', 'chronic'), ('conditions', 'stage_source', 'auto'), ('therapy_orders', 'skill', 'pt'),
+    ('treatment_episodes', 'status', 'admitted'), ('visits', 'status', 'booked'), ('visits', 'visit_kind', 'review'),
+    ('visits', 'patient_choice', 'waiting'), ('visits', 'cancel_reason', 'busy'), ('documents', 'status', 'draft'),
     ('qa_histories', 'detail_level', 'basic'), ('techniques', 'skill', 'pt'), ('caregiver_links', 'status', 'pending'),
     ('consents', 'decision', 'accepted'), ('consents', 'method', 'app'), ('patients', 'profile_status', 'draft'),
     ('patients', 'biological_sex', 'female'), ('exercise_sessions', 'result', 'done'),
-    ('symptom_reports', 'severity', 'mild'), ('proposals', 'target_stage', 'acute'), ('proposals', 'status', 'pending'),
-    ('roadmap_versions', 'phase', 'inpatient'), ('roadmap_versions', 'status', 'draft'), ('roadmap_items', 'label', 'new'),
+    ('symptom_reports', 'severity', 'mild'), ('proposals', 'target_stage', 'spastic'), ('proposals', 'kind', 'clinical_stage'),
+    ('proposals', 'changes', '[]'), ('proposals', 'status', 'pending'),
+    ('roadmap_versions', 'status', 'draft'), ('roadmap_items', 'label', 'new'),
+    ('roadmap_items', 'fit_group', 'caution'), ('roadmap_items', 'origin', 'doctor'),
+    ('exercise_locks', 'reason', 'not_yet'), ('conditions', 'clinical_stage', 'flaccid'),
+    ('conditions', 'clinical_stage_status', 'proposed'), ('treatment_consents', 'decider_type', 'patient'),
+    ('treatment_consents', 'decision', 'agreed'), ('treatment_consents', 'method', 'paper'),
+    ('assignment_requests', 'kind', 'change_doctor'), ('assignment_requests', 'status', 'pending'),
+    ('therapy_orders', 'kind', 'therapy'), ('therapy_orders', 'status', 'waiting'),
+    ('therapy_sessions', 'status', 'booked'), ('therapy_sessions', 'cancel_reason', 'other'),
+    ('slot_waitlist_entries', 'kind', 'visit'), ('call_tasks', 'kind', 'rebook'),
     ('access_logs', 'ip_address', '203.0.113.7'), ('refresh_tokens', 'ip_address', '203.0.113.7');
 FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'migrations'
     -- Their checks need real values: see guideline_records.rs.
@@ -88,7 +98,7 @@ async fn every_model_reads_its_table(_app: Application) -> laravel::Result<()> {
         KnowledgeNode, KnowledgeNodeSection, KnowledgeEdge, QaHistory, Citation, Technique,
         TechniqueCondition, TechniquePrerequisite, TestQuestion, TestResult, UnansweredQuestion,
         CapacityAssessment, CaregiverLink, CaregiverPermission, Term, Consent, DataRequest, EmergencyRecord,
-        Patient, PatientProfileVersion, Representative, ExerciseSession, SymptomReport, ExerciseLock,
+        CallTask, SlotWaitlistEntry, Patient, PatientProfileVersion, Representative, ExerciseSession, SymptomReport, ExerciseLock,
         Proposal, RoadmapVersion, RoadmapItem, SymptomRule,
     }
 
@@ -214,8 +224,8 @@ async fn clinical_tables_round_trip(_app: Application) -> laravel::Result<()> {
     create!(Condition {
         episode_id: episode,
         nihss: 8_i16,
-        stage: RehabStage::Subacute,
-        stage_source: StageSource::Manual,
+        stage: TimeStage::LateRecovery,
+        stage_source: StageSource::Override,
         created_by: doctor,
     })
     .await?;
@@ -236,7 +246,8 @@ async fn clinical_tables_round_trip(_app: Application) -> laravel::Result<()> {
         doctor_id: doctor,
         created_by: receptionist,
         scheduled_at: laravel::now().plus(7.days()),
-        status: VisitStatus::Scheduled,
+        visit_kind: VisitKind::FollowUp,
+        status: VisitStatus::Booked,
     })
     .await?;
 
@@ -262,7 +273,7 @@ async fn rehab_tables_round_trip(_app: Application) -> laravel::Result<()> {
     let item = create!(RoadmapItem {
         roadmap_version_id: version,
         title: "Sit to stand",
-        content: "…",
+        dose: "…",
         label: RoadmapItemLabel::New,
         sort_order: 1,
         frequency: "3x/day",
@@ -286,7 +297,8 @@ async fn rehab_tables_round_trip(_app: Application) -> laravel::Result<()> {
         episode_id: episode,
         therapist_id: therapist,
         doctor_id: doctor,
-        target_stage: RehabStage::Chronic,
+        kind: ProposalKind::ClinicalStage,
+        target_stage: ClinicalStage::Integration,
         reason: "…",
         status: ProposalStatus::Pending,
     })
@@ -316,7 +328,7 @@ async fn knowledge_tables_round_trip(_app: Application) -> laravel::Result<()> {
     let item = create!(RoadmapItem {
         roadmap_version_id: version,
         title: "Walk",
-        content: "…",
+        dose: "…",
         label: RoadmapItemLabel::New,
         sort_order: 1,
     })
@@ -494,9 +506,15 @@ async fn episode(patient: Uuid) -> laravel::Result<Uuid> {
 
 /// The first version of an episode's roadmap, approved by `doctor`.
 async fn roadmap_version(episode: Uuid, doctor: i64) -> laravel::Result<Uuid> {
+    let record = create!(ClinicalRecord {
+        episode_id: episode,
+        diagnosis: "…",
+        created_by: doctor,
+    })
+    .await?;
     let version = create!(RoadmapVersion {
         episode_id: episode,
-        phase: RoadmapPhase::Outpatient,
+        clinical_record_id: record.id,
         version_no: 1,
         status: RoadmapVersionStatus::Approved,
         approved_by: doctor,

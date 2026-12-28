@@ -104,7 +104,7 @@
         "summary": "Đổi giờ buổi tập",
         "tags": ["clinic_sessions"],
         "x-ticket": "BE-29",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["receptionist", "patient", "representative"],
         "parameters": [{"name": "session", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
         "requestBody": {
@@ -144,6 +144,8 @@
               "application/json": {
                 "schema": {"$ref": "shared.json#/components/schemas/Error"},
                 "examples": {
+                  "shift_not_confirmed": {"$ref": "shared.json#/components/examples/shift_not_confirmed"},
+                  "setting_missing": {"$ref": "shared.json#/components/examples/setting_missing"},
                   "slot_full": {"$ref": "shared.json#/components/examples/slot_full"},
                   "too_late": {"$ref": "shared.json#/components/examples/too_late"},
                   "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}
@@ -204,7 +206,7 @@
         "summary": "Hủy buổi tập",
         "tags": ["clinic_sessions"],
         "x-ticket": "BE-29",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["receptionist", "patient", "representative"],
         "parameters": [{"name": "session", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
         "requestBody": {
@@ -244,6 +246,7 @@
               "application/json": {
                 "schema": {"$ref": "shared.json#/components/schemas/Error"},
                 "examples": {
+                  "setting_missing": {"$ref": "shared.json#/components/examples/setting_missing"},
                   "too_late": {"$ref": "shared.json#/components/examples/too_late"},
                   "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}
                 }

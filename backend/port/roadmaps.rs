@@ -1,7 +1,6 @@
 //! BE-25: the approved roadmap, and stopping it when the patient's condition changes.
 
 use async_trait::async_trait;
-use laravel::container::singleton;
 use laravel::str::Uuid;
 
 use super::Canned;
@@ -10,7 +9,10 @@ use super::Canned;
 pub struct RoadmapExercise {
     pub item_id: Uuid,
     pub technique_id: Uuid,
+    /// False too while a home-only stop is in force, or the head doesn't allow cautious exercises at home.
     pub is_home: bool,
+    /// Not to be done anywhere now, by an alert or by the latest examination.
+    pub is_locked: bool,
     /// The dose the doctor wrote; the system never fills it in.
     pub dose: String,
 }
@@ -34,6 +36,11 @@ pub trait Roadmaps: Send + Sync {
 
     /// Asks the main doctor to look again; the roadmap stays in use. Joins the caller's transaction.
     async fn ask_for_review(&self, episode_id: Uuid, reason: &str) -> laravel::Result<()>;
+
+    /// Call it after storing an examination version with another stage, score, affected side or finding, or with a
+    /// suspected new stroke. Marks drafts outdated, locks what the patient may no longer do, and pauses everything on a
+    /// suspected new stroke. Joins the caller's transaction.
+    async fn recheck(&self, episode_id: Uuid) -> laravel::Result<()>;
 }
 
 /// No episode has a roadmap until a test adds one.
@@ -42,6 +49,7 @@ pub struct FakeRoadmaps {
     pub approved: Canned<Vec<ApprovedRoadmap>>,
     pub paused: Canned<Vec<Uuid>>,
     pub reviews: Canned<Vec<Uuid>>,
+    pub rechecked: Canned<Vec<Uuid>>,
 }
 
 #[async_trait]
@@ -68,9 +76,9 @@ impl Roadmaps for FakeRoadmaps {
         self.reviews.record(episode_id);
         Ok(())
     }
-}
 
-#[singleton(as = dyn Roadmaps)]
-async fn roadmaps() -> laravel::Result<FakeRoadmaps> {
-    super::fake("roadmaps")
+    async fn recheck(&self, episode_id: Uuid) -> laravel::Result<()> {
+        self.rechecked.record(episode_id);
+        Ok(())
+    }
 }
