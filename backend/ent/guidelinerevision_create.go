@@ -9,6 +9,7 @@ import (
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/guideline"
 	"preludehealth/backend/ent/guidelineblock"
+	"preludehealth/backend/ent/guidelinechunk"
 	"preludehealth/backend/ent/guidelinefile"
 	"preludehealth/backend/ent/guidelinepageclaim"
 	"preludehealth/backend/ent/guidelinerevision"
@@ -323,6 +324,21 @@ func (_c *GuidelineRevisionCreate) AddBlocks(v ...*GuidelineBlock) *GuidelineRev
 		ids[i] = v[i].ID
 	}
 	return _c.AddBlockIDs(ids...)
+}
+
+// AddChunkIDs adds the "chunks" edge to the GuidelineChunk entity by IDs.
+func (_c *GuidelineRevisionCreate) AddChunkIDs(ids ...int64) *GuidelineRevisionCreate {
+	_c.mutation.AddChunkIDs(ids...)
+	return _c
+}
+
+// AddChunks adds the "chunks" edges to the GuidelineChunk entity.
+func (_c *GuidelineRevisionCreate) AddChunks(v ...*GuidelineChunk) *GuidelineRevisionCreate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddChunkIDs(ids...)
 }
 
 // AddPageClaimIDs adds the "page_claims" edge to the GuidelinePageClaim entity by IDs.
@@ -684,6 +700,22 @@ func (_c *GuidelineRevisionCreate) createSpec() (*GuidelineRevision, *sqlgraph.C
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(guidelineblock.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ChunksIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   guidelinerevision.ChunksTable,
+			Columns: []string{guidelinerevision.ChunksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(guidelinechunk.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

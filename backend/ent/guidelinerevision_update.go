@@ -9,6 +9,7 @@ import (
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/guideline"
 	"preludehealth/backend/ent/guidelineblock"
+	"preludehealth/backend/ent/guidelinechunk"
 	"preludehealth/backend/ent/guidelinefile"
 	"preludehealth/backend/ent/guidelinepageclaim"
 	"preludehealth/backend/ent/guidelinerevision"
@@ -421,6 +422,21 @@ func (_u *GuidelineRevisionUpdate) AddBlocks(v ...*GuidelineBlock) *GuidelineRev
 	return _u.AddBlockIDs(ids...)
 }
 
+// AddChunkIDs adds the "chunks" edge to the GuidelineChunk entity by IDs.
+func (_u *GuidelineRevisionUpdate) AddChunkIDs(ids ...int64) *GuidelineRevisionUpdate {
+	_u.mutation.AddChunkIDs(ids...)
+	return _u
+}
+
+// AddChunks adds the "chunks" edges to the GuidelineChunk entity.
+func (_u *GuidelineRevisionUpdate) AddChunks(v ...*GuidelineChunk) *GuidelineRevisionUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddChunkIDs(ids...)
+}
+
 // AddPageClaimIDs adds the "page_claims" edge to the GuidelinePageClaim entity by IDs.
 func (_u *GuidelineRevisionUpdate) AddPageClaimIDs(ids ...int64) *GuidelineRevisionUpdate {
 	_u.mutation.AddPageClaimIDs(ids...)
@@ -567,6 +583,27 @@ func (_u *GuidelineRevisionUpdate) RemoveBlocks(v ...*GuidelineBlock) *Guideline
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveBlockIDs(ids...)
+}
+
+// ClearChunks clears all "chunks" edges to the GuidelineChunk entity.
+func (_u *GuidelineRevisionUpdate) ClearChunks() *GuidelineRevisionUpdate {
+	_u.mutation.ClearChunks()
+	return _u
+}
+
+// RemoveChunkIDs removes the "chunks" edge to GuidelineChunk entities by IDs.
+func (_u *GuidelineRevisionUpdate) RemoveChunkIDs(ids ...int64) *GuidelineRevisionUpdate {
+	_u.mutation.RemoveChunkIDs(ids...)
+	return _u
+}
+
+// RemoveChunks removes "chunks" edges to GuidelineChunk entities.
+func (_u *GuidelineRevisionUpdate) RemoveChunks(v ...*GuidelineChunk) *GuidelineRevisionUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveChunkIDs(ids...)
 }
 
 // ClearPageClaims clears all "page_claims" edges to the GuidelinePageClaim entity.
@@ -866,6 +903,51 @@ func (_u *GuidelineRevisionUpdate) sqlSave(ctx context.Context) (_node int, err 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(guidelineblock.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ChunksCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   guidelinerevision.ChunksTable,
+			Columns: []string{guidelinerevision.ChunksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(guidelinechunk.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedChunksIDs(); len(nodes) > 0 && !_u.mutation.ChunksCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   guidelinerevision.ChunksTable,
+			Columns: []string{guidelinerevision.ChunksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(guidelinechunk.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ChunksIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   guidelinerevision.ChunksTable,
+			Columns: []string{guidelinerevision.ChunksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(guidelinechunk.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -1469,6 +1551,21 @@ func (_u *GuidelineRevisionUpdateOne) AddBlocks(v ...*GuidelineBlock) *Guideline
 	return _u.AddBlockIDs(ids...)
 }
 
+// AddChunkIDs adds the "chunks" edge to the GuidelineChunk entity by IDs.
+func (_u *GuidelineRevisionUpdateOne) AddChunkIDs(ids ...int64) *GuidelineRevisionUpdateOne {
+	_u.mutation.AddChunkIDs(ids...)
+	return _u
+}
+
+// AddChunks adds the "chunks" edges to the GuidelineChunk entity.
+func (_u *GuidelineRevisionUpdateOne) AddChunks(v ...*GuidelineChunk) *GuidelineRevisionUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddChunkIDs(ids...)
+}
+
 // AddPageClaimIDs adds the "page_claims" edge to the GuidelinePageClaim entity by IDs.
 func (_u *GuidelineRevisionUpdateOne) AddPageClaimIDs(ids ...int64) *GuidelineRevisionUpdateOne {
 	_u.mutation.AddPageClaimIDs(ids...)
@@ -1615,6 +1712,27 @@ func (_u *GuidelineRevisionUpdateOne) RemoveBlocks(v ...*GuidelineBlock) *Guidel
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveBlockIDs(ids...)
+}
+
+// ClearChunks clears all "chunks" edges to the GuidelineChunk entity.
+func (_u *GuidelineRevisionUpdateOne) ClearChunks() *GuidelineRevisionUpdateOne {
+	_u.mutation.ClearChunks()
+	return _u
+}
+
+// RemoveChunkIDs removes the "chunks" edge to GuidelineChunk entities by IDs.
+func (_u *GuidelineRevisionUpdateOne) RemoveChunkIDs(ids ...int64) *GuidelineRevisionUpdateOne {
+	_u.mutation.RemoveChunkIDs(ids...)
+	return _u
+}
+
+// RemoveChunks removes "chunks" edges to GuidelineChunk entities.
+func (_u *GuidelineRevisionUpdateOne) RemoveChunks(v ...*GuidelineChunk) *GuidelineRevisionUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveChunkIDs(ids...)
 }
 
 // ClearPageClaims clears all "page_claims" edges to the GuidelinePageClaim entity.
@@ -1944,6 +2062,51 @@ func (_u *GuidelineRevisionUpdateOne) sqlSave(ctx context.Context) (_node *Guide
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(guidelineblock.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ChunksCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   guidelinerevision.ChunksTable,
+			Columns: []string{guidelinerevision.ChunksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(guidelinechunk.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedChunksIDs(); len(nodes) > 0 && !_u.mutation.ChunksCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   guidelinerevision.ChunksTable,
+			Columns: []string{guidelinerevision.ChunksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(guidelinechunk.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ChunksIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   guidelinerevision.ChunksTable,
+			Columns: []string{guidelinerevision.ChunksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(guidelinechunk.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

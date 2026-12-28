@@ -10,6 +10,7 @@ import (
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/guideline"
+	"preludehealth/backend/ent/guidelinechunk"
 	"preludehealth/backend/ent/guidelinerevision"
 	pauth "preludehealth/backend/internal/platform/auth"
 	"preludehealth/backend/internal/platform/rbac"
@@ -40,8 +41,8 @@ type libraryBody struct {
 }
 
 type detailsBody struct {
-	Guideline DetailsDTO    `json:"guideline"`
-	Revisions []RevisionDTO `json:"revisions" doc:"Newest first, without discarded ones"`
+	Guideline DetailsDTO         `json:"guideline"`
+	Revisions []RevisionProgress `json:"revisions" doc:"Newest first, without discarded ones"`
 }
 
 type revisionBody struct {
@@ -83,6 +84,7 @@ func Register(grp *huma.Group, mux *http.ServeMux, authenticator *pauth.Authenti
 			return nil, f.destroy(ctx, actor, in.ID)
 		})
 	f.registerDrafts(grp)
+	f.registerReviewing(grp)
 }
 
 // add registers an operation that needs a permission. Its handler gets the ID of the account that asked.
@@ -135,5 +137,17 @@ func (f *Feature) show(ctx context.Context, id int64) (*body[detailsBody], error
 	if err != nil {
 		return nil, err
 	}
-	return &body[detailsBody]{detailsBody{described[0], toDTOs(revisions, toRevisionDTO)}}, nil
+	progress := toDTOs(revisions, func(r *ent.GuidelineRevision) RevisionProgress {
+		return RevisionProgress{RevisionDTO: toRevisionDTO(r)}
+	})
+	for i, revision := range revisions {
+		chunks := f.DB.GuidelineChunk.Query().Where(guidelinechunk.RevisionIDEQ(revision.ID))
+		if progress[i].Chunks, err = chunks.Clone().Count(ctx); err != nil {
+			return nil, err
+		}
+		if progress[i].EmbeddedChunks, err = chunks.Where(guidelinechunk.EmbeddingModelNotNil()).Count(ctx); err != nil {
+			return nil, err
+		}
+	}
+	return &body[detailsBody]{detailsBody{described[0], progress}}, nil
 }

@@ -32,3 +32,8 @@
 ## ADR-08: Chỉ được thay đổi quyền mình đang có
 - **Bối cảnh**: Người có `roles.update` hoặc `accounts.permissions.manage` có thể tự cấp cho mình `*`.
 - **Quyết định**: Mọi thay đổi quyền kiểm tra người thực hiện đang có toàn bộ quyền bị ảnh hưởng, gồm cả quyền bị chặn vì gỡ một lệnh chặn cũng là cấp quyền.
+
+## ADR-09: Xuất bản hướng dẫn bằng goroutine, trạng thái trong PostgreSQL
+- **Quyết định**: Không dùng hàng đợi riêng. `guidelines.Publisher` hỏi database mỗi 3 giây để tìm bản được yêu cầu xuất bản, thử lại khi mô hình embedding lỗi, rồi ghi lỗi lên bản đó.
+- **Lý do**: Đây là công việc nền duy nhất và hiếm khi chạy; `publish_requested_at` và `embedding_model` đã đủ để biết còn việc gì.
+- **Hệ quả**: Khi hai server chạy cùng lúc lúc deploy, tệ nhất là vài đoạn được tạo vector hai lần. Database cần extension `vector`.

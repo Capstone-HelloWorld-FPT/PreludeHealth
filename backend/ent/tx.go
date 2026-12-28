@@ -26,6 +26,8 @@ type Tx struct {
 	GuidelineBlock *GuidelineBlockClient
 	// GuidelineBlockEdit is the client for interacting with the GuidelineBlockEdit builders.
 	GuidelineBlockEdit *GuidelineBlockEditClient
+	// GuidelineChunk is the client for interacting with the GuidelineChunk builders.
+	GuidelineChunk *GuidelineChunkClient
 	// GuidelineFile is the client for interacting with the GuidelineFile builders.
 	GuidelineFile *GuidelineFileClient
 	// GuidelinePageClaim is the client for interacting with the GuidelinePageClaim builders.
@@ -183,6 +185,7 @@ func (tx *Tx) init() {
 	tx.Guideline = NewGuidelineClient(tx.config)
 	tx.GuidelineBlock = NewGuidelineBlockClient(tx.config)
 	tx.GuidelineBlockEdit = NewGuidelineBlockEditClient(tx.config)
+	tx.GuidelineChunk = NewGuidelineChunkClient(tx.config)
 	tx.GuidelineFile = NewGuidelineFileClient(tx.config)
 	tx.GuidelinePageClaim = NewGuidelinePageClaimClient(tx.config)
 	tx.GuidelineRelation = NewGuidelineRelationClient(tx.config)

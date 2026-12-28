@@ -1135,6 +1135,29 @@ func HasBlocksWith(preds ...predicate.GuidelineBlock) predicate.GuidelineRevisio
 	})
 }
 
+// HasChunks applies the HasEdge predicate on the "chunks" edge.
+func HasChunks() predicate.GuidelineRevision {
+	return predicate.GuidelineRevision(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ChunksTable, ChunksColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasChunksWith applies the HasEdge predicate on the "chunks" edge with a given conditions (other predicates).
+func HasChunksWith(preds ...predicate.GuidelineChunk) predicate.GuidelineRevision {
+	return predicate.GuidelineRevision(func(s *sql.Selector) {
+		step := newChunksStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // HasPageClaims applies the HasEdge predicate on the "page_claims" edge.
 func HasPageClaims() predicate.GuidelineRevision {
 	return predicate.GuidelineRevision(func(s *sql.Selector) {

@@ -17,6 +17,7 @@ import (
 	"preludehealth/backend/ent/guideline"
 	"preludehealth/backend/ent/guidelineblock"
 	"preludehealth/backend/ent/guidelineblockedit"
+	"preludehealth/backend/ent/guidelinechunk"
 	"preludehealth/backend/ent/guidelinefile"
 	"preludehealth/backend/ent/guidelinepageclaim"
 	"preludehealth/backend/ent/guidelinerelation"
@@ -54,6 +55,8 @@ type Client struct {
 	GuidelineBlock *GuidelineBlockClient
 	// GuidelineBlockEdit is the client for interacting with the GuidelineBlockEdit builders.
 	GuidelineBlockEdit *GuidelineBlockEditClient
+	// GuidelineChunk is the client for interacting with the GuidelineChunk builders.
+	GuidelineChunk *GuidelineChunkClient
 	// GuidelineFile is the client for interacting with the GuidelineFile builders.
 	GuidelineFile *GuidelineFileClient
 	// GuidelinePageClaim is the client for interacting with the GuidelinePageClaim builders.
@@ -91,6 +94,7 @@ func (c *Client) init() {
 	c.Guideline = NewGuidelineClient(c.config)
 	c.GuidelineBlock = NewGuidelineBlockClient(c.config)
 	c.GuidelineBlockEdit = NewGuidelineBlockEditClient(c.config)
+	c.GuidelineChunk = NewGuidelineChunkClient(c.config)
 	c.GuidelineFile = NewGuidelineFileClient(c.config)
 	c.GuidelinePageClaim = NewGuidelinePageClaimClient(c.config)
 	c.GuidelineRelation = NewGuidelineRelationClient(c.config)
@@ -199,6 +203,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Guideline:           NewGuidelineClient(cfg),
 		GuidelineBlock:      NewGuidelineBlockClient(cfg),
 		GuidelineBlockEdit:  NewGuidelineBlockEditClient(cfg),
+		GuidelineChunk:      NewGuidelineChunkClient(cfg),
 		GuidelineFile:       NewGuidelineFileClient(cfg),
 		GuidelinePageClaim:  NewGuidelinePageClaimClient(cfg),
 		GuidelineRelation:   NewGuidelineRelationClient(cfg),
@@ -234,6 +239,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Guideline:           NewGuidelineClient(cfg),
 		GuidelineBlock:      NewGuidelineBlockClient(cfg),
 		GuidelineBlockEdit:  NewGuidelineBlockEditClient(cfg),
+		GuidelineChunk:      NewGuidelineChunkClient(cfg),
 		GuidelineFile:       NewGuidelineFileClient(cfg),
 		GuidelinePageClaim:  NewGuidelinePageClaimClient(cfg),
 		GuidelineRelation:   NewGuidelineRelationClient(cfg),
@@ -274,7 +280,7 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.AccessLog, c.Account, c.AccountRole, c.Guideline, c.GuidelineBlock,
-		c.GuidelineBlockEdit, c.GuidelineFile, c.GuidelinePageClaim,
+		c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile, c.GuidelinePageClaim,
 		c.GuidelineRelation, c.GuidelineRevision, c.PermissionNode, c.RefreshToken,
 		c.Role, c.RoleParent, c.StudioAuthorization, c.VerificationCode,
 	} {
@@ -287,7 +293,7 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.AccessLog, c.Account, c.AccountRole, c.Guideline, c.GuidelineBlock,
-		c.GuidelineBlockEdit, c.GuidelineFile, c.GuidelinePageClaim,
+		c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile, c.GuidelinePageClaim,
 		c.GuidelineRelation, c.GuidelineRevision, c.PermissionNode, c.RefreshToken,
 		c.Role, c.RoleParent, c.StudioAuthorization, c.VerificationCode,
 	} {
@@ -310,6 +316,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.GuidelineBlock.mutate(ctx, m)
 	case *GuidelineBlockEditMutation:
 		return c.GuidelineBlockEdit.mutate(ctx, m)
+	case *GuidelineChunkMutation:
+		return c.GuidelineChunk.mutate(ctx, m)
 	case *GuidelineFileMutation:
 		return c.GuidelineFile.mutate(ctx, m)
 	case *GuidelinePageClaimMutation:
@@ -1421,6 +1429,155 @@ func (c *GuidelineBlockEditClient) mutate(ctx context.Context, m *GuidelineBlock
 	}
 }
 
+// GuidelineChunkClient is a client for the GuidelineChunk schema.
+type GuidelineChunkClient struct {
+	config
+}
+
+// NewGuidelineChunkClient returns a client for the GuidelineChunk from the given config.
+func NewGuidelineChunkClient(c config) *GuidelineChunkClient {
+	return &GuidelineChunkClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `guidelinechunk.Hooks(f(g(h())))`.
+func (c *GuidelineChunkClient) Use(hooks ...Hook) {
+	c.hooks.GuidelineChunk = append(c.hooks.GuidelineChunk, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `guidelinechunk.Intercept(f(g(h())))`.
+func (c *GuidelineChunkClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GuidelineChunk = append(c.inters.GuidelineChunk, interceptors...)
+}
+
+// Create returns a builder for creating a GuidelineChunk entity.
+func (c *GuidelineChunkClient) Create() *GuidelineChunkCreate {
+	mutation := newGuidelineChunkMutation(c.config, OpCreate)
+	return &GuidelineChunkCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GuidelineChunk entities.
+func (c *GuidelineChunkClient) CreateBulk(builders ...*GuidelineChunkCreate) *GuidelineChunkCreateBulk {
+	return &GuidelineChunkCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GuidelineChunkClient) MapCreateBulk(slice any, setFunc func(*GuidelineChunkCreate, int)) *GuidelineChunkCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GuidelineChunkCreateBulk{err: fmt.Errorf("calling to GuidelineChunkClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GuidelineChunkCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GuidelineChunkCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GuidelineChunk.
+func (c *GuidelineChunkClient) Update() *GuidelineChunkUpdate {
+	mutation := newGuidelineChunkMutation(c.config, OpUpdate)
+	return &GuidelineChunkUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GuidelineChunkClient) UpdateOne(_m *GuidelineChunk) *GuidelineChunkUpdateOne {
+	mutation := newGuidelineChunkMutation(c.config, OpUpdateOne, withGuidelineChunk(_m))
+	return &GuidelineChunkUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GuidelineChunkClient) UpdateOneID(id int64) *GuidelineChunkUpdateOne {
+	mutation := newGuidelineChunkMutation(c.config, OpUpdateOne, withGuidelineChunkID(id))
+	return &GuidelineChunkUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GuidelineChunk.
+func (c *GuidelineChunkClient) Delete() *GuidelineChunkDelete {
+	mutation := newGuidelineChunkMutation(c.config, OpDelete)
+	return &GuidelineChunkDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GuidelineChunkClient) DeleteOne(_m *GuidelineChunk) *GuidelineChunkDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GuidelineChunkClient) DeleteOneID(id int64) *GuidelineChunkDeleteOne {
+	builder := c.Delete().Where(guidelinechunk.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GuidelineChunkDeleteOne{builder}
+}
+
+// Query returns a query builder for GuidelineChunk.
+func (c *GuidelineChunkClient) Query() *GuidelineChunkQuery {
+	return &GuidelineChunkQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGuidelineChunk},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GuidelineChunk entity by its id.
+func (c *GuidelineChunkClient) Get(ctx context.Context, id int64) (*GuidelineChunk, error) {
+	return c.Query().Where(guidelinechunk.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GuidelineChunkClient) GetX(ctx context.Context, id int64) *GuidelineChunk {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryRevision queries the revision edge of a GuidelineChunk.
+func (c *GuidelineChunkClient) QueryRevision(_m *GuidelineChunk) *GuidelineRevisionQuery {
+	query := (&GuidelineRevisionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelinechunk.Table, guidelinechunk.FieldID, id),
+			sqlgraph.To(guidelinerevision.Table, guidelinerevision.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, guidelinechunk.RevisionTable, guidelinechunk.RevisionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GuidelineChunkClient) Hooks() []Hook {
+	return c.hooks.GuidelineChunk
+}
+
+// Interceptors returns the client interceptors.
+func (c *GuidelineChunkClient) Interceptors() []Interceptor {
+	return c.inters.GuidelineChunk
+}
+
+func (c *GuidelineChunkClient) mutate(ctx context.Context, m *GuidelineChunkMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GuidelineChunkCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GuidelineChunkUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GuidelineChunkUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GuidelineChunkDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GuidelineChunk mutation op: %q", m.Op())
+	}
+}
+
 // GuidelineFileClient is a client for the GuidelineFile schema.
 type GuidelineFileClient struct {
 	config
@@ -2081,6 +2238,22 @@ func (c *GuidelineRevisionClient) QueryBlocks(_m *GuidelineRevision) *GuidelineB
 			sqlgraph.From(guidelinerevision.Table, guidelinerevision.FieldID, id),
 			sqlgraph.To(guidelineblock.Table, guidelineblock.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, guidelinerevision.BlocksTable, guidelinerevision.BlocksColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryChunks queries the chunks edge of a GuidelineRevision.
+func (c *GuidelineRevisionClient) QueryChunks(_m *GuidelineRevision) *GuidelineChunkQuery {
+	query := (&GuidelineChunkClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelinerevision.Table, guidelinerevision.FieldID, id),
+			sqlgraph.To(guidelinechunk.Table, guidelinechunk.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, guidelinerevision.ChunksTable, guidelinerevision.ChunksColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -3139,15 +3312,15 @@ func (c *VerificationCodeClient) mutate(ctx context.Context, m *VerificationCode
 type (
 	hooks struct {
 		AccessLog, Account, AccountRole, Guideline, GuidelineBlock, GuidelineBlockEdit,
-		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
-		PermissionNode, RefreshToken, Role, RoleParent, StudioAuthorization,
-		VerificationCode []ent.Hook
+		GuidelineChunk, GuidelineFile, GuidelinePageClaim, GuidelineRelation,
+		GuidelineRevision, PermissionNode, RefreshToken, Role, RoleParent,
+		StudioAuthorization, VerificationCode []ent.Hook
 	}
 	inters struct {
 		AccessLog, Account, AccountRole, Guideline, GuidelineBlock, GuidelineBlockEdit,
-		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
-		PermissionNode, RefreshToken, Role, RoleParent, StudioAuthorization,
-		VerificationCode []ent.Interceptor
+		GuidelineChunk, GuidelineFile, GuidelinePageClaim, GuidelineRelation,
+		GuidelineRevision, PermissionNode, RefreshToken, Role, RoleParent,
+		StudioAuthorization, VerificationCode []ent.Interceptor
 	}
 )
 

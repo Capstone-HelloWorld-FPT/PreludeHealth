@@ -24,6 +24,9 @@ type GuidelineBlock func(*sql.Selector)
 // GuidelineBlockEdit is the predicate function for guidelineblockedit builders.
 type GuidelineBlockEdit func(*sql.Selector)
 
+// GuidelineChunk is the predicate function for guidelinechunk builders.
+type GuidelineChunk func(*sql.Selector)
+
 // GuidelineFile is the predicate function for guidelinefile builders.
 type GuidelineFile func(*sql.Selector)
 

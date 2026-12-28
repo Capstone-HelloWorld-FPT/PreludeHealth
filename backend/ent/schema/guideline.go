@@ -154,6 +154,7 @@ func (GuidelineRevision) Edges() []ent.Edge {
 		edge.From("guideline", Guideline.Type).Ref("revisions").Field("guideline_id").Unique().Required(),
 		edge.From("file", GuidelineFile.Type).Ref("revisions").Field("guideline_file_id").Unique().Required(),
 		edge.To("blocks", GuidelineBlock.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("chunks", GuidelineChunk.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("page_claims", GuidelinePageClaim.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("creator", Account.Type).Field("created_by").Unique(),
 		edge.To("submitter", Account.Type).Field("submitted_by").Unique(),

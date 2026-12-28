@@ -91,3 +91,9 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - `/api/guideline-revisions/{id}`: mở, bỏ (`DELETE`), `/clones`, `/blocks` (đồng bộ bằng `updated_after`, thêm nguyên trang), `/blank-pages`, `/claims` (giữ trang 30 phút).
 - `PATCH /api/guideline-blocks/{id}`: khóa lạc quan bằng `lock_version`; phiên bản cũ nhận `409` kèm `block` hiện tại. Sửa nội dung thì phải duyệt lại, và mọi lần sửa được lưu trong `guideline_block_edits`.
 - `GET /api/guideline-files/{id}`: PDF gốc, lưu trong bucket riêng tại `guidelines/<sha256>.pdf`, chỉ trả qua backend.
+
+### 6.1 Duyệt, xuất bản và tìm kiếm
+- `GET .../outline`: mục lục, các đoạn trích và báo cáo kiểm tra, dựng bằng quy tắc cố định (`guidelines/outline`), cùng nội dung luôn cho cùng kết quả.
+- `POST/DELETE .../submission` (gửi duyệt, rút lại), `POST .../change-requests` (trả lại kèm ghi chú), `POST/DELETE .../approval` (duyệt, mở lại), `POST/DELETE .../publication` (xuất bản nền, trả `202`; lưu trữ). Không gửi duyệt được khi thiếu trang, còn khối chưa duyệt hoặc có nội dung bị rơi mất khi cắt đoạn.
+- `guideline_chunks` chỉ được tạo khi duyệt, không bao giờ sửa tay. `Publisher` chạy nền trong server, tạo vector rồi thay bản cũ trong một transaction. Trạng thái nằm trong database nên khởi động lại thì chạy tiếp. Đổi `EMBEDDINGS_MODEL` thì các bản đang xuất bản được tạo lại vector tự động.
+- Tìm kiếm kết hợp vector (pgvector) và từ khóa theo cặp âm tiết, chỉ trong các hướng dẫn đang có hiệu lực. Câu hỏi có thể mô tả người bệnh nên không được ghi log hay lưu lại.

@@ -242,6 +242,49 @@ var (
 			},
 		},
 	}
+	// GuidelineChunksColumns holds the columns for the "guideline_chunks" table.
+	GuidelineChunksColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "position", Type: field.TypeInt},
+		{Name: "heading", Type: field.TypeString, Size: 2147483647},
+		{Name: "content", Type: field.TypeString, Size: 2147483647},
+		{Name: "first_page", Type: field.TypeInt},
+		{Name: "last_page", Type: field.TypeInt},
+		{Name: "source_block_ids", Type: field.TypeJSON},
+		{Name: "embedding", Type: field.TypeOther, Nullable: true, SchemaType: map[string]string{"postgres": "vector(1024)"}},
+		{Name: "embedding_model", Type: field.TypeString, Nullable: true},
+		{Name: "search", Type: field.TypeString, Nullable: true, SchemaType: map[string]string{"postgres": "tsvector"}},
+		{Name: "revision_id", Type: field.TypeInt64},
+	}
+	// GuidelineChunksTable holds the schema information for the "guideline_chunks" table.
+	GuidelineChunksTable = &schema.Table{
+		Name:       "guideline_chunks",
+		Columns:    GuidelineChunksColumns,
+		PrimaryKey: []*schema.Column{GuidelineChunksColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "guideline_chunks_guideline_revisions_chunks",
+				Columns:    []*schema.Column{GuidelineChunksColumns[10]},
+				RefColumns: []*schema.Column{GuidelineRevisionsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "guidelinechunk_revision_id_position",
+				Unique:  true,
+				Columns: []*schema.Column{GuidelineChunksColumns[10], GuidelineChunksColumns[1]},
+			},
+			{
+				Name:    "guidelinechunk_search",
+				Unique:  false,
+				Columns: []*schema.Column{GuidelineChunksColumns[9]},
+				Annotation: &entsql.IndexAnnotation{
+					Type: "GIN",
+				},
+			},
+		},
+	}
 	// GuidelineFilesColumns holds the columns for the "guideline_files" table.
 	GuidelineFilesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -646,6 +689,7 @@ var (
 		GuidelinesTable,
 		GuidelineBlocksTable,
 		GuidelineBlockEditsTable,
+		GuidelineChunksTable,
 		GuidelineFilesTable,
 		GuidelinePageClaimsTable,
 		GuidelineRelationsTable,
@@ -680,6 +724,12 @@ func init() {
 	}
 	GuidelineBlockEditsTable.ForeignKeys[0].RefTable = GuidelineBlocksTable
 	GuidelineBlockEditsTable.ForeignKeys[1].RefTable = AccountsTable
+	GuidelineChunksTable.ForeignKeys[0].RefTable = GuidelineRevisionsTable
+	GuidelineChunksTable.Annotation = &entsql.Annotation{}
+	GuidelineChunksTable.Annotation.Checks = map[string]string{
+		"guideline_chunks_embedding_rule": "(embedding IS NULL) = (embedding_model IS NULL)",
+		"guideline_chunks_pages_rule":     "last_page >= first_page",
+	}
 	GuidelineFilesTable.ForeignKeys[0].RefTable = AccountsTable
 	GuidelineFilesTable.ForeignKeys[1].RefTable = GuidelinesTable
 	GuidelinePageClaimsTable.ForeignKeys[0].RefTable = AccountsTable

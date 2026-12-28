@@ -77,6 +77,13 @@ type RevisionDTO struct {
 	PublishError      *string    `json:"publish_error"`
 }
 
+// RevisionProgress also tells how far publishing has come.
+type RevisionProgress struct {
+	RevisionDTO
+	Chunks         int `json:"chunks"`
+	EmbeddedChunks int `json:"embedded_chunks"`
+}
+
 // toRevisionDTO names the people whose edges are loaded.
 func toRevisionDTO(r *ent.GuidelineRevision) RevisionDTO {
 	return RevisionDTO{

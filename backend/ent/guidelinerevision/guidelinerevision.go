@@ -65,6 +65,8 @@ const (
 	EdgeFile = "file"
 	// EdgeBlocks holds the string denoting the blocks edge name in mutations.
 	EdgeBlocks = "blocks"
+	// EdgeChunks holds the string denoting the chunks edge name in mutations.
+	EdgeChunks = "chunks"
 	// EdgePageClaims holds the string denoting the page_claims edge name in mutations.
 	EdgePageClaims = "page_claims"
 	// EdgeCreator holds the string denoting the creator edge name in mutations.
@@ -100,6 +102,13 @@ const (
 	BlocksInverseTable = "guideline_blocks"
 	// BlocksColumn is the table column denoting the blocks relation/edge.
 	BlocksColumn = "revision_id"
+	// ChunksTable is the table that holds the chunks relation/edge.
+	ChunksTable = "guideline_chunks"
+	// ChunksInverseTable is the table name for the GuidelineChunk entity.
+	// It exists in this package in order to avoid circular dependency with the "guidelinechunk" package.
+	ChunksInverseTable = "guideline_chunks"
+	// ChunksColumn is the table column denoting the chunks relation/edge.
+	ChunksColumn = "revision_id"
 	// PageClaimsTable is the table that holds the page_claims relation/edge.
 	PageClaimsTable = "guideline_page_claims"
 	// PageClaimsInverseTable is the table name for the GuidelinePageClaim entity.
@@ -371,6 +380,20 @@ func ByBlocks(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
+// ByChunksCount orders the results by chunks count.
+func ByChunksCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newChunksStep(), opts...)
+	}
+}
+
+// ByChunks orders the results by chunks terms.
+func ByChunks(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newChunksStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
 // ByPageClaimsCount orders the results by page_claims count.
 func ByPageClaimsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -438,6 +461,13 @@ func newBlocksStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(BlocksInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, BlocksTable, BlocksColumn),
+	)
+}
+func newChunksStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ChunksInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ChunksTable, ChunksColumn),
 	)
 }
 func newPageClaimsStep() *sqlgraph.Step {

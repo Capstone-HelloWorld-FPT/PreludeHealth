@@ -18,6 +18,18 @@ func TestOneDocumentNumberTypedDifferentlyNormalizesTheSame(t *testing.T) {
 	}
 }
 
+func TestQuestionsAreSearchedByPairsOfSyllables(t *testing.T) {
+	for question, want := range map[string]string{
+		"Chống chỉ định, chống chỉ?": "'chống' <-> 'chỉ' | 'chỉ' <-> 'định' | 'định' <-> 'chống'",
+		"Bobath":                     "'bobath'",
+		"?!":                         "",
+	} {
+		if got := syllablePairs(question); got != want {
+			t.Errorf("%q: got %q", question, got)
+		}
+	}
+}
+
 func TestTextHasOneSpelling(t *testing.T) {
 	if got := NormalizeText(" Ngƣời be\u0323\u0302nh "); got != "Người bệnh" {
 		t.Errorf("got %q", got)

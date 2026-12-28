@@ -9,6 +9,7 @@ import (
 	"preludehealth/backend/ent/guideline"
 	"preludehealth/backend/ent/guidelineblock"
 	"preludehealth/backend/ent/guidelineblockedit"
+	"preludehealth/backend/ent/guidelinechunk"
 	"preludehealth/backend/ent/guidelinefile"
 	"preludehealth/backend/ent/guidelinepageclaim"
 	"preludehealth/backend/ent/guidelinerelation"
@@ -271,6 +272,20 @@ func init() {
 	guidelineblockeditDescID := guidelineblockeditFields[0].Descriptor()
 	// guidelineblockedit.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	guidelineblockedit.IDValidator = guidelineblockeditDescID.Validators[0].(func(int64) error)
+	guidelinechunkFields := schema.GuidelineChunk{}.Fields()
+	_ = guidelinechunkFields
+	// guidelinechunkDescPosition is the schema descriptor for position field.
+	guidelinechunkDescPosition := guidelinechunkFields[2].Descriptor()
+	// guidelinechunk.PositionValidator is a validator for the "position" field. It is called by the builders before save.
+	guidelinechunk.PositionValidator = guidelinechunkDescPosition.Validators[0].(func(int) error)
+	// guidelinechunkDescFirstPage is the schema descriptor for first_page field.
+	guidelinechunkDescFirstPage := guidelinechunkFields[5].Descriptor()
+	// guidelinechunk.FirstPageValidator is a validator for the "first_page" field. It is called by the builders before save.
+	guidelinechunk.FirstPageValidator = guidelinechunkDescFirstPage.Validators[0].(func(int) error)
+	// guidelinechunkDescLastPage is the schema descriptor for last_page field.
+	guidelinechunkDescLastPage := guidelinechunkFields[6].Descriptor()
+	// guidelinechunk.LastPageValidator is a validator for the "last_page" field. It is called by the builders before save.
+	guidelinechunk.LastPageValidator = guidelinechunkDescLastPage.Validators[0].(func(int) error)
 	guidelinefileFields := schema.GuidelineFile{}.Fields()
 	_ = guidelinefileFields
 	// guidelinefileDescSha256 is the schema descriptor for sha256 field.

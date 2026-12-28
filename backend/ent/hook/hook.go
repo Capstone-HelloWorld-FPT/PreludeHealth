@@ -80,6 +80,18 @@ func (f GuidelineBlockEditFunc) Mutate(ctx context.Context, m ent.Mutation) (ent
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GuidelineBlockEditMutation", m)
 }
 
+// The GuidelineChunkFunc type is an adapter to allow the use of ordinary
+// function as GuidelineChunk mutator.
+type GuidelineChunkFunc func(context.Context, *ent.GuidelineChunkMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GuidelineChunkFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GuidelineChunkMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GuidelineChunkMutation", m)
+}
+
 // The GuidelineFileFunc type is an adapter to allow the use of ordinary
 // function as GuidelineFile mutator.
 type GuidelineFileFunc func(context.Context, *ent.GuidelineFileMutation) (ent.Value, error)

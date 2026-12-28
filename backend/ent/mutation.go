@@ -12,6 +12,7 @@ import (
 	"preludehealth/backend/ent/guideline"
 	"preludehealth/backend/ent/guidelineblock"
 	"preludehealth/backend/ent/guidelineblockedit"
+	"preludehealth/backend/ent/guidelinechunk"
 	"preludehealth/backend/ent/guidelinefile"
 	"preludehealth/backend/ent/guidelinepageclaim"
 	"preludehealth/backend/ent/guidelinerelation"
@@ -29,6 +30,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
+	pgvector "github.com/pgvector/pgvector-go"
 )
 
 const (
@@ -46,6 +48,7 @@ const (
 	TypeGuideline           = "Guideline"
 	TypeGuidelineBlock      = "GuidelineBlock"
 	TypeGuidelineBlockEdit  = "GuidelineBlockEdit"
+	TypeGuidelineChunk      = "GuidelineChunk"
 	TypeGuidelineFile       = "GuidelineFile"
 	TypeGuidelinePageClaim  = "GuidelinePageClaim"
 	TypeGuidelineRelation   = "GuidelineRelation"
@@ -6821,6 +6824,1056 @@ func (m *GuidelineBlockEditMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown GuidelineBlockEdit edge %s", name)
 }
 
+// GuidelineChunkMutation represents an operation that mutates the GuidelineChunk nodes in the graph.
+type GuidelineChunkMutation struct {
+	config
+	op                     Op
+	typ                    string
+	id                     *int64
+	position               *int
+	addposition            *int
+	heading                *string
+	content                *string
+	first_page             *int
+	addfirst_page          *int
+	last_page              *int
+	addlast_page           *int
+	source_block_ids       *[]uuid.UUID
+	appendsource_block_ids []uuid.UUID
+	embedding              *pgvector.Vector
+	embedding_model        *string
+	search                 *string
+	clearedFields          map[string]struct{}
+	revision               *int64
+	clearedrevision        bool
+	done                   bool
+	oldValue               func(context.Context) (*GuidelineChunk, error)
+	predicates             []predicate.GuidelineChunk
+}
+
+var _ ent.Mutation = (*GuidelineChunkMutation)(nil)
+
+// guidelinechunkOption allows management of the mutation configuration using functional options.
+type guidelinechunkOption func(*GuidelineChunkMutation)
+
+// newGuidelineChunkMutation creates new mutation for the GuidelineChunk entity.
+func newGuidelineChunkMutation(c config, op Op, opts ...guidelinechunkOption) *GuidelineChunkMutation {
+	m := &GuidelineChunkMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeGuidelineChunk,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withGuidelineChunkID sets the ID field of the mutation.
+func withGuidelineChunkID(id int64) guidelinechunkOption {
+	return func(m *GuidelineChunkMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *GuidelineChunk
+		)
+		m.oldValue = func(ctx context.Context) (*GuidelineChunk, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().GuidelineChunk.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withGuidelineChunk sets the old GuidelineChunk of the mutation.
+func withGuidelineChunk(node *GuidelineChunk) guidelinechunkOption {
+	return func(m *GuidelineChunkMutation) {
+		m.oldValue = func(context.Context) (*GuidelineChunk, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m GuidelineChunkMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m GuidelineChunkMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of GuidelineChunk entities.
+func (m *GuidelineChunkMutation) SetID(id int64) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *GuidelineChunkMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *GuidelineChunkMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().GuidelineChunk.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetRevisionID sets the "revision_id" field.
+func (m *GuidelineChunkMutation) SetRevisionID(i int64) {
+	m.revision = &i
+}
+
+// RevisionID returns the value of the "revision_id" field in the mutation.
+func (m *GuidelineChunkMutation) RevisionID() (r int64, exists bool) {
+	v := m.revision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRevisionID returns the old "revision_id" field's value of the GuidelineChunk entity.
+// If the GuidelineChunk object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GuidelineChunkMutation) OldRevisionID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRevisionID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRevisionID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRevisionID: %w", err)
+	}
+	return oldValue.RevisionID, nil
+}
+
+// ResetRevisionID resets all changes to the "revision_id" field.
+func (m *GuidelineChunkMutation) ResetRevisionID() {
+	m.revision = nil
+}
+
+// SetPosition sets the "position" field.
+func (m *GuidelineChunkMutation) SetPosition(i int) {
+	m.position = &i
+	m.addposition = nil
+}
+
+// Position returns the value of the "position" field in the mutation.
+func (m *GuidelineChunkMutation) Position() (r int, exists bool) {
+	v := m.position
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPosition returns the old "position" field's value of the GuidelineChunk entity.
+// If the GuidelineChunk object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GuidelineChunkMutation) OldPosition(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPosition is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPosition requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPosition: %w", err)
+	}
+	return oldValue.Position, nil
+}
+
+// AddPosition adds i to the "position" field.
+func (m *GuidelineChunkMutation) AddPosition(i int) {
+	if m.addposition != nil {
+		*m.addposition += i
+	} else {
+		m.addposition = &i
+	}
+}
+
+// AddedPosition returns the value that was added to the "position" field in this mutation.
+func (m *GuidelineChunkMutation) AddedPosition() (r int, exists bool) {
+	v := m.addposition
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetPosition resets all changes to the "position" field.
+func (m *GuidelineChunkMutation) ResetPosition() {
+	m.position = nil
+	m.addposition = nil
+}
+
+// SetHeading sets the "heading" field.
+func (m *GuidelineChunkMutation) SetHeading(s string) {
+	m.heading = &s
+}
+
+// Heading returns the value of the "heading" field in the mutation.
+func (m *GuidelineChunkMutation) Heading() (r string, exists bool) {
+	v := m.heading
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHeading returns the old "heading" field's value of the GuidelineChunk entity.
+// If the GuidelineChunk object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GuidelineChunkMutation) OldHeading(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHeading is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHeading requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHeading: %w", err)
+	}
+	return oldValue.Heading, nil
+}
+
+// ResetHeading resets all changes to the "heading" field.
+func (m *GuidelineChunkMutation) ResetHeading() {
+	m.heading = nil
+}
+
+// SetContent sets the "content" field.
+func (m *GuidelineChunkMutation) SetContent(s string) {
+	m.content = &s
+}
+
+// Content returns the value of the "content" field in the mutation.
+func (m *GuidelineChunkMutation) Content() (r string, exists bool) {
+	v := m.content
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldContent returns the old "content" field's value of the GuidelineChunk entity.
+// If the GuidelineChunk object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GuidelineChunkMutation) OldContent(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldContent is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldContent requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldContent: %w", err)
+	}
+	return oldValue.Content, nil
+}
+
+// ResetContent resets all changes to the "content" field.
+func (m *GuidelineChunkMutation) ResetContent() {
+	m.content = nil
+}
+
+// SetFirstPage sets the "first_page" field.
+func (m *GuidelineChunkMutation) SetFirstPage(i int) {
+	m.first_page = &i
+	m.addfirst_page = nil
+}
+
+// FirstPage returns the value of the "first_page" field in the mutation.
+func (m *GuidelineChunkMutation) FirstPage() (r int, exists bool) {
+	v := m.first_page
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFirstPage returns the old "first_page" field's value of the GuidelineChunk entity.
+// If the GuidelineChunk object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GuidelineChunkMutation) OldFirstPage(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFirstPage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFirstPage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFirstPage: %w", err)
+	}
+	return oldValue.FirstPage, nil
+}
+
+// AddFirstPage adds i to the "first_page" field.
+func (m *GuidelineChunkMutation) AddFirstPage(i int) {
+	if m.addfirst_page != nil {
+		*m.addfirst_page += i
+	} else {
+		m.addfirst_page = &i
+	}
+}
+
+// AddedFirstPage returns the value that was added to the "first_page" field in this mutation.
+func (m *GuidelineChunkMutation) AddedFirstPage() (r int, exists bool) {
+	v := m.addfirst_page
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetFirstPage resets all changes to the "first_page" field.
+func (m *GuidelineChunkMutation) ResetFirstPage() {
+	m.first_page = nil
+	m.addfirst_page = nil
+}
+
+// SetLastPage sets the "last_page" field.
+func (m *GuidelineChunkMutation) SetLastPage(i int) {
+	m.last_page = &i
+	m.addlast_page = nil
+}
+
+// LastPage returns the value of the "last_page" field in the mutation.
+func (m *GuidelineChunkMutation) LastPage() (r int, exists bool) {
+	v := m.last_page
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastPage returns the old "last_page" field's value of the GuidelineChunk entity.
+// If the GuidelineChunk object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GuidelineChunkMutation) OldLastPage(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastPage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastPage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastPage: %w", err)
+	}
+	return oldValue.LastPage, nil
+}
+
+// AddLastPage adds i to the "last_page" field.
+func (m *GuidelineChunkMutation) AddLastPage(i int) {
+	if m.addlast_page != nil {
+		*m.addlast_page += i
+	} else {
+		m.addlast_page = &i
+	}
+}
+
+// AddedLastPage returns the value that was added to the "last_page" field in this mutation.
+func (m *GuidelineChunkMutation) AddedLastPage() (r int, exists bool) {
+	v := m.addlast_page
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetLastPage resets all changes to the "last_page" field.
+func (m *GuidelineChunkMutation) ResetLastPage() {
+	m.last_page = nil
+	m.addlast_page = nil
+}
+
+// SetSourceBlockIds sets the "source_block_ids" field.
+func (m *GuidelineChunkMutation) SetSourceBlockIds(u []uuid.UUID) {
+	m.source_block_ids = &u
+	m.appendsource_block_ids = nil
+}
+
+// SourceBlockIds returns the value of the "source_block_ids" field in the mutation.
+func (m *GuidelineChunkMutation) SourceBlockIds() (r []uuid.UUID, exists bool) {
+	v := m.source_block_ids
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSourceBlockIds returns the old "source_block_ids" field's value of the GuidelineChunk entity.
+// If the GuidelineChunk object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GuidelineChunkMutation) OldSourceBlockIds(ctx context.Context) (v []uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSourceBlockIds is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSourceBlockIds requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSourceBlockIds: %w", err)
+	}
+	return oldValue.SourceBlockIds, nil
+}
+
+// AppendSourceBlockIds adds u to the "source_block_ids" field.
+func (m *GuidelineChunkMutation) AppendSourceBlockIds(u []uuid.UUID) {
+	m.appendsource_block_ids = append(m.appendsource_block_ids, u...)
+}
+
+// AppendedSourceBlockIds returns the list of values that were appended to the "source_block_ids" field in this mutation.
+func (m *GuidelineChunkMutation) AppendedSourceBlockIds() ([]uuid.UUID, bool) {
+	if len(m.appendsource_block_ids) == 0 {
+		return nil, false
+	}
+	return m.appendsource_block_ids, true
+}
+
+// ResetSourceBlockIds resets all changes to the "source_block_ids" field.
+func (m *GuidelineChunkMutation) ResetSourceBlockIds() {
+	m.source_block_ids = nil
+	m.appendsource_block_ids = nil
+}
+
+// SetEmbedding sets the "embedding" field.
+func (m *GuidelineChunkMutation) SetEmbedding(pg pgvector.Vector) {
+	m.embedding = &pg
+}
+
+// Embedding returns the value of the "embedding" field in the mutation.
+func (m *GuidelineChunkMutation) Embedding() (r pgvector.Vector, exists bool) {
+	v := m.embedding
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEmbedding returns the old "embedding" field's value of the GuidelineChunk entity.
+// If the GuidelineChunk object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GuidelineChunkMutation) OldEmbedding(ctx context.Context) (v *pgvector.Vector, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEmbedding is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEmbedding requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEmbedding: %w", err)
+	}
+	return oldValue.Embedding, nil
+}
+
+// ClearEmbedding clears the value of the "embedding" field.
+func (m *GuidelineChunkMutation) ClearEmbedding() {
+	m.embedding = nil
+	m.clearedFields[guidelinechunk.FieldEmbedding] = struct{}{}
+}
+
+// EmbeddingCleared returns if the "embedding" field was cleared in this mutation.
+func (m *GuidelineChunkMutation) EmbeddingCleared() bool {
+	_, ok := m.clearedFields[guidelinechunk.FieldEmbedding]
+	return ok
+}
+
+// ResetEmbedding resets all changes to the "embedding" field.
+func (m *GuidelineChunkMutation) ResetEmbedding() {
+	m.embedding = nil
+	delete(m.clearedFields, guidelinechunk.FieldEmbedding)
+}
+
+// SetEmbeddingModel sets the "embedding_model" field.
+func (m *GuidelineChunkMutation) SetEmbeddingModel(s string) {
+	m.embedding_model = &s
+}
+
+// EmbeddingModel returns the value of the "embedding_model" field in the mutation.
+func (m *GuidelineChunkMutation) EmbeddingModel() (r string, exists bool) {
+	v := m.embedding_model
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEmbeddingModel returns the old "embedding_model" field's value of the GuidelineChunk entity.
+// If the GuidelineChunk object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GuidelineChunkMutation) OldEmbeddingModel(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEmbeddingModel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEmbeddingModel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEmbeddingModel: %w", err)
+	}
+	return oldValue.EmbeddingModel, nil
+}
+
+// ClearEmbeddingModel clears the value of the "embedding_model" field.
+func (m *GuidelineChunkMutation) ClearEmbeddingModel() {
+	m.embedding_model = nil
+	m.clearedFields[guidelinechunk.FieldEmbeddingModel] = struct{}{}
+}
+
+// EmbeddingModelCleared returns if the "embedding_model" field was cleared in this mutation.
+func (m *GuidelineChunkMutation) EmbeddingModelCleared() bool {
+	_, ok := m.clearedFields[guidelinechunk.FieldEmbeddingModel]
+	return ok
+}
+
+// ResetEmbeddingModel resets all changes to the "embedding_model" field.
+func (m *GuidelineChunkMutation) ResetEmbeddingModel() {
+	m.embedding_model = nil
+	delete(m.clearedFields, guidelinechunk.FieldEmbeddingModel)
+}
+
+// SetSearch sets the "search" field.
+func (m *GuidelineChunkMutation) SetSearch(s string) {
+	m.search = &s
+}
+
+// Search returns the value of the "search" field in the mutation.
+func (m *GuidelineChunkMutation) Search() (r string, exists bool) {
+	v := m.search
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSearch returns the old "search" field's value of the GuidelineChunk entity.
+// If the GuidelineChunk object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GuidelineChunkMutation) OldSearch(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSearch is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSearch requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSearch: %w", err)
+	}
+	return oldValue.Search, nil
+}
+
+// ClearSearch clears the value of the "search" field.
+func (m *GuidelineChunkMutation) ClearSearch() {
+	m.search = nil
+	m.clearedFields[guidelinechunk.FieldSearch] = struct{}{}
+}
+
+// SearchCleared returns if the "search" field was cleared in this mutation.
+func (m *GuidelineChunkMutation) SearchCleared() bool {
+	_, ok := m.clearedFields[guidelinechunk.FieldSearch]
+	return ok
+}
+
+// ResetSearch resets all changes to the "search" field.
+func (m *GuidelineChunkMutation) ResetSearch() {
+	m.search = nil
+	delete(m.clearedFields, guidelinechunk.FieldSearch)
+}
+
+// ClearRevision clears the "revision" edge to the GuidelineRevision entity.
+func (m *GuidelineChunkMutation) ClearRevision() {
+	m.clearedrevision = true
+	m.clearedFields[guidelinechunk.FieldRevisionID] = struct{}{}
+}
+
+// RevisionCleared reports if the "revision" edge to the GuidelineRevision entity was cleared.
+func (m *GuidelineChunkMutation) RevisionCleared() bool {
+	return m.clearedrevision
+}
+
+// RevisionIDs returns the "revision" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// RevisionID instead. It exists only for internal usage by the builders.
+func (m *GuidelineChunkMutation) RevisionIDs() (ids []int64) {
+	if id := m.revision; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetRevision resets all changes to the "revision" edge.
+func (m *GuidelineChunkMutation) ResetRevision() {
+	m.revision = nil
+	m.clearedrevision = false
+}
+
+// Where appends a list predicates to the GuidelineChunkMutation builder.
+func (m *GuidelineChunkMutation) Where(ps ...predicate.GuidelineChunk) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the GuidelineChunkMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *GuidelineChunkMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.GuidelineChunk, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *GuidelineChunkMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *GuidelineChunkMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (GuidelineChunk).
+func (m *GuidelineChunkMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *GuidelineChunkMutation) Fields() []string {
+	fields := make([]string, 0, 10)
+	if m.revision != nil {
+		fields = append(fields, guidelinechunk.FieldRevisionID)
+	}
+	if m.position != nil {
+		fields = append(fields, guidelinechunk.FieldPosition)
+	}
+	if m.heading != nil {
+		fields = append(fields, guidelinechunk.FieldHeading)
+	}
+	if m.content != nil {
+		fields = append(fields, guidelinechunk.FieldContent)
+	}
+	if m.first_page != nil {
+		fields = append(fields, guidelinechunk.FieldFirstPage)
+	}
+	if m.last_page != nil {
+		fields = append(fields, guidelinechunk.FieldLastPage)
+	}
+	if m.source_block_ids != nil {
+		fields = append(fields, guidelinechunk.FieldSourceBlockIds)
+	}
+	if m.embedding != nil {
+		fields = append(fields, guidelinechunk.FieldEmbedding)
+	}
+	if m.embedding_model != nil {
+		fields = append(fields, guidelinechunk.FieldEmbeddingModel)
+	}
+	if m.search != nil {
+		fields = append(fields, guidelinechunk.FieldSearch)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *GuidelineChunkMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case guidelinechunk.FieldRevisionID:
+		return m.RevisionID()
+	case guidelinechunk.FieldPosition:
+		return m.Position()
+	case guidelinechunk.FieldHeading:
+		return m.Heading()
+	case guidelinechunk.FieldContent:
+		return m.Content()
+	case guidelinechunk.FieldFirstPage:
+		return m.FirstPage()
+	case guidelinechunk.FieldLastPage:
+		return m.LastPage()
+	case guidelinechunk.FieldSourceBlockIds:
+		return m.SourceBlockIds()
+	case guidelinechunk.FieldEmbedding:
+		return m.Embedding()
+	case guidelinechunk.FieldEmbeddingModel:
+		return m.EmbeddingModel()
+	case guidelinechunk.FieldSearch:
+		return m.Search()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *GuidelineChunkMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case guidelinechunk.FieldRevisionID:
+		return m.OldRevisionID(ctx)
+	case guidelinechunk.FieldPosition:
+		return m.OldPosition(ctx)
+	case guidelinechunk.FieldHeading:
+		return m.OldHeading(ctx)
+	case guidelinechunk.FieldContent:
+		return m.OldContent(ctx)
+	case guidelinechunk.FieldFirstPage:
+		return m.OldFirstPage(ctx)
+	case guidelinechunk.FieldLastPage:
+		return m.OldLastPage(ctx)
+	case guidelinechunk.FieldSourceBlockIds:
+		return m.OldSourceBlockIds(ctx)
+	case guidelinechunk.FieldEmbedding:
+		return m.OldEmbedding(ctx)
+	case guidelinechunk.FieldEmbeddingModel:
+		return m.OldEmbeddingModel(ctx)
+	case guidelinechunk.FieldSearch:
+		return m.OldSearch(ctx)
+	}
+	return nil, fmt.Errorf("unknown GuidelineChunk field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *GuidelineChunkMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case guidelinechunk.FieldRevisionID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRevisionID(v)
+		return nil
+	case guidelinechunk.FieldPosition:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPosition(v)
+		return nil
+	case guidelinechunk.FieldHeading:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHeading(v)
+		return nil
+	case guidelinechunk.FieldContent:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetContent(v)
+		return nil
+	case guidelinechunk.FieldFirstPage:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFirstPage(v)
+		return nil
+	case guidelinechunk.FieldLastPage:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastPage(v)
+		return nil
+	case guidelinechunk.FieldSourceBlockIds:
+		v, ok := value.([]uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSourceBlockIds(v)
+		return nil
+	case guidelinechunk.FieldEmbedding:
+		v, ok := value.(pgvector.Vector)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEmbedding(v)
+		return nil
+	case guidelinechunk.FieldEmbeddingModel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEmbeddingModel(v)
+		return nil
+	case guidelinechunk.FieldSearch:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSearch(v)
+		return nil
+	}
+	return fmt.Errorf("unknown GuidelineChunk field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *GuidelineChunkMutation) AddedFields() []string {
+	var fields []string
+	if m.addposition != nil {
+		fields = append(fields, guidelinechunk.FieldPosition)
+	}
+	if m.addfirst_page != nil {
+		fields = append(fields, guidelinechunk.FieldFirstPage)
+	}
+	if m.addlast_page != nil {
+		fields = append(fields, guidelinechunk.FieldLastPage)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *GuidelineChunkMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case guidelinechunk.FieldPosition:
+		return m.AddedPosition()
+	case guidelinechunk.FieldFirstPage:
+		return m.AddedFirstPage()
+	case guidelinechunk.FieldLastPage:
+		return m.AddedLastPage()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *GuidelineChunkMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case guidelinechunk.FieldPosition:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPosition(v)
+		return nil
+	case guidelinechunk.FieldFirstPage:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddFirstPage(v)
+		return nil
+	case guidelinechunk.FieldLastPage:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLastPage(v)
+		return nil
+	}
+	return fmt.Errorf("unknown GuidelineChunk numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *GuidelineChunkMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(guidelinechunk.FieldEmbedding) {
+		fields = append(fields, guidelinechunk.FieldEmbedding)
+	}
+	if m.FieldCleared(guidelinechunk.FieldEmbeddingModel) {
+		fields = append(fields, guidelinechunk.FieldEmbeddingModel)
+	}
+	if m.FieldCleared(guidelinechunk.FieldSearch) {
+		fields = append(fields, guidelinechunk.FieldSearch)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *GuidelineChunkMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *GuidelineChunkMutation) ClearField(name string) error {
+	switch name {
+	case guidelinechunk.FieldEmbedding:
+		m.ClearEmbedding()
+		return nil
+	case guidelinechunk.FieldEmbeddingModel:
+		m.ClearEmbeddingModel()
+		return nil
+	case guidelinechunk.FieldSearch:
+		m.ClearSearch()
+		return nil
+	}
+	return fmt.Errorf("unknown GuidelineChunk nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *GuidelineChunkMutation) ResetField(name string) error {
+	switch name {
+	case guidelinechunk.FieldRevisionID:
+		m.ResetRevisionID()
+		return nil
+	case guidelinechunk.FieldPosition:
+		m.ResetPosition()
+		return nil
+	case guidelinechunk.FieldHeading:
+		m.ResetHeading()
+		return nil
+	case guidelinechunk.FieldContent:
+		m.ResetContent()
+		return nil
+	case guidelinechunk.FieldFirstPage:
+		m.ResetFirstPage()
+		return nil
+	case guidelinechunk.FieldLastPage:
+		m.ResetLastPage()
+		return nil
+	case guidelinechunk.FieldSourceBlockIds:
+		m.ResetSourceBlockIds()
+		return nil
+	case guidelinechunk.FieldEmbedding:
+		m.ResetEmbedding()
+		return nil
+	case guidelinechunk.FieldEmbeddingModel:
+		m.ResetEmbeddingModel()
+		return nil
+	case guidelinechunk.FieldSearch:
+		m.ResetSearch()
+		return nil
+	}
+	return fmt.Errorf("unknown GuidelineChunk field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *GuidelineChunkMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.revision != nil {
+		edges = append(edges, guidelinechunk.EdgeRevision)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *GuidelineChunkMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case guidelinechunk.EdgeRevision:
+		if id := m.revision; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *GuidelineChunkMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *GuidelineChunkMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *GuidelineChunkMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedrevision {
+		edges = append(edges, guidelinechunk.EdgeRevision)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *GuidelineChunkMutation) EdgeCleared(name string) bool {
+	switch name {
+	case guidelinechunk.EdgeRevision:
+		return m.clearedrevision
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *GuidelineChunkMutation) ClearEdge(name string) error {
+	switch name {
+	case guidelinechunk.EdgeRevision:
+		m.ClearRevision()
+		return nil
+	}
+	return fmt.Errorf("unknown GuidelineChunk unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *GuidelineChunkMutation) ResetEdge(name string) error {
+	switch name {
+	case guidelinechunk.EdgeRevision:
+		m.ResetRevision()
+		return nil
+	}
+	return fmt.Errorf("unknown GuidelineChunk edge %s", name)
+}
+
 // GuidelineFileMutation represents an operation that mutates the GuidelineFile nodes in the graph.
 type GuidelineFileMutation struct {
 	config
@@ -9219,6 +10272,9 @@ type GuidelineRevisionMutation struct {
 	blocks                  map[uuid.UUID]struct{}
 	removedblocks           map[uuid.UUID]struct{}
 	clearedblocks           bool
+	chunks                  map[int64]struct{}
+	removedchunks           map[int64]struct{}
+	clearedchunks           bool
 	page_claims             map[int64]struct{}
 	removedpage_claims      map[int64]struct{}
 	clearedpage_claims      bool
@@ -10458,6 +11514,60 @@ func (m *GuidelineRevisionMutation) ResetBlocks() {
 	m.removedblocks = nil
 }
 
+// AddChunkIDs adds the "chunks" edge to the GuidelineChunk entity by ids.
+func (m *GuidelineRevisionMutation) AddChunkIDs(ids ...int64) {
+	if m.chunks == nil {
+		m.chunks = make(map[int64]struct{})
+	}
+	for i := range ids {
+		m.chunks[ids[i]] = struct{}{}
+	}
+}
+
+// ClearChunks clears the "chunks" edge to the GuidelineChunk entity.
+func (m *GuidelineRevisionMutation) ClearChunks() {
+	m.clearedchunks = true
+}
+
+// ChunksCleared reports if the "chunks" edge to the GuidelineChunk entity was cleared.
+func (m *GuidelineRevisionMutation) ChunksCleared() bool {
+	return m.clearedchunks
+}
+
+// RemoveChunkIDs removes the "chunks" edge to the GuidelineChunk entity by IDs.
+func (m *GuidelineRevisionMutation) RemoveChunkIDs(ids ...int64) {
+	if m.removedchunks == nil {
+		m.removedchunks = make(map[int64]struct{})
+	}
+	for i := range ids {
+		delete(m.chunks, ids[i])
+		m.removedchunks[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedChunks returns the removed IDs of the "chunks" edge to the GuidelineChunk entity.
+func (m *GuidelineRevisionMutation) RemovedChunksIDs() (ids []int64) {
+	for id := range m.removedchunks {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ChunksIDs returns the "chunks" edge IDs in the mutation.
+func (m *GuidelineRevisionMutation) ChunksIDs() (ids []int64) {
+	for id := range m.chunks {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetChunks resets all changes to the "chunks" edge.
+func (m *GuidelineRevisionMutation) ResetChunks() {
+	m.chunks = nil
+	m.clearedchunks = false
+	m.removedchunks = nil
+}
+
 // AddPageClaimIDs adds the "page_claims" edge to the GuidelinePageClaim entity by ids.
 func (m *GuidelineRevisionMutation) AddPageClaimIDs(ids ...int64) {
 	if m.page_claims == nil {
@@ -11298,7 +12408,7 @@ func (m *GuidelineRevisionMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *GuidelineRevisionMutation) AddedEdges() []string {
-	edges := make([]string, 0, 9)
+	edges := make([]string, 0, 10)
 	if m.guideline != nil {
 		edges = append(edges, guidelinerevision.EdgeGuideline)
 	}
@@ -11307,6 +12417,9 @@ func (m *GuidelineRevisionMutation) AddedEdges() []string {
 	}
 	if m.blocks != nil {
 		edges = append(edges, guidelinerevision.EdgeBlocks)
+	}
+	if m.chunks != nil {
+		edges = append(edges, guidelinerevision.EdgeChunks)
 	}
 	if m.page_claims != nil {
 		edges = append(edges, guidelinerevision.EdgePageClaims)
@@ -11347,6 +12460,12 @@ func (m *GuidelineRevisionMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case guidelinerevision.EdgeChunks:
+		ids := make([]ent.Value, 0, len(m.chunks))
+		for id := range m.chunks {
+			ids = append(ids, id)
+		}
+		return ids
 	case guidelinerevision.EdgePageClaims:
 		ids := make([]ent.Value, 0, len(m.page_claims))
 		for id := range m.page_claims {
@@ -11379,9 +12498,12 @@ func (m *GuidelineRevisionMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *GuidelineRevisionMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 9)
+	edges := make([]string, 0, 10)
 	if m.removedblocks != nil {
 		edges = append(edges, guidelinerevision.EdgeBlocks)
+	}
+	if m.removedchunks != nil {
+		edges = append(edges, guidelinerevision.EdgeChunks)
 	}
 	if m.removedpage_claims != nil {
 		edges = append(edges, guidelinerevision.EdgePageClaims)
@@ -11399,6 +12521,12 @@ func (m *GuidelineRevisionMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case guidelinerevision.EdgeChunks:
+		ids := make([]ent.Value, 0, len(m.removedchunks))
+		for id := range m.removedchunks {
+			ids = append(ids, id)
+		}
+		return ids
 	case guidelinerevision.EdgePageClaims:
 		ids := make([]ent.Value, 0, len(m.removedpage_claims))
 		for id := range m.removedpage_claims {
@@ -11411,7 +12539,7 @@ func (m *GuidelineRevisionMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *GuidelineRevisionMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 9)
+	edges := make([]string, 0, 10)
 	if m.clearedguideline {
 		edges = append(edges, guidelinerevision.EdgeGuideline)
 	}
@@ -11420,6 +12548,9 @@ func (m *GuidelineRevisionMutation) ClearedEdges() []string {
 	}
 	if m.clearedblocks {
 		edges = append(edges, guidelinerevision.EdgeBlocks)
+	}
+	if m.clearedchunks {
+		edges = append(edges, guidelinerevision.EdgeChunks)
 	}
 	if m.clearedpage_claims {
 		edges = append(edges, guidelinerevision.EdgePageClaims)
@@ -11452,6 +12583,8 @@ func (m *GuidelineRevisionMutation) EdgeCleared(name string) bool {
 		return m.clearedfile
 	case guidelinerevision.EdgeBlocks:
 		return m.clearedblocks
+	case guidelinerevision.EdgeChunks:
+		return m.clearedchunks
 	case guidelinerevision.EdgePageClaims:
 		return m.clearedpage_claims
 	case guidelinerevision.EdgeCreator:
@@ -11509,6 +12642,9 @@ func (m *GuidelineRevisionMutation) ResetEdge(name string) error {
 		return nil
 	case guidelinerevision.EdgeBlocks:
 		m.ResetBlocks()
+		return nil
+	case guidelinerevision.EdgeChunks:
+		m.ResetChunks()
 		return nil
 	case guidelinerevision.EdgePageClaims:
 		m.ResetPageClaims()

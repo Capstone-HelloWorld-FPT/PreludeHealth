@@ -10,6 +10,7 @@ import (
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/guideline"
 	"preludehealth/backend/ent/guidelineblock"
+	"preludehealth/backend/ent/guidelinechunk"
 	"preludehealth/backend/ent/guidelinefile"
 	"preludehealth/backend/ent/guidelinepageclaim"
 	"preludehealth/backend/ent/guidelinerevision"
@@ -32,6 +33,7 @@ type GuidelineRevisionQuery struct {
 	withGuideline       *GuidelineQuery
 	withFile            *GuidelineFileQuery
 	withBlocks          *GuidelineBlockQuery
+	withChunks          *GuidelineChunkQuery
 	withPageClaims      *GuidelinePageClaimQuery
 	withCreator         *AccountQuery
 	withSubmitter       *AccountQuery
@@ -134,6 +136,28 @@ func (_q *GuidelineRevisionQuery) QueryBlocks() *GuidelineBlockQuery {
 			sqlgraph.From(guidelinerevision.Table, guidelinerevision.FieldID, selector),
 			sqlgraph.To(guidelineblock.Table, guidelineblock.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, guidelinerevision.BlocksTable, guidelinerevision.BlocksColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryChunks chains the current query on the "chunks" edge.
+func (_q *GuidelineRevisionQuery) QueryChunks() *GuidelineChunkQuery {
+	query := (&GuidelineChunkClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelinerevision.Table, guidelinerevision.FieldID, selector),
+			sqlgraph.To(guidelinechunk.Table, guidelinechunk.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, guidelinerevision.ChunksTable, guidelinerevision.ChunksColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -468,6 +492,7 @@ func (_q *GuidelineRevisionQuery) Clone() *GuidelineRevisionQuery {
 		withGuideline:       _q.withGuideline.Clone(),
 		withFile:            _q.withFile.Clone(),
 		withBlocks:          _q.withBlocks.Clone(),
+		withChunks:          _q.withChunks.Clone(),
 		withPageClaims:      _q.withPageClaims.Clone(),
 		withCreator:         _q.withCreator.Clone(),
 		withSubmitter:       _q.withSubmitter.Clone(),
@@ -510,6 +535,17 @@ func (_q *GuidelineRevisionQuery) WithBlocks(opts ...func(*GuidelineBlockQuery))
 		opt(query)
 	}
 	_q.withBlocks = query
+	return _q
+}
+
+// WithChunks tells the query-builder to eager-load the nodes that are connected to
+// the "chunks" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *GuidelineRevisionQuery) WithChunks(opts ...func(*GuidelineChunkQuery)) *GuidelineRevisionQuery {
+	query := (&GuidelineChunkClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withChunks = query
 	return _q
 }
 
@@ -657,10 +693,11 @@ func (_q *GuidelineRevisionQuery) sqlAll(ctx context.Context, hooks ...queryHook
 	var (
 		nodes       = []*GuidelineRevision{}
 		_spec       = _q.querySpec()
-		loadedTypes = [9]bool{
+		loadedTypes = [10]bool{
 			_q.withGuideline != nil,
 			_q.withFile != nil,
 			_q.withBlocks != nil,
+			_q.withChunks != nil,
 			_q.withPageClaims != nil,
 			_q.withCreator != nil,
 			_q.withSubmitter != nil,
@@ -706,6 +743,13 @@ func (_q *GuidelineRevisionQuery) sqlAll(ctx context.Context, hooks ...queryHook
 		if err := _q.loadBlocks(ctx, query, nodes,
 			func(n *GuidelineRevision) { n.Edges.Blocks = []*GuidelineBlock{} },
 			func(n *GuidelineRevision, e *GuidelineBlock) { n.Edges.Blocks = append(n.Edges.Blocks, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withChunks; query != nil {
+		if err := _q.loadChunks(ctx, query, nodes,
+			func(n *GuidelineRevision) { n.Edges.Chunks = []*GuidelineChunk{} },
+			func(n *GuidelineRevision, e *GuidelineChunk) { n.Edges.Chunks = append(n.Edges.Chunks, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -822,6 +866,36 @@ func (_q *GuidelineRevisionQuery) loadBlocks(ctx context.Context, query *Guideli
 	}
 	query.Where(predicate.GuidelineBlock(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(guidelinerevision.BlocksColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.RevisionID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "revision_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *GuidelineRevisionQuery) loadChunks(ctx context.Context, query *GuidelineChunkQuery, nodes []*GuidelineRevision, init func(*GuidelineRevision), assign func(*GuidelineRevision, *GuidelineChunk)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int64]*GuidelineRevision)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(guidelinechunk.FieldRevisionID)
+	}
+	query.Where(predicate.GuidelineChunk(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(guidelinerevision.ChunksColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

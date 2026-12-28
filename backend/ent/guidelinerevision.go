@@ -80,6 +80,8 @@ type GuidelineRevisionEdges struct {
 	File *GuidelineFile `json:"file,omitempty"`
 	// Blocks holds the value of the blocks edge.
 	Blocks []*GuidelineBlock `json:"blocks,omitempty"`
+	// Chunks holds the value of the chunks edge.
+	Chunks []*GuidelineChunk `json:"chunks,omitempty"`
 	// PageClaims holds the value of the page_claims edge.
 	PageClaims []*GuidelinePageClaim `json:"page_claims,omitempty"`
 	// Creator holds the value of the creator edge.
@@ -94,7 +96,7 @@ type GuidelineRevisionEdges struct {
 	Publisher *Account `json:"publisher,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [9]bool
+	loadedTypes [10]bool
 }
 
 // GuidelineOrErr returns the Guideline value or an error if the edge
@@ -128,10 +130,19 @@ func (e GuidelineRevisionEdges) BlocksOrErr() ([]*GuidelineBlock, error) {
 	return nil, &NotLoadedError{edge: "blocks"}
 }
 
+// ChunksOrErr returns the Chunks value or an error if the edge
+// was not loaded in eager-loading.
+func (e GuidelineRevisionEdges) ChunksOrErr() ([]*GuidelineChunk, error) {
+	if e.loadedTypes[3] {
+		return e.Chunks, nil
+	}
+	return nil, &NotLoadedError{edge: "chunks"}
+}
+
 // PageClaimsOrErr returns the PageClaims value or an error if the edge
 // was not loaded in eager-loading.
 func (e GuidelineRevisionEdges) PageClaimsOrErr() ([]*GuidelinePageClaim, error) {
-	if e.loadedTypes[3] {
+	if e.loadedTypes[4] {
 		return e.PageClaims, nil
 	}
 	return nil, &NotLoadedError{edge: "page_claims"}
@@ -142,7 +153,7 @@ func (e GuidelineRevisionEdges) PageClaimsOrErr() ([]*GuidelinePageClaim, error)
 func (e GuidelineRevisionEdges) CreatorOrErr() (*Account, error) {
 	if e.Creator != nil {
 		return e.Creator, nil
-	} else if e.loadedTypes[4] {
+	} else if e.loadedTypes[5] {
 		return nil, &NotFoundError{label: account.Label}
 	}
 	return nil, &NotLoadedError{edge: "creator"}
@@ -153,7 +164,7 @@ func (e GuidelineRevisionEdges) CreatorOrErr() (*Account, error) {
 func (e GuidelineRevisionEdges) SubmitterOrErr() (*Account, error) {
 	if e.Submitter != nil {
 		return e.Submitter, nil
-	} else if e.loadedTypes[5] {
+	} else if e.loadedTypes[6] {
 		return nil, &NotFoundError{label: account.Label}
 	}
 	return nil, &NotLoadedError{edge: "submitter"}
@@ -164,7 +175,7 @@ func (e GuidelineRevisionEdges) SubmitterOrErr() (*Account, error) {
 func (e GuidelineRevisionEdges) ReviewRequesterOrErr() (*Account, error) {
 	if e.ReviewRequester != nil {
 		return e.ReviewRequester, nil
-	} else if e.loadedTypes[6] {
+	} else if e.loadedTypes[7] {
 		return nil, &NotFoundError{label: account.Label}
 	}
 	return nil, &NotLoadedError{edge: "review_requester"}
@@ -175,7 +186,7 @@ func (e GuidelineRevisionEdges) ReviewRequesterOrErr() (*Account, error) {
 func (e GuidelineRevisionEdges) ApproverOrErr() (*Account, error) {
 	if e.Approver != nil {
 		return e.Approver, nil
-	} else if e.loadedTypes[7] {
+	} else if e.loadedTypes[8] {
 		return nil, &NotFoundError{label: account.Label}
 	}
 	return nil, &NotLoadedError{edge: "approver"}
@@ -186,7 +197,7 @@ func (e GuidelineRevisionEdges) ApproverOrErr() (*Account, error) {
 func (e GuidelineRevisionEdges) PublisherOrErr() (*Account, error) {
 	if e.Publisher != nil {
 		return e.Publisher, nil
-	} else if e.loadedTypes[8] {
+	} else if e.loadedTypes[9] {
 		return nil, &NotFoundError{label: account.Label}
 	}
 	return nil, &NotLoadedError{edge: "publisher"}
@@ -401,6 +412,11 @@ func (_m *GuidelineRevision) QueryFile() *GuidelineFileQuery {
 // QueryBlocks queries the "blocks" edge of the GuidelineRevision entity.
 func (_m *GuidelineRevision) QueryBlocks() *GuidelineBlockQuery {
 	return NewGuidelineRevisionClient(_m.config).QueryBlocks(_m)
+}
+
+// QueryChunks queries the "chunks" edge of the GuidelineRevision entity.
+func (_m *GuidelineRevision) QueryChunks() *GuidelineChunkQuery {
+	return NewGuidelineRevisionClient(_m.config).QueryChunks(_m)
 }
 
 // QueryPageClaims queries the "page_claims" edge of the GuidelineRevision entity.

@@ -12,6 +12,7 @@ import (
 	"preludehealth/backend/ent/guideline"
 	"preludehealth/backend/ent/guidelineblock"
 	"preludehealth/backend/ent/guidelineblockedit"
+	"preludehealth/backend/ent/guidelinechunk"
 	"preludehealth/backend/ent/guidelinefile"
 	"preludehealth/backend/ent/guidelinepageclaim"
 	"preludehealth/backend/ent/guidelinerelation"
@@ -94,6 +95,7 @@ func checkColumn(t, c string) error {
 			guideline.Table:           guideline.ValidColumn,
 			guidelineblock.Table:      guidelineblock.ValidColumn,
 			guidelineblockedit.Table:  guidelineblockedit.ValidColumn,
+			guidelinechunk.Table:      guidelinechunk.ValidColumn,
 			guidelinefile.Table:       guidelinefile.ValidColumn,
 			guidelinepageclaim.Table:  guidelinepageclaim.ValidColumn,
 			guidelinerelation.Table:   guidelinerelation.ValidColumn,

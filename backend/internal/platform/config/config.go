@@ -41,6 +41,8 @@ type Config struct {
 	OpenAIAPIKey  string
 	OpenAIModel   string
 	OpenAIBaseURL string
+	// EmbeddingsModel makes the vectors that guidelines are searched with, of 1024 numbers each.
+	EmbeddingsModel string
 }
 
 func Load() Config {
@@ -75,9 +77,10 @@ func Load() Config {
 		ImgproxyKey:  envStr("IMGPROXY_KEY", ""),
 		ImgproxySalt: envStr("IMGPROXY_SALT", ""),
 
-		OpenAIAPIKey:  envStr("OPENAI_API_KEY", ""),
-		OpenAIModel:   envStr("OPENAI_MODEL", "gpt-4o-mini"),
-		OpenAIBaseURL: envStr("OPENAI_BASE_URL", ""),
+		OpenAIAPIKey:    envStr("OPENAI_API_KEY", ""),
+		OpenAIModel:     envStr("OPENAI_MODEL", "gpt-4o-mini"),
+		OpenAIBaseURL:   envStr("OPENAI_BASE_URL", ""),
+		EmbeddingsModel: envStr("EMBEDDINGS_MODEL", "google/gemini-embedding-2"),
 	}
 }
 
