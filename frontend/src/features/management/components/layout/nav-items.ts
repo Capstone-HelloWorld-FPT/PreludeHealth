@@ -30,34 +30,34 @@ export const MANAGEMENT_HOME: ManagementPath = "/management"
 
 export const navSections: Array<NavSection> = [
   {
-    label: "Workspace",
+    label: "Không gian làm việc",
     items: [
-      { to: "/management", label: "Overview", icon: LayoutDashboardIcon },
+      { to: "/management", label: "Tổng quan", icon: LayoutDashboardIcon },
       {
         to: "/management/documents",
-        label: "Documents",
+        label: "Tài liệu",
         icon: FileTextIcon,
       },
     ],
   },
   {
-    label: "Administration",
+    label: "Quản trị",
     items: [
       {
         to: "/management/users",
-        label: "Users",
+        label: "Người dùng",
         icon: UsersIcon,
         pendingBadge: true,
       },
-      { to: "/management/roles", label: "Roles", icon: ShieldCheckIcon },
+      { to: "/management/roles", label: "Vai trò", icon: ShieldCheckIcon },
       {
         to: "/management/permissions",
-        label: "Permissions",
+        label: "Quyền",
         icon: KeyRoundIcon,
       },
       {
         to: "/management/audit-logs",
-        label: "Audit log",
+        label: "Nhật ký hoạt động",
         icon: HistoryIcon,
       },
     ],

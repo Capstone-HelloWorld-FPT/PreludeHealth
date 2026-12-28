@@ -42,35 +42,35 @@ const STEPS: Record<
 > = {
   approve: {
     run: approveRevision,
-    title: "Approve this version?",
+    title: "Duyệt bản sửa đổi này?",
     description:
-      "The text and search chunks will be locked as shown below. You can still reopen it before publishing.",
-    action: "Approve",
-    success: "Version approved",
+      "Nội dung và các đoạn tra cứu sẽ được khóa như bên dưới. Bạn vẫn có thể mở lại trước khi ban hành.",
+    action: "Duyệt",
+    success: "Đã duyệt bản sửa đổi",
   },
   reopen: {
     run: reopenRevision,
-    title: "Return to Prelude Studio?",
+    title: "Trả về Prelude Studio?",
     description:
-      "The locked chunks will be cleared so editors can modify the draft in Prelude Studio again.",
-    action: "Return to Studio",
-    success: "Returned to draft",
+      "Các đoạn đã khóa sẽ bị xóa để người biên tập tiếp tục sửa bản nháp trong Prelude Studio.",
+    action: "Trả về Studio",
+    success: "Đã trả về bản nháp",
   },
   publish: {
     run: publishRevision,
-    title: "Publish this version?",
+    title: "Ban hành bản sửa đổi này?",
     description:
-      "Questions will be answered from it. It replaces the currently published version, if there is one.",
-    action: "Publish",
-    success: "Publishing started",
+      "Các câu hỏi sẽ được trả lời từ phiên bản này và thay thế phiên bản đang ban hành (nếu có).",
+    action: "Ban hành",
+    success: "Đã bắt đầu ban hành",
   },
   archive: {
     run: archiveRevision,
-    title: "Withdraw this version?",
+    title: "Gỡ bản sửa đổi này?",
     description:
-      "Questions will no longer be answered from this guideline. You can publish it again later.",
-    action: "Withdraw",
-    success: "Withdrawn from search",
+      "Các câu hỏi sẽ không còn dùng hướng dẫn chuyên môn này. Bạn có thể ban hành lại sau.",
+    action: "Gỡ",
+    success: "Đã gỡ khỏi tra cứu",
     destructive: true,
   },
 }
@@ -95,7 +95,7 @@ export function RevisionActions({
   })
   const requestChanges = useManagementMutation({
     mutationFn: (note: string) => requestRevisionChanges(revision.id, note),
-    success: "Returned to Prelude Studio with feedback",
+    success: "Đã trả về Prelude Studio kèm nhận xét",
   })
 
   const button = (
@@ -129,7 +129,7 @@ export function RevisionActions({
                   variant="outline"
                   onClick={() => setChangeDialogOpen(true)}
                 >
-                  Request changes
+                  Yêu cầu chỉnh sửa
                 </Button>
                 {button(
                   "approve",
@@ -150,9 +150,9 @@ export function RevisionActions({
       {revision.review_note && revision.status === "draft" && (
         <Alert>
           <AlertDescription>
-            Last change request
+            Yêu cầu chỉnh sửa gần nhất
             {revision.review_requested_by
-              ? ` by ${revision.review_requested_by}`
+              ? ` của ${revision.review_requested_by}`
               : ""}
             : {revision.review_note}
           </AlertDescription>
@@ -162,7 +162,7 @@ export function RevisionActions({
       {revision.publish_error && (
         <Alert variant="destructive">
           <AlertDescription>
-            Publishing failed: {revision.publish_error}
+            Ban hành thất bại: {revision.publish_error}
           </AlertDescription>
         </Alert>
       )}
@@ -182,16 +182,16 @@ export function RevisionActions({
       <Dialog open={changeDialogOpen} onOpenChange={setChangeDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Request changes</DialogTitle>
+            <DialogTitle>Yêu cầu chỉnh sửa</DialogTitle>
             <DialogDescription>
-              Explain what needs to be fixed (page numbers, broken tables,
-              headings). This note will appear directly in Prelude Studio.
+              Nêu rõ những điểm cần sửa (số trang, bảng lỗi, tiêu đề). Ghi chú
+              này sẽ hiển thị trực tiếp trong Prelude Studio.
             </DialogDescription>
           </DialogHeader>
           <Textarea
             value={reviewNote}
             onChange={(event) => setReviewNote(event.target.value)}
-            placeholder="e.g. Page 14 table is missing its header; section II on page 22 needs a level 1 heading."
+            placeholder="Ví dụ: Bảng trang 14 thiếu dòng tiêu đề; mục II trang 22 cần tiêu đề cấp 1."
             rows={4}
           />
           <DialogFooter>
@@ -200,7 +200,7 @@ export function RevisionActions({
               onClick={() => setChangeDialogOpen(false)}
               disabled={requestChanges.isPending}
             >
-              Cancel
+              Hủy
             </Button>
             <Button
               variant="destructive"
@@ -216,7 +216,7 @@ export function RevisionActions({
                 })
               }
             >
-              Send back to Studio
+              Gửi lại Studio
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -236,24 +236,24 @@ function Progress({
     return (
       <span className="flex items-center gap-2" role="status">
         <Spinner aria-hidden />
-        Publishing… {revision.embedded_chunks} of{" "}
-        {count(revision.chunks, "passage")} ready
+        Đang ban hành… {revision.embedded_chunks}/
+        {count(revision.chunks, "đoạn")} sẵn sàng
       </span>
     )
   }
   if (revision.status === "draft") {
-    return `Being edited in Prelude Studio (${documentNumber}). Editors will submit it here once ready.`
+    return `Đang soạn trong Prelude Studio (${documentNumber}). Người biên tập sẽ gửi lên đây khi sẵn sàng.`
   }
   if (revision.status === "in_review") {
-    const by = revision.submitted_by ? ` by ${revision.submitted_by}` : ""
-    return `Submitted${by} for clinical approval. Inspect the QA report and passages below.`
+    const by = revision.submitted_by ? ` (${revision.submitted_by})` : ""
+    return `Đã gửi duyệt chuyên môn${by}. Kiểm tra báo cáo chất lượng và các đoạn bên dưới.`
   }
   if (revision.status === "approved") {
-    const by = revision.approved_by ? ` by ${revision.approved_by}` : ""
-    return `Approved${by}. Publish it to make it searchable.`
+    const by = revision.approved_by ? ` (${revision.approved_by})` : ""
+    return `Đã duyệt${by}. Ban hành để đưa vào tra cứu.`
   }
   if (revision.status === "published") {
-    return `Questions are answered from this version (${count(revision.chunks, "passage")}).`
+    return `Các câu hỏi đang được trả lời từ phiên bản này (${count(revision.chunks, "đoạn")}).`
   }
-  return "Not in search any more. You can go back to it by publishing it again."
+  return "Không còn trong tra cứu. Bạn có thể ban hành lại nếu cần dùng."
 }

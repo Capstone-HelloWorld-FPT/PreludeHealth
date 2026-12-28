@@ -43,7 +43,7 @@ export function PatientPage({
 }) {
   return (
     <WorkPage
-      title="Patient"
+      title="Người bệnh"
       needs={["patients.roadmaps.view", "patients.roadmaps.view_all"]}
     >
       {(access, user) => (
@@ -79,7 +79,7 @@ function Content({
             <p className="px-3 text-sm text-muted-foreground">
               {[
                 found.date_of_birth &&
-                  `${ageOf(found.date_of_birth)} years · ${formatBirthDate(found.date_of_birth)}`,
+                  `${ageOf(found.date_of_birth)} tuổi · ${formatBirthDate(found.date_of_birth)}`,
                 openEpisode(found)?.doctor?.full_name,
               ]
                 .filter(Boolean)
@@ -124,7 +124,7 @@ function Examinations({
     enabled: seesVisits,
   })
 
-  if (!episode) return <GroupNote>They have no treatment yet.</GroupNote>
+  if (!episode) return <GroupNote>Chưa có đợt điều trị.</GroupNote>
 
   // Reloading the page must not open the form again.
   const close = () => {
@@ -176,19 +176,19 @@ function Examinations({
               nodes={access.nodes}
             />
             <Group
-              title="Examinations"
+              title="Lần khám"
               count={list.length}
               actions={
                 seesVisits &&
                 (isMain || covered) && (
                   <Button size="sm" onClick={() => setIsExamining(true)}>
-                    New examination
+                    Khám mới
                   </Button>
                 )
               }
             >
               {list.length === 0 && (
-                <GroupNote>Nobody has examined them yet.</GroupNote>
+                <GroupNote>Chưa có lần khám nào.</GroupNote>
               )}
               {list.map((examination, i) => (
                 <ExaminationDetails
@@ -216,6 +216,11 @@ function Examinations({
   )
 }
 
+const stageStatusLabels: Record<string, string> = {
+  proposed: "đề xuất",
+  rejected: "bị từ chối",
+}
+
 function ExaminationDetails({
   examination,
   isLatest,
@@ -241,7 +246,7 @@ function ExaminationDetails({
         {examination.is_emergency && (
           <TriangleAlertIcon
             role="img"
-            aria-label="Emergency"
+            aria-label="Khẩn cấp"
             className="size-4 text-destructive"
           />
         )}
@@ -253,68 +258,69 @@ function ExaminationDetails({
         </span>
       </summary>
       <dl className="grid gap-x-6 gap-y-3 px-3 py-4 text-sm sm:grid-cols-3">
-        <Fact label="Diagnosis">
+        <Fact label="Chẩn đoán">
           {examination.diagnosis}
-          {!examination.is_stroke && " (not a stroke)"}
+          {!examination.is_stroke && " (không phải đột quỵ)"}
         </Fact>
         {examination.is_emergency && (
-          <Fact label="Emergency">
+          <Fact label="Khẩn cấp">
             <span className="font-medium text-destructive">
               {examination.is_new_stroke_suspected
-                ? "New stroke suspected"
-                : "Stroke less than a day old"}
+                ? "Nghi đột quỵ mới"
+                : "Đột quỵ dưới 24 giờ"}
             </span>
           </Fact>
         )}
         {examination.stroke_type && (
-          <Fact label="Type">{strokeTypeLabels[examination.stroke_type]}</Fact>
+          <Fact label="Loại">{strokeTypeLabels[examination.stroke_type]}</Fact>
         )}
         {examination.affected_side && (
-          <Fact label="Affected side">
+          <Fact label="Bên bị ảnh hưởng">
             {sideLabels[examination.affected_side]}
           </Fact>
         )}
         {onset_at && (
-          <Fact label="Began">
+          <Fact label="Khởi phát">
             {formatMoment(onset_at)}
-            {examination.onset_estimated && " (estimated)"}
+            {examination.onset_estimated && " (ước tính)"}
           </Fact>
         )}
         {examination.time_stage && (
-          <Fact label="Time since">
+          <Fact label="Thời gian từ khởi phát">
             {timeStageLabels[examination.time_stage]}
           </Fact>
         )}
         {clinical_stage && (
-          <Fact label="Clinical stage">
+          <Fact label="Giai đoạn lâm sàng">
             {stageLabels[clinical_stage]}
-            {clinical_stage_status !== "confirmed" &&
-              ` (${clinical_stage_status})`}
+            {clinical_stage_status &&
+              clinical_stage_status !== "confirmed" &&
+              ` (${stageStatusLabels[clinical_stage_status] ?? clinical_stage_status})`}
           </Fact>
         )}
         {examination.stage_reason && (
-          <Fact label="Note on the stage">{examination.stage_reason}</Fact>
+          <Fact label="Ghi chú giai đoạn">{examination.stage_reason}</Fact>
         )}
         {scores.length > 0 && (
-          <Fact label="Scores">
+          <Fact label="Thang điểm">
             {scores.map(([name, score]) => `${name} ${score}`).join(" · ")}
           </Fact>
         )}
-        <Fact label="Outpatient treatment">
+        <Fact label="Điều trị ngoại trú">
           {fitness
-            ? `${fitness.is_fit ? "Safe" : "Not safe"}: ${fitness.reason}`
-            : "Not decided"}
+            ? `${fitness.is_fit ? "An toàn" : "Không an toàn"}: ${fitness.reason}`
+            : "Chưa quyết định"}
         </Fact>
         {fitness && fitness.comorbidities.length > 0 && (
-          <Fact label="Other conditions">
-            {fitness.comorbidities.join("\n")}
-          </Fact>
+          <Fact label="Bệnh kèm theo">{fitness.comorbidities.join("\n")}</Fact>
         )}
         {fitness && fitness.current_medicines.length > 0 && (
-          <Fact label="Medicines">{fitness.current_medicines.join("\n")}</Fact>
+          <Fact label="Thuốc đang dùng">
+            {fitness.current_medicines.join("\n")}
+          </Fact>
         )}
         {fitness && (
-          <Fact label="Discharge paper">
+          <Fact label="Giấy ra viện">
             {fitness.discharge_paper_issuer
               ? [
                   fitness.discharge_paper_issuer,
@@ -323,7 +329,7 @@ function ExaminationDetails({
                 ]
                   .filter(Boolean)
                   .join(", ")
-              : `None${fitness.no_discharge_paper_reason ? `: ${fitness.no_discharge_paper_reason}` : ""}`}
+              : `Không có${fitness.no_discharge_paper_reason ? `: ${fitness.no_discharge_paper_reason}` : ""}`}
           </Fact>
         )}
       </dl>
@@ -340,7 +346,7 @@ function ExaminationDetails({
               >
                 {finding
                   ? (answerLabels[finding.answer] ?? finding.answer)
-                  : "Unknown"}
+                  : "Chưa rõ"}
                 {finding?.body_region &&
                   `, ${(regionLabels[finding.body_region] ?? finding.body_region).toLowerCase()}`}
               </span>

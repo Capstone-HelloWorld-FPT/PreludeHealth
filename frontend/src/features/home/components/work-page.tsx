@@ -62,7 +62,9 @@ function Page({
         ) : (
           <div className="mt-8">
             {access ? (
-              <GroupNote>Your account can&apos;t open this page.</GroupNote>
+              <GroupNote>
+                Tài khoản của bạn không có quyền mở trang này.
+              </GroupNote>
             ) : isError ? (
               <GroupNote
                 isAlert
@@ -72,11 +74,11 @@ function Page({
                     size="sm"
                     onClick={() => void refetch()}
                   >
-                    Try again
+                    Thử lại
                   </Button>
                 }
               >
-                Couldn&apos;t load this page.
+                Không tải được trang này.
               </GroupNote>
             ) : (
               <Skeleton className="h-9 w-full" />

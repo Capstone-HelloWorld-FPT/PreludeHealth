@@ -2,20 +2,20 @@ import { Wordmark } from "@/components/layout/wordmark"
 
 const footerColumns = [
   {
-    heading: "Care pathways",
+    heading: "Lộ trình chăm sóc",
     links: [
-      ["Stroke", "#pathway"],
-      ["All conditions", "#conditions"],
-      ["Ask a question", "#readers"],
+      ["Đột quỵ", "#pathway"],
+      ["Tất cả tình trạng", "#conditions"],
+      ["Đặt câu hỏi", "#readers"],
     ],
   },
   {
-    heading: "Resources for",
+    heading: "Tài nguyên dành cho",
     links: [
-      ["Patients", "#readers"],
-      ["Caregivers", "#readers"],
-      ["Clinicians", "#readers"],
-      ["Students", "#readers"],
+      ["Người bệnh", "#readers"],
+      ["Người nhà", "#readers"],
+      ["Bác sĩ", "#readers"],
+      ["Sinh viên", "#readers"],
     ],
   },
 ]
@@ -27,7 +27,7 @@ export function SiteFooter() {
         <div className="lg:col-span-4">
           <Wordmark />
           <p className="mt-4 text-sm text-graphite">
-            Rehabilitation answers, explained for you.
+            Giải đáp phục hồi chức năng, dễ hiểu cho bạn.
           </p>
         </div>
         {footerColumns.map((column) => (
@@ -51,7 +51,10 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-rule">
         <div className="flex flex-col gap-3 px-6 py-6 text-sm text-graphite sm:flex-row sm:justify-between sm:px-10">
-          <p>General information only. Not a substitute for your care team.</p>
+          <p>
+            Thông tin tham khảo chung, không thay thế cho đội ngũ điều trị của
+            bạn.
+          </p>
           <p className="shrink-0">© 2026 Prelude</p>
         </div>
       </div>

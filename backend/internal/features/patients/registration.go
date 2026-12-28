@@ -48,17 +48,17 @@ func (f *Feature) clean(d *Details) error {
 	born := care.ParseDay(d.DateOfBirth)
 	switch {
 	case d.FirstName == "":
-		return rest.Invalid("first_name", "Enter the first name.")
+		return rest.Invalid("first_name", "Hãy nhập tên.")
 	case d.LastName == "":
-		return rest.Invalid("last_name", "Enter the last name.")
+		return rest.Invalid("last_name", "Hãy nhập họ.")
 	case born.After(f.Today()) || born.Year() < 1900:
-		return rest.Invalid("date_of_birth", "Check the date of birth.")
+		return rest.Invalid("date_of_birth", "Hãy kiểm tra lại ngày sinh.")
 	case d.Phone != nil && !phonePattern.MatchString(*d.Phone):
-		return rest.Invalid("phone", "Enter a phone number, digits only.")
+		return rest.Invalid("phone", "Hãy nhập số điện thoại chỉ gồm các chữ số.")
 	case d.ContactName == nil && born.AddDate(18, 0, 0).After(f.Today()):
-		return rest.Invalid("contact_name", "Somebody has to sign for a patient under 18.")
+		return rest.Invalid("contact_name", "Người bệnh dưới 18 tuổi cần có người ký thay.")
 	case !d.UsesApp && d.AccountEmail != nil:
-		return rest.Invalid("account_email", "They must agree to use the application first.")
+		return rest.Invalid("account_email", "Người bệnh cần đồng ý sử dụng ứng dụng trước.")
 	}
 	return nil
 }
@@ -162,26 +162,26 @@ func (f *Feature) fill(
 		account.EmailEQ(strings.ToLower(*d.AccountEmail)), account.EmailVerifiedAtNotNil(), account.StatusEQ(account.StatusActive),
 	).Only(ctx)
 	if ent.IsNotFound(err) {
-		return rest.Invalid("account_email", "No account with this confirmed email.")
+		return rest.Invalid("account_email", "Không tìm thấy tài khoản có email đã xác minh này.")
 	}
 	if err != nil {
 		return err
 	}
 	if owner.ID == acc.ID {
-		return rest.Invalid("account_email", "Somebody else has to link your own record.")
+		return rest.Invalid("account_email", "Cần người khác liên kết hồ sơ của chính bạn.")
 	}
 	if earlier != nil && earlier.AccountID != nil {
 		if *earlier.AccountID == owner.ID {
 			return nil
 		}
-		return rest.Refuse("wrong_state", "This patient already has another account.")
+		return rest.Refuse("wrong_state", "Người bệnh này đã liên kết với một tài khoản khác.")
 	}
 	isTaken, err := db.Patient.Query().Where(patient.AccountIDEQ(owner.ID)).Exist(ctx)
 	if err != nil {
 		return err
 	}
 	if isTaken {
-		return rest.Invalid("account_email", "This account belongs to another patient.")
+		return rest.Invalid("account_email", "Tài khoản này đã thuộc về người bệnh khác.")
 	}
 	m.SetAccountID(owner.ID)
 	return nil
@@ -218,7 +218,7 @@ func requireNew(ctx context.Context, db *ent.Client, d *Details) error {
 		patient.FirstNameEqualFold(d.FirstName), patient.LastNameEqualFold(d.LastName),
 	).Exist(ctx)
 	if err == nil && same {
-		err = rest.Refuse("patient_exists", "This patient is already registered. Look for their name or phone number.")
+		err = rest.Refuse("patient_exists", "Người bệnh này đã được đăng ký. Hãy tìm theo tên hoặc số điện thoại.")
 	}
 	return err
 }

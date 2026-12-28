@@ -48,7 +48,7 @@ function SidebarReopen() {
 
   return (
     <SidebarTrigger
-      aria-label="Open sidebar"
+      aria-label="Mở thanh bên"
       variant="outline"
       className="fixed bottom-4 left-4 z-20 bg-background shadow-md"
     />

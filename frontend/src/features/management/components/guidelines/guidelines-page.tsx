@@ -22,7 +22,7 @@ const helper = createColumnHelper<DataTableFeatures, Guideline>()
 const columns = helper.columns([
   helper.accessor("document_number", {
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Decree" />
+      <DataTableColumnHeader column={column} title="Số quyết định" />
     ),
     cell: ({ getValue, row }) => (
       <Link
@@ -35,11 +35,11 @@ const columns = helper.columns([
     ),
     sortFn: "text",
     enableHiding: false,
-    meta: { label: "Decree" },
+    meta: { label: "Số quyết định" },
   }),
   helper.accessor("title", {
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Title" />
+      <DataTableColumnHeader column={column} title="Tiêu đề" />
     ),
     cell: ({ getValue }) => (
       <span
@@ -50,19 +50,19 @@ const columns = helper.columns([
       </span>
     ),
     sortFn: "text",
-    meta: { label: "Title" },
+    meta: { label: "Tiêu đề" },
   }),
   helper.accessor((guideline) => KIND_LABELS[guideline.kind], {
     id: "kind",
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Type" />
+      <DataTableColumnHeader column={column} title="Loại" />
     ),
     sortFn: "text",
-    meta: { label: "Type", className: "hidden lg:table-cell" },
+    meta: { label: "Loại", className: "hidden lg:table-cell" },
   }),
   helper.accessor("effective_on", {
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Effective on" />
+      <DataTableColumnHeader column={column} title="Ngày hiệu lực" />
     ),
     cell: ({ getValue }) => (
       <span className="whitespace-nowrap">
@@ -71,12 +71,12 @@ const columns = helper.columns([
     ),
     sortFn: "text",
     enableGlobalFilter: false,
-    meta: { label: "Effective on" },
+    meta: { label: "Ngày hiệu lực" },
   }),
   helper.accessor((guideline) => VALIDITY_LABELS[guideline.validity], {
     id: "validity",
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Validity" />
+      <DataTableColumnHeader column={column} title="Hiệu lực" />
     ),
     cell: ({ getValue, row }) => (
       <Badge
@@ -86,45 +86,45 @@ const columns = helper.columns([
       </Badge>
     ),
     sortFn: "text",
-    meta: { label: "Validity" },
+    meta: { label: "Hiệu lực" },
   }),
   helper.accessor((guideline) => guideline.draft?.status ?? "", {
     id: "review",
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Review" />
+      <DataTableColumnHeader column={column} title="Duyệt" />
     ),
     cell: ({ row: { original } }) => {
       const draft = original.draft
       if (!draft) return <span className="text-muted-foreground">—</span>
       if (draft.status === "in_review") {
-        return <Badge>Waiting for approval</Badge>
+        return <Badge>Chờ duyệt</Badge>
       }
       if (draft.status === "approved") {
         return (
           <Badge variant="secondary">
-            {draft.publishing ? "Publishing…" : "Ready to publish"}
+            {draft.publishing ? "Đang ban hành…" : "Sẵn sàng ban hành"}
           </Badge>
         )
       }
       return (
         <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
           {draft.has_review_note
-            ? "Changes requested"
-            : `Studio draft (${draft.approved}/${draft.blocks})`}
+            ? "Yêu cầu chỉnh sửa"
+            : `Bản nháp Studio (${draft.approved}/${draft.blocks})`}
         </span>
       )
     },
     enableGlobalFilter: false,
-    meta: { label: "Review" },
+    meta: { label: "Duyệt" },
   }),
-  helper.accessor((guideline) => (guideline.published ? "Published" : "—"), {
+  helper.accessor((guideline) => (guideline.published ? "Đã ban hành" : "—"), {
     id: "published",
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Search" />
+      <DataTableColumnHeader column={column} title="Tra cứu" />
     ),
     sortFn: "text",
     enableGlobalFilter: false,
-    meta: { label: "Search" },
+    meta: { label: "Tra cứu" },
   }),
 ])
 
@@ -144,8 +144,8 @@ export function GuidelinesPage() {
     return (
       <QueryError
         error={guidelines.error}
-        forbidden="Your account isn't allowed to view guidelines."
-        fallback="Couldn't load guidelines. Try reloading the page."
+        forbidden="Tài khoản của bạn không có quyền xem hướng dẫn chuyên môn."
+        fallback="Không thể tải hướng dẫn chuyên môn. Thử tải lại trang."
       />
     )
   }
@@ -156,25 +156,29 @@ export function GuidelinesPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-2" role="tablist" aria-label="Guideline views">
+        <div
+          className="flex gap-2"
+          role="tablist"
+          aria-label="Chế độ xem hướng dẫn chuyên môn"
+        >
           <Button
             size="sm"
             variant={tab === "queue" ? "default" : "outline"}
             onClick={() => setTab("queue")}
           >
-            Review queue ({queued.length})
+            Chờ duyệt ({queued.length})
           </Button>
           <Button
             size="sm"
             variant={tab === "library" ? "default" : "outline"}
             onClick={() => setTab("library")}
           >
-            All guidelines ({guidelines.data.length})
+            Tất cả hướng dẫn ({guidelines.data.length})
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">
-          Create decrees and edit drafts in Prelude Studio. Use this dashboard
-          to approve, request changes, and publish.
+          Tạo quyết định và chỉnh bản nháp trong Prelude Studio. Dùng trang này
+          để duyệt, yêu cầu chỉnh sửa và ban hành.
         </p>
       </div>
 
@@ -182,11 +186,11 @@ export function GuidelinesPage() {
         columns={columns}
         data={visible}
         getRowId={getGuidelineId}
-        searchPlaceholder="Search by number or title"
+        searchPlaceholder="Tìm theo số hiệu hoặc tiêu đề"
         emptyMessage={
           tab === "queue"
-            ? "No revisions waiting for review or publishing."
-            : "No guidelines yet. Add decrees in Prelude Studio."
+            ? "Không có bản sửa đổi nào chờ duyệt hoặc ban hành."
+            : "Chưa có hướng dẫn chuyên môn nào. Hãy thêm quyết định trong Prelude Studio."
         }
       />
     </div>

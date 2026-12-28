@@ -102,7 +102,7 @@ func (f *Feature) Register(grp *huma.Group) {
 func ChangeError(ctx context.Context, err error, notFound, failed string) error {
 	switch {
 	case errors.Is(err, rbac.ErrForbidden):
-		return huma.Error403Forbidden("You can only change permissions that you hold yourself.")
+		return huma.Error403Forbidden("Bạn chỉ có thể thay đổi những quyền mà chính bạn đang có.")
 	case ent.IsNotFound(err):
 		return huma.Error404NotFound(notFound)
 	default:

@@ -61,7 +61,7 @@ it("loads a user's access only once the sheet opens", async () => {
   unmount()
 
   renderWithClient(sheet(true))
-  expect(await screen.findByText("No roles yet.")).toBeInTheDocument()
+  expect(await screen.findByText("Chưa có vai trò nào.")).toBeInTheDocument()
   expect(api.count(ACCESS)).toBe(1)
 })
 
@@ -70,7 +70,7 @@ it("explains when the account may not view permissions", async () => {
   renderWithClient(sheet(true))
 
   expect(
-    await screen.findByText(/isn't allowed to view this user's permissions/)
+    await screen.findByText(/không có quyền xem quyền của người dùng này/)
   ).toBeInTheDocument()
 })
 
@@ -79,9 +79,9 @@ it("asks for a role before calling the API", async () => {
   renderWithClient(sheet(true))
   await screen.findByRole("option", { name: "Reviewer" })
 
-  await userEvent.click(screen.getByRole("button", { name: "Assign role" }))
+  await userEvent.click(screen.getByRole("button", { name: "Gán vai trò" }))
 
-  expect(await screen.findByText("Choose a role.")).toBeInTheDocument()
+  expect(await screen.findByText("Chọn một vai trò.")).toBeInTheDocument()
   expect(api.count(ASSIGN)).toBe(0)
 })
 
@@ -90,8 +90,8 @@ it("assigns a role, then reloads the user's access", async () => {
   renderWithClient(sheet(true))
   await screen.findByRole("option", { name: "Reviewer" })
 
-  await userEvent.selectOptions(screen.getByLabelText("Role"), "Reviewer")
-  await userEvent.click(screen.getByRole("button", { name: "Assign role" }))
+  await userEvent.selectOptions(screen.getByLabelText("Vai trò"), "Reviewer")
+  await userEvent.click(screen.getByRole("button", { name: "Gán vai trò" }))
 
   await waitFor(() => expect(api.count(ACCESS)).toBe(2))
   expect(api.requests).toContainEqual({ route: ASSIGN, body: { role_id: 3 } })
@@ -110,8 +110,8 @@ it("shows the API's message beside the field it is about", async () => {
   renderWithClient(sheet(true))
   await screen.findByRole("option", { name: "Reviewer" })
 
-  await userEvent.selectOptions(screen.getByLabelText("Role"), "Reviewer")
-  await userEvent.click(screen.getByRole("button", { name: "Assign role" }))
+  await userEvent.selectOptions(screen.getByLabelText("Vai trò"), "Reviewer")
+  await userEvent.click(screen.getByRole("button", { name: "Gán vai trò" }))
 
   expect(await screen.findByText("Role was deleted.")).toBeInTheDocument()
 })

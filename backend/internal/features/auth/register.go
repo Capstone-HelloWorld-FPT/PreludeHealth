@@ -30,7 +30,7 @@ type RegisterInput struct {
 func (f *Feature) register(ctx context.Context, in *RegisterInput) (*SessionResponse, error) {
 	email := strings.ToLower(strings.TrimSpace(in.Body.Email))
 	if !f.Limiter.Allow("register:"+email, 5, time.Minute) {
-		return nil, huma.Error429TooManyRequests("Too many registration attempts.")
+		return nil, huma.Error429TooManyRequests("Bạn thử đăng ký quá nhiều lần. Hãy thử lại sau.")
 	}
 	dateOfBirth, err := ParseDateOfBirth(in.Body.DateOfBirth)
 	if err != nil {
@@ -45,11 +45,11 @@ func (f *Feature) register(ctx context.Context, in *RegisterInput) (*SessionResp
 
 	hashed, err := authn.HashPassword(in.Body.Password)
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to hash password.")
+		return nil, huma.Error500InternalServerError("Không mã hóa được mật khẩu. Hãy thử lại.")
 	}
 	otpPlain, otpHash, err := authn.GenerateOTP()
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to generate OTP.")
+		return nil, huma.Error500InternalServerError("Không tạo được mã xác minh. Hãy thử lại.")
 	}
 
 	acc, err := db.WithTxValue(ctx, f.DB, func(tx *ent.Tx) (*ent.Account, error) {
@@ -80,9 +80,9 @@ func (f *Feature) register(ctx context.Context, in *RegisterInput) (*SessionResp
 	})
 	if err != nil {
 		if ent.IsConstraintError(err) {
-			return nil, huma.Error409Conflict("An account with this email already exists.")
+			return nil, huma.Error409Conflict("Email này đã được đăng ký tài khoản.")
 		}
-		return nil, huma.Error500InternalServerError("Failed to create account.")
+		return nil, huma.Error500InternalServerError("Không tạo được tài khoản. Hãy thử lại.")
 	}
 
 	if f.Mailer != nil {

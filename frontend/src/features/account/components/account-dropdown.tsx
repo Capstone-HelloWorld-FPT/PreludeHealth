@@ -38,7 +38,7 @@ export function AccountDropdown({
       <DropdownMenu>
         <DropdownMenuTrigger
           render={trigger}
-          aria-label={`Account menu for ${user.full_name}`}
+          aria-label={`Menu tài khoản của ${user.full_name}`}
         >
           {children}
         </DropdownMenuTrigger>
@@ -46,7 +46,7 @@ export function AccountDropdown({
           {firstItems}
           <DropdownMenuItem onClick={() => setSettingsOpen(true)}>
             <Settings2Icon aria-hidden />
-            Settings
+            Cài đặt
           </DropdownMenuItem>
           <DropdownMenuItem
             disabled={logout.isPending}
@@ -57,7 +57,7 @@ export function AccountDropdown({
             }
           >
             <LogOutIcon aria-hidden />
-            Log out
+            Đăng xuất
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

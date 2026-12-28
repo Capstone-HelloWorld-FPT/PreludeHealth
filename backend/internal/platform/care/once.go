@@ -33,7 +33,7 @@ func (c *Clinic) Once(
 				return uuid.Nil, err
 			}
 			if earlier.Action != action || earlier.OutcomeID == nil {
-				return uuid.Nil, rest.Refuse("client_key_reused", "This client key was already used for another action.")
+				return uuid.Nil, rest.Refuse("client_key_reused", "Khóa yêu cầu này đã được dùng cho một thao tác khác.")
 			}
 			return *earlier.OutcomeID, nil
 		}

@@ -84,7 +84,7 @@ export function Conversation() {
                 {status === "submitted" && (
                   <Trace role="status">
                     <TraceLine status="running">
-                      <TraceTitle>Thinking</TraceTitle>
+                      <TraceTitle>Đang suy nghĩ</TraceTitle>
                     </TraceLine>
                   </Trace>
                 )}
@@ -92,7 +92,7 @@ export function Conversation() {
                   <Alert variant="destructive">
                     <AlertDescription>
                       {error instanceof TypeError
-                        ? "Couldn't reach the server. Try again later."
+                        ? "Không kết nối được máy chủ. Bạn thử lại sau."
                         : error.message}
                     </AlertDescription>
                     {!blocked && (
@@ -102,7 +102,7 @@ export function Conversation() {
                           variant="outline"
                           onClick={() => void regenerate()}
                         >
-                          Try again
+                          Thử lại
                         </Button>
                       </AlertAction>
                     )}
@@ -124,11 +124,11 @@ function Welcome({ onPick }: { onPick: (question: string) => void }) {
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 p-4 md:p-6">
       <div className="space-y-1">
         <h2 className="text-xl font-semibold">
-          What do you need from the guidelines?
+          Bạn cần tra cứu gì trong hướng dẫn chuyên môn?
         </h2>
         <p className="text-sm text-muted-foreground">
-          Answers come from the Ministry of Health&apos;s rehabilitation
-          guidelines in force, with the passages they rely on.
+          Câu trả lời dựa trên hướng dẫn chuyên môn phục hồi chức năng hiện hành
+          của Bộ Y tế, kèm theo các đoạn trích liên quan.
         </p>
       </div>
       <ul className="flex flex-col items-start gap-2">

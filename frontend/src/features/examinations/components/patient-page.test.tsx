@@ -157,32 +157,30 @@ async function pick(question: string | RegExp, answer: string) {
 it("records what the main doctor found, and never guesses the rest", async () => {
   const api = open(me, doctorMay)
   const user = userEvent.setup()
-  await user.click(
-    await screen.findByRole("button", { name: "New examination" })
-  )
+  await user.click(await screen.findByRole("button", { name: "Khám mới" }))
   // Filled in from the last time, unlike what has to be looked at again.
-  expect(screen.getByLabelText("Diagnosis")).toHaveValue("Ischemic stroke")
+  expect(screen.getByLabelText("Chẩn đoán")).toHaveValue("Ischemic stroke")
   expect(
-    within(screen.getByRole("radiogroup", { name: /^Stage/ })).getByRole(
+    within(screen.getByRole("radiogroup", { name: /^Giai đoạn/ })).getByRole(
       "radio",
-      { name: "Spastic" }
+      { name: "Liệt cứng" }
     )
   ).not.toBeChecked()
 
-  await pick("Do you suspect a new stroke?", "No")
-  await pick(/^Stage/, "Integration")
-  await pick("Can stand", "Yes")
-  await pick("Fracture that hasn't healed", "No")
+  await pick("Có nghi đột quỵ mới không?", "Không")
+  await pick(/^Giai đoạn/, "Hòa nhập")
+  await pick("Đứng được", "Có")
+  await pick("Gãy xương chưa lành", "Không")
   await user.type(screen.getByLabelText(/^Barthel/), "60")
-  await pick("Is it safe for them?", "Yes")
-  await user.type(screen.getByLabelText("Reason"), "Stable")
-  await user.type(screen.getByLabelText("Why there is no paper"), "Lost")
+  await pick("Có an toàn để điều trị ngoại trú?", "Có")
+  await user.type(screen.getByLabelText("Lý do"), "Stable")
+  await user.type(screen.getByLabelText("Lý do không có giấy ra viện"), "Lost")
   await user.click(
-    screen.getByRole("button", { name: "Save and finish the visit" })
+    screen.getByRole("button", { name: "Lưu và hoàn tất lịch khám" })
   )
 
   expect(
-    await screen.findByRole("button", { name: "New examination" })
+    await screen.findByRole("button", { name: "Khám mới" })
   ).toBeInTheDocument()
   const sent = api.requests.find(({ route }) => route === SAVE)?.body
   expect(sent).toMatchObject({
@@ -202,15 +200,13 @@ it("records what the main doctor found, and never guesses the rest", async () =>
 it("warns about an emergency, and lets a covering doctor go once the visit is over", async () => {
   const api = open(other, doctorMay)
   const user = userEvent.setup()
+  await user.click(await screen.findByRole("button", { name: "Khám mới" }))
+  expect(screen.queryByText("Điều trị ngoại trú")).toBeNull()
+  await pick("Có nghi đột quỵ mới không?", "Có")
+  expect(screen.getByRole("alert")).toHaveTextContent("cấp cứu")
+  await pick(/^Giai đoạn/, "Liệt cứng")
   await user.click(
-    await screen.findByRole("button", { name: "New examination" })
-  )
-  expect(screen.queryByText("Outpatient treatment")).toBeNull()
-  await pick("Do you suspect a new stroke?", "Yes")
-  expect(screen.getByRole("alert")).toHaveTextContent("emergency")
-  await pick(/^Stage/, "Spastic")
-  await user.click(
-    screen.getByRole("button", { name: "Save and finish the visit" })
+    screen.getByRole("button", { name: "Lưu và hoàn tất lịch khám" })
   )
   expect(await screen.findByText("Home")).toBeInTheDocument()
   // The record is closed to them now, so nothing asks for it again.
@@ -223,22 +219,22 @@ it("warns about an emergency, and lets a covering doctor go once the visit is ov
 it("shows a therapist the examination, without a way to change it", async () => {
   open(other, ["patients.roadmaps.view"])
   expect(await screen.findByText("Ischemic stroke")).toBeInTheDocument()
-  expect(screen.getAllByText("Unknown")).toHaveLength(7)
-  expect(screen.queryByRole("button", { name: "New examination" })).toBeNull()
+  expect(screen.getAllByText("Chưa rõ")).toHaveLength(7)
+  expect(screen.queryByRole("button", { name: "Khám mới" })).toBeNull()
 })
 
 it("asks to end the treatment of somebody who can't be reached", async () => {
   const api = open(me, [...doctorMay, "patients.roadmaps.approve"])
   const user = userEvent.setup()
   await user.click(
-    await screen.findByRole("button", { name: "End the treatment" })
+    await screen.findByRole("button", { name: "Đóng đợt điều trị" })
   )
-  await user.selectOptions(screen.getByLabelText("Reason"), "lost_contact")
-  await user.type(screen.getByLabelText("Summary"), "Stopped coming")
-  await user.click(screen.getByRole("button", { name: "Ask to end it" }))
+  await user.selectOptions(screen.getByLabelText("Lý do"), "lost_contact")
+  await user.type(screen.getByLabelText("Tổng kết"), "Stopped coming")
+  await user.click(screen.getByRole("button", { name: "Đề nghị đóng" }))
   // It only waits, so the doctor stays on the record.
   expect(
-    await screen.findByRole("button", { name: "End the treatment" })
+    await screen.findByRole("button", { name: "Đóng đợt điều trị" })
   ).toBeInTheDocument()
   expect(api.requests.find(({ route }) => route === CLOSE)?.body).toEqual({
     reason: "lost_contact",
@@ -252,11 +248,11 @@ it("shows what holds the treatment up", async () => {
     is_closing: true,
     hospitalized_at: "2026-02-01T01:00:00Z",
   })
-  expect(await screen.findByText(/In hospital since/)).toBeInTheDocument()
+  expect(await screen.findByText(/Đang nằm viện từ/)).toBeInTheDocument()
   expect(
-    await screen.findByText(/The main doctor can end it from 1 Mar 2026/)
+    await screen.findByText(/Bác sĩ chính có thể đóng từ 01\/03\/2026/)
   ).toBeInTheDocument()
   expect(
-    screen.queryByRole("button", { name: "They are in hospital" })
+    screen.queryByRole("button", { name: "Người bệnh đang nằm viện" })
   ).toBeNull()
 })

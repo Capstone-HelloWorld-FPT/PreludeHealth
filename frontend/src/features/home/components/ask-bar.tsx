@@ -25,11 +25,11 @@ export function AskBar() {
       <div className="flex items-end gap-3 rounded-[1.75rem] border bg-background p-2 pl-6 shadow-md transition-[border-color,box-shadow] focus-within:border-lagoon focus-within:ring-3 focus-within:ring-lagoon/20">
         {/* One line that grows with a longer question. */}
         <textarea
-          aria-label="Ask the guidelines"
+          aria-label="Hỏi hướng dẫn chuyên môn"
           aria-describedby={noteId}
           rows={1}
           className="field-sizing-content max-h-40 min-w-0 flex-1 resize-none self-center bg-transparent py-2 text-base outline-none placeholder:truncate placeholder:text-muted-foreground"
-          placeholder="Ask about a condition or a technique"
+          placeholder="Hỏi về tình trạng hoặc kỹ thuật tập"
           maxLength={4000}
           value={text}
           onChange={(event) => setText(event.target.value)}
@@ -48,7 +48,7 @@ export function AskBar() {
         <Button
           type="submit"
           size="icon"
-          aria-label="Send"
+          aria-label="Gửi"
           className="size-10 rounded-full bg-lagoon hover:bg-lagoon/90 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
           disabled={!question}
         >
@@ -56,7 +56,7 @@ export function AskBar() {
         </Button>
       </div>
       <p id={noteId} className="mt-2 px-6 text-xs text-muted-foreground">
-        Don&apos;t include anything that identifies a patient.
+        Không nhập thông tin nhận dạng người bệnh.
       </p>
     </form>
   )

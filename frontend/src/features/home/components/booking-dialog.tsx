@@ -61,8 +61,8 @@ export function BookingDialog({
           <DialogTitle className="text-lg">{patient.full_name}</DialogTitle>
           <DialogDescription>
             {patient.date_of_birth
-              ? `${ageOf(patient.date_of_birth)} years · ${formatBirthDate(patient.date_of_birth)}`
-              : "No birth date"}
+              ? `${ageOf(patient.date_of_birth)} tuổi · ${formatBirthDate(patient.date_of_birth)}`
+              : "Chưa có ngày sinh"}
           </DialogDescription>
         </DialogHeader>
         <ul className="space-y-2.5">
@@ -75,12 +75,12 @@ export function BookingDialog({
           </Line>
           <Line icon={UserRoundIcon}>
             {staff.full_name}
-            {entry.isCovering && " (covering)"}
+            {entry.isCovering && " (khám thay)"}
           </Line>
           <Line icon={CircleDotIcon}>{statusLabels[entry.status]}</Line>
           {entry.isUnanswered && (
             <Line icon={MessageCircleQuestionIcon}>
-              Hasn&apos;t said if they keep the day
+              Chưa xác nhận giữ ngày khám
             </Line>
           )}
         </ul>
@@ -97,7 +97,7 @@ export function BookingDialog({
                 />
               }
             >
-              Examine
+              Khám
             </Button>
           </DialogFooter>
         )}
@@ -112,7 +112,7 @@ export function BookingDialog({
                 />
               }
             >
-              Open session
+              Mở buổi tập
             </Button>
           </DialogFooter>
         )}
@@ -124,7 +124,7 @@ export function BookingDialog({
                 disabled={isPending}
                 onClick={() => markMissed.mutate(entry, { onSuccess: onClose })}
               >
-                Didn&apos;t come
+                Vắng
               </Button>
             )}
             {canCheckIn && (
@@ -132,7 +132,7 @@ export function BookingDialog({
                 disabled={isPending}
                 onClick={() => checkIn.mutate(entry, { onSuccess: onClose })}
               >
-                Check in
+                Tiếp nhận
               </Button>
             )}
           </DialogFooter>

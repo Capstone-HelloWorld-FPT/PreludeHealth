@@ -53,22 +53,22 @@ type DeletePermissionInput struct {
 func (f *Feature) setPermission(ctx context.Context, in *SetPermissionInput) (*PermissionResponse, error) {
 	p, _ := authn.FromContext(ctx)
 	if err := f.Checker.RequireAny(ctx, p.Account, rbac.RolesUpdate); err != nil {
-		return nil, huma.Error403Forbidden("Missing permission: roles.update")
+		return nil, huma.Error403Forbidden("Thiếu quyền: roles.update")
 	}
 	if _, err := f.DB.Role.Get(ctx, in.RoleID); err != nil {
-		return nil, ChangeError(ctx, err, "Role not found.", "Failed to set role permission.")
+		return nil, ChangeError(ctx, err, "Không tìm thấy vai trò.", "Không đặt được quyền cho vai trò. Hãy thử lại.")
 	}
 	return SetPermissionNode(ctx, f.DB, f.Checker, p.Account, permissionnode.SubjectTypeRole, in.RoleID, in.Body,
-		"role.permission_set", "role", "Role not found.", "Failed to set role permission.")
+		"role.permission_set", "role", "Không tìm thấy vai trò.", "Không đặt được quyền cho vai trò. Hãy thử lại.")
 }
 
 func (f *Feature) deletePermission(ctx context.Context, in *DeletePermissionInput) (*struct{}, error) {
 	p, _ := authn.FromContext(ctx)
 	if err := f.Checker.RequireAny(ctx, p.Account, rbac.RolesUpdate); err != nil {
-		return nil, huma.Error403Forbidden("Missing permission: roles.update")
+		return nil, huma.Error403Forbidden("Thiếu quyền: roles.update")
 	}
 	return nil, DeletePermissionNode(ctx, f.DB, f.Checker, p.Account, permissionnode.SubjectTypeRole, in.RoleID, in.NodeID,
-		"role.permission_removed", "role", "Failed to remove role permission.")
+		"role.permission_removed", "role", "Không gỡ được quyền khỏi vai trò. Hãy thử lại.")
 }
 
 // SetPermissionNode validates, checks privilege escalation, upserts a permission node, and records the audit entry.
@@ -87,7 +87,7 @@ func SetPermissionNode(
 ) (*PermissionResponse, error) {
 	pat := rbac.NewPattern(in.Node)
 	if !pat.IsKnown() {
-		return nil, huma.Error422UnprocessableEntity("Unknown permission node.")
+		return nil, huma.Error422UnprocessableEntity("Quyền không hợp lệ.")
 	}
 	if err := checker.RequireMayChangeNode(ctx, actor, pat, rbac.Scope(in.Context)); err != nil {
 		return nil, ChangeError(ctx, err, notFound, failed)
@@ -149,7 +149,7 @@ func DeletePermissionNode(
 		})
 	}
 	if err != nil {
-		return ChangeError(ctx, err, "Permission node not found.", failed)
+		return ChangeError(ctx, err, "Không tìm thấy quyền.", failed)
 	}
 	return nil
 }

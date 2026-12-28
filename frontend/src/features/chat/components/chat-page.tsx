@@ -14,7 +14,7 @@ export function ChatPage() {
         <ChatSidebar user={user} onNewChat={() => setChat(chat + 1)} />
       )}
     >
-      <h1 className="sr-only">Chat</h1>
+      <h1 className="sr-only">Trò chuyện</h1>
       <Conversation key={chat} />
     </AppShell>
   )

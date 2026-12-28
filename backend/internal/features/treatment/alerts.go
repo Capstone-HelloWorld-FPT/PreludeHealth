@@ -286,7 +286,7 @@ func (f *Feature) closeAlert(ctx context.Context, acc *ent.Account, in *CloseAle
 				return err
 			}
 			if examination == nil || !examination.RecordedAt.After(open.ReportedAt) {
-				return rest.Refuse("not_examined", "Examine the patient first, or say that it was a false alarm.")
+				return rest.Refuse("not_examined", "Hãy khám người bệnh trước, hoặc xác nhận đây là báo nhầm.")
 			}
 		}
 		err = open.Update().SetOutcome(strings.TrimSpace(in.Body.Outcome)).SetIsFalseAlarm(in.Body.IsFalseAlarm).
@@ -314,27 +314,27 @@ func (f *Feature) trainable(ctx context.Context, db *ent.Client, cs *care.Case) 
 		return nil, err
 	}
 	if version == nil {
-		return nil, rest.Refuse("no_roadmap", "No roadmap is approved yet.")
+		return nil, rest.Refuse("no_roadmap", "Chưa có lộ trình nào được duyệt.")
 	}
 	open, err := openAlert(ctx, db, cs.Episode.ID)
 	if err != nil {
 		return nil, err
 	}
 	if open != nil {
-		return version, rest.Refuse("alert_open", "The patient felt unwell. The main doctor has to look at it first.")
+		return version, rest.Refuse("alert_open", "Người bệnh báo thấy không ổn. Bác sĩ chính cần xem xét trước.")
 	}
 	if err := cs.RequireActive(); err != nil {
 		return version, err
 	}
 	if version.PausedAt != nil {
-		return version, rest.Refuse("roadmap_paused", "The roadmap is paused.")
+		return version, rest.Refuse("roadmap_paused", "Lộ trình đang tạm dừng.")
 	}
 	consent, err := latestConsent(ctx, db, version)
 	if err != nil {
 		return nil, err
 	}
 	if version.Status != roadmapversion.StatusApproved || !isAgreed(consent) {
-		return version, rest.Refuse("not_agreed", "The patient hasn't agreed to this roadmap yet.")
+		return version, rest.Refuse("not_agreed", "Người bệnh chưa đồng ý điều trị theo lộ trình này.")
 	}
 	return version, nil
 }

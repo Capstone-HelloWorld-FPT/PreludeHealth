@@ -63,7 +63,7 @@ func toDTO(t *ent.Technique) ExerciseDTO {
 		r := rules[place]
 		dto.Locks, dto.TooEarly, dto.Cautions = reasonsOf(r.locks), reasonsOf(r.tooEarly), reasonsOf(r.cautions)
 		if r.notFlaccid {
-			dto.Cautions = append(dto.Cautions, "Still in the flaccid stage")
+			dto.Cautions = append(dto.Cautions, "Vẫn còn ở giai đoạn liệt mềm")
 		}
 	}
 	return dto

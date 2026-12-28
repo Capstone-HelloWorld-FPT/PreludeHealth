@@ -15,13 +15,13 @@ import type { ManagedUser } from "../../types"
 export type AccountStatus = "verified" | "pending"
 
 export const STATUS_LABELS: Record<AccountStatus, string> = {
-  verified: "Verified",
-  pending: "Awaiting email verification",
+  verified: "Đã xác minh",
+  pending: "Chờ xác minh email",
 }
 
 const MAX_ROLE_BADGES = 2
 
-const SUPER_ADMIN = "Super admin"
+const SUPER_ADMIN = "Quản trị viên cấp cao"
 
 const helper = createColumnHelper<DataTableFeatures, ManagedUser>()
 
@@ -35,7 +35,7 @@ export const userColumns = helper.columns([
           table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected()
         }
         onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-        aria-label="Select all on this page"
+        aria-label="Chọn tất cả trên trang này"
       />
     ),
     cell: ({ row }) => (
@@ -47,7 +47,7 @@ export const userColumns = helper.columns([
           <Checkbox
             checked={!!selected}
             onCheckedChange={(value) => row.toggleSelected(!!value)}
-            aria-label={`Select ${row.original.full_name}`}
+            aria-label={`Chọn ${row.original.full_name}`}
           />
         )}
       </Subscribe>
@@ -58,7 +58,7 @@ export const userColumns = helper.columns([
   }),
   helper.accessor("full_name", {
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="User" />
+      <DataTableColumnHeader column={column} title="Người dùng" />
     ),
     cell: ({ row }) => (
       <div className="flex items-center gap-2.5">
@@ -68,7 +68,7 @@ export const userColumns = helper.columns([
     ),
     sortFn: "text",
     enableHiding: false,
-    meta: { label: "User" },
+    meta: { label: "Người dùng" },
   }),
   helper.accessor((user) => user.email, {
     id: "email",
@@ -80,14 +80,14 @@ export const userColumns = helper.columns([
   }),
   helper.accessor("created_at", {
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Joined" />
+      <DataTableColumnHeader column={column} title="Ngày tham gia" />
     ),
     cell: ({ getValue }) => (
       <span className="tabular-nums">{formatDate(new Date(getValue()))}</span>
     ),
     sortFn: "text",
     enableGlobalFilter: false,
-    meta: { label: "Joined", className: "hidden xl:table-cell" },
+    meta: { label: "Ngày tham gia", className: "hidden xl:table-cell" },
   }),
   helper.accessor(
     (user) =>
@@ -98,12 +98,12 @@ export const userColumns = helper.columns([
     {
       id: "roles",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Roles" />
+        <DataTableColumnHeader column={column} title="Vai trò" />
       ),
       cell: ({ row }) => <RoleBadges user={row.original} />,
       sortFn: "text",
       filterFn: "presence",
-      meta: { label: "Roles" },
+      meta: { label: "Vai trò" },
     }
   ),
   helper.accessor(
@@ -111,7 +111,7 @@ export const userColumns = helper.columns([
     {
       id: "status",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Status" />
+        <DataTableColumnHeader column={column} title="Trạng thái" />
       ),
       cell: ({ getValue }) => (
         <Badge variant={getValue() === "verified" ? "default" : "secondary"}>
@@ -121,7 +121,7 @@ export const userColumns = helper.columns([
       sortFn: "text",
       filterFn: "equalsString",
       enableGlobalFilter: false,
-      meta: { label: "Status" },
+      meta: { label: "Trạng thái" },
     }
   ),
   helper.display({
@@ -135,7 +135,7 @@ function RoleBadges({ user }: { user: ManagedUser }) {
   // Roles don't matter for a super admin, who already holds every permission...
   if (user.is_super_admin) {
     return (
-      <Badge title="Set by SUPER_ADMINS on the server">
+      <Badge title="Thiết lập qua SUPER_ADMINS trên máy chủ">
         <CrownIcon aria-hidden />
         {SUPER_ADMIN}
       </Badge>
@@ -143,7 +143,7 @@ function RoleBadges({ user }: { user: ManagedUser }) {
   }
 
   if (user.roles.length === 0) {
-    return <span className="text-muted-foreground">No roles</span>
+    return <span className="text-muted-foreground">Chưa có vai trò</span>
   }
 
   const shown = user.roles.slice(0, MAX_ROLE_BADGES)

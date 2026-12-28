@@ -44,9 +44,9 @@ function NotFound() {
     <main className="flex min-h-svh flex-col items-center justify-center gap-4">
       {/* React hoists this into <head>: missing pages stay out of search results. */}
       <meta name="robots" content="noindex" />
-      <h1 className="text-2xl font-semibold">404 — Page not found</h1>
+      <h1 className="text-2xl font-semibold">404 — Không tìm thấy trang</h1>
       <Button nativeButton={false} render={<Link to="/" />}>
-        Back to home
+        Về trang chủ
       </Button>
     </main>
   )

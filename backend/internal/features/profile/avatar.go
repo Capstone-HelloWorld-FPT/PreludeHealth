@@ -50,7 +50,7 @@ func (f *Feature) createAvatarUpload(ctx context.Context, in *AvatarUploadInput)
 	ttl := 5 * time.Minute
 	signedURL, err := f.S3.PresignPutURL(ctx, key, ttl)
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to sign avatar upload URL.")
+		return nil, huma.Error500InternalServerError("Không tạo được liên kết tải ảnh đại diện. Hãy thử lại.")
 	}
 	resp := &AvatarUploadResponse{}
 	resp.Body.ObjectKey = key
@@ -64,7 +64,7 @@ func (f *Feature) setAvatar(ctx context.Context, in *SetAvatarInput) (*Response,
 	prefix := fmt.Sprintf("avatars/%d/", p.Account.ID)
 	key := strings.TrimSpace(in.Body.ObjectKey)
 	if !strings.HasPrefix(key, prefix) || strings.Contains(key, "..") {
-		return nil, huma.Error422UnprocessableEntity("Invalid avatar object key.")
+		return nil, huma.Error422UnprocessableEntity("Khóa tệp ảnh đại diện không hợp lệ.")
 	}
 	oldKey := ""
 	if p.Account.AvatarPath != nil {
@@ -81,7 +81,7 @@ func (f *Feature) setAvatar(ctx context.Context, in *SetAvatarInput) (*Response,
 		return acc, nil
 	})
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to update avatar.")
+		return nil, huma.Error500InternalServerError("Không cập nhật được ảnh đại diện. Hãy thử lại.")
 	}
 	if oldKey != "" && oldKey != key && f.S3 != nil {
 		if err := f.S3.Delete(ctx, oldKey); err != nil {
@@ -106,7 +106,7 @@ func (f *Feature) deleteAvatar(ctx context.Context, _ *struct{}) (*struct{}, err
 		return audit.By(p.Account.ID, "profile.avatar_removed").On("account", p.Account.ID).Record(ctx, tx.Client())
 	})
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to remove avatar.")
+		return nil, huma.Error500InternalServerError("Không xóa được ảnh đại diện. Hãy thử lại.")
 	}
 	if oldKey != "" && f.S3 != nil {
 		if err := f.S3.Delete(ctx, oldKey); err != nil {
@@ -120,7 +120,7 @@ func (f *Feature) deleteAvatar(ctx context.Context, _ *struct{}) (*struct{}, err
 func (f *Feature) showAvatar(w http.ResponseWriter, r *http.Request) {
 	p, _ := authn.FromContext(r.Context())
 	if p.Account.AvatarPath == nil || *p.Account.AvatarPath == "" {
-		authn.WriteProblem(w, http.StatusNotFound, "This account has no avatar.")
+		authn.WriteProblem(w, http.StatusNotFound, "Tài khoản này chưa có ảnh đại diện.")
 		return
 	}
 
@@ -128,7 +128,7 @@ func (f *Feature) showAvatar(w http.ResponseWriter, r *http.Request) {
 	data, err := f.Imgproxy.Square(r.Context(), *p.Account.AvatarPath, 256, format)
 	if err != nil {
 		slog.ErrorContext(r.Context(), "avatar could not be loaded", "err", err)
-		authn.WriteProblem(w, http.StatusBadGateway, "Failed to load the avatar.")
+		authn.WriteProblem(w, http.StatusBadGateway, "Không tải được ảnh đại diện. Hãy thử lại.")
 		return
 	}
 	w.Header().Set("Content-Type", format.ContentType)

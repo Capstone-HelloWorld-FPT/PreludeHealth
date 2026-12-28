@@ -50,7 +50,7 @@ export function CancelDialog({ appointment, onClose }: Props) {
   const [reason, setReason] = useState("busy")
   const [note, setNote] = useState("")
   const cancel = useChange({
-    success: "Your booking is cancelled.",
+    success: "Đã hủy lịch hẹn của bạn.",
     onDone: onClose,
   })
   const path =
@@ -58,34 +58,36 @@ export function CancelDialog({ appointment, onClose }: Props) {
 
   return (
     <AppointmentDialog
-      title="Cancel this booking?"
-      description={`${formatMoment(appointment.starts_at)} with ${appointment.staff.full_name}`}
+      title="Hủy lịch hẹn này?"
+      description={`${formatMoment(appointment.starts_at)} với ${appointment.staff.full_name}`}
       onClose={onClose}
     >
-      <Labelled label="Why" htmlFor={id}>
+      <Labelled label="Lý do" htmlFor={id}>
         <NativeSelect
           id={id}
           className="w-full"
           value={reason}
           onChange={(event) => setReason(event.target.value)}
         >
-          <NativeSelectOption value="busy">I am busy</NativeSelectOption>
-          <NativeSelectOption value="health">I am unwell</NativeSelectOption>
-          <NativeSelectOption value="transport">
-            I can&apos;t get there
+          <NativeSelectOption value="busy">Tôi bận</NativeSelectOption>
+          <NativeSelectOption value="health">
+            Tôi thấy không ổn
           </NativeSelectOption>
-          <NativeSelectOption value="other">Something else</NativeSelectOption>
+          <NativeSelectOption value="transport">
+            Tôi không đến được
+          </NativeSelectOption>
+          <NativeSelectOption value="other">Lý do khác</NativeSelectOption>
         </NativeSelect>
       </Labelled>
       <TextField
-        label="Anything to add? (optional)"
+        label="Ghi chú thêm (không bắt buộc)"
         value={note}
         onChange={setNote}
       />
       <FormError error={cancel.error} />
       <DialogFooter>
         <Button variant="outline" onClick={onClose}>
-          Keep it
+          Giữ lịch
         </Button>
         <Button
           variant="destructive"
@@ -98,7 +100,7 @@ export function CancelDialog({ appointment, onClose }: Props) {
             })
           }
         >
-          Cancel the booking
+          Hủy lịch hẹn
         </Button>
       </DialogFooter>
     </AppointmentDialog>
@@ -112,18 +114,18 @@ export function AnotherDayDialog({ appointment, onClose }: Props) {
   const [from, setFrom] = useState(clinicToday())
   const [until, setUntil] = useState("")
   const ask = useChange({
-    success: "The clinic phones you when a slot is free.",
+    success: "Phòng khám sẽ gọi cho bạn khi có khung giờ trống.",
     onDone: onClose,
   })
 
   return (
     <AppointmentDialog
-      title="Ask for another day"
-      description="You keep this booking for now. The clinic phones you when a slot is free on the days you choose."
+      title="Xin đổi sang ngày khác"
+      description="Lịch hẹn hiện tại vẫn được giữ. Phòng khám sẽ gọi cho bạn khi có khung giờ trống trong những ngày bạn chọn."
       onClose={onClose}
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <Labelled label="From" htmlFor={`${id}-from`}>
+        <Labelled label="Từ ngày" htmlFor={`${id}-from`}>
           <Input
             id={`${id}-from`}
             type="date"
@@ -132,7 +134,7 @@ export function AnotherDayDialog({ appointment, onClose }: Props) {
             onChange={(event) => setFrom(event.target.value)}
           />
         </Labelled>
-        <Labelled label="Until" htmlFor={`${id}-until`}>
+        <Labelled label="Đến ngày" htmlFor={`${id}-until`}>
           <Input
             id={`${id}-until`}
             type="date"
@@ -160,7 +162,7 @@ export function AnotherDayDialog({ appointment, onClose }: Props) {
             })
           }
         >
-          Ask the clinic
+          Gửi yêu cầu
         </Button>
       </DialogFooter>
     </AppointmentDialog>

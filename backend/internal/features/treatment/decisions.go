@@ -38,7 +38,7 @@ func (f *Feature) decide(ctx context.Context, acc *ent.Account, in *DecisionInpu
 	}
 	reason := strings.TrimSpace(in.Body.Reason)
 	if !in.Body.Approved && reason == "" {
-		return nil, rest.Invalid("reason", "Say why you reject this draft.")
+		return nil, rest.Invalid("reason", "Hãy ghi rõ lý do từ chối bản nháp này.")
 	}
 	if in.Body.Approved {
 		err = f.approve(ctx, actor, cs, in.ID.ID)
@@ -97,7 +97,7 @@ func (f *Feature) approve(ctx context.Context, actor care.Actor, cs *care.Case, 
 		}
 		if !isInUse {
 			// The draft stays outdated even though the approval fails, so this commits before it refuses.
-			refusal = rest.Refuse("source_inactive", "An exercise cites a document that is no longer in use. Make a new draft.")
+			refusal = rest.Refuse("source_inactive", "Một bài tập trích dẫn tài liệu không còn hiệu lực. Hãy tạo bản nháp mới.")
 			return version.Update().SetStatus(roadmapversion.StatusOutdated).Exec(ctx)
 		}
 
@@ -146,9 +146,9 @@ func requireDraft(version *ent.RoadmapVersion) error {
 	case roadmapversion.StatusDraft:
 		return nil
 	case roadmapversion.StatusOutdated:
-		return rest.Refuse("draft_outdated", "The examination or a source changed after this draft. Make a new one.")
+		return rest.Refuse("draft_outdated", "Lần khám hoặc tài liệu nguồn đã thay đổi sau khi tạo bản nháp này. Hãy tạo bản nháp mới.")
 	default:
-		return rest.Refuse("wrong_state", "Only a draft can be decided.")
+		return rest.Refuse("wrong_state", "Chỉ bản nháp mới có thể duyệt hoặc từ chối.")
 	}
 }
 
@@ -196,17 +196,17 @@ func requireFit(ctx context.Context, db *ent.Client, episodeID uuid.UUID) (*ent.
 	case examination == nil:
 		return nil, errNotExamined()
 	case !examination.IsStroke:
-		return nil, rest.Refuse("not_stroke", "The diagnosis isn't a stroke.")
+		return nil, rest.Refuse("not_stroke", "Chẩn đoán không phải là đột quỵ.")
 	case isEmergency(examination):
-		return nil, rest.Refuse("new_stroke_suspected", "At the last examination a new stroke was suspected, or it was less than a day old.")
+		return nil, rest.Refuse("new_stroke_suspected", "Ở lần khám gần nhất có nghi ngờ đột quỵ mới hoặc mới khởi phát chưa đầy 24 giờ.")
 	case examination.IsOutpatientFit == nil || !*examination.IsOutpatientFit:
-		return nil, rest.Refuse("not_outpatient_fit", "No doctor recorded that the patient is fit for outpatient treatment.")
+		return nil, rest.Refuse("not_outpatient_fit", "Chưa có bác sĩ xác nhận người bệnh đủ điều kiện điều trị ngoại trú.")
 	}
 	return examination, nil
 }
 
 func errNotExamined() error {
-	return rest.Refuse("missing_data", "The patient hasn't been examined yet.")
+	return rest.Refuse("missing_data", "Người bệnh chưa được khám.")
 }
 
 // checkItems groups every exercise again and refuses the first one that may not be approved.
@@ -216,7 +216,7 @@ func (f *Feature) checkItems(ctx context.Context, db *ent.Client, examination *e
 		return err
 	}
 	if stage == "" || len(items) == 0 {
-		return rest.Refuse("missing_data", "The roadmap needs a confirmed stage and at least one exercise.")
+		return rest.Refuse("missing_data", "Lộ trình cần có giai đoạn đã xác nhận và ít nhất một bài tập.")
 	}
 	isCautionHomeOK, err := settings.Allows(ctx, db, "caution_exercises_at_home")
 	if err != nil {
@@ -253,9 +253,9 @@ func groupOf(item *ent.RoadmapItem, fit care.FitGroup) (roadmapitem.FitGroup, er
 	case care.FitCaution:
 		return roadmapitem.FitGroupCaution, nil
 	case care.FitNotYet, care.FitLocked:
-		return "", refuseItem("exercise_not_allowed", "This exercise isn't allowed after the latest examination: %s.", item)
+		return "", refuseItem("exercise_not_allowed", "Bài tập này không được phép theo lần khám gần nhất: %s.", item)
 	default:
-		return "", refuseItem("missing_data", "The examination doesn't say enough about this exercise: %s.", item)
+		return "", refuseItem("missing_data", "Lần khám chưa đủ thông tin cho bài tập này: %s.", item)
 	}
 }
 
@@ -270,15 +270,15 @@ func checkWrittenParts(item *ent.RoadmapItem, group roadmapitem.FitGroup, isCaut
 	hasNoHomeNote := isBlank(item.HomeSupport) || isBlank(item.HomeStopWhen)
 	switch {
 	case isBlank(item.Dose):
-		return refuseItem("dose_missing", "Write the dose of: %s.", item)
+		return refuseItem("dose_missing", "Hãy ghi liều lượng cho bài tập: %s.", item)
 	case item.IsHome && hasNoHomePlan:
-		return refuseItem("home_plan_missing", "Choose the days and times a day at home for: %s.", item)
+		return refuseItem("home_plan_missing", "Hãy chọn ngày và số lần tập tại nhà mỗi ngày cho: %s.", item)
 	case group == roadmapitem.FitGroupSuitable:
 		return nil
 	case item.IsHome && !isCautionHomeOK:
-		return refuseItem("caution_not_allowed_at_home", "The clinic doesn't allow this exercise at home: %s.", item)
+		return refuseItem("caution_not_allowed_at_home", "Phòng khám không cho phép tập bài này tại nhà: %s.", item)
 	case isBlank(item.SafetyNote) || item.IsHome && hasNoHomeNote:
-		return refuseItem("safety_note_missing", "Write why and how this exercise stays safe: %s.", item)
+		return refuseItem("safety_note_missing", "Hãy ghi lý do và cách bảo đảm an toàn cho bài tập: %s.", item)
 	}
 	return nil
 }

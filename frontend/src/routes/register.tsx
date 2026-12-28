@@ -5,7 +5,7 @@ import { site } from "@/lib/site"
 
 export const Route = createFileRoute("/register")({
   head: () => ({
-    meta: [{ title: `Create account — ${site.name}` }],
+    meta: [{ title: `Đăng ký — ${site.name}` }],
   }),
   component: RegisterPage,
 })

@@ -44,9 +44,9 @@ export function AvatarCropper({
     >
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Crop your photo</DialogTitle>
+          <DialogTitle>Cắt ảnh</DialogTitle>
           <DialogDescription>
-            Drag to reposition and use the slider to zoom.
+            Kéo để căn chỉnh và dùng thanh trượt để phóng to, thu nhỏ.
           </DialogDescription>
         </DialogHeader>
 
@@ -72,7 +72,7 @@ export function AvatarCropper({
         <div className="flex items-center gap-3">
           <ZoomOutIcon aria-hidden className="size-4 text-muted-foreground" />
           <Slider
-            aria-label="Zoom"
+            aria-label="Thu phóng"
             min={MIN_ZOOM}
             max={MAX_ZOOM}
             step={0.01}
@@ -92,7 +92,7 @@ export function AvatarCropper({
 
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={onCancel}>
-            Cancel
+            Hủy
           </Button>
           <Button
             type="button"
@@ -103,13 +103,13 @@ export function AvatarCropper({
               try {
                 onCropped(await cropToFile(source, area))
               } catch {
-                setError("This image could not be read. Try another file.")
+                setError("Không đọc được ảnh này. Bạn thử tệp khác.")
               } finally {
                 setIsSaving(false)
               }
             }}
           >
-            {isSaving ? "Preparing..." : "Save photo"}
+            {isSaving ? "Đang xử lý..." : "Lưu ảnh"}
           </Button>
         </DialogFooter>
       </DialogContent>

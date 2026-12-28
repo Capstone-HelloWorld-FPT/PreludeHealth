@@ -56,7 +56,7 @@ function toDataUrl(image: Blob) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(reader.result as string)
-    reader.onerror = () => reject(new Error("The image could not be read."))
+    reader.onerror = () => reject(new Error("Không đọc được hình ảnh."))
     reader.readAsDataURL(image)
   })
 }

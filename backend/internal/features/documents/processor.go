@@ -131,7 +131,7 @@ func (p *Processor) finish(ctx context.Context, d *ent.Document) error {
 	update := d.Update().ClearBatchIds().SetStatus(document.StatusReady)
 	if read < to-from+1 {
 		update.SetStatus(document.StatusFailed).
-			SetError("Some pages could not be read. Try again to go on with the missing ones.")
+			SetError("Không đọc được một số trang. Hãy thử lại để tiếp tục với các trang còn thiếu.")
 	}
 	return update.Exec(ctx)
 }

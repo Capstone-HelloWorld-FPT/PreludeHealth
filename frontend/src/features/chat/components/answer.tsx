@@ -55,7 +55,7 @@ function Citation({ href, children }: { href?: string; children?: ReactNode }) {
     <button
       type="button"
       disabled={!found.has(id)}
-      aria-label={`Show source ${number}`}
+      aria-label={`Xem nguồn ${number}`}
       className="mx-0.5 cursor-pointer rounded-md bg-muted px-1 text-xs font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-default disabled:text-destructive disabled:line-through"
       onClick={() => onCite(id)}
     >

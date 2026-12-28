@@ -25,28 +25,25 @@ import { FieldError } from "./field-error"
 
 const registerSchema = z
   .object({
-    first_name: z.string().trim().min(1, "First name is required.").max(100),
+    first_name: z.string().trim().min(1, "Bạn chưa nhập tên.").max(100),
     middle_name: z.string().trim().max(100),
-    last_name: z.string().trim().min(1, "Last name is required.").max(100),
+    last_name: z.string().trim().min(1, "Bạn chưa nhập họ.").max(100),
     biological_sex: z.enum(["male", "female", "intersex"], {
-      error: "Please select your biological sex.",
+      error: "Hãy chọn giới tính sinh học.",
     }),
     date_of_birth: z
       .string()
-      .min(1, "Date of birth is required.")
-      .refine(
-        (value) => value < today(),
-        "The date of birth must be in the past."
-      ),
-    email: z.email("Please enter a valid email address."),
+      .min(1, "Bạn chưa chọn ngày sinh.")
+      .refine((value) => value < today(), "Ngày sinh phải trước ngày hôm nay."),
+    email: z.email("Hãy nhập địa chỉ email hợp lệ."),
     password: z
       .string()
-      .min(8, "Password must be at least 8 characters.")
-      .max(128, "Password must be at most 128 characters."),
-    password_confirmation: z.string().min(1, "Please confirm your password."),
+      .min(8, "Mật khẩu phải có ít nhất 8 ký tự.")
+      .max(128, "Mật khẩu tối đa 128 ký tự."),
+    password_confirmation: z.string().min(1, "Bạn chưa xác nhận mật khẩu."),
   })
   .refine((data) => data.password === data.password_confirmation, {
-    message: "Passwords do not match.",
+    message: "Mật khẩu xác nhận không khớp.",
     path: ["password_confirmation"],
   })
 
@@ -76,7 +73,7 @@ export function RegisterPage() {
         setFormError(error.message)
         return
       }
-      setFormError("Unable to create account right now. Please try again.")
+      setFormError("Hiện chưa tạo được tài khoản. Bạn thử lại sau.")
     },
   })
 
@@ -111,10 +108,10 @@ export function RegisterPage() {
 
   return (
     <AuthShell
-      title="Create your account"
+      title="Tạo tài khoản"
       description={
         <>
-          Already have an account? <Link to="/login">Sign in</Link>
+          Đã có tài khoản? <Link to="/login">Đăng nhập</Link>
         </>
       }
     >
@@ -140,7 +137,7 @@ export function RegisterPage() {
             <form.Field name="first_name">
               {(field) => (
                 <Field>
-                  <FieldLabel htmlFor={field.name}>First name</FieldLabel>
+                  <FieldLabel htmlFor={field.name}>Tên</FieldLabel>
                   <Input
                     id={field.name}
                     name={field.name}
@@ -164,7 +161,7 @@ export function RegisterPage() {
             <form.Field name="last_name">
               {(field) => (
                 <Field>
-                  <FieldLabel htmlFor={field.name}>Last name</FieldLabel>
+                  <FieldLabel htmlFor={field.name}>Họ</FieldLabel>
                   <Input
                     id={field.name}
                     name={field.name}
@@ -190,9 +187,9 @@ export function RegisterPage() {
             {(field) => (
               <Field>
                 <FieldLabel htmlFor={field.name}>
-                  Middle name{" "}
+                  Tên đệm{" "}
                   <span className="font-normal text-muted-foreground">
-                    (optional)
+                    (không bắt buộc)
                   </span>
                 </FieldLabel>
                 <Input
@@ -219,7 +216,9 @@ export function RegisterPage() {
             <form.Field name="biological_sex">
               {(field) => (
                 <Field>
-                  <FieldLabel htmlFor={field.name}>Biological sex</FieldLabel>
+                  <FieldLabel htmlFor={field.name}>
+                    Giới tính sinh học
+                  </FieldLabel>
                   <Select
                     items={biologicalSexOptions}
                     value={field.state.value || null}
@@ -233,7 +232,7 @@ export function RegisterPage() {
                         Boolean(fieldErrors.biological_sex)
                       }
                     >
-                      <SelectValue placeholder="Select..." />
+                      <SelectValue placeholder="Chọn..." />
                     </SelectTrigger>
                     <SelectContent>
                       {biologicalSexOptions.map((option) => (
@@ -254,7 +253,7 @@ export function RegisterPage() {
             <form.Field name="date_of_birth">
               {(field) => (
                 <Field>
-                  <FieldLabel htmlFor={field.name}>Date of birth</FieldLabel>
+                  <FieldLabel htmlFor={field.name}>Ngày sinh</FieldLabel>
                   <Input
                     id={field.name}
                     name={field.name}
@@ -287,7 +286,7 @@ export function RegisterPage() {
                   name={field.name}
                   type="email"
                   autoComplete="email"
-                  placeholder="m@example.com"
+                  placeholder="ten@example.com"
                   value={field.state.value}
                   onBlur={field.handleBlur}
                   onChange={(event) => field.handleChange(event.target.value)}
@@ -307,7 +306,7 @@ export function RegisterPage() {
           <form.Field name="password">
             {(field) => (
               <Field>
-                <FieldLabel htmlFor={field.name}>Password</FieldLabel>
+                <FieldLabel htmlFor={field.name}>Mật khẩu</FieldLabel>
                 <Input
                   id={field.name}
                   name={field.name}
@@ -332,7 +331,7 @@ export function RegisterPage() {
           <form.Field name="password_confirmation">
             {(field) => (
               <Field>
-                <FieldLabel htmlFor={field.name}>Confirm password</FieldLabel>
+                <FieldLabel htmlFor={field.name}>Xác nhận mật khẩu</FieldLabel>
                 <Input
                   id={field.name}
                   name={field.name}
@@ -363,8 +362,8 @@ export function RegisterPage() {
                   disabled={isSubmitting || registerMutation.isPending}
                 >
                   {isSubmitting || registerMutation.isPending
-                    ? "Creating account..."
-                    : "Create account"}
+                    ? "Đang tạo tài khoản..."
+                    : "Tạo tài khoản"}
                 </Button>
               )}
             </form.Subscribe>

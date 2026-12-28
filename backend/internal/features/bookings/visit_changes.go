@@ -40,7 +40,7 @@ func requireBooked(v *ent.Visit) error {
 	if v.Status == visit.StatusBooked {
 		return nil
 	}
-	return rest.Refuse("wrong_state", "Only a booked visit can be changed.")
+	return rest.Refuse("wrong_state", "Chỉ lịch khám đã đặt mới có thể thay đổi.")
 }
 
 // moveVisit keeps the visit's ID, and keeps the old time as a cancelled visit that this one replaces.
@@ -85,7 +85,7 @@ func (f *Feature) moveVisit(ctx context.Context, acc *ent.Account, in *MoveInput
 		}
 		day := care.DateOf(slot.StartsAt)
 		if !actor.Is(care.MainDoctor) && !isNearDue(v, day) {
-			return rest.Refuse("outside_tolerance", "This day is too far from the one the doctor chose.")
+			return rest.Refuse("outside_tolerance", "Ngày này quá xa so với ngày bác sĩ đã chọn.")
 		}
 
 		update := v.Update().SetStatus(visit.StatusBooked).SetDoctorID(slot.AccountID).SetShiftID(slot.ShiftID).
@@ -201,7 +201,7 @@ func (f *Feature) checkIn(ctx context.Context, acc *ent.Account, in *rest.ID) (*
 			return err
 		}
 		if !care.DateOf(*v.StartsAt).Equal(f.Today()) {
-			return rest.Refuse("wrong_state", "This visit isn't today.")
+			return rest.Refuse("wrong_state", "Lịch khám này không phải hôm nay.")
 		}
 		update := v.Update().SetStatus(visit.StatusCheckedIn).SetCheckedInAt(f.Now())
 		if v.PatientChoice != nil {

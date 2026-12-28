@@ -36,7 +36,7 @@ func (f *Feature) changeRunning(
 			return err
 		}
 		if version.Status != roadmapversion.StatusApproved {
-			return rest.Refuse("wrong_state", "This version isn't the one in use.")
+			return rest.Refuse("wrong_state", "Phiên bản này không phải là bản đang áp dụng.")
 		}
 		return change(db, actor, cs, version)
 	})
@@ -90,7 +90,7 @@ func (f *Feature) resume(ctx context.Context, acc *ent.Account, in *rest.ID) (*r
 				return err
 			}
 			if examination.ID == *version.PausedByRecordID || examination.CreatedBy != doctor {
-				return rest.Refuse("not_outpatient_fit", "The main doctor must examine the patient again after a suspected new stroke.")
+				return rest.Refuse("not_outpatient_fit", "Bác sĩ chính phải khám lại người bệnh sau khi nghi ngờ đột quỵ mới.")
 			}
 		}
 		if err := version.Update().ClearPausedAt().ClearPauseReason().ClearPausedByRecordID().Exec(ctx); err != nil {

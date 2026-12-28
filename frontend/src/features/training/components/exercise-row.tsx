@@ -4,7 +4,7 @@ import { Fact } from "@/features/home"
 
 import type { RoadmapItem } from "../api/training"
 
-const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+const days = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
 
 /** One exercise on a line. It opens to everything the doctor wrote. */
 export function ExerciseRow({ item }: { item: RoadmapItem }) {
@@ -14,57 +14,58 @@ export function ExerciseRow({ item }: { item: RoadmapItem }) {
         <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
           <span className="block font-medium sm:shrink-0">{item.name}</span>
           <span className="block truncate text-muted-foreground">
-            {item.dose ?? "No dose yet"}
+            {item.dose ?? "Chưa ghi liều lượng"}
           </span>
         </span>
         {item.group === "caution" && (
           <TriangleAlertIcon
             role="img"
-            aria-label="Caution"
+            aria-label="Thận trọng"
             className="size-4 shrink-0 text-destructive"
           />
         )}
         {item.is_locked && (
           <LockIcon
             role="img"
-            aria-label="Locked"
+            aria-label="Đã khóa"
             className="size-4 shrink-0 text-destructive"
           />
         )}
         {item.is_home && (
-          <span className="shrink-0 text-muted-foreground">Also at home</span>
+          <span className="shrink-0 text-muted-foreground">
+            Tập thêm tại nhà
+          </span>
         )}
       </summary>
       <dl className="grid gap-x-6 gap-y-3 px-3 pt-1 pb-4 sm:grid-cols-3">
         {item.is_locked && (
-          <Fact label="Locked">Don&apos;t do this one for now.</Fact>
+          <Fact label="Đã khóa">Tạm thời không tập bài này.</Fact>
         )}
-        {item.frequency && <Fact label="How often">{item.frequency}</Fact>}
-        {item.stop_signs && <Fact label="Stop at">{item.stop_signs}</Fact>}
-        {item.safety_note && <Fact label="Safety">{item.safety_note}</Fact>}
+        {item.frequency && <Fact label="Tần suất">{item.frequency}</Fact>}
+        {item.stop_signs && <Fact label="Dừng khi">{item.stop_signs}</Fact>}
+        {item.safety_note && <Fact label="An toàn">{item.safety_note}</Fact>}
         {item.is_home && (
-          <Fact label="At home">
+          <Fact label="Tại nhà">
             {[
               item.home_days.length === 7
-                ? "Every day"
+                ? "Mỗi ngày"
                 : item.home_days.map((day) => days[day - 1]).join(", "),
-              item.home_times_per_day &&
-                `${item.home_times_per_day} times a day`,
+              item.home_times_per_day && `${item.home_times_per_day} lần/ngày`,
             ]
               .filter(Boolean)
               .join(" · ")}
           </Fact>
         )}
         {item.home_support && (
-          <Fact label="Who helps at home">{item.home_support}</Fact>
+          <Fact label="Người hỗ trợ tại nhà">{item.home_support}</Fact>
         )}
         {item.home_stop_when && (
-          <Fact label="Stop at home when">{item.home_stop_when}</Fact>
+          <Fact label="Dừng tập tại nhà khi">{item.home_stop_when}</Fact>
         )}
         {item.citations.map((source) => (
           <Fact
             key={source.passage_id}
-            label={`${source.document_number}${source.page ? `, page ${source.page}` : ""}`}
+            label={`${source.document_number}${source.page ? `, trang ${source.page}` : ""}`}
           >
             {source.heading}
           </Fact>

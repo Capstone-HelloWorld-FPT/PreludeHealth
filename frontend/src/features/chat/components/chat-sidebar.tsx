@@ -31,8 +31,8 @@ export function ChatSidebar({
     <Sidebar collapsible="offcanvas">
       <SidebarHeader>
         <div className="flex items-center gap-1">
-          <SidebarBrand to="/chat" label="Chat" />
-          <SidebarTrigger className="ml-auto" aria-label="Close sidebar" />
+          <SidebarBrand to="/chat" label="Trò chuyện" />
+          <SidebarTrigger className="ml-auto" aria-label="Đóng thanh bên" />
         </div>
       </SidebarHeader>
 
@@ -48,13 +48,13 @@ export function ChatSidebar({
                   }}
                 >
                   <SquarePenIcon aria-hidden />
-                  <span>New chat</span>
+                  <span>Cuộc trò chuyện mới</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
             <p className="px-2 pt-2 text-xs text-muted-foreground">
-              Chats aren&apos;t saved. Starting a new one or leaving the page
-              erases this one.
+              Cuộc trò chuyện không được lưu. Tạo mới hoặc rời trang sẽ xóa cuộc
+              trò chuyện hiện tại.
             </p>
           </SidebarGroupContent>
         </SidebarGroup>

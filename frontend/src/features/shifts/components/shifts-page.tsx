@@ -30,7 +30,7 @@ import type { Shift, Staff } from "../api/shifts"
 export function ShiftsPage() {
   return (
     <WorkPage
-      title="Shifts"
+      title="Ca làm việc"
       needs={[
         "clinic.shifts.manage",
         "appointments.manage",
@@ -46,8 +46,8 @@ export function ShiftsPage() {
 
 /** The clinic's working hours. A shift belongs to the half of the day that it starts in. */
 const halves = [
-  { name: "Morning", from: "07:30", to: "11:30" },
-  { name: "Afternoon", from: "13:30", to: "17:00" },
+  { name: "Sáng", key: "morning", from: "07:30", to: "11:30" },
+  { name: "Chiều", key: "afternoon", from: "13:30", to: "17:00" },
 ]
 
 function WeekOfShifts({ isManager }: { isManager: boolean }) {
@@ -59,12 +59,12 @@ function WeekOfShifts({ isManager }: { isManager: boolean }) {
     shiftsQuery(monday, days[6])
   )
   const groups: Array<[string, Array<Staff>]> = [
-    ["Doctors", data?.staff.filter((who) => who.is_doctor) ?? []],
-    ["Therapists", data?.staff.filter((who) => !who.is_doctor) ?? []],
+    ["Bác sĩ", data?.staff.filter((who) => who.is_doctor) ?? []],
+    ["Kỹ thuật viên", data?.staff.filter((who) => !who.is_doctor) ?? []],
   ]
 
   return (
-    <section aria-label="Shifts" className="mt-6">
+    <section aria-label="Ca làm việc" className="mt-6">
       <DateToolbar
         title={`${formatShortDay(monday)} – ${formatShortDay(days[6])}`}
         day={day}
@@ -76,7 +76,7 @@ function WeekOfShifts({ isManager }: { isManager: boolean }) {
           isAlert
           action={
             <Button variant="outline" size="sm" onClick={() => void refetch()}>
-              Try again
+              Thử lại
             </Button>
           }
         >
@@ -85,7 +85,7 @@ function WeekOfShifts({ isManager }: { isManager: boolean }) {
       ) : !data ? (
         <Skeleton className="mt-3 h-40 w-full" />
       ) : data.staff.length === 0 ? (
-        <GroupNote>The clinic has no doctors or therapists yet.</GroupNote>
+        <GroupNote>Phòng khám chưa có bác sĩ hoặc kỹ thuật viên nào.</GroupNote>
       ) : (
         <div className="mt-2 overflow-x-auto">
           <table className="w-full table-fixed text-sm">
@@ -152,8 +152,8 @@ function WeekOfShifts({ isManager }: { isManager: boolean }) {
             )}
           </table>
           <p className="mt-3 px-3 text-xs text-muted-foreground">
-            Above: {halves[0].from} – {halves[0].to}. Below: {halves[1].from} –{" "}
-            {halves[1].to}.
+            Hàng trên: {halves[0].from} – {halves[0].to}. Hàng dưới:{" "}
+            {halves[1].from} – {halves[1].to}.
           </p>
         </div>
       )}
@@ -186,15 +186,15 @@ function StaffRow({
         <td key={date} className="p-0.5 sm:p-1">
           {halves.map((half) => (
             <ShiftCell
-              key={half.name}
-              label={`${who.full_name}, ${formatDay(date)}, ${half.name.toLowerCase()}`}
+              key={half.key}
+              label={`${who.full_name}, ${formatDay(date)}, ca ${half.name.toLowerCase()}`}
               staffId={who.id}
               from={toInstant(`${date}T${half.from}`)}
               to={toInstant(`${date}T${half.to}`)}
               shift={shifts.find(
                 ({ starts_at }) =>
                   dayOf(starts_at) === date &&
-                  formatTime(starts_at) < "12" === (half.name === "Morning")
+                  formatTime(starts_at) < "12" === (half.key === "morning")
               )}
               isManager={isManager}
             />
@@ -232,7 +232,7 @@ function ShiftCell({
       type="button"
       aria-label={label}
       aria-pressed={Boolean(shift)}
-      title={shift ? `${hours}, ${shift.booked} booked` : hours}
+      title={shift ? `${hours}, ${shift.booked} đã đặt` : hours}
       disabled={!isManager || isOver || change.isPending}
       className={cn(
         "group mt-0.5 flex h-8 w-full items-center justify-center rounded-md text-xs tabular-nums outline-none first:mt-0 focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-7",

@@ -6,13 +6,13 @@ const at = (time: string, day = "2026-12-29") =>
   greeting("An", Date.parse(`${day}T${time}:00+07:00`))
 
 it.each([
-  ["04:59", /Up late|Still awake|Get some rest/],
-  ["05:00", /morning|Have a good day/i],
-  ["10:59", /morning|Have a good day/i],
-  ["11:00", /lunch|break/],
-  ["13:00", /afternoon|going well|Hello again/],
-  ["18:00", /evening|had a good day/],
-  ["22:00", /Up late|Still awake|Get some rest/],
+  ["04:59", /Khuya rồi|vẫn thức|Nghỉ ngơi sớm/],
+  ["05:00", /buổi sáng|Sáng tốt lành|ngày tốt lành/],
+  ["10:59", /buổi sáng|Sáng tốt lành|ngày tốt lành/],
+  ["11:00", /ngon miệng|Nghỉ trưa|ăn trưa/],
+  ["13:00", /buổi chiều|suôn sẻ|Chào An/],
+  ["18:00", /buổi tối|ngày vui|thư thả/],
+  ["22:00", /Khuya rồi|vẫn thức|Nghỉ ngơi sớm/],
 ])("greets for the Vietnamese part of the day at %s", (time, words) => {
   for (const day of ["2026-12-29", "2026-12-30", "2026-12-31"]) {
     expect(at(time, day)).toMatch(words)

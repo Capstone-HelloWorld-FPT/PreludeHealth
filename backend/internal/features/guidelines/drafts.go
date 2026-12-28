@@ -70,7 +70,7 @@ func (f *Feature) startDraft(ctx context.Context, actor, guidelineID int64, draf
 		sent, err := tx.GuidelineRevision.Query().Where(guidelinerevision.ImportKeyEQ(draft.importKey)).Only(ctx)
 		if err == nil {
 			if sent.GuidelineID != g.ID || sent.Status != guidelinerevision.StatusDraft {
-				return nil, huma.Error409Conflict("This import has already been used.")
+				return nil, huma.Error409Conflict("Lần nhập này đã được sử dụng.")
 			}
 			return sent, nil
 		} else if !ent.IsNotFound(err) {
@@ -111,7 +111,7 @@ func nextNumber(ctx context.Context, tx *ent.Tx, g *ent.Guideline) (int, error) 
 	for _, revision := range revisions {
 		switch revision.Status {
 		case guidelinerevision.StatusDraft, guidelinerevision.StatusInReview, guidelinerevision.StatusApproved:
-			return 0, huma.Error409Conflict(g.DocumentNumber + " already has an open revision. Open it instead.")
+			return 0, huma.Error409Conflict(g.DocumentNumber + " đã có một bản sửa đổi đang mở. Hãy mở bản đó.")
 		}
 		last = max(last, revision.Number)
 	}
@@ -122,7 +122,7 @@ func findOrCreateFile(ctx context.Context, tx *ent.Tx, actor int64, g *ent.Guide
 	file, err := tx.GuidelineFile.Query().Where(guidelinefile.Sha256EQ(draft.sha256)).WithGuideline().Only(ctx)
 	if err == nil {
 		if file.GuidelineID != g.ID {
-			return nil, invalid("file", fmt.Sprintf("This PDF already belongs to %s.", file.Edges.Guideline.DocumentNumber))
+			return nil, invalid("file", fmt.Sprintf("Tệp PDF này đã thuộc về %s.", file.Edges.Guideline.DocumentNumber))
 		}
 		return file, nil
 	}
@@ -185,7 +185,7 @@ func (f *Feature) setBlankPages(ctx context.Context, _ int64, in *blankPagesInpu
 			return err
 		}
 		if len(pages) > 0 && (pages[0] < 1 || pages[len(pages)-1] > file.PageCount) {
-			return invalid("blank_pages", fmt.Sprintf("Pages must be between 1 and %d.", file.PageCount))
+			return invalid("blank_pages", fmt.Sprintf("Số trang phải nằm trong khoảng từ 1 đến %d.", file.PageCount))
 		}
 		return revision.Update().SetBlankPages(pages).Exec(ctx)
 	})
@@ -206,7 +206,7 @@ func (f *Feature) clone(ctx context.Context, actor int64, in *IDInput) (*body[re
 			return nil, err
 		}
 		if source.Status != guidelinerevision.StatusPublished && source.Status != guidelinerevision.StatusArchived {
-			return nil, huma.Error409Conflict("Only a published or archived revision can become a new draft.")
+			return nil, huma.Error409Conflict("Chỉ bản sửa đổi đã ban hành hoặc đã lưu trữ mới có thể tạo bản nháp mới.")
 		}
 		number, err := nextNumber(ctx, tx, g)
 		if err != nil {
@@ -267,7 +267,7 @@ func (f *Feature) clone(ctx context.Context, actor int64, in *IDInput) (*body[re
 
 func requireDraft(revision *ent.GuidelineRevision) error {
 	if revision.Status != guidelinerevision.StatusDraft {
-		return huma.Error409Conflict("This draft is closed. Reload the list of guidelines.")
+		return huma.Error409Conflict("Bản nháp này đã đóng. Hãy tải lại danh sách hướng dẫn chuyên môn.")
 	}
 	return nil
 }

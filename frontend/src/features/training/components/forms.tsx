@@ -91,7 +91,7 @@ export function ReasonDialog({
   onClose: () => void
 }) {
   const [reason, setReason] = useState("")
-  const save = useChange({ success: "Saved.", onDone: onClose })
+  const save = useChange({ success: "Đã lưu.", onDone: onClose })
   return (
     <FormDialog
       title={title}
@@ -104,7 +104,7 @@ export function ReasonDialog({
       }
       onClose={onClose}
     >
-      <TextField label="Reason" value={reason} onChange={setReason} />
+      <TextField label="Lý do" value={reason} onChange={setReason} />
     </FormDialog>
   )
 }
@@ -125,15 +125,15 @@ export function ConsentDialog({
   const [file, setFile] = useState<File | null>(null)
   const upload = useUploadConsent()
   const save = useChange({
-    success: "Their decision is saved.",
+    success: "Đã lưu quyết định.",
     onDone: onClose,
   })
 
   return (
     <FormDialog
-      title="Treatment consent"
-      description="Explain the roadmap first. Then attach a photo or scan of the signed paper."
-      submit="Save"
+      title="Đồng ý điều trị"
+      description="Giải thích lộ trình trước, sau đó đính kèm ảnh hoặc bản quét giấy đã ký."
+      submit="Lưu"
       error={upload.error ?? save.error}
       isDisabled={upload.isPending || save.isPending || !file}
       onSubmit={() => {
@@ -156,15 +156,15 @@ export function ConsentDialog({
       onClose={onClose}
     >
       <Choice
-        label="Their decision"
-        options={{ agreed: "Agrees", refused: "Refuses" }}
+        label="Quyết định"
+        options={{ agreed: "Đồng ý", refused: "Từ chối" }}
         value={decision}
         onChange={setDecision}
       />
       <Labelled
-        label="Signed paper"
+        label="Giấy đã ký"
         htmlFor={`${id}-file`}
-        hint="PDF, JPEG or PNG, up to 10 MB."
+        hint="PDF, JPEG hoặc PNG, tối đa 10 MB."
       >
         <Input
           id={`${id}-file`}
@@ -193,17 +193,17 @@ export function OrderDialog({
   )
   const [skill, setSkill] = useState<Skill>("physical")
   const [count, setCount] = useState("10")
-  const save = useChange({ success: "Ordered.", onDone: onClose })
+  const save = useChange({ success: "Đã ra chỉ định.", onDone: onClose })
 
   return (
     <FormDialog
-      title="Order therapy"
+      title="Chỉ định tập"
       description={
         hasRoadmap
-          ? "Somebody then assigns a therapist and books the sessions."
-          : "Without an approved roadmap a therapist can only assess them."
+          ? "Sau đó sẽ có người phân công kỹ thuật viên và đặt buổi tập."
+          : "Khi chưa có lộ trình được duyệt, kỹ thuật viên chỉ có thể lượng giá."
       }
-      submit="Order"
+      submit="Chỉ định"
       error={save.error}
       isDisabled={save.isPending}
       onSubmit={() =>
@@ -222,14 +222,14 @@ export function OrderDialog({
     >
       {hasRoadmap && (
         <Choice
-          label="Kind"
-          options={{ therapy: "Therapy", assessment: "Assessment" }}
+          label="Loại"
+          options={{ therapy: "Tập trị liệu", assessment: "Lượng giá" }}
           value={kind}
           onChange={setKind}
         />
       )}
       <div className="grid grid-cols-2 gap-4">
-        <Labelled label="Therapist" htmlFor={`${id}-skill`}>
+        <Labelled label="Kỹ thuật viên" htmlFor={`${id}-skill`}>
           <NativeSelect
             id={`${id}-skill`}
             className="w-full"
@@ -245,7 +245,7 @@ export function OrderDialog({
             )}
           </NativeSelect>
         </Labelled>
-        <Labelled label="Sessions" htmlFor={`${id}-count`}>
+        <Labelled label="Số buổi tập" htmlFor={`${id}-count`}>
           <Input
             id={`${id}-count`}
             type="number"
@@ -262,10 +262,10 @@ export function OrderDialog({
 }
 
 const actions = {
-  reduce_dose: "Reduce the dose of",
-  change: "Change",
-  remove: "Remove",
-  add: "Add",
+  reduce_dose: "Giảm liều",
+  change: "Thay đổi",
+  remove: "Bỏ",
+  add: "Thêm",
 }
 
 /** A therapist asks the main doctor for one change of the roadmap. */
@@ -285,7 +285,7 @@ export function ProposalDialog({
   const [note, setNote] = useState("")
   const [reason, setReason] = useState("")
   const save = useChange({
-    success: "The main doctor decides now.",
+    success: "Đã gửi đề nghị cho bác sĩ chính.",
     onDone: onClose,
   })
   const catalogue = useQuery({
@@ -310,9 +310,9 @@ export function ProposalDialog({
 
   return (
     <FormDialog
-      title="Propose a change"
-      description="Nothing changes until the main doctor accepts it."
-      submit="Send"
+      title="Đề nghị thay đổi"
+      description="Chưa có gì thay đổi cho đến khi bác sĩ chính chấp nhận."
+      submit="Gửi"
       error={save.error ?? catalogue.error}
       isDisabled={save.isPending || !exercise || !reason.trim()}
       onSubmit={() =>
@@ -336,7 +336,7 @@ export function ProposalDialog({
       onClose={onClose}
     >
       <div className="grid grid-cols-2 gap-4">
-        <Labelled label="Change" htmlFor={`${id}-action`}>
+        <Labelled label="Thay đổi" htmlFor={`${id}-action`}>
           <NativeSelect
             id={`${id}-action`}
             className="w-full"
@@ -352,14 +352,14 @@ export function ProposalDialog({
             ))}
           </NativeSelect>
         </Labelled>
-        <Labelled label="Exercise" htmlFor={`${id}-exercise`}>
+        <Labelled label="Bài tập" htmlFor={`${id}-exercise`}>
           <NativeSelect
             id={`${id}-exercise`}
             className="w-full"
             value={exercise}
             onChange={(event) => setPicked(event.target.value)}
           >
-            <NativeSelectOption value="">Choose…</NativeSelectOption>
+            <NativeSelectOption value="">Chọn…</NativeSelectOption>
             {choices.map((it) => (
               <NativeSelectOption key={it.id} value={it.id}>
                 {it.name}
@@ -368,8 +368,12 @@ export function ProposalDialog({
           </NativeSelect>
         </Labelled>
       </div>
-      <TextField label="Details (optional)" value={note} onChange={setNote} />
-      <TextField label="Why" value={reason} onChange={setReason} />
+      <TextField
+        label="Chi tiết (không bắt buộc)"
+        value={note}
+        onChange={setNote}
+      />
+      <TextField label="Lý do" value={reason} onChange={setReason} />
     </FormDialog>
   )
 }

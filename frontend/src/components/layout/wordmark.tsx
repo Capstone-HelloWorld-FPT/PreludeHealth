@@ -37,7 +37,7 @@ export function Wordmark({ onClick }: { onClick?: () => void }) {
     <a
       href="#top"
       onClick={onClick}
-      aria-label="Prelude, back to top"
+      aria-label="Prelude, về đầu trang"
       className="flex shrink-0 items-center gap-2.5 rounded-sm text-ink focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
       <StrideSymbol className="size-7" />

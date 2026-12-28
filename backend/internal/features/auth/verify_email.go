@@ -37,10 +37,10 @@ type ResendOTPInput struct {
 func (f *Feature) verifyEmail(ctx context.Context, in *VerifyEmailInput) (*struct{}, error) {
 	email := strings.ToLower(strings.TrimSpace(in.Body.Email))
 	if !f.Limiter.Allow("verify:"+email, 6, time.Minute) {
-		return nil, huma.Error429TooManyRequests("Too many verification attempts.")
+		return nil, huma.Error429TooManyRequests("Bạn thử xác minh quá nhiều lần. Hãy thử lại sau.")
 	}
 
-	invalidErr := huma.Error422UnprocessableEntity("Invalid or expired verification code.")
+	invalidErr := huma.Error422UnprocessableEntity("Mã xác minh không đúng hoặc đã hết hạn.")
 	acc, err := f.DB.Account.Query().Where(account.EmailEQ(email)).Only(ctx)
 	if err != nil {
 		return nil, invalidErr
@@ -69,7 +69,7 @@ func (f *Feature) verifyEmail(ctx context.Context, in *VerifyEmailInput) (*struc
 		AddAttempts(1).
 		Save(ctx)
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to verify email.")
+		return nil, huma.Error500InternalServerError("Không xác minh được email. Hãy thử lại.")
 	}
 	if counted == 0 || vc.CodeHash != authn.HashToken(strings.TrimSpace(in.Body.Code)) {
 		return nil, invalidErr
@@ -85,7 +85,7 @@ func (f *Feature) verifyEmail(ctx context.Context, in *VerifyEmailInput) (*struc
 		return audit.By(acc.ID, "account.email_verified").On("account", acc.ID).Record(ctx, tx.Client())
 	})
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to verify email.")
+		return nil, huma.Error500InternalServerError("Không xác minh được email. Hãy thử lại.")
 	}
 	return nil, nil
 }
@@ -93,7 +93,7 @@ func (f *Feature) verifyEmail(ctx context.Context, in *VerifyEmailInput) (*struc
 func (f *Feature) resendOTP(ctx context.Context, in *ResendOTPInput) (*struct{}, error) {
 	email := strings.ToLower(strings.TrimSpace(in.Body.Email))
 	if !f.Limiter.Allow("resend:"+email, 3, time.Minute) {
-		return nil, huma.Error429TooManyRequests("Please wait before requesting another code.")
+		return nil, huma.Error429TooManyRequests("Hãy chờ một lát trước khi yêu cầu mã mới.")
 	}
 
 	acc, err := f.DB.Account.Query().Where(account.EmailEQ(email)).Only(ctx)
@@ -104,7 +104,7 @@ func (f *Feature) resendOTP(ctx context.Context, in *ResendOTPInput) (*struct{},
 
 	otpPlain, otpHash, err := authn.GenerateOTP()
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to generate OTP.")
+		return nil, huma.Error500InternalServerError("Không tạo được mã xác minh. Hãy thử lại.")
 	}
 
 	now := time.Now()
@@ -127,7 +127,7 @@ func (f *Feature) resendOTP(ctx context.Context, in *ResendOTPInput) (*struct{},
 			Exec(ctx)
 	})
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to issue OTP.")
+		return nil, huma.Error500InternalServerError("Không gửi được mã xác minh. Hãy thử lại.")
 	}
 	if f.Mailer != nil {
 		// The person can ask for another code, so a failed email doesn't fail the request.

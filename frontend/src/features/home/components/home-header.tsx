@@ -32,13 +32,13 @@ type Area = {
 const areas: Array<Area> = [
   {
     to: "/patients",
-    label: "Patients",
+    label: "Người bệnh",
     icon: UsersIcon,
     permissions: ["patients.view", "patients.roadmaps.view"],
   },
   {
     to: "/shifts",
-    label: "Shifts",
+    label: "Ca làm việc",
     icon: CalendarClockIcon,
     permissions: [
       "clinic.shifts.manage",
@@ -48,19 +48,19 @@ const areas: Array<Area> = [
   },
   {
     to: "/clinic",
-    label: "Clinic",
+    label: "Phòng khám",
     icon: SlidersHorizontalIcon,
     permissions: ["clinic.settings.manage", "clinic.clinical_settings.manage"],
   },
   {
     to: "/chat",
-    label: "Guidelines",
+    label: "Hướng dẫn chuyên môn",
     icon: BookOpenTextIcon,
     permissions: ["guidelines.ask"],
   },
   {
     to: "/management",
-    label: "Management",
+    label: "Quản trị",
     icon: LayoutDashboardIcon,
     permissions: [
       "accounts.view",
@@ -125,12 +125,12 @@ export function HomeHeader({
 
         {open.length > 0 && (
           <nav
-            aria-label="Main"
+            aria-label="Điều hướng chính"
             className="-mx-6 mt-2 [scrollbar-width:none] overflow-x-auto px-3 sm:-mx-9 sm:px-5"
           >
             <ul className="flex gap-1 py-1">
               <li>
-                <Pill to="/home" label="Home" icon={HouseIcon} />
+                <Pill to="/home" label="Trang chủ" icon={HouseIcon} />
               </li>
               {open.map((area) => (
                 <li key={area.label}>

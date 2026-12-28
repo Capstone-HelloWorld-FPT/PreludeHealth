@@ -14,7 +14,7 @@ export class AvatarUploadError extends Error {
 /** Uploads the cropped JPEG straight to storage with a presigned URL, then makes it the avatar. */
 export async function uploadAvatar(file: File) {
   if (file.size > AVATAR_MAX_BYTES) {
-    throw new AvatarUploadError("The image may not be larger than 5 MB.")
+    throw new AvatarUploadError("Ảnh không được lớn hơn 5 MB.")
   }
 
   const upload = await apiFetch<AvatarUpload>("/api/profile/avatar-uploads", {
@@ -30,7 +30,7 @@ export async function uploadAvatar(file: File) {
   }).catch(() => null)
 
   if (!response?.ok) {
-    throw new AvatarUploadError("The upload failed. Please try again.")
+    throw new AvatarUploadError("Tải lên thất bại. Bạn thử lại sau.")
   }
 
   return apiFetch<{ account: AuthUser }>("/api/profile/avatar", {

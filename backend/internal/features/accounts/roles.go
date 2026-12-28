@@ -45,20 +45,20 @@ type RemoveRoleInput struct {
 func (f *Feature) assignRole(ctx context.Context, in *AssignRoleInput) (*AssignRoleResponse, error) {
 	p, _ := authn.FromContext(ctx)
 	if err := f.Checker.RequireAny(ctx, p.Account, rbac.AccountsRolesManage); err != nil {
-		return nil, huma.Error403Forbidden("Missing permission: accounts.roles.manage")
+		return nil, huma.Error403Forbidden("Thiếu quyền: accounts.roles.manage")
 	}
 	if _, err := f.DB.Account.Get(ctx, in.AccountID); err != nil {
-		return nil, roles.ChangeError(ctx, err, "Account not found.", "Failed to assign role.")
+		return nil, roles.ChangeError(ctx, err, "Không tìm thấy tài khoản.", "Không gán được vai trò. Hãy thử lại.")
 	}
 	assigned, err := f.DB.Role.Get(ctx, in.Body.RoleID)
 	if err != nil {
-		return nil, roles.ChangeError(ctx, err, "Role not found.", "Failed to assign role.")
+		return nil, roles.ChangeError(ctx, err, "Không tìm thấy vai trò.", "Không gán được vai trò. Hãy thử lại.")
 	}
 	if assigned.Name == rbac.RoleDefault {
-		return nil, huma.Error422UnprocessableEntity("Every account already holds the default role.")
+		return nil, huma.Error422UnprocessableEntity("Mọi tài khoản đều đã có vai trò mặc định.")
 	}
 	if err := f.Checker.RequireMayChangeRole(ctx, p.Account, assigned.ID); err != nil {
-		return nil, roles.ChangeError(ctx, err, "Role not found.", "Failed to assign role.")
+		return nil, roles.ChangeError(ctx, err, "Không tìm thấy vai trò.", "Không gán được vai trò. Hãy thử lại.")
 	}
 	scope := rbac.Scope(in.Body.Context).Normalized()
 	ar, err := db.WithTxValue(ctx, f.DB, func(tx *ent.Tx) (*ent.AccountRole, error) {
@@ -85,7 +85,7 @@ func (f *Feature) assignRole(ctx context.Context, in *AssignRoleInput) (*AssignR
 		return saved, nil
 	})
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to assign role.")
+		return nil, huma.Error500InternalServerError("Không gán được vai trò. Hãy thử lại.")
 	}
 	resp := &AssignRoleResponse{}
 	resp.Body.Assignment = AccountRoleDTO{
@@ -97,7 +97,7 @@ func (f *Feature) assignRole(ctx context.Context, in *AssignRoleInput) (*AssignR
 func (f *Feature) removeRole(ctx context.Context, in *RemoveRoleInput) (*struct{}, error) {
 	p, _ := authn.FromContext(ctx)
 	if err := f.Checker.RequireAny(ctx, p.Account, rbac.AccountsRolesManage); err != nil {
-		return nil, huma.Error403Forbidden("Missing permission: accounts.roles.manage")
+		return nil, huma.Error403Forbidden("Thiếu quyền: accounts.roles.manage")
 	}
 	membership, err := f.DB.AccountRole.Query().
 		Where(accountrole.IDEQ(in.AccountRoleID), accountrole.AccountIDEQ(in.AccountID)).
@@ -117,7 +117,7 @@ func (f *Feature) removeRole(ctx context.Context, in *RemoveRoleInput) (*struct{
 		})
 	}
 	if err != nil {
-		return nil, roles.ChangeError(ctx, err, "Role assignment not found.", "Failed to remove role.")
+		return nil, roles.ChangeError(ctx, err, "Không tìm thấy vai trò đã gán.", "Không gỡ được vai trò. Hãy thử lại.")
 	}
 	return nil, nil
 }

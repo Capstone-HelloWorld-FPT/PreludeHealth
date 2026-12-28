@@ -31,7 +31,7 @@ import { PatientDialog } from "./patient-dialog"
 export function PatientsPage() {
   return (
     <WorkPage
-      title="Patients"
+      title="Người bệnh"
       needs={["patients.view", "patients.roadmaps.view"]}
     >
       {(access) => <Patients access={access} />}
@@ -42,19 +42,19 @@ export function PatientsPage() {
 /** Who still needs a doctor comes first. */
 const groups = [
   {
-    title: "Waiting for a doctor",
+    title: "Chờ bác sĩ",
     icon: CircleDashedIcon,
     color: "text-muted-foreground",
     has: (patient: Patient) => patient.episodes.length === 0,
   },
   {
-    title: "In treatment",
+    title: "Đang điều trị",
     icon: CircleDotIcon,
     color: "text-lagoon",
     has: (patient: Patient) => openEpisode(patient) !== undefined,
   },
   {
-    title: "Finished",
+    title: "Đã kết thúc",
     icon: CircleCheckIcon,
     color: "text-cite",
     has: (patient: Patient) =>
@@ -71,7 +71,11 @@ function Patients({ access }: { access: Access }) {
   const patients = query.data?.pages.flatMap((page) => page.patients) ?? []
 
   return (
-    <section aria-label="Patients" className="mt-6" aria-busy={query.isLoading}>
+    <section
+      aria-label="Người bệnh"
+      className="mt-6"
+      aria-busy={query.isLoading}
+    >
       <div className="flex items-center gap-2">
         <InputGroup className="h-10 flex-1">
           <InputGroupAddon>
@@ -79,8 +83,8 @@ function Patients({ access }: { access: Access }) {
           </InputGroupAddon>
           <InputGroupInput
             type="search"
-            aria-label="Find a patient"
-            placeholder="Name or phone number"
+            aria-label="Tìm người bệnh"
+            placeholder="Tên hoặc số điện thoại"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -89,7 +93,7 @@ function Patients({ access }: { access: Access }) {
           <Button className="h-10" onClick={() => setOpened("new")}>
             <PlusIcon aria-hidden />
             <span>
-              New<span className="hidden sm:inline"> patient</span>
+              Thêm<span className="hidden sm:inline"> người bệnh</span>
             </span>
           </Button>
         )}
@@ -104,7 +108,7 @@ function Patients({ access }: { access: Access }) {
               size="sm"
               onClick={() => void query.refetch()}
             >
-              Try again
+              Thử lại
             </Button>
           }
         >
@@ -118,7 +122,7 @@ function Patients({ access }: { access: Access }) {
       ) : (
         patients.length === 0 && (
           <GroupNote>
-            {search.trim() ? "Nobody matches" : "No patients yet"}
+            {search.trim() ? "Không tìm thấy kết quả" : "Chưa có người bệnh"}
           </GroupNote>
         )
       )}
@@ -156,7 +160,7 @@ function Patients({ access }: { access: Access }) {
           disabled={query.isFetchingNextPage}
           onClick={() => void query.fetchNextPage()}
         >
-          Show more
+          Xem thêm
         </Button>
       )}
 
@@ -203,7 +207,7 @@ function PatientRow({
           title={formatBirthDate(date_of_birth)}
           className="shrink-0 text-muted-foreground tabular-nums"
         >
-          {ageOf(date_of_birth)} yrs
+          {ageOf(date_of_birth)} tuổi
         </span>
       )}
       <span className="hidden w-28 shrink-0 text-right text-muted-foreground tabular-nums sm:block">

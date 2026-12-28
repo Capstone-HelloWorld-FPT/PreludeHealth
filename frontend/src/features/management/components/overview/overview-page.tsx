@@ -34,25 +34,25 @@ export function OverviewPage() {
     <div className="flex flex-1 flex-col">
       <dl className="grid grid-cols-2 border-b lg:grid-cols-4 [&>*]:border-r lg:[&>*:last-child]:border-r-0 [&>*:nth-child(-n+2)]:border-b lg:[&>*:nth-child(-n+2)]:border-b-0 [&>*:nth-child(2n)]:border-r-0 lg:[&>*:nth-child(2n)]:border-r">
         <Stat
-          label="Users"
+          label="Người dùng"
           value={users.data?.length}
           loading={users.isPending}
           to="/management/users"
         />
         <Stat
-          label="Awaiting verification"
+          label="Chờ xác minh"
           value={pending}
           loading={users.isPending}
           to="/management/users"
         />
         <Stat
-          label="Roles"
+          label="Vai trò"
           value={roles.data?.length}
           loading={roles.isPending}
           to="/management/roles"
         />
         <Stat
-          label="Permissions in catalog"
+          label="Quyền trong danh mục"
           value={permissions}
           loading={catalog.isPending}
           to="/management/permissions"
@@ -60,7 +60,7 @@ export function OverviewPage() {
       </dl>
 
       <div className="grid flex-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Panel title="New users" to="/management/users">
+        <Panel title="Người dùng mới" to="/management/users">
           {users.isError ? (
             <Unavailable />
           ) : (
@@ -84,7 +84,7 @@ export function OverviewPage() {
         </Panel>
 
         <Panel
-          title="Roles"
+          title="Vai trò"
           to="/management/roles"
           className="border-t lg:border-t-0 lg:border-l"
         >
@@ -101,10 +101,7 @@ export function OverviewPage() {
                     </code>
                   </div>
                   <Badge variant="outline" className="tabular-nums">
-                    {role.permissions.length}{" "}
-                    {role.permissions.length === 1
-                      ? "permission"
-                      : "permissions"}
+                    {role.permissions.length} quyền
                   </Badge>
                 </li>
               ))}
@@ -112,8 +109,8 @@ export function OverviewPage() {
           )}
           {withoutRole !== undefined && withoutRole > 0 && (
             <p className="border-t px-4 py-3 text-sm text-muted-foreground">
-              {withoutRole} {withoutRole === 1 ? "user has" : "users have"} no
-              roles besides the default.
+              {withoutRole} người dùng chưa có vai trò nào ngoài vai trò mặc
+              định.
             </p>
           )}
         </Panel>
@@ -171,7 +168,7 @@ function Panel({
           to={to}
           className="inline-flex items-center gap-1 text-[0.8125rem] text-muted-foreground hover:text-foreground"
         >
-          View all
+          Xem tất cả
           <ArrowRightIcon aria-hidden className="size-3.5" />
         </Link>
       </div>
@@ -183,7 +180,7 @@ function Panel({
 function Unavailable() {
   return (
     <p className="px-4 py-6 text-sm text-muted-foreground">
-      Couldn't load this, or you're not allowed to view it.
+      Không thể tải mục này hoặc bạn không có quyền xem.
     </p>
   )
 }

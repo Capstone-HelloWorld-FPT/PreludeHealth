@@ -56,7 +56,7 @@ export function RoadmapSection({
     ...trainingQueries.versions(episodeId),
     enabled: decides,
   })
-  const resume = useChange({ success: "The roadmap runs again." })
+  const resume = useChange({ success: "Đã tiếp tục lộ trình." })
   const close = () => setStep(null)
 
   // The draft form starts from the draft, so both must be known.
@@ -75,7 +75,7 @@ export function RoadmapSection({
         <>
           <Group
             title={
-              roadmap ? `Roadmap, version ${roadmap.version_no}` : "Roadmap"
+              roadmap ? `Lộ trình, phiên bản ${roadmap.version_no}` : "Lộ trình"
             }
             actions={
               step !== "draft" && (
@@ -86,7 +86,7 @@ export function RoadmapSection({
                       size="sm"
                       onClick={() => setStep("draft")}
                     >
-                      {roadmap ? "New version" : "Draft a roadmap"}
+                      {roadmap ? "Phiên bản mới" : "Soạn lộ trình"}
                     </Button>
                   )}
                   {decides && roadmap && !roadmap.paused_at && (
@@ -95,7 +95,7 @@ export function RoadmapSection({
                       size="sm"
                       onClick={() => setStep("pause")}
                     >
-                      Pause
+                      Tạm dừng
                     </Button>
                   )}
                   {roadmap &&
@@ -106,7 +106,7 @@ export function RoadmapSection({
                         size="sm"
                         onClick={() => setStep("propose")}
                       >
-                        Propose a change
+                        Đề nghị thay đổi
                       </Button>
                     )}
                   {(decides ||
@@ -135,16 +135,16 @@ export function RoadmapSection({
                           size="sm"
                           onClick={() => setStep("draft")}
                         >
-                          Change
+                          Sửa
                         </Button>
                         <Button size="sm" onClick={() => setStep("approve")}>
-                          Approve
+                          Duyệt
                         </Button>
                       </span>
                     }
                   >
-                    Version {draft.version_no} is a draft with{" "}
-                    {draft.items.length} exercises.
+                    Phiên bản {draft.version_no} là bản nháp gồm{" "}
+                    {draft.items.length} bài tập.
                   </GroupNote>
                 )}
                 {roadmap ? (
@@ -163,7 +163,7 @@ export function RoadmapSection({
                     }
                   />
                 ) : (
-                  !draft && <GroupNote>No roadmap yet.</GroupNote>
+                  !draft && <GroupNote>Chưa có lộ trình.</GroupNote>
                 )}
                 {resume.isError && (
                   <GroupNote isAlert>{errorMessage(resume.error)}</GroupNote>
@@ -197,18 +197,18 @@ export function RoadmapSection({
           )}
           {step === "pause" && roadmap && (
             <ReasonDialog
-              title="Pause the roadmap"
-              description="Nobody trains them until you resume it."
-              submit="Pause"
+              title="Tạm dừng lộ trình"
+              description="Sẽ không ai cho tập cho đến khi bạn tiếp tục."
+              submit="Tạm dừng"
               path={`/api/roadmap-versions/${roadmap.id}/pause`}
               onClose={close}
             />
           )}
           {step === "review" && roadmap && (
             <ReasonDialog
-              title="Keep this roadmap"
-              description="Their condition changed since you approved it."
-              submit="Keep it"
+              title="Giữ lộ trình này"
+              description="Tình trạng người bệnh đã thay đổi từ khi bạn duyệt."
+              submit="Giữ lại"
               path={`/api/roadmap-versions/${roadmap.id}/review`}
               onClose={close}
             />
@@ -263,12 +263,12 @@ function Running({
                 disabled={isResuming}
                 onClick={onResume}
               >
-                Resume
+                Tiếp tục
               </Button>
             )
           }
         >
-          Paused{roadmap.pause_reason && `: ${roadmap.pause_reason}`}
+          Đã tạm dừng{roadmap.pause_reason && `: ${roadmap.pause_reason}`}
         </GroupNote>
       )}
       {!isAgreed && (
@@ -277,12 +277,12 @@ function Running({
           action={
             recordsConsent && (
               <Button size="sm" onClick={() => onStep("consent")}>
-                Record consent
+                Ghi nhận đồng ý
               </Button>
             )
           }
         >
-          They haven&apos;t agreed to it yet, so nobody trains them.
+          Chưa đồng ý điều trị nên chưa thể bắt đầu tập.
         </GroupNote>
       )}
       {roadmap.needs_review_at && (
@@ -295,12 +295,12 @@ function Running({
                 size="sm"
                 onClick={() => onStep("review")}
               >
-                Keep it
+                Giữ lại
               </Button>
             )
           }
         >
-          Their condition changed. The main doctor has to look at it again.
+          Tình trạng đã thay đổi. Bác sĩ chính cần xem lại.
         </GroupNote>
       )}
       {roadmap.items.map((item) => (
@@ -311,10 +311,10 @@ function Running({
 }
 
 const orderStatus = {
-  waiting: "Waits for a therapist",
+  waiting: "Chờ kỹ thuật viên",
   assigned: "",
-  completed: "Completed",
-  cancelled: "Cancelled",
+  completed: "Hoàn thành",
+  cancelled: "Đã hủy",
 }
 
 function Orders({
@@ -329,12 +329,12 @@ function Orders({
   if (orders.isError && !onOrder) return null
   return (
     <Group
-      title="Therapy"
+      title="Chỉ định tập"
       count={orders.data?.length}
       actions={
         onOrder && (
           <Button variant="outline" size="sm" onClick={onOrder}>
-            Order therapy
+            Chỉ định tập
           </Button>
         )
       }
@@ -342,7 +342,7 @@ function Orders({
       <Loaded query={orders}>
         {(list) =>
           list.length === 0 ? (
-            <GroupNote>Nothing ordered yet.</GroupNote>
+            <GroupNote>Chưa có chỉ định nào.</GroupNote>
           ) : (
             <ul>
               {list.map((order) => (
@@ -352,12 +352,12 @@ function Orders({
                 >
                   <span className="font-medium">
                     {skillLabels[order.skill]}
-                    {order.kind === "assessment" && " assessment"}
+                    {order.kind === "assessment" && " (lượng giá)"}
                   </span>
                   <span className="text-muted-foreground">
                     {[
                       order.therapist?.full_name,
-                      order.session_count && `${order.session_count} sessions`,
+                      order.session_count && `${order.session_count} buổi tập`,
                       orderStatus[order.status],
                     ]
                       .filter(Boolean)
@@ -378,7 +378,7 @@ function Results({ episodeId }: { episodeId: string }) {
   const [showsAll, setShowsAll] = useState(false)
   return (
     <Group
-      title="Last 30 days"
+      title="30 ngày qua"
       count={results.data?.length}
       actions={
         results.data &&
@@ -388,7 +388,7 @@ function Results({ episodeId }: { episodeId: string }) {
             size="sm"
             onClick={() => setShowsAll(!showsAll)}
           >
-            {showsAll ? "Show fewer" : "Show all"}
+            {showsAll ? "Thu gọn" : "Xem tất cả"}
           </Button>
         )
       }
@@ -396,7 +396,7 @@ function Results({ episodeId }: { episodeId: string }) {
       <Loaded query={results}>
         {(list) =>
           list.length === 0 ? (
-            <GroupNote>No exercises done yet.</GroupNote>
+            <GroupNote>Chưa có bài tập nào được ghi nhận.</GroupNote>
           ) : (
             <ul>
               {(showsAll ? list : list.slice(0, 5)).map((it) => (
@@ -414,7 +414,7 @@ function Results({ episodeId }: { episodeId: string }) {
                       .join(": ")}
                   </span>
                   <span className="ml-auto text-muted-foreground">
-                    {it.is_home ? "At home" : it.recorded_by.full_name}
+                    {it.is_home ? "Tại nhà" : it.recorded_by.full_name}
                   </span>
                 </li>
               ))}

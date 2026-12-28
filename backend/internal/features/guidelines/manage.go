@@ -40,25 +40,25 @@ type details struct {
 func (in SaveInput) parse() (*details, error) {
 	number, ok := NormalizeNumber(in.DocumentNumber)
 	if !ok {
-		return nil, invalid("document_number", "Enter the decree's number, such as 3109/QĐ-BYT.")
+		return nil, invalid("document_number", "Hãy nhập số hiệu văn bản, ví dụ 3109/QĐ-BYT.")
 	}
 	title := NormalizeText(in.Title)
 	if title == "" {
-		return nil, invalid("title", "Enter the guideline's title.")
+		return nil, invalid("title", "Hãy nhập tên hướng dẫn chuyên môn.")
 	}
 	issued, err := time.Parse(time.DateOnly, in.IssuedOn)
 	if err != nil {
-		return nil, invalid("issued_on", "Enter a date.")
+		return nil, invalid("issued_on", "Hãy nhập ngày ban hành.")
 	}
 	effective := issued
 	if in.EffectiveOn != nil {
 		if effective, err = time.Parse(time.DateOnly, *in.EffectiveOn); err != nil || effective.Before(issued) {
-			return nil, invalid("effective_on", "A guideline can't take effect before it is issued.")
+			return nil, invalid("effective_on", "Ngày có hiệu lực không được trước ngày ban hành.")
 		}
 	}
 	for _, target := range in.Amends {
 		if slices.Contains(in.Replaces, target) {
-			return nil, invalid("amends", "A guideline can't both replace and amend the same decree.")
+			return nil, invalid("amends", "Một hướng dẫn chuyên môn không thể vừa thay thế vừa sửa đổi cùng một văn bản.")
 		}
 	}
 	return &details{number, title, guideline.Kind(in.Kind), issued, effective, in.Replaces, in.Amends}, nil
@@ -112,10 +112,10 @@ func (f *Feature) update(ctx context.Context, actor int64, in *updateInput) (*bo
 		return nil, err
 	}
 	if slices.Contains(d.replaces, id) {
-		return nil, invalid("replaces", "A guideline can't replace itself.")
+		return nil, invalid("replaces", "Một hướng dẫn chuyên môn không thể tự thay thế chính nó.")
 	}
 	if slices.Contains(d.amends, id) {
-		return nil, invalid("amends", "A guideline can't amend itself.")
+		return nil, invalid("amends", "Một hướng dẫn chuyên môn không thể tự sửa đổi chính nó.")
 	}
 	return guidelineResponse(db.WithTxValue(ctx, f.DB, func(tx *ent.Tx) (*ent.Guideline, error) {
 		g, err := tx.Guideline.UpdateOneID(id).
@@ -142,7 +142,7 @@ func (f *Feature) update(ctx context.Context, actor int64, in *updateInput) (*bo
 // duplicateNumber: two admins may add the same decree at once, so the database has the last word.
 func duplicateNumber(err error) error {
 	if sqlgraph.IsUniqueConstraintError(err) {
-		return invalid("document_number", "This decree has already been added for that year.")
+		return invalid("document_number", "Văn bản này đã được thêm cho năm đó.")
 	}
 	return err
 }
@@ -155,7 +155,7 @@ func saveRelations(ctx context.Context, tx *ent.Tx, id int64, d *details) error 
 			return err
 		}
 		if found != len(targets) {
-			return invalid(field, "One of these guidelines no longer exists.")
+			return invalid(field, "Một trong các hướng dẫn chuyên môn này không còn tồn tại.")
 		}
 		for _, target := range targets {
 			rows = append(rows, tx.GuidelineRelation.Create().SetGuidelineID(id).SetTargetID(target).SetKind(kind))
@@ -187,14 +187,14 @@ func (f *Feature) destroy(ctx context.Context, actor, id int64) error {
 			return err
 		}
 		if inUse {
-			return huma.Error409Conflict(g.DocumentNumber + " has a draft or was published, so it can't be deleted.")
+			return huma.Error409Conflict(g.DocumentNumber + " đã có bản nháp hoặc đã được ban hành nên không thể xóa.")
 		}
 		named, err := tx.GuidelineRelation.Query().Where(guidelinerelation.TargetIDEQ(id)).Exist(ctx)
 		if err != nil {
 			return err
 		}
 		if named {
-			return huma.Error409Conflict(fmt.Sprintf("Another guideline replaces or amends %s. Edit that one first.", g.DocumentNumber))
+			return huma.Error409Conflict(fmt.Sprintf("Một hướng dẫn chuyên môn khác đang thay thế hoặc sửa đổi %s. Hãy sửa văn bản đó trước.", g.DocumentNumber))
 		}
 
 		if _, err := tx.GuidelineRevision.Delete().Where(guidelinerevision.GuidelineIDEQ(id)).Exec(ctx); err != nil {

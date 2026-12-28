@@ -47,7 +47,7 @@ func (f *Feature) missSession(ctx context.Context, acc *ent.Account, in *rest.ID
 			return nil
 		}
 		if s.Status != therapysession.StatusBooked {
-			return rest.Refuse("wrong_state", "Only a booked session can be missed.")
+			return rest.Refuse("wrong_state", "Chỉ buổi tập đã đặt mới có thể đánh dấu vắng.")
 		}
 		if err := f.requireOver(s.StartsAt, &s.EndsAt); err != nil {
 			return err
@@ -74,7 +74,7 @@ func (f *Feature) requireOver(startsAt time.Time, endsAt *time.Time) error {
 		endsAt = &startsAt
 	}
 	if f.Now().Before(*endsAt) {
-		return rest.Refuse("wrong_state", "This time isn't over yet. They may only be late.")
+		return rest.Refuse("wrong_state", "Khung giờ này chưa kết thúc. Người bệnh có thể chỉ đến trễ.")
 	}
 	return nil
 }
@@ -103,7 +103,7 @@ func (f *Feature) StopTreatment(ctx context.Context, db *ent.Client, actor care.
 		return err
 	}
 	if isHere {
-		return rest.Refuse("wrong_state", "The patient is here now. Finish their visit or session first.")
+		return rest.Refuse("wrong_state", "Người bệnh đang có mặt. Hãy kết thúc lịch khám hoặc buổi tập trước.")
 	}
 
 	err = db.CallTask.Update().Where(calltask.DoneAtIsNil(), calltask.Or(

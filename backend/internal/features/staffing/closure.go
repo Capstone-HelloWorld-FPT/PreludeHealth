@@ -125,7 +125,7 @@ func (f *Feature) closeEpisode(ctx context.Context, acc *ent.Account, in *Closur
 			if err != nil || isSame {
 				return err
 			}
-			return rest.Refuse("wrong_state", "This treatment is already over.")
+			return rest.Refuse("wrong_state", "Đợt điều trị này đã kết thúc.")
 		}
 		open, err := openClosure(ctx, db, cs.Episode.ID)
 		if err != nil {
@@ -136,7 +136,7 @@ func (f *Feature) closeEpisode(ctx context.Context, acc *ent.Account, in *Closur
 				return nil
 			}
 			if !f.isDue(open) {
-				return rest.Refuse("closing", "The notice is still running.")
+				return rest.Refuse("closing", "Thời hạn thông báo vẫn đang chạy.")
 			}
 			if err := f.settleAlert(ctx, db, actor, cs, reason); err != nil {
 				return err
@@ -190,7 +190,7 @@ func (f *Feature) settleAlert(ctx context.Context, db *ent.Client, actor care.Ac
 		episodeclosure.ReasonDeceased: "Người bệnh đã mất", episodeclosure.ReasonTransferred: "Nơi khác đã nhận người bệnh",
 	}[reason]
 	if outcome == "" {
-		return rest.Refuse("alert_open", "The patient felt unwell. Close that alert first.")
+		return rest.Refuse("alert_open", "Người bệnh có báo thấy không ổn. Hãy đóng cảnh báo đó trước.")
 	}
 	if err := open.Update().SetOutcome(outcome).SetClosedBy(actor.Account.ID).SetClosedAt(f.Now()).Exec(ctx); err != nil {
 		return err
@@ -399,10 +399,10 @@ func (f *Feature) decideClosure(ctx context.Context, acc *ent.Account, in *Closu
 			if err == nil && care.Or0(last.DecidedBy) == acc.ID && slices.Contains(wanted, last.Status) {
 				return nil
 			}
-			return rest.Refuse("wrong_state", "Nothing waits for approval here.")
+			return rest.Refuse("wrong_state", "Không có yêu cầu nào đang chờ duyệt ở đây.")
 		}
 		if in.Body.IsApproved && !f.isDue(open) {
-			return rest.Refuse("closing", "The notice is still running.")
+			return rest.Refuse("closing", "Thời hạn thông báo vẫn đang chạy.")
 		}
 		// Somebody may have felt unwell during the notice.
 		if in.Body.IsApproved {
@@ -475,7 +475,7 @@ func (f *Feature) withdrawClosure(ctx context.Context, acc *ent.Account, in *res
 			return err
 		}
 		if open.Reason == episodeclosure.ReasonDoctorStopped && !actor.Is(care.MainDoctor) && !f.Checker.IsSuperAdmin(acc) {
-			return rest.Refuse("wrong_state", "Only the main doctor takes this back.")
+			return rest.Refuse("wrong_state", "Chỉ bác sĩ chính mới có thể rút lại yêu cầu này.")
 		}
 		if err := open.Update().SetStatus(episodeclosure.StatusWithdrawn).Exec(ctx); err != nil {
 			return err

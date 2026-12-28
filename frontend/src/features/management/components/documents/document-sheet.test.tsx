@@ -46,9 +46,9 @@ const show = (changes: Partial<PdfDocument> = {}) => {
 it("reads only the chosen pages", async () => {
   const api = show()
   const user = userEvent.setup()
-  const from = await screen.findByLabelText("From page")
-  const to = screen.getByLabelText("To page")
-  const button = screen.getByRole("button", { name: "Process" })
+  const from = await screen.findByLabelText("Từ trang")
+  const to = screen.getByLabelText("Đến trang")
+  const button = screen.getByRole("button", { name: "Xử lý" })
 
   await user.clear(to)
   await user.type(to, "491")
@@ -68,9 +68,9 @@ it("reads only the chosen pages", async () => {
 
 it("offers the same pages again after a failure", async () => {
   show({ status: "failed", from_page: 17, to_page: 20, pages_done: 2 })
-  expect(await screen.findByLabelText("From page")).toHaveValue(17)
-  expect(screen.getByLabelText("To page")).toHaveValue(20)
-  expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled()
+  expect(await screen.findByLabelText("Từ trang")).toHaveValue(17)
+  expect(screen.getByLabelText("Đến trang")).toHaveValue(20)
+  expect(screen.getByRole("button", { name: "Thử lại" })).toBeEnabled()
 })
 
 it("shows which pages were read, and fills in those that weren't", async () => {
@@ -82,12 +82,12 @@ it("shows which pages were read, and fills in those that weren't", async () => {
       { from: 20, to: 20 },
     ],
   })
-  const read = await screen.findByRole("group", { name: "Read" })
+  const read = await screen.findByRole("group", { name: "Đã đọc" })
   expect(read).toHaveTextContent("1–1020")
-  expect(screen.getByLabelText("From page")).toHaveValue(11)
-  expect(screen.getByLabelText("To page")).toHaveValue(19)
+  expect(screen.getByLabelText("Từ trang")).toHaveValue(11)
+  expect(screen.getByLabelText("Đến trang")).toHaveValue(19)
 
   await userEvent.click(screen.getByRole("button", { name: "21–490" }))
-  expect(screen.getByLabelText("From page")).toHaveValue(21)
-  expect(screen.getByLabelText("To page")).toHaveValue(490)
+  expect(screen.getByLabelText("Từ trang")).toHaveValue(21)
+  expect(screen.getByLabelText("Đến trang")).toHaveValue(490)
 })

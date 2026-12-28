@@ -67,16 +67,16 @@ func (f *Feature) store(w http.ResponseWriter, r *http.Request) {
 	}
 	content, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBytes))
 	if _, isTooLarge := errors.AsType[*http.MaxBytesError](err); isTooLarge {
-		authn.WriteProblem(w, http.StatusRequestEntityTooLarge, "The file is larger than 10 MB.")
+		authn.WriteProblem(w, http.StatusRequestEntityTooLarge, "Tệp lớn hơn 10 MB.")
 		return
 	}
 	if err != nil {
-		authn.WriteProblem(w, http.StatusBadRequest, "The upload could not be read.")
+		authn.WriteProblem(w, http.StatusBadRequest, "Không đọc được tệp tải lên.")
 		return
 	}
 	kind := http.DetectContentType(content)
 	if kind != "application/pdf" && kind != "image/jpeg" && kind != "image/png" {
-		authn.WriteProblem(w, http.StatusUnprocessableEntity, "Attach a PDF, JPEG or PNG file.")
+		authn.WriteProblem(w, http.StatusUnprocessableEntity, "Hãy đính kèm tệp PDF, JPEG hoặc PNG.")
 		return
 	}
 	id := uuid.Must(uuid.NewV7())
@@ -107,7 +107,7 @@ func (f *Feature) show(w http.ResponseWriter, r *http.Request) {
 	p, _ := authn.FromContext(ctx)
 	id, err := uuid.Parse(r.PathValue("id"))
 	if err != nil {
-		authn.WriteProblem(w, http.StatusNotFound, "Not found.")
+		authn.WriteProblem(w, http.StatusNotFound, "Không tìm thấy.")
 		return
 	}
 	consent, err := f.DB.TreatmentConsent.Get(ctx, id)
@@ -131,7 +131,7 @@ func (f *Feature) show(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if consent.EvidenceFileID == nil {
-		authn.WriteProblem(w, http.StatusNotFound, "Not found.")
+		authn.WriteProblem(w, http.StatusNotFound, "Không tìm thấy.")
 		return
 	}
 	file, err := f.DB.Upload.Get(ctx, *consent.EvidenceFileID)
@@ -159,11 +159,11 @@ func (f *Feature) show(w http.ResponseWriter, r *http.Request) {
 func fail(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, rbac.ErrForbidden):
-		authn.WriteProblem(w, http.StatusForbidden, "You may not do this.")
+		authn.WriteProblem(w, http.StatusForbidden, "Bạn không có quyền thực hiện thao tác này.")
 	case ent.IsNotFound(err):
-		authn.WriteProblem(w, http.StatusNotFound, "Not found.")
+		authn.WriteProblem(w, http.StatusNotFound, "Không tìm thấy.")
 	default:
 		slog.ErrorContext(r.Context(), "upload request failed", "err", err)
-		authn.WriteProblem(w, http.StatusInternalServerError, "Something went wrong.")
+		authn.WriteProblem(w, http.StatusInternalServerError, "Đã xảy ra lỗi.")
 	}
 }

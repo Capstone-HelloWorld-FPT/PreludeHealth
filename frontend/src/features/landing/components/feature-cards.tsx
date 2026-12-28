@@ -64,20 +64,20 @@ function ReadersIllustration() {
 
 const features = [
   {
-    title: "Ask a question.",
-    text: "Answers about recovery, grounded in clinical guidelines.",
+    title: "Đặt câu hỏi.",
+    text: "Câu trả lời về quá trình hồi phục, dựa trên hướng dẫn chuyên môn.",
     href: "#readers",
     Illustration: AskIllustration,
   },
   {
-    title: "Follow a pathway.",
-    text: "See where you are and what comes next, stage by stage.",
+    title: "Theo dõi lộ trình.",
+    text: "Biết bạn đang ở đâu và bước tiếp theo là gì, theo từng giai đoạn.",
     href: "#pathway",
     Illustration: PathwayIllustration,
   },
   {
-    title: "Written for you.",
-    text: "Patients, caregivers, clinicians and students each get the right depth.",
+    title: "Viết dành cho bạn.",
+    text: "Người bệnh, người nhà, bác sĩ và sinh viên đều nhận được mức thông tin phù hợp.",
     href: "#readers",
     Illustration: ReadersIllustration,
   },

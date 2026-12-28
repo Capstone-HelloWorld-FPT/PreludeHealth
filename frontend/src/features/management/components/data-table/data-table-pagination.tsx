@@ -27,12 +27,12 @@ export function DataTablePagination<TData extends RowData>({
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t px-4 py-2.5 text-sm">
       <p className="text-muted-foreground tabular-nums">
         {selectable
-          ? `${table.getFilteredSelectedRowModel().rows.length} of ${total} rows selected`
-          : `${total} ${total === 1 ? "row" : "rows"}`}
+          ? `Đã chọn ${table.getFilteredSelectedRowModel().rows.length}/${total} dòng`
+          : `${total} dòng`}
       </p>
       <div className="flex items-center gap-4 lg:gap-6">
         <label className="hidden items-center gap-2 sm:flex">
-          <span className="text-muted-foreground">Rows per page</span>
+          <span className="text-muted-foreground">Số dòng mỗi trang</span>
           <NativeSelect
             size="sm"
             value={pageSize}
@@ -46,14 +46,14 @@ export function DataTablePagination<TData extends RowData>({
           </NativeSelect>
         </label>
         <p className="font-medium tabular-nums">
-          Page {pageIndex + 1} of {pageCount}
+          Trang {pageIndex + 1}/{pageCount}
         </p>
         <div className="flex items-center gap-1.5">
           <Button
             variant="outline"
             size="icon-sm"
             className="hidden lg:inline-flex"
-            aria-label="First page"
+            aria-label="Trang đầu"
             onClick={() => table.setPageIndex(0)}
             disabled={!table.getCanPreviousPage()}
           >
@@ -62,7 +62,7 @@ export function DataTablePagination<TData extends RowData>({
           <Button
             variant="outline"
             size="icon-sm"
-            aria-label="Previous page"
+            aria-label="Trang trước"
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
           >
@@ -71,7 +71,7 @@ export function DataTablePagination<TData extends RowData>({
           <Button
             variant="outline"
             size="icon-sm"
-            aria-label="Next page"
+            aria-label="Trang sau"
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
           >
@@ -81,7 +81,7 @@ export function DataTablePagination<TData extends RowData>({
             variant="outline"
             size="icon-sm"
             className="hidden lg:inline-flex"
-            aria-label="Last page"
+            aria-label="Trang cuối"
             onClick={() => table.setPageIndex(pageCount - 1)}
             disabled={!table.getCanNextPage()}
           >

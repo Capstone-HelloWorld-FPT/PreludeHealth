@@ -30,8 +30,8 @@ import {
 } from "../labels"
 
 const DAY = 24 * 60 * 60 * 1000
-const yesNo: Record<Answer, string> = { yes: "Yes", no: "No" }
-const yesNoUnknown = { ...yesNo, unknown: "Unknown" }
+const yesNo: Record<Answer, string> = { yes: "Có", no: "Không" }
+const yesNoUnknown = { ...yesNo, unknown: "Chưa rõ" }
 
 /**
  * A new examination. What rarely changes is filled in from the last one; what a
@@ -85,7 +85,7 @@ export function ExaminationForm({
   >({})
   const [region, setRegion] = useState<string | null>(null)
   const [fit, setFit] = useState<Answer | "later">("later")
-  const save = useChange({ success: "Examination saved.", onDone })
+  const save = useChange({ success: "Đã lưu lần khám.", onDone })
 
   const isStroke = stroke === "yes"
   const onsetAt = text.onset ? toInstant(text.onset) : undefined
@@ -160,20 +160,20 @@ export function ExaminationForm({
 
   return (
     <form
-      aria-label="New examination"
+      aria-label="Lần khám mới"
       onSubmit={(event) => {
         event.preventDefault()
         submit()
       }}
     >
-      <Section title="Diagnosis">
+      <Section title="Chẩn đoán">
         <div className="px-3 py-1.5">
-          <Labelled label="Diagnosis" htmlFor={`${id}-diagnosis`}>
+          <Labelled label="Chẩn đoán" htmlFor={`${id}-diagnosis`}>
             <Input {...field("diagnosis")} required maxLength={2000} />
           </Labelled>
         </div>
         <Choice
-          label="Is it a stroke?"
+          label="Có phải đột quỵ không?"
           options={yesNo}
           value={stroke}
           onChange={setStroke}
@@ -181,28 +181,28 @@ export function ExaminationForm({
         {isStroke && (
           <>
             <Choice
-              label="Type"
+              label="Loại"
               required
               options={strokeTypeLabels}
               value={type}
               onChange={setType}
             />
             <Choice
-              label="Affected side"
+              label="Bên bị ảnh hưởng"
               required
               options={sideLabels}
               value={side}
               onChange={setSide}
             />
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-1.5 text-sm">
-              <label htmlFor={`${id}-onset`}>When it began</label>
+              <label htmlFor={`${id}-onset`}>Thời điểm khởi phát</label>
               <span className="flex flex-wrap items-center gap-4">
                 <label className="flex cursor-pointer items-center gap-2 text-muted-foreground">
                   <Checkbox
                     checked={isEstimated}
                     onCheckedChange={setIsEstimated}
                   />
-                  Estimated
+                  Ước tính
                 </label>
                 <Input
                   {...field("onset")}
@@ -216,7 +216,7 @@ export function ExaminationForm({
           </>
         )}
         <Choice
-          label="Do you suspect a new stroke?"
+          label="Có nghi đột quỵ mới không?"
           required
           options={yesNo}
           value={newStroke}
@@ -225,22 +225,22 @@ export function ExaminationForm({
         {isEmergency && (
           <Alert variant="destructive" className="my-2">
             <TriangleAlertIcon aria-hidden />
-            <AlertTitle>Treat this as an emergency now</AlertTitle>
+            <AlertTitle>Xử trí cấp cứu ngay</AlertTitle>
             <AlertDescription>
-              Get the patient to a hospital first, and save this afterwards.
-              Saving pauses their roadmap.
+              Đưa người bệnh đến bệnh viện trước, lưu hồ sơ sau. Khi lưu, lộ
+              trình sẽ tạm dừng.
             </AlertDescription>
           </Alert>
         )}
       </Section>
 
       {isStroke && (
-        <Section title="Clinical stage">
+        <Section title="Giai đoạn lâm sàng">
           <Choice
-            label="Stage"
+            label="Giai đoạn"
             hint={
               last?.clinical_stage
-                ? `last time ${stageLabels[last.clinical_stage].toLowerCase()}`
+                ? `Lần trước: ${stageLabels[last.clinical_stage].toLowerCase()}`
                 : undefined
             }
             required
@@ -250,11 +250,11 @@ export function ExaminationForm({
           />
           <div className="px-3 py-1.5">
             <TextField
-              label="Note (optional)"
+              label="Ghi chú (không bắt buộc)"
               hint={
                 isMain
                   ? undefined
-                  : "The main doctor confirms the stage you choose."
+                  : "Bác sĩ chính sẽ xác nhận giai đoạn bạn chọn."
               }
               {...area("stageReason")}
             />
@@ -262,7 +262,7 @@ export function ExaminationForm({
         </Section>
       )}
 
-      <Section title="Movement and safety">
+      <Section title="Vận động và an toàn">
         {factors.map(({ code, label }) => {
           const before = last?.findings.find((it) => it.factor_code === code)
           return (
@@ -271,7 +271,7 @@ export function ExaminationForm({
               label={label}
               hint={
                 before && answerLabels[before.answer]
-                  ? `last time ${answerLabels[before.answer].toLowerCase()}`
+                  ? `Lần trước: ${answerLabels[before.answer].toLowerCase()}`
                   : undefined
               }
               options={yesNoUnknown}
@@ -282,7 +282,7 @@ export function ExaminationForm({
         })}
         {answers.unhealed_fracture === "yes" && (
           <Choice
-            label="Where is the fracture?"
+            label="Vị trí gãy xương"
             required
             options={regionLabels}
             value={region}
@@ -291,7 +291,7 @@ export function ExaminationForm({
         )}
       </Section>
 
-      <Section title="Scores">
+      <Section title="Thang điểm">
         <div className="grid grid-cols-3 gap-4 px-3 py-1.5">
           <Labelled label="NIHSS, 0–42" htmlFor={`${id}-nihss`}>
             <Input {...field("nihss")} type="number" min={0} max={42} />
@@ -312,36 +312,33 @@ export function ExaminationForm({
       </Section>
 
       {isMain && (
-        <Section title="Outpatient treatment">
+        <Section title="Điều trị ngoại trú">
           <Choice
-            label="Is it safe for them?"
-            options={{ ...yesNo, later: "Decide later" }}
+            label="Có an toàn để điều trị ngoại trú?"
+            options={{ ...yesNo, later: "Quyết định sau" }}
             value={fit}
             onChange={setFit}
           />
           {fit !== "later" && (
             <div className="grid gap-4 px-3 py-1.5 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <Labelled label="Reason" htmlFor={`${id}-fitReason`}>
+                <Labelled label="Lý do" htmlFor={`${id}-fitReason`}>
                   <Input {...field("fitReason")} required maxLength={2000} />
                 </Labelled>
               </div>
               <TextField
-                label="Other conditions, one on each line"
+                label="Bệnh kèm theo (mỗi dòng một bệnh)"
                 {...area("comorbidities")}
               />
               <TextField
-                label="Medicines, one on each line"
+                label="Thuốc đang dùng (mỗi dòng một thuốc)"
                 {...area("medicines")}
               />
-              <Labelled
-                label="Discharge paper issued by"
-                htmlFor={`${id}-issuer`}
-              >
+              <Labelled label="Nơi cấp giấy ra viện" htmlFor={`${id}-issuer`}>
                 <Input {...field("issuer")} maxLength={200} />
               </Labelled>
               {text.issuer ? (
-                <Labelled label="Issued on" htmlFor={`${id}-paperDate`}>
+                <Labelled label="Ngày cấp" htmlFor={`${id}-paperDate`}>
                   <Input
                     {...field("paperDate")}
                     type="date"
@@ -351,7 +348,7 @@ export function ExaminationForm({
                 </Labelled>
               ) : (
                 <Labelled
-                  label="Why there is no paper"
+                  label="Lý do không có giấy ra viện"
                   htmlFor={`${id}-noPaper`}
                 >
                   <Input
@@ -370,10 +367,10 @@ export function ExaminationForm({
         <FormError error={save.error} />
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onCancel}>
-            Cancel
+            Hủy
           </Button>
           <Button type="submit" disabled={save.isPending}>
-            {visitId ? "Save and finish the visit" : "Save"}
+            {visitId ? "Lưu và hoàn tất lịch khám" : "Lưu"}
           </Button>
         </div>
       </div>

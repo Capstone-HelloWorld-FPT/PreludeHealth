@@ -50,18 +50,18 @@ export function DataTableColumnHeader<
       <DropdownMenuContent align="start">
         <DropdownMenuItem onClick={() => column.toggleSorting(false)}>
           <ArrowUpIcon aria-hidden />
-          Ascending
+          Tăng dần
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => column.toggleSorting(true)}>
           <ArrowDownIcon aria-hidden />
-          Descending
+          Giảm dần
         </DropdownMenuItem>
         {column.getCanHide() && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => column.toggleVisibility(false)}>
               <EyeOffIcon aria-hidden />
-              Hide column
+              Ẩn cột
             </DropdownMenuItem>
           </>
         )}

@@ -22,7 +22,7 @@ export function AlertForm({
   const [outcome, setOutcome] = useState("")
   const [isFalseAlarm, setIsFalseAlarm] = useState(false)
   const close = useChange({
-    success: "Saved. They may exercise again.",
+    success: "Đã lưu. Người bệnh có thể tập lại.",
     onDone,
   })
   const isUrgent = alert.level === "urgent"
@@ -31,22 +31,22 @@ export function AlertForm({
     <>
       {isUrgent && <CallEmergency />}
       <dl className="grid gap-3 sm:grid-cols-2">
-        <Fact label="Symptoms">
+        <Fact label="Triệu chứng">
           {alert.symptoms.map((it) => symptomLabels[it]).join("\n")}
         </Fact>
-        <Fact label="Reported">
+        <Fact label="Người báo">
           {alert.reported_by.full_name}, {formatMoment(alert.reported_at)}
         </Fact>
-        <Fact label="Phone">
+        <Fact label="Số điện thoại">
           {alert.phone ? (
             <a className="hover:underline" href={`tel:${alert.phone}`}>
               {alert.phone}
             </a>
           ) : (
-            "None"
+            "Không có"
           )}
         </Fact>
-        {alert.note && <Fact label="Note">{alert.note}</Fact>}
+        {alert.note && <Fact label="Ghi chú">{alert.note}</Fact>}
       </dl>
       {alert.may_close ? (
         <form
@@ -61,10 +61,10 @@ export function AlertForm({
           }}
         >
           <TextField
-            label="What you found and did"
+            label="Kết quả kiểm tra và xử trí"
             hint={
               isUrgent
-                ? "After an urgent report, examine them before closing it."
+                ? "Với cảnh báo khẩn cấp, cần khám lại người bệnh trước khi đóng."
                 : undefined
             }
             value={outcome}
@@ -75,7 +75,7 @@ export function AlertForm({
               checked={isFalseAlarm}
               onCheckedChange={setIsFalseAlarm}
             />
-            It was a false alarm
+            Báo nhầm
           </label>
           <FormError error={close.error} />
           <DialogFooter>
@@ -89,16 +89,16 @@ export function AlertForm({
                 />
               }
             >
-              Open the patient
+              Mở hồ sơ người bệnh
             </Button>
             <Button type="submit" disabled={close.isPending || !outcome.trim()}>
-              Allow exercises again
+              Cho phép tập lại
             </Button>
           </DialogFooter>
         </form>
       ) : (
         <p className="text-muted-foreground">
-          Their exercises are stopped until the main doctor closes this.
+          Bài tập đang tạm dừng cho đến khi bác sĩ chính đóng cảnh báo này.
         </p>
       )}
     </>

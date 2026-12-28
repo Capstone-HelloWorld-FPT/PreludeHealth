@@ -29,12 +29,13 @@ export function SlotPicker({
       {(list) =>
         list.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            {staff?.full_name ?? "The clinic"} has no free slot on this day.
+            {staff?.full_name ?? "Phòng khám"} không có khung giờ trống trong
+            ngày này.
           </p>
         ) : (
           <fieldset>
             <legend className="px-1 text-xs text-muted-foreground">
-              Free slots of {staff?.full_name ?? "every doctor"}
+              Khung giờ trống của {staff?.full_name ?? "tất cả bác sĩ"}
             </legend>
             <div className="mt-1 grid grid-cols-4 gap-1.5 sm:grid-cols-6">
               {list.map((free) => (

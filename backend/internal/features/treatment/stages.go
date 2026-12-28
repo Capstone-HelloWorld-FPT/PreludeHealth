@@ -164,7 +164,7 @@ func (f *Feature) decideStage(ctx context.Context, acc *ent.Account, in *StageDe
 	if !in.Body.Confirmed {
 		wanted = stageassessment.ClinicalStageStatusRejected
 		if reason == "" {
-			return nil, rest.Invalid("reason", "Say why you reject this stage.")
+			return nil, rest.Invalid("reason", "Hãy ghi rõ lý do từ chối giai đoạn này.")
 		}
 	}
 
@@ -181,14 +181,14 @@ func (f *Feature) decideStage(ctx context.Context, acc *ent.Account, in *StageDe
 			return err
 		}
 		if latest.ID != id || assessment == nil || assessment.ClinicalStageStatus == nil {
-			return rest.Refuse("wrong_state", "This examination has no proposed stage to decide.")
+			return rest.Refuse("wrong_state", "Lần khám này không có giai đoạn đề nghị nào cần quyết định.")
 		}
 		switch *assessment.ClinicalStageStatus {
 		case wanted:
 			return nil
 		case stageassessment.ClinicalStageStatusProposed:
 		default:
-			return rest.Refuse("wrong_state", "This stage is already decided.")
+			return rest.Refuse("wrong_state", "Giai đoạn này đã được quyết định rồi.")
 		}
 		update := assessment.Update().SetClinicalStageStatus(wanted).SetConfirmedBy(acc.ID)
 		if reason != "" {

@@ -31,7 +31,7 @@ export function CreateRoleDialog() {
   const [open, setOpen] = useState(false)
   const create = useManagementMutation({
     mutationFn: createRole,
-    success: "Role created",
+    success: "Đã tạo vai trò",
   })
 
   const form = useForm({
@@ -64,14 +64,13 @@ export function CreateRoleDialog() {
     >
       <DialogTrigger render={<Button size="sm" />}>
         <PlusIcon aria-hidden />
-        Create role
+        Tạo vai trò
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Create role</DialogTitle>
+          <DialogTitle>Tạo vai trò</DialogTitle>
           <DialogDescription>
-            A role groups permissions so you can give them to many users at
-            once.
+            Vai trò gom các quyền để bạn cấp cho nhiều người dùng cùng lúc.
           </DialogDescription>
         </DialogHeader>
 
@@ -88,10 +87,10 @@ export function CreateRoleDialog() {
             <form.Field name="name">
               {(field) => (
                 <Field>
-                  <FieldLabel htmlFor={field.name}>Key</FieldLabel>
+                  <FieldLabel htmlFor={field.name}>Mã</FieldLabel>
                   <Input
                     id={field.name}
-                    placeholder="e.g. doctor, head_nurse"
+                    placeholder="Ví dụ: doctor, head_nurse"
                     className="font-mono"
                     autoComplete="off"
                     value={field.state.value}
@@ -119,7 +118,7 @@ export function CreateRoleDialog() {
           <form.Subscribe selector={(state) => state.isSubmitting}>
             {(isSubmitting) => (
               <Button type="submit" form="create-role" disabled={isSubmitting}>
-                {isSubmitting ? "Creating…" : "Create role"}
+                {isSubmitting ? "Đang tạo…" : "Tạo vai trò"}
               </Button>
             )}
           </form.Subscribe>

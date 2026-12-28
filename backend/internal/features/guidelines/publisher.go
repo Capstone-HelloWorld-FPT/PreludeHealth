@@ -78,7 +78,7 @@ func (p *Publisher) publish(ctx context.Context, revision *ent.GuidelineRevision
 		if attempt == len(p.Retries) {
 			return revision.Update().
 				ClearPublishRequestedAt().
-				SetPublishError("The embedding model could not be reached or gave a wrong reply.").
+				SetPublishError("Không kết nối được mô hình nhúng hoặc phản hồi không hợp lệ.").
 				Exec(ctx)
 		}
 		select {

@@ -30,8 +30,8 @@ export function DocumentReviewPage({
     return (
       <QueryError
         error={document.error ?? pages.error}
-        forbidden="Your account isn't allowed to view documents."
-        fallback="Couldn't load this document."
+        forbidden="Tài khoản của bạn không có quyền xem tài liệu."
+        fallback="Không thể tải tài liệu này."
       />
     )
   }
@@ -55,7 +55,7 @@ export function DocumentReviewPage({
           <Button
             variant="outline"
             size="icon-sm"
-            aria-label="Previous page"
+            aria-label="Trang trước"
             disabled={page <= 1}
             onClick={() => onPageChange(page - 1)}
           >
@@ -65,7 +65,7 @@ export function DocumentReviewPage({
             // Starts over when the page changes some other way...
             key={page}
             type="number"
-            aria-label="Page"
+            aria-label="Trang"
             className="h-7 w-18 text-center"
             min={1}
             max={last}
@@ -79,11 +79,11 @@ export function DocumentReviewPage({
               else event.target.value = String(page)
             }}
           />
-          <span className="text-muted-foreground">of {last}</span>
+          <span className="text-muted-foreground">/ {last}</span>
           <Button
             variant="outline"
             size="icon-sm"
-            aria-label="Next page"
+            aria-label="Trang sau"
             disabled={page >= last}
             onClick={() => onPageChange(page + 1)}
           >
@@ -104,7 +104,7 @@ export function DocumentReviewPage({
             <PageMarkdown>{text.markdown}</PageMarkdown>
           ) : (
             <p className="text-sm text-muted-foreground">
-              This page hasn&apos;t been read yet.
+              Trang này chưa được đọc.
             </p>
           )}
         </section>
@@ -130,15 +130,15 @@ function PdfPane({ documentId, page }: { documentId: number; page: number }) {
     return (
       <QueryError
         error={file.error}
-        forbidden="Your account isn't allowed to open this PDF."
-        fallback="Couldn't load the PDF."
+        forbidden="Tài khoản của bạn không có quyền mở tệp PDF này."
+        fallback="Không thể tải tệp PDF."
       />
     )
   }
   if (!url) {
     return (
       <div className="flex items-center justify-center">
-        <Spinner aria-label="Loading the PDF" />
+        <Spinner aria-label="Đang tải tệp PDF" />
       </div>
     )
   }

@@ -20,16 +20,16 @@ import type { AccountStatus } from "./user-columns"
 import type { ManagedUser } from "../../types"
 
 const VIEWS: Array<DataTableView> = [
-  { id: "all", label: "All", icon: UsersIcon, columnFilters: [] },
+  { id: "all", label: "Tất cả", icon: UsersIcon, columnFilters: [] },
   {
     id: "staff",
-    label: "With roles",
+    label: "Có vai trò",
     icon: ShieldCheckIcon,
     columnFilters: [{ id: "roles", value: "some" }],
   },
   {
     id: "members",
-    label: "Without roles",
+    label: "Chưa có vai trò",
     icon: UserRoundIcon,
     columnFilters: [{ id: "roles", value: "none" }],
   },
@@ -48,8 +48,8 @@ export function UsersPage() {
     return (
       <QueryError
         error={users.error}
-        forbidden="Your account isn't allowed to view users."
-        fallback="Couldn't load users. Try reloading the page."
+        forbidden="Tài khoản của bạn không có quyền xem người dùng."
+        fallback="Không thể tải danh sách người dùng. Thử tải lại trang."
       />
     )
   }
@@ -60,22 +60,22 @@ export function UsersPage() {
       data={users.data}
       getRowId={getUserId}
       views={VIEWS}
-      searchPlaceholder="Search by name or email"
-      emptyMessage="No matching users."
+      searchPlaceholder="Tìm theo tên hoặc email"
+      emptyMessage="Không có người dùng phù hợp."
       toolbar={(table) => {
         const status = table.getColumn("status")
         return (
           <>
-            {users.isRefetching && <Spinner aria-label="Refreshing" />}
+            {users.isRefetching && <Spinner aria-label="Đang làm mới" />}
             <NativeSelect
               size="sm"
-              aria-label="Filter by status"
+              aria-label="Lọc theo trạng thái"
               value={String(status?.getFilterValue() ?? "")}
               onChange={(event) =>
                 status?.setFilterValue(event.target.value || undefined)
               }
             >
-              <NativeSelectOption value="">All statuses</NativeSelectOption>
+              <NativeSelectOption value="">Mọi trạng thái</NativeSelectOption>
               {STATUSES.map((value) => (
                 <NativeSelectOption key={value} value={value}>
                   {STATUS_LABELS[value]}
@@ -96,15 +96,11 @@ export function UsersPage() {
             onClick={() =>
               void navigator.clipboard
                 .writeText(emails.join(", "))
-                .then(() =>
-                  toast.success(
-                    `Copied ${emails.length} ${emails.length === 1 ? "email" : "emails"}`
-                  )
-                )
+                .then(() => toast.success(`Đã sao chép ${emails.length} email`))
             }
           >
             <CopyIcon aria-hidden />
-            Copy emails
+            Sao chép email
           </Button>
         )
       }}

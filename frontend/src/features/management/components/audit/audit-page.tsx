@@ -13,38 +13,38 @@ import type { DataTableFeatures } from "../data-table/features"
 import type { AuditEntry, PermissionCatalog } from "../../types"
 
 const ACTION_LABELS: Partial<Record<string, string>> = {
-  "role.created": "Created role",
-  "role.updated": "Updated role",
-  "role.deleted": "Deleted role",
-  "role.permission_set": "Set role permission",
-  "role.permission_removed": "Removed role permission",
-  "role.parent_attached": "Added parent role",
-  "role.parent_detached": "Removed parent role",
-  "account.registered": "Registered",
-  "account.email_verified": "Verified email",
-  "account.permission_set": "Set user permission",
-  "account.permission_removed": "Removed user permission",
-  "account.role_assigned": "Assigned role",
-  "account.role_removed": "Removed role",
-  "auth.session_created": "Signed in",
-  "auth.login_failed": "Failed to sign in",
-  "auth.login_blocked": "Sign-in blocked",
-  "profile.updated": "Updated profile",
-  "profile.avatar_updated": "Changed photo",
-  "profile.avatar_removed": "Removed photo",
+  "role.created": "Tạo vai trò",
+  "role.updated": "Cập nhật vai trò",
+  "role.deleted": "Xóa vai trò",
+  "role.permission_set": "Cập nhật quyền vai trò",
+  "role.permission_removed": "Xóa quyền vai trò",
+  "role.parent_attached": "Thêm vai trò kế thừa",
+  "role.parent_detached": "Xóa vai trò kế thừa",
+  "account.registered": "Đăng ký",
+  "account.email_verified": "Xác minh email",
+  "account.permission_set": "Cập nhật quyền người dùng",
+  "account.permission_removed": "Xóa quyền người dùng",
+  "account.role_assigned": "Gán vai trò",
+  "account.role_removed": "Xóa vai trò",
+  "auth.session_created": "Đăng nhập",
+  "auth.login_failed": "Đăng nhập thất bại",
+  "auth.login_blocked": "Chặn đăng nhập",
+  "profile.updated": "Cập nhật hồ sơ",
+  "profile.avatar_updated": "Đổi ảnh đại diện",
+  "profile.avatar_removed": "Xóa ảnh đại diện",
 }
 
 const VIEWS: Array<DataTableView> = [
-  { id: "all", label: "All", icon: HistoryIcon, columnFilters: [] },
+  { id: "all", label: "Tất cả", icon: HistoryIcon, columnFilters: [] },
   {
     id: "roles",
-    label: "Roles",
+    label: "Vai trò",
     icon: ShieldCheckIcon,
     columnFilters: [{ id: "target_type", value: "role" }],
   },
   {
     id: "users",
-    label: "Users",
+    label: "Người dùng",
     icon: UsersIcon,
     columnFilters: [{ id: "target_type", value: "account" }],
   },
@@ -66,7 +66,7 @@ function describeChange(entry: AuditEntry, { catalog, roleNames }: Lookup) {
     parts.push(describeNode(metadata.node, catalog))
   }
   if (typeof metadata.allowed === "boolean") {
-    parts.push(metadata.allowed ? "Allow" : "Deny")
+    parts.push(metadata.allowed ? "Cho phép" : "Từ chối")
   }
   const role = roleName(metadata.role_id) ?? roleName(metadata.parent_role_id)
   if (role) parts.push(role)
@@ -74,7 +74,7 @@ function describeChange(entry: AuditEntry, { catalog, roleNames }: Lookup) {
     parts.push(metadata.changed.join(", ").replaceAll("_", " "))
   }
   if (typeof metadata.expires_at === "string") {
-    parts.push(`until ${formatDateTime(new Date(metadata.expires_at))}`)
+    parts.push(`đến ${formatDateTime(new Date(metadata.expires_at))}`)
   }
 
   return parts.join(" · ")
@@ -92,7 +92,7 @@ function auditColumns(lookup: Lookup) {
   return helper.columns([
     helper.accessor("occurred_at", {
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Time" />
+        <DataTableColumnHeader column={column} title="Thời gian" />
       ),
       cell: ({ getValue }) => (
         <span className="whitespace-nowrap tabular-nums">
@@ -101,12 +101,12 @@ function auditColumns(lookup: Lookup) {
       ),
       sortFn: "datetime",
       enableGlobalFilter: false,
-      meta: { label: "Time" },
+      meta: { label: "Thời gian" },
     }),
     helper.accessor((entry) => entry.actor?.full_name ?? "", {
       id: "actor",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="By" />
+        <DataTableColumnHeader column={column} title="Người thực hiện" />
       ),
       cell: ({ row: { original } }) =>
         original.actor ? (
@@ -115,26 +115,26 @@ function auditColumns(lookup: Lookup) {
             <span className="truncate">{original.actor.full_name}</span>
           </div>
         ) : (
-          <span className="text-muted-foreground">Deleted account</span>
+          <span className="text-muted-foreground">Tài khoản đã xóa</span>
         ),
       sortFn: "text",
       filterFn: "includesText",
-      meta: { label: "By" },
+      meta: { label: "Người thực hiện" },
     }),
     helper.accessor((entry) => ACTION_LABELS[entry.action] ?? entry.action, {
       id: "action",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Action" />
+        <DataTableColumnHeader column={column} title="Hành động" />
       ),
       cell: ({ getValue }) => <span className="font-medium">{getValue()}</span>,
       sortFn: "text",
       filterFn: "includesText",
-      meta: { label: "Action" },
+      meta: { label: "Hành động" },
     }),
     helper.accessor(targetLabel, {
       id: "target",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Target" />
+        <DataTableColumnHeader column={column} title="Đối tượng" />
       ),
       cell: ({ row: { original }, getValue }) => {
         if (!getValue()) {
@@ -151,7 +151,7 @@ function auditColumns(lookup: Lookup) {
             }
           >
             <Icon
-              aria-label={isRole ? "Role" : "User"}
+              aria-label={isRole ? "Vai trò" : "Người dùng"}
               className="size-4 shrink-0 text-muted-foreground"
             />
             {getValue()}
@@ -160,7 +160,7 @@ function auditColumns(lookup: Lookup) {
       },
       sortFn: "text",
       filterFn: "includesText",
-      meta: { label: "Target" },
+      meta: { label: "Đối tượng" },
     }),
     helper.accessor((entry) => entry.entity_type ?? "", {
       id: "target_type",
@@ -175,7 +175,7 @@ function auditColumns(lookup: Lookup) {
     helper.accessor((entry) => describeChange(entry, lookup), {
       id: "details",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Details" />
+        <DataTableColumnHeader column={column} title="Chi tiết" />
       ),
       cell: ({ getValue }) =>
         getValue() ? (
@@ -187,7 +187,7 @@ function auditColumns(lookup: Lookup) {
         ),
       enableSorting: false,
       filterFn: "includesText",
-      meta: { label: "Details", className: "hidden lg:table-cell" },
+      meta: { label: "Chi tiết", className: "hidden lg:table-cell" },
     }),
   ])
 }
@@ -212,8 +212,8 @@ export function AuditPage() {
     return (
       <QueryError
         error={log.error}
-        forbidden="Your account isn't allowed to view the audit log."
-        fallback="Couldn't load the audit log. Try reloading the page."
+        forbidden="Tài khoản của bạn không có quyền xem nhật ký hoạt động."
+        fallback="Không thể tải nhật ký hoạt động. Thử tải lại trang."
       />
     )
   }
@@ -228,12 +228,12 @@ export function AuditPage() {
         data={logs}
         getRowId={getEntryId}
         views={VIEWS}
-        searchPlaceholder="Search by person, action or target"
-        emptyMessage="No changes yet."
+        searchPlaceholder="Tìm theo người, hành động hoặc đối tượng"
+        emptyMessage="Chưa có thay đổi nào."
       />
       {logs.length >= limit && (
         <p className="border-t px-4 py-3 text-sm text-muted-foreground">
-          Showing the {limit} most recent changes.
+          Đang hiển thị {limit} thay đổi gần nhất.
         </p>
       )}
     </>

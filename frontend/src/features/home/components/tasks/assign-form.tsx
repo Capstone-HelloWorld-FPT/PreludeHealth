@@ -19,25 +19,26 @@ export function AssignForm({
 }) {
   const candidates = useQuery(homeQueries.candidates(order.id))
   const [therapistId, setTherapistId] = useState<number | null>(null)
-  const assign = useChange({ success: "Therapist assigned.", onDone })
+  const assign = useChange({ success: "Đã phân công kỹ thuật viên.", onDone })
 
   return (
     <>
       <p>
         {skillLabels[order.skill]}
-        {order.kind === "assessment" && ", assessment only"}
-        {order.session_count !== null && `, ${order.session_count} sessions`}
+        {order.kind === "assessment" && ", chỉ lượng giá"}
+        {order.session_count !== null && `, ${order.session_count} buổi tập`}
       </p>
       <Loaded query={candidates}>
         {(list) =>
           list.length === 0 ? (
             <p className="text-muted-foreground">
-              No therapist with this skill has a free slot in a confirmed shift.
+              Không có kỹ thuật viên phù hợp còn khung giờ trống trong ca làm
+              việc đã xác nhận.
             </p>
           ) : (
             <fieldset>
               <legend className="text-xs text-muted-foreground">
-                Therapists with a free slot
+                Kỹ thuật viên còn khung giờ trống
               </legend>
               {list.map(({ therapist, next_slots }) => (
                 <label
@@ -55,10 +56,10 @@ export function AssignForm({
                     <span className="block font-medium">
                       {therapist.full_name}
                       {therapist.id === order.preferred_therapist?.id &&
-                        " (preferred)"}
+                        " (ưu tiên)"}
                     </span>
                     <span className="block text-xs text-muted-foreground">
-                      Free{" "}
+                      Trống{" "}
                       {next_slots
                         .map((slot) => formatMoment(slot.starts_at))
                         .join(" · ")}
@@ -82,7 +83,7 @@ export function AssignForm({
             })
           }
         >
-          Assign
+          Phân công
         </Button>
       </DialogFooter>
     </>

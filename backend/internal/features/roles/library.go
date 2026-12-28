@@ -94,15 +94,15 @@ type DetailResponse struct {
 func (f *Feature) list(ctx context.Context, _ *struct{}) (*ListResponse, error) {
 	p, _ := authn.FromContext(ctx)
 	if err := f.Checker.RequireAny(ctx, p.Account, rbac.RolesView); err != nil {
-		return nil, huma.Error403Forbidden("Missing permission: roles.view")
+		return nil, huma.Error403Forbidden("Thiếu quyền: roles.view")
 	}
 	rows, err := f.DB.Role.Query().WithParentLinks(withParentLinks).Order(ent.Desc(role.FieldWeight), ent.Asc(role.FieldName)).All(ctx)
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to list roles.")
+		return nil, huma.Error500InternalServerError("Không tải được danh sách vai trò. Hãy thử lại.")
 	}
 	resp := &ListResponse{}
 	if resp.Body.Roles, err = toRoleDetailDTOs(ctx, f.DB, rows...); err != nil {
-		return nil, huma.Error500InternalServerError("Failed to list roles.")
+		return nil, huma.Error500InternalServerError("Không tải được danh sách vai trò. Hãy thử lại.")
 	}
 	return resp, nil
 }
@@ -110,7 +110,7 @@ func (f *Feature) list(ctx context.Context, _ *struct{}) (*ListResponse, error) 
 func (f *Feature) show(ctx context.Context, in *PathInput) (*DetailResponse, error) {
 	p, _ := authn.FromContext(ctx)
 	if err := f.Checker.RequireAny(ctx, p.Account, rbac.RolesView); err != nil {
-		return nil, huma.Error403Forbidden("Missing permission: roles.view")
+		return nil, huma.Error403Forbidden("Thiếu quyền: roles.view")
 	}
 	return f.detail(ctx, in.RoleID)
 }
@@ -118,14 +118,14 @@ func (f *Feature) show(ctx context.Context, in *PathInput) (*DetailResponse, err
 func (f *Feature) detail(ctx context.Context, roleID int64) (*DetailResponse, error) {
 	r, err := f.DB.Role.Query().Where(role.IDEQ(roleID)).WithParentLinks(withParentLinks).Only(ctx)
 	if ent.IsNotFound(err) {
-		return nil, huma.Error404NotFound("Role not found.")
+		return nil, huma.Error404NotFound("Không tìm thấy vai trò.")
 	}
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to load role.")
+		return nil, huma.Error500InternalServerError("Không tải được vai trò. Hãy thử lại.")
 	}
 	details, err := toRoleDetailDTOs(ctx, f.DB, r)
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to load role.")
+		return nil, huma.Error500InternalServerError("Không tải được vai trò. Hãy thử lại.")
 	}
 	resp := &DetailResponse{}
 	resp.Body.Role = details[0]

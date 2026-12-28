@@ -23,24 +23,24 @@ export function UserRowMenu({ user }: { user: ManagedUser }) {
         <DropdownMenuTrigger
           render={<Button variant="action" size="icon-sm" />}
         >
-          <span className="sr-only">Actions for {user.full_name}</span>
+          <span className="sr-only">Thao tác cho {user.full_name}</span>
           <MoreHorizontalIcon aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
           <DropdownMenuItem onClick={() => setAccessOpen(true)}>
             <KeyRoundIcon aria-hidden />
-            Roles & permissions
+            Vai trò &amp; quyền
           </DropdownMenuItem>
           {email && (
             <DropdownMenuItem
               onClick={() =>
                 void navigator.clipboard
                   .writeText(email)
-                  .then(() => toast.success("Email copied"))
+                  .then(() => toast.success("Đã sao chép email"))
               }
             >
               <CopyIcon aria-hidden />
-              Copy email
+              Sao chép email
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>

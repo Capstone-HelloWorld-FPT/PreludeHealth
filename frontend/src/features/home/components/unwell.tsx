@@ -25,7 +25,7 @@ export function ReportButton({ episodeId }: { episodeId: string }) {
     <>
       <Button variant="destructive" size="sm" onClick={() => setIsOpen(true)}>
         <HeartPulseIcon aria-hidden />
-        Feeling unwell
+        Thấy không ổn
       </Button>
       {isOpen && (
         <ReportDialog episodeId={episodeId} onClose={() => setIsOpen(false)} />
@@ -41,12 +41,12 @@ export function CallEmergency() {
       <PhoneIcon aria-hidden />
       <AlertTitle>
         <a href="tel:113" className="underline">
-          Call 113 now
+          Gọi 113 ngay
         </a>
       </AlertTitle>
       <AlertDescription>
-        This may be an emergency. 115 also works. Don&apos;t wait for the clinic
-        to answer.
+        Đây có thể là tình huống khẩn cấp. Bạn cũng có thể gọi 115. Đừng chờ
+        phòng khám trả lời.
       </AlertDescription>
     </Alert>
   )
@@ -73,18 +73,18 @@ function ReportDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader className="pr-8">
           <DialogTitle className="text-lg">
-            {sent ? "The clinic knows" : "What is wrong?"}
+            {sent ? "Phòng khám đã nhận thông tin" : "Bạn thấy thế nào?"}
           </DialogTitle>
           <DialogDescription>
             {sent
-              ? "Don't exercise until the main doctor says it is safe again."
-              : "Stop exercising, and choose everything that fits."}
+              ? "Tạm ngừng tập cho đến khi bác sĩ chính xác nhận bạn có thể tập lại an toàn."
+              : "Dừng tập ngay và chọn tất cả dấu hiệu bạn đang gặp."}
           </DialogDescription>
         </DialogHeader>
         {(isUrgent || sent?.level === "urgent") && <CallEmergency />}
         {sent ? (
           <DialogFooter>
-            <Button onClick={onClose}>Close</Button>
+            <Button onClick={onClose}>Đóng</Button>
           </DialogFooter>
         ) : (
           <form
@@ -122,7 +122,7 @@ function ReportDialog({
               ))}
             </ul>
             <TextField
-              label="Anything else? (optional)"
+              label="Ghi chú thêm (không bắt buộc)"
               value={note}
               onChange={setNote}
             />
@@ -133,7 +133,7 @@ function ReportDialog({
                 variant="destructive"
                 disabled={send.isPending || symptoms.length === 0}
               >
-                Tell the clinic
+                Báo phòng khám
               </Button>
             </DialogFooter>
           </form>

@@ -23,7 +23,7 @@ export function DoctorForm({
   const [code, setCode] = useState("")
   const doctors = useQuery(patientQueries.doctors())
   const start = useChange<{ patient: Patient }>({
-    success: "Treatment started.",
+    success: "Đã bắt đầu đợt điều trị.",
     onDone: (answer) => onDone(answer.patient),
   })
 
@@ -46,10 +46,10 @@ export function DoctorForm({
       <Loaded query={doctors}>
         {(list) =>
           list.length === 0 ? (
-            <p className="text-muted-foreground">The clinic has no doctors.</p>
+            <p className="text-muted-foreground">Phòng khám chưa có bác sĩ.</p>
           ) : (
             <fieldset>
-              <legend className="sr-only">Doctors</legend>
+              <legend className="sr-only">Bác sĩ</legend>
               {list.map((doctor) => {
                 const isFull = doctor.patients >= doctor.max_patients
                 return (
@@ -70,7 +70,7 @@ export function DoctorForm({
                       {doctor.full_name}
                     </span>
                     {doctor.is_working && (
-                      <span className="text-lagoon">On shift</span>
+                      <span className="text-lagoon">Đang trực</span>
                     )}
                     <span className="text-muted-foreground tabular-nums">
                       {doctor.patients}/{doctor.max_patients}
@@ -83,7 +83,7 @@ export function DoctorForm({
         }
       </Loaded>
       <Labelled
-        label="Diagnosis code on the referral (ICD-10)"
+        label="Mã chẩn đoán trên giấy chuyển tuyến (ICD-10)"
         htmlFor={`${id}-code`}
       >
         <Input
@@ -92,7 +92,7 @@ export function DoctorForm({
           placeholder="I63"
           className="sm:w-40"
           pattern="[A-Za-z][0-9]{2}(\.[0-9]{1,2})?"
-          title="A letter and two digits, such as I63 or I63.9"
+          title="Một chữ cái và hai chữ số, ví dụ I63 hoặc I63.9"
           value={code}
           onChange={(event) => setCode(event.target.value)}
         />
@@ -100,7 +100,7 @@ export function DoctorForm({
       <FormError error={start.error} />
       <DialogFooter>
         <Button type="submit" disabled={start.isPending || doctorId === null}>
-          Start treatment
+          Bắt đầu điều trị
         </Button>
       </DialogFooter>
     </form>

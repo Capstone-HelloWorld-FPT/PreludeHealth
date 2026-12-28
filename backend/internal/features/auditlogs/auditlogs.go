@@ -69,16 +69,16 @@ type AuditLogsResponse struct {
 func (f *Feature) list(ctx context.Context, _ *struct{}) (*AuditLogsResponse, error) {
 	p, _ := authn.FromContext(ctx)
 	if err := f.Checker.RequireAny(ctx, p.Account, rbac.AuditLogsView); err != nil {
-		return nil, huma.Error403Forbidden("Missing permission: audit_logs.view")
+		return nil, huma.Error403Forbidden("Thiếu quyền: audit_logs.view")
 	}
 	rows, err := f.DB.AccessLog.Query().Order(ent.Desc(accesslog.FieldOccurredAt)).Limit(maxAuditLogs).All(ctx)
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to load audit logs.")
+		return nil, huma.Error500InternalServerError("Không tải được nhật ký hoạt động. Hãy thử lại.")
 	}
 	resp := &AuditLogsResponse{}
 	people, roleLabels, err := namesIn(ctx, f.DB, rows)
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to load audit logs.")
+		return nil, huma.Error500InternalServerError("Không tải được nhật ký hoạt động. Hãy thử lại.")
 	}
 	resp.Body.Limit = maxAuditLogs
 	resp.Body.Logs = make([]AuditLogDTO, 0, len(rows))

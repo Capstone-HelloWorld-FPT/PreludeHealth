@@ -22,15 +22,18 @@ export function roleColumns(roles: Array<Role>) {
   return helper.columns([
     helper.accessor("label", {
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Role" />
+        <DataTableColumnHeader column={column} title="Vai trò" />
       ),
       cell: ({ row }) => (
         <div className="flex flex-col">
           <span className="flex items-center gap-1.5 font-medium">
             {row.original.label}
             {row.original.is_default && (
-              <Badge variant="secondary" title="Every account holds this role">
-                Default
+              <Badge
+                variant="secondary"
+                title="Mọi tài khoản đều có vai trò này"
+              >
+                Mặc định
               </Badge>
             )}
           </span>
@@ -41,12 +44,12 @@ export function roleColumns(roles: Array<Role>) {
       ),
       sortFn: "text",
       enableHiding: false,
-      meta: { label: "Role" },
+      meta: { label: "Vai trò" },
     }),
     helper.accessor((role) => role.description ?? "", {
       id: "description",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Description" />
+        <DataTableColumnHeader column={column} title="Mô tả" />
       ),
       cell: ({ getValue }) =>
         getValue() ? (
@@ -57,18 +60,18 @@ export function roleColumns(roles: Array<Role>) {
           <span className="text-muted-foreground">—</span>
         ),
       sortFn: "text",
-      meta: { label: "Description", className: "hidden lg:table-cell" },
+      meta: { label: "Mô tả", className: "hidden lg:table-cell" },
     }),
     helper.accessor("weight", {
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Priority" />
+        <DataTableColumnHeader column={column} title="Độ ưu tiên" />
       ),
       cell: ({ getValue }) => (
         <span className="tabular-nums">{getValue()}</span>
       ),
       sortFn: "basic",
       enableGlobalFilter: false,
-      meta: { label: "Priority" },
+      meta: { label: "Độ ưu tiên" },
     }),
     helper.accessor(
       (role) =>
@@ -78,7 +81,7 @@ export function roleColumns(roles: Array<Role>) {
       {
         id: "parents",
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Inherits from" />
+          <DataTableColumnHeader column={column} title="Kế thừa từ" />
         ),
         cell: ({ row }) =>
           row.original.parents.length === 0 ? (
@@ -93,31 +96,31 @@ export function roleColumns(roles: Array<Role>) {
             </div>
           ),
         sortFn: "text",
-        meta: { label: "Inherits from", className: "hidden md:table-cell" },
+        meta: { label: "Kế thừa từ", className: "hidden md:table-cell" },
       }
     ),
     helper.accessor((role) => role.permissions.length, {
       id: "permissions",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Permissions" />
+        <DataTableColumnHeader column={column} title="Quyền" />
       ),
       cell: ({ getValue }) => (
         <span className="tabular-nums">{getValue()}</span>
       ),
       sortFn: "basic",
       enableGlobalFilter: false,
-      meta: { label: "Permissions" },
+      meta: { label: "Quyền" },
     }),
     helper.accessor("created_at", {
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Created" />
+        <DataTableColumnHeader column={column} title="Ngày tạo" />
       ),
       cell: ({ getValue }) => (
         <span className="tabular-nums">{formatDate(new Date(getValue()))}</span>
       ),
       sortFn: "text",
       enableGlobalFilter: false,
-      meta: { label: "Created", className: "hidden xl:table-cell" },
+      meta: { label: "Ngày tạo", className: "hidden xl:table-cell" },
     }),
     helper.display({
       id: "actions",

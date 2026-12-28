@@ -20,7 +20,7 @@ import (
 	"preludehealth/backend/internal/platform/rbac"
 )
 
-const emptyApproval = "An empty block can't be approved. Exclude it instead."
+const emptyApproval = "Không thể duyệt khối trống. Hãy loại trừ khối này."
 
 type BlockDTO struct {
 	ID                uuid.UUID  `json:"id"`
@@ -147,7 +147,7 @@ func (f *Feature) addPages(ctx context.Context, actor int64, in *blocksInput) (*
 		pages := make([]int, len(blocks))
 		for i, block := range blocks {
 			if block.Page > file.PageCount {
-				return invalid("blocks", fmt.Sprintf("The PDF has only %d pages.", file.PageCount))
+				return invalid("blocks", fmt.Sprintf("Tệp PDF chỉ có %d trang.", file.PageCount))
 			}
 			if block.Status == "approved" && strings.TrimSpace(block.Markdown) == "" {
 				return invalid("blocks", emptyApproval)
@@ -165,7 +165,7 @@ func (f *Feature) addPages(ctx context.Context, actor int64, in *blocksInput) (*
 		known := make(map[uuid.UUID]bool, len(present))
 		for _, block := range present {
 			if !sent[block.ID] {
-				return huma.Error409Conflict(fmt.Sprintf("Page %d is already in this draft.", block.Page))
+				return huma.Error409Conflict(fmt.Sprintf("Trang %d đã có trong bản nháp này.", block.Page))
 			}
 			known[block.ID] = true
 		}
@@ -200,7 +200,7 @@ func (f *Feature) addPages(ctx context.Context, actor int64, in *blocksInput) (*
 	})
 	if sqlgraph.IsUniqueConstraintError(err) {
 		// Blocks keep their IDs for good, so these were sent to another draft before.
-		return nil, huma.Error409Conflict("These blocks already belong to another draft.")
+		return nil, huma.Error409Conflict("Các khối này đã thuộc về một bản nháp khác.")
 	}
 	return nil, err
 }
@@ -232,7 +232,7 @@ func (f *Feature) updateBlock(ctx context.Context, actor int64, in *blockInput) 
 	}
 	resp := &blockResponse{Status: http.StatusOK}
 	if !saved {
-		resp.Status, resp.Body.Detail = http.StatusConflict, "Someone else has changed this block."
+		resp.Status, resp.Body.Detail = http.StatusConflict, "Người khác đã thay đổi khối này."
 	}
 	resp.Body.Block = toBlockDTO(block)
 	return resp, nil

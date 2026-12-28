@@ -83,14 +83,14 @@ func (f *Feature) storeConsent(ctx context.Context, db *ent.Client, actor care.A
 		return uuid.Nil, err
 	}
 	if version.Status != roadmapversion.StatusApproved {
-		return uuid.Nil, rest.Refuse("roadmap_not_approved", "Only an approved roadmap can be agreed to.")
+		return uuid.Nil, rest.Refuse("roadmap_not_approved", "Chỉ có thể đồng ý điều trị với lộ trình đã duyệt.")
 	}
 	doctor, err := care.MainDoctorID(ctx, db, cs.Episode.ID)
 	if err != nil {
 		return uuid.Nil, err
 	}
 	if doctor == 0 || doctor != in.Body.ExplainedByID {
-		return uuid.Nil, rest.Invalid("explained_by_id", "The main doctor explains the treatment.")
+		return uuid.Nil, rest.Invalid("explained_by_id", "Bác sĩ chính là người giải thích điều trị.")
 	}
 	if err := f.checkSignature(ctx, db, actor.Account.ID, cs, in); err != nil {
 		return uuid.Nil, err
@@ -122,7 +122,7 @@ func (f *Feature) checkSignature(ctx context.Context, db *ent.Client, accountID 
 		in.Body.EvidenceFileID = nil
 		isRight, err := f.Consents.UseSigningCode(ctx, db, cs.Patient.ID, in.Body.OTP)
 		if err == nil && !isRight {
-			err = rest.Invalid("otp", "This code is wrong or has expired.")
+			err = rest.Invalid("otp", "Mã xác minh không đúng hoặc đã hết hạn.")
 		}
 		return err
 	}
@@ -134,7 +134,7 @@ func (f *Feature) checkSignature(ctx context.Context, db *ent.Client, accountID 
 		}
 	}
 	if !isSigned {
-		return rest.Invalid("evidence_file_id", "Attach the signed paper or the signature.")
+		return rest.Invalid("evidence_file_id", "Hãy đính kèm bản ký giấy hoặc chữ ký.")
 	}
 	return nil
 }
@@ -172,7 +172,7 @@ func (f *Feature) setDecider(ctx context.Context, db *ent.Client, cs *care.Case,
 			}
 		}
 		if !mayDecide {
-			return rest.Invalid("decided_by_id", "Name somebody who may decide for patients who can't.")
+			return rest.Invalid("decided_by_id", "Hãy chọn người có quyền quyết định thay cho người bệnh không thể tự quyết.")
 		}
 		create.SetDeciderAccountID(decider.ID).SetDeciderName(care.AccountName(decider))
 	default:

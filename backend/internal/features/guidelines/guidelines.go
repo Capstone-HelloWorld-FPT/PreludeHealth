@@ -125,12 +125,12 @@ func httpError(ctx context.Context, err error) huma.StatusError {
 	}
 	switch {
 	case errors.Is(err, rbac.ErrForbidden):
-		return huma.Error403Forbidden("You do not have permission to do this with guidelines.")
+		return huma.Error403Forbidden("Bạn không có quyền thực hiện thao tác này với hướng dẫn chuyên môn.")
 	case ent.IsNotFound(err):
-		return huma.Error404NotFound("Guideline not found.")
+		return huma.Error404NotFound("Không tìm thấy hướng dẫn chuyên môn.")
 	default:
 		slog.ErrorContext(ctx, "guideline request failed", "err", err)
-		return huma.Error500InternalServerError("Something went wrong. Please try again.")
+		return huma.Error500InternalServerError("Đã xảy ra lỗi. Hãy thử lại.")
 	}
 }
 

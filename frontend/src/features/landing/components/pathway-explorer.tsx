@@ -9,31 +9,39 @@ gsap.registerPlugin(useGSAP)
 
 const stages = [
   {
-    name: "Health condition",
-    detail: "Stroke, six weeks ago",
-    note: "Left hemisphere",
+    name: "Tình trạng sức khỏe",
+    detail: "Đột quỵ, sáu tuần trước",
+    note: "Bán cầu não trái",
   },
   {
-    name: "Functional limitation",
-    detail: "Unsteady when standing",
-    note: "Needs support to stand",
-  },
-  { name: "Assessment", detail: "Berg Balance Scale", note: "Score 38 of 56" },
-  { name: "Goal", detail: "Walk unaided indoors", note: "10 metres, no aid" },
-  {
-    name: "Intervention",
-    detail: "Balance and gait training",
-    note: "Three sessions a week",
+    name: "Hạn chế chức năng",
+    detail: "Chưa vững khi đứng",
+    note: "Cần hỗ trợ để đứng",
   },
   {
-    name: "Monitoring",
-    detail: "Reassess every two weeks",
-    note: "Score 38 to 49",
+    name: "Lượng giá",
+    detail: "Thang điểm thăng bằng Berg",
+    note: "38/56 điểm",
   },
   {
-    name: "Follow-up",
-    detail: "Set the next goal",
-    note: "Next: walk outdoors",
+    name: "Mục tiêu",
+    detail: "Tự đi lại trong nhà",
+    note: "10 mét, không dụng cụ",
+  },
+  {
+    name: "Can thiệp",
+    detail: "Tập thăng bằng và dáng đi",
+    note: "Ba buổi tập mỗi tuần",
+  },
+  {
+    name: "Theo dõi",
+    detail: "Lượng giá lại mỗi hai tuần",
+    note: "Từ 38 lên 49 điểm",
+  },
+  {
+    name: "Tái khám",
+    detail: "Đặt mục tiêu tiếp theo",
+    note: "Tiếp theo: đi lại ngoài trời",
   },
 ]
 
@@ -164,7 +172,7 @@ const drawings = [
             textAnchor="middle"
             {...mono}
           >
-            W{i * 2}
+            T{i * 2}
           </text>
         </g>
       )
@@ -215,7 +223,7 @@ export function PathwayExplorer() {
           ref={figure}
           viewBox="0 0 480 300"
           role="img"
-          aria-label={`Stroke pathway, stage ${active + 1} of 7: ${stage.name}, ${stage.detail}`}
+          aria-label={`Lộ trình đột quỵ, giai đoạn ${active + 1}/7: ${stage.name}, ${stage.detail}`}
           className="mt-4 w-full bg-cite"
         >
           <g stroke="#fff" strokeOpacity="0.16" fill="none">
@@ -225,7 +233,7 @@ export function PathwayExplorer() {
             <line x1="24" y1="250" x2="456" y2="250" />
           </g>
           <text x="40" y="64" fill="#fff" fontSize="34" letterSpacing="-1">
-            Stroke
+            Đột quỵ
           </text>
           <text
             x="440"
@@ -245,7 +253,7 @@ export function PathwayExplorer() {
             textAnchor="end"
             {...mono}
           >
-            STAGE {String(active + 1).padStart(2, "0")}/07
+            GIAI ĐOẠN {String(active + 1).padStart(2, "0")}/07
           </text>
 
           <g key={active} data-stage>

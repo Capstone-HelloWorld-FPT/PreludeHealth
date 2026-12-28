@@ -7,5 +7,5 @@ export function PageHeading() {
   const { pathname } = useLocation()
   const current = allNavItems.find(({ to }) => isNavActive(to, pathname))
 
-  return <h1 className="sr-only">{current?.label ?? "Management"}</h1>
+  return <h1 className="sr-only">{current?.label ?? "Quản trị"}</h1>
 }

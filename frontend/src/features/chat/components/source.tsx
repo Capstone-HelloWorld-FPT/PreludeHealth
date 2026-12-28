@@ -62,8 +62,8 @@ export function PdfLink({ passage }: { passage: Passage }) {
     >
       PDF,{" "}
       {first_page === last_page
-        ? `page ${first_page}`
-        : `pages ${first_page}–${last_page}`}
+        ? `trang ${first_page}`
+        : `trang ${first_page}–${last_page}`}
     </GuidelinePdfLink>
   )
 }

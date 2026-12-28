@@ -18,13 +18,13 @@ import { trainingQueries } from "../api/training"
 import type { Citation, ExerciseOption, RoadmapItem } from "../api/training"
 
 const groupLabels: Record<ExerciseOption["group"], string> = {
-  suitable: "Suits them",
-  caution: "Needs caution",
-  missing_data: "Not examined enough",
-  not_yet: "Too early",
-  locked: "Not safe",
+  suitable: "Phù hợp",
+  caution: "Thận trọng",
+  missing_data: "Thiếu dữ liệu khám",
+  not_yet: "Chưa đến lúc",
+  locked: "Không an toàn",
 }
-const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+const days = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
 
 type Entry = {
   techniqueId: string
@@ -72,12 +72,12 @@ export function DraftForm(props: {
           <GroupNote
             action={
               <Button variant="outline" size="sm" onClick={props.onClose}>
-                Back
+                Quay lại
               </Button>
             }
           >
             {blocked ??
-              "The clinic hasn't approved any exercise yet. Its head does that under Clinic."}
+              "Phòng khám chưa duyệt bài tập nào. Trưởng khoa thực hiện mục này trong phần Phòng khám."}
           </GroupNote>
         ) : (
           <Exercises {...props} options={list} />
@@ -117,7 +117,7 @@ function Exercises({
     ...trainingQueries.sources(episodeId, searched),
     enabled: searched.length > 0,
   })
-  const save = useChange({ success: "Draft saved.", onDone: onClose })
+  const save = useChange({ success: "Đã lưu bản nháp.", onDone: onClose })
   const change = (techniqueId: string, part: Partial<Entry>) =>
     setEntries(
       entries.map((it) =>
@@ -127,7 +127,7 @@ function Exercises({
 
   return (
     <form
-      aria-label="Draft of a roadmap"
+      aria-label="Bản nháp lộ trình"
       onSubmit={(event) => {
         event.preventDefault()
         const items = entries.map((it) => ({
@@ -212,16 +212,16 @@ function Exercises({
             disabled={entries.length === 0 || sources.isFetching}
             onClick={() => setSearched(entries.map((it) => it.techniqueId))}
           >
-            {sources.isFetching ? "Searching…" : "Find sources"}
+            {sources.isFetching ? "Đang tìm…" : "Tìm nguồn"}
           </Button>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            Hủy
           </Button>
           <Button
             type="submit"
             disabled={save.isPending || entries.length === 0}
           >
-            Save draft
+            Lưu bản nháp
           </Button>
         </div>
       </div>
@@ -297,25 +297,25 @@ function EntryFields({
   return (
     <div className="grid gap-4 px-3 pt-1 pb-4 sm:grid-cols-2 sm:pl-10">
       <Labelled
-        label="Dose"
+        label="Liều lượng"
         htmlFor={`${id}-dose`}
-        hint={`${option.reference} gives ${option.usual_time} for a session.`}
+        hint={`${option.reference} ghi ${option.usual_time} mỗi buổi tập.`}
       >
         <Input {...text("dose")} maxLength={500} />
       </Labelled>
-      <Labelled label="How often" htmlFor={`${id}-frequency`}>
+      <Labelled label="Tần suất" htmlFor={`${id}-frequency`}>
         <Input {...text("frequency")} maxLength={200} />
       </Labelled>
       <TextField
-        label="Stop at"
+        label="Dừng khi"
         value={entry.stopSigns}
         onChange={(stopSigns) => onChange({ stopSigns })}
       />
       <TextField
         label={
           option.group === "caution"
-            ? "Why and how it stays safe"
-            : "Safety note (optional)"
+            ? "Lý do và cách đảm bảo an toàn"
+            : "Lưu ý an toàn (không bắt buộc)"
         }
         value={entry.safetyNote}
         onChange={(safetyNote) => onChange({ safetyNote })}
@@ -325,12 +325,14 @@ function EntryFields({
           checked={entry.isHome}
           onCheckedChange={(isHome) => onChange({ isHome })}
         />
-        Also at home
+        Tập thêm tại nhà
       </label>
       {entry.isHome && (
         <>
           <fieldset>
-            <legend className="px-1 text-xs text-muted-foreground">Days</legend>
+            <legend className="px-1 text-xs text-muted-foreground">
+              Các ngày
+            </legend>
             <div className="mt-1 flex flex-wrap gap-1">
               {days.map((name, i) => {
                 const isOn = entry.days.includes(i + 1)
@@ -354,16 +356,16 @@ function EntryFields({
               })}
             </div>
           </fieldset>
-          <Labelled label="Times a day" htmlFor={`${id}-times`}>
+          <Labelled label="Số lần mỗi ngày" htmlFor={`${id}-times`}>
             <Input {...text("times")} type="number" required min={1} max={10} />
           </Labelled>
           <TextField
-            label="Who helps at home"
+            label="Người hỗ trợ tại nhà"
             value={entry.support}
             onChange={(support) => onChange({ support })}
           />
           <TextField
-            label="Stop at home when"
+            label="Dừng tập tại nhà khi"
             value={entry.stopWhen}
             onChange={(stopWhen) => onChange({ stopWhen })}
           />
@@ -372,11 +374,11 @@ function EntryFields({
       {(sources.length > 0 || hasSearched) && (
         <fieldset className="text-sm sm:col-span-2">
           <legend className="px-1 text-xs text-muted-foreground">
-            Sources
+            Nguồn tham khảo
           </legend>
           {sources.length === 0 ? (
             <p className="px-1 text-muted-foreground">
-              The library has no passage about it.
+              Thư viện chưa có đoạn nào về bài tập này.
             </p>
           ) : (
             <ul>
@@ -399,7 +401,7 @@ function EntryFields({
                     <span className="min-w-0">
                       <span className="block font-medium">
                         {source.document_number}
-                        {source.page && `, page ${source.page}`}
+                        {source.page && `, trang ${source.page}`}
                       </span>
                       <span className="line-clamp-3 text-muted-foreground">
                         {source.quote}

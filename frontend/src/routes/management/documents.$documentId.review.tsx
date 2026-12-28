@@ -20,7 +20,7 @@ export const Route = createFileRoute(
     return { page: Number.isSafeInteger(page) && page > 0 ? page : 1 }
   },
   head: () => ({
-    meta: [{ title: `Review · Management — ${site.name}` }],
+    meta: [{ title: `Duyệt · Quản trị — ${site.name}` }],
   }),
   component: RouteComponent,
 })

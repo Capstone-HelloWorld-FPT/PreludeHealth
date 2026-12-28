@@ -28,41 +28,41 @@ type (
 )
 
 func (noCaregivers) WhoMaySee(context.Context, *ent.Client, uuid.UUID, Group) ([]int64, error) {
-	return nil, rest.NotConnected("caregivers")
+	return nil, rest.NotConnected("người nhà")
 }
 
 func (noConsents) UsesApp(context.Context, *ent.Client, uuid.UUID) (bool, error) {
-	return false, rest.NotConnected("patients' consents")
+	return false, rest.NotConnected("đồng ý của người bệnh")
 }
 
 func (noConsents) UseSigningCode(context.Context, *ent.Client, uuid.UUID, string) (bool, error) {
-	return false, rest.NotConnected("signing codes")
+	return false, rest.NotConnected("mã ký xác nhận")
 }
 
 func (noDecisionMakers) For(context.Context, *ent.Client, uuid.UUID) (DecisionMaker, error) {
-	return DecisionMaker{}, rest.NotConnected("who decides for a patient")
+	return DecisionMaker{}, rest.NotConnected("người đại diện quyết định")
 }
 
 func (noExerciseFits) For(context.Context, *ent.Client, uuid.UUID) (map[uuid.UUID]ExerciseFit, error) {
-	return nil, rest.NotConnected("the exercise rules")
+	return nil, rest.NotConnected("quy tắc bài tập")
 }
 
 func (noFiles) IsUsable(context.Context, *ent.Client, uuid.UUID, string, int64) (bool, error) {
-	return false, rest.NotConnected("attached files")
+	return false, rest.NotConnected("tệp đính kèm")
 }
 
 func (noShifts) Hold(context.Context, *ent.Client, uuid.UUID, time.Time) (Slot, error) {
-	return Slot{}, rest.NotConnected("shifts")
+	return Slot{}, rest.NotConnected("ca làm việc")
 }
 
 func (noShifts) IsWorking(context.Context, *ent.Client, int64, time.Time) (bool, error) {
-	return false, rest.NotConnected("shifts")
+	return false, rest.NotConnected("ca làm việc")
 }
 
 func (noShifts) HasShiftInWeek(context.Context, *ent.Client, int64, time.Time) (bool, error) {
-	return false, rest.NotConnected("shifts")
+	return false, rest.NotConnected("ca làm việc")
 }
 
 func (noShifts) NextFree(context.Context, *ent.Client, int64, time.Time, int) ([]Slot, error) {
-	return nil, rest.NotConnected("shifts")
+	return nil, rest.NotConnected("ca làm việc")
 }

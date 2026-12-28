@@ -72,8 +72,8 @@ func ToAccountDTO(a *ent.Account) AccountDTO {
 func ParseDateOfBirth(value string) (time.Time, error) {
 	date, err := time.Parse(time.DateOnly, value)
 	if err != nil || !date.Before(time.Now()) {
-		return time.Time{}, huma.Error422UnprocessableEntity("Date of birth must be in the past.",
-			&huma.ErrorDetail{Location: "body.date_of_birth", Message: "must be a date in the past"})
+		return time.Time{}, huma.Error422UnprocessableEntity("Ngày sinh phải ở trong quá khứ.",
+			&huma.ErrorDetail{Location: "body.date_of_birth", Message: "phải là ngày trong quá khứ"})
 	}
 	return date, nil
 }

@@ -30,16 +30,16 @@ import { TherapyForm } from "./therapy-form"
 type Step = "details" | "edit" | "doctor" | "book" | "therapy"
 
 const titles: Record<Exclude<Step, "details">, string> = {
-  edit: "Edit details",
-  doctor: "Choose the main doctor",
-  book: "Book a visit",
-  therapy: "Book therapy",
+  edit: "Sửa thông tin",
+  doctor: "Chọn bác sĩ chính",
+  book: "Đặt lịch khám",
+  therapy: "Đặt buổi tập",
 }
 
 const sexLabels: Record<Sex, string> = {
-  male: "Male",
-  female: "Female",
-  intersex: "Intersex",
+  male: "Nam",
+  female: "Nữ",
+  intersex: "Liên giới tính",
 }
 
 /**
@@ -60,7 +60,7 @@ export function PatientDialog({
   const [changed, setChanged] = useState<Patient | null>(null)
   const patient = changed ?? shown
   const goOn = useChange({
-    success: "The treatment goes on.",
+    success: "Đợt điều trị tiếp tục.",
     onDone: onClose,
   })
 
@@ -74,7 +74,7 @@ export function PatientDialog({
 
   if (!patient) {
     return (
-      <Frame title="New patient" onClose={onClose}>
+      <Frame title="Thêm người bệnh" onClose={onClose}>
         <DetailsForm
           onDone={(registered) => {
             setChanged(registered)
@@ -90,7 +90,7 @@ export function PatientDialog({
   const back = () => setStep("details")
   const about = [
     patient.date_of_birth &&
-      `${ageOf(patient.date_of_birth)} years · ${formatBirthDate(patient.date_of_birth)}`,
+      `${ageOf(patient.date_of_birth)} tuổi · ${formatBirthDate(patient.date_of_birth)}`,
     patient.biological_sex && sexLabels[patient.biological_sex],
   ]
     .filter(Boolean)
@@ -132,31 +132,31 @@ export function PatientDialog({
   return (
     <Frame title={patient.full_name} description={about} onClose={onClose}>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-        <Fact label="Phone">
+        <Fact label="Số điện thoại">
           {patient.phone ? (
             <a className="hover:underline" href={`tel:${patient.phone}`}>
               {patient.phone}
             </a>
           ) : (
-            "None"
+            "Chưa có"
           )}
         </Fact>
-        <Fact label="Main doctor">
-          {episode?.doctor?.full_name ?? "Nobody yet"}
+        <Fact label="Bác sĩ chính">
+          {episode?.doctor?.full_name ?? "Chưa có"}
         </Fact>
-        <Fact label="Signs for treatment">
-          {patient.contact_name ?? "The patient"}
+        <Fact label="Người ký điều trị">
+          {patient.contact_name ?? "Người bệnh"}
         </Fact>
-        <Fact label="Application">
+        <Fact label="Ứng dụng">
           {!patient.uses_app
-            ? "Doesn't use it"
+            ? "Không dùng"
             : patient.has_account
-              ? "Uses it"
-              : "Agreed, no account yet"}
+              ? "Đang dùng"
+              : "Đã đồng ý, chưa có tài khoản"}
         </Fact>
         {(episode?.is_closing || episode?.hospitalized_at) && (
-          <Fact label="Treatment">
-            {episode.is_closing ? "About to end" : "In hospital"}
+          <Fact label="Đợt điều trị">
+            {episode.is_closing ? "Sắp đóng" : "Đang nằm viện"}
           </Fact>
         )}
       </dl>
@@ -164,7 +164,7 @@ export function PatientDialog({
       <DialogFooter>
         {nodes.includes("patients.update") && (
           <Button variant="outline" onClick={() => setStep("edit")}>
-            Edit
+            Sửa
           </Button>
         )}
         {episode && seesRecord && (
@@ -178,7 +178,7 @@ export function PatientDialog({
               />
             }
           >
-            Open record
+            Mở hồ sơ
           </Button>
         )}
         {episode?.is_closing && nodes.includes("appointments.manage") && (
@@ -191,19 +191,19 @@ export function PatientDialog({
               })
             }
           >
-            They came back
+            Đã quay lại
           </Button>
         )}
         {books && nodes.includes("appointments.manage") && mayAssign && (
           <Button variant="outline" onClick={() => setStep("therapy")}>
-            Book therapy
+            Đặt buổi tập
           </Button>
         )}
         {!episode && mayAssign && (
-          <Button onClick={() => setStep("doctor")}>Choose a doctor</Button>
+          <Button onClick={() => setStep("doctor")}>Chọn bác sĩ</Button>
         )}
         {books && mayBook && (
-          <Button onClick={() => setStep("book")}>Book a visit</Button>
+          <Button onClick={() => setStep("book")}>Đặt lịch khám</Button>
         )}
       </DialogFooter>
     </Frame>

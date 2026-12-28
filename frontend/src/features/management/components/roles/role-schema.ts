@@ -4,14 +4,14 @@ const details = {
   label: z
     .string()
     .trim()
-    .min(1, "Enter a display name.")
-    .max(120, "At most 120 characters."),
-  description: z.string().trim().max(255, "At most 255 characters."),
+    .min(1, "Nhập tên hiển thị.")
+    .max(120, "Tối đa 120 ký tự."),
+  description: z.string().trim().max(255, "Tối đa 255 ký tự."),
   weight: z
-    .number({ error: "Enter a whole number." })
-    .int("Enter a whole number.")
-    .min(-1000, "Between -1000 and 1000.")
-    .max(1000, "Between -1000 and 1000."),
+    .number({ error: "Nhập số nguyên." })
+    .int("Nhập số nguyên.")
+    .min(-1000, "Từ -1000 đến 1000.")
+    .max(1000, "Từ -1000 đến 1000."),
 }
 
 export const roleDetailsSchema = z.object(details)
@@ -20,11 +20,11 @@ export const newRoleSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(2, "At least 2 characters.")
-    .max(64, "At most 64 characters.")
+    .min(2, "Tối thiểu 2 ký tự.")
+    .max(64, "Tối đa 64 ký tự.")
     .regex(
       /^[a-z0-9_-]+$/i,
-      "Use only letters, numbers, underscores and hyphens."
+      "Chỉ dùng chữ cái không dấu, số, dấu gạch dưới và gạch ngang."
     ),
   ...details,
 })

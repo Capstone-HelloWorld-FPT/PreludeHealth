@@ -19,16 +19,16 @@ import { ProposalDecision } from "./proposal-decision"
 import { StageDecision } from "./stage-decision"
 
 const titles: Record<Task["kind"], string> = {
-  alert: "Somebody feels unwell",
-  call: "Phone call",
-  order: "Assign a therapist",
-  proposal: "Therapist's proposal",
-  handover: "Write the handover",
-  doctor_change: "Change of main doctor",
-  draft: "Approve the roadmap",
-  stage: "Confirm the clinical stage",
-  breach: "Follow up a data breach",
-  closure: "End this treatment?",
+  alert: "Người bệnh thấy không ổn",
+  call: "Cuộc gọi cần thực hiện",
+  order: "Phân công kỹ thuật viên",
+  proposal: "Đề nghị của kỹ thuật viên",
+  handover: "Viết bàn giao",
+  doctor_change: "Đổi bác sĩ chính",
+  draft: "Duyệt lộ trình",
+  stage: "Xác nhận giai đoạn lâm sàng",
+  breach: "Theo dõi vụ lộ dữ liệu",
+  closure: "Đóng đợt điều trị này?",
 }
 
 export function TaskDialog({
@@ -50,7 +50,7 @@ export function TaskDialog({
               <>
                 {task.item.patient.full_name}
                 {task.item.patient.date_of_birth &&
-                  `, born ${formatBirthDate(task.item.patient.date_of_birth)}`}
+                  `, sinh ${formatBirthDate(task.item.patient.date_of_birth)}`}
               </>
             )}
           </DialogDescription>

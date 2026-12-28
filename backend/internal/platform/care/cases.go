@@ -47,7 +47,7 @@ func (cs *Case) RequireActive() error {
 	if cs.Episode.Status == treatmentepisode.StatusAdmitted && cs.Episode.HospitalizedAt == nil {
 		return nil
 	}
-	return rest.Refuse("wrong_state", "This episode isn't being treated now.")
+	return rest.Refuse("wrong_state", "Đợt điều trị này hiện không hoạt động.")
 }
 
 // RequireOpen refuses once the episode is closed. A hospital stay doesn't matter: the examination that ends it needs a
@@ -56,7 +56,7 @@ func (cs *Case) RequireOpen() error {
 	if cs.Episode.Status == treatmentepisode.StatusAdmitted {
 		return nil
 	}
-	return rest.Refuse("wrong_state", "This treatment is already over.")
+	return rest.Refuse("wrong_state", "Đợt điều trị này đã kết thúc.")
 }
 
 // RequireNotClosing refuses while the treatment is about to end.
@@ -66,7 +66,7 @@ func (cs *Case) RequireNotClosing(ctx context.Context, db *ent.Client) error {
 		episodeclosure.StatusIn(episodeclosure.StatusPending, episodeclosure.StatusApproved),
 	).Exist(ctx)
 	if err == nil && isClosing {
-		err = rest.Refuse("closing", "This treatment is about to end. Go on with it before you book anything.")
+		err = rest.Refuse("closing", "Đợt điều trị này sắp kết thúc. Hãy tiếp tục đợt điều trị trước khi đặt lịch.")
 	}
 	return err
 }
@@ -178,14 +178,14 @@ func RequireRoom(ctx context.Context, db *ent.Client, doctorID int64) error {
 	limits, err := db.Doctor.Query().
 		Where(doctor.AccountIDEQ(doctorID), doctor.HasAccountWith(account.StatusEQ(account.StatusActive))).ForUpdate().Only(ctx)
 	if ent.IsNotFound(err) {
-		return rest.Invalid("doctor_id", "Choose a doctor of the clinic.")
+		return rest.Invalid("doctor_id", "Hãy chọn bác sĩ của phòng khám.")
 	}
 	if err != nil {
 		return err
 	}
 	open, err := db.Assignment.Query().Where(assignment.DoctorIDEQ(doctorID), assignment.EndedAtIsNil()).Count(ctx)
 	if err == nil && open >= limits.MaxPatients {
-		err = rest.Refuse("doctor_full", "This doctor can't take another patient.")
+		err = rest.Refuse("doctor_full", "Bác sĩ này đã đủ số người bệnh tối đa.")
 	}
 	return err
 }

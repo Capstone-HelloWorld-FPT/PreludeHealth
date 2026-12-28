@@ -51,7 +51,7 @@ function StaffHome({
       {asks && <AskBar />}
       {!asks && !tasks.hasLists && !hasDay && (
         <div className="mt-8">
-          <GroupNote>Open one of your areas from the menu above.</GroupNote>
+          <GroupNote>Chọn một mục ở thanh điều hướng phía trên.</GroupNote>
         </div>
       )}
       {/* The reception checks people in all day long. */}

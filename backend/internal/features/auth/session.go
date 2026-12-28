@@ -47,7 +47,7 @@ func (f *Feature) issueSession(ctx context.Context, acc *ent.Account) (*SessionR
 	now := time.Now()
 	plainRefresh, refreshHash, err := authn.GenerateOpaqueToken()
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to create session.")
+		return nil, huma.Error500InternalServerError("Không tạo được phiên đăng nhập. Hãy thử lại.")
 	}
 	refreshExp := now.Add(f.Tokens.RefreshTTL)
 
@@ -57,11 +57,11 @@ func (f *Feature) issueSession(ctx context.Context, acc *ent.Account) (*SessionR
 		SetExpiresAt(refreshExp).
 		Save(ctx)
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to persist session.")
+		return nil, huma.Error500InternalServerError("Không lưu được phiên đăng nhập. Hãy thử lại.")
 	}
 	accessToken, accessExp, err := f.Tokens.IssueAccessToken(acc.ID, sess.ID, now)
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to sign token.")
+		return nil, huma.Error500InternalServerError("Không ký được mã truy cập. Hãy thử lại.")
 	}
 	_ = audit.By(acc.ID, "auth.session_created").On("session", sess.ID).Record(ctx, f.DB)
 
@@ -81,7 +81,7 @@ func (f *Feature) refresh(ctx context.Context, in *RefreshInput) (*SessionRespon
 		raw = strings.TrimSpace(in.RefreshCookie.Value)
 	}
 	if raw == "" {
-		return nil, huma.Error401Unauthorized("Missing refresh token.")
+		return nil, huma.Error401Unauthorized("Thiếu mã làm mới phiên đăng nhập.")
 	}
 	return f.rotate(ctx, raw)
 }
@@ -105,15 +105,15 @@ func (f *Feature) rotate(ctx context.Context, raw string) (*SessionResponse, err
 		Only(ctx)
 	if err != nil && !ent.IsNotFound(err) {
 		// Not a 401, which would sign the person out.
-		return nil, huma.Error500InternalServerError("Failed to renew the session.")
+		return nil, huma.Error500InternalServerError("Không gia hạn được phiên đăng nhập. Hãy thử lại.")
 	}
 	if err != nil || existing.Edges.Account == nil || existing.Edges.Account.Status == account.StatusSuspended {
-		return nil, huma.Error401Unauthorized("Invalid or expired refresh token.")
+		return nil, huma.Error401Unauthorized("Mã làm mới không hợp lệ hoặc đã hết hạn.")
 	}
 
 	newPlain, newHash, err := authn.GenerateOpaqueToken()
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to rotate token.")
+		return nil, huma.Error500InternalServerError("Không đổi được mã làm mới. Hãy thử lại.")
 	}
 	// The token is checked again, since the session may have ended in between. It keeps its ID, so access tokens held by
 	// the person's other tabs stay valid until they expire.
@@ -123,15 +123,15 @@ func (f *Feature) rotate(ctx context.Context, raw string) (*SessionResponse, err
 		SetPreviousTokenHash(hash).
 		Save(ctx)
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to rotate session.")
+		return nil, huma.Error500InternalServerError("Không cập nhật được phiên đăng nhập. Hãy thử lại.")
 	}
 	if swapped == 0 {
-		return nil, huma.Error401Unauthorized("Invalid or expired refresh token.")
+		return nil, huma.Error401Unauthorized("Mã làm mới không hợp lệ hoặc đã hết hạn.")
 	}
 
 	accessToken, accessExp, err := f.Tokens.IssueAccessToken(existing.AccountID, existing.ID, now)
 	if err != nil {
-		return nil, huma.Error500InternalServerError("Failed to sign access token.")
+		return nil, huma.Error500InternalServerError("Không ký được mã truy cập. Hãy thử lại.")
 	}
 
 	resp := &SessionResponse{SetCookie: f.Tokens.RefreshCookie(newPlain, existing.ExpiresAt)}

@@ -16,7 +16,7 @@ export function DraftDecision({
 }) {
   const detail = useQuery(homeQueries.roadmapVersion(draft.id))
   const [reason, setReason] = useState("")
-  const decide = useChange({ success: "Your decision is saved.", onDone })
+  const decide = useChange({ success: "Đã lưu quyết định của bạn.", onDone })
 
   return (
     <>
@@ -25,7 +25,7 @@ export function DraftDecision({
           <div className="space-y-4">
             {changes.removed.length > 0 && (
               <dl>
-                <Fact label="Removed from the roadmap in use">
+                <Fact label="Đã bỏ khỏi lộ trình đang dùng">
                   {changes.removed.join(", ")}
                 </Fact>
               </dl>
@@ -37,9 +37,9 @@ export function DraftDecision({
                   item={item}
                   change={
                     changes.added.includes(item.name)
-                      ? "New"
+                      ? "Mới"
                       : changes.changed.includes(item.name)
-                        ? "Changed"
+                        ? "Đã sửa"
                         : null
                   }
                 />
@@ -49,14 +49,14 @@ export function DraftDecision({
         )}
       </Loaded>
       <TextField
-        label="Reason"
-        hint="Needed to reject."
+        label="Lý do"
+        hint="Bắt buộc khi từ chối."
         value={reason}
         onChange={setReason}
       />
       <FormError error={decide.error} />
       <DecisionFooter
-        accept="Approve"
+        accept="Duyệt"
         reason={reason}
         isPending={decide.isPending}
         // Nobody approves exercises they haven't seen.
@@ -81,10 +81,9 @@ function Exercise({
   change: string | null
 }) {
   const home = [
-    item.home_times_per_day !== null &&
-      `${item.home_times_per_day} times a day`,
+    item.home_times_per_day !== null && `${item.home_times_per_day} lần/ngày`,
     item.home_support,
-    item.home_stop_when && `stop when: ${item.home_stop_when}`,
+    item.home_stop_when && `dừng khi: ${item.home_stop_when}`,
   ].filter(Boolean)
 
   return (
@@ -93,24 +92,24 @@ function Exercise({
         {item.name}
         {change && <Badge variant="outline">{change}</Badge>}
         {item.group === "caution" && (
-          <Badge variant="destructive">Caution</Badge>
+          <Badge variant="destructive">Thận trọng</Badge>
         )}
       </p>
       <p>
         {item.dose ?? (
-          <span className="text-destructive">No dose written yet</span>
+          <span className="text-destructive">Chưa ghi liều lượng</span>
         )}
         {item.frequency && `, ${item.frequency}`}
       </p>
-      {item.stop_signs && <p>Stop signs: {item.stop_signs}</p>}
-      {item.safety_note && <p>Safety: {item.safety_note}</p>}
+      {item.stop_signs && <p>Dấu hiệu cần dừng: {item.stop_signs}</p>}
+      {item.safety_note && <p>Lưu ý an toàn: {item.safety_note}</p>}
       {item.is_home && (
-        <p>At home{home.length > 0 && `: ${home.join(", ")}`}</p>
+        <p>Tập tại nhà{home.length > 0 && `: ${home.join(", ")}`}</p>
       )}
       {item.citations.length > 0 && (
         <details className="text-muted-foreground">
           <summary className="cursor-pointer">
-            Sources ({item.citations.length})
+            Nguồn tham khảo ({item.citations.length})
           </summary>
           <ul className="mt-2 space-y-2">
             {item.citations.map((source, index) => (
@@ -119,7 +118,7 @@ function Exercise({
                 <span className="block text-xs">
                   {source.document_title} ({source.document_number}),{" "}
                   {source.heading}
-                  {source.page !== null && `, page ${source.page}`}
+                  {source.page !== null && `, trang ${source.page}`}
                 </span>
               </li>
             ))}

@@ -60,10 +60,10 @@ type StudioSessionResponse struct {
 }
 
 func (f *Feature) authorizeStudio(ctx context.Context, in *StudioAuthorizationInput) (*StudioAuthorizationResponse, error) {
-	failed := huma.Error500InternalServerError("Failed to authorize Prelude Studio.")
+	failed := huma.Error500InternalServerError("Không cấp quyền cho Prelude Studio được. Hãy thử lại.")
 	p, _ := authn.FromContext(ctx)
 	if err := f.Checker.RequireAny(ctx, p.Account, rbac.GuidelinesView); errors.Is(err, rbac.ErrForbidden) {
-		return nil, huma.Error403Forbidden("You do not have permission to view guidelines.")
+		return nil, huma.Error403Forbidden("Bạn không có quyền xem hướng dẫn chuyên môn.")
 	} else if err != nil {
 		return nil, failed
 	}
@@ -91,8 +91,8 @@ func (f *Feature) authorizeStudio(ctx context.Context, in *StudioAuthorizationIn
 
 // studioSession spends the code even when the verifier is wrong, so that it can't be guessed at.
 func (f *Feature) studioSession(ctx context.Context, in *StudioSessionInput) (*StudioSessionResponse, error) {
-	refused := huma.Error401Unauthorized("Invalid or expired code.")
-	failed := huma.Error500InternalServerError("Failed to sign in.")
+	refused := huma.Error401Unauthorized("Mã không hợp lệ hoặc đã hết hạn.")
+	failed := huma.Error500InternalServerError("Không đăng nhập được. Hãy thử lại.")
 	pending, err := f.DB.StudioAuthorization.Query().
 		Where(studioauthorization.CodeHashEQ(authn.HashToken(in.Body.Code))).
 		WithAccount().
@@ -125,7 +125,7 @@ func (f *Feature) studioRefresh(ctx context.Context, in *StudioRefreshInput) (*S
 
 func (f *Feature) studioLogout(ctx context.Context, in *StudioRefreshInput) (*struct{}, error) {
 	if err := f.revoke(ctx, in.Body.RefreshToken); err != nil {
-		return nil, huma.Error500InternalServerError("Failed to sign out.")
+		return nil, huma.Error500InternalServerError("Không đăng xuất được. Hãy thử lại.")
 	}
 	return nil, nil
 }

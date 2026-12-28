@@ -42,9 +42,9 @@ func (f *Feature) upload(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxPDFBytes+formInMemory)
 	if err := r.ParseMultipartForm(formInMemory); err != nil {
 		if _, tooLarge := errors.AsType[*http.MaxBytesError](err); tooLarge {
-			err = huma.NewError(http.StatusRequestEntityTooLarge, "The PDF is larger than 64 MB.")
+			err = huma.NewError(http.StatusRequestEntityTooLarge, "Tệp PDF lớn hơn 64 MB.")
 		} else {
-			err = huma.Error400BadRequest("The upload could not be read.")
+			err = huma.Error400BadRequest("Không đọc được tệp tải lên.")
 		}
 		writeError(w, r, err)
 		return
@@ -52,7 +52,7 @@ func (f *Feature) upload(w http.ResponseWriter, r *http.Request) {
 	defer func() { _ = r.MultipartForm.RemoveAll() }()
 	file, header, err := r.FormFile("file")
 	if err != nil {
-		writeError(w, r, invalidFile("Choose a PDF."))
+		writeError(w, r, invalidFile("Hãy chọn một tệp PDF."))
 		return
 	}
 	defer file.Close()
@@ -74,10 +74,10 @@ func (f *Feature) store(ctx context.Context, actor int64, file multipart.File, h
 			return nil, ctx.Err()
 		}
 		slog.WarnContext(ctx, "uploaded PDF could not be opened", "err", err)
-		return nil, invalidFile("This file is not a PDF, is damaged, or needs a password.")
+		return nil, invalidFile("Tệp này không phải PDF, bị hỏng hoặc cần mật khẩu.")
 	}
 	if info.pages < 1 || info.pages > maxPages {
-		return nil, invalidFile("The PDF must have between 1 and 5000 pages.")
+		return nil, invalidFile("Tệp PDF phải có từ 1 đến 5000 trang.")
 	}
 	if _, err := file.Seek(0, io.SeekStart); err != nil {
 		return nil, err
@@ -119,7 +119,7 @@ func (f *Feature) download(w http.ResponseWriter, r *http.Request) {
 	}
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		writeError(w, r, huma.Error404NotFound("Document not found."))
+		writeError(w, r, huma.Error404NotFound("Không tìm thấy tài liệu."))
 		return
 	}
 	d, err := f.DB.Document.Get(r.Context(), id)

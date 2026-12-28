@@ -50,7 +50,7 @@ func (f *Feature) decideProposal(ctx context.Context, acc *ent.Account, in *Prop
 		return nil, err
 	}
 	if !in.Body.Accepted && strings.TrimSpace(in.Body.Reason) == "" {
-		return nil, rest.Invalid("reason", "Say why you reject it.")
+		return nil, rest.Invalid("reason", "Hãy ghi rõ lý do từ chối.")
 	}
 	if err := f.InTx(ctx, func(db *ent.Client) error { return f.storeProposalDecision(ctx, db, actor, cs, in) }); err != nil {
 		return nil, err
@@ -82,7 +82,7 @@ func (f *Feature) storeProposalDecision(ctx context.Context, db *ent.Client, act
 		return nil
 	}
 	if sent.Status != proposal.StatusPending {
-		return rest.Refuse("wrong_state", "This proposal is already decided.")
+		return rest.Refuse("wrong_state", "Đề nghị này đã được quyết định rồi.")
 	}
 
 	update := sent.Update().SetStatus(wanted).SetDecidedAt(f.Now()).SetDoctorID(actor.Account.ID)
@@ -98,7 +98,7 @@ func (f *Feature) storeProposalDecision(ctx context.Context, db *ent.Client, act
 			stage := string(*sent.TargetStage)
 			if chosen := in.Body.TargetStage; chosen != "" && chosen != stage {
 				if reason == "" {
-					return rest.Invalid("reason", "Say why you choose another stage.")
+					return rest.Invalid("reason", "Hãy ghi rõ lý do chọn giai đoạn khác.")
 				}
 				stage = chosen
 			}
@@ -133,7 +133,7 @@ func (f *Feature) draftFrom(ctx context.Context, db *ent.Client, actor care.Acto
 		return only != nil && !slices.Contains(only, it.TechniqueID)
 	})
 	if len(changes) == 0 {
-		return uuid.Nil, rest.Invalid("accepted_technique_ids", "Choose at least one exercise of the proposal.")
+		return uuid.Nil, rest.Invalid("accepted_technique_ids", "Hãy chọn ít nhất một bài tập trong đề nghị.")
 	}
 	if err := requireNoDraft(ctx, db, sent.EpisodeID); err != nil {
 		return uuid.Nil, err

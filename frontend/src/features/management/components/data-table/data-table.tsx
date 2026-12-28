@@ -48,8 +48,8 @@ export function DataTable<TData extends RowData>({
   data,
   getRowId,
   views = [],
-  searchPlaceholder = "Search",
-  emptyMessage = "No results.",
+  searchPlaceholder = "Tìm kiếm",
+  emptyMessage = "Không có kết quả.",
   toolbar,
   selectionActions,
 }: {

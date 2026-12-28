@@ -19,16 +19,16 @@ const helper = createColumnHelper<DataTableFeatures, CatalogRow>()
 const columns = helper.columns([
   helper.accessor("label", {
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Permission" />
+      <DataTableColumnHeader column={column} title="Quyền" />
     ),
     cell: ({ getValue }) => <span className="font-medium">{getValue()}</span>,
     sortFn: "text",
     enableHiding: false,
-    meta: { label: "Permission" },
+    meta: { label: "Quyền" },
   }),
   helper.accessor("node", {
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Key" />
+      <DataTableColumnHeader column={column} title="Mã" />
     ),
     cell: ({ getValue }) => (
       <code className="text-[0.8125rem] text-muted-foreground">
@@ -36,11 +36,11 @@ const columns = helper.columns([
       </code>
     ),
     sortFn: "text",
-    meta: { label: "Key" },
+    meta: { label: "Mã" },
   }),
   helper.accessor("module", {
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Module" />
+      <DataTableColumnHeader column={column} title="Nhóm" />
     ),
     cell: ({ row }) => (
       <Badge variant="outline">{row.original.module_label}</Badge>
@@ -48,11 +48,11 @@ const columns = helper.columns([
     sortFn: "text",
     filterFn: "equalsString",
     enableGlobalFilter: false,
-    meta: { label: "Module" },
+    meta: { label: "Nhóm" },
   }),
   helper.accessor("description", {
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Description" />
+      <DataTableColumnHeader column={column} title="Mô tả" />
     ),
     cell: ({ getValue }) => (
       <span className="inline-block max-w-md truncate align-middle text-muted-foreground">
@@ -60,22 +60,22 @@ const columns = helper.columns([
       </span>
     ),
     enableSorting: false,
-    meta: { label: "Description", className: "hidden lg:table-cell" },
+    meta: { label: "Mô tả", className: "hidden lg:table-cell" },
   }),
   helper.accessor((row) => (row.sensitive ? "sensitive" : ""), {
     id: "sensitive",
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Sensitivity" />
+      <DataTableColumnHeader column={column} title="Mức độ" />
     ),
     cell: ({ row }) =>
       row.original.sensitive ? (
-        <Badge variant="destructive">Sensitive</Badge>
+        <Badge variant="destructive">Nhạy cảm</Badge>
       ) : (
-        <Badge variant="secondary">Standard</Badge>
+        <Badge variant="secondary">Tiêu chuẩn</Badge>
       ),
     sortFn: "text",
     enableGlobalFilter: false,
-    meta: { label: "Sensitivity" },
+    meta: { label: "Mức độ" },
   }),
 ])
 
@@ -92,7 +92,7 @@ function catalogRows(catalog: PermissionCatalog): Array<CatalogRow> {
 
 function moduleViews(catalog: PermissionCatalog): Array<DataTableView> {
   return [
-    { id: "all", label: "All", icon: LayersIcon, columnFilters: [] },
+    { id: "all", label: "Tất cả", icon: LayersIcon, columnFilters: [] },
     ...catalog.modules.map((module) => ({
       id: module.key,
       label: module.label,
@@ -110,8 +110,8 @@ export function CatalogPage() {
     return (
       <QueryError
         error={catalog.error}
-        forbidden="Your account isn't allowed to view the permission catalog."
-        fallback="Couldn't load the permission catalog. Try reloading the page."
+        forbidden="Tài khoản của bạn không có quyền xem danh mục quyền."
+        fallback="Không thể tải danh mục quyền. Thử tải lại trang."
       />
     )
   }
@@ -122,8 +122,8 @@ export function CatalogPage() {
       data={catalogRows(catalog.data)}
       getRowId={getNode}
       views={moduleViews(catalog.data)}
-      searchPlaceholder="Search by name or key"
-      emptyMessage="No matching permissions."
+      searchPlaceholder="Tìm theo tên hoặc mã"
+      emptyMessage="Không có quyền phù hợp."
     />
   )
 }

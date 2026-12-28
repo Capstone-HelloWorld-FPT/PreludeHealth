@@ -205,7 +205,7 @@ func (f *Feature) recordSession(ctx context.Context, acc *ent.Account, in *Recor
 			return nil
 		}
 		if s.Status != therapysession.StatusCheckedIn {
-			return rest.Refuse("wrong_state", "The patient isn't checked in for this session.")
+			return rest.Refuse("wrong_state", "Người bệnh chưa được tiếp nhận vào buổi tập này.")
 		}
 		return f.storeSession(ctx, db, actor, cs, s, in)
 	})
@@ -229,11 +229,11 @@ func (f *Feature) storeSession(
 	note := textOrNil(body.Note)
 	isTrained := slices.ContainsFunc(body.Results, func(it SessionResultInput) bool { return it.Result != "not_done" })
 	if len(body.Results) == 0 && note == nil {
-		return rest.Invalid("note", "Write what you found.")
+		return rest.Invalid("note", "Hãy ghi nhận xét của bạn.")
 	}
 	if len(body.Results) > 0 {
 		if s.IsAssessmentOnly {
-			return rest.Refuse("assessment_only", "This session only assesses the patient.")
+			return rest.Refuse("assessment_only", "Buổi này chỉ để lượng giá người bệnh.")
 		}
 		if err := f.checkResults(ctx, db, cs, s, body.Results, isTrained); err != nil {
 			return err
@@ -292,11 +292,11 @@ func (f *Feature) checkResults(
 		isRepeated := slices.ContainsFunc(results[:i], func(it SessionResultInput) bool { return it.ItemID == result.ItemID })
 		switch {
 		case at < 0 || isRepeated || string(items[at].Edges.Technique.Skill) != string(s.Edges.Order.Skill):
-			return rest.Invalid(field+".item_id", "Choose an exercise of the roadmap in use, once.")
+			return rest.Invalid(field+".item_id", "Hãy chọn mỗi bài tập một lần trong lộ trình đang áp dụng.")
 		case result.Result != "not_done" && stopped.locked[result.ItemID]:
-			return refuseItem("exercise_locked", "This exercise is locked: %s.", items[at])
+			return refuseItem("exercise_locked", "Bài tập này đang bị khóa: %s.", items[at])
 		case result.Result != "done" && strings.TrimSpace(result.Reason) == "":
-			return rest.Invalid(field+".reason", "Say why it wasn't done in full.")
+			return rest.Invalid(field+".reason", "Hãy ghi rõ lý do chưa hoàn thành bài tập.")
 		}
 	}
 	return nil
@@ -325,7 +325,7 @@ func (f *Feature) requireRecentlySeen(ctx context.Context, db *ent.Client, cs *c
 		seen = examination.RecordedAt
 	}
 	if f.Today().After(care.DateOf(seen).AddDate(0, 0, days)) {
-		return rest.Refuse("absent_too_long", "They stayed away for long. The main doctor has to examine them again first.")
+		return rest.Refuse("absent_too_long", "Người bệnh đã vắng lâu ngày. Bác sĩ chính cần khám lại trước khi tiếp tục.")
 	}
 	return nil
 }
@@ -333,7 +333,7 @@ func (f *Feature) requireRecentlySeen(ctx context.Context, db *ent.Client, cs *c
 // checkVitals refuses with setting_missing until the clinic has decided its limits.
 func checkVitals(ctx context.Context, db *ent.Client, systolic, diastolic, pulse *int) error {
 	if systolic == nil || diastolic == nil || pulse == nil {
-		return rest.Invalid("systolic", "Measure the blood pressure and the pulse before any exercise.")
+		return rest.Invalid("systolic", "Hãy đo huyết áp và mạch trước khi tập.")
 	}
 	limits := map[string]int{}
 	for _, key := range []string{
@@ -347,7 +347,7 @@ func checkVitals(ctx context.Context, db *ent.Client, systolic, diastolic, pulse
 	}
 	if *systolic < limits["training_systolic_min"] || *systolic > limits["training_systolic_max"] ||
 		*diastolic > limits["training_diastolic_max"] || *pulse < limits["training_pulse_min"] || *pulse > limits["training_pulse_max"] {
-		return rest.Refuse("vitals_out_of_range", "The blood pressure or pulse is outside the clinic's limits, so no exercise today.")
+		return rest.Refuse("vitals_out_of_range", "Huyết áp hoặc mạch nằm ngoài giới hạn của phòng khám nên hôm nay không tập.")
 	}
 	return nil
 }
@@ -468,7 +468,7 @@ func (f *Feature) recordAtHome(ctx context.Context, acc *ent.Account, in *HomeRe
 		return nil, err
 	}
 	if cs == nil {
-		return nil, rest.Refuse("no_roadmap", "No roadmap is approved yet.")
+		return nil, rest.Refuse("no_roadmap", "Chưa có lộ trình nào được duyệt.")
 	}
 	_, err = f.Once(ctx, acc.ID, in.Body.ClientKey, "exercise.record", func(db *ent.Client) (uuid.UUID, error) {
 		if err := cs.Lock(ctx, db); err != nil {
@@ -488,14 +488,14 @@ func (f *Feature) recordAtHome(ctx context.Context, acc *ent.Account, in *HomeRe
 		}
 		at := slices.IndexFunc(items, func(it *ent.RoadmapItem) bool { return it.ID == in.ID.ID })
 		if at < 0 || !stopped.allowAtHome(items[at]) || stopped.locked[in.ID.ID] || !f.isHomeDay(items[at]) {
-			return uuid.Nil, rest.Refuse("exercise_not_allowed", "This exercise isn't for today.")
+			return uuid.Nil, rest.Refuse("exercise_not_allowed", "Bài tập này không dành cho hôm nay.")
 		}
 		done, err := f.doneToday(ctx, db, in.ID.ID)
 		if err != nil {
 			return uuid.Nil, err
 		}
 		if done >= *items[at].HomeTimesPerDay {
-			return uuid.Nil, rest.Refuse("already_done", "You did this enough times today.")
+			return uuid.Nil, rest.Refuse("already_done", "Bạn đã tập đủ số lần cho hôm nay.")
 		}
 		stored, err := db.ExerciseResult.Create().SetEpisodeID(cs.Episode.ID).SetRoadmapItemID(in.ID.ID).
 			SetResult(exerciseresult.Result(in.Body.Result)).SetNillableReason(textOrNil(in.Body.Reason)).SetDoneOn(f.Today()).

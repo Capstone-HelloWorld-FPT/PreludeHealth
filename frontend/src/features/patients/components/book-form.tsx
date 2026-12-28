@@ -33,7 +33,7 @@ export function BookForm({
   const [slot, setSlot] = useState<FreeSlot | null>(null)
   const episode = openEpisode(patient)
   const book = useChange({
-    success: "Visit booked.",
+    success: "Đã đặt lịch khám.",
     onDone,
   })
 
@@ -57,7 +57,7 @@ export function BookForm({
       }}
     >
       <div className="grid grid-cols-2 gap-4">
-        <Labelled label="Kind" htmlFor={`${id}-kind`}>
+        <Labelled label="Loại khám" htmlFor={`${id}-kind`}>
           <NativeSelect
             id={`${id}-kind`}
             className="w-full"
@@ -73,7 +73,7 @@ export function BookForm({
             ))}
           </NativeSelect>
         </Labelled>
-        <Labelled label="Day" htmlFor={`${id}-date`}>
+        <Labelled label="Ngày" htmlFor={`${id}-date`}>
           <Input
             id={`${id}-date`}
             type="date"
@@ -96,7 +96,7 @@ export function BookForm({
       <FormError error={book.error} />
       <DialogFooter>
         <Button type="submit" disabled={book.isPending || !slot}>
-          Book
+          Đặt lịch
         </Button>
       </DialogFooter>
     </form>

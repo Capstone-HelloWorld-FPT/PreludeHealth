@@ -13,7 +13,7 @@ export const Route = createFileRoute("/management/guidelines/$guidelineId")({
     stringify: ({ guidelineId }) => ({ guidelineId: String(guidelineId) }),
   },
   head: () => ({
-    meta: [{ title: `Guideline · Management — ${site.name}` }],
+    meta: [{ title: `Hướng dẫn chuyên môn · Quản trị — ${site.name}` }],
   }),
   component: RouteComponent,
 })

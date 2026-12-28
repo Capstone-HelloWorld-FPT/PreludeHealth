@@ -283,7 +283,7 @@ export const useAccess = () => useQuery(homeQueries.access())
 
 export function errorMessage(error: unknown) {
   if (!(error instanceof ApiError)) {
-    return "Couldn't reach the server. Try again later."
+    return "Không kết nối được máy chủ. Hãy thử lại sau."
   }
   return (
     Object.values(error.errors ?? {})

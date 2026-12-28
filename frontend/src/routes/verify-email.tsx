@@ -5,7 +5,7 @@ import { site } from "@/lib/site"
 
 export const Route = createFileRoute("/verify-email")({
   head: () => ({
-    meta: [{ title: `Verify email — ${site.name}` }],
+    meta: [{ title: `Xác minh email — ${site.name}` }],
   }),
   component: VerifyEmailPage,
 })

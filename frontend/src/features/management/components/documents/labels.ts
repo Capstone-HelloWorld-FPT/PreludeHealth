@@ -1,18 +1,18 @@
 import type { DocumentStatus, PageRange, PdfDocument } from "../../types"
 
 export const STATUS_LABELS: Record<DocumentStatus, string> = {
-  uploaded: "Not processed",
-  processing: "Processing",
-  ready: "Ready to review",
-  failed: "Failed",
+  uploaded: "Chưa xử lý",
+  processing: "Đang xử lý",
+  ready: "Sẵn sàng duyệt",
+  failed: "Thất bại",
 }
 
 export const statusText = ({ status, pages_done, page_count }: PdfDocument) =>
   status !== "uploaded" && pages_done < page_count
-    ? `${STATUS_LABELS[status]} (${pages_done}/${page_count} pages read)`
+    ? `${STATUS_LABELS[status]} (đã đọc ${pages_done}/${page_count} trang)`
     : STATUS_LABELS[status]
 
-const megabytes = new Intl.NumberFormat("en", { maximumFractionDigits: 1 })
+const megabytes = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 })
 
 export const fileSize = (bytes: number) =>
   bytes < 1024 * 1024

@@ -6,10 +6,10 @@ import type { PermissionContext } from "../../types"
 export function EffectBadge({ allowed }: { allowed: boolean }) {
   return allowed ? (
     <Badge variant="secondary" className="bg-spark-wash text-spark">
-      Allow
+      Cho phép
     </Badge>
   ) : (
-    <Badge variant="destructive">Deny</Badge>
+    <Badge variant="destructive">Từ chối</Badge>
   )
 }
 
@@ -31,7 +31,7 @@ export function GrantScope({
           {key}={value}
         </Badge>
       ))}
-      {expiresAt && <span>Expires {formatDateTime(new Date(expiresAt))}</span>}
+      {expiresAt && <span>Hết hạn {formatDateTime(new Date(expiresAt))}</span>}
     </div>
   )
 }

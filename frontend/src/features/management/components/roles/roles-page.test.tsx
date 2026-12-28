@@ -26,15 +26,13 @@ it("keeps a role open while its permissions change", async () => {
   const { queryClient } = renderWithClient(<RolesPage />)
   const user = userEvent.setup()
   await user.click(
-    await screen.findByRole("button", { name: "Actions for Doctor" })
+    await screen.findByRole("button", { name: "Thao tác cho Doctor" })
   )
-  await user.click(
-    await screen.findByRole("menuitem", { name: "Edit & permissions" })
-  )
-  expect(await screen.findByRole("dialog")).toHaveTextContent("Priority 10")
+  await user.click(await screen.findByRole("menuitem", { name: "Sửa & quyền" }))
+  expect(await screen.findByRole("dialog")).toHaveTextContent("Độ ưu tiên 10")
 
   replies["GET /api/roles"].body.roles = [{ ...role, weight: 20 }]
   await queryClient.invalidateQueries({ queryKey: managementKeys.all })
-  expect(await screen.findByText(/Priority 20/)).toBeInTheDocument()
+  expect(await screen.findByText(/Độ ưu tiên 20/)).toBeInTheDocument()
   expect(screen.getByRole("dialog")).toBeInTheDocument()
 })
