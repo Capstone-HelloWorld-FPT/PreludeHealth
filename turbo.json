@@ -18,7 +18,12 @@
       ]
     },
     "check": {},
-    "lint": {},
+    "lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!.eslintcache"
+      ]
+    },
     "typecheck": {},
     "test": {},
     "dev": {
