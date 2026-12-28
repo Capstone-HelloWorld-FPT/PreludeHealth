@@ -34,26 +34,30 @@ export function setAccessToken(token: string | null) {
   accessToken = token
 }
 
-/** Swaps the refresh cookie for a new access token, one tab at a time: each cookie works once. */
+/** Runs what changes the session one at a time across tabs, so a slow renewal can't undo a sign-in. */
+export function withSessionLock<T>(change: () => Promise<T>): Promise<T> {
+  return navigator.locks.request("prelude-session", change)
+}
+
+/** Swaps the refresh cookie for a new access token, one tab at a time. */
 function refreshSession(): Promise<boolean> {
-  refreshing ??= navigator.locks
-    .request("prelude-session", async () => {
-      const response = await fetch("/api/auth/session/tokens", {
-        method: "POST",
-        headers: { Accept: "application/json" },
-      })
-      if (!response.ok) {
-        setAccessToken(null)
-        return false
-      }
-      const session = (await response.json()) as Session
-      setAccessToken(session.access_token)
-      return true
+  refreshing ??= withSessionLock(async () => {
+    const response = await fetch("/api/auth/session/tokens", {
+      method: "POST",
+      headers: { Accept: "application/json" },
     })
-    .catch(() => false)
-    .finally(() => {
-      refreshing = null
-    })
+    if (response.status === 401) {
+      setAccessToken(null)
+      return false
+    }
+    // The API is unwell, which doesn't mean the person is signed out.
+    if (!response.ok) throw await apiError(response)
+    const session = (await response.json()) as Session
+    setAccessToken(session.access_token)
+    return true
+  }).finally(() => {
+    refreshing = null
+  })
   return refreshing
 }
 

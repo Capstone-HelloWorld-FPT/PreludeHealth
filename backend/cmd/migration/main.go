@@ -41,7 +41,11 @@ func main() {
 		}
 		return
 	}
-	if err := run(context.Background(), config.Load().DatabaseURL, os.Args[1]); err != nil {
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatal(err)
+	}
+	if err := run(context.Background(), cfg.DatabaseURL, os.Args[1]); err != nil {
 		log.Fatal(err)
 	}
 }

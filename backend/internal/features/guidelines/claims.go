@@ -9,9 +9,28 @@ import (
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/guidelinepageclaim"
 	"preludehealth/backend/ent/guidelinerevision"
-	fauth "preludehealth/backend/internal/features/auth"
+	"preludehealth/backend/internal/features/auth"
 	"preludehealth/backend/internal/platform/db"
 )
+
+const claimTTL = 30 * time.Minute
+
+type claimsBody struct {
+	Claims []ClaimDTO `json:"claims"`
+}
+
+type ClaimDTO struct {
+	UserID    int64     `json:"user_id"`
+	UserName  string    `json:"user_name"`
+	FirstPage int       `json:"first_page"`
+	LastPage  int       `json:"last_page"`
+	ExpiresAt time.Time `json:"expires_at"`
+}
+
+func (f *Feature) listClaims(ctx context.Context, _ int64, in *IDInput) (*body[claimsBody], error) {
+	claims, err := f.claims(ctx, in.ID)
+	return &body[claimsBody]{claimsBody{claims}}, err
+}
 
 // claims lists who is working on which pages.
 func (f *Feature) claims(ctx context.Context, revisionID int64) ([]ClaimDTO, error) {
@@ -26,8 +45,23 @@ func (f *Feature) claims(ctx context.Context, revisionID int64) ([]ClaimDTO, err
 		return nil, err
 	}
 	return toDTOs(rows, func(c *ent.GuidelinePageClaim) ClaimDTO {
-		return ClaimDTO{c.AccountID, fauth.FullName(c.Edges.Account), c.FirstPage, c.LastPage, c.ExpiresAt}
+		return ClaimDTO{c.AccountID, auth.FullName(c.Edges.Account), c.FirstPage, c.LastPage, c.ExpiresAt}
 	}), nil
+}
+
+type claimInput struct {
+	IDInput
+	Body struct {
+		FirstPage int `json:"first_page" minimum:"1"`
+		LastPage  int `json:"last_page" minimum:"1"`
+	}
+}
+
+func (f *Feature) saveClaim(ctx context.Context, actor int64, in *claimInput) (*body[claimsBody], error) {
+	if err := f.claim(ctx, actor, in.ID, in.Body.FirstPage, in.Body.LastPage); err != nil {
+		return nil, err
+	}
+	return f.listClaims(ctx, actor, &in.IDInput)
 }
 
 // claim takes a range of pages, or moves and renews the one the person already has.
@@ -59,4 +93,10 @@ func (f *Feature) claim(ctx context.Context, actor, revisionID int64, first, las
 			}).
 			Exec(ctx)
 	})
+}
+
+func (f *Feature) releaseClaim(ctx context.Context, actor, revisionID int64) error {
+	_, err := f.DB.GuidelinePageClaim.Delete().
+		Where(guidelinepageclaim.RevisionIDEQ(revisionID), guidelinepageclaim.AccountIDEQ(actor)).Exec(ctx)
+	return err
 }

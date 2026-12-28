@@ -8,8 +8,6 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -18,7 +16,8 @@ import (
 	"github.com/grafana/ai-sdk/provider"
 
 	"preludehealth/backend/internal/features/guidelines"
-	pauth "preludehealth/backend/internal/platform/auth"
+	"preludehealth/backend/internal/platform/authn"
+	"preludehealth/backend/internal/platform/ratelimit"
 	"preludehealth/backend/internal/platform/rbac"
 )
 
@@ -34,46 +33,46 @@ const (
 
 type Feature struct {
 	Checker  *rbac.Checker
-	Limiter  *pauth.RateLimiter
+	Limiter  *ratelimit.Limiter
 	Searcher *guidelines.Searcher
 	// Model must be able to call tools. Nil turns the chat off.
 	Model provider.LanguageModel
 }
 
 // Register adds the chat, which `useChat` of the AI SDK for React reads.
-func Register(mux *http.ServeMux, authenticator *pauth.Authenticator, f *Feature) {
+func (f *Feature) Register(mux *http.ServeMux, authenticator *authn.Authenticator) {
 	mux.HandleFunc("POST /api/chat-messages", authenticator.Handler(f.answer))
 }
 
 func (f *Feature) answer(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	p, _ := pauth.FromContext(ctx)
+	p, _ := authn.FromContext(ctx)
 	if err := f.Checker.RequireAny(ctx, p.Account, rbac.GuidelinesAsk); errors.Is(err, rbac.ErrForbidden) {
-		pauth.WriteProblem(w, http.StatusForbidden, "You do not have permission to ask the assistant.")
+		authn.WriteProblem(w, http.StatusForbidden, "You do not have permission to ask the assistant.")
 		return
 	} else if err != nil {
 		slog.ErrorContext(ctx, "chat permission check failed", "err", err)
-		pauth.WriteProblem(w, http.StatusInternalServerError, "Something went wrong. Please try again.")
+		authn.WriteProblem(w, http.StatusInternalServerError, "Something went wrong. Please try again.")
 		return
 	}
 	if f.Model == nil {
-		pauth.WriteProblem(w, http.StatusServiceUnavailable, "The assistant isn't set up yet.")
+		authn.WriteProblem(w, http.StatusServiceUnavailable, "The assistant isn't set up yet.")
 		return
 	}
 	if !f.Limiter.Allow("chat:"+strconv.FormatInt(p.Account.ID, 10), maxPerMinute, time.Minute) {
-		pauth.WriteProblem(w, http.StatusTooManyRequests, "Too many questions. Wait a minute and try again.")
+		authn.WriteProblem(w, http.StatusTooManyRequests, "Too many questions. Wait a minute and try again.")
 		return
 	}
 	var body struct {
 		Messages []aisdk.UIMessage `json:"messages"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBytes)).Decode(&body); err != nil {
-		pauth.WriteProblem(w, http.StatusUnprocessableEntity, "The chat could not be read, or is too long.")
+		authn.WriteProblem(w, http.StatusUnprocessableEntity, "The chat could not be read, or is too long.")
 		return
 	}
 	conversation, ok := conversationOf(body.Messages)
 	if !ok {
-		pauth.WriteProblem(w, http.StatusUnprocessableEntity, "The last message must be a question.")
+		authn.WriteProblem(w, http.StatusUnprocessableEntity, "The last message must be a question.")
 		return
 	}
 	if err := f.stream(ctx, w, conversation); err != nil && ctx.Err() == nil {
@@ -170,41 +169,4 @@ func conversationOf(messages []aisdk.UIMessage) ([]provider.Message, bool) {
 	last := messages[len(messages)-1].Role
 	ok := last == aisdk.RoleUser && len(conversation) > 0 && conversation[len(conversation)-1].Role == provider.RoleUser
 	return conversation, ok
-}
-
-// citation matches `[k2f9c]`, `[k2f9c, k81b3]` and bare numbers: a model that makes up its own must not pass.
-var citation = regexp.MustCompile(`\s*\[(?:k[0-9a-f]{4}|\d+)(?:\s*,\s*(?:k[0-9a-f]{4}|\d+))*\]`)
-
-// support tells the page, once the reply is finished, whether it cites passages it found and only those.
-func support() func(aisdk.TextStreamPart) json.RawMessage {
-	var reply strings.Builder
-	var found []string
-	return func(part aisdk.TextStreamPart) json.RawMessage {
-		switch part := part.(type) {
-		case aisdk.StreamTextDelta:
-			reply.WriteString(part.Text)
-		case aisdk.StreamToolResult:
-			var passages []guidelines.Passage
-			if json.Unmarshal(part.Output, &passages) == nil {
-				for _, passage := range passages {
-					found = append(found, passage.ID)
-				}
-			}
-		case aisdk.StreamFinish:
-			return json.RawMessage(`{"supported":` + strconv.FormatBool(citesOnly(reply.String(), found)) + `}`)
-		}
-		return nil
-	}
-}
-
-func citesOnly(reply string, found []string) bool {
-	citations := citation.FindAllString(reply, -1)
-	for _, cited := range citations {
-		for id := range strings.SplitSeq(strings.Trim(strings.TrimSpace(cited), "[]"), ",") {
-			if !slices.Contains(found, strings.TrimSpace(id)) {
-				return false
-			}
-		}
-	}
-	return len(citations) > 0
 }

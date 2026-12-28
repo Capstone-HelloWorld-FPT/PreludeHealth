@@ -11,6 +11,8 @@ import (
 	"time"
 )
 
+var defaultHTTPClient = &http.Client{Timeout: 10 * time.Second}
+
 type Sender struct {
 	From         string
 	ResendAPIKey string
@@ -49,7 +51,7 @@ func (s *Sender) SendVerificationOTP(ctx context.Context, toEmail, code string, 
 
 	client := s.HTTP
 	if client == nil {
-		client = &http.Client{Timeout: 10 * time.Second}
+		client = defaultHTTPClient
 	}
 	resp, err := client.Do(req)
 	if err != nil {

@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Link, useNavigate } from "@tanstack/react-router"
+import { Link, Navigate, useNavigate } from "@tanstack/react-router"
 import { MessageCircleIcon, Settings2Icon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -25,15 +25,8 @@ export function HomePage() {
     )
   }
 
-  if (!user) {
-    void navigate({ to: "/login" })
-    return null
-  }
-
-  if (!user.has_completed_profile) {
-    void navigate({ to: "/complete-profile" })
-    return null
-  }
+  if (!user) return <Navigate to="/login" />
+  if (!user.email_verified_at) return <Navigate to="/verify-email" />
 
   return (
     <AuthShell title={`Welcome, ${user.first_name}`} description={user.email}>
@@ -47,10 +40,12 @@ export function HomePage() {
             <dd className="text-right font-medium">{user.full_name}</dd>
             <dt className="text-muted-foreground">Biological sex</dt>
             <dd className="text-right font-medium capitalize">
-              {user.biological_sex}
+              {user.biological_sex ?? "Not set"}
             </dd>
             <dt className="text-muted-foreground">Date of birth</dt>
-            <dd className="text-right font-medium">{user.date_of_birth}</dd>
+            <dd className="text-right font-medium">
+              {user.date_of_birth ?? "Not set"}
+            </dd>
           </dl>
         </div>
 

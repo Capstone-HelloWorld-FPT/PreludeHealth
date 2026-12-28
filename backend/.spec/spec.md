@@ -1,13 +1,13 @@
 # Đặc tả Backend PreludeHealth (Go — Permission-Based Auth)
 
-Tài liệu này là đặc tả chuẩn cho `backend/` sau khi chuyển hoàn toàn sang **Permission-Based Auth System (RBAC + PBAC động)** trên nền tảng Go (Huma v2 + `net/http` + Ent + Goose + CloudWeGo Eino).
+Tài liệu này là đặc tả chuẩn cho `backend/` sau khi chuyển hoàn toàn sang **Permission-Based Auth System (RBAC + PBAC động)** trên nền tảng Go (Huma v2 + `net/http` + Ent + Goose + Grafana AI SDK).
 
 ## 1. Kiến trúc tổng thể (Agent-First Vertical Slice)
 
 - **HTTP & OpenAPI 3.1**: Huma v2 (`humago` trên Go stdlib `net/http.ServeMux`). TypeScript client SDK được sinh trực tiếp từ `go run ./cmd/openapi`.
 - **ORM & Migration**: Ent (`ent/schema/`) + SQL migrations có phiên bản (`ent/migrate/migrations/`), sinh từ schema bằng `go run ./cmd/migration <tên>` và chạy bằng Goose nhúng trong binary (`server -migrate`).
 - **Cấu trúc mã nguồn**: Vertical Slice Architecture (`internal/platform/` tối giản + `internal/features/<slice>/` colocate endpoint, logic, DTO và test).
-- **AI**: Grafana AI SDK cho chat (tương thích `@ai-sdk/react`), CloudWeGo Eino cho vector; cả hai gọi một endpoint tương thích OpenAI.
+- **AI**: Grafana AI SDK cho chat (tương thích `@ai-sdk/react`), `net/http` cho vector; cả hai gọi một endpoint tương thích OpenAI.
 
 ## 2. Hệ thống xác thực (Authentication)
 
@@ -15,13 +15,14 @@ Tài liệu này là đặc tả chuẩn cho `backend/` sau khi chuyển hoàn t
 - Bảng: `accounts`, `refresh_tokens`, `verification_codes`.
 - Đăng nhập bằng `email` + `password` (chỉ dùng email, không dùng số điện thoại).
 - Mật khẩu băm bằng **Argon2id** (PHC format, salt ngẫu nhiên 16 byte mỗi tài khoản). Không giữ fallback legacy bcrypt.
-- Sai mật khẩu **5 lần liên tiếp**: khóa đăng nhập 15 phút (`locked_until`). Phản hồi lỗi đăng nhập luôn chung một thông điệp (`401 Invalid credentials`) để không lộ tài khoản tồn tại.
+- Sai mật khẩu **5 lần liên tiếp**: khóa đăng nhập 15 phút (`locked_until`), rồi đếm lại từ đầu. Phản hồi lỗi đăng nhập luôn chung một thông điệp (`401 Invalid credentials`) để không lộ tài khoản tồn tại.
+- Đăng ký, đăng nhập, nhập OTP và gửi lại OTP bị giới hạn số lần mỗi phút **theo email**, không theo IP.
 - Không có Google OAuth.
 
 ### 2.2 Phiên đăng nhập (Stateless Access JWT + Rotating Refresh Session)
-- `POST /api/auth/register`: tạo tài khoản bằng `email` + `password`, gửi mã OTP xác thực qua email, cấp phiên đăng nhập.
-- `POST /api/auth/session`: đăng nhập, tạo bản ghi `refresh_tokens` (lưu SHA-256 hash), trả Access JWT (HS256, mặc định 15 phút) + HttpOnly cookie `prelude_refresh_token`.
-- `POST /api/auth/session/tokens`: xoay vòng refresh token: thay hash của token ngay trên bản ghi phiên, nên token cũ hết dùng được, `expires_at` gốc giữ nguyên để không kéo dài vô hạn, và ID phiên không đổi để access token ở các tab khác vẫn còn hiệu lực.
+- `POST /api/auth/register`: tạo tài khoản với đủ hồ sơ (họ tên, `biological_sex`, `date_of_birth`), `email` và `password`, gửi mã OTP xác thực qua email, cấp phiên đăng nhập.
+- `POST /api/auth/session`: đăng nhập, tạo bản ghi `refresh_tokens` (lưu SHA-256 hash), trả Access JWT (HS256, mặc định 15 phút) + HttpOnly cookie `prelude_session`.
+- `POST /api/auth/session/tokens`: xoay vòng refresh token: thay hash của token ngay trên bản ghi phiên, token cũ chỉ còn dùng được 30 giây (để tải lại trang giữa lúc làm mới không bị đăng xuất), `expires_at` gốc giữ nguyên để không kéo dài vô hạn, và ID phiên không đổi để access token ở các tab khác vẫn còn hiệu lực.
 - `DELETE /api/auth/session`: thu hồi refresh token và xóa cookie.
 - `GET /api/auth/me`: trả thông tin tài khoản hiện tại.
 - Middleware `RequireAuth` kiểm tra Access JWT, đồng thời kiểm tra phiên trong `refresh_tokens` chưa bị thu hồi và tài khoản không bị `suspended` (thu hồi phiên hoặc khóa tài khoản có hiệu lực ngay lập tức).
@@ -74,7 +75,7 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 
 ## 4. Hồ sơ & Avatar (Private S3 + Imgproxy)
 - `PATCH /api/profile`: cập nhật thông tin cơ bản (`first_name`, `middle_name`, `last_name`, `biological_sex`, `date_of_birth`).
-- `POST /api/profile/avatar-uploads`: cấp S3 presigned `PUT` URL (AWS SigV4 thuần Go) tới bucket riêng (`prelude-private`) và `object_key` tạm.
+- `POST /api/profile/avatar-uploads`: cấp S3 presigned `PUT` URL (AWS SDK v2) tới bucket riêng (`prelude-private`) và `object_key` tạm.
 - `PUT /api/profile/avatar`: xác nhận `object_key` thuộc tài khoản hiện tại và lưu `accounts.avatar_path`.
 - `GET /api/profile/avatar`: gọi private Imgproxy (ký HMAC-SHA256, đàm phán `AVIF`/`WebP`/`JPEG` theo `Accept`), trả ảnh kèm `Cache-Control: private, no-store`. URL của Imgproxy không bao giờ lộ ra client.
 - `DELETE /api/profile/avatar`: xóa `avatar_path`.

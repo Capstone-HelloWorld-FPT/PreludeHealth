@@ -441,11 +441,11 @@ func init() {
 	// refreshtoken.TokenHashValidator is a validator for the "token_hash" field. It is called by the builders before save.
 	refreshtoken.TokenHashValidator = refreshtokenDescTokenHash.Validators[0].(func(string) error)
 	// refreshtokenDescCreatedAt is the schema descriptor for created_at field.
-	refreshtokenDescCreatedAt := refreshtokenFields[5].Descriptor()
+	refreshtokenDescCreatedAt := refreshtokenFields[6].Descriptor()
 	// refreshtoken.DefaultCreatedAt holds the default value on creation for the created_at field.
 	refreshtoken.DefaultCreatedAt = refreshtokenDescCreatedAt.Default.(func() time.Time)
 	// refreshtokenDescUpdatedAt is the schema descriptor for updated_at field.
-	refreshtokenDescUpdatedAt := refreshtokenFields[6].Descriptor()
+	refreshtokenDescUpdatedAt := refreshtokenFields[7].Descriptor()
 	// refreshtoken.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	refreshtoken.DefaultUpdatedAt = refreshtokenDescUpdatedAt.Default.(func() time.Time)
 	// refreshtoken.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.

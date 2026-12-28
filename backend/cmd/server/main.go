@@ -10,11 +10,12 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
 	"preludehealth/backend/ent/migrate/migrations"
-	"preludehealth/backend/internal"
+	"preludehealth/backend/internal/api"
 	"preludehealth/backend/internal/features/guidelines"
 	"preludehealth/backend/internal/platform/config"
 	"preludehealth/backend/internal/platform/db"
@@ -29,7 +30,11 @@ func main() {
 
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo})))
 
-	cfg := config.Load()
+	cfg, err := config.Load()
+	if err != nil {
+		slog.Error("failed to load configuration", "err", err)
+		os.Exit(1)
+	}
 	if *healthcheck {
 		if err := checkHealth(cfg.ListenAddr); err != nil {
 			slog.Error("unhealthy", "err", err)
@@ -69,17 +74,21 @@ func main() {
 		os.Exit(1)
 	}
 
-	embedder, err := guidelines.NewEmbedder(ctx, cfg.OpenAIAPIKey, cfg.OpenAIBaseURL, cfg.EmbeddingsModel)
-	if err != nil {
-		slog.Error("failed to initialize the embedding model", "err", err)
-		os.Exit(1)
+	var embedder *guidelines.Embedder
+	var bg sync.WaitGroup
+	if cfg.OpenAIAPIKey != "" {
+		embedder, err = guidelines.NewEmbedder(ctx, cfg.OpenAIAPIKey, cfg.OpenAIBaseURL, cfg.EmbeddingsModel)
+		if err != nil {
+			slog.Error("failed to initialize the embedding model", "err", err)
+			os.Exit(1)
+		}
+		publisher := &guidelines.Publisher{
+			DB: entClient, Embedder: embedder, Retries: []time.Duration{10 * time.Second, time.Minute},
+		}
+		bg.Go(func() { publisher.Run(ctx) })
 	}
-	publisher := &guidelines.Publisher{
-		DB: entClient, Embedder: embedder, Retries: []time.Duration{10 * time.Second, time.Minute},
-	}
-	go publisher.Run(ctx)
 
-	handler, _ := internal.NewApp(cfg, entClient, embedder)
+	handler, _ := api.New(cfg, entClient, embedder)
 	srv := &http.Server{
 		Addr:              cfg.ListenAddr,
 		Handler:           handler,
@@ -101,6 +110,7 @@ func main() {
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		slog.Error("graceful shutdown failed", "err", err)
 	}
+	bg.Wait()
 }
 
 func checkHealth(listenAddr string) error {

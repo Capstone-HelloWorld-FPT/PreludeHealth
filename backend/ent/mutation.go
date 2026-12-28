@@ -13439,20 +13439,21 @@ func (m *PermissionNodeMutation) ResetEdge(name string) error {
 // RefreshTokenMutation represents an operation that mutates the RefreshToken nodes in the graph.
 type RefreshTokenMutation struct {
 	config
-	op             Op
-	typ            string
-	id             *int64
-	token_hash     *string
-	expires_at     *time.Time
-	revoked_at     *time.Time
-	created_at     *time.Time
-	updated_at     *time.Time
-	clearedFields  map[string]struct{}
-	account        *int64
-	clearedaccount bool
-	done           bool
-	oldValue       func(context.Context) (*RefreshToken, error)
-	predicates     []predicate.RefreshToken
+	op                  Op
+	typ                 string
+	id                  *int64
+	token_hash          *string
+	previous_token_hash *string
+	expires_at          *time.Time
+	revoked_at          *time.Time
+	created_at          *time.Time
+	updated_at          *time.Time
+	clearedFields       map[string]struct{}
+	account             *int64
+	clearedaccount      bool
+	done                bool
+	oldValue            func(context.Context) (*RefreshToken, error)
+	predicates          []predicate.RefreshToken
 }
 
 var _ ent.Mutation = (*RefreshTokenMutation)(nil)
@@ -13629,6 +13630,55 @@ func (m *RefreshTokenMutation) OldTokenHash(ctx context.Context) (v string, err 
 // ResetTokenHash resets all changes to the "token_hash" field.
 func (m *RefreshTokenMutation) ResetTokenHash() {
 	m.token_hash = nil
+}
+
+// SetPreviousTokenHash sets the "previous_token_hash" field.
+func (m *RefreshTokenMutation) SetPreviousTokenHash(s string) {
+	m.previous_token_hash = &s
+}
+
+// PreviousTokenHash returns the value of the "previous_token_hash" field in the mutation.
+func (m *RefreshTokenMutation) PreviousTokenHash() (r string, exists bool) {
+	v := m.previous_token_hash
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPreviousTokenHash returns the old "previous_token_hash" field's value of the RefreshToken entity.
+// If the RefreshToken object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RefreshTokenMutation) OldPreviousTokenHash(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPreviousTokenHash is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPreviousTokenHash requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPreviousTokenHash: %w", err)
+	}
+	return oldValue.PreviousTokenHash, nil
+}
+
+// ClearPreviousTokenHash clears the value of the "previous_token_hash" field.
+func (m *RefreshTokenMutation) ClearPreviousTokenHash() {
+	m.previous_token_hash = nil
+	m.clearedFields[refreshtoken.FieldPreviousTokenHash] = struct{}{}
+}
+
+// PreviousTokenHashCleared returns if the "previous_token_hash" field was cleared in this mutation.
+func (m *RefreshTokenMutation) PreviousTokenHashCleared() bool {
+	_, ok := m.clearedFields[refreshtoken.FieldPreviousTokenHash]
+	return ok
+}
+
+// ResetPreviousTokenHash resets all changes to the "previous_token_hash" field.
+func (m *RefreshTokenMutation) ResetPreviousTokenHash() {
+	m.previous_token_hash = nil
+	delete(m.clearedFields, refreshtoken.FieldPreviousTokenHash)
 }
 
 // SetExpiresAt sets the "expires_at" field.
@@ -13849,12 +13899,15 @@ func (m *RefreshTokenMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *RefreshTokenMutation) Fields() []string {
-	fields := make([]string, 0, 6)
+	fields := make([]string, 0, 7)
 	if m.account != nil {
 		fields = append(fields, refreshtoken.FieldAccountID)
 	}
 	if m.token_hash != nil {
 		fields = append(fields, refreshtoken.FieldTokenHash)
+	}
+	if m.previous_token_hash != nil {
+		fields = append(fields, refreshtoken.FieldPreviousTokenHash)
 	}
 	if m.expires_at != nil {
 		fields = append(fields, refreshtoken.FieldExpiresAt)
@@ -13880,6 +13933,8 @@ func (m *RefreshTokenMutation) Field(name string) (ent.Value, bool) {
 		return m.AccountID()
 	case refreshtoken.FieldTokenHash:
 		return m.TokenHash()
+	case refreshtoken.FieldPreviousTokenHash:
+		return m.PreviousTokenHash()
 	case refreshtoken.FieldExpiresAt:
 		return m.ExpiresAt()
 	case refreshtoken.FieldRevokedAt:
@@ -13901,6 +13956,8 @@ func (m *RefreshTokenMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldAccountID(ctx)
 	case refreshtoken.FieldTokenHash:
 		return m.OldTokenHash(ctx)
+	case refreshtoken.FieldPreviousTokenHash:
+		return m.OldPreviousTokenHash(ctx)
 	case refreshtoken.FieldExpiresAt:
 		return m.OldExpiresAt(ctx)
 	case refreshtoken.FieldRevokedAt:
@@ -13931,6 +13988,13 @@ func (m *RefreshTokenMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetTokenHash(v)
+		return nil
+	case refreshtoken.FieldPreviousTokenHash:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPreviousTokenHash(v)
 		return nil
 	case refreshtoken.FieldExpiresAt:
 		v, ok := value.(time.Time)
@@ -13993,6 +14057,9 @@ func (m *RefreshTokenMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *RefreshTokenMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(refreshtoken.FieldPreviousTokenHash) {
+		fields = append(fields, refreshtoken.FieldPreviousTokenHash)
+	}
 	if m.FieldCleared(refreshtoken.FieldRevokedAt) {
 		fields = append(fields, refreshtoken.FieldRevokedAt)
 	}
@@ -14010,6 +14077,9 @@ func (m *RefreshTokenMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *RefreshTokenMutation) ClearField(name string) error {
 	switch name {
+	case refreshtoken.FieldPreviousTokenHash:
+		m.ClearPreviousTokenHash()
+		return nil
 	case refreshtoken.FieldRevokedAt:
 		m.ClearRevokedAt()
 		return nil
@@ -14026,6 +14096,9 @@ func (m *RefreshTokenMutation) ResetField(name string) error {
 		return nil
 	case refreshtoken.FieldTokenHash:
 		m.ResetTokenHash()
+		return nil
+	case refreshtoken.FieldPreviousTokenHash:
+		m.ResetPreviousTokenHash()
 		return nil
 	case refreshtoken.FieldExpiresAt:
 		m.ResetExpiresAt()

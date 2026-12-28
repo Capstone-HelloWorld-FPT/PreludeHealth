@@ -1,0 +1,139 @@
+package roles
+
+import (
+	"context"
+	"strings"
+
+	"github.com/danielgtaylor/huma/v2"
+
+	"preludehealth/backend/ent"
+	"preludehealth/backend/ent/permissionnode"
+	"preludehealth/backend/internal/platform/audit"
+	"preludehealth/backend/internal/platform/authn"
+	"preludehealth/backend/internal/platform/db"
+	"preludehealth/backend/internal/platform/rbac"
+)
+
+type CreateInput struct {
+	Body struct {
+		Name        string  `json:"name" minLength:"2" maxLength:"64"`
+		Label       string  `json:"label" minLength:"1" maxLength:"128"`
+		Description *string `json:"description,omitempty" maxLength:"512"`
+		Weight      int32   `json:"weight"`
+	}
+}
+
+type UpdateInput struct {
+	RoleID int64 `path:"role"`
+	Body   struct {
+		Label       *string `json:"label,omitempty" minLength:"1" maxLength:"128"`
+		Description *string `json:"description,omitempty" maxLength:"512"`
+		Weight      *int32  `json:"weight,omitempty"`
+	}
+}
+
+func (f *Feature) create(ctx context.Context, in *CreateInput) (*DetailResponse, error) {
+	p, _ := authn.FromContext(ctx)
+	if err := f.Checker.RequireAny(ctx, p.Account, rbac.RolesCreate); err != nil {
+		return nil, huma.Error403Forbidden("Missing permission: roles.create")
+	}
+	created, err := db.WithTxValue(ctx, f.DB, func(tx *ent.Tx) (*ent.Role, error) {
+		r, err := tx.Role.Create().
+			SetName(strings.ToLower(strings.TrimSpace(in.Body.Name))).
+			SetLabel(strings.TrimSpace(in.Body.Label)).
+			SetNillableDescription(in.Body.Description).
+			SetWeight(in.Body.Weight).
+			Save(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if err := audit.By(p.Account.ID, "role.created").On("role", r.ID).Record(ctx, tx.Client()); err != nil {
+			return nil, err
+		}
+		return r, nil
+	})
+	if err != nil {
+		if ent.IsConstraintError(err) {
+			return nil, huma.Error409Conflict("Role name already exists.")
+		}
+		return nil, huma.Error500InternalServerError("Failed to create role.")
+	}
+	return f.detail(ctx, created.ID)
+}
+
+func (f *Feature) update(ctx context.Context, in *UpdateInput) (*DetailResponse, error) {
+	p, _ := authn.FromContext(ctx)
+	if err := f.Checker.RequireAny(ctx, p.Account, rbac.RolesUpdate); err != nil {
+		return nil, huma.Error403Forbidden("Missing permission: roles.update")
+	}
+	// The weight decides which role wins, so changing it can give or take access...
+	if in.Body.Weight != nil {
+		if err := f.Checker.RequireMayChangeRole(ctx, p.Account, in.RoleID); err != nil {
+			return nil, ChangeError(ctx, err, "Role not found.", "Failed to update role.")
+		}
+	}
+	updated, err := db.WithTxValue(ctx, f.DB, func(tx *ent.Tx) (*ent.Role, error) {
+		upd := tx.Role.UpdateOneID(in.RoleID)
+		if in.Body.Label != nil {
+			upd.SetLabel(strings.TrimSpace(*in.Body.Label))
+		}
+		if in.Body.Description != nil {
+			upd.SetDescription(*in.Body.Description)
+		}
+		if in.Body.Weight != nil {
+			upd.SetWeight(*in.Body.Weight)
+		}
+		r, err := upd.Save(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if err := audit.By(p.Account.ID, "role.updated").On("role", r.ID).Record(ctx, tx.Client()); err != nil {
+			return nil, err
+		}
+		return r, nil
+	})
+	if ent.IsNotFound(err) {
+		return nil, huma.Error404NotFound("Role not found.")
+	}
+	if err != nil {
+		return nil, huma.Error500InternalServerError("Failed to update role.")
+	}
+	return f.detail(ctx, updated.ID)
+}
+
+func (f *Feature) destroy(ctx context.Context, in *PathInput) (*struct{}, error) {
+	p, _ := authn.FromContext(ctx)
+	if err := f.Checker.RequireAny(ctx, p.Account, rbac.RolesDelete); err != nil {
+		return nil, huma.Error403Forbidden("Missing permission: roles.delete")
+	}
+	r, err := f.DB.Role.Get(ctx, in.RoleID)
+	if ent.IsNotFound(err) {
+		return nil, huma.Error404NotFound("Role not found.")
+	}
+	if err != nil {
+		return nil, huma.Error500InternalServerError("Failed to load role.")
+	}
+	if r.Name == rbac.RoleDefault {
+		return nil, huma.Error409Conflict("The default account role cannot be deleted.")
+	}
+	if err := f.Checker.RequireMayChangeRole(ctx, p.Account, r.ID); err != nil {
+		return nil, ChangeError(ctx, err, "Role not found.", "Failed to delete role.")
+	}
+	err = db.WithTx(ctx, f.DB, func(tx *ent.Tx) error {
+		// The database removes its links and assignments, but nodes only name their subject...
+		_, err := tx.PermissionNode.Delete().
+			Where(permissionnode.SubjectTypeEQ(permissionnode.SubjectTypeRole), permissionnode.SubjectIDEQ(r.ID)).
+			Exec(ctx)
+		if err != nil {
+			return err
+		}
+		if err := tx.Role.DeleteOneID(r.ID).Exec(ctx); err != nil {
+			return err
+		}
+		return audit.By(p.Account.ID, "role.deleted").On("role", r.ID).Record(ctx, tx.Client())
+	})
+	if err != nil {
+		return nil, huma.Error500InternalServerError("Failed to delete role.")
+	}
+	return nil, nil
+}

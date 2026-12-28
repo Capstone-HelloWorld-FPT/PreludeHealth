@@ -35,6 +35,20 @@ func (_c *RefreshTokenCreate) SetTokenHash(v string) *RefreshTokenCreate {
 	return _c
 }
 
+// SetPreviousTokenHash sets the "previous_token_hash" field.
+func (_c *RefreshTokenCreate) SetPreviousTokenHash(v string) *RefreshTokenCreate {
+	_c.mutation.SetPreviousTokenHash(v)
+	return _c
+}
+
+// SetNillablePreviousTokenHash sets the "previous_token_hash" field if the given value is not nil.
+func (_c *RefreshTokenCreate) SetNillablePreviousTokenHash(v *string) *RefreshTokenCreate {
+	if v != nil {
+		_c.SetPreviousTokenHash(*v)
+	}
+	return _c
+}
+
 // SetExpiresAt sets the "expires_at" field.
 func (_c *RefreshTokenCreate) SetExpiresAt(v time.Time) *RefreshTokenCreate {
 	_c.mutation.SetExpiresAt(v)
@@ -206,6 +220,10 @@ func (_c *RefreshTokenCreate) createSpec() (*RefreshToken, *sqlgraph.CreateSpec)
 		_spec.SetField(refreshtoken.FieldTokenHash, field.TypeString, value)
 		_node.TokenHash = value
 	}
+	if value, ok := _c.mutation.PreviousTokenHash(); ok {
+		_spec.SetField(refreshtoken.FieldPreviousTokenHash, field.TypeString, value)
+		_node.PreviousTokenHash = &value
+	}
 	if value, ok := _c.mutation.ExpiresAt(); ok {
 		_spec.SetField(refreshtoken.FieldExpiresAt, field.TypeTime, value)
 		_node.ExpiresAt = value
@@ -312,6 +330,24 @@ func (u *RefreshTokenUpsert) SetTokenHash(v string) *RefreshTokenUpsert {
 // UpdateTokenHash sets the "token_hash" field to the value that was provided on create.
 func (u *RefreshTokenUpsert) UpdateTokenHash() *RefreshTokenUpsert {
 	u.SetExcluded(refreshtoken.FieldTokenHash)
+	return u
+}
+
+// SetPreviousTokenHash sets the "previous_token_hash" field.
+func (u *RefreshTokenUpsert) SetPreviousTokenHash(v string) *RefreshTokenUpsert {
+	u.Set(refreshtoken.FieldPreviousTokenHash, v)
+	return u
+}
+
+// UpdatePreviousTokenHash sets the "previous_token_hash" field to the value that was provided on create.
+func (u *RefreshTokenUpsert) UpdatePreviousTokenHash() *RefreshTokenUpsert {
+	u.SetExcluded(refreshtoken.FieldPreviousTokenHash)
+	return u
+}
+
+// ClearPreviousTokenHash clears the value of the "previous_token_hash" field.
+func (u *RefreshTokenUpsert) ClearPreviousTokenHash() *RefreshTokenUpsert {
+	u.SetNull(refreshtoken.FieldPreviousTokenHash)
 	return u
 }
 
@@ -433,6 +469,27 @@ func (u *RefreshTokenUpsertOne) SetTokenHash(v string) *RefreshTokenUpsertOne {
 func (u *RefreshTokenUpsertOne) UpdateTokenHash() *RefreshTokenUpsertOne {
 	return u.Update(func(s *RefreshTokenUpsert) {
 		s.UpdateTokenHash()
+	})
+}
+
+// SetPreviousTokenHash sets the "previous_token_hash" field.
+func (u *RefreshTokenUpsertOne) SetPreviousTokenHash(v string) *RefreshTokenUpsertOne {
+	return u.Update(func(s *RefreshTokenUpsert) {
+		s.SetPreviousTokenHash(v)
+	})
+}
+
+// UpdatePreviousTokenHash sets the "previous_token_hash" field to the value that was provided on create.
+func (u *RefreshTokenUpsertOne) UpdatePreviousTokenHash() *RefreshTokenUpsertOne {
+	return u.Update(func(s *RefreshTokenUpsert) {
+		s.UpdatePreviousTokenHash()
+	})
+}
+
+// ClearPreviousTokenHash clears the value of the "previous_token_hash" field.
+func (u *RefreshTokenUpsertOne) ClearPreviousTokenHash() *RefreshTokenUpsertOne {
+	return u.Update(func(s *RefreshTokenUpsert) {
+		s.ClearPreviousTokenHash()
 	})
 }
 
@@ -727,6 +784,27 @@ func (u *RefreshTokenUpsertBulk) SetTokenHash(v string) *RefreshTokenUpsertBulk 
 func (u *RefreshTokenUpsertBulk) UpdateTokenHash() *RefreshTokenUpsertBulk {
 	return u.Update(func(s *RefreshTokenUpsert) {
 		s.UpdateTokenHash()
+	})
+}
+
+// SetPreviousTokenHash sets the "previous_token_hash" field.
+func (u *RefreshTokenUpsertBulk) SetPreviousTokenHash(v string) *RefreshTokenUpsertBulk {
+	return u.Update(func(s *RefreshTokenUpsert) {
+		s.SetPreviousTokenHash(v)
+	})
+}
+
+// UpdatePreviousTokenHash sets the "previous_token_hash" field to the value that was provided on create.
+func (u *RefreshTokenUpsertBulk) UpdatePreviousTokenHash() *RefreshTokenUpsertBulk {
+	return u.Update(func(s *RefreshTokenUpsert) {
+		s.UpdatePreviousTokenHash()
+	})
+}
+
+// ClearPreviousTokenHash clears the value of the "previous_token_hash" field.
+func (u *RefreshTokenUpsertBulk) ClearPreviousTokenHash() *RefreshTokenUpsertBulk {
+	return u.Update(func(s *RefreshTokenUpsert) {
+		s.ClearPreviousTokenHash()
 	})
 }
 

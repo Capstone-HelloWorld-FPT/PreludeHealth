@@ -1,20 +1,21 @@
 package storage
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
 )
 
 func TestPresignPutURL(t *testing.T) {
-	s := &S3Signer{
+	s := &S3{
 		PublicEndpoint: "http://127.0.0.1:8333",
 		Region:         "us-east-1",
 		Bucket:         "prelude-private",
 		AccessKey:      "key",
 		SecretKey:      "secret",
 	}
-	u, err := s.PresignPutURL("avatars/1/pic.png", 5*time.Minute, time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC))
+	u, err := s.PresignPutURL(context.Background(), "avatars/1/pic.png", 5*time.Minute)
 	if err != nil {
 		t.Fatalf("PresignPutURL: %v", err)
 	}

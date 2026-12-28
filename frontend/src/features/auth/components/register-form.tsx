@@ -7,10 +7,19 @@ import { z } from "zod"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
-import { authKeys, registerUser } from "../api/auth"
+import { registerUser, signedIn } from "../api/auth"
 import { ApiError } from "../api/client"
 import { nextPage } from "../next-page"
+import { biologicalSexOptions, today } from "../profile-fields"
+import type { BiologicalSex } from "../types"
 import { AuthShell } from "./auth-shell"
 import { FieldError } from "./field-error"
 
@@ -19,6 +28,16 @@ const registerSchema = z
     first_name: z.string().trim().min(1, "First name is required.").max(100),
     middle_name: z.string().trim().max(100),
     last_name: z.string().trim().min(1, "Last name is required.").max(100),
+    biological_sex: z.enum(["male", "female", "intersex"], {
+      error: "Please select your biological sex.",
+    }),
+    date_of_birth: z
+      .string()
+      .min(1, "Date of birth is required.")
+      .refine(
+        (value) => value < today(),
+        "The date of birth must be in the past."
+      ),
     email: z.email("Please enter a valid email address."),
     password: z
       .string()
@@ -40,7 +59,7 @@ export function RegisterPage() {
   const registerMutation = useMutation({
     mutationFn: registerUser,
     onSuccess: async ({ account: user }) => {
-      queryClient.setQueryData(authKeys.me, user)
+      await signedIn(queryClient, user)
       await navigate(nextPage(user))
     },
     onError: (error) => {
@@ -66,6 +85,8 @@ export function RegisterPage() {
       first_name: "",
       middle_name: "",
       last_name: "",
+      biological_sex: "",
+      date_of_birth: "",
       email: "",
       password: "",
       password_confirmation: "",
@@ -80,6 +101,8 @@ export function RegisterPage() {
         first_name: value.first_name.trim(),
         middle_name: value.middle_name.trim() || undefined,
         last_name: value.last_name.trim(),
+        biological_sex: value.biological_sex as BiologicalSex,
+        date_of_birth: value.date_of_birth,
         email: value.email.trim(),
         password: value.password,
       })
@@ -191,6 +214,69 @@ export function RegisterPage() {
               </Field>
             )}
           </form.Field>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <form.Field name="biological_sex">
+              {(field) => (
+                <Field>
+                  <FieldLabel htmlFor={field.name}>Biological sex</FieldLabel>
+                  <Select
+                    items={biologicalSexOptions}
+                    value={field.state.value || null}
+                    onValueChange={(value) => field.handleChange(value ?? "")}
+                  >
+                    <SelectTrigger
+                      id={field.name}
+                      className="w-full"
+                      aria-invalid={
+                        field.state.meta.errors.length > 0 ||
+                        Boolean(fieldErrors.biological_sex)
+                      }
+                    >
+                      <SelectValue placeholder="Select..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {biologicalSexOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FieldError
+                    errors={field.state.meta.errors}
+                    serverError={fieldErrors.biological_sex}
+                  />
+                </Field>
+              )}
+            </form.Field>
+
+            <form.Field name="date_of_birth">
+              {(field) => (
+                <Field>
+                  <FieldLabel htmlFor={field.name}>Date of birth</FieldLabel>
+                  <Input
+                    id={field.name}
+                    name={field.name}
+                    type="date"
+                    autoComplete="bday"
+                    max={today()}
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    aria-invalid={
+                      field.state.meta.errors.length > 0 ||
+                      Boolean(fieldErrors.date_of_birth)
+                    }
+                  />
+                  <FieldError
+                    errors={field.state.meta.errors}
+                    serverError={fieldErrors.date_of_birth}
+                  />
+                </Field>
+              )}
+            </form.Field>
+          </div>
 
           <form.Field name="email">
             {(field) => (

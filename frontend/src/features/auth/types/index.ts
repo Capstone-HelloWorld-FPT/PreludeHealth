@@ -15,7 +15,6 @@ export interface AuthUser {
   /** Same-origin `/api/profile/avatar?v=…`, which needs the access token: show it with `AccountAvatar`. */
   avatar_url?: string
   status: "active" | "suspended"
-  has_completed_profile: boolean
   created_at: string
 }
 
@@ -30,6 +29,9 @@ export interface RegisterPayload {
   first_name: string
   middle_name?: string
   last_name: string
+  biological_sex: BiologicalSex
+  /** YYYY-MM-DD */
+  date_of_birth: string
   email: string
   password: string
 }

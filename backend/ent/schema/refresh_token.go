@@ -18,6 +18,8 @@ func (RefreshToken) Fields() []ent.Field {
 		field.Int64("id").Positive(),
 		field.Int64("account_id"),
 		field.String("token_hash").NotEmpty().Unique().Sensitive(),
+		field.String("previous_token_hash").Optional().Nillable().Unique().Sensitive().
+			Comment("Still accepted for a moment after a swap, in case the reply with the new token was lost"),
 		field.Time("expires_at"),
 		field.Time("revoked_at").Optional().Nillable(),
 		field.Time("created_at").Default(time.Now).Immutable(),

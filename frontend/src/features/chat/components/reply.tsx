@@ -98,13 +98,11 @@ export function Reply({
           </Trace>
         )}
 
-        {!streaming && metadata?.supported === false && (
+        {!streaming && metadata?.supported === false && !text && (
           <Alert>
             <CircleAlertIcon aria-hidden />
             <AlertDescription>
-              {text
-                ? "No guideline passage backs this reply. Don't rely on it for care."
-                : "The assistant gave no answer. Try asking in another way."}
+              The assistant gave no answer. Try asking in another way.
             </AlertDescription>
           </Alert>
         )}

@@ -35,7 +35,7 @@ export function AppShell({
   }
 
   if (!user) return <Navigate to="/login" />
-  if (!user.has_completed_profile) return <Navigate to="/complete-profile" />
+  if (!user.email_verified_at) return <Navigate to="/verify-email" />
 
   return (
     <SidebarProvider

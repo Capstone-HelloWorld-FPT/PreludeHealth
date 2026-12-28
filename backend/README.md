@@ -3,7 +3,7 @@
 Clean, Go-native REST API built with:
 - **HTTP / OpenAPI 3.1**: [Huma v2](https://huma.rocks) on Go standard library `net/http` (`humago` adapter)
 - **ORM & Migrations**: [Ent](https://entgo.io) on PostgreSQL + [Goose](https://pressly.github.io/goose/) SQL migrations, embedded in the server
-- **AI**: [Grafana AI SDK](https://github.com/grafana/ai-sdk) for the chat, [CloudWeGo Eino](https://github.com/cloudwego/eino) for embeddings
+- **AI**: [Grafana AI SDK](https://github.com/grafana/ai-sdk) for the chat, an OpenAI-compatible `/embeddings` endpoint for embeddings
 - **Auth / AuthZ**: Argon2id passwords, email OTP, HS256 JWT + rotating refresh sessions, permission nodes with scoped and expiring roles, append-only `access_logs`
 
 ## Common Commands

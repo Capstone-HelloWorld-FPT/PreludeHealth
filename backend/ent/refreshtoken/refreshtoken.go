@@ -18,6 +18,8 @@ const (
 	FieldAccountID = "account_id"
 	// FieldTokenHash holds the string denoting the token_hash field in the database.
 	FieldTokenHash = "token_hash"
+	// FieldPreviousTokenHash holds the string denoting the previous_token_hash field in the database.
+	FieldPreviousTokenHash = "previous_token_hash"
 	// FieldExpiresAt holds the string denoting the expires_at field in the database.
 	FieldExpiresAt = "expires_at"
 	// FieldRevokedAt holds the string denoting the revoked_at field in the database.
@@ -44,6 +46,7 @@ var Columns = []string{
 	FieldID,
 	FieldAccountID,
 	FieldTokenHash,
+	FieldPreviousTokenHash,
 	FieldExpiresAt,
 	FieldRevokedAt,
 	FieldCreatedAt,
@@ -89,6 +92,11 @@ func ByAccountID(opts ...sql.OrderTermOption) OrderOption {
 // ByTokenHash orders the results by the token_hash field.
 func ByTokenHash(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTokenHash, opts...).ToFunc()
+}
+
+// ByPreviousTokenHash orders the results by the previous_token_hash field.
+func ByPreviousTokenHash(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPreviousTokenHash, opts...).ToFunc()
 }
 
 // ByExpiresAt orders the results by the expires_at field.

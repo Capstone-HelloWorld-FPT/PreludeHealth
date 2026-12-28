@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 
-import { authKeys, loginUser } from "../api/auth"
+import { loginUser, signedIn } from "../api/auth"
 import { ApiError } from "../api/client"
 import { nextPage } from "../next-page"
 import { AuthShell } from "./auth-shell"
@@ -28,8 +28,8 @@ export function LoginPage({ redirectTo }: { redirectTo?: string }) {
   const loginMutation = useMutation({
     mutationFn: loginUser,
     onSuccess: async ({ account: user }) => {
-      queryClient.setQueryData(authKeys.me, user)
-      if (user.has_completed_profile && redirectTo) {
+      await signedIn(queryClient, user)
+      if (user.email_verified_at && redirectTo) {
         await navigate({ href: redirectTo })
         return
       }
