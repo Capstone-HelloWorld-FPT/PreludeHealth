@@ -8,7 +8,7 @@
         "summary": "Đề nghị của tôi hoặc gửi cho tôi",
         "tags": ["proposals"],
         "x-ticket": "BE-26",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["main_doctor", "therapist"],
         "parameters": [
           {
@@ -48,7 +48,7 @@
         "summary": "Gửi đề nghị",
         "tags": ["proposals"],
         "x-ticket": "BE-26",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["therapist"],
         "parameters": [{"name": "episode", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
         "requestBody": {
@@ -65,7 +65,7 @@
                     "enum": ["flaccid", "spastic", "integration", null],
                     "examples": ["spastic"]
                   },
-                  "changes": {"examples": [null]},
+                  "changes": {"type": ["array", "null"], "items": {"$ref": "#/components/schemas/RoadmapChange"}, "examples": [null]},
                   "reason": {"type": "string", "examples": ["Nội dung ghi chú."]},
                   "evidence_session_id": {"type": ["string", "null"], "format": "uuid", "examples": ["0199bba5-aaa1-70c0-8c88-94ca1b3ac4e0"]},
                   "evidence_assessment_id": {"type": ["string", "null"], "format": "uuid", "examples": [null]}
@@ -97,6 +97,11 @@
               "application/json": {
                 "schema": {"$ref": "shared.json#/components/schemas/Error"},
                 "examples": {
+                  "setting_missing": {"$ref": "shared.json#/components/examples/setting_missing"},
+                  "roadmap_not_approved": {"$ref": "shared.json#/components/examples/roadmap_not_approved"},
+                  "exercise_not_allowed": {"$ref": "shared.json#/components/examples/exercise_not_allowed"},
+                  "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"},
+                  "missing_data": {"$ref": "shared.json#/components/examples/missing_data"},
                   "proposal_pending": {"$ref": "shared.json#/components/examples/proposal_pending"},
                   "evidence_too_old": {"$ref": "shared.json#/components/examples/evidence_too_old"},
                   "not_assigned": {"$ref": "shared.json#/components/examples/not_assigned"}
@@ -114,7 +119,7 @@
         "summary": "Đồng ý hoặc từ chối",
         "tags": ["proposals"],
         "x-ticket": "BE-26",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["main_doctor"],
         "description": "Đồng ý đổi giai đoạn thì tạo phiên bản khám mới; đồng ý chỉnh lộ trình thì tạo bản nháp mới.",
         "parameters": [{"name": "proposal", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
@@ -126,7 +131,19 @@
                 "type": "object",
                 "properties": {
                   "accepted": {"type": "boolean"},
-                  "reason": {"type": ["string", "null"], "examples": ["Nội dung ghi chú."]}
+                  "reason": {"type": ["string", "null"], "examples": ["Nội dung ghi chú."]},
+                  "target_stage": {
+                    "type": ["string", "null"],
+                    "enum": ["flaccid", "spastic", "integration", null],
+                    "description": "Bác sĩ chọn giai đoạn khác giai đoạn KTV đề nghị. Phải có `reason`.",
+                    "examples": [null]
+                  },
+                  "accepted_technique_ids": {
+                    "type": ["array", "null"],
+                    "items": {"type": "string", "format": "uuid"},
+                    "description": "Chỉ đồng ý các bài này. Bỏ trống là đồng ý hết.",
+                    "examples": [null]
+                  }
                 },
                 "required": ["accepted"]
               }
@@ -158,7 +175,7 @@
             "content": {
               "application/json": {
                 "schema": {"$ref": "shared.json#/components/schemas/Error"},
-                "examples": {"wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}}
+                "examples": {"roadmap_not_approved": {"$ref": "shared.json#/components/examples/roadmap_not_approved"}, "missing_data": {"$ref": "shared.json#/components/examples/missing_data"}, "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}}
               }
             }
           },
@@ -169,6 +186,16 @@
   },
   "components": {
     "schemas": {
+      "RoadmapChange": {
+        "type": "object",
+        "description": "Một bài KTV muốn đổi. Liều do bác sĩ ghi, KTV chỉ ghi chú.",
+        "properties": {
+          "action": {"type": "string", "enum": ["add", "remove", "reduce_dose", "change"]},
+          "technique_id": {"type": "string", "format": "uuid", "examples": ["0199b21c-5d0e-7a35-9f0b-2f9c1f6f7a10"]},
+          "note": {"type": ["string", "null"], "examples": ["Nội dung ghi chú."]}
+        },
+        "required": ["action", "technique_id"]
+      },
       "Proposal": {
         "type": "object",
         "properties": {
@@ -177,7 +204,8 @@
           "patient": {"$ref": "shared.json#/components/schemas/PatientRef"},
           "kind": {"type": "string", "enum": ["clinical_stage", "roadmap_change"]},
           "target_stage": {"type": ["string", "null"], "enum": ["flaccid", "spastic", "integration", null]},
-          "changes": {"examples": [null]},
+          "changes": {"type": ["array", "null"], "items": {"$ref": "#/components/schemas/RoadmapChange"}, "examples": [null]},
+          "is_for_earlier_version": {"type": "boolean", "description": "Lộ trình đã đổi phiên bản sau khi KTV gửi.", "examples": [false]},
           "reason": {"type": "string", "examples": ["Nội dung ghi chú."]},
           "evidence_session_id": {"type": ["string", "null"], "format": "uuid", "examples": ["0199bba5-aaa1-70c0-8c88-94ca1b3ac4e0"]},
           "evidence_assessment_id": {"type": ["string", "null"], "format": "uuid", "examples": [null]},
@@ -194,6 +222,7 @@
           "kind",
           "target_stage",
           "changes",
+            "is_for_earlier_version",
           "reason",
           "evidence_session_id",
           "evidence_assessment_id",

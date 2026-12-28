@@ -1,6 +1,6 @@
 use laravel::schedule::{self, Schedule};
 
-use crate::services::{audit, avatars};
+use crate::services::{audit, avatars, bookings, data_breaches, proposals, roadmaps, staffing};
 
 #[schedule::tasks]
 fn schedule(schedule: &mut Schedule) {
@@ -19,6 +19,41 @@ fn schedule(schedule: &mut Schedule) {
         .call(audit::write_queued)
         .name("audit:write-queued")
         .every_minute()
+        .on_one_runner()
+        .without_overlapping();
+
+    schedule
+        .call(data_breaches::remind)
+        .name("data-breaches:remind")
+        .every_five_minutes()
+        .on_one_runner()
+        .without_overlapping();
+
+    schedule
+        .call(roadmaps::reminders::remind)
+        .name("roadmaps:remind")
+        .hourly()
+        .on_one_runner()
+        .without_overlapping();
+
+    schedule
+        .call(proposals::reminders::remind)
+        .name("proposals:remind")
+        .hourly()
+        .on_one_runner()
+        .without_overlapping();
+
+    schedule
+        .call(staffing::orders::remind_waiting)
+        .name("therapy-orders:remind-waiting")
+        .hourly()
+        .on_one_runner()
+        .without_overlapping();
+
+    schedule
+        .call(bookings::planned::alert_missing_shifts)
+        .name("visits:alert-missing-shifts")
+        .hourly()
         .on_one_runner()
         .without_overlapping();
 }

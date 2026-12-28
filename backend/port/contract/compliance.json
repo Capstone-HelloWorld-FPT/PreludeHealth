@@ -710,7 +710,7 @@
         "summary": "Các lần lộ dữ liệu",
         "tags": ["compliance"],
         "x-ticket": "BE-49",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["admin", "department_head"],
         "responses": {
           "200": {
@@ -734,7 +734,7 @@
         "summary": "Ghi một lần lộ dữ liệu",
         "tags": ["compliance"],
         "x-ticket": "BE-49",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["receptionist", "doctor", "therapist", "curator", "admin"],
         "description": "Nhân viên nào thấy cũng phải báo ngay. Quản trị và Trưởng khoa được báo tức thì.",
         "requestBody": {
@@ -782,7 +782,7 @@
         "summary": "Ghi thêm: đã báo ai, đã làm gì",
         "tags": ["compliance"],
         "x-ticket": "BE-49",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["admin", "department_head"],
         "description": "Chỉ Trưởng khoa ghi `breach_level` (kết luận mức độ). Báo cho cơ quan nhà nước làm ngoài hệ thống; backend chỉ nhắc hạn và ghi lại. Biết tới đâu báo tới đó, bổ sung sau.",
         "parameters": [{"name": "breach", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],

@@ -8,7 +8,7 @@
         "summary": "Chỉ định",
         "tags": ["therapy_orders"],
         "x-ticket": "BE-27",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["receptionist", "main_doctor", "therapist"],
         "parameters": [
           {
@@ -48,7 +48,7 @@
         "summary": "Ra chỉ định trị liệu hoặc lượng giá",
         "tags": ["therapy_orders"],
         "x-ticket": "BE-27",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["main_doctor"],
         "description": "Lượng giá không cần lộ trình (BE-19).",
         "parameters": [{"name": "episode", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
@@ -92,6 +92,7 @@
               "application/json": {
                 "schema": {"$ref": "shared.json#/components/schemas/Error"},
                 "examples": {
+                  "missing_data": {"$ref": "shared.json#/components/examples/missing_data"},
                   "roadmap_not_approved": {"$ref": "shared.json#/components/examples/roadmap_not_approved"},
                   "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}
                 }
@@ -108,14 +109,25 @@
         "summary": "Hủy chỉ định",
         "tags": ["therapy_orders"],
         "x-ticket": "BE-27",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["main_doctor"],
         "parameters": [{"name": "order", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
         "responses": {
           "204": {"description": "Không có nội dung."},
           "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
           "403": {"$ref": "shared.json#/components/responses/Forbidden"},
-          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -125,7 +137,7 @@
         "summary": "KTV xếp được",
         "tags": ["therapy_orders"],
         "x-ticket": "BE-27",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["receptionist", "main_doctor"],
         "description": "Trưởng khoa chọn ai xếp KTV (`therapist_assigned_by`): mặc định là lễ tân, hoặc bác sĩ chính. Người còn lại nhận 403.",
         "parameters": [{"name": "order", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
@@ -154,7 +166,7 @@
         "summary": "Xếp KTV phụ trách",
         "tags": ["therapy_orders"],
         "x-ticket": "BE-27",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["receptionist", "main_doctor"],
         "description": "Không có ai phù hợp thì chỉ định giữ `waiting` và bác sĩ chính được báo. Trưởng khoa chọn ai xếp KTV (`therapist_assigned_by`): mặc định là lễ tân, hoặc bác sĩ chính. Người còn lại nhận 403.",
         "parameters": [{"name": "order", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
@@ -192,6 +204,7 @@
               "application/json": {
                 "schema": {"$ref": "shared.json#/components/schemas/Error"},
                 "examples": {
+                  "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"},
                   "already_assigned": {"$ref": "shared.json#/components/examples/already_assigned"},
                   "shift_not_confirmed": {"$ref": "shared.json#/components/examples/shift_not_confirmed"}
                 }
@@ -203,12 +216,39 @@
       }
     },
     "/api/therapy-orders/{order}/handover": {
+      "get": {
+        "operationId": "therapy_orders.get_api_therapy_orders_order_handover",
+        "summary": "Đọc bàn giao",
+        "tags": ["therapy_orders"],
+        "x-ticket": "BE-27",
+        "x-status": "live",
+        "x-roles": ["therapist", "main_doctor"],
+        "description": "KTV mới đọc bàn giao của KTV cũ. Lễ tân không đọc vì có nội dung chuyên môn.",
+        "parameters": [{"name": "order", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"handover_note": {"type": ["string", "null"], "examples": ["Nội dung ghi chú."]}},
+                  "required": ["handover_note"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"}
+        }
+      },
       "put": {
         "operationId": "therapy_orders.put_api_therapy_orders_order_handover",
         "summary": "Viết bàn giao cho KTV mới",
         "tags": ["therapy_orders"],
         "x-ticket": "BE-27",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["therapist", "main_doctor"],
         "description": "KTV cũ viết. Vắng hoặc đã nghỉ thì bác sĩ chính viết.",
         "parameters": [{"name": "order", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
@@ -229,6 +269,17 @@
           "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
           "403": {"$ref": "shared.json#/components/responses/Forbidden"},
           "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}
+                }
+              }
+            }
+          },
           "422": {"$ref": "shared.json#/components/responses/Invalid"}
         }
       }
@@ -239,7 +290,7 @@
         "summary": "Đổi KTV",
         "tags": ["therapy_orders"],
         "x-ticket": "BE-27",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["receptionist", "main_doctor"],
         "description": "Trưởng khoa chọn ai xếp KTV (`therapist_assigned_by`): mặc định là lễ tân, hoặc bác sĩ chính. Người còn lại nhận 403.",
         "parameters": [{"name": "order", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
@@ -281,6 +332,7 @@
               "application/json": {
                 "schema": {"$ref": "shared.json#/components/schemas/Error"},
                 "examples": {
+                  "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"},
                   "handover_required": {"$ref": "shared.json#/components/examples/handover_required"},
                   "shift_not_confirmed": {"$ref": "shared.json#/components/examples/shift_not_confirmed"}
                 }

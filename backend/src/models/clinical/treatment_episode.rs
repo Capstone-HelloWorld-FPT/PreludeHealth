@@ -35,3 +35,10 @@ pub struct TreatmentEpisode {
     #[belongs_to]
     pub continues_episode: BelongsTo<Option<TreatmentEpisode>>,
 }
+
+impl TreatmentEpisode {
+    /// Whether treatment goes on now: neither closed nor interrupted by a hospital stay.
+    pub fn is_active(&self) -> bool {
+        self.status == EpisodeStatus::Admitted && self.hospitalized_at.is_none()
+    }
+}

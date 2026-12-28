@@ -5,7 +5,7 @@ mod roadmap;
 mod symptom_rule;
 
 pub use exercise::{ExerciseSession, SessionResult, Severity, SymptomReport};
-pub use exercise_lock::ExerciseLock;
-pub use proposal::{Proposal, ProposalStatus};
-pub use roadmap::{RoadmapItem, RoadmapItemLabel, RoadmapPhase, RoadmapVersion, RoadmapVersionStatus};
+pub use exercise_lock::{ExerciseLock, LockReason};
+pub use proposal::{Proposal, ProposalKind, ProposalStatus, RequestedChange, RoadmapChange};
+pub use roadmap::{ItemGroup, ItemOrigin, RoadmapItem, RoadmapItemLabel, RoadmapVersion, RoadmapVersionStatus};
 pub use symptom_rule::SymptomRule;

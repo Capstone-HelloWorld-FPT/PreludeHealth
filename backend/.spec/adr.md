@@ -70,3 +70,13 @@ Mỗi mục ghi quyết định, lý do và điều kéo theo. Thêm mục mới
 **Quyết định (27/12/2026):** PUT đặt một trạng thái. Trạng thái đã đúng như yêu cầu thì trả kết quả như lần đầu và không làm gì thêm. `409` chỉ khi nội dung khác hoặc sai trạng thái. PUT không trả `201`.
 **Lý do:** điện thoại mất mạng sau khi máy chủ đã làm xong sẽ gửi lại; báo lỗi lúc đó khiến người dùng tưởng chưa xong. HTTP cũng quy định PUT gửi lại phải cho cùng kết quả.
 **Kéo theo:** mỗi API PUT cần một test gửi hai lần: lần hai trả như lần đầu, số phiên bản, nhật ký và thông báo không tăng. Việc duyệt hoặc từ chối dùng chung một đường dẫn `/decision`.
+
+## ADR-16 Khi nào hỏi lại đồng ý điều trị
+**Quyết định (28/12/2026):** bản lộ trình mới phải hỏi lại khi có bài mới, có bài từ Phù hợp thành Thận trọng, có bài mới được tập ở nhà, hoặc bài tập ở nhà thêm ngày hay thêm số lần mỗi ngày. Các bản khác dùng tiếp lần đồng ý của bản trước (`roadmap_versions.consent_root_id`).
+**Lý do:** BR-64-16 đòi hỏi lại khi thêm kỹ thuật hoặc rủi ro, không hỏi khi chỉ giảm liều, bỏ bài hay đổi thứ tự. Bốn dấu hiệu trên là những gì so được bằng dữ liệu có cấu trúc.
+**Giới hạn:** liều là chữ tự do nên hệ thống không nhận ra liều tăng. Bác sĩ tăng liều thì tự hỏi lại người bệnh.
+
+## ADR-17 Đổi giờ giữ nguyên mã lịch
+**Quyết định (28/12/2026):** đổi giờ một lần khám hay buổi tập thì dòng cũ giữ mã và nhận giờ mới; giờ cũ được chép sang một dòng `cancelled`, lý do `rescheduled`, nối bằng `replaces_*`. Danh sách lịch không hiện các dòng chép này.
+**Lý do:** BR-105-13 đòi giữ bản cũ. Màn hình, thông báo và việc gọi điện đang trỏ tới mã lịch nên mã không được đổi.
+**Kéo theo:** đếm số buổi hủy phải bỏ qua `rescheduled`.

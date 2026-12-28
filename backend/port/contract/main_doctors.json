@@ -242,7 +242,7 @@
         "summary": "Yêu cầu đổi người phụ trách",
         "tags": ["main_doctors"],
         "x-ticket": "BE-16",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["receptionist", "department_head", "main_doctor"],
         "parameters": [
           {
@@ -281,7 +281,7 @@
         "summary": "Xin đổi bác sĩ chính",
         "tags": ["main_doctors"],
         "x-ticket": "BE-16",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["receptionist"],
         "parameters": [{"name": "episode", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
         "requestBody": {
@@ -338,7 +338,7 @@
         "summary": "Một yêu cầu, kèm bàn giao",
         "tags": ["main_doctors"],
         "x-ticket": "BE-16",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["main_doctor", "department_head", "second_approver"],
         "description": "Lễ tân không đọc bàn giao vì có nội dung chuyên môn.",
         "parameters": [{"name": "request", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
@@ -370,7 +370,7 @@
         "summary": "Ghi bàn giao",
         "tags": ["main_doctors"],
         "x-ticket": "BE-16",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["main_doctor", "department_head"],
         "description": "Bác sĩ cũ viết. Đã nghỉ thì Trưởng khoa viết.",
         "parameters": [{"name": "request", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
@@ -402,6 +402,17 @@
           "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
           "403": {"$ref": "shared.json#/components/responses/Forbidden"},
           "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "409": {
+            "description": "Sai trạng thái hoặc thiếu điều kiện; `code` nói lý do.",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "shared.json#/components/schemas/Error"},
+                "examples": {
+                  "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}
+                }
+              }
+            }
+          },
           "422": {"$ref": "shared.json#/components/responses/Invalid"}
         }
       }
@@ -412,7 +423,7 @@
         "summary": "Duyệt hoặc từ chối",
         "tags": ["main_doctors"],
         "x-ticket": "BE-16",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["department_head", "second_approver"],
         "parameters": [{"name": "request", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
         "requestBody": {
@@ -452,6 +463,7 @@
               "application/json": {
                 "schema": {"$ref": "shared.json#/components/schemas/Error"},
                 "examples": {
+                  "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"},
                   "handover_required": {"$ref": "shared.json#/components/examples/handover_required"},
                   "head_unavailable": {"$ref": "shared.json#/components/examples/head_unavailable"},
                   "doctor_full": {"$ref": "shared.json#/components/examples/doctor_full"}

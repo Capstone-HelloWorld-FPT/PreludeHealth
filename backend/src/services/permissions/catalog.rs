@@ -8,17 +8,28 @@ pub enum Module {
     Accounts,
     Roles,
     Patients,
+    Appointments,
+    DataBreaches,
     AuditLogs,
 }
 
 impl Module {
-    pub const ALL: [Self; 4] = [Self::Accounts, Self::Roles, Self::Patients, Self::AuditLogs];
+    pub const ALL: [Self; 6] = [
+        Self::Accounts,
+        Self::Roles,
+        Self::Patients,
+        Self::Appointments,
+        Self::DataBreaches,
+        Self::AuditLogs,
+    ];
 
     pub const fn key(self) -> &'static str {
         match self {
             Self::Accounts => "accounts",
             Self::Roles => "roles",
             Self::Patients => "patients",
+            Self::Appointments => "appointments",
+            Self::DataBreaches => "data_breaches",
             Self::AuditLogs => "audit_logs",
         }
     }
@@ -28,6 +39,8 @@ impl Module {
             Self::Accounts => "Account management",
             Self::Roles => "Role management",
             Self::Patients => "Patient management",
+            Self::Appointments => "Appointments and staff assignment",
+            Self::DataBreaches => "Data breaches",
             Self::AuditLogs => "Audit log",
         }
     }
@@ -139,6 +152,31 @@ permissions! {
     PatientsRecordsExport = "patients.records.export" in Patients {
         label: "Export medical records",
         description: "Download or export a patient's medical records.",
+        sensitive: true,
+    }
+    AppointmentsManage = "appointments.manage" in Appointments {
+        label: "Manage appointments",
+        description: "Book, change and cancel visits and sessions, and phone patients.",
+        sensitive: false,
+    }
+    AppointmentsStaffAssign = "appointments.staff.assign" in Appointments {
+        label: "Assign staff to patients",
+        description: "Ask for another main doctor, and assign or change therapists.",
+        sensitive: false,
+    }
+    PatientsTreatmentConsentsRecord = "patients.treatment_consents.record" in Patients {
+        label: "Record treatment consents",
+        description: "Record what a patient decided about a treatment roadmap.",
+        sensitive: false,
+    }
+    DataBreachesReport = "data_breaches.report" in DataBreaches {
+        label: "Report data breaches",
+        description: "Report a leak of personal data. Doctors and therapists always may.",
+        sensitive: false,
+    }
+    DataBreachesManage = "data_breaches.manage" in DataBreaches {
+        label: "Follow up data breaches",
+        description: "See reported leaks and record what was done about them.",
         sensitive: true,
     }
     AuditLogsView = "audit_logs.view" in AuditLogs {

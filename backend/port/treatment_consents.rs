@@ -1,7 +1,6 @@
 //! BE-24: whether the patient agreed to be treated by a roadmap.
 
 use async_trait::async_trait;
-use laravel::container::singleton;
 use laravel::str::Uuid;
 
 use super::Canned;
@@ -23,9 +22,4 @@ impl TreatmentConsents for FakeTreatmentConsents {
     async fn is_agreed(&self, roadmap_version_id: Uuid) -> laravel::Result<bool> {
         Ok(self.agreed.get().contains(&roadmap_version_id))
     }
-}
-
-#[singleton(as = dyn TreatmentConsents)]
-async fn treatment_consents() -> laravel::Result<FakeTreatmentConsents> {
-    super::fake("treatment_consents")
 }
