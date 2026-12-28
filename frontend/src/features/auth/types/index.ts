@@ -1,30 +1,37 @@
 export type BiologicalSex = "male" | "female" | "intersex"
 
+/** The API leaves out optional fields that have no value. */
 export interface AuthUser {
   id: number
   first_name: string
-  middle_name: string | null
+  middle_name?: string
   last_name: string
   full_name: string
-  biological_sex: BiologicalSex | null
-  date_of_birth: string | null
-  email: string | null
-  phone: string | null
-  email_verified: boolean
-  profile_completed: boolean
-  /** Same-origin `/api/profile/avatar?v=…`; the image is private, so never cache it elsewhere. */
-  avatar_url: string | null
+  email: string
+  email_verified_at?: string
+  biological_sex?: BiologicalSex
+  /** YYYY-MM-DD */
+  date_of_birth?: string
+  /** Same-origin `/api/profile/avatar?v=…`, which needs the access token: show it with `AccountAvatar`. */
+  avatar_url?: string
+  status: "active" | "suspended"
+  has_completed_profile: boolean
+  created_at: string
+}
+
+/** The refresh token comes beside it, in an HttpOnly cookie. */
+export interface Session {
+  access_token: string
+  expires_at: string
+  account: AuthUser
 }
 
 export interface RegisterPayload {
   first_name: string
-  middle_name: string | null
+  middle_name?: string
   last_name: string
-  biological_sex: BiologicalSex
-  date_of_birth: string
   email: string
   password: string
-  password_confirmation: string
 }
 
 export interface LoginPayload {
@@ -37,17 +44,18 @@ export interface VerifyEmailPayload {
   code: string
 }
 
-export interface CompleteProfilePayload {
+export interface ProfilePayload {
   first_name: string
-  middle_name: string | null
+  /** Empty clears it. */
+  middle_name: string
   last_name: string
   biological_sex: BiologicalSex
   date_of_birth: string
 }
 
-export interface ApiErrorBody {
-  message?: string
-  code?: string
-  email?: string
-  errors?: Record<string, Array<string>>
+/** RFC 9457 problem details, as the API reports every error. */
+export interface ProblemDetails {
+  title?: string
+  detail?: string
+  errors?: Array<{ message?: string; location?: string }>
 }

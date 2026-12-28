@@ -30,7 +30,7 @@ export function RoleRowMenu({ role }: { role: Role }) {
   const [deleting, setDeleting] = useState(false)
   const remove = useManagementMutation({
     mutationFn: () => deleteRole(role.id),
-    success: `Deleted ${role.display_name}`,
+    success: `Deleted ${role.label}`,
   })
 
   return (
@@ -39,7 +39,7 @@ export function RoleRowMenu({ role }: { role: Role }) {
         <DropdownMenuTrigger
           render={<Button variant="action" size="icon-sm" />}
         >
-          <span className="sr-only">Actions for {role.display_name}</span>
+          <span className="sr-only">Actions for {role.label}</span>
           <MoreHorizontalIcon aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
@@ -72,7 +72,7 @@ export function RoleRowMenu({ role }: { role: Role }) {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete {role.display_name}?</AlertDialogTitle>
+            <AlertDialogTitle>Delete {role.label}?</AlertDialogTitle>
             <AlertDialogDescription>
               Users holding this role lose its permissions right away, and so do
               roles that inherit from it. This can't be undone.

@@ -1,0 +1,6 @@
+target
+!target/release/backend
+node_modules
+.env
+.env.*
+!.env.example

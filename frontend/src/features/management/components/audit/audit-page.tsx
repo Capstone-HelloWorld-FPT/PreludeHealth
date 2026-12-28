@@ -10,20 +10,28 @@ import { QueryError, TableSkeleton } from "../shared/query-state"
 import { UserAvatar } from "@/components/user-avatar"
 import type { DataTableView } from "../data-table/data-table"
 import type { DataTableFeatures } from "../data-table/features"
-import type { AuditAction, AuditEntry, PermissionCatalog } from "../../types"
+import type { AuditEntry, PermissionCatalog } from "../../types"
 
-const ACTION_LABELS: Record<AuditAction, string> = {
+const ACTION_LABELS: Partial<Record<string, string>> = {
   "role.created": "Created role",
   "role.updated": "Updated role",
   "role.deleted": "Deleted role",
-  "role.permission.upserted": "Set role permission",
-  "role.permission.deleted": "Removed role permission",
-  "role.parent.attached": "Added parent role",
-  "role.parent.detached": "Removed parent role",
-  "account.permission.upserted": "Set user permission",
-  "account.permission.deleted": "Removed user permission",
-  "account.role.assigned": "Assigned role",
-  "account.role.removed": "Removed role",
+  "role.permission_set": "Set role permission",
+  "role.permission_removed": "Removed role permission",
+  "role.parent_attached": "Added parent role",
+  "role.parent_detached": "Removed parent role",
+  "account.registered": "Registered",
+  "account.email_verified": "Verified email",
+  "account.permission_set": "Set user permission",
+  "account.permission_removed": "Removed user permission",
+  "account.role_assigned": "Assigned role",
+  "account.role_removed": "Removed role",
+  "auth.session_created": "Signed in",
+  "auth.login_failed": "Failed to sign in",
+  "auth.login_blocked": "Sign-in blocked",
+  "profile.updated": "Updated profile",
+  "profile.avatar_updated": "Changed photo",
+  "profile.avatar_removed": "Removed photo",
 }
 
 const VIEWS: Array<DataTableView> = [
@@ -62,11 +70,8 @@ function describeChange(entry: AuditEntry, { catalog, roleNames }: Lookup) {
   }
   const role = roleName(metadata.role_id) ?? roleName(metadata.parent_role_id)
   if (role) parts.push(role)
-  if (typeof metadata.display_name === "string") {
-    parts.push(metadata.display_name)
-  }
-  if (typeof metadata.weight === "number") {
-    parts.push(`Priority ${metadata.weight}`)
+  if (Array.isArray(metadata.changed)) {
+    parts.push(metadata.changed.join(", ").replaceAll("_", " "))
   }
   if (typeof metadata.expires_at === "string") {
     parts.push(`until ${formatDateTime(new Date(metadata.expires_at))}`)
@@ -75,11 +80,17 @@ function describeChange(entry: AuditEntry, { catalog, roleNames }: Lookup) {
   return parts.join(" · ")
 }
 
+/** The changed account or role; empty for entries about neither, such as sign-ins. */
+function targetLabel(entry: AuditEntry) {
+  if (entry.entity_type !== "role" && entry.entity_type !== "account") return ""
+  return entry.target ?? `#${entry.entity_id}`
+}
+
 const helper = createColumnHelper<DataTableFeatures, AuditEntry>()
 
 function auditColumns(lookup: Lookup) {
   return helper.columns([
-    helper.accessor("created_at", {
+    helper.accessor("occurred_at", {
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Time" />
       ),
@@ -110,7 +121,7 @@ function auditColumns(lookup: Lookup) {
       filterFn: "includesText",
       meta: { label: "By" },
     }),
-    helper.accessor((entry) => ACTION_LABELS[entry.action], {
+    helper.accessor((entry) => ACTION_LABELS[entry.action] ?? entry.action, {
       id: "action",
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Action" />
@@ -120,24 +131,27 @@ function auditColumns(lookup: Lookup) {
       filterFn: "includesText",
       meta: { label: "Action" },
     }),
-    helper.accessor((entry) => entry.target.label ?? `#${entry.target.id}`, {
+    helper.accessor(targetLabel, {
       id: "target",
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Target" />
       ),
       cell: ({ row: { original }, getValue }) => {
-        const Icon =
-          original.target.type === "role" ? ShieldCheckIcon : UsersIcon
+        if (!getValue()) {
+          return <span className="text-muted-foreground">—</span>
+        }
+        const isRole = original.entity_type === "role"
+        const Icon = isRole ? ShieldCheckIcon : UsersIcon
         return (
           <span
             className={
-              original.target.label
+              original.target
                 ? "inline-flex items-center gap-1.5"
                 : "inline-flex items-center gap-1.5 text-muted-foreground"
             }
           >
             <Icon
-              aria-label={original.target.type === "role" ? "Role" : "User"}
+              aria-label={isRole ? "Role" : "User"}
               className="size-4 shrink-0 text-muted-foreground"
             />
             {getValue()}
@@ -148,7 +162,7 @@ function auditColumns(lookup: Lookup) {
       filterFn: "includesText",
       meta: { label: "Target" },
     }),
-    helper.accessor((entry) => entry.target.type, {
+    helper.accessor((entry) => entry.entity_type ?? "", {
       id: "target_type",
       header: () => null,
       cell: () => null,
@@ -178,7 +192,7 @@ function auditColumns(lookup: Lookup) {
   ])
 }
 
-const getEntryId = (entry: AuditEntry) => String(entry.id)
+const getEntryId = (entry: AuditEntry) => entry.id
 
 export function AuditPage() {
   const log = useQuery(managementQueries.auditLogs())
@@ -204,20 +218,20 @@ export function AuditPage() {
     )
   }
 
-  const { entries, limit } = log.data
-  const roleNames = new Map(roles.map((role) => [role.id, role.display_name]))
+  const { logs, limit } = log.data
+  const roleNames = new Map(roles.map((role) => [role.id, role.label]))
 
   return (
     <>
       <DataTable
         columns={auditColumns({ catalog, roleNames })}
-        data={entries}
+        data={logs}
         getRowId={getEntryId}
         views={VIEWS}
         searchPlaceholder="Search by person, action or target"
         emptyMessage="No changes yet."
       />
-      {entries.length >= limit && (
+      {logs.length >= limit && (
         <p className="border-t px-4 py-3 text-sm text-muted-foreground">
           Showing the {limit} most recent changes.
         </p>

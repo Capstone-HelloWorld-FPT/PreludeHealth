@@ -102,7 +102,7 @@ function usePendingAccounts(enabled: boolean) {
     ...managementQueries.users(),
     enabled,
     retry: false,
-    select: (users) => users.filter((user) => !user.email_verified).length,
+    select: (users) => users.filter((user) => !user.email_verified_at).length,
   })
   return data ?? 0
 }

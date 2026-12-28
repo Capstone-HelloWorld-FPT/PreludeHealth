@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
-import { ChevronRightIcon, ExternalLinkIcon } from "lucide-react"
+import { ChevronRightIcon } from "lucide-react"
 
+import { GuidelinePdfLink } from "@/components/guideline-pdf-link"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 
@@ -144,15 +145,13 @@ function Article({
               <span>{passage.heading}</span>
               <span className="flex shrink-0 items-center gap-2">
                 <span>{pages(passage.first_page, passage.last_page)}</span>
-                <a
-                  href={`/api/guideline-files/${fileId}#page=${passage.first_page}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 underline-offset-4 hover:text-foreground hover:underline"
+                <GuidelinePdfLink
+                  fileId={fileId}
+                  page={passage.first_page}
+                  className="underline-offset-4 hover:text-foreground"
                 >
                   PDF
-                  <ExternalLinkIcon aria-hidden className="size-3" />
-                </a>
+                </GuidelinePdfLink>
               </span>
             </div>
             <p className="break-words whitespace-pre-wrap">{passage.content}</p>

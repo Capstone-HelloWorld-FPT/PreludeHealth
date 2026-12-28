@@ -63,7 +63,7 @@ export function UserAccessSheet({
             <div className="min-w-0">
               <SheetTitle>{user.full_name}</SheetTitle>
               <SheetDescription className="truncate">
-                {user.email ?? user.phone}
+                {user.email}
               </SheetDescription>
             </div>
           </div>
@@ -121,7 +121,7 @@ function SuperAdminNotice({ access }: { access: UserAccess }) {
         title="Effective permissions"
         description="How each permission finally resolves, system-wide."
       >
-        <EffectivePermissions decisions={access.effective_permissions} />
+        <EffectivePermissions decisions={access.decisions} />
       </SheetSection>
     </>
   )
@@ -180,7 +180,7 @@ function EditableAccess({
         title="Effective permissions"
         description="How each permission finally resolves, system-wide."
       >
-        <EffectivePermissions decisions={access.effective_permissions} />
+        <EffectivePermissions decisions={access.decisions} />
       </SheetSection>
     </>
   )
@@ -204,9 +204,10 @@ function MembershipList({
       {memberships.map((membership) => (
         <li key={membership.id} className="flex items-start gap-3 px-3 py-2.5">
           <div className="min-w-0 flex-1 space-y-1">
-            <p className="font-medium">{membership.display_name}</p>
+            <p className="font-medium">{membership.role.label}</p>
             <p className="text-xs text-muted-foreground">
-              <code>{membership.name}</code> · Priority {membership.weight}
+              <code>{membership.role.name}</code> · Priority{" "}
+              {membership.role.weight}
             </p>
             <GrantScope
               context={membership.context}
@@ -216,7 +217,7 @@ function MembershipList({
           <Button
             variant="action"
             size="icon-sm"
-            aria-label={`Remove role ${membership.display_name}`}
+            aria-label={`Remove role ${membership.role.label}`}
             disabled={removing}
             onClick={() => onRemove(membership)}
           >
@@ -256,7 +257,7 @@ function AssignRoleForm({
   const heldGlobally = new Set(
     memberships
       .filter((membership) => Object.keys(membership.context).length === 0)
-      .map((membership) => membership.role_id)
+      .map((membership) => membership.role.id)
   )
   const assignable = roles.filter(
     (role) => !role.is_default && !heldGlobally.has(role.id)
@@ -301,7 +302,7 @@ function AssignRoleForm({
               <NativeSelectOption value="">Choose a role…</NativeSelectOption>
               {assignable.map((role) => (
                 <NativeSelectOption key={role.id} value={String(role.id)}>
-                  {role.display_name}
+                  {role.label}
                 </NativeSelectOption>
               ))}
             </NativeSelect>

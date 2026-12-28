@@ -19,8 +19,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { UserAvatar } from "@/components/user-avatar"
-import { useLogout } from "@/features/auth"
+import { AccountAvatar, useLogout } from "@/features/auth"
 import type { AuthUser } from "@/features/auth"
 
 import { AccountSettingsDialog } from "./account-settings-dialog"
@@ -40,7 +39,7 @@ export function AccountMenu({ user }: { user: AuthUser }) {
             render={<SidebarMenuButton variant="outline" className="h-10" />}
             aria-label={`Account menu for ${user.full_name}`}
           >
-            <UserAvatar id={user.id} src={user.avatar_url} className="size-6" />
+            <AccountAvatar user={user} className="size-6" />
             <span className="min-w-0 flex-1 truncate font-medium">
               {user.full_name}
             </span>

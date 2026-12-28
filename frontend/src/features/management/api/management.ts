@@ -153,7 +153,7 @@ export const detachRoleParent = (roleId: number, linkId: number) =>
 
 export const assignUserRole = (
   userId: number,
-  payload: { role_id: number; expires_at: string | null }
+  payload: { role_id: number; expires_at?: string }
 ) => apiFetch(`/api/accounts/${userId}/roles`, json("POST", payload))
 
 export const removeUserRole = (userId: number, membershipId: number) =>

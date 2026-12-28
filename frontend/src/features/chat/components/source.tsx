@@ -1,5 +1,4 @@
-import { ExternalLinkIcon } from "lucide-react"
-
+import { GuidelinePdfLink } from "@/components/guideline-pdf-link"
 import {
   TraceCollapsible,
   TraceCollapsibleContent,
@@ -56,17 +55,15 @@ export function PdfLink({ passage }: { passage: Passage }) {
   const { file_id, first_page, last_page } = passage
 
   return (
-    <a
-      href={`/api/guideline-files/${file_id}#page=${first_page}`}
-      target="_blank"
-      rel="noreferrer"
-      className="flex shrink-0 items-center gap-1 text-xs text-primary hover:underline"
+    <GuidelinePdfLink
+      fileId={file_id}
+      page={first_page}
+      className="shrink-0 text-xs text-primary"
     >
       PDF,{" "}
       {first_page === last_page
         ? `page ${first_page}`
         : `pages ${first_page}–${last_page}`}
-      <ExternalLinkIcon aria-hidden className="size-3" />
-    </a>
+    </GuidelinePdfLink>
   )
 }

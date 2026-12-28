@@ -1,4 +1,4 @@
-# Local services for development. Start everything with `make dev`.
+# Local services for development. Start everything with `npm run dev`.
 
 name: preludehealth
 
@@ -6,18 +6,16 @@ services:
   postgres:
     # PostgreSQL with the pgvector extension, which guideline search needs.
     image: pgvector/pgvector:pg19
-    # Parallel tests each rebuild the whole schema in one transaction, which outgrows the default 64.
-    command: postgres -c max_locks_per_transaction=256
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_DB: laravel
+      POSTGRES_DB: prelude
       POSTGRES_HOST_AUTH_METHOD: trust
     ports:
       - "127.0.0.1:${FORWARD_DB_PORT:-5432}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d laravel"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d prelude"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -51,7 +49,7 @@ services:
       timeout: 5s
       retries: 20
 
-  # Creates the buckets (`make up` runs it after the services are healthy). In a profile so that
+  # Creates the buckets (`npm run up` runs it after the services are healthy). In a profile so that
   # `up --wait` doesn't fail on a container that exits; re-running it on existing buckets is harmless.
   seaweedfs-buckets:
     image: chrislusf/seaweedfs:latest

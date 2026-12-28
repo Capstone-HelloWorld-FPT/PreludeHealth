@@ -70,7 +70,7 @@ export const userColumns = helper.columns([
     enableHiding: false,
     meta: { label: "User" },
   }),
-  helper.accessor((user) => user.email ?? user.phone ?? "", {
+  helper.accessor((user) => user.email, {
     id: "email",
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Email" />
@@ -93,7 +93,7 @@ export const userColumns = helper.columns([
     (user) =>
       [
         ...(user.is_super_admin ? [SUPER_ADMIN] : []),
-        ...user.roles.map((role) => role.display_name),
+        ...user.roles.map((role) => role.label),
       ].join(", "),
     {
       id: "roles",
@@ -107,7 +107,7 @@ export const userColumns = helper.columns([
     }
   ),
   helper.accessor(
-    (user): AccountStatus => (user.email_verified ? "verified" : "pending"),
+    (user): AccountStatus => (user.email_verified_at ? "verified" : "pending"),
     {
       id: "status",
       header: ({ column }) => (
@@ -158,7 +158,7 @@ function RoleBadges({ user }: { user: ManagedUser }) {
           className={index === 0 ? "bg-cite-wash text-cite" : undefined}
           title={role.name}
         >
-          {role.display_name}
+          {role.label}
         </Badge>
       ))}
       {hidden > 0 && (
@@ -166,7 +166,7 @@ function RoleBadges({ user }: { user: ManagedUser }) {
           className="text-xs text-muted-foreground"
           title={user.roles
             .slice(MAX_ROLE_BADGES)
-            .map((role) => role.display_name)
+            .map((role) => role.label)
             .join(", ")}
         >
           +{hidden}

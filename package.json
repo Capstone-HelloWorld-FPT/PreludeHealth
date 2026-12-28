@@ -1,0 +1,28 @@
+{
+  "name": "prelude-health",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "dev": "npm run up && turbo watch dev",
+    "up": "docker compose -f compose.local.yml up -d --wait && docker compose -f compose.local.yml run --rm seaweedfs-buckets",
+    "down": "docker compose -f compose.local.yml down",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "check": "turbo run check lint typecheck test",
+    "hooks": "git config core.hooksPath .githooks"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.17"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "npm",
+      "version": "^11.0.0"
+    }
+  },
+  "workspaces": [
+    "frontend"
+  ]
+}

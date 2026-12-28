@@ -1,87 +1,117 @@
-import type { ApiErrorBody } from "../types"
+import type { ProblemDetails, Session } from "../types"
 
 export class ApiError extends Error {
   readonly status: number
-  readonly code?: string
-  readonly email?: string
+  /** Messages for the fields of the request body, by field name. */
   readonly errors?: Record<string, Array<string>>
 
-  constructor(status: number, body: ApiErrorBody) {
-    super(body.message ?? `Request failed with status ${status}`)
+  constructor(status: number, problem: ProblemDetails) {
+    super(
+      problem.detail ?? problem.title ?? `Request failed with status ${status}`
+    )
     this.name = "ApiError"
     this.status = status
-    this.code = body.code
-    this.email = body.email
-    this.errors = body.errors
+    this.errors = fieldErrors(problem)
   }
 }
 
-let refreshInFlight: Promise<boolean> | null = null
-
-async function refreshSession(): Promise<boolean> {
-  if (!refreshInFlight) {
-    refreshInFlight = fetch("/api/auth/refresh", {
-      method: "POST",
-      credentials: "include",
-      headers: { Accept: "application/json" },
-    })
-      .then((res) => res.ok)
-      .catch(() => false)
-      .finally(() => {
-        refreshInFlight = null
-      })
+function fieldErrors({ errors }: ProblemDetails) {
+  const fields: Record<string, Array<string>> = {}
+  for (const { location, message } of errors ?? []) {
+    if (!message || !location?.startsWith("body.")) continue
+    const field = location.slice("body.".length)
+    fields[field] = [...(fields[field] ?? []), message]
   }
-  return refreshInFlight
+  return Object.keys(fields).length > 0 ? fields : undefined
+}
+
+// Kept in memory only, out of reach of anything that reads storage. After a
+// reload, the HttpOnly refresh cookie gets a new one.
+let accessToken: string | null = null
+let refreshing: Promise<boolean> | null = null
+
+export function setAccessToken(token: string | null) {
+  accessToken = token
+}
+
+/** Swaps the refresh cookie for a new access token, one tab at a time: each cookie works once. */
+function refreshSession(): Promise<boolean> {
+  refreshing ??= navigator.locks
+    .request("prelude-session", async () => {
+      const response = await fetch("/api/auth/session/tokens", {
+        method: "POST",
+        headers: { Accept: "application/json" },
+      })
+      if (!response.ok) {
+        setAccessToken(null)
+        return false
+      }
+      const session = (await response.json()) as Session
+      setAccessToken(session.access_token)
+      return true
+    })
+    .catch(() => false)
+    .finally(() => {
+      refreshing = null
+    })
+  return refreshing
+}
+
+type ApiOptions = {
+  /** False for endpoints that work without a session, such as signing in. */
+  authenticated?: boolean
 }
 
 /** `fetch` with the user's session, which is refreshed once when it has expired. */
 export async function authFetch(
   input: RequestInfo | URL,
   init: RequestInit = {},
-  options: { retryOnUnauthorized?: boolean } = {}
+  { authenticated = true }: ApiOptions = {}
 ): Promise<Response> {
-  const { retryOnUnauthorized = true } = options
-  const makeRequest = () => fetch(input, { ...init, credentials: "include" })
+  const send = () => {
+    const headers = new Headers(init.headers)
+    if (authenticated && accessToken) {
+      headers.set("Authorization", `Bearer ${accessToken}`)
+    }
+    return fetch(input, { ...init, headers })
+  }
 
-  const response = await makeRequest()
+  if (authenticated && !accessToken) await refreshSession()
+  const response = await send()
   if (
     response.status === 401 &&
-    retryOnUnauthorized &&
+    authenticated &&
+    accessToken &&
     (await refreshSession())
   ) {
-    return makeRequest()
+    return send()
   }
   return response
 }
 
 export async function apiError(response: Response) {
-  const body = (await response.json().catch(() => ({}))) as ApiErrorBody
-  return new ApiError(response.status, body)
+  const problem = (await response.json().catch(() => ({}))) as ProblemDetails
+  return new ApiError(response.status, problem)
 }
 
 export async function apiFetch<T>(
   path: string,
   init: RequestInit = {},
-  options: { retryOnUnauthorized?: boolean } = {}
+  options: ApiOptions = {}
 ): Promise<T> {
-  const response = await authFetch(
-    path,
-    {
-      ...init,
-      headers: {
-        Accept: "application/json",
-        ...(init.body ? { "Content-Type": "application/json" } : {}),
-        ...init.headers,
-      },
-    },
-    options
-  )
+  const headers = new Headers(init.headers)
+  headers.set("Accept", "application/json")
+  if (init.body) headers.set("Content-Type", "application/json")
 
-  if (!response.ok) {
-    throw await apiError(response)
-  }
-  if (response.status === 204) {
-    return undefined as T
-  }
-  return (await response.json().catch(() => ({}))) as T
+  const response = await authFetch(path, { ...init, headers }, options)
+  if (!response.ok) throw await apiError(response)
+  return response.status === 204
+    ? (undefined as T)
+    : ((await response.json()) as T)
+}
+
+export async function apiFetchImage(path: string): Promise<Blob> {
+  const response = await authFetch(path, { headers: { Accept: "image/*" } })
+  if (!response.ok) throw await apiError(response)
+  return response.blob()
 }
