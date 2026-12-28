@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 use super::catalog::Permission;
 use super::context::PermissionContext;
 use super::pattern::{Coverage, NodePattern};
-use crate::models::{Area, Role};
 
 /// A permission node that applies to an account, either set on them directly or reached through a role.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -52,15 +51,9 @@ struct Precedence {
 }
 
 pub fn resolve(grants: &[Grant], permission: Permission, check: &PermissionContext, now: Timestamp) -> Decision {
-    // Administrators never read medical records, whatever else they are granted...
-    let is_barred = permission.is_clinical() && grants.iter().any(|grant| grant.is_active(now) && grant.is_admins());
     let winner = grants
         .iter()
         .filter(|grant| grant.is_active(now) && grant.context.applies_to(check))
-        .filter(|grant| {
-            let is_administering = grant.is_admins() || grant.is_for_everything();
-            !(grant.allowed && (is_barred || permission.is_about_patients() && is_administering))
-        })
         .filter_map(|grant| Some((grant.precedence(permission)?, grant)))
         .max_by_key(|&(precedence, _)| precedence)
         .map(|(_, grant)| grant);
@@ -87,20 +80,6 @@ impl Decision {
 }
 
 impl Grant {
-    /// Whether the grant counts in this area. At work every grant does; elsewhere none that come with a job.
-    pub fn counts_in(&self, area: Area) -> bool {
-        area == Area::Work || matches!(&self.source, GrantSource::Role { name, .. } if Role::is_personal(name))
-    }
-
-    fn is_admins(&self) -> bool {
-        matches!(&self.source, GrantSource::Role { name, .. } if name == Role::ADMIN)
-    }
-
-    /// `*` means administering everything, so patients' data must be granted by name.
-    fn is_for_everything(&self) -> bool {
-        self.pattern == NodePattern::everything()
-    }
-
     fn is_active(&self, now: Timestamp) -> bool {
         self.expires_at.is_none_or(|expires_at| expires_at > now)
     }
@@ -206,50 +185,13 @@ mod tests {
     fn closer_patterns_beat_broader_wildcards() {
         let grants = [
             role_grant("*", true, "admin", 100),
-            role_grant("roles.*", false, "admin", 100),
-            role_grant("roles.view", true, "admin", 100),
+            role_grant("patients.*", false, "admin", 100),
+            role_grant("patients.view", true, "admin", 100),
         ];
 
+        assert!(global(&grants, Permission::PatientsView).allowed);
+        assert!(!global(&grants, Permission::PatientsUpdate).allowed);
         assert!(global(&grants, Permission::RolesView).allowed);
-        assert!(!global(&grants, Permission::RolesUpdate).allowed);
-        assert!(global(&grants, Permission::AccountsView).allowed);
-    }
-
-    #[test]
-    fn administrators_never_read_medical_records() {
-        let records = Permission::PatientsRecordsView;
-
-        let everything = [direct_grant("*", true)];
-        assert!(!global(&everything, records).allowed);
-        assert!(!global(&everything, Permission::PatientsView).allowed);
-        assert!(
-            !global(
-                &[role_grant("patients.*", true, "admin", 100)],
-                Permission::PatientsView
-            )
-            .allowed
-        );
-        assert!(global(&everything, Permission::RolesView).allowed);
-
-        let granted_to_themselves = [
-            role_grant("roles.*", true, "admin", 100),
-            direct_grant("patients.records.view", true),
-        ];
-        assert!(!global(&granted_to_themselves, records).allowed);
-
-        assert!(global(&[role_grant("patients.*", true, "doctor", 50)], records).allowed);
-        let locked_out = [role_grant("patients.*", true, "doctor", 50), direct_grant("*", false)];
-        assert!(!global(&locked_out, records).allowed);
-    }
-
-    #[test]
-    fn a_job_counts_only_at_work() {
-        let doctor = role_grant("patients.view", true, "doctor", 50);
-        let patient = role_grant("patients.view", true, "patient", 10);
-
-        assert!(doctor.counts_in(Area::Work) && patient.counts_in(Area::Work));
-        assert!(!doctor.counts_in(Area::Personal) && patient.counts_in(Area::Personal));
-        assert!(!direct_grant("*", true).counts_in(Area::Personal));
     }
 
     #[test]

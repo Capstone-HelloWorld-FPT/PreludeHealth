@@ -1,12 +1,13 @@
 {
   "private": true,
   "scripts": {
-    "dev": "concurrently --kill-others-on-fail --names server,queue,schedule --prefix-colors blue,magenta,yellow \"npm:dev:server\" \"npm:dev:queue\" \"npm:dev:schedule\"",
-    "dev:server": "watchexec --restart --no-vcs-ignore --stop-signal SIGTERM --debounce 500ms --project-origin . --ignore 'target/**' --ignore 'storage/**' --ignore 'node_modules/**' -- 'cargo run -- migrate --force && exec cargo run'",
-    "dev:queue": "watchexec --restart --no-vcs-ignore --stop-signal SIGTERM --debounce 500ms --project-origin . --ignore 'target/**' --ignore 'storage/**' --ignore 'node_modules/**' -- 'cargo run -- queue:work'",
-    "dev:schedule": "watchexec --restart --no-vcs-ignore --stop-signal SIGTERM --debounce 500ms --project-origin . --ignore 'target/**' --ignore 'storage/**' --ignore 'node_modules/**' -- 'cargo run -- schedule:work'"
+    "dev": "concurrently --kill-others --names server,queue,schedule --prefix-colors blue,green,magenta \"npm run dev:server\" \"npm run dev:queue\" \"npm run dev:schedule\"",
+    "dev:server": "nodemon --watch src --watch crates --watch database/migrations --watch database/schema --watch Cargo.toml --watch Cargo.lock --watch .env --ext rs,sql,toml,lock,env --delay 300ms --signal SIGTERM --exec \"cargo run -- migrate --force && cargo run\"",
+    "dev:queue": "nodemon --watch src --watch crates --watch database/migrations --watch database/schema --watch Cargo.toml --watch Cargo.lock --watch .env --ext rs,sql,toml,lock,env --delay 300ms --signal SIGTERM --exec \"cargo run --quiet -- queue:work\"",
+    "dev:schedule": "nodemon --watch src --watch crates --watch database/migrations --watch database/schema --watch Cargo.toml --watch Cargo.lock --watch .env --ext rs,sql,toml,lock,env --delay 300ms --signal SIGTERM --exec \"cargo run --quiet -- schedule:work\""
   },
   "devDependencies": {
-    "concurrently": "^10.1.0"
+    "concurrently": "^10.1.0",
+    "nodemon": "3.1.11"
   }
 }

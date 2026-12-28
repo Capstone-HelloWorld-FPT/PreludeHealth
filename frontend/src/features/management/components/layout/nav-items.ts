@@ -1,7 +1,9 @@
 import {
+  BookOpenIcon,
   HistoryIcon,
   KeyRoundIcon,
   LayoutDashboardIcon,
+  MessageCircleIcon,
   ShieldCheckIcon,
   UsersIcon,
 } from "lucide-react"
@@ -12,6 +14,8 @@ export type ManagementPath =
   | "/management/users"
   | "/management/roles"
   | "/management/permissions"
+  | "/management/guidelines"
+  | "/app"
   | "/management/audit-logs"
 
 export type NavItem = {
@@ -36,6 +40,21 @@ export const navSections: Array<NavSection> = [
         label: "Users",
         icon: UsersIcon,
         pendingBadge: true,
+      },
+    ],
+  },
+  {
+    label: "Library",
+    items: [
+      {
+        to: "/management/guidelines",
+        label: "Guidelines",
+        icon: BookOpenIcon,
+      },
+      {
+        to: "/app",
+        label: "Chat",
+        icon: MessageCircleIcon,
       },
     ],
   },

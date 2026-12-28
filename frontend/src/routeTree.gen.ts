@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppRouteImport } from './routes/app'
 import { Route as CompleteProfileRouteImport } from './routes/complete-profile'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as LoginRouteImport } from './routes/login'
@@ -21,10 +22,18 @@ import { Route as ManagementAuditLogsRouteImport } from './routes/management/aud
 import { Route as ManagementPermissionsRouteImport } from './routes/management/permissions'
 import { Route as ManagementRolesRouteImport } from './routes/management/roles'
 import { Route as ManagementUsersRouteImport } from './routes/management/users'
+import { Route as StudioAuthorizeRouteImport } from './routes/studio.authorize'
+import { Route as ManagementGuidelinesIndexRouteImport } from './routes/management/guidelines.index'
+import { Route as ManagementGuidelinesGuidelineIdRouteImport } from './routes/management/guidelines.$guidelineId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppRoute = AppRouteImport.update({
+  id: '/app',
+  path: '/app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CompleteProfileRoute = CompleteProfileRouteImport.update({
@@ -82,9 +91,27 @@ const ManagementUsersRoute = ManagementUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => ManagementRoute,
 } as any)
+const StudioAuthorizeRoute = StudioAuthorizeRouteImport.update({
+  id: '/studio/authorize',
+  path: '/studio/authorize',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ManagementGuidelinesIndexRoute =
+  ManagementGuidelinesIndexRouteImport.update({
+    id: '/guidelines/',
+    path: '/guidelines/',
+    getParentRoute: () => ManagementRoute,
+  } as any)
+const ManagementGuidelinesGuidelineIdRoute =
+  ManagementGuidelinesGuidelineIdRouteImport.update({
+    id: '/guidelines/$guidelineId',
+    path: '/guidelines/$guidelineId',
+    getParentRoute: () => ManagementRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/app': typeof AppRoute
   '/complete-profile': typeof CompleteProfileRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
@@ -95,10 +122,14 @@ export interface FileRoutesByFullPath {
   '/management/permissions': typeof ManagementPermissionsRoute
   '/management/roles': typeof ManagementRolesRoute
   '/management/users': typeof ManagementUsersRoute
+  '/studio/authorize': typeof StudioAuthorizeRoute
   '/management/': typeof ManagementIndexRoute
+  '/management/guidelines/$guidelineId': typeof ManagementGuidelinesGuidelineIdRoute
+  '/management/guidelines/': typeof ManagementGuidelinesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/app': typeof AppRoute
   '/complete-profile': typeof CompleteProfileRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
@@ -108,11 +139,15 @@ export interface FileRoutesByTo {
   '/management/permissions': typeof ManagementPermissionsRoute
   '/management/roles': typeof ManagementRolesRoute
   '/management/users': typeof ManagementUsersRoute
+  '/studio/authorize': typeof StudioAuthorizeRoute
   '/management': typeof ManagementIndexRoute
+  '/management/guidelines/$guidelineId': typeof ManagementGuidelinesGuidelineIdRoute
+  '/management/guidelines': typeof ManagementGuidelinesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/app': typeof AppRoute
   '/complete-profile': typeof CompleteProfileRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
@@ -123,12 +158,16 @@ export interface FileRoutesById {
   '/management/permissions': typeof ManagementPermissionsRoute
   '/management/roles': typeof ManagementRolesRoute
   '/management/users': typeof ManagementUsersRoute
+  '/studio/authorize': typeof StudioAuthorizeRoute
   '/management/': typeof ManagementIndexRoute
+  '/management/guidelines/$guidelineId': typeof ManagementGuidelinesGuidelineIdRoute
+  '/management/guidelines/': typeof ManagementGuidelinesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/app'
     | '/complete-profile'
     | '/home'
     | '/login'
@@ -139,10 +178,14 @@ export interface FileRouteTypes {
     | '/management/permissions'
     | '/management/roles'
     | '/management/users'
+    | '/studio/authorize'
     | '/management/'
+    | '/management/guidelines/$guidelineId'
+    | '/management/guidelines/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/app'
     | '/complete-profile'
     | '/home'
     | '/login'
@@ -152,10 +195,14 @@ export interface FileRouteTypes {
     | '/management/permissions'
     | '/management/roles'
     | '/management/users'
+    | '/studio/authorize'
     | '/management'
+    | '/management/guidelines/$guidelineId'
+    | '/management/guidelines'
   id:
     | '__root__'
     | '/'
+    | '/app'
     | '/complete-profile'
     | '/home'
     | '/login'
@@ -166,17 +213,22 @@ export interface FileRouteTypes {
     | '/management/permissions'
     | '/management/roles'
     | '/management/users'
+    | '/studio/authorize'
     | '/management/'
+    | '/management/guidelines/$guidelineId'
+    | '/management/guidelines/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AppRoute: typeof AppRoute
   CompleteProfileRoute: typeof CompleteProfileRoute
   HomeRoute: typeof HomeRoute
   LoginRoute: typeof LoginRoute
   ManagementRoute: typeof ManagementRouteWithChildren
   RegisterRoute: typeof RegisterRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
+  StudioAuthorizeRoute: typeof StudioAuthorizeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -186,6 +238,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app': {
+      id: '/app'
+      path: '/app'
+      fullPath: '/app'
+      preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/complete-profile': {
@@ -265,6 +324,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ManagementUsersRouteImport
       parentRoute: typeof ManagementRoute
     }
+    '/studio/authorize': {
+      id: '/studio/authorize'
+      path: '/studio/authorize'
+      fullPath: '/studio/authorize'
+      preLoaderRoute: typeof StudioAuthorizeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/management/guidelines/': {
+      id: '/management/guidelines/'
+      path: '/guidelines'
+      fullPath: '/management/guidelines/'
+      preLoaderRoute: typeof ManagementGuidelinesIndexRouteImport
+      parentRoute: typeof ManagementRoute
+    }
+    '/management/guidelines/$guidelineId': {
+      id: '/management/guidelines/$guidelineId'
+      path: '/guidelines/$guidelineId'
+      fullPath: '/management/guidelines/$guidelineId'
+      preLoaderRoute: typeof ManagementGuidelinesGuidelineIdRouteImport
+      parentRoute: typeof ManagementRoute
+    }
   }
 }
 
@@ -274,6 +354,8 @@ interface ManagementRouteChildren {
   ManagementRolesRoute: typeof ManagementRolesRoute
   ManagementUsersRoute: typeof ManagementUsersRoute
   ManagementIndexRoute: typeof ManagementIndexRoute
+  ManagementGuidelinesGuidelineIdRoute: typeof ManagementGuidelinesGuidelineIdRoute
+  ManagementGuidelinesIndexRoute: typeof ManagementGuidelinesIndexRoute
 }
 
 const ManagementRouteChildren: ManagementRouteChildren = {
@@ -282,6 +364,8 @@ const ManagementRouteChildren: ManagementRouteChildren = {
   ManagementRolesRoute: ManagementRolesRoute,
   ManagementUsersRoute: ManagementUsersRoute,
   ManagementIndexRoute: ManagementIndexRoute,
+  ManagementGuidelinesGuidelineIdRoute: ManagementGuidelinesGuidelineIdRoute,
+  ManagementGuidelinesIndexRoute: ManagementGuidelinesIndexRoute,
 }
 
 const ManagementRouteWithChildren = ManagementRoute._addFileChildren(
@@ -290,22 +374,15 @@ const ManagementRouteWithChildren = ManagementRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AppRoute: AppRoute,
   CompleteProfileRoute: CompleteProfileRoute,
   HomeRoute: HomeRoute,
   LoginRoute: LoginRoute,
   ManagementRoute: ManagementRouteWithChildren,
   RegisterRoute: RegisterRoute,
   VerifyEmailRoute: VerifyEmailRoute,
+  StudioAuthorizeRoute: StudioAuthorizeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}

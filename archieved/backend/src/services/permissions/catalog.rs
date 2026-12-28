@@ -8,17 +8,31 @@ pub enum Module {
     Accounts,
     Roles,
     Patients,
+    Appointments,
+    DataBreaches,
+    Guidelines,
     AuditLogs,
 }
 
 impl Module {
-    pub const ALL: [Self; 4] = [Self::Accounts, Self::Roles, Self::Patients, Self::AuditLogs];
+    pub const ALL: [Self; 7] = [
+        Self::Accounts,
+        Self::Roles,
+        Self::Patients,
+        Self::Appointments,
+        Self::DataBreaches,
+        Self::Guidelines,
+        Self::AuditLogs,
+    ];
 
     pub const fn key(self) -> &'static str {
         match self {
             Self::Accounts => "accounts",
             Self::Roles => "roles",
             Self::Patients => "patients",
+            Self::Appointments => "appointments",
+            Self::DataBreaches => "data_breaches",
+            Self::Guidelines => "guidelines",
             Self::AuditLogs => "audit_logs",
         }
     }
@@ -28,6 +42,9 @@ impl Module {
             Self::Accounts => "Account management",
             Self::Roles => "Role management",
             Self::Patients => "Patient management",
+            Self::Appointments => "Appointments and staff assignment",
+            Self::DataBreaches => "Data breaches",
+            Self::Guidelines => "Guideline library",
             Self::AuditLogs => "Audit log",
         }
     }
@@ -96,11 +113,6 @@ permissions! {
         description: "Grant, deny or remove permissions directly on an account.",
         sensitive: true,
     }
-    AccountsDepartmentHeadManage = "accounts.department_head.manage" in Accounts {
-        label: "Choose the department head",
-        description: "Choose the department head, who stands in for them and who approves for them.",
-        sensitive: true,
-    }
     RolesView = "roles.view" in Roles {
         label: "View roles",
         description: "See roles, what they inherit and the permissions each one grants.",
@@ -146,6 +158,101 @@ permissions! {
         description: "Download or export a patient's medical records.",
         sensitive: true,
     }
+    AppointmentsManage = "appointments.manage" in Appointments {
+        label: "Manage appointments",
+        description: "Book, change and cancel visits and sessions, and phone patients.",
+        sensitive: false,
+    }
+    AppointmentsStaffAssign = "appointments.staff.assign" in Appointments {
+        label: "Assign staff to patients",
+        description: "Ask for another main doctor, and assign or change therapists.",
+        sensitive: false,
+    }
+    PatientsRoadmapsView = "patients.roadmaps.view" in Patients {
+        label: "View treatment roadmaps",
+        description: "See the roadmap, therapy orders and handover notes of the patients they treat.",
+        sensitive: true,
+    }
+    PatientsRoadmapsApprove = "patients.roadmaps.approve" in Patients {
+        label: "Approve treatment roadmaps",
+        description: "Approve, reject and pause their patients' roadmaps, and confirm the stage and consent behind them.",
+        sensitive: true,
+    }
+    PatientsTherapyOrdersManage = "patients.therapy_orders.manage" in Patients {
+        label: "Order therapy",
+        description: "Order therapy for their patients, and cancel it.",
+        sensitive: true,
+    }
+    PatientsProposalsSend = "patients.proposals.send" in Patients {
+        label: "Propose changes to a roadmap",
+        description: "Send the main doctor a proposal about a patient they treat.",
+        sensitive: false,
+    }
+    PatientsProposalsDecide = "patients.proposals.decide" in Patients {
+        label: "Decide proposals",
+        description: "Accept or turn down what therapists propose about their patients.",
+        sensitive: true,
+    }
+    PatientsVisitsManage = "patients.visits.manage" in Patients {
+        label: "Manage their patients' visits",
+        description: "See, book, change and cancel visits of the patients they treat.",
+        sensitive: false,
+    }
+    PatientsHandoversWrite = "patients.handovers.write" in Patients {
+        label: "Write handover notes",
+        description: "Write the note for whoever takes over a patient they treat.",
+        sensitive: false,
+    }
+    PatientsTreatmentConsentsRecord = "patients.treatment_consents.record" in Patients {
+        label: "Record treatment consents",
+        description: "Record at the desk what a patient decided about a treatment roadmap.",
+        sensitive: false,
+    }
+    DataBreachesReport = "data_breaches.report" in DataBreaches {
+        label: "Report data breaches",
+        description: "Report a leak of personal data.",
+        sensitive: false,
+    }
+    DataBreachesManage = "data_breaches.manage" in DataBreaches {
+        label: "Follow up data breaches",
+        description: "See reported leaks and record what was done about them.",
+        sensitive: true,
+    }
+    GuidelinesView = "guidelines.view" in Guidelines {
+        label: "View guidelines",
+        description: "Sign in to Prelude Studio and see guidelines, including unpublished drafts.",
+        sensitive: false,
+    }
+    GuidelinesImport = "guidelines.import" in Guidelines {
+        label: "Import guidelines",
+        description: "Add guidelines, upload their PDFs and extracted text, and discard drafts.",
+        sensitive: false,
+    }
+    GuidelinesEdit = "guidelines.edit" in Guidelines {
+        label: "Edit guidelines",
+        description: "Correct extracted text and guidelines' details.",
+        sensitive: false,
+    }
+    GuidelinesReview = "guidelines.review" in Guidelines {
+        label: "Review guidelines",
+        description: "Approve extracted content as faithful to the source.",
+        sensitive: false,
+    }
+    GuidelinesPublish = "guidelines.publish" in Guidelines {
+        label: "Publish guidelines",
+        description: "Make an approved revision searchable, or go back to an earlier one.",
+        sensitive: true,
+    }
+    GuidelinesArchive = "guidelines.archive" in Guidelines {
+        label: "Archive guidelines",
+        description: "Withdraw a published guideline from search.",
+        sensitive: true,
+    }
+    GuidelinesAsk = "guidelines.ask" in Guidelines {
+        label: "Ask the guidelines",
+        description: "Search published guidelines and get answers that cite them.",
+        sensitive: false,
+    }
     AuditLogsView = "audit_logs.view" in AuditLogs {
         label: "View the audit log",
         description: "Follow the history of changes to roles and permissions.",
@@ -156,16 +263,6 @@ permissions! {
 impl Permission {
     pub const fn node(self) -> &'static str {
         self.definition().node
-    }
-
-    /// What administering never opens: anything about patients.
-    pub const fn is_about_patients(self) -> bool {
-        matches!(self.definition().module, Module::Patients)
-    }
-
-    /// What administrators must never read, even with another role: medical records.
-    pub const fn is_clinical(self) -> bool {
-        matches!(self, Self::PatientsRecordsView | Self::PatientsRecordsExport)
     }
 }
 

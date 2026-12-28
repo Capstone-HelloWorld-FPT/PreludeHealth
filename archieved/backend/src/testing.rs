@@ -17,6 +17,7 @@ pub fn configure() -> ApplicationBuilder {
             ("GOOGLE_CLIENT_ID", "test-google-client-id"),
             ("GOOGLE_CLIENT_SECRET", "test-google-client-secret"),
             ("BROADCAST_CONNECTION", "discard"),
+            ("AI_GATEWAY_API_KEY", "test-ai-gateway-key"),
             ("CACHE_STORE", "memory"),
             ("FEATURE_STORE", "memory"),
             ("MAIL_MAILER", "log"),

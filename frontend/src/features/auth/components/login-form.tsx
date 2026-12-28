@@ -19,7 +19,7 @@ const loginSchema = z.object({
   password: z.string().min(1, "Password is required."),
 })
 
-export function LoginPage() {
+export function LoginPage({ redirectTo }: { redirectTo?: string }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [formError, setFormError] = useState<string | null>(null)
@@ -29,6 +29,10 @@ export function LoginPage() {
     mutationFn: loginUser,
     onSuccess: async ({ account: user }) => {
       queryClient.setQueryData(authKeys.me, user)
+      if (user.has_completed_profile && redirectTo) {
+        await navigate({ href: redirectTo })
+        return
+      }
       await navigate(nextPage(user))
     },
     onError: (error) => {

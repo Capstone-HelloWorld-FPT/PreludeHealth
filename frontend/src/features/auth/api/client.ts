@@ -62,36 +62,36 @@ type ApiOptions = {
   authenticated?: boolean
 }
 
-async function request(
-  path: string,
-  init: RequestInit,
-  { authenticated = true }: ApiOptions
-) {
-  const send = () =>
-    fetch(path, {
-      ...init,
-      headers: {
-        Accept: "application/json",
-        ...(init.body ? { "Content-Type": "application/json" } : {}),
-        ...(authenticated && accessToken
-          ? { Authorization: `Bearer ${accessToken}` }
-          : {}),
-        ...init.headers,
-      },
-    })
+/** `fetch` with the user's session, which is refreshed once when it has expired. */
+export async function authFetch(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+  { authenticated = true }: ApiOptions = {}
+): Promise<Response> {
+  const send = () => {
+    const headers = new Headers(init.headers)
+    if (authenticated && accessToken) {
+      headers.set("Authorization", `Bearer ${accessToken}`)
+    }
+    return fetch(input, { ...init, headers })
+  }
 
   if (authenticated && !accessToken) await refreshSession()
-  let response = await send()
-
-  if (response.status === 401 && authenticated && accessToken) {
-    if (await refreshSession()) response = await send()
-  }
-
-  if (!response.ok) {
-    const problem = (await response.json().catch(() => ({}))) as ProblemDetails
-    throw new ApiError(response.status, problem)
+  const response = await send()
+  if (
+    response.status === 401 &&
+    authenticated &&
+    accessToken &&
+    (await refreshSession())
+  ) {
+    return send()
   }
   return response
+}
+
+export async function apiError(response: Response) {
+  const problem = (await response.json().catch(() => ({}))) as ProblemDetails
+  return new ApiError(response.status, problem)
 }
 
 export async function apiFetch<T>(
@@ -99,13 +99,19 @@ export async function apiFetch<T>(
   init: RequestInit = {},
   options: ApiOptions = {}
 ): Promise<T> {
-  const response = await request(path, init, options)
+  const headers = new Headers(init.headers)
+  headers.set("Accept", "application/json")
+  if (init.body) headers.set("Content-Type", "application/json")
+
+  const response = await authFetch(path, { ...init, headers }, options)
+  if (!response.ok) throw await apiError(response)
   return response.status === 204
     ? (undefined as T)
     : ((await response.json()) as T)
 }
 
 export async function apiFetchImage(path: string): Promise<Blob> {
-  const response = await request(path, { headers: { Accept: "image/*" } }, {})
+  const response = await authFetch(path, { headers: { Accept: "image/*" } })
+  if (!response.ok) throw await apiError(response)
   return response.blob()
 }

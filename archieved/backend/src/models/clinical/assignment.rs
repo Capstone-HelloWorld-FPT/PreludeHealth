@@ -30,6 +30,9 @@ pub struct Assignment {
     pub skill: Option<TherapyType>,
     pub approved_by: Option<i64>,
     pub handover_note: Option<String>,
+    /// For scoring only: no treatment, and no place in the limit of one therapist per skill.
+    #[default]
+    pub is_assessment_only: bool,
 
     #[belongs_to(foreign_key = "episode_id")]
     pub episode: BelongsTo<TreatmentEpisode>,

@@ -2,4 +2,10 @@
 
 use laravel::prelude::*;
 
-pub fn routes(_route: &mut Router) {}
+use crate::http::handlers::data_breaches;
+
+pub fn routes(route: &mut Router) {
+    route.get("/data-breaches", data_breaches::index);
+    route.post("/data-breaches", data_breaches::store);
+    route.patch("/data-breaches/{breach}", data_breaches::update);
+}

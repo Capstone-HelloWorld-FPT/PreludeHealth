@@ -14,6 +14,52 @@ try {
     Pop-Location
 }
 
+# Stage llama-server.exe (Vulkan) and only its runtime DLLs into target/llama-bundle
+# so the installer ships ready-to-run without ~18 MB of unused CLI tools.
+$llamaTag = "b13171"
+$llamaUrl = "https://github.com/ggml-org/llama.cpp/releases/download/$llamaTag/llama-$llamaTag-bin-win-vulkan-x64.zip"
+$llamaZip = "$desktop\target\llama-$llamaTag-win-vulkan-x64.zip"
+$llamaExtract = "$desktop\target\llama-extract"
+$llamaBundle = "$desktop\target\llama-bundle"
+
+if (-not (Test-Path $llamaZip)) {
+    curl.exe -fSL --retry 3 $llamaUrl -o $llamaZip
+    if ($LASTEXITCODE -ne 0) { throw "Failed to download llama-server $llamaTag" }
+}
+
+if (Test-Path $llamaExtract) { Remove-Item -Recurse -Force $llamaExtract }
+if (Test-Path $llamaBundle) { Remove-Item -Recurse -Force $llamaBundle }
+New-Item -ItemType Directory -Force -Path $llamaExtract, $llamaBundle | Out-Null
+
+tar -xf $llamaZip -C $llamaExtract
+if ($LASTEXITCODE -ne 0) { throw "Failed to extract $llamaZip" }
+
+$keepPatterns = @(
+    "llama-server.exe",
+    "llama-server-impl.dll",
+    "llama-common.dll",
+    "llama.dll",
+    "mtmd.dll",
+    "ggml.dll",
+    "ggml-base.dll",
+    "ggml-vulkan.dll",
+    "ggml-cpu-*.dll",
+    "libomp.dll",
+    "LICENSE*"
+)
+
+foreach ($pattern in $keepPatterns) {
+    Get-ChildItem -Path $llamaExtract -Recurse -File -Filter $pattern | ForEach-Object {
+        Copy-Item -Force $_.FullName -Destination (Join-Path $llamaBundle $_.Name)
+    }
+}
+
+Remove-Item -Recurse -Force $llamaExtract
+
+if (-not (Test-Path "$llamaBundle\llama-server.exe") -or -not (Test-Path "$llamaBundle\ggml-vulkan.dll")) {
+    throw "llama-bundle is missing llama-server.exe or ggml-vulkan.dll"
+}
+
 $iscc = @(
     "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
     "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",

@@ -4,6 +4,7 @@ name: preludehealth
 
 services:
   postgres:
+    # PostgreSQL with the pgvector extension, which guideline search needs.
     image: pgvector/pgvector:pg19
     environment:
       POSTGRES_USER: postgres

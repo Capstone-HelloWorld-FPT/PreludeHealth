@@ -350,7 +350,7 @@
         "summary": "Lịch khám",
         "tags": ["schedule"],
         "x-ticket": "BE-28",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["receptionist", "main_doctor", "department_head"],
         "parameters": [
           {"name": "from", "in": "query", "required": true, "schema": {"type": "string", "format": "date"}},
@@ -386,7 +386,7 @@
         "summary": "Đặt lần khám hoặc tái khám",
         "tags": ["schedule"],
         "x-ticket": "BE-28",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["receptionist", "main_doctor"],
         "description": "Gửi `shift_id` và `starts_at`, hoặc chỉ `planned_week` khi chưa có ca.",
         "requestBody": {
@@ -430,6 +430,7 @@
               "application/json": {
                 "schema": {"$ref": "shared.json#/components/schemas/Error"},
                 "examples": {
+                  "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"},
                   "slot_full": {"$ref": "shared.json#/components/examples/slot_full"},
                   "shift_not_confirmed": {"$ref": "shared.json#/components/examples/shift_not_confirmed"},
                   "setting_missing": {"$ref": "shared.json#/components/examples/setting_missing"}
@@ -447,7 +448,7 @@
         "summary": "Một lần khám",
         "tags": ["schedule"],
         "x-ticket": "BE-28",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["receptionist", "main_doctor", "covering_doctor"],
         "parameters": [{"name": "visit", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
         "responses": {
@@ -473,7 +474,7 @@
         "summary": "Đổi giờ",
         "tags": ["schedule"],
         "x-ticket": "BE-29",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["receptionist", "main_doctor", "patient", "representative"],
         "parameters": [{"name": "visit", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
         "requestBody": {
@@ -513,6 +514,9 @@
               "application/json": {
                 "schema": {"$ref": "shared.json#/components/schemas/Error"},
                 "examples": {
+                  "shift_not_confirmed": {"$ref": "shared.json#/components/examples/shift_not_confirmed"},
+                  "outside_tolerance": {"$ref": "shared.json#/components/examples/outside_tolerance"},
+                  "setting_missing": {"$ref": "shared.json#/components/examples/setting_missing"},
                   "slot_full": {"$ref": "shared.json#/components/examples/slot_full"},
                   "too_late": {"$ref": "shared.json#/components/examples/too_late"},
                   "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}
@@ -530,7 +534,7 @@
         "summary": "Người bệnh đã đến",
         "tags": ["schedule"],
         "x-ticket": "BE-28",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["receptionist"],
         "parameters": [{"name": "visit", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
         "responses": {
@@ -567,7 +571,7 @@
         "summary": "Hủy lịch",
         "tags": ["schedule"],
         "x-ticket": "BE-29",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["receptionist", "main_doctor", "patient", "representative"],
         "parameters": [{"name": "visit", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
         "requestBody": {
@@ -607,6 +611,7 @@
               "application/json": {
                 "schema": {"$ref": "shared.json#/components/schemas/Error"},
                 "examples": {
+                  "setting_missing": {"$ref": "shared.json#/components/examples/setting_missing"},
                   "too_late": {"$ref": "shared.json#/components/examples/too_late"},
                   "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"}
                 }
@@ -623,7 +628,7 @@
         "summary": "Chọn bác sĩ khám thay",
         "tags": ["schedule"],
         "x-ticket": "BE-28",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["receptionist", "department_head"],
         "parameters": [{"name": "visit", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
         "requestBody": {
@@ -660,8 +665,8 @@
               "application/json": {
                 "schema": {"$ref": "shared.json#/components/schemas/Error"},
                 "examples": {
-                  "shift_not_confirmed": {"$ref": "shared.json#/components/examples/shift_not_confirmed"},
-                  "slot_full": {"$ref": "shared.json#/components/examples/slot_full"}
+                  "wrong_state": {"$ref": "shared.json#/components/examples/wrong_state"},
+                  "shift_not_confirmed": {"$ref": "shared.json#/components/examples/shift_not_confirmed"}
                 }
               }
             }
@@ -676,7 +681,7 @@
         "summary": "Người bệnh chọn giữ ngày hay dời",
         "tags": ["schedule"],
         "x-ticket": "BE-28",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["receptionist", "patient", "representative"],
         "parameters": [{"name": "visit", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
         "requestBody": {
@@ -726,7 +731,7 @@
         "summary": "Lịch của tôi",
         "tags": ["schedule"],
         "x-ticket": "BE-29",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["patient", "representative", "caregiver"],
         "description": "Người nhà cần nhóm G1 và phải gửi `patient_id`.",
         "parameters": [
@@ -751,13 +756,89 @@
         }
       }
     },
+    "/api/call-tasks": {
+      "get": {
+        "operationId": "schedule.get_api_call_tasks",
+        "summary": "Việc lễ tân cần gọi điện",
+        "tags": ["schedule"],
+        "x-ticket": "BE-28",
+        "x-status": "live",
+        "x-roles": ["receptionist"],
+        "description": "Người không dùng ứng dụng, hồ sơ hạn chế, hoặc lịch đổi quá sát giờ thì lễ tân gọi. Chỉ có cuộc chưa gọi, cũ trước.",
+        "parameters": [
+          {"name": "cursor", "in": "query", "required": false, "schema": {"type": "string"}},
+          {"name": "limit", "in": "query", "required": false, "schema": {"type": "integer"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "call_tasks": {"type": "array", "items": {"$ref": "#/components/schemas/CallTask"}},
+                    "next_cursor": {"type": ["string", "null"], "examples": [null]}
+                  },
+                  "required": ["call_tasks", "next_cursor"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"}
+        }
+      }
+    },
+    "/api/call-tasks/{task}/result": {
+      "put": {
+        "operationId": "schedule.put_api_call_tasks_task_result",
+        "summary": "Ghi kết quả cuộc gọi",
+        "tags": ["schedule"],
+        "x-ticket": "BE-28",
+        "x-status": "live",
+        "x-roles": ["receptionist"],
+        "description": "Không ghi nội dung chuyên môn. Người bệnh chọn giữ hay dời ngày thì gửi thêm `patient-choice`.",
+        "parameters": [{"name": "task", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {"result": {"type": "string", "examples": ["Đã gọi, người bệnh giữ ngày."]}},
+                "required": ["result"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {"call_task": {"$ref": "#/components/schemas/CallTask"}},
+                  "required": ["call_task"]
+                }
+              }
+            }
+          },
+          "401": {"$ref": "shared.json#/components/responses/Unauthenticated"},
+          "403": {"$ref": "shared.json#/components/responses/Forbidden"},
+          "404": {"$ref": "shared.json#/components/responses/NotFound"},
+          "422": {"$ref": "shared.json#/components/responses/Invalid"}
+        }
+      }
+    },
     "/api/slot-waitlist": {
       "get": {
         "operationId": "schedule.get_api_slot_waitlist",
         "summary": "Người chờ khung giờ",
         "tags": ["schedule"],
         "x-ticket": "BE-29",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["receptionist"],
         "responses": {
           "200": {
@@ -781,7 +862,7 @@
         "summary": "Vào danh sách chờ khung giờ",
         "tags": ["schedule"],
         "x-ticket": "BE-29",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["receptionist", "patient", "representative"],
         "requestBody": {
           "required": true,
@@ -826,7 +907,7 @@
         "summary": "Rời danh sách chờ",
         "tags": ["schedule"],
         "x-ticket": "BE-29",
-        "x-status": "mock",
+        "x-status": "live",
         "x-roles": ["receptionist", "patient", "representative"],
         "parameters": [{"name": "entry", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
         "responses": {
@@ -948,6 +1029,34 @@
         },
         "required": ["kind", "id", "patient", "staff", "starts_at", "ends_at", "status", "may_change"],
         "description": "may_change: còn từ 24 giờ, người bệnh tự đổi hoặc hủy được."
+      },
+      "CallTask": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "examples": ["0199a053-ac38-7930-859a-ebcd4d90e999"]},
+          "patient": {"$ref": "shared.json#/components/schemas/PatientRef"},
+          "kind": {
+            "type": "string",
+            "enum": ["choose_day", "rebook", "book_planned", "slot_free", "tell_change", "ask_why_cancelled"]
+          },
+          "episode_id": {"type": ["string", "null"], "format": "uuid", "examples": [null]},
+          "visit_id": {"type": ["string", "null"], "format": "uuid", "examples": [null]},
+          "therapy_session_id": {"type": ["string", "null"], "format": "uuid", "examples": [null]},
+          "created_at": {"type": "string", "format": "date-time"},
+          "result": {"type": ["string", "null"], "examples": [null]},
+          "done_at": {"type": ["string", "null"], "format": "date-time", "examples": [null]}
+        },
+        "required": [
+          "id",
+          "patient",
+          "kind",
+          "episode_id",
+          "visit_id",
+          "therapy_session_id",
+          "created_at",
+          "result",
+          "done_at"
+        ]
       },
       "WaitlistEntry": {
         "type": "object",

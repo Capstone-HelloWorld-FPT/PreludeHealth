@@ -20,7 +20,7 @@ Mỗi quy tắc thuộc về việc *hoàn tất* nó. Việc đứng trước v
 - [~] `BE-01`: Spec và harness cho backend (SMALL)
 - [~] `BE-02`: Nhật ký đi cùng thao tác, gửi lại không trùng (COMPLEX). Cần trước: BE-01
 - [ ] `BE-03`: Cấu hình có phiên bản, thiếu số thì khóa chức năng (MEDIUM). Cần trước: BE-04
-- [/] `BE-04`: Vai trò, Trưởng khoa, ủy quyền, người duyệt thứ hai (COMPLEX). Cần trước: BE-05
+- [ ] `BE-04`: Vai trò, Trưởng khoa, ủy quyền, người duyệt thứ hai (COMPLEX). Cần trước: BE-05
 - [ ] `BE-05`: Mã hóa, mật khẩu, file (COMPLEX). Cần trước: BE-02
 
 ## Thiết lập, tài khoản, đăng ký
@@ -35,7 +35,7 @@ Mỗi quy tắc thuộc về việc *hoàn tất* nó. Việc đứng trước v
 - [ ] `BE-13`: Khả năng tự quyết và người đại diện (COMPLEX). Cần trước: BE-12, BE-17
 - [ ] `BE-14`: Tài khoản người bệnh và người đại diện (MEDIUM). Cần trước: BE-13
 - [ ] `BE-15`: Gán bác sĩ chính, mở đợt, danh sách chờ (COMPLEX). Cần trước: BE-08, BE-10
-- [ ] `BE-16`: Đổi bác sĩ chính (COMPLEX). Cần trước: BE-15
+- [~] `BE-16`: Đổi bác sĩ chính (COMPLEX). Cần trước: BE-15
 
 ## Khám và lộ trình
 
@@ -45,16 +45,16 @@ Mỗi quy tắc thuộc về việc *hoàn tất* nó. Việc đứng trước v
 - [ ] `BE-20`: Đột quỵ cấp và đủ điều kiện ngoại trú (COMPLEX). Cần trước: BE-18
 - [ ] `BE-21`: Xếp nhóm bài tập (COMPLEX). Cần trước: BE-18
 - [ ] `BE-22`: Tạo bản nháp lộ trình (COMPLEX). Cần trước: BE-19, BE-20, BE-21
-- [ ] `BE-23`: Duyệt lộ trình (COMPLEX). Cần trước: BE-22
-- [ ] `BE-24`: Đồng ý điều trị (MEDIUM). Cần trước: BE-23
-- [ ] `BE-25`: Cập nhật lộ trình khi thể trạng đổi, khóa bài (COMPLEX). Cần trước: BE-23
-- [ ] `BE-26`: Đề nghị của KTV (MEDIUM). Cần trước: BE-25, BE-27
+- [~] `BE-23`: Duyệt lộ trình (COMPLEX). Cần trước: BE-22
+- [~] `BE-24`: Đồng ý điều trị (MEDIUM). Cần trước: BE-23
+- [~] `BE-25`: Cập nhật lộ trình khi thể trạng đổi, khóa bài (COMPLEX). Cần trước: BE-23
+- [~] `BE-26`: Đề nghị của KTV (MEDIUM). Cần trước: BE-25, BE-27
 
 ## Tập, lịch, theo dõi, đóng đợt
 
-- [ ] `BE-27`: Chỉ định trị liệu, xếp và đổi KTV (COMPLEX). Cần trước: BE-23
-- [ ] `BE-28`: Tái khám và khám thay (COMPLEX). Cần trước: BE-16, BE-18
-- [ ] `BE-29`: Đổi và hủy lịch (MEDIUM). Cần trước: BE-27, BE-28
+- [~] `BE-27`: Chỉ định trị liệu, xếp và đổi KTV (COMPLEX). Cần trước: BE-23
+- [~] `BE-28`: Tái khám và khám thay (COMPLEX). Cần trước: BE-16, BE-18
+- [~] `BE-29`: Đổi và hủy lịch (MEDIUM). Cần trước: BE-27, BE-28
 - [ ] `BE-30`: Buổi tập tại phòng khám (COMPLEX). Cần trước: BE-24, BE-29, BE-33
 - [ ] `BE-31`: Phiếu sự cố (SMALL). Cần trước: BE-30
 - [ ] `BE-32`: Tập tại nhà (COMPLEX). Cần trước: BE-24, BE-29, BE-33
@@ -80,4 +80,8 @@ Mỗi quy tắc thuộc về việc *hoàn tất* nó. Việc đứng trước v
 - [ ] `BE-46`: Khóa tài khoản vi phạm (SMALL). Cần trước: BE-09, BE-43
 - [ ] `BE-47`: Khiếu nại (MEDIUM). Cần trước: BE-43, BE-44
 - [ ] `BE-48`: Yêu cầu về dữ liệu (MEDIUM). Cần trước: BE-12, BE-44
-- [ ] `BE-49`: Lộ dữ liệu (SMALL). Cần trước: BE-04, BE-43
+- [~] `BE-49`: Lộ dữ liệu (SMALL). Cần trước: BE-04, BE-43
+
+## Tài liệu và trợ lý
+
+- [/] `BE-50`: Thư viện hướng dẫn, trợ lý hỏi đáp và Prelude Studio (COMPLEX). Xem ADR-16

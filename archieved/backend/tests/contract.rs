@@ -1,23 +1,28 @@
 //! Keeps `port/contract/` true: the files parse and refer to each other correctly, their examples fit their types, and
 //! what they call `live` is what the application really serves.
 
+// clippy.toml allows these in tests, but on Windows Clippy doesn't count helpers outside `#[test]` functions.
+#![allow(clippy::unwrap_used, clippy::panic)]
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::{env, fs};
 
-use app::models::{Account, Doctor, PermissionNode, PracticeRegistration, SubjectType};
+use app::models::{Account, PermissionNode, SubjectType};
+use app::services::jwt;
 use app::services::permissions::NodePattern;
-use app::services::{heads, jwt};
 use app::testing;
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::testing::prelude::*;
-use laravel::time::civil::Date;
 use serde_json::Value;
 
-const METHODS: [&str; 5] = ["get", "post", "put", "patch", "delete"];
+use support::{Contract, contract, follow, mismatch};
 
-type Contract = BTreeMap<String, Value>;
+#[path = "support/contract.rs"]
+mod support;
+
+const METHODS: [&str; 5] = ["get", "post", "put", "patch", "delete"];
 
 struct Operation<'a> {
     file: &'a str,
@@ -28,19 +33,6 @@ struct Operation<'a> {
 
 fn read(relative: &str) -> String {
     fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(relative)).unwrap()
-}
-
-fn contract() -> Contract {
-    fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("port/contract"))
-        .unwrap()
-        .map(|entry| entry.unwrap())
-        .map(|entry| {
-            let name = entry.file_name().into_string().unwrap();
-            let file = serde_json::from_str(&fs::read_to_string(entry.path()).unwrap());
-
-            (name.clone(), file.unwrap_or_else(|error| panic!("{name}: {error}")))
-        })
-        .collect()
 }
 
 fn operations(contract: &Contract) -> Vec<Operation<'_>> {
@@ -65,83 +57,6 @@ fn operations(contract: &Contract) -> Vec<Operation<'_>> {
                 })
         })
         .collect()
-}
-
-/// Follows a `$ref` to another place in the same file or in `shared.json`.
-fn follow<'a>(contract: &'a Contract, file: &'a str, reference: &str) -> Option<(&'a str, &'a Value)> {
-    let (target, pointer) = reference.split_once('#')?;
-    let (name, document) = contract.get_key_value(if target.is_empty() { file } else { target })?;
-
-    Some((name, document.pointer(pointer)?))
-}
-
-/// Why `value` doesn't fit `schema`, for the few keywords the contract uses.
-fn mismatch(contract: &Contract, file: &str, schema: &Value, value: &Value) -> Option<String> {
-    if let Some(reference) = schema["$ref"].as_str() {
-        let (file, schema) = follow(contract, file, reference)?;
-        return mismatch(contract, file, schema, value);
-    }
-    if let Some(options) = schema["anyOf"].as_array() {
-        let problems: Option<Vec<String>> = options
-            .iter()
-            .map(|option| mismatch(contract, file, option, value))
-            .collect();
-        return problems.map(|problems| problems.join(" or "));
-    }
-    if schema["enum"]
-        .as_array()
-        .is_some_and(|allowed| !allowed.contains(value))
-    {
-        return Some(format!("{value} isn't one of {}", schema["enum"]));
-    }
-
-    let kind = match value {
-        Value::Null => "null",
-        Value::Bool(_) => "boolean",
-        Value::Number(number) if number.is_f64() => "number",
-        Value::Number(_) => "integer",
-        Value::String(_) => "string",
-        Value::Array(_) => "array",
-        Value::Object(_) => "object",
-    };
-    let types: Vec<&str> = match &schema["type"] {
-        Value::String(one) => vec![one],
-        Value::Array(many) => many.iter().filter_map(Value::as_str).collect(),
-        _ => return None,
-    };
-    let fits = types.contains(&kind) || (kind == "integer" && types.contains(&"number"));
-    if !fits {
-        return Some(format!("{value} is {kind}, not {types:?}"));
-    }
-
-    match value {
-        Value::Array(items) => items
-            .iter()
-            .find_map(|item| mismatch(contract, file, &schema["items"], item)),
-        Value::Object(fields) => object_mismatch(contract, file, schema, fields),
-        _ => None,
-    }
-}
-
-fn object_mismatch(
-    contract: &Contract,
-    file: &str,
-    schema: &Value,
-    fields: &serde_json::Map<String, Value>,
-) -> Option<String> {
-    let known = schema["properties"].as_object()?;
-    let required = schema["required"].as_array().into_iter().flatten();
-
-    required
-        .filter_map(Value::as_str)
-        .find(|name| !fields.contains_key(*name))
-        .map(|name| format!("{name} is missing"))
-        .or_else(|| {
-            fields.iter().find_map(|(name, value)| match known.get(name) {
-                Some(schema) => mismatch(contract, file, schema, value).map(|problem| format!("{name}: {problem}")),
-                None => Some(format!("{name} isn't in the contract")),
-            })
-        })
 }
 
 /// The example a schema describes, built the way `port/mock/server.mjs` does, without what a client may leave out.
@@ -361,7 +276,6 @@ fn field_names<'a>(contract: &'a Contract, file: &'a str, schema: &'a Value, nam
 struct Client<'a> {
     app: &'a Application,
     contract: &'a Contract,
-    file: &'a str,
     token: String,
 }
 
@@ -377,7 +291,7 @@ impl Client<'_> {
             };
             url = format!("{url}/{segment}");
         }
-        let spec = &self.contract[self.file]["paths"][path][method.to_lowercase()];
+        let spec = &self.contract["accounts.json"]["paths"][path][method.to_lowercase()];
         let request = match method {
             "GET" => self.app.get(url),
             "POST" => self.app.post(url),
@@ -389,7 +303,7 @@ impl Client<'_> {
 
         let schema = &spec["requestBody"]["content"]["application/json"]["schema"];
         let response = if schema.is_object() {
-            let mut body = sample(self.contract, self.file, schema);
+            let mut body = sample(self.contract, "accounts.json", schema);
             for (name, value) in overrides.as_object().into_iter().flatten() {
                 body[name] = value.clone();
             }
@@ -412,7 +326,7 @@ impl Client<'_> {
             return Value::Null;
         };
         let answer = response.json();
-        let problem = mismatch(self.contract, self.file, &media["schema"], &answer);
+        let problem = mismatch(self.contract, "accounts.json", &media["schema"], &answer);
         assert_eq!(problem, None, "{method} {path}");
 
         answer
@@ -437,8 +351,8 @@ async fn admin() -> laravel::Result<(Account, String)> {
     Ok((admin, token))
 }
 
-/// With the next two tests this covers every live operation, except those that need object storage, Google, a refresh
-/// cookie or a code sent by email. Revoking a delegation, which answers with no content, is in `department_head.rs`.
+/// With the next test this covers every live operation, except those that need object storage, Google, a refresh cookie or
+/// a code sent by email.
 #[laravel::test]
 async fn signing_in_works_as_the_contract_says(app: Application) -> laravel::Result<()> {
     let contract = contract();
@@ -446,7 +360,6 @@ async fn signing_in_works_as_the_contract_says(app: Application) -> laravel::Res
     let client = Client {
         app: &app,
         contract: &contract,
-        file: "accounts.json",
         token,
     };
     let none = || json!({});
@@ -479,7 +392,6 @@ async fn managing_permissions_works_as_the_contract_says(app: Application) -> la
     let client = Client {
         app: &app,
         contract: &contract,
-        file: "accounts.json",
         token,
     };
     let none = || json!({});
@@ -519,7 +431,6 @@ async fn managing_permissions_works_as_the_contract_says(app: Application) -> la
         "/api/audit-logs",
         "/api/roles",
         "/api/accounts",
-        "/api/me/roles",
     ] {
         client.call("GET", path, &[], none()).await;
     }
@@ -546,42 +457,6 @@ async fn managing_permissions_works_as_the_contract_says(app: Application) -> la
     ] {
         client.call("DELETE", path, &ids, none()).await;
     }
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn choosing_the_head_works_as_the_contract_says(app: Application) -> laravel::Result<()> {
-    let contract = contract();
-    let (_, token) = admin().await?;
-    let client = Client {
-        app: &app,
-        contract: &contract,
-        file: "clinic.json",
-        token,
-    };
-    let mut doctors = Vec::new();
-    for _ in 0..2 {
-        let account_id = Account::factory().create().await?.id;
-        create!(Doctor { account_id }).await?;
-        create!(PracticeRegistration {
-            account_id,
-            version_no: 1,
-            license_no: "CCHN-0001",
-            practice_scope: "Phục hồi chức năng",
-            practising_since: Date::constant(2015, 6, 1),
-            status: "completed",
-        })
-        .await?;
-        doctors.push(account_id);
-    }
-
-    client
-        .call("PUT", "/api/department-head", &[], json!({ "doctor_id": doctors[0] }))
-        .await;
-    let delegation = json!({ "delegate_id": doctors[1], "kind": "second_approver", "starts_on": heads::today()? });
-    client.call("POST", "/api/head-delegations", &[], delegation).await;
-    client.call("GET", "/api/head-delegations", &[], json!({})).await;
 
     Ok(())
 }

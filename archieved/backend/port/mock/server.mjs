@@ -29,7 +29,7 @@ export function loadContract() {
     security: [{ cookie: [] }, { bearer: [] }],
   }
   for (const file of readdirSync(CONTRACT).filter((name) => name.endsWith(".json")).sort()) {
-    const text = readFileSync(CONTRACT + file, "utf8").replaceAll('"shared.json#/', '"#/')
+    const text = readFileSync(CONTRACT + file, "utf8").replaceAll(/"\w+\.json#\//g, '"#/')
     const { info, paths, components } = JSON.parse(text)
     if (Object.keys(paths).length > 0) {
       merged.tags.push({ name: file.replace(".json", ""), "x-title": info.title.replace("PreludeHealth API: ", ""), description: info.description })

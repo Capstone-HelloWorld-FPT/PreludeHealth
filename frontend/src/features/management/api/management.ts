@@ -4,6 +4,9 @@ import { apiFetch } from "@/features/auth"
 
 import type {
   AuditLog,
+  Guideline,
+  GuidelineDetails,
+  GuidelineOutline,
   ManagedUser,
   NodeGrantPayload,
   PermissionCatalog,
@@ -22,6 +25,11 @@ export const managementKeys = {
     ["management", "users", userId, "access"] as const,
   roles: ["management", "roles"] as const,
   catalog: ["management", "catalog"] as const,
+  guidelines: ["management", "guidelines"] as const,
+  guideline: (guidelineId: number) =>
+    ["management", "guidelines", guidelineId] as const,
+  outline: (revisionId: number) =>
+    ["management", "guidelines", "outline", revisionId] as const,
   auditLogs: ["management", "audit-logs"] as const,
 }
 
@@ -51,6 +59,32 @@ export const managementQueries = {
       queryFn: () => apiFetch<PermissionCatalog>("/api/permissions/catalog"),
       staleTime: Infinity,
     }),
+  guidelines: () =>
+    queryOptions({
+      queryKey: managementKeys.guidelines,
+      queryFn: async () =>
+        (await apiFetch<{ guidelines: Array<Guideline> }>("/api/guidelines"))
+          .guidelines,
+    }),
+  guideline: (guidelineId: number) =>
+    queryOptions({
+      queryKey: managementKeys.guideline(guidelineId),
+      queryFn: () =>
+        apiFetch<GuidelineDetails>(`/api/guidelines/${guidelineId}`),
+      // Publishing goes on in the background...
+      refetchInterval: ({ state }) =>
+        state.data?.revisions.some((revision) => revision.publishing)
+          ? 2000
+          : false,
+    }),
+  outline: (revisionId: number) =>
+    queryOptions({
+      queryKey: managementKeys.outline(revisionId),
+      queryFn: () =>
+        apiFetch<GuidelineOutline>(
+          `/api/guideline-revisions/${revisionId}/outline`
+        ),
+    }),
   auditLogs: () =>
     queryOptions({
       queryKey: managementKeys.auditLogs,
@@ -62,6 +96,36 @@ const json = (method: string, body?: unknown): RequestInit => ({
   method,
   body: body === undefined ? undefined : JSON.stringify(body),
 })
+
+export const requestRevisionChanges = (revisionId: number, note: string) =>
+  apiFetch<void>(
+    `/api/guideline-revisions/${revisionId}/change-requests`,
+    json("POST", { note })
+  )
+
+export const approveRevision = (revisionId: number) =>
+  apiFetch<void>(
+    `/api/guideline-revisions/${revisionId}/approval`,
+    json("POST")
+  )
+
+export const reopenRevision = (revisionId: number) =>
+  apiFetch<void>(
+    `/api/guideline-revisions/${revisionId}/approval`,
+    json("DELETE")
+  )
+
+export const publishRevision = (revisionId: number) =>
+  apiFetch<void>(
+    `/api/guideline-revisions/${revisionId}/publication`,
+    json("POST")
+  )
+
+export const archiveRevision = (revisionId: number) =>
+  apiFetch<void>(
+    `/api/guideline-revisions/${revisionId}/publication`,
+    json("DELETE")
+  )
 
 export const createRole = (payload: RolePayload) =>
   apiFetch<{ role: Role }>("/api/roles", json("POST", payload))

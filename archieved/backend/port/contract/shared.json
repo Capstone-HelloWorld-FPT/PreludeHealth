@@ -45,7 +45,7 @@
         "properties": {
           "id": {"type": "string", "format": "uuid", "examples": ["01992295-ff7a-78bd-88b3-f2884c648214"]},
           "full_name": {"type": "string", "examples": ["Nguyễn Văn An"]},
-          "date_of_birth": {"type": "string", "format": "date", "examples": ["1960-04-12"]}
+          "date_of_birth": {"type": ["string", "null"], "format": "date", "examples": ["1960-04-12"]}
         },
         "required": ["id", "full_name", "date_of_birth"],
         "description": "Một người bệnh, chỉ gồm phần đủ để nhận ra."
@@ -193,9 +193,12 @@
         "value": {"message": "Có bài bị khóa, chưa tới lúc hoặc thiếu dữ liệu.", "code": "exercise_not_allowed"}
       },
       "dose_missing": {"value": {"message": "Có bài chưa điền liều.", "code": "dose_missing"}},
+      "home_plan_missing": {"value": {"message": "Có bài tập ở nhà chưa chọn ngày hoặc số lần mỗi ngày.", "code": "home_plan_missing"}},
+      "safety_note_missing": {"value": {"message": "Có bài thận trọng chưa ghi lý do và cách giữ an toàn.", "code": "safety_note_missing"}},
       "source_inactive": {"value": {"message": "Có bài trích tài liệu đã hết hiệu lực.", "code": "source_inactive"}},
       "roadmap_not_approved": {"value": {"message": "Chưa có lộ trình đã duyệt.", "code": "roadmap_not_approved"}},
       "treatment_consent_missing": {"value": {"message": "Chưa có đồng ý điều trị.", "code": "treatment_consent_missing"}},
+      "outside_tolerance": {"value": {"message": "Ngày này quá xa ngày bác sĩ hẹn.", "code": "outside_tolerance"}},
       "proposal_pending": {"value": {"message": "Đã có một đề nghị cùng loại đang chờ.", "code": "proposal_pending"}},
       "evidence_too_old": {"value": {"message": "Bằng chứng đã quá 14 ngày.", "code": "evidence_too_old"}},
       "rules_not_approved": {"value": {"message": "Trưởng khoa chưa duyệt bảng dấu hiệu dừng tập.", "code": "rules_not_approved"}},

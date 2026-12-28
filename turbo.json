@@ -14,7 +14,7 @@
         ".env*"
       ],
       "outputs": [
-        ".output/**"
+        "dist/**"
       ]
     },
     "check": {},

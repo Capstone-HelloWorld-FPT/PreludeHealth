@@ -60,3 +60,15 @@ pub struct Patient {
     #[belongs_to]
     pub merged_into: BelongsTo<Option<Patient>>,
 }
+
+impl Patient {
+    pub fn full_name(&self) -> String {
+        [&self.first_name, &self.middle_name, &self.last_name]
+            .into_iter()
+            .flatten()
+            .map(|name| name.trim())
+            .filter(|name| !name.is_empty())
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+}

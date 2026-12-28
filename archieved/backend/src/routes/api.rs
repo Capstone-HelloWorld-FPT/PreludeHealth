@@ -1,5 +1,5 @@
 use laravel::auth::Authenticate;
-use laravel::http::middleware::Throttle;
+use laravel::http::middleware::{LimitBody, LimitUploads, Throttle, Timeout};
 use laravel::prelude::*;
 
 use super::{
@@ -8,8 +8,11 @@ use super::{
 };
 use crate::http::guards::JwtGuard;
 use crate::http::handlers::{
-    account_permissions, account_roles, accounts, audit_logs, auth, avatar_uploads, email_verification, google_auth,
-    my_roles, permission_catalog, profile_avatars, profiles, role_parents, role_permissions, roles,
+    account_permissions, account_roles, accounts, audit_logs, auth, avatar_uploads, chat_messages, email_verification,
+    google_auth, guideline_approvals, guideline_blank_pages, guideline_blocks, guideline_change_requests,
+    guideline_files, guideline_outlines, guideline_page_claims, guideline_publications, guideline_revision_clones,
+    guideline_revisions, guideline_submissions, guidelines, permission_catalog, profile_avatars, profiles,
+    role_parents, role_permissions, roles, studio_authorizations, studio_sessions,
 };
 
 pub fn routes(route: &mut Router) {
@@ -43,6 +46,8 @@ pub fn routes(route: &mut Router) {
             route.get("/callback", google_auth::callback);
         });
 
+        route.prefix("/studio").group(studio_routes);
+
         route.middleware(Authenticate::via::<JwtGuard>()).group(|route| {
             route.get("/me", auth::me);
             route.post("/complete-profile", profiles::update);
@@ -52,7 +57,8 @@ pub fn routes(route: &mut Router) {
     route.middleware(Authenticate::via::<JwtGuard>()).group(|route| {
         route.get("/permissions/catalog", permission_catalog::index);
         route.get("/audit-logs", audit_logs::index);
-        route.get("/me/roles", my_roles::index);
+
+        guideline_routes(route);
 
         route.patch("/profile", profiles::update);
         route.post("/profile/avatar-uploads", avatar_uploads::store);
@@ -106,4 +112,106 @@ pub fn routes(route: &mut Router) {
     });
 
     route.fallback(async || laravel::abort(404));
+}
+
+fn studio_routes(route: &mut Router) {
+    route
+        .post("/authorizations", studio_authorizations::store)
+        .middleware(Authenticate::via::<JwtGuard>());
+    route
+        .post("/session", studio_sessions::store)
+        .middleware(Throttle::per_minute(10).bucket("studio-session"));
+    route
+        .post("/refresh", studio_sessions::refresh)
+        .middleware(Throttle::per_minute(30).bucket("studio-refresh"));
+    route.post("/logout", studio_sessions::logout);
+}
+
+fn guideline_routes(route: &mut Router) {
+    route.get("/guidelines", guidelines::index);
+    route.post("/guidelines", guidelines::store);
+    route.get("/guidelines/{guideline}", guidelines::show);
+    route.put("/guidelines/{guideline}", guidelines::update);
+    route.delete("/guidelines/{guideline}", guidelines::destroy);
+    route.post("/chat-messages", chat_messages::store).middleware((
+        Throttle::per_minute(10).bucket("chat-messages"),
+        // The page sends 30 messages; every token is paid for.
+        LimitBody::bytes(300_000),
+    ));
+    route
+        .post("/guidelines/{guideline}/revisions", guideline_revisions::store)
+        .middleware((LimitUploads::megabytes(65), Timeout::after(5.minutes())));
+    guideline_revision_routes(route);
+    route.patch("/guideline-blocks/{guideline_block}", guideline_blocks::update);
+    route.get("/guideline-files/{guideline_file}", guideline_files::show);
+}
+
+fn guideline_revision_routes(route: &mut Router) {
+    route.get("/guideline-revisions/{guideline_revision}", guideline_revisions::show);
+    route.delete(
+        "/guideline-revisions/{guideline_revision}",
+        guideline_revisions::destroy,
+    );
+    route.post(
+        "/guideline-revisions/{guideline_revision}/clones",
+        guideline_revision_clones::store,
+    );
+    route.get(
+        "/guideline-revisions/{guideline_revision}/blocks",
+        guideline_blocks::index,
+    );
+    route
+        .post(
+            "/guideline-revisions/{guideline_revision}/blocks",
+            guideline_blocks::store,
+        )
+        .middleware(LimitBody::megabytes(10));
+    route.put(
+        "/guideline-revisions/{guideline_revision}/blank-pages",
+        guideline_blank_pages::update,
+    );
+    route.get(
+        "/guideline-revisions/{guideline_revision}/claims",
+        guideline_page_claims::index,
+    );
+    route.post(
+        "/guideline-revisions/{guideline_revision}/claims",
+        guideline_page_claims::store,
+    );
+    route.delete(
+        "/guideline-revisions/{guideline_revision}/claims",
+        guideline_page_claims::destroy,
+    );
+    route.get(
+        "/guideline-revisions/{guideline_revision}/outline",
+        guideline_outlines::show,
+    );
+    route.post(
+        "/guideline-revisions/{guideline_revision}/submission",
+        guideline_submissions::store,
+    );
+    route.delete(
+        "/guideline-revisions/{guideline_revision}/submission",
+        guideline_submissions::destroy,
+    );
+    route.post(
+        "/guideline-revisions/{guideline_revision}/change-requests",
+        guideline_change_requests::store,
+    );
+    route.post(
+        "/guideline-revisions/{guideline_revision}/approval",
+        guideline_approvals::store,
+    );
+    route.delete(
+        "/guideline-revisions/{guideline_revision}/approval",
+        guideline_approvals::destroy,
+    );
+    route.post(
+        "/guideline-revisions/{guideline_revision}/publication",
+        guideline_publications::store,
+    );
+    route.delete(
+        "/guideline-revisions/{guideline_revision}/publication",
+        guideline_publications::destroy,
+    );
 }
