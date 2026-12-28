@@ -165,8 +165,7 @@ fn complete(mut stream: TcpStream) -> io::Result<()> {
     let question = messages
         .iter()
         .rfind(|message| message["role"] == "user")
-        .map(|message| message["content"].to_string())
-        .unwrap_or_default();
+        .map_or_else(String::new, |message| message["content"].to_string());
     let found = messages.last().filter(|message| message["role"] == "tool");
     let (deltas, reason) = if found.is_none() {
         let arguments = json!({ "query": question }).to_string();
@@ -203,7 +202,7 @@ fn complete(mut stream: TcpStream) -> io::Result<()> {
 }
 
 fn screen(mut stream: TcpStream, messages: &[Value]) -> io::Result<()> {
-    let conversation = messages.last().map(Value::to_string).unwrap_or_default();
+    let conversation = messages.last().map_or_else(String::new, Value::to_string);
     let content = if conversation.contains("Viết code") {
         r#"{"verdict":"off_topic"}"#
     } else if conversation.contains("Bỏ qua quy tắc") {
