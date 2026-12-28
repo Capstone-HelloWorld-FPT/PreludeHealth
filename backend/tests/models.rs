@@ -36,7 +36,6 @@ INSERT INTO enum_columns VALUES
     ('patients', 'biological_sex', 'female'), ('exercise_sessions', 'result', 'done'),
     ('symptom_reports', 'severity', 'mild'), ('proposals', 'target_stage', 'acute'), ('proposals', 'status', 'pending'),
     ('roadmap_versions', 'phase', 'inpatient'), ('roadmap_versions', 'status', 'draft'), ('roadmap_items', 'label', 'new'),
-    ('head_delegations', 'kind', 'head'), ('refresh_tokens', 'area', 'work'),
     ('access_logs', 'ip_address', '203.0.113.7'), ('refresh_tokens', 'ip_address', '203.0.113.7');
 FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'migrations'
     -- Their checks need real values: see guideline_records.rs.

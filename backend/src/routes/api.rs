@@ -11,7 +11,7 @@ use crate::http::handlers::{
     account_permissions, account_roles, accounts, audit_logs, auth, avatar_uploads, chat_messages, email_verification,
     google_auth, guideline_approvals, guideline_blank_pages, guideline_blocks, guideline_change_requests,
     guideline_files, guideline_outlines, guideline_page_claims, guideline_publications, guideline_revision_clones,
-    guideline_revisions, guideline_submissions, guidelines, my_roles, permission_catalog, profile_avatars, profiles,
+    guideline_revisions, guideline_submissions, guidelines, permission_catalog, profile_avatars, profiles,
     role_parents, role_permissions, roles, studio_authorizations, studio_sessions,
 };
 
@@ -57,7 +57,6 @@ pub fn routes(route: &mut Router) {
     route.middleware(Authenticate::via::<JwtGuard>()).group(|route| {
         route.get("/permissions/catalog", permission_catalog::index);
         route.get("/audit-logs", audit_logs::index);
-        route.get("/me/roles", my_roles::index);
 
         guideline_routes(route);
 

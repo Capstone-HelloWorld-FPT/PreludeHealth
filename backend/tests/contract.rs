@@ -8,14 +8,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::{env, fs};
 
-use app::models::{Account, Doctor, PermissionNode, PracticeRegistration, SubjectType};
+use app::models::{Account, PermissionNode, SubjectType};
+use app::services::jwt;
 use app::services::permissions::NodePattern;
-use app::services::{heads, jwt};
 use app::testing;
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::testing::prelude::*;
-use laravel::time::civil::Date;
 use serde_json::Value;
 
 const METHODS: [&str; 5] = ["get", "post", "put", "patch", "delete"];
@@ -364,7 +363,6 @@ fn field_names<'a>(contract: &'a Contract, file: &'a str, schema: &'a Value, nam
 struct Client<'a> {
     app: &'a Application,
     contract: &'a Contract,
-    file: &'a str,
     token: String,
 }
 
@@ -380,7 +378,7 @@ impl Client<'_> {
             };
             url = format!("{url}/{segment}");
         }
-        let spec = &self.contract[self.file]["paths"][path][method.to_lowercase()];
+        let spec = &self.contract["accounts.json"]["paths"][path][method.to_lowercase()];
         let request = match method {
             "GET" => self.app.get(url),
             "POST" => self.app.post(url),
@@ -392,7 +390,7 @@ impl Client<'_> {
 
         let schema = &spec["requestBody"]["content"]["application/json"]["schema"];
         let response = if schema.is_object() {
-            let mut body = sample(self.contract, self.file, schema);
+            let mut body = sample(self.contract, "accounts.json", schema);
             for (name, value) in overrides.as_object().into_iter().flatten() {
                 body[name] = value.clone();
             }
@@ -415,7 +413,7 @@ impl Client<'_> {
             return Value::Null;
         };
         let answer = response.json();
-        let problem = mismatch(self.contract, self.file, &media["schema"], &answer);
+        let problem = mismatch(self.contract, "accounts.json", &media["schema"], &answer);
         assert_eq!(problem, None, "{method} {path}");
 
         answer
@@ -440,8 +438,8 @@ async fn admin() -> laravel::Result<(Account, String)> {
     Ok((admin, token))
 }
 
-/// With the next two tests this covers every live operation, except those that need object storage, Google, a refresh
-/// cookie or a code sent by email. Revoking a delegation, which answers with no content, is in `department_head.rs`.
+/// With the next test this covers every live operation, except those that need object storage, Google, a refresh cookie or
+/// a code sent by email.
 #[laravel::test]
 async fn signing_in_works_as_the_contract_says(app: Application) -> laravel::Result<()> {
     let contract = contract();
@@ -449,7 +447,6 @@ async fn signing_in_works_as_the_contract_says(app: Application) -> laravel::Res
     let client = Client {
         app: &app,
         contract: &contract,
-        file: "accounts.json",
         token,
     };
     let none = || json!({});
@@ -482,7 +479,6 @@ async fn managing_permissions_works_as_the_contract_says(app: Application) -> la
     let client = Client {
         app: &app,
         contract: &contract,
-        file: "accounts.json",
         token,
     };
     let none = || json!({});
@@ -522,7 +518,6 @@ async fn managing_permissions_works_as_the_contract_says(app: Application) -> la
         "/api/audit-logs",
         "/api/roles",
         "/api/accounts",
-        "/api/me/roles",
     ] {
         client.call("GET", path, &[], none()).await;
     }
@@ -549,42 +544,6 @@ async fn managing_permissions_works_as_the_contract_says(app: Application) -> la
     ] {
         client.call("DELETE", path, &ids, none()).await;
     }
-
-    Ok(())
-}
-
-#[laravel::test]
-async fn choosing_the_head_works_as_the_contract_says(app: Application) -> laravel::Result<()> {
-    let contract = contract();
-    let (_, token) = admin().await?;
-    let client = Client {
-        app: &app,
-        contract: &contract,
-        file: "clinic.json",
-        token,
-    };
-    let mut doctors = Vec::new();
-    for _ in 0..2 {
-        let account_id = Account::factory().create().await?.id;
-        create!(Doctor { account_id }).await?;
-        create!(PracticeRegistration {
-            account_id,
-            version_no: 1,
-            license_no: "CCHN-0001",
-            practice_scope: "Phục hồi chức năng",
-            practising_since: Date::constant(2015, 6, 1),
-            status: "completed",
-        })
-        .await?;
-        doctors.push(account_id);
-    }
-
-    client
-        .call("PUT", "/api/department-head", &[], json!({ "doctor_id": doctors[0] }))
-        .await;
-    let delegation = json!({ "delegate_id": doctors[1], "kind": "second_approver", "starts_on": heads::today()? });
-    client.call("POST", "/api/head-delegations", &[], delegation).await;
-    client.call("GET", "/api/head-delegations", &[], json!({})).await;
 
     Ok(())
 }

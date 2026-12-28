@@ -7,7 +7,7 @@ use laravel::time::Timestamp;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::models::{Account, AccountRole, Area, AuditAction, PermissionNode, PermissionPolicy, Role, Subject};
+use crate::models::{Account, AccountRole, AuditAction, PermissionNode, PermissionPolicy, Role, Subject};
 use crate::services::permissions::{self, KnownNode, NodePattern, NodeSetting, PermissionContext};
 
 #[derive(Serialize)]
@@ -39,7 +39,7 @@ pub async fn index(Authenticated(account): Authenticated<Account>, target: Accou
 
     let roles = assigned_roles(&target).await?;
     let direct_permissions = PermissionNode::of(Subject::from(&target)).await?;
-    let effective_permissions = permissions::decisions(&target, &PermissionContext::global(), Area::Work).await?;
+    let effective_permissions = permissions::decisions(&target, &PermissionContext::global()).await?;
 
     Ok(Json(json!({
         "account": {

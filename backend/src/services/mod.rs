@@ -9,7 +9,6 @@ pub mod guideline_outline;
 pub mod guideline_publishing;
 pub mod guideline_search;
 pub mod guidelines;
-pub mod heads;
 pub mod imgproxy;
 pub mod jwt;
 pub mod otp;

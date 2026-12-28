@@ -3,7 +3,7 @@ mod embed_guidelines;
 use laravel::schedule::{self, Schedule};
 use laravel::time::ToSpan;
 
-use crate::services::{audit, avatars, heads};
+use crate::services::{audit, avatars};
 
 #[schedule::tasks]
 fn schedule(schedule: &mut Schedule) {
@@ -22,22 +22,6 @@ fn schedule(schedule: &mut Schedule) {
         .call(audit::write_queued)
         .name("audit:write-queued")
         .every_minute()
-        .on_one_runner()
-        .without_overlapping();
-
-    // Just after midnight in Vietnam...
-    schedule
-        .call(heads::log_expired)
-        .name("heads:log-expired")
-        .daily_at("17:05")
-        .on_one_runner()
-        .without_overlapping();
-
-    // 08:00 in Vietnam...
-    schedule
-        .call(heads::remind_about_absence)
-        .name("heads:remind-about-absence")
-        .daily_at("01:00")
         .on_one_runner()
         .without_overlapping();
 

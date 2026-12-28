@@ -20,44 +20,9 @@ pub struct Role {
 impl Role {
     /// The name of the role every account holds implicitly. Created by a migration.
     pub const DEFAULT: &str = "account";
-    pub const ADMIN: &str = "admin";
-    /// The clinic's roles. Created by a migration, and the code finds them by name.
-    pub const BUILT_IN: [&str; 7] = [
-        "patient",
-        "caregiver",
-        "receptionist",
-        "doctor",
-        "therapist",
-        "curator",
-        Self::ADMIN,
-    ];
 
     pub fn is_default(&self) -> bool {
         self.name == Self::DEFAULT
-    }
-
-    /// Whether the role belongs to people's own area of the app. Every other role is a job.
-    pub fn is_personal(name: &str) -> bool {
-        matches!(name, Self::DEFAULT | "patient" | "caregiver")
-    }
-
-    /// The roles given to the account that haven't expired, without what those inherit.
-    pub async fn names_held_by(account_id: i64) -> laravel::Result<Vec<String>> {
-        let role_ids: Vec<i64> = AccountRole::query()
-            .filter(AccountRole::account_id.eq(account_id))
-            .get()
-            .await?
-            .into_iter()
-            .filter(AccountRole::is_active)
-            .map(|membership| membership.role_id)
-            .collect();
-        let roles = Self::query()
-            .filter(Self::id.is_in(role_ids))
-            .order_by(Self::id.asc())
-            .get()
-            .await?;
-
-        Ok(roles.into_iter().map(|role| role.name).collect())
     }
 }
 
@@ -87,13 +52,6 @@ pub struct AccountRole {
     pub updated_at: Timestamp,
 }
 
-impl AccountRole {
-    pub fn is_active(&self) -> bool {
-        self.expires_at
-            .is_none_or(|expires_at| expires_at > laravel::now().timestamp())
-    }
-}
-
 pub struct RolePolicy;
 
 #[policy]
@@ -119,8 +77,6 @@ impl RolePolicy {
 
         Ok(if access.allowed() && role.is_default() {
             Access::deny("The default role belongs to every account and can't be deleted.")
-        } else if access.allowed() && Role::BUILT_IN.contains(&role.name.as_str()) {
-            Access::deny("The clinic's own roles can't be deleted.")
         } else {
             access
         })

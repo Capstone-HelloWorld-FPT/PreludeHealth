@@ -52,7 +52,7 @@ Tên dùng trong code là chữ thường có gạch dưới. Chuyển trạng t
 
 Code hiện tại còn nhiều chỗ trái SRS. Các chỗ đã tìm thấy là các dòng `conflict` và `partial` trong `rules.tsv`, kèm lý do. Việc nào chạm tới bảng đó thì sửa trong việc đó. Hai chỗ không có mã `BR`, `QC` nên ghi ở đây:
 
-- `SUPER_ADMINS` cho email trong danh sách mọi quyền, trừ các quyền về người bệnh (BE-04 đã chặn theo bảng 3.2, CS-06). Danh sách này vẫn dựa vào email nên sẽ hỏng khi bỏ đăng nhập bằng email ở BE-09.
+- `SUPER_ADMINS` cho email trong danh sách mọi quyền, gồm cả xem và xuất bệnh án; SRS (bảng 3.2, CS-06): Quản trị không đọc bệnh án. Danh sách này dựa vào email nên cũng hỏng khi bỏ đăng nhập bằng email. Sửa ở BE-04.
 - `DocumentStatus` đang là `draft/processing/published/retired`; SRS mục 4.5 dùng bộ khác. Thuộc phần AI.
 
 ## 4. Nền tảng (BE-02 đến BE-05)
@@ -83,7 +83,7 @@ Bảng: `clinic_settings`.
 ### BE-04 Vai trò, Trưởng khoa, ủy quyền
 Bảng: `roles`, `permission_nodes`, `doctors.is_department_head`, `head_delegations`.
 - Vai trò: lễ tân, bác sĩ, KTV, Curator, quản trị, người bệnh, người nhà. "Bác sĩ chính", "bác sĩ khám thay", "bác sĩ trực" là quan hệ với người bệnh, không phải vai trò. "Trưởng khoa" là cờ trên đúng 1 tài khoản bác sĩ cơ hữu, đúng phạm vi, hành nghề từ 36 tháng.
-- Ủy quyền Trưởng khoa: 1 bác sĩ đúng phạm vi, hành nghề từ 36 tháng, 1 người mỗi lúc, có từ ngày, đến ngày, ảnh văn bản. Trong hạn thì làm được mọi việc của Trưởng khoa, nhật ký ghi "thay Trưởng khoa". Hết hạn hoặc bị hủy thì tắt ngay.
+- Ủy quyền Trưởng khoa: 1 người mỗi lúc, có từ ngày, đến ngày, ảnh văn bản. Trong hạn thì làm được mọi việc của Trưởng khoa, nhật ký ghi "thay Trưởng khoa". Hết hạn hoặc bị hủy thì tắt ngay.
 - Vắng từ 90 ngày mà chưa có văn bản chấp thuận: không bật ủy quyền. Hệ thống nhắc theo mốc 15, 90, 180 ngày.
 - Không có ai được ủy quyền: việc cần Trưởng khoa bị khóa, trừ cảnh báo cấp cứu.
 - Người duyệt thứ hai: dùng khi người duyệt cũng là bác sĩ chính của ca, là chính người bệnh đó, hoặc bị khiếu nại. Chỉ thấy đúng ca đó. Không có ai đủ điều kiện thì được tự duyệt, bắt buộc có lý do.

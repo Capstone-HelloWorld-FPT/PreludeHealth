@@ -669,7 +669,7 @@
         "summary": "Đặt cờ Trưởng khoa",
         "tags": ["clinic"],
         "x-ticket": "BE-04",
-        "x-status": "live",
+        "x-status": "mock",
         "x-roles": ["admin"],
         "requestBody": {
           "required": true,
@@ -708,7 +708,7 @@
         "summary": "Ủy quyền và người duyệt thứ hai",
         "tags": ["clinic"],
         "x-ticket": "BE-04",
-        "x-status": "live",
+        "x-status": "mock",
         "x-roles": ["department_head", "admin"],
         "responses": {
           "200": {
@@ -732,7 +732,7 @@
         "summary": "Thêm ủy quyền",
         "tags": ["clinic"],
         "x-ticket": "BE-04",
-        "x-status": "live",
+        "x-status": "mock",
         "x-roles": ["department_head", "admin"],
         "requestBody": {
           "required": true,
@@ -794,7 +794,7 @@
         "summary": "Hủy ủy quyền",
         "tags": ["clinic"],
         "x-ticket": "BE-04",
-        "x-status": "live",
+        "x-status": "mock",
         "x-roles": ["department_head", "admin"],
         "parameters": [{"name": "delegation", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
         "responses": {

@@ -6,15 +6,14 @@ mod pattern;
 mod resolver;
 
 use laravel::auth::Access;
-use laravel::context as request_context;
 use laravel::db;
 use laravel::model::create;
 use laravel::time::Timestamp;
 use serde_json::Value;
 
-use crate::models::{Account, Area, AuditAction, PermissionAuditLog, PermissionNode, Subject};
+use crate::models::{Account, AuditAction, PermissionAuditLog, PermissionNode, Subject};
 
-use resolver::{Grant, resolve};
+use resolver::resolve;
 
 pub use catalog::{Catalog, Module, Permission, PermissionDefinition, catalog};
 pub use context::PermissionContext;
@@ -30,25 +29,11 @@ pub struct NodeSetting {
     pub expires_at: Option<Timestamp>,
 }
 
-const AREA: &str = "session_area";
-
-/// Remembers which area the request's session is in, for the checks that follow.
-pub fn enter_area(area: Area) {
-    request_context::add_hidden(AREA, area);
-}
-
-/// The area of the request's session. Jobs and commands have no session and count as work.
-pub fn session_area() -> Area {
-    request_context::get_hidden(AREA).unwrap_or_default()
-}
-
-/// Whether the signed-in account holds the permission in the area of its session.
 pub async fn check(account: &Account, permission: Permission, context: &PermissionContext) -> laravel::Result<bool> {
-    let area = session_area();
-    if rules_everything(account, area) && !permission.is_about_patients() {
+    if account.is_super_admin() {
         return Ok(true);
     }
-    let grants = grants_in(account, area).await?;
+    let grants = grants::of_account(account.id).await?;
 
     Ok(resolve(&grants, permission, context, laravel::now().into()).allowed)
 }
@@ -65,34 +50,21 @@ pub async fn require_any(account: &Account, any_of: &[Permission], denial: &str)
     Ok(Access::deny(denial))
 }
 
-/// How every catalog permission resolves for the account in that area, and why.
-pub async fn decisions(account: &Account, context: &PermissionContext, area: Area) -> laravel::Result<Vec<Decision>> {
-    let rules_everything = rules_everything(account, area);
-    let grants = grants_in(account, area).await?;
+/// How every catalog permission resolves for the account, and why.
+pub async fn decisions(account: &Account, context: &PermissionContext) -> laravel::Result<Vec<Decision>> {
+    if account.is_super_admin() {
+        return Ok(Permission::ALL
+            .iter()
+            .map(|&permission| Decision::super_admin(permission))
+            .collect());
+    }
+    let grants = grants::of_account(account.id).await?;
     let now = laravel::now().into();
 
     Ok(Permission::ALL
         .iter()
-        .map(|&permission| {
-            if rules_everything && !permission.is_about_patients() {
-                Decision::super_admin(permission)
-            } else {
-                resolve(&grants, permission, context, now)
-            }
-        })
+        .map(|&permission| resolve(&grants, permission, context, now))
         .collect())
-}
-
-/// Super admins rule everything but patients' data, which only their other grants can open.
-fn rules_everything(account: &Account, area: Area) -> bool {
-    area == Area::Work && account.is_super_admin()
-}
-
-async fn grants_in(account: &Account, area: Area) -> laravel::Result<Vec<Grant>> {
-    let mut grants = grants::of_account(account.id).await?;
-    grants.retain(|grant| grant.counts_in(area));
-
-    Ok(grants)
 }
 
 /// Nodes are keyed by subject, pattern, and context, so setting the same one again updates it.

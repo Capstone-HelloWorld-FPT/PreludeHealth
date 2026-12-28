@@ -74,3 +74,8 @@ Mỗi mục ghi quyết định, lý do và điều kéo theo. Thêm mục mới
 ## ADR-16 Đưa thư viện hướng dẫn và trợ lý vào `main` (Thay ADR-02)
 **Quyết định (28/12/2026):** nhánh `guideline-library` được merge vào `main`: thư viện hướng dẫn của Bộ Y tế, trợ lý hỏi đáp trên các hướng dẫn đã xuất bản, và Prelude Studio (BE-50).
 **Kéo theo:** hướng dẫn nằm ở các bảng `guidelines`, `guideline_*`, tách khỏi `documents`, `document_sections`. Chưa quyết định gộp hai bên. 15 luồng vận hành vẫn phải chạy đủ khi không có AI, và BE-39 vẫn là phần giao tiếp của chúng.
+
+## ADR-17 Phân quyền chỉ dựa vào `permission_nodes` (Hoãn BE-04 và ADR-13)
+**Quyết định (28/12/2026):** gỡ phần Làm việc và Cá nhân của phiên, API Trưởng khoa và ủy quyền, và các luật viết riêng cho vai trò `admin`. Mọi quyền chỉ do các node gán cho tài khoản hoặc vai trò quyết định; `SUPER_ADMINS` có mọi quyền.
+**Lý do:** đơn giản hóa backend.
+**Kéo theo:** `SUPER_ADMINS` và ai được cấp `*` lại xem được bệnh án, trái bảng 3.2 của SRS, nên phải chặn lại trước khi có dữ liệu người bệnh thật. Migration `2026_12_28_120000` đã chạy nên giữ nguyên: bảy vai trò của phòng khám vẫn còn, nhưng giờ là vai trò thường, sửa và xóa được.

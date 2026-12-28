@@ -420,14 +420,15 @@ async fn token_for(account: &Account) -> laravel::Result<String> {
 }
 
 #[laravel::test(app = app_with_super_admin)]
-async fn super_admins_from_config_hold_every_permission_but_medical_records(app: Application) -> laravel::Result<()> {
+async fn super_admins_from_config_hold_every_permission(app: Application) -> laravel::Result<()> {
     let root = create!(Account::factory() { email: ROOT }).await?;
     let token = token_for(&root).await?;
 
     app.get("/api/roles").token(&token).await.assert_ok();
-    let global = PermissionContext::global();
-    assert!(root.has_permission(Permission::AuditLogsView, &global).await?);
-    assert!(!root.has_permission(Permission::PatientsRecordsView, &global).await?);
+    assert!(
+        root.has_permission(Permission::AuditLogsView, &PermissionContext::global())
+            .await?
+    );
 
     let accounts = app.get("/api/accounts").token(&token).await.json();
     assert_eq!(accounts["accounts"][0]["is_super_admin"], true);
