@@ -4,7 +4,6 @@ import { ChatPage } from "@/features/chat"
 import { site } from "@/lib/site"
 
 export const Route = createFileRoute("/app")({
-  ssr: false,
   head: () => ({
     meta: [
       { title: `Chat — ${site.name}` },

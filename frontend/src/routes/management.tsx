@@ -5,7 +5,6 @@ import { site } from "@/lib/site"
 
 // Everything under /management talks to the API from the browser with the user's session...
 export const Route = createFileRoute("/management")({
-  ssr: false,
   head: () => ({
     meta: [
       { title: `Management — ${site.name}` },

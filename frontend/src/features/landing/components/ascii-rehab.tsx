@@ -5,7 +5,7 @@ import { BACKGROUND } from "./ascii-scene-colors"
 /**
  * The hero image: a person practising walking between parallel bars, rendered
  * in three.js and printed as ASCII glyphs. The scene module (and three.js with
- * it) loads once the browser is idle, so it never competes with hydration.
+ * it) loads once the browser is idle, so it never competes with the first render.
  */
 export function AsciiRehab({ className }: { className?: string }) {
   const hostRef = useRef<HTMLDivElement>(null)

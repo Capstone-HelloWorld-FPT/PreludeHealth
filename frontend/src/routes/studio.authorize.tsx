@@ -4,7 +4,6 @@ import { StudioAuthorizePage, parseStudioRequest } from "@/features/studio"
 import { site } from "@/lib/site"
 
 export const Route = createFileRoute("/studio/authorize")({
-  ssr: false,
   validateSearch: (search: Record<string, unknown>) => search,
   head: () => ({
     meta: [
