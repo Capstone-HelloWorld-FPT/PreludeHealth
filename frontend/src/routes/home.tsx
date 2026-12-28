@@ -1,11 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router"
 
-import { HomePage } from "@/features/auth"
+import { HomePage } from "@/features/home"
 import { site } from "@/lib/site"
 
 export const Route = createFileRoute("/home")({
   head: () => ({
-    meta: [{ title: `Home — ${site.name}` }],
+    meta: [
+      { title: `Home — ${site.name}` },
+      { name: "robots", content: "noindex" },
+    ],
   }),
   component: HomePage,
 })

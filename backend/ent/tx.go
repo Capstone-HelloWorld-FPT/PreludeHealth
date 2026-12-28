@@ -20,10 +20,36 @@ type Tx struct {
 	Account *AccountClient
 	// AccountRole is the client for interacting with the AccountRole builders.
 	AccountRole *AccountRoleClient
+	// Alert is the client for interacting with the Alert builders.
+	Alert *AlertClient
+	// Assignment is the client for interacting with the Assignment builders.
+	Assignment *AssignmentClient
+	// CallTask is the client for interacting with the CallTask builders.
+	CallTask *CallTaskClient
+	// ClientRequest is the client for interacting with the ClientRequest builders.
+	ClientRequest *ClientRequestClient
+	// ClinicSetting is the client for interacting with the ClinicSetting builders.
+	ClinicSetting *ClinicSettingClient
+	// ClinicalFinding is the client for interacting with the ClinicalFinding builders.
+	ClinicalFinding *ClinicalFindingClient
+	// ClinicalRecord is the client for interacting with the ClinicalRecord builders.
+	ClinicalRecord *ClinicalRecordClient
+	// DataBreach is the client for interacting with the DataBreach builders.
+	DataBreach *DataBreachClient
+	// Doctor is the client for interacting with the Doctor builders.
+	Doctor *DoctorClient
+	// DoctorChange is the client for interacting with the DoctorChange builders.
+	DoctorChange *DoctorChangeClient
 	// Document is the client for interacting with the Document builders.
 	Document *DocumentClient
 	// DocumentPage is the client for interacting with the DocumentPage builders.
 	DocumentPage *DocumentPageClient
+	// EpisodeClosure is the client for interacting with the EpisodeClosure builders.
+	EpisodeClosure *EpisodeClosureClient
+	// ExerciseLock is the client for interacting with the ExerciseLock builders.
+	ExerciseLock *ExerciseLockClient
+	// ExerciseResult is the client for interacting with the ExerciseResult builders.
+	ExerciseResult *ExerciseResultClient
 	// Guideline is the client for interacting with the Guideline builders.
 	Guideline *GuidelineClient
 	// GuidelineBlock is the client for interacting with the GuidelineBlock builders.
@@ -40,18 +66,54 @@ type Tx struct {
 	GuidelineRelation *GuidelineRelationClient
 	// GuidelineRevision is the client for interacting with the GuidelineRevision builders.
 	GuidelineRevision *GuidelineRevisionClient
+	// Notification is the client for interacting with the Notification builders.
+	Notification *NotificationClient
+	// Patient is the client for interacting with the Patient builders.
+	Patient *PatientClient
 	// PermissionNode is the client for interacting with the PermissionNode builders.
 	PermissionNode *PermissionNodeClient
+	// Proposal is the client for interacting with the Proposal builders.
+	Proposal *ProposalClient
 	// RefreshToken is the client for interacting with the RefreshToken builders.
 	RefreshToken *RefreshTokenClient
+	// Representative is the client for interacting with the Representative builders.
+	Representative *RepresentativeClient
+	// RoadmapCitation is the client for interacting with the RoadmapCitation builders.
+	RoadmapCitation *RoadmapCitationClient
+	// RoadmapItem is the client for interacting with the RoadmapItem builders.
+	RoadmapItem *RoadmapItemClient
+	// RoadmapVersion is the client for interacting with the RoadmapVersion builders.
+	RoadmapVersion *RoadmapVersionClient
 	// Role is the client for interacting with the Role builders.
 	Role *RoleClient
 	// RoleParent is the client for interacting with the RoleParent builders.
 	RoleParent *RoleParentClient
+	// Shift is the client for interacting with the Shift builders.
+	Shift *ShiftClient
+	// SlotWaitlistEntry is the client for interacting with the SlotWaitlistEntry builders.
+	SlotWaitlistEntry *SlotWaitlistEntryClient
+	// StageAssessment is the client for interacting with the StageAssessment builders.
+	StageAssessment *StageAssessmentClient
 	// StudioAuthorization is the client for interacting with the StudioAuthorization builders.
 	StudioAuthorization *StudioAuthorizationClient
+	// Technique is the client for interacting with the Technique builders.
+	Technique *TechniqueClient
+	// TherapistSkill is the client for interacting with the TherapistSkill builders.
+	TherapistSkill *TherapistSkillClient
+	// TherapyOrder is the client for interacting with the TherapyOrder builders.
+	TherapyOrder *TherapyOrderClient
+	// TherapySession is the client for interacting with the TherapySession builders.
+	TherapySession *TherapySessionClient
+	// TreatmentConsent is the client for interacting with the TreatmentConsent builders.
+	TreatmentConsent *TreatmentConsentClient
+	// TreatmentEpisode is the client for interacting with the TreatmentEpisode builders.
+	TreatmentEpisode *TreatmentEpisodeClient
+	// Upload is the client for interacting with the Upload builders.
+	Upload *UploadClient
 	// VerificationCode is the client for interacting with the VerificationCode builders.
 	VerificationCode *VerificationCodeClient
+	// Visit is the client for interacting with the Visit builders.
+	Visit *VisitClient
 
 	// lazily loaded.
 	client     *Client
@@ -186,8 +248,21 @@ func (tx *Tx) init() {
 	tx.AccessLog = NewAccessLogClient(tx.config)
 	tx.Account = NewAccountClient(tx.config)
 	tx.AccountRole = NewAccountRoleClient(tx.config)
+	tx.Alert = NewAlertClient(tx.config)
+	tx.Assignment = NewAssignmentClient(tx.config)
+	tx.CallTask = NewCallTaskClient(tx.config)
+	tx.ClientRequest = NewClientRequestClient(tx.config)
+	tx.ClinicSetting = NewClinicSettingClient(tx.config)
+	tx.ClinicalFinding = NewClinicalFindingClient(tx.config)
+	tx.ClinicalRecord = NewClinicalRecordClient(tx.config)
+	tx.DataBreach = NewDataBreachClient(tx.config)
+	tx.Doctor = NewDoctorClient(tx.config)
+	tx.DoctorChange = NewDoctorChangeClient(tx.config)
 	tx.Document = NewDocumentClient(tx.config)
 	tx.DocumentPage = NewDocumentPageClient(tx.config)
+	tx.EpisodeClosure = NewEpisodeClosureClient(tx.config)
+	tx.ExerciseLock = NewExerciseLockClient(tx.config)
+	tx.ExerciseResult = NewExerciseResultClient(tx.config)
 	tx.Guideline = NewGuidelineClient(tx.config)
 	tx.GuidelineBlock = NewGuidelineBlockClient(tx.config)
 	tx.GuidelineBlockEdit = NewGuidelineBlockEditClient(tx.config)
@@ -196,12 +271,30 @@ func (tx *Tx) init() {
 	tx.GuidelinePageClaim = NewGuidelinePageClaimClient(tx.config)
 	tx.GuidelineRelation = NewGuidelineRelationClient(tx.config)
 	tx.GuidelineRevision = NewGuidelineRevisionClient(tx.config)
+	tx.Notification = NewNotificationClient(tx.config)
+	tx.Patient = NewPatientClient(tx.config)
 	tx.PermissionNode = NewPermissionNodeClient(tx.config)
+	tx.Proposal = NewProposalClient(tx.config)
 	tx.RefreshToken = NewRefreshTokenClient(tx.config)
+	tx.Representative = NewRepresentativeClient(tx.config)
+	tx.RoadmapCitation = NewRoadmapCitationClient(tx.config)
+	tx.RoadmapItem = NewRoadmapItemClient(tx.config)
+	tx.RoadmapVersion = NewRoadmapVersionClient(tx.config)
 	tx.Role = NewRoleClient(tx.config)
 	tx.RoleParent = NewRoleParentClient(tx.config)
+	tx.Shift = NewShiftClient(tx.config)
+	tx.SlotWaitlistEntry = NewSlotWaitlistEntryClient(tx.config)
+	tx.StageAssessment = NewStageAssessmentClient(tx.config)
 	tx.StudioAuthorization = NewStudioAuthorizationClient(tx.config)
+	tx.Technique = NewTechniqueClient(tx.config)
+	tx.TherapistSkill = NewTherapistSkillClient(tx.config)
+	tx.TherapyOrder = NewTherapyOrderClient(tx.config)
+	tx.TherapySession = NewTherapySessionClient(tx.config)
+	tx.TreatmentConsent = NewTreatmentConsentClient(tx.config)
+	tx.TreatmentEpisode = NewTreatmentEpisodeClient(tx.config)
+	tx.Upload = NewUploadClient(tx.config)
 	tx.VerificationCode = NewVerificationCodeClient(tx.config)
+	tx.Visit = NewVisitClient(tx.config)
 }
 
 // txDriver wraps the given dialect.Tx with a nop dialect.Driver implementation.

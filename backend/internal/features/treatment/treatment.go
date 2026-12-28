@@ -1,0 +1,104 @@
+// Package treatment holds the examinations, the roadmap from its draft on, how its exercises go at the clinic and at
+// home, and the alerts that stop them.
+package treatment
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/google/uuid"
+
+	"preludehealth/backend/ent"
+	"preludehealth/backend/internal/features/guidelines"
+	"preludehealth/backend/internal/platform/care"
+	"preludehealth/backend/internal/platform/rbac"
+	"preludehealth/backend/internal/platform/rest"
+)
+
+type Feature struct {
+	*care.Clinic
+	// Library finds the passages a roadmap can cite. Nil when the search isn't set up.
+	Library *guidelines.Searcher
+}
+
+func (f *Feature) Register(grp *huma.Group) {
+	const examinations, roadmaps, proposals, training, alerts = "Examinations", "Roadmaps", "Proposals", "Training", "Alerts"
+	rest.Add(grp, roadmaps, "roadmap-current", http.MethodGet, "/episodes/{id}/roadmap", "Show the roadmap in use", 200, f.current)
+	rest.Add(grp, roadmaps, "roadmap-versions-list", http.MethodGet, "/episodes/{id}/roadmap-versions", "List a roadmap's versions", 200, f.versions)
+	rest.Add(grp, roadmaps, "roadmap-versions-get", http.MethodGet, "/roadmap-versions/{id}", "Compare a version with the one in use", 200, f.version)
+	rest.Add(grp, roadmaps, "roadmap-versions-decide", http.MethodPut, "/roadmap-versions/{id}/decision", "Approve or reject a draft", 200, f.decide)
+	rest.Add(grp, roadmaps, "roadmap-versions-pause", http.MethodPut, "/roadmap-versions/{id}/pause", "Pause the roadmap in use", 200, f.pause)
+	rest.Add(grp, roadmaps, "roadmap-versions-resume", http.MethodDelete, "/roadmap-versions/{id}/pause", "Resume a paused roadmap", 200, f.resume)
+	rest.Add(grp, roadmaps, "roadmap-versions-review", http.MethodPut, "/roadmap-versions/{id}/review", "Keep the roadmap as it is after looking again", 200, f.review)
+	rest.Add(grp, roadmaps, "treatment-consents-record", http.MethodPost, "/roadmap-versions/{id}/treatment-consents", "Record what the patient decided", 201, f.recordConsent)
+	rest.Add(grp, roadmaps, "exercise-options", http.MethodGet, "/episodes/{id}/exercise-options", "Group the exercises for a new roadmap", 200, f.options)
+	rest.Add(grp, roadmaps, "exercise-sources", http.MethodGet, "/episodes/{id}/exercise-sources", "Find guideline passages about exercises", 200, f.sources)
+	rest.Add(grp, roadmaps, "roadmap-drafts-create", http.MethodPost, "/episodes/{id}/roadmap-drafts", "Draft a roadmap", 201, f.createDraft)
+	rest.Add(grp, roadmaps, "roadmap-drafts-change", http.MethodPut, "/roadmap-versions/{id}/items", "Change the exercises of a draft", 200, f.changeDraft)
+	rest.Add(grp, training, "exercise-results-list", http.MethodGet, "/episodes/{id}/exercise-results", "Show how the exercises went", 200, f.results)
+	rest.Add(grp, training, "therapy-sessions-open", http.MethodGet, "/therapy-sessions/{id}/work", "Open a therapy session", 200, f.sessionWork)
+	rest.Add(grp, training, "therapy-sessions-record", http.MethodPut, "/therapy-sessions/{id}/record", "Record how a therapy session went", 200, f.recordSession)
+	rest.Add(grp, training, "my-exercises", http.MethodGet, "/me/exercises", "Show the caller's exercises at home", 200, f.myExercises)
+	rest.Add(grp, training, "my-exercises-record", http.MethodPost, "/me/exercises/{id}/results", "Record an exercise done at home", 201, f.recordAtHome)
+	rest.Add(grp, alerts, "alerts-list", http.MethodGet, "/alerts", "List who feels unwell", 200, f.listAlerts)
+	rest.Add(grp, alerts, "alerts-report", http.MethodPost, "/episodes/{id}/alerts", "Report that the patient feels unwell", 201, f.report)
+	rest.Add(grp, alerts, "alerts-close", http.MethodPut, "/alerts/{id}/closure", "Record what was done, and allow exercises again", 200, f.closeAlert)
+	rest.Add(grp, examinations, "examinations-list", http.MethodGet, "/episodes/{id}/examinations", "List an episode's examinations", 200, f.listExaminations)
+	rest.Add(grp, examinations, "examinations-record", http.MethodPost, "/episodes/{id}/examinations", "Record an examination, and complete its visit", 201, f.examine)
+	rest.Add(grp, examinations, "examinations-decide-stage", http.MethodPut, "/examinations/{id}/clinical-stage", "Confirm or reject a covering doctor's stage", 200, f.decideStage)
+	rest.Add(grp, roadmaps, "waiting-decisions", http.MethodGet, "/me/waiting-decisions", "List the drafts and stages waiting for the main doctor", 200, f.waitingDecisions)
+
+	rest.Add(grp, proposals, "proposals-list", http.MethodGet, "/proposals", "List therapists' proposals", 200, f.listProposals)
+	rest.Add(grp, proposals, "proposals-send", http.MethodPost, "/episodes/{id}/proposals", "Propose a change to the main doctor", 201, f.sendProposal)
+	rest.Add(grp, proposals, "proposals-decide", http.MethodPut, "/proposals/{id}/decision", "Accept or reject a proposal", 200, f.decideProposal)
+}
+
+var approver = care.Party{Relation: care.MainDoctor, Permission: rbac.RoadmapsApprove}
+
+// openVersion checks that the account is one of the parties of the version's patient.
+func (f *Feature) openVersion(
+	ctx context.Context, acc *ent.Account, id uuid.UUID, allowed ...care.Party,
+) (care.Actor, *care.Case, *ent.RoadmapVersion, error) {
+	version, err := f.DB.RoadmapVersion.Get(ctx, id)
+	if err != nil {
+		return care.Actor{}, nil, nil, err
+	}
+	cs, err := f.Case(ctx, f.DB, version.EpisodeID)
+	if err != nil {
+		return care.Actor{}, nil, nil, err
+	}
+	actor, err := f.Require(ctx, acc, cs.Patient, "roadmap_version", id, allowed...)
+	return actor, cs, version, err
+}
+
+// openEpisode is openVersion for an episode.
+func (f *Feature) openEpisode(ctx context.Context, acc *ent.Account, id uuid.UUID, allowed ...care.Party) (care.Actor, *care.Case, error) {
+	cs, err := f.Case(ctx, f.DB, id)
+	if err != nil {
+		return care.Actor{}, nil, err
+	}
+	actor, err := f.Require(ctx, acc, cs.Patient, "treatment_episode", id, allowed...)
+	return actor, cs, err
+}
+
+// tellTreatingSide tells the main doctor, the therapists and the patient's side.
+func (f *Feature) tellTreatingSide(ctx context.Context, db *ent.Client, cs *care.Case, n care.Notice) error {
+	if err := f.tellStaff(ctx, db, cs, n); err != nil {
+		return err
+	}
+	_, err := f.TellPatientSide(ctx, db, cs.Patient, care.RoadmapGroup, n)
+	return err
+}
+
+func (f *Feature) tellStaff(ctx context.Context, db *ent.Client, cs *care.Case, n care.Notice) error {
+	staff, err := care.TherapistIDs(ctx, db, cs.Episode.ID)
+	if err != nil {
+		return err
+	}
+	doctor, err := care.MainDoctorID(ctx, db, cs.Episode.ID)
+	if err != nil {
+		return err
+	}
+	return f.Tell(ctx, db, n, append(staff, doctor)...)
+}

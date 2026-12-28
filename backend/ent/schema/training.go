@@ -1,0 +1,106 @@
+package schema
+
+import (
+	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema/edge"
+	"entgo.io/ent/schema/field"
+	"entgo.io/ent/schema/index"
+)
+
+// ExerciseResult is how one exercise went: in a therapy session, or once at home when it names no session.
+type ExerciseResult struct {
+	ent.Schema
+}
+
+func (ExerciseResult) Fields() []ent.Field {
+	return []ent.Field{
+		recordID(),
+		field.UUID("episode_id", uuidType),
+		field.UUID("roadmap_item_id", uuidType),
+		field.UUID("therapy_session_id", uuidType).Optional().Nillable(),
+		field.Enum("result").Values("done", "partial", "not_done"),
+		field.Text("reason").Optional().Nillable(),
+		field.Time("done_on").SchemaType(dateColumn),
+		field.Int64("recorded_by"),
+		createdAt(),
+	}
+}
+
+func (ExerciseResult) Edges() []ent.Edge {
+	return []ent.Edge{
+		link("episode", TreatmentEpisode.Type, "episode_id"),
+		link("roadmap_item", RoadmapItem.Type, "roadmap_item_id"),
+		optionalLink("therapy_session", TherapySession.Type, "therapy_session_id"),
+		link("recorder", Account.Type, "recorded_by"),
+	}
+}
+
+func (ExerciseResult) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("episode_id", "done_on"),
+		index.Fields("therapy_session_id", "roadmap_item_id").Unique(),
+	}
+}
+
+// Alert is somebody feeling unwell. While one is open, no exercise of the episode may be done.
+type Alert struct {
+	ent.Schema
+}
+
+func (Alert) Fields() []ent.Field {
+	return []ent.Field{
+		recordID(),
+		field.UUID("episode_id", uuidType),
+		// By fixed rules, from the symptoms. Another report about the same episode only ever raises it.
+		field.Enum("level").Values("urgent", "attention"),
+		field.JSON("symptoms", []string{}),
+		field.Text("note").Optional().Nillable(),
+		field.Int64("reported_by"),
+		// The last report, which an examination has to come after.
+		field.Time("reported_at"),
+		createdAt(),
+		// When those who see every roadmap heard that it is still open after the clinic's limit.
+		field.Time("escalated_at").Optional().Nillable(),
+		field.Bool("is_false_alarm").Default(false),
+		field.Text("outcome").Optional().Nillable(),
+		field.Int64("closed_by").Optional().Nillable(),
+		field.Time("closed_at").Optional().Nillable(),
+	}
+}
+
+func (Alert) Edges() []ent.Edge {
+	return []ent.Edge{
+		link("episode", TreatmentEpisode.Type, "episode_id"),
+		link("reporter", Account.Type, "reported_by"),
+		optionalLink("closer", Account.Type, "closed_by"),
+	}
+}
+
+func (Alert) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("episode_id").Unique().StorageKey("alerts_one_open").
+			Annotations(entsql.IndexWhere("(closed_at IS NULL)")),
+	}
+}
+
+// Upload is a file somebody attached as evidence, such as a signed consent. The content is in the private bucket.
+type Upload struct {
+	ent.Schema
+}
+
+func (Upload) Fields() []ent.Field {
+	return []ent.Field{
+		recordID(),
+		field.Enum("kind").Values("treatment_consent"),
+		field.String("content_type").MaxLen(50),
+		field.Int64("size_bytes").Positive(),
+		field.Int64("uploaded_by"),
+		createdAt(),
+	}
+}
+
+func (Upload) Edges() []ent.Edge {
+	return []ent.Edge{edge.To("uploader", Account.Type).Field("uploaded_by").Unique().Required().
+		Annotations(entsql.OnDelete(entsql.NoAction))}
+}

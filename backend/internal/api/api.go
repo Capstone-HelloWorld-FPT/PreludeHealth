@@ -3,6 +3,7 @@ package api
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/anthropics/anthropic-sdk-go/option"
 	"github.com/danielgtaylor/huma/v2"
@@ -13,13 +14,24 @@ import (
 	"preludehealth/backend/internal/features/accounts"
 	"preludehealth/backend/internal/features/auditlogs"
 	"preludehealth/backend/internal/features/auth"
+	"preludehealth/backend/internal/features/bookings"
 	"preludehealth/backend/internal/features/chat"
+	"preludehealth/backend/internal/features/clinicsettings"
+	"preludehealth/backend/internal/features/databreaches"
 	"preludehealth/backend/internal/features/documents"
+	"preludehealth/backend/internal/features/exercises"
 	"preludehealth/backend/internal/features/guidelines"
+	"preludehealth/backend/internal/features/notifications"
+	"preludehealth/backend/internal/features/patients"
 	"preludehealth/backend/internal/features/permissions"
 	"preludehealth/backend/internal/features/profile"
 	"preludehealth/backend/internal/features/roles"
+	"preludehealth/backend/internal/features/shifts"
+	"preludehealth/backend/internal/features/staffing"
+	"preludehealth/backend/internal/features/treatment"
+	"preludehealth/backend/internal/features/uploads"
 	"preludehealth/backend/internal/platform/authn"
+	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/config"
 	"preludehealth/backend/internal/platform/mailer"
 	"preludehealth/backend/internal/platform/ratelimit"
@@ -29,7 +41,7 @@ import (
 
 // New builds the HTTP handler and Huma API.
 // Passing client == nil is supported so cmd/openapi can emit OpenAPI 3.1 without a database.
-func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder) (http.Handler, huma.API) {
+func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, clinic *care.Clinic) (http.Handler, huma.API) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /up", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -49,7 +61,7 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder) (
 		SecureCookies: cfg.IsProduction(),
 	}
 	authenticator := &authn.Authenticator{DB: client, Tokens: tokens}
-	checker := &rbac.Checker{DB: client, SuperAdmins: cfg.SuperAdmins}
+	checker := clinic.Checker
 	mail := &mailer.Sender{
 		From:         cfg.MailFrom,
 		ResendAPIKey: cfg.ResendAPIKey,
@@ -90,13 +102,29 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder) (
 	(&roles.Feature{DB: client, Checker: checker}).Register(authed)
 	(&accounts.Feature{DB: client, Checker: checker}).Register(authed)
 	(&guidelines.Feature{DB: client, Checker: checker, Files: s3}).Register(authed, mux, authenticator)
-
 	(&documents.Feature{DB: client, Checker: checker, Files: s3, CanProcess: cfg.AIAPIKey != ""}).Register(authed, mux, authenticator)
+
+	(&clinicsettings.Feature{Clinic: clinic}).Register(authed)
+	(&notifications.Feature{DB: client, Now: clinic.Now}).Register(authed)
+	(&databreaches.Feature{Clinic: clinic}).Register(authed)
+	(&patients.Feature{Clinic: clinic}).Register(authed)
+	(&shifts.Feature{Clinic: clinic}).Register(authed)
+	(&exercises.Feature{Clinic: clinic}).Register(authed)
+	(&uploads.Feature{Clinic: clinic, Bucket: s3}).Register(mux, authenticator)
+	searcher := &guidelines.Searcher{DB: client, Embedder: embedder}
+	treating := &treatment.Feature{Clinic: clinic}
+	if cfg.AIAPIKey != "" {
+		treating.Library = searcher
+	}
+	treating.Register(authed)
+	visits := &bookings.Feature{Clinic: clinic}
+	visits.Register(authed)
+	(&staffing.Feature{Clinic: clinic, Bookings: visits}).Register(authed)
 
 	assistant := &chat.Feature{
 		Checker:  checker,
 		Limiter:  limiter,
-		Searcher: &guidelines.Searcher{DB: client, Embedder: embedder},
+		Searcher: searcher,
 	}
 	if cfg.AIAPIKey != "" {
 		assistant.Model = anthropic.New(cfg.AIAPIKey, cfg.ChatModel,
@@ -105,6 +133,18 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder) (
 	assistant.Register(mux, authenticator)
 
 	return mux, humaAPI
+}
+
+// NewClinic is what the slices about treatment share. Connect each part of care.Ports here once it is built; until then,
+// what needs it answers 503.
+func NewClinic(cfg config.Config, client *ent.Client) *care.Clinic {
+	ports := care.Unconnected()
+	ports.Shifts = shifts.Calendar{}
+	ports.Consents, ports.DecisionMakers, ports.Caregivers = patients.Consents{}, patients.DecisionMakers{}, patients.Caregivers{}
+	ports.ExerciseFits, ports.Files = exercises.Fits{}, uploads.Files{}
+	return &care.Clinic{
+		DB: client, Checker: &rbac.Checker{DB: client, SuperAdmins: cfg.SuperAdmins}, Clock: time.Now, Ports: ports,
+	}
 }
 
 // PrivateBucket is where guidelines' PDFs and avatars are stored.

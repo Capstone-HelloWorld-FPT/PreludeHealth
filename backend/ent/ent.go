@@ -9,8 +9,21 @@ import (
 	"preludehealth/backend/ent/accesslog"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/accountrole"
+	"preludehealth/backend/ent/alert"
+	"preludehealth/backend/ent/assignment"
+	"preludehealth/backend/ent/calltask"
+	"preludehealth/backend/ent/clientrequest"
+	"preludehealth/backend/ent/clinicalfinding"
+	"preludehealth/backend/ent/clinicalrecord"
+	"preludehealth/backend/ent/clinicsetting"
+	"preludehealth/backend/ent/databreach"
+	"preludehealth/backend/ent/doctor"
+	"preludehealth/backend/ent/doctorchange"
 	"preludehealth/backend/ent/document"
 	"preludehealth/backend/ent/documentpage"
+	"preludehealth/backend/ent/episodeclosure"
+	"preludehealth/backend/ent/exerciselock"
+	"preludehealth/backend/ent/exerciseresult"
 	"preludehealth/backend/ent/guideline"
 	"preludehealth/backend/ent/guidelineblock"
 	"preludehealth/backend/ent/guidelineblockedit"
@@ -19,12 +32,30 @@ import (
 	"preludehealth/backend/ent/guidelinepageclaim"
 	"preludehealth/backend/ent/guidelinerelation"
 	"preludehealth/backend/ent/guidelinerevision"
+	"preludehealth/backend/ent/notification"
+	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/permissionnode"
+	"preludehealth/backend/ent/proposal"
 	"preludehealth/backend/ent/refreshtoken"
+	"preludehealth/backend/ent/representative"
+	"preludehealth/backend/ent/roadmapcitation"
+	"preludehealth/backend/ent/roadmapitem"
+	"preludehealth/backend/ent/roadmapversion"
 	"preludehealth/backend/ent/role"
 	"preludehealth/backend/ent/roleparent"
+	"preludehealth/backend/ent/shift"
+	"preludehealth/backend/ent/slotwaitlistentry"
+	"preludehealth/backend/ent/stageassessment"
 	"preludehealth/backend/ent/studioauthorization"
+	"preludehealth/backend/ent/technique"
+	"preludehealth/backend/ent/therapistskill"
+	"preludehealth/backend/ent/therapyorder"
+	"preludehealth/backend/ent/therapysession"
+	"preludehealth/backend/ent/treatmentconsent"
+	"preludehealth/backend/ent/treatmentepisode"
+	"preludehealth/backend/ent/upload"
 	"preludehealth/backend/ent/verificationcode"
+	"preludehealth/backend/ent/visit"
 	"reflect"
 	"sync"
 
@@ -94,8 +125,21 @@ func checkColumn(t, c string) error {
 			accesslog.Table:           accesslog.ValidColumn,
 			account.Table:             account.ValidColumn,
 			accountrole.Table:         accountrole.ValidColumn,
+			alert.Table:               alert.ValidColumn,
+			assignment.Table:          assignment.ValidColumn,
+			calltask.Table:            calltask.ValidColumn,
+			clientrequest.Table:       clientrequest.ValidColumn,
+			clinicsetting.Table:       clinicsetting.ValidColumn,
+			clinicalfinding.Table:     clinicalfinding.ValidColumn,
+			clinicalrecord.Table:      clinicalrecord.ValidColumn,
+			databreach.Table:          databreach.ValidColumn,
+			doctor.Table:              doctor.ValidColumn,
+			doctorchange.Table:        doctorchange.ValidColumn,
 			document.Table:            document.ValidColumn,
 			documentpage.Table:        documentpage.ValidColumn,
+			episodeclosure.Table:      episodeclosure.ValidColumn,
+			exerciselock.Table:        exerciselock.ValidColumn,
+			exerciseresult.Table:      exerciseresult.ValidColumn,
 			guideline.Table:           guideline.ValidColumn,
 			guidelineblock.Table:      guidelineblock.ValidColumn,
 			guidelineblockedit.Table:  guidelineblockedit.ValidColumn,
@@ -104,12 +148,30 @@ func checkColumn(t, c string) error {
 			guidelinepageclaim.Table:  guidelinepageclaim.ValidColumn,
 			guidelinerelation.Table:   guidelinerelation.ValidColumn,
 			guidelinerevision.Table:   guidelinerevision.ValidColumn,
+			notification.Table:        notification.ValidColumn,
+			patient.Table:             patient.ValidColumn,
 			permissionnode.Table:      permissionnode.ValidColumn,
+			proposal.Table:            proposal.ValidColumn,
 			refreshtoken.Table:        refreshtoken.ValidColumn,
+			representative.Table:      representative.ValidColumn,
+			roadmapcitation.Table:     roadmapcitation.ValidColumn,
+			roadmapitem.Table:         roadmapitem.ValidColumn,
+			roadmapversion.Table:      roadmapversion.ValidColumn,
 			role.Table:                role.ValidColumn,
 			roleparent.Table:          roleparent.ValidColumn,
+			shift.Table:               shift.ValidColumn,
+			slotwaitlistentry.Table:   slotwaitlistentry.ValidColumn,
+			stageassessment.Table:     stageassessment.ValidColumn,
 			studioauthorization.Table: studioauthorization.ValidColumn,
+			technique.Table:           technique.ValidColumn,
+			therapistskill.Table:      therapistskill.ValidColumn,
+			therapyorder.Table:        therapyorder.ValidColumn,
+			therapysession.Table:      therapysession.ValidColumn,
+			treatmentconsent.Table:    treatmentconsent.ValidColumn,
+			treatmentepisode.Table:    treatmentepisode.ValidColumn,
+			upload.Table:              upload.ValidColumn,
 			verificationcode.Table:    verificationcode.ValidColumn,
+			visit.Table:               visit.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

@@ -13,6 +13,9 @@ var (
 	AccessLogsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "account_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "actor_role", Type: field.TypeString, Nullable: true, Size: 30},
+		{Name: "patient_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "episode_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "action", Type: field.TypeString, Size: 128},
 		{Name: "result", Type: field.TypeEnum, Enums: []string{"allowed", "denied"}, Default: "allowed"},
 		{Name: "entity_type", Type: field.TypeString, Nullable: true, Size: 64},
@@ -33,14 +36,19 @@ var (
 				Columns: []*schema.Column{AccessLogsColumns[1]},
 			},
 			{
+				Name:    "accesslog_patient_id",
+				Unique:  false,
+				Columns: []*schema.Column{AccessLogsColumns[3]},
+			},
+			{
 				Name:    "accesslog_action",
 				Unique:  false,
-				Columns: []*schema.Column{AccessLogsColumns[2]},
+				Columns: []*schema.Column{AccessLogsColumns[5]},
 			},
 			{
 				Name:    "accesslog_occurred_at",
 				Unique:  false,
-				Columns: []*schema.Column{AccessLogsColumns[7]},
+				Columns: []*schema.Column{AccessLogsColumns[10]},
 			},
 		},
 	}
@@ -117,6 +125,529 @@ var (
 			},
 		},
 	}
+	// AlertsColumns holds the columns for the "alerts" table.
+	AlertsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "level", Type: field.TypeEnum, Enums: []string{"urgent", "attention"}},
+		{Name: "symptoms", Type: field.TypeJSON},
+		{Name: "note", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "reported_at", Type: field.TypeTime},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "escalated_at", Type: field.TypeTime, Nullable: true},
+		{Name: "is_false_alarm", Type: field.TypeBool, Default: false},
+		{Name: "outcome", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "closed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "episode_id", Type: field.TypeUUID},
+		{Name: "reported_by", Type: field.TypeInt64},
+		{Name: "closed_by", Type: field.TypeInt64, Nullable: true},
+	}
+	// AlertsTable holds the schema information for the "alerts" table.
+	AlertsTable = &schema.Table{
+		Name:       "alerts",
+		Columns:    AlertsColumns,
+		PrimaryKey: []*schema.Column{AlertsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "alerts_treatment_episodes_episode",
+				Columns:    []*schema.Column{AlertsColumns[10]},
+				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "alerts_accounts_reporter",
+				Columns:    []*schema.Column{AlertsColumns[11]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "alerts_accounts_closer",
+				Columns:    []*schema.Column{AlertsColumns[12]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "alerts_one_open",
+				Unique:  true,
+				Columns: []*schema.Column{AlertsColumns[10]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "(closed_at IS NULL)",
+				},
+			},
+		},
+	}
+	// AssignmentsColumns holds the columns for the "assignments" table.
+	AssignmentsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "skill", Type: field.TypeEnum, Nullable: true, Enums: []string{"physical", "occupational", "speech"}},
+		{Name: "is_assessment_only", Type: field.TypeBool, Default: false},
+		{Name: "handover_note", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "started_at", Type: field.TypeTime},
+		{Name: "ended_at", Type: field.TypeTime, Nullable: true},
+		{Name: "end_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "episode_id", Type: field.TypeUUID},
+		{Name: "doctor_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "therapist_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "order_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "created_by", Type: field.TypeInt64},
+		{Name: "approved_by", Type: field.TypeInt64, Nullable: true},
+	}
+	// AssignmentsTable holds the schema information for the "assignments" table.
+	AssignmentsTable = &schema.Table{
+		Name:       "assignments",
+		Columns:    AssignmentsColumns,
+		PrimaryKey: []*schema.Column{AssignmentsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "assignments_treatment_episodes_episode",
+				Columns:    []*schema.Column{AssignmentsColumns[7]},
+				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "assignments_accounts_doctor",
+				Columns:    []*schema.Column{AssignmentsColumns[8]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "assignments_accounts_therapist",
+				Columns:    []*schema.Column{AssignmentsColumns[9]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "assignments_therapy_orders_order",
+				Columns:    []*schema.Column{AssignmentsColumns[10]},
+				RefColumns: []*schema.Column{TherapyOrdersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "assignments_accounts_creator",
+				Columns:    []*schema.Column{AssignmentsColumns[11]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "assignments_accounts_approver",
+				Columns:    []*schema.Column{AssignmentsColumns[12]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "assignment_episode_id",
+				Unique:  false,
+				Columns: []*schema.Column{AssignmentsColumns[7]},
+			},
+			{
+				Name:    "assignment_doctor_id",
+				Unique:  false,
+				Columns: []*schema.Column{AssignmentsColumns[8]},
+			},
+			{
+				Name:    "assignment_therapist_id",
+				Unique:  false,
+				Columns: []*schema.Column{AssignmentsColumns[9]},
+			},
+			{
+				Name:    "assignments_one_main_doctor",
+				Unique:  true,
+				Columns: []*schema.Column{AssignmentsColumns[7]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "((ended_at IS NULL) AND (doctor_id IS NOT NULL))",
+				},
+			},
+			{
+				Name:    "assignments_one_therapist_per_skill",
+				Unique:  true,
+				Columns: []*schema.Column{AssignmentsColumns[7], AssignmentsColumns[1]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "((ended_at IS NULL) AND (therapist_id IS NOT NULL) AND (NOT is_assessment_only))",
+				},
+			},
+		},
+	}
+	// CallTasksColumns holds the columns for the "call_tasks" table.
+	CallTasksColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"choose_day", "rebook", "book_planned", "slot_free", "tell_change", "ask_why_cancelled"}},
+		{Name: "result", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "outcome", Type: field.TypeEnum, Nullable: true, Enums: []string{"reached", "no_answer", "wrong_number", "wants_to_stop", "in_hospital"}},
+		{Name: "done_at", Type: field.TypeTime, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "patient_id", Type: field.TypeUUID},
+		{Name: "episode_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "visit_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "therapy_session_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "done_by", Type: field.TypeInt64, Nullable: true},
+	}
+	// CallTasksTable holds the schema information for the "call_tasks" table.
+	CallTasksTable = &schema.Table{
+		Name:       "call_tasks",
+		Columns:    CallTasksColumns,
+		PrimaryKey: []*schema.Column{CallTasksColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "call_tasks_patients_patient",
+				Columns:    []*schema.Column{CallTasksColumns[6]},
+				RefColumns: []*schema.Column{PatientsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "call_tasks_treatment_episodes_episode",
+				Columns:    []*schema.Column{CallTasksColumns[7]},
+				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "call_tasks_visits_visit",
+				Columns:    []*schema.Column{CallTasksColumns[8]},
+				RefColumns: []*schema.Column{VisitsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "call_tasks_therapy_sessions_therapy_session",
+				Columns:    []*schema.Column{CallTasksColumns[9]},
+				RefColumns: []*schema.Column{TherapySessionsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "call_tasks_accounts_finisher",
+				Columns:    []*schema.Column{CallTasksColumns[10]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "calltask_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{CallTasksColumns[5]},
+			},
+			{
+				Name:    "call_tasks_one_open_per_patient",
+				Unique:  true,
+				Columns: []*schema.Column{CallTasksColumns[6], CallTasksColumns[1]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "((done_at IS NULL) AND (episode_id IS NULL) AND (visit_id IS NULL) AND (therapy_session_id IS NULL))",
+				},
+			},
+			{
+				Name:    "call_tasks_one_open_per_episode",
+				Unique:  true,
+				Columns: []*schema.Column{CallTasksColumns[7], CallTasksColumns[1]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "((done_at IS NULL) AND (episode_id IS NOT NULL))",
+				},
+			},
+			{
+				Name:    "call_tasks_one_open_per_visit",
+				Unique:  true,
+				Columns: []*schema.Column{CallTasksColumns[8], CallTasksColumns[1]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "((done_at IS NULL) AND (visit_id IS NOT NULL))",
+				},
+			},
+			{
+				Name:    "call_tasks_one_open_per_session",
+				Unique:  true,
+				Columns: []*schema.Column{CallTasksColumns[9], CallTasksColumns[1]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "((done_at IS NULL) AND (therapy_session_id IS NOT NULL))",
+				},
+			},
+		},
+	}
+	// ClientRequestsColumns holds the columns for the "client_requests" table.
+	ClientRequestsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "client_key", Type: field.TypeUUID},
+		{Name: "action", Type: field.TypeString, Size: 40},
+		{Name: "outcome_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "account_id", Type: field.TypeInt64},
+	}
+	// ClientRequestsTable holds the schema information for the "client_requests" table.
+	ClientRequestsTable = &schema.Table{
+		Name:       "client_requests",
+		Columns:    ClientRequestsColumns,
+		PrimaryKey: []*schema.Column{ClientRequestsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "client_requests_accounts_account",
+				Columns:    []*schema.Column{ClientRequestsColumns[5]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "clientrequest_account_id_client_key",
+				Unique:  true,
+				Columns: []*schema.Column{ClientRequestsColumns[5], ClientRequestsColumns[1]},
+			},
+		},
+	}
+	// ClinicSettingsColumns holds the columns for the "clinic_settings" table.
+	ClinicSettingsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "key", Type: field.TypeString, Size: 50},
+		{Name: "version_no", Type: field.TypeInt},
+		{Name: "value", Type: field.TypeJSON},
+		{Name: "reason", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "changed_by", Type: field.TypeInt64},
+	}
+	// ClinicSettingsTable holds the schema information for the "clinic_settings" table.
+	ClinicSettingsTable = &schema.Table{
+		Name:       "clinic_settings",
+		Columns:    ClinicSettingsColumns,
+		PrimaryKey: []*schema.Column{ClinicSettingsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "clinic_settings_accounts_changer",
+				Columns:    []*schema.Column{ClinicSettingsColumns[6]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "clinicsetting_key_version_no",
+				Unique:  true,
+				Columns: []*schema.Column{ClinicSettingsColumns[1], ClinicSettingsColumns[2]},
+			},
+		},
+	}
+	// ClinicalFindingsColumns holds the columns for the "clinical_findings" table.
+	ClinicalFindingsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "factor_code", Type: field.TypeString, Size: 50},
+		{Name: "body_region", Type: field.TypeString, Nullable: true, Size: 50},
+		{Name: "value", Type: field.TypeString},
+		{Name: "grade", Type: field.TypeInt, Nullable: true},
+		{Name: "examined_on", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "clinical_record_id", Type: field.TypeUUID},
+	}
+	// ClinicalFindingsTable holds the schema information for the "clinical_findings" table.
+	ClinicalFindingsTable = &schema.Table{
+		Name:       "clinical_findings",
+		Columns:    ClinicalFindingsColumns,
+		PrimaryKey: []*schema.Column{ClinicalFindingsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "clinical_findings_clinical_records_clinical_record",
+				Columns:    []*schema.Column{ClinicalFindingsColumns[6]},
+				RefColumns: []*schema.Column{ClinicalRecordsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "clinicalfinding_clinical_record_id",
+				Unique:  false,
+				Columns: []*schema.Column{ClinicalFindingsColumns[6]},
+			},
+		},
+	}
+	// ClinicalRecordsColumns holds the columns for the "clinical_records" table.
+	ClinicalRecordsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "version_no", Type: field.TypeInt},
+		{Name: "diagnosis", Type: field.TypeString, Size: 2147483647},
+		{Name: "is_stroke", Type: field.TypeBool, Default: false},
+		{Name: "stroke_type", Type: field.TypeEnum, Nullable: true, Enums: []string{"ischemic", "hemorrhagic", "unknown"}},
+		{Name: "affected_side", Type: field.TypeEnum, Nullable: true, Enums: []string{"left", "right", "bilateral"}},
+		{Name: "onset_at", Type: field.TypeTime, Nullable: true},
+		{Name: "onset_estimated", Type: field.TypeBool, Default: false},
+		{Name: "is_new_stroke_suspected", Type: field.TypeBool, Default: false},
+		{Name: "medical_history", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "is_outpatient_fit", Type: field.TypeBool, Nullable: true},
+		{Name: "outpatient_fit_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "comorbidities", Type: field.TypeJSON},
+		{Name: "current_medicines", Type: field.TypeJSON},
+		{Name: "discharge_paper_file_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "discharge_paper_issuer", Type: field.TypeString, Nullable: true},
+		{Name: "discharge_paper_date", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "discharge_paper_missing_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "recorded_at", Type: field.TypeTime},
+		{Name: "episode_id", Type: field.TypeUUID},
+		{Name: "visit_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "created_by", Type: field.TypeInt64},
+	}
+	// ClinicalRecordsTable holds the schema information for the "clinical_records" table.
+	ClinicalRecordsTable = &schema.Table{
+		Name:       "clinical_records",
+		Columns:    ClinicalRecordsColumns,
+		PrimaryKey: []*schema.Column{ClinicalRecordsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "clinical_records_treatment_episodes_episode",
+				Columns:    []*schema.Column{ClinicalRecordsColumns[19]},
+				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "clinical_records_visits_visit",
+				Columns:    []*schema.Column{ClinicalRecordsColumns[20]},
+				RefColumns: []*schema.Column{VisitsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "clinical_records_accounts_creator",
+				Columns:    []*schema.Column{ClinicalRecordsColumns[21]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "clinicalrecord_episode_id_version_no",
+				Unique:  true,
+				Columns: []*schema.Column{ClinicalRecordsColumns[19], ClinicalRecordsColumns[1]},
+			},
+		},
+	}
+	// DataBreachesColumns holds the columns for the "data_breaches" table.
+	DataBreachesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "detected_at", Type: field.TypeTime},
+		{Name: "is_attack", Type: field.TypeBool, Default: false},
+		{Name: "data_kinds", Type: field.TypeString, Size: 2147483647},
+		{Name: "affected_count", Type: field.TypeInt, Nullable: true},
+		{Name: "consequences", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "actions_taken", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "breach_level", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "concluded_at", Type: field.TypeTime, Nullable: true},
+		{Name: "attack_reported_at", Type: field.TypeTime, Nullable: true},
+		{Name: "authority_notified_at", Type: field.TypeTime, Nullable: true},
+		{Name: "patients_notified_at", Type: field.TypeTime, Nullable: true},
+		{Name: "resolved_at", Type: field.TypeTime, Nullable: true},
+		{Name: "attack_reminders_sent", Type: field.TypeInt, Default: 0},
+		{Name: "authority_reminders_sent", Type: field.TypeInt, Default: 0},
+		{Name: "patient_reminders_sent", Type: field.TypeInt, Default: 0},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "reported_by", Type: field.TypeInt64},
+		{Name: "concluded_by", Type: field.TypeInt64, Nullable: true},
+	}
+	// DataBreachesTable holds the schema information for the "data_breaches" table.
+	DataBreachesTable = &schema.Table{
+		Name:       "data_breaches",
+		Columns:    DataBreachesColumns,
+		PrimaryKey: []*schema.Column{DataBreachesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "data_breaches_accounts_reporter",
+				Columns:    []*schema.Column{DataBreachesColumns[17]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "data_breaches_accounts_concluder",
+				Columns:    []*schema.Column{DataBreachesColumns[18]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+	}
+	// DoctorsColumns holds the columns for the "doctors" table.
+	DoctorsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "max_patients", Type: field.TypeInt, Default: 0},
+		{Name: "account_id", Type: field.TypeInt64},
+	}
+	// DoctorsTable holds the schema information for the "doctors" table.
+	DoctorsTable = &schema.Table{
+		Name:       "doctors",
+		Columns:    DoctorsColumns,
+		PrimaryKey: []*schema.Column{DoctorsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "doctors_accounts_account",
+				Columns:    []*schema.Column{DoctorsColumns[2]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+	}
+	// DoctorChangesColumns holds the columns for the "doctor_changes" table.
+	DoctorChangesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "reason", Type: field.TypeString, Size: 2147483647},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "approved", "rejected"}, Default: "pending"},
+		{Name: "handover_note", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "decision_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "decided_at", Type: field.TypeTime, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "episode_id", Type: field.TypeUUID},
+		{Name: "from_account_id", Type: field.TypeInt64},
+		{Name: "to_account_id", Type: field.TypeInt64},
+		{Name: "requested_by", Type: field.TypeInt64},
+		{Name: "handover_by", Type: field.TypeInt64, Nullable: true},
+		{Name: "decided_by", Type: field.TypeInt64, Nullable: true},
+	}
+	// DoctorChangesTable holds the schema information for the "doctor_changes" table.
+	DoctorChangesTable = &schema.Table{
+		Name:       "doctor_changes",
+		Columns:    DoctorChangesColumns,
+		PrimaryKey: []*schema.Column{DoctorChangesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "doctor_changes_treatment_episodes_episode",
+				Columns:    []*schema.Column{DoctorChangesColumns[7]},
+				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "doctor_changes_accounts_from_account",
+				Columns:    []*schema.Column{DoctorChangesColumns[8]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "doctor_changes_accounts_to_account",
+				Columns:    []*schema.Column{DoctorChangesColumns[9]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "doctor_changes_accounts_requester",
+				Columns:    []*schema.Column{DoctorChangesColumns[10]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "doctor_changes_accounts_handover_writer",
+				Columns:    []*schema.Column{DoctorChangesColumns[11]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "doctor_changes_accounts_decider",
+				Columns:    []*schema.Column{DoctorChangesColumns[12]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "doctorchange_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{DoctorChangesColumns[6]},
+			},
+			{
+				Name:    "doctor_changes_one_pending",
+				Unique:  true,
+				Columns: []*schema.Column{DoctorChangesColumns[7]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "((status)::text = 'pending'::text)",
+				},
+			},
+		},
+	}
 	// DocumentsColumns holds the columns for the "documents" table.
 	DocumentsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -184,6 +715,166 @@ var (
 				Name:    "documentpage_document_id_page",
 				Unique:  true,
 				Columns: []*schema.Column{DocumentPagesColumns[4], DocumentPagesColumns[1]},
+			},
+		},
+	}
+	// EpisodeClosuresColumns holds the columns for the "episode_closures" table.
+	EpisodeClosuresColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "reason", Type: field.TypeEnum, Enums: []string{"completed", "transferred", "patient_stopped", "lost_contact", "doctor_stopped", "out_of_scope", "condition_changed", "deceased"}},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "approved", "closed", "withdrawn", "rejected"}, Default: "pending"},
+		{Name: "summary", Type: field.TypeString, Size: 2147483647},
+		{Name: "is_commitment_signed", Type: field.TypeBool, Default: false},
+		{Name: "due_on", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "is_due_told", Type: field.TypeBool, Default: false},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "decision_note", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "decided_at", Type: field.TypeTime, Nullable: true},
+		{Name: "episode_id", Type: field.TypeUUID},
+		{Name: "requested_by", Type: field.TypeInt64},
+		{Name: "decided_by", Type: field.TypeInt64, Nullable: true},
+	}
+	// EpisodeClosuresTable holds the schema information for the "episode_closures" table.
+	EpisodeClosuresTable = &schema.Table{
+		Name:       "episode_closures",
+		Columns:    EpisodeClosuresColumns,
+		PrimaryKey: []*schema.Column{EpisodeClosuresColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "episode_closures_treatment_episodes_episode",
+				Columns:    []*schema.Column{EpisodeClosuresColumns[10]},
+				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "episode_closures_accounts_requester",
+				Columns:    []*schema.Column{EpisodeClosuresColumns[11]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "episode_closures_accounts_decider",
+				Columns:    []*schema.Column{EpisodeClosuresColumns[12]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "episode_closures_one_open",
+				Unique:  true,
+				Columns: []*schema.Column{EpisodeClosuresColumns[10]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "(((status)::text = 'pending'::text) OR ((status)::text = 'approved'::text))",
+				},
+			},
+		},
+	}
+	// ExerciseLocksColumns holds the columns for the "exercise_locks" table.
+	ExerciseLocksColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "reason", Type: field.TypeEnum, Enums: []string{"alert", "contraindicated", "not_yet", "caution"}},
+		{Name: "is_home_only", Type: field.TypeBool, Default: false},
+		{Name: "locked_at", Type: field.TypeTime},
+		{Name: "unlocked_at", Type: field.TypeTime, Nullable: true},
+		{Name: "patient_id", Type: field.TypeUUID},
+		{Name: "roadmap_item_id", Type: field.TypeUUID},
+		{Name: "clinical_record_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// ExerciseLocksTable holds the schema information for the "exercise_locks" table.
+	ExerciseLocksTable = &schema.Table{
+		Name:       "exercise_locks",
+		Columns:    ExerciseLocksColumns,
+		PrimaryKey: []*schema.Column{ExerciseLocksColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "exercise_locks_patients_patient",
+				Columns:    []*schema.Column{ExerciseLocksColumns[5]},
+				RefColumns: []*schema.Column{PatientsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "exercise_locks_roadmap_items_roadmap_item",
+				Columns:    []*schema.Column{ExerciseLocksColumns[6]},
+				RefColumns: []*schema.Column{RoadmapItemsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "exercise_locks_clinical_records_clinical_record",
+				Columns:    []*schema.Column{ExerciseLocksColumns[7]},
+				RefColumns: []*schema.Column{ClinicalRecordsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "exerciselock_roadmap_item_id",
+				Unique:  false,
+				Columns: []*schema.Column{ExerciseLocksColumns[6]},
+			},
+			{
+				Name:    "exercise_locks_one_per_reason",
+				Unique:  true,
+				Columns: []*schema.Column{ExerciseLocksColumns[6], ExerciseLocksColumns[1]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "((unlocked_at IS NULL) AND (clinical_record_id IS NOT NULL))",
+				},
+			},
+		},
+	}
+	// ExerciseResultsColumns holds the columns for the "exercise_results" table.
+	ExerciseResultsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "result", Type: field.TypeEnum, Enums: []string{"done", "partial", "not_done"}},
+		{Name: "reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "done_on", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "episode_id", Type: field.TypeUUID},
+		{Name: "roadmap_item_id", Type: field.TypeUUID},
+		{Name: "therapy_session_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "recorded_by", Type: field.TypeInt64},
+	}
+	// ExerciseResultsTable holds the schema information for the "exercise_results" table.
+	ExerciseResultsTable = &schema.Table{
+		Name:       "exercise_results",
+		Columns:    ExerciseResultsColumns,
+		PrimaryKey: []*schema.Column{ExerciseResultsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "exercise_results_treatment_episodes_episode",
+				Columns:    []*schema.Column{ExerciseResultsColumns[5]},
+				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "exercise_results_roadmap_items_roadmap_item",
+				Columns:    []*schema.Column{ExerciseResultsColumns[6]},
+				RefColumns: []*schema.Column{RoadmapItemsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "exercise_results_therapy_sessions_therapy_session",
+				Columns:    []*schema.Column{ExerciseResultsColumns[7]},
+				RefColumns: []*schema.Column{TherapySessionsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "exercise_results_accounts_recorder",
+				Columns:    []*schema.Column{ExerciseResultsColumns[8]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "exerciseresult_episode_id_done_on",
+				Unique:  false,
+				Columns: []*schema.Column{ExerciseResultsColumns[5], ExerciseResultsColumns[3]},
+			},
+			{
+				Name:    "exerciseresult_therapy_session_id_roadmap_item_id",
+				Unique:  true,
+				Columns: []*schema.Column{ExerciseResultsColumns[7], ExerciseResultsColumns[6]},
 			},
 		},
 	}
@@ -570,6 +1261,72 @@ var (
 			},
 		},
 	}
+	// NotificationsColumns holds the columns for the "notifications" table.
+	NotificationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "type", Type: field.TypeString, Size: 50},
+		{Name: "title", Type: field.TypeString, Size: 200},
+		{Name: "body", Type: field.TypeString, Size: 2147483647},
+		{Name: "read_at", Type: field.TypeTime, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "account_id", Type: field.TypeInt64},
+	}
+	// NotificationsTable holds the schema information for the "notifications" table.
+	NotificationsTable = &schema.Table{
+		Name:       "notifications",
+		Columns:    NotificationsColumns,
+		PrimaryKey: []*schema.Column{NotificationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "notifications_accounts_account",
+				Columns:    []*schema.Column{NotificationsColumns[6]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "notification_account_id_id",
+				Unique:  false,
+				Columns: []*schema.Column{NotificationsColumns[6], NotificationsColumns[0]},
+			},
+		},
+	}
+	// PatientsColumns holds the columns for the "patients" table.
+	PatientsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "first_name", Type: field.TypeString, Size: 100},
+		{Name: "middle_name", Type: field.TypeString, Nullable: true, Size: 100},
+		{Name: "last_name", Type: field.TypeString, Size: 100},
+		{Name: "date_of_birth", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "biological_sex", Type: field.TypeEnum, Nullable: true, Enums: []string{"male", "female", "intersex"}},
+		{Name: "phone", Type: field.TypeString, Nullable: true, Size: 20},
+		{Name: "app_agreed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "contact_name", Type: field.TypeString, Nullable: true, Size: 200},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "account_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "created_by", Type: field.TypeInt64},
+	}
+	// PatientsTable holds the schema information for the "patients" table.
+	PatientsTable = &schema.Table{
+		Name:       "patients",
+		Columns:    PatientsColumns,
+		PrimaryKey: []*schema.Column{PatientsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "patients_accounts_account",
+				Columns:    []*schema.Column{PatientsColumns[10]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "patients_accounts_creator",
+				Columns:    []*schema.Column{PatientsColumns[11]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+	}
 	// PermissionNodesColumns holds the columns for the "permission_nodes" table.
 	PermissionNodesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -592,6 +1349,98 @@ var (
 				Name:    "permissionnode_subject_type_subject_id_node_context",
 				Unique:  true,
 				Columns: []*schema.Column{PermissionNodesColumns[1], PermissionNodesColumns[2], PermissionNodesColumns[3], PermissionNodesColumns[5]},
+			},
+		},
+	}
+	// ProposalsColumns holds the columns for the "proposals" table.
+	ProposalsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"clinical_stage", "roadmap_change"}},
+		{Name: "target_stage", Type: field.TypeEnum, Nullable: true, Enums: []string{"flaccid", "spastic", "integration"}},
+		{Name: "changes", Type: field.TypeJSON, Nullable: true},
+		{Name: "reason", Type: field.TypeString, Size: 2147483647},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "accepted", "rejected"}, Default: "pending"},
+		{Name: "decision_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "decided_at", Type: field.TypeTime, Nullable: true},
+		{Name: "reminders_sent", Type: field.TypeInt, Default: 0},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "episode_id", Type: field.TypeUUID},
+		{Name: "therapist_id", Type: field.TypeInt64},
+		{Name: "doctor_id", Type: field.TypeInt64},
+		{Name: "roadmap_version_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "assessment_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "therapy_session_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "clinical_record_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "draft_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// ProposalsTable holds the schema information for the "proposals" table.
+	ProposalsTable = &schema.Table{
+		Name:       "proposals",
+		Columns:    ProposalsColumns,
+		PrimaryKey: []*schema.Column{ProposalsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "proposals_treatment_episodes_episode",
+				Columns:    []*schema.Column{ProposalsColumns[10]},
+				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "proposals_accounts_therapist",
+				Columns:    []*schema.Column{ProposalsColumns[11]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "proposals_accounts_doctor",
+				Columns:    []*schema.Column{ProposalsColumns[12]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "proposals_roadmap_versions_roadmap_version",
+				Columns:    []*schema.Column{ProposalsColumns[13]},
+				RefColumns: []*schema.Column{RoadmapVersionsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "proposals_stage_assessments_assessment",
+				Columns:    []*schema.Column{ProposalsColumns[14]},
+				RefColumns: []*schema.Column{StageAssessmentsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "proposals_therapy_sessions_therapy_session",
+				Columns:    []*schema.Column{ProposalsColumns[15]},
+				RefColumns: []*schema.Column{TherapySessionsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "proposals_clinical_records_clinical_record",
+				Columns:    []*schema.Column{ProposalsColumns[16]},
+				RefColumns: []*schema.Column{ClinicalRecordsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "proposals_roadmap_versions_draft",
+				Columns:    []*schema.Column{ProposalsColumns[17]},
+				RefColumns: []*schema.Column{RoadmapVersionsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "proposal_episode_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{ProposalsColumns[10], ProposalsColumns[9]},
+			},
+			{
+				Name:    "proposals_one_pending",
+				Unique:  true,
+				Columns: []*schema.Column{ProposalsColumns[10], ProposalsColumns[1]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "((status)::text = 'pending'::text)",
+				},
 			},
 		},
 	}
@@ -629,6 +1478,219 @@ var (
 				Name:    "refreshtoken_expires_at",
 				Unique:  false,
 				Columns: []*schema.Column{RefreshTokensColumns[3]},
+			},
+		},
+	}
+	// RepresentativesColumns holds the columns for the "representatives" table.
+	RepresentativesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "full_name", Type: field.TypeString, Size: 200},
+		{Name: "ended_at", Type: field.TypeTime, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "patient_id", Type: field.TypeUUID},
+		{Name: "account_id", Type: field.TypeInt64, Nullable: true},
+	}
+	// RepresentativesTable holds the schema information for the "representatives" table.
+	RepresentativesTable = &schema.Table{
+		Name:       "representatives",
+		Columns:    RepresentativesColumns,
+		PrimaryKey: []*schema.Column{RepresentativesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "representatives_patients_patient",
+				Columns:    []*schema.Column{RepresentativesColumns[4]},
+				RefColumns: []*schema.Column{PatientsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "representatives_accounts_account",
+				Columns:    []*schema.Column{RepresentativesColumns[5]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "representative_patient_id",
+				Unique:  false,
+				Columns: []*schema.Column{RepresentativesColumns[4]},
+			},
+		},
+	}
+	// RoadmapCitationsColumns holds the columns for the "roadmap_citations" table.
+	RoadmapCitationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "quote", Type: field.TypeString, Size: 2147483647},
+		{Name: "page", Type: field.TypeInt, Nullable: true},
+		{Name: "roadmap_item_id", Type: field.TypeUUID},
+		{Name: "guideline_chunk_id", Type: field.TypeInt64},
+	}
+	// RoadmapCitationsTable holds the schema information for the "roadmap_citations" table.
+	RoadmapCitationsTable = &schema.Table{
+		Name:       "roadmap_citations",
+		Columns:    RoadmapCitationsColumns,
+		PrimaryKey: []*schema.Column{RoadmapCitationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "roadmap_citations_roadmap_items_roadmap_item",
+				Columns:    []*schema.Column{RoadmapCitationsColumns[3]},
+				RefColumns: []*schema.Column{RoadmapItemsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "roadmap_citations_guideline_chunks_passage",
+				Columns:    []*schema.Column{RoadmapCitationsColumns[4]},
+				RefColumns: []*schema.Column{GuidelineChunksColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "roadmapcitation_roadmap_item_id",
+				Unique:  false,
+				Columns: []*schema.Column{RoadmapCitationsColumns[3]},
+			},
+		},
+	}
+	// RoadmapItemsColumns holds the columns for the "roadmap_items" table.
+	RoadmapItemsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "title", Type: field.TypeString, Size: 200},
+		{Name: "position", Type: field.TypeInt},
+		{Name: "change", Type: field.TypeEnum, Enums: []string{"new", "kept", "changed"}, Default: "new"},
+		{Name: "origin", Type: field.TypeEnum, Enums: []string{"ai", "doctor"}, Default: "doctor"},
+		{Name: "dose", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "frequency", Type: field.TypeString, Nullable: true},
+		{Name: "stop_signs", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "fit_group", Type: field.TypeEnum, Nullable: true, Enums: []string{"suitable", "caution"}},
+		{Name: "group_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "safety_note", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "is_home", Type: field.TypeBool, Default: false},
+		{Name: "home_days", Type: field.TypeJSON},
+		{Name: "home_times_per_day", Type: field.TypeInt, Nullable: true},
+		{Name: "home_support", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "home_stop_when", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "roadmap_version_id", Type: field.TypeUUID},
+		{Name: "technique_id", Type: field.TypeUUID},
+	}
+	// RoadmapItemsTable holds the schema information for the "roadmap_items" table.
+	RoadmapItemsTable = &schema.Table{
+		Name:       "roadmap_items",
+		Columns:    RoadmapItemsColumns,
+		PrimaryKey: []*schema.Column{RoadmapItemsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "roadmap_items_roadmap_versions_roadmap_version",
+				Columns:    []*schema.Column{RoadmapItemsColumns[16]},
+				RefColumns: []*schema.Column{RoadmapVersionsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "roadmap_items_techniques_technique",
+				Columns:    []*schema.Column{RoadmapItemsColumns[17]},
+				RefColumns: []*schema.Column{TechniquesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "roadmapitem_roadmap_version_id_technique_id",
+				Unique:  true,
+				Columns: []*schema.Column{RoadmapItemsColumns[16], RoadmapItemsColumns[17]},
+			},
+		},
+	}
+	// RoadmapVersionsColumns holds the columns for the "roadmap_versions" table.
+	RoadmapVersionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "version_no", Type: field.TypeInt},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"draft", "approved", "rejected", "outdated", "archived"}, Default: "draft"},
+		{Name: "source", Type: field.TypeEnum, Enums: []string{"doctor", "ai"}, Default: "doctor"},
+		{Name: "rejection_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "approved_at", Type: field.TypeTime, Nullable: true},
+		{Name: "paused_at", Type: field.TypeTime, Nullable: true},
+		{Name: "pause_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "needs_review_at", Type: field.TypeTime, Nullable: true},
+		{Name: "review_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "review_note", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "reviewed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "reminders_sent", Type: field.TypeInt, Default: 0},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "episode_id", Type: field.TypeUUID},
+		{Name: "clinical_record_id", Type: field.TypeUUID},
+		{Name: "paused_by_record_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "created_by", Type: field.TypeInt64, Nullable: true},
+		{Name: "approved_by", Type: field.TypeInt64, Nullable: true},
+		{Name: "based_on_version_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "consent_root_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// RoadmapVersionsTable holds the schema information for the "roadmap_versions" table.
+	RoadmapVersionsTable = &schema.Table{
+		Name:       "roadmap_versions",
+		Columns:    RoadmapVersionsColumns,
+		PrimaryKey: []*schema.Column{RoadmapVersionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "roadmap_versions_treatment_episodes_episode",
+				Columns:    []*schema.Column{RoadmapVersionsColumns[14]},
+				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "roadmap_versions_clinical_records_clinical_record",
+				Columns:    []*schema.Column{RoadmapVersionsColumns[15]},
+				RefColumns: []*schema.Column{ClinicalRecordsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "roadmap_versions_clinical_records_pausing_record",
+				Columns:    []*schema.Column{RoadmapVersionsColumns[16]},
+				RefColumns: []*schema.Column{ClinicalRecordsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "roadmap_versions_accounts_creator",
+				Columns:    []*schema.Column{RoadmapVersionsColumns[17]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "roadmap_versions_accounts_approver",
+				Columns:    []*schema.Column{RoadmapVersionsColumns[18]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "roadmap_versions_roadmap_versions_later_versions",
+				Columns:    []*schema.Column{RoadmapVersionsColumns[19]},
+				RefColumns: []*schema.Column{RoadmapVersionsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "roadmap_versions_roadmap_versions_covered_versions",
+				Columns:    []*schema.Column{RoadmapVersionsColumns[20]},
+				RefColumns: []*schema.Column{RoadmapVersionsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "roadmapversion_episode_id_version_no",
+				Unique:  true,
+				Columns: []*schema.Column{RoadmapVersionsColumns[14], RoadmapVersionsColumns[1]},
+			},
+			{
+				Name:    "roadmapversion_consent_root_id",
+				Unique:  false,
+				Columns: []*schema.Column{RoadmapVersionsColumns[20]},
+			},
+			{
+				Name:    "roadmap_versions_one_approved",
+				Unique:  true,
+				Columns: []*schema.Column{RoadmapVersionsColumns[14]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "((status)::text = 'approved'::text)",
+				},
 			},
 		},
 	}
@@ -690,6 +1752,157 @@ var (
 			},
 		},
 	}
+	// ShiftsColumns holds the columns for the "shifts" table.
+	ShiftsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "starts_at", Type: field.TypeTime},
+		{Name: "ends_at", Type: field.TypeTime},
+		{Name: "slot_minutes", Type: field.TypeInt},
+		{Name: "places", Type: field.TypeInt},
+		{Name: "cancelled_at", Type: field.TypeTime, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "account_id", Type: field.TypeInt64},
+		{Name: "created_by", Type: field.TypeInt64},
+	}
+	// ShiftsTable holds the schema information for the "shifts" table.
+	ShiftsTable = &schema.Table{
+		Name:       "shifts",
+		Columns:    ShiftsColumns,
+		PrimaryKey: []*schema.Column{ShiftsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "shifts_accounts_account",
+				Columns:    []*schema.Column{ShiftsColumns[7]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "shifts_accounts_creator",
+				Columns:    []*schema.Column{ShiftsColumns[8]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "shift_account_id_starts_at",
+				Unique:  false,
+				Columns: []*schema.Column{ShiftsColumns[7], ShiftsColumns[1]},
+			},
+			{
+				Name:    "shift_starts_at",
+				Unique:  false,
+				Columns: []*schema.Column{ShiftsColumns[1]},
+			},
+		},
+	}
+	// SlotWaitlistEntriesColumns holds the columns for the "slot_waitlist_entries" table.
+	SlotWaitlistEntriesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"visit", "therapy_session"}},
+		{Name: "wanted_from", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "wanted_until", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "ended_at", Type: field.TypeTime, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "patient_id", Type: field.TypeUUID},
+		{Name: "created_by", Type: field.TypeInt64},
+	}
+	// SlotWaitlistEntriesTable holds the schema information for the "slot_waitlist_entries" table.
+	SlotWaitlistEntriesTable = &schema.Table{
+		Name:       "slot_waitlist_entries",
+		Columns:    SlotWaitlistEntriesColumns,
+		PrimaryKey: []*schema.Column{SlotWaitlistEntriesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "slot_waitlist_entries_patients_patient",
+				Columns:    []*schema.Column{SlotWaitlistEntriesColumns[6]},
+				RefColumns: []*schema.Column{PatientsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "slot_waitlist_entries_accounts_creator",
+				Columns:    []*schema.Column{SlotWaitlistEntriesColumns[7]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "slotwaitlistentry_wanted_until",
+				Unique:  false,
+				Columns: []*schema.Column{SlotWaitlistEntriesColumns[3]},
+			},
+		},
+	}
+	// StageAssessmentsColumns holds the columns for the "stage_assessments" table.
+	StageAssessmentsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "nihss", Type: field.TypeInt, Nullable: true},
+		{Name: "mrs", Type: field.TypeInt, Nullable: true},
+		{Name: "barthel", Type: field.TypeInt, Nullable: true},
+		{Name: "time_stage", Type: field.TypeEnum, Nullable: true, Enums: []string{"hyperacute", "early_recovery", "late_recovery", "chronic"}},
+		{Name: "time_stage_source", Type: field.TypeEnum, Nullable: true, Enums: []string{"auto", "override"}},
+		{Name: "override_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "clinical_stage", Type: field.TypeEnum, Nullable: true, Enums: []string{"flaccid", "spastic", "integration"}},
+		{Name: "clinical_stage_status", Type: field.TypeEnum, Nullable: true, Enums: []string{"proposed", "confirmed", "rejected"}},
+		{Name: "clinical_stage_note", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "recorded_at", Type: field.TypeTime},
+		{Name: "episode_id", Type: field.TypeUUID},
+		{Name: "clinical_record_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "order_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "confirmed_by", Type: field.TypeInt64, Nullable: true},
+		{Name: "created_by", Type: field.TypeInt64},
+	}
+	// StageAssessmentsTable holds the schema information for the "stage_assessments" table.
+	StageAssessmentsTable = &schema.Table{
+		Name:       "stage_assessments",
+		Columns:    StageAssessmentsColumns,
+		PrimaryKey: []*schema.Column{StageAssessmentsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "stage_assessments_treatment_episodes_episode",
+				Columns:    []*schema.Column{StageAssessmentsColumns[11]},
+				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "stage_assessments_clinical_records_clinical_record",
+				Columns:    []*schema.Column{StageAssessmentsColumns[12]},
+				RefColumns: []*schema.Column{ClinicalRecordsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "stage_assessments_therapy_orders_order",
+				Columns:    []*schema.Column{StageAssessmentsColumns[13]},
+				RefColumns: []*schema.Column{TherapyOrdersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "stage_assessments_accounts_confirmer",
+				Columns:    []*schema.Column{StageAssessmentsColumns[14]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "stage_assessments_accounts_creator",
+				Columns:    []*schema.Column{StageAssessmentsColumns[15]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "stageassessment_episode_id_recorded_at",
+				Unique:  false,
+				Columns: []*schema.Column{StageAssessmentsColumns[11], StageAssessmentsColumns[10]},
+			},
+			{
+				Name:    "stageassessment_clinical_record_id",
+				Unique:  false,
+				Columns: []*schema.Column{StageAssessmentsColumns[12]},
+			},
+		},
+	}
 	// StudioAuthorizationsColumns holds the columns for the "studio_authorizations" table.
 	StudioAuthorizationsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -717,6 +1930,334 @@ var (
 				Name:    "studioauthorization_expires_at",
 				Unique:  false,
 				Columns: []*schema.Column{StudioAuthorizationsColumns[3]},
+			},
+		},
+	}
+	// TechniquesColumns holds the columns for the "techniques" table.
+	TechniquesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "code", Type: field.TypeString, Unique: true, Size: 20},
+		{Name: "name", Type: field.TypeString, Size: 200},
+		{Name: "skill", Type: field.TypeEnum, Enums: []string{"physical", "occupational", "speech"}},
+		{Name: "is_active", Type: field.TypeBool, Default: true},
+		{Name: "reference", Type: field.TypeString, Size: 300, Default: ""},
+		{Name: "usual_time", Type: field.TypeString, Size: 100, Default: ""},
+		{Name: "reviewed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "guideline_chunk_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "reviewed_by", Type: field.TypeInt64, Nullable: true},
+	}
+	// TechniquesTable holds the schema information for the "techniques" table.
+	TechniquesTable = &schema.Table{
+		Name:       "techniques",
+		Columns:    TechniquesColumns,
+		PrimaryKey: []*schema.Column{TechniquesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "techniques_guideline_chunks_source",
+				Columns:    []*schema.Column{TechniquesColumns[8]},
+				RefColumns: []*schema.Column{GuidelineChunksColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "techniques_accounts_reviewer",
+				Columns:    []*schema.Column{TechniquesColumns[9]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+	}
+	// TherapistSkillsColumns holds the columns for the "therapist_skills" table.
+	TherapistSkillsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "skill", Type: field.TypeEnum, Enums: []string{"physical", "occupational", "speech"}},
+		{Name: "therapist_id", Type: field.TypeInt64},
+	}
+	// TherapistSkillsTable holds the schema information for the "therapist_skills" table.
+	TherapistSkillsTable = &schema.Table{
+		Name:       "therapist_skills",
+		Columns:    TherapistSkillsColumns,
+		PrimaryKey: []*schema.Column{TherapistSkillsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "therapist_skills_accounts_therapist",
+				Columns:    []*schema.Column{TherapistSkillsColumns[2]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "therapistskill_therapist_id_skill",
+				Unique:  true,
+				Columns: []*schema.Column{TherapistSkillsColumns[2], TherapistSkillsColumns[1]},
+			},
+		},
+	}
+	// TherapyOrdersColumns holds the columns for the "therapy_orders" table.
+	TherapyOrdersColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"therapy", "assessment"}},
+		{Name: "skill", Type: field.TypeEnum, Enums: []string{"physical", "occupational", "speech"}},
+		{Name: "session_count", Type: field.TypeInt, Nullable: true},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"waiting", "assigned", "completed", "cancelled"}, Default: "waiting"},
+		{Name: "ended_at", Type: field.TypeTime, Nullable: true},
+		{Name: "waiting_reminded_at", Type: field.TypeTime, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "episode_id", Type: field.TypeUUID},
+		{Name: "doctor_id", Type: field.TypeInt64},
+		{Name: "roadmap_version_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "preferred_therapist_id", Type: field.TypeInt64, Nullable: true},
+	}
+	// TherapyOrdersTable holds the schema information for the "therapy_orders" table.
+	TherapyOrdersTable = &schema.Table{
+		Name:       "therapy_orders",
+		Columns:    TherapyOrdersColumns,
+		PrimaryKey: []*schema.Column{TherapyOrdersColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "therapy_orders_treatment_episodes_episode",
+				Columns:    []*schema.Column{TherapyOrdersColumns[8]},
+				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "therapy_orders_accounts_doctor",
+				Columns:    []*schema.Column{TherapyOrdersColumns[9]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "therapy_orders_roadmap_versions_roadmap_version",
+				Columns:    []*schema.Column{TherapyOrdersColumns[10]},
+				RefColumns: []*schema.Column{RoadmapVersionsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "therapy_orders_accounts_preferred_therapist",
+				Columns:    []*schema.Column{TherapyOrdersColumns[11]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "therapyorder_episode_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{TherapyOrdersColumns[8], TherapyOrdersColumns[7]},
+			},
+		},
+	}
+	// TherapySessionsColumns holds the columns for the "therapy_sessions" table.
+	TherapySessionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"booked", "checked_in", "recorded", "not_done", "missed", "cancelled"}, Default: "booked"},
+		{Name: "is_assessment_only", Type: field.TypeBool, Default: false},
+		{Name: "starts_at", Type: field.TypeTime},
+		{Name: "ends_at", Type: field.TypeTime},
+		{Name: "cancel_reason", Type: field.TypeEnum, Nullable: true, Enums: []string{"busy", "health", "transport", "clinic_problem", "other", "rescheduled", "treatment_stopped"}},
+		{Name: "cancel_note", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "cancelled_at", Type: field.TypeTime, Nullable: true},
+		{Name: "systolic", Type: field.TypeInt, Nullable: true},
+		{Name: "diastolic", Type: field.TypeInt, Nullable: true},
+		{Name: "pulse", Type: field.TypeInt, Nullable: true},
+		{Name: "note", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "recorded_at", Type: field.TypeTime, Nullable: true},
+		{Name: "episode_id", Type: field.TypeUUID},
+		{Name: "order_id", Type: field.TypeUUID},
+		{Name: "therapist_id", Type: field.TypeInt64},
+		{Name: "covering_therapist_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "cancelled_by", Type: field.TypeInt64, Nullable: true},
+		{Name: "created_by", Type: field.TypeInt64},
+		{Name: "shift_id", Type: field.TypeUUID},
+		{Name: "recorded_by", Type: field.TypeInt64, Nullable: true},
+		{Name: "replaces_session_id", Type: field.TypeUUID, Unique: true, Nullable: true},
+	}
+	// TherapySessionsTable holds the schema information for the "therapy_sessions" table.
+	TherapySessionsTable = &schema.Table{
+		Name:       "therapy_sessions",
+		Columns:    TherapySessionsColumns,
+		PrimaryKey: []*schema.Column{TherapySessionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "therapy_sessions_treatment_episodes_episode",
+				Columns:    []*schema.Column{TherapySessionsColumns[13]},
+				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "therapy_sessions_therapy_orders_order",
+				Columns:    []*schema.Column{TherapySessionsColumns[14]},
+				RefColumns: []*schema.Column{TherapyOrdersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "therapy_sessions_accounts_therapist",
+				Columns:    []*schema.Column{TherapySessionsColumns[15]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "therapy_sessions_accounts_covering_therapist",
+				Columns:    []*schema.Column{TherapySessionsColumns[16]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "therapy_sessions_accounts_canceller",
+				Columns:    []*schema.Column{TherapySessionsColumns[17]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "therapy_sessions_accounts_creator",
+				Columns:    []*schema.Column{TherapySessionsColumns[18]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "therapy_sessions_shifts_shift",
+				Columns:    []*schema.Column{TherapySessionsColumns[19]},
+				RefColumns: []*schema.Column{ShiftsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "therapy_sessions_accounts_recorder",
+				Columns:    []*schema.Column{TherapySessionsColumns[20]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "therapy_sessions_therapy_sessions_replaced_by",
+				Columns:    []*schema.Column{TherapySessionsColumns[21]},
+				RefColumns: []*schema.Column{TherapySessionsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "therapysession_episode_id_starts_at",
+				Unique:  false,
+				Columns: []*schema.Column{TherapySessionsColumns[13], TherapySessionsColumns[3]},
+			},
+			{
+				Name:    "therapysession_shift_id",
+				Unique:  false,
+				Columns: []*schema.Column{TherapySessionsColumns[19]},
+			},
+		},
+	}
+	// TreatmentConsentsColumns holds the columns for the "treatment_consents" table.
+	TreatmentConsentsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "decider_kind", Type: field.TypeEnum, Enums: []string{"patient", "representative", "temporary_signer", "clinic"}},
+		{Name: "decider_name", Type: field.TypeString},
+		{Name: "decision", Type: field.TypeEnum, Enums: []string{"agreed", "refused", "withdrawn"}},
+		{Name: "reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "method", Type: field.TypeEnum, Enums: []string{"paper", "tablet", "otp"}},
+		{Name: "evidence_file_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "decided_at", Type: field.TypeTime},
+		{Name: "episode_id", Type: field.TypeUUID},
+		{Name: "roadmap_version_id", Type: field.TypeUUID},
+		{Name: "explained_by", Type: field.TypeInt64},
+		{Name: "representative_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "decider_account_id", Type: field.TypeInt64, Nullable: true},
+	}
+	// TreatmentConsentsTable holds the schema information for the "treatment_consents" table.
+	TreatmentConsentsTable = &schema.Table{
+		Name:       "treatment_consents",
+		Columns:    TreatmentConsentsColumns,
+		PrimaryKey: []*schema.Column{TreatmentConsentsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "treatment_consents_treatment_episodes_episode",
+				Columns:    []*schema.Column{TreatmentConsentsColumns[8]},
+				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "treatment_consents_roadmap_versions_roadmap_version",
+				Columns:    []*schema.Column{TreatmentConsentsColumns[9]},
+				RefColumns: []*schema.Column{RoadmapVersionsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "treatment_consents_accounts_explainer",
+				Columns:    []*schema.Column{TreatmentConsentsColumns[10]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "treatment_consents_representatives_representative",
+				Columns:    []*schema.Column{TreatmentConsentsColumns[11]},
+				RefColumns: []*schema.Column{RepresentativesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "treatment_consents_accounts_decider",
+				Columns:    []*schema.Column{TreatmentConsentsColumns[12]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "treatmentconsent_roadmap_version_id",
+				Unique:  false,
+				Columns: []*schema.Column{TreatmentConsentsColumns[9]},
+			},
+		},
+	}
+	// TreatmentEpisodesColumns holds the columns for the "treatment_episodes" table.
+	TreatmentEpisodesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "condition_code", Type: field.TypeString, Size: 20},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"admitted", "discharged", "cancelled"}, Default: "admitted"},
+		{Name: "admitted_at", Type: field.TypeTime},
+		{Name: "hospitalized_at", Type: field.TypeTime, Nullable: true},
+		{Name: "closed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "patient_id", Type: field.TypeUUID},
+	}
+	// TreatmentEpisodesTable holds the schema information for the "treatment_episodes" table.
+	TreatmentEpisodesTable = &schema.Table{
+		Name:       "treatment_episodes",
+		Columns:    TreatmentEpisodesColumns,
+		PrimaryKey: []*schema.Column{TreatmentEpisodesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "treatment_episodes_patients_patient",
+				Columns:    []*schema.Column{TreatmentEpisodesColumns[6]},
+				RefColumns: []*schema.Column{PatientsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "treatmentepisode_patient_id",
+				Unique:  false,
+				Columns: []*schema.Column{TreatmentEpisodesColumns[6]},
+			},
+		},
+	}
+	// UploadsColumns holds the columns for the "uploads" table.
+	UploadsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"treatment_consent"}},
+		{Name: "content_type", Type: field.TypeString, Size: 50},
+		{Name: "size_bytes", Type: field.TypeInt64},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "uploaded_by", Type: field.TypeInt64},
+	}
+	// UploadsTable holds the schema information for the "uploads" table.
+	UploadsTable = &schema.Table{
+		Name:       "uploads",
+		Columns:    UploadsColumns,
+		PrimaryKey: []*schema.Column{UploadsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "uploads_accounts_uploader",
+				Columns:    []*schema.Column{UploadsColumns[5]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
 			},
 		},
 	}
@@ -752,13 +2293,130 @@ var (
 			},
 		},
 	}
+	// VisitsColumns holds the columns for the "visits" table.
+	VisitsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"first", "follow_up", "review"}},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"planned", "booked", "checked_in", "completed", "missed", "cancelled"}},
+		{Name: "starts_at", Type: field.TypeTime, Nullable: true},
+		{Name: "ends_at", Type: field.TypeTime, Nullable: true},
+		{Name: "planned_week", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "due_from", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "due_until", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "tolerance_days", Type: field.TypeInt, Nullable: true},
+		{Name: "patient_choice", Type: field.TypeEnum, Nullable: true, Enums: []string{"waiting", "keep_day", "reschedule"}},
+		{Name: "checked_in_at", Type: field.TypeTime, Nullable: true},
+		{Name: "cancel_reason", Type: field.TypeEnum, Nullable: true, Enums: []string{"busy", "health", "transport", "clinic_problem", "other", "rescheduled", "treatment_stopped"}},
+		{Name: "cancel_note", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "cancelled_at", Type: field.TypeTime, Nullable: true},
+		{Name: "plan_alerted_at", Type: field.TypeTime, Nullable: true},
+		{Name: "patient_id", Type: field.TypeUUID},
+		{Name: "episode_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "doctor_id", Type: field.TypeInt64},
+		{Name: "covering_doctor_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "cancelled_by", Type: field.TypeInt64, Nullable: true},
+		{Name: "created_by", Type: field.TypeInt64},
+		{Name: "shift_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "replaces_visit_id", Type: field.TypeUUID, Unique: true, Nullable: true},
+	}
+	// VisitsTable holds the schema information for the "visits" table.
+	VisitsTable = &schema.Table{
+		Name:       "visits",
+		Columns:    VisitsColumns,
+		PrimaryKey: []*schema.Column{VisitsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "visits_patients_patient",
+				Columns:    []*schema.Column{VisitsColumns[15]},
+				RefColumns: []*schema.Column{PatientsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "visits_treatment_episodes_episode",
+				Columns:    []*schema.Column{VisitsColumns[16]},
+				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "visits_accounts_doctor",
+				Columns:    []*schema.Column{VisitsColumns[17]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "visits_accounts_covering_doctor",
+				Columns:    []*schema.Column{VisitsColumns[18]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "visits_accounts_canceller",
+				Columns:    []*schema.Column{VisitsColumns[19]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "visits_accounts_creator",
+				Columns:    []*schema.Column{VisitsColumns[20]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "visits_shifts_shift",
+				Columns:    []*schema.Column{VisitsColumns[21]},
+				RefColumns: []*schema.Column{ShiftsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "visits_visits_replaced_by",
+				Columns:    []*schema.Column{VisitsColumns[22]},
+				RefColumns: []*schema.Column{VisitsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "visit_patient_id",
+				Unique:  false,
+				Columns: []*schema.Column{VisitsColumns[15]},
+			},
+			{
+				Name:    "visit_episode_id",
+				Unique:  false,
+				Columns: []*schema.Column{VisitsColumns[16]},
+			},
+			{
+				Name:    "visit_starts_at",
+				Unique:  false,
+				Columns: []*schema.Column{VisitsColumns[3]},
+			},
+			{
+				Name:    "visit_shift_id",
+				Unique:  false,
+				Columns: []*schema.Column{VisitsColumns[21]},
+			},
+		},
+	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
 		AccessLogsTable,
 		AccountsTable,
 		AccountRolesTable,
+		AlertsTable,
+		AssignmentsTable,
+		CallTasksTable,
+		ClientRequestsTable,
+		ClinicSettingsTable,
+		ClinicalFindingsTable,
+		ClinicalRecordsTable,
+		DataBreachesTable,
+		DoctorsTable,
+		DoctorChangesTable,
 		DocumentsTable,
 		DocumentPagesTable,
+		EpisodeClosuresTable,
+		ExerciseLocksTable,
+		ExerciseResultsTable,
 		GuidelinesTable,
 		GuidelineBlocksTable,
 		GuidelineBlockEditsTable,
@@ -767,20 +2425,82 @@ var (
 		GuidelinePageClaimsTable,
 		GuidelineRelationsTable,
 		GuidelineRevisionsTable,
+		NotificationsTable,
+		PatientsTable,
 		PermissionNodesTable,
+		ProposalsTable,
 		RefreshTokensTable,
+		RepresentativesTable,
+		RoadmapCitationsTable,
+		RoadmapItemsTable,
+		RoadmapVersionsTable,
 		RolesTable,
 		RoleParentsTable,
+		ShiftsTable,
+		SlotWaitlistEntriesTable,
+		StageAssessmentsTable,
 		StudioAuthorizationsTable,
+		TechniquesTable,
+		TherapistSkillsTable,
+		TherapyOrdersTable,
+		TherapySessionsTable,
+		TreatmentConsentsTable,
+		TreatmentEpisodesTable,
+		UploadsTable,
 		VerificationCodesTable,
+		VisitsTable,
 	}
 )
 
 func init() {
 	AccountRolesTable.ForeignKeys[0].RefTable = AccountsTable
 	AccountRolesTable.ForeignKeys[1].RefTable = RolesTable
+	AlertsTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
+	AlertsTable.ForeignKeys[1].RefTable = AccountsTable
+	AlertsTable.ForeignKeys[2].RefTable = AccountsTable
+	AssignmentsTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
+	AssignmentsTable.ForeignKeys[1].RefTable = AccountsTable
+	AssignmentsTable.ForeignKeys[2].RefTable = AccountsTable
+	AssignmentsTable.ForeignKeys[3].RefTable = TherapyOrdersTable
+	AssignmentsTable.ForeignKeys[4].RefTable = AccountsTable
+	AssignmentsTable.ForeignKeys[5].RefTable = AccountsTable
+	AssignmentsTable.Annotation = &entsql.Annotation{}
+	AssignmentsTable.Annotation.Checks = map[string]string{
+		"assignments_one_assignee_rule": "(doctor_id IS NULL) <> (therapist_id IS NULL)",
+		"assignments_skill_rule":        "(therapist_id IS NULL) = (skill IS NULL)",
+	}
+	CallTasksTable.ForeignKeys[0].RefTable = PatientsTable
+	CallTasksTable.ForeignKeys[1].RefTable = TreatmentEpisodesTable
+	CallTasksTable.ForeignKeys[2].RefTable = VisitsTable
+	CallTasksTable.ForeignKeys[3].RefTable = TherapySessionsTable
+	CallTasksTable.ForeignKeys[4].RefTable = AccountsTable
+	ClientRequestsTable.ForeignKeys[0].RefTable = AccountsTable
+	ClinicSettingsTable.ForeignKeys[0].RefTable = AccountsTable
+	ClinicalFindingsTable.ForeignKeys[0].RefTable = ClinicalRecordsTable
+	ClinicalRecordsTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
+	ClinicalRecordsTable.ForeignKeys[1].RefTable = VisitsTable
+	ClinicalRecordsTable.ForeignKeys[2].RefTable = AccountsTable
+	DataBreachesTable.ForeignKeys[0].RefTable = AccountsTable
+	DataBreachesTable.ForeignKeys[1].RefTable = AccountsTable
+	DoctorsTable.ForeignKeys[0].RefTable = AccountsTable
+	DoctorChangesTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
+	DoctorChangesTable.ForeignKeys[1].RefTable = AccountsTable
+	DoctorChangesTable.ForeignKeys[2].RefTable = AccountsTable
+	DoctorChangesTable.ForeignKeys[3].RefTable = AccountsTable
+	DoctorChangesTable.ForeignKeys[4].RefTable = AccountsTable
+	DoctorChangesTable.ForeignKeys[5].RefTable = AccountsTable
 	DocumentsTable.ForeignKeys[0].RefTable = AccountsTable
 	DocumentPagesTable.ForeignKeys[0].RefTable = DocumentsTable
+	EpisodeClosuresTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
+	EpisodeClosuresTable.ForeignKeys[1].RefTable = AccountsTable
+	EpisodeClosuresTable.ForeignKeys[2].RefTable = AccountsTable
+	ExerciseLocksTable.ForeignKeys[0].RefTable = PatientsTable
+	ExerciseLocksTable.ForeignKeys[1].RefTable = RoadmapItemsTable
+	ExerciseLocksTable.ForeignKeys[2].RefTable = ClinicalRecordsTable
+	ExerciseResultsTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
+	ExerciseResultsTable.ForeignKeys[1].RefTable = RoadmapItemsTable
+	ExerciseResultsTable.ForeignKeys[2].RefTable = TherapySessionsTable
+	ExerciseResultsTable.ForeignKeys[3].RefTable = AccountsTable
 	GuidelinesTable.ForeignKeys[0].RefTable = AccountsTable
 	GuidelinesTable.Annotation = &entsql.Annotation{}
 	GuidelinesTable.Annotation.Checks = map[string]string{
@@ -831,9 +2551,81 @@ func init() {
 		"guideline_revisions_published_rule": "status <> 'published' OR published_at IS NOT NULL",
 		"guideline_revisions_submitted_rule": "status <> 'in_review' OR submitted_at IS NOT NULL",
 	}
+	NotificationsTable.ForeignKeys[0].RefTable = AccountsTable
+	PatientsTable.ForeignKeys[0].RefTable = AccountsTable
+	PatientsTable.ForeignKeys[1].RefTable = AccountsTable
+	ProposalsTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
+	ProposalsTable.ForeignKeys[1].RefTable = AccountsTable
+	ProposalsTable.ForeignKeys[2].RefTable = AccountsTable
+	ProposalsTable.ForeignKeys[3].RefTable = RoadmapVersionsTable
+	ProposalsTable.ForeignKeys[4].RefTable = StageAssessmentsTable
+	ProposalsTable.ForeignKeys[5].RefTable = TherapySessionsTable
+	ProposalsTable.ForeignKeys[6].RefTable = ClinicalRecordsTable
+	ProposalsTable.ForeignKeys[7].RefTable = RoadmapVersionsTable
 	RefreshTokensTable.ForeignKeys[0].RefTable = AccountsTable
+	RepresentativesTable.ForeignKeys[0].RefTable = PatientsTable
+	RepresentativesTable.ForeignKeys[1].RefTable = AccountsTable
+	RoadmapCitationsTable.ForeignKeys[0].RefTable = RoadmapItemsTable
+	RoadmapCitationsTable.ForeignKeys[1].RefTable = GuidelineChunksTable
+	RoadmapItemsTable.ForeignKeys[0].RefTable = RoadmapVersionsTable
+	RoadmapItemsTable.ForeignKeys[1].RefTable = TechniquesTable
+	RoadmapVersionsTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
+	RoadmapVersionsTable.ForeignKeys[1].RefTable = ClinicalRecordsTable
+	RoadmapVersionsTable.ForeignKeys[2].RefTable = ClinicalRecordsTable
+	RoadmapVersionsTable.ForeignKeys[3].RefTable = AccountsTable
+	RoadmapVersionsTable.ForeignKeys[4].RefTable = AccountsTable
+	RoadmapVersionsTable.ForeignKeys[5].RefTable = RoadmapVersionsTable
+	RoadmapVersionsTable.ForeignKeys[6].RefTable = RoadmapVersionsTable
 	RoleParentsTable.ForeignKeys[0].RefTable = RolesTable
 	RoleParentsTable.ForeignKeys[1].RefTable = RolesTable
+	ShiftsTable.ForeignKeys[0].RefTable = AccountsTable
+	ShiftsTable.ForeignKeys[1].RefTable = AccountsTable
+	ShiftsTable.Annotation = &entsql.Annotation{}
+	ShiftsTable.Annotation.Checks = map[string]string{
+		"shifts_time_rule": "ends_at > starts_at",
+	}
+	SlotWaitlistEntriesTable.ForeignKeys[0].RefTable = PatientsTable
+	SlotWaitlistEntriesTable.ForeignKeys[1].RefTable = AccountsTable
+	StageAssessmentsTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
+	StageAssessmentsTable.ForeignKeys[1].RefTable = ClinicalRecordsTable
+	StageAssessmentsTable.ForeignKeys[2].RefTable = TherapyOrdersTable
+	StageAssessmentsTable.ForeignKeys[3].RefTable = AccountsTable
+	StageAssessmentsTable.ForeignKeys[4].RefTable = AccountsTable
 	StudioAuthorizationsTable.ForeignKeys[0].RefTable = AccountsTable
+	TechniquesTable.ForeignKeys[0].RefTable = GuidelineChunksTable
+	TechniquesTable.ForeignKeys[1].RefTable = AccountsTable
+	TherapistSkillsTable.ForeignKeys[0].RefTable = AccountsTable
+	TherapyOrdersTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
+	TherapyOrdersTable.ForeignKeys[1].RefTable = AccountsTable
+	TherapyOrdersTable.ForeignKeys[2].RefTable = RoadmapVersionsTable
+	TherapyOrdersTable.ForeignKeys[3].RefTable = AccountsTable
+	TherapySessionsTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
+	TherapySessionsTable.ForeignKeys[1].RefTable = TherapyOrdersTable
+	TherapySessionsTable.ForeignKeys[2].RefTable = AccountsTable
+	TherapySessionsTable.ForeignKeys[3].RefTable = AccountsTable
+	TherapySessionsTable.ForeignKeys[4].RefTable = AccountsTable
+	TherapySessionsTable.ForeignKeys[5].RefTable = AccountsTable
+	TherapySessionsTable.ForeignKeys[6].RefTable = ShiftsTable
+	TherapySessionsTable.ForeignKeys[7].RefTable = AccountsTable
+	TherapySessionsTable.ForeignKeys[8].RefTable = TherapySessionsTable
+	TreatmentConsentsTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
+	TreatmentConsentsTable.ForeignKeys[1].RefTable = RoadmapVersionsTable
+	TreatmentConsentsTable.ForeignKeys[2].RefTable = AccountsTable
+	TreatmentConsentsTable.ForeignKeys[3].RefTable = RepresentativesTable
+	TreatmentConsentsTable.ForeignKeys[4].RefTable = AccountsTable
+	TreatmentEpisodesTable.ForeignKeys[0].RefTable = PatientsTable
+	UploadsTable.ForeignKeys[0].RefTable = AccountsTable
 	VerificationCodesTable.ForeignKeys[0].RefTable = AccountsTable
+	VisitsTable.ForeignKeys[0].RefTable = PatientsTable
+	VisitsTable.ForeignKeys[1].RefTable = TreatmentEpisodesTable
+	VisitsTable.ForeignKeys[2].RefTable = AccountsTable
+	VisitsTable.ForeignKeys[3].RefTable = AccountsTable
+	VisitsTable.ForeignKeys[4].RefTable = AccountsTable
+	VisitsTable.ForeignKeys[5].RefTable = AccountsTable
+	VisitsTable.ForeignKeys[6].RefTable = ShiftsTable
+	VisitsTable.ForeignKeys[7].RefTable = VisitsTable
+	VisitsTable.Annotation = &entsql.Annotation{}
+	VisitsTable.Annotation.Checks = map[string]string{
+		"visits_time_rule": "(starts_at IS NULL) = (ends_at IS NULL) AND (starts_at IS NOT NULL OR status IN ('planned', 'cancelled'))",
+	}
 }

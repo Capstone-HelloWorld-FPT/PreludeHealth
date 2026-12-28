@@ -14,8 +14,21 @@ import (
 	"preludehealth/backend/ent/accesslog"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/accountrole"
+	"preludehealth/backend/ent/alert"
+	"preludehealth/backend/ent/assignment"
+	"preludehealth/backend/ent/calltask"
+	"preludehealth/backend/ent/clientrequest"
+	"preludehealth/backend/ent/clinicalfinding"
+	"preludehealth/backend/ent/clinicalrecord"
+	"preludehealth/backend/ent/clinicsetting"
+	"preludehealth/backend/ent/databreach"
+	"preludehealth/backend/ent/doctor"
+	"preludehealth/backend/ent/doctorchange"
 	"preludehealth/backend/ent/document"
 	"preludehealth/backend/ent/documentpage"
+	"preludehealth/backend/ent/episodeclosure"
+	"preludehealth/backend/ent/exerciselock"
+	"preludehealth/backend/ent/exerciseresult"
 	"preludehealth/backend/ent/guideline"
 	"preludehealth/backend/ent/guidelineblock"
 	"preludehealth/backend/ent/guidelineblockedit"
@@ -24,12 +37,30 @@ import (
 	"preludehealth/backend/ent/guidelinepageclaim"
 	"preludehealth/backend/ent/guidelinerelation"
 	"preludehealth/backend/ent/guidelinerevision"
+	"preludehealth/backend/ent/notification"
+	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/permissionnode"
+	"preludehealth/backend/ent/proposal"
 	"preludehealth/backend/ent/refreshtoken"
+	"preludehealth/backend/ent/representative"
+	"preludehealth/backend/ent/roadmapcitation"
+	"preludehealth/backend/ent/roadmapitem"
+	"preludehealth/backend/ent/roadmapversion"
 	"preludehealth/backend/ent/role"
 	"preludehealth/backend/ent/roleparent"
+	"preludehealth/backend/ent/shift"
+	"preludehealth/backend/ent/slotwaitlistentry"
+	"preludehealth/backend/ent/stageassessment"
 	"preludehealth/backend/ent/studioauthorization"
+	"preludehealth/backend/ent/technique"
+	"preludehealth/backend/ent/therapistskill"
+	"preludehealth/backend/ent/therapyorder"
+	"preludehealth/backend/ent/therapysession"
+	"preludehealth/backend/ent/treatmentconsent"
+	"preludehealth/backend/ent/treatmentepisode"
+	"preludehealth/backend/ent/upload"
 	"preludehealth/backend/ent/verificationcode"
+	"preludehealth/backend/ent/visit"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect"
@@ -51,10 +82,36 @@ type Client struct {
 	Account *AccountClient
 	// AccountRole is the client for interacting with the AccountRole builders.
 	AccountRole *AccountRoleClient
+	// Alert is the client for interacting with the Alert builders.
+	Alert *AlertClient
+	// Assignment is the client for interacting with the Assignment builders.
+	Assignment *AssignmentClient
+	// CallTask is the client for interacting with the CallTask builders.
+	CallTask *CallTaskClient
+	// ClientRequest is the client for interacting with the ClientRequest builders.
+	ClientRequest *ClientRequestClient
+	// ClinicSetting is the client for interacting with the ClinicSetting builders.
+	ClinicSetting *ClinicSettingClient
+	// ClinicalFinding is the client for interacting with the ClinicalFinding builders.
+	ClinicalFinding *ClinicalFindingClient
+	// ClinicalRecord is the client for interacting with the ClinicalRecord builders.
+	ClinicalRecord *ClinicalRecordClient
+	// DataBreach is the client for interacting with the DataBreach builders.
+	DataBreach *DataBreachClient
+	// Doctor is the client for interacting with the Doctor builders.
+	Doctor *DoctorClient
+	// DoctorChange is the client for interacting with the DoctorChange builders.
+	DoctorChange *DoctorChangeClient
 	// Document is the client for interacting with the Document builders.
 	Document *DocumentClient
 	// DocumentPage is the client for interacting with the DocumentPage builders.
 	DocumentPage *DocumentPageClient
+	// EpisodeClosure is the client for interacting with the EpisodeClosure builders.
+	EpisodeClosure *EpisodeClosureClient
+	// ExerciseLock is the client for interacting with the ExerciseLock builders.
+	ExerciseLock *ExerciseLockClient
+	// ExerciseResult is the client for interacting with the ExerciseResult builders.
+	ExerciseResult *ExerciseResultClient
 	// Guideline is the client for interacting with the Guideline builders.
 	Guideline *GuidelineClient
 	// GuidelineBlock is the client for interacting with the GuidelineBlock builders.
@@ -71,18 +128,54 @@ type Client struct {
 	GuidelineRelation *GuidelineRelationClient
 	// GuidelineRevision is the client for interacting with the GuidelineRevision builders.
 	GuidelineRevision *GuidelineRevisionClient
+	// Notification is the client for interacting with the Notification builders.
+	Notification *NotificationClient
+	// Patient is the client for interacting with the Patient builders.
+	Patient *PatientClient
 	// PermissionNode is the client for interacting with the PermissionNode builders.
 	PermissionNode *PermissionNodeClient
+	// Proposal is the client for interacting with the Proposal builders.
+	Proposal *ProposalClient
 	// RefreshToken is the client for interacting with the RefreshToken builders.
 	RefreshToken *RefreshTokenClient
+	// Representative is the client for interacting with the Representative builders.
+	Representative *RepresentativeClient
+	// RoadmapCitation is the client for interacting with the RoadmapCitation builders.
+	RoadmapCitation *RoadmapCitationClient
+	// RoadmapItem is the client for interacting with the RoadmapItem builders.
+	RoadmapItem *RoadmapItemClient
+	// RoadmapVersion is the client for interacting with the RoadmapVersion builders.
+	RoadmapVersion *RoadmapVersionClient
 	// Role is the client for interacting with the Role builders.
 	Role *RoleClient
 	// RoleParent is the client for interacting with the RoleParent builders.
 	RoleParent *RoleParentClient
+	// Shift is the client for interacting with the Shift builders.
+	Shift *ShiftClient
+	// SlotWaitlistEntry is the client for interacting with the SlotWaitlistEntry builders.
+	SlotWaitlistEntry *SlotWaitlistEntryClient
+	// StageAssessment is the client for interacting with the StageAssessment builders.
+	StageAssessment *StageAssessmentClient
 	// StudioAuthorization is the client for interacting with the StudioAuthorization builders.
 	StudioAuthorization *StudioAuthorizationClient
+	// Technique is the client for interacting with the Technique builders.
+	Technique *TechniqueClient
+	// TherapistSkill is the client for interacting with the TherapistSkill builders.
+	TherapistSkill *TherapistSkillClient
+	// TherapyOrder is the client for interacting with the TherapyOrder builders.
+	TherapyOrder *TherapyOrderClient
+	// TherapySession is the client for interacting with the TherapySession builders.
+	TherapySession *TherapySessionClient
+	// TreatmentConsent is the client for interacting with the TreatmentConsent builders.
+	TreatmentConsent *TreatmentConsentClient
+	// TreatmentEpisode is the client for interacting with the TreatmentEpisode builders.
+	TreatmentEpisode *TreatmentEpisodeClient
+	// Upload is the client for interacting with the Upload builders.
+	Upload *UploadClient
 	// VerificationCode is the client for interacting with the VerificationCode builders.
 	VerificationCode *VerificationCodeClient
+	// Visit is the client for interacting with the Visit builders.
+	Visit *VisitClient
 }
 
 // NewClient creates a new client configured with the given options.
@@ -97,8 +190,21 @@ func (c *Client) init() {
 	c.AccessLog = NewAccessLogClient(c.config)
 	c.Account = NewAccountClient(c.config)
 	c.AccountRole = NewAccountRoleClient(c.config)
+	c.Alert = NewAlertClient(c.config)
+	c.Assignment = NewAssignmentClient(c.config)
+	c.CallTask = NewCallTaskClient(c.config)
+	c.ClientRequest = NewClientRequestClient(c.config)
+	c.ClinicSetting = NewClinicSettingClient(c.config)
+	c.ClinicalFinding = NewClinicalFindingClient(c.config)
+	c.ClinicalRecord = NewClinicalRecordClient(c.config)
+	c.DataBreach = NewDataBreachClient(c.config)
+	c.Doctor = NewDoctorClient(c.config)
+	c.DoctorChange = NewDoctorChangeClient(c.config)
 	c.Document = NewDocumentClient(c.config)
 	c.DocumentPage = NewDocumentPageClient(c.config)
+	c.EpisodeClosure = NewEpisodeClosureClient(c.config)
+	c.ExerciseLock = NewExerciseLockClient(c.config)
+	c.ExerciseResult = NewExerciseResultClient(c.config)
 	c.Guideline = NewGuidelineClient(c.config)
 	c.GuidelineBlock = NewGuidelineBlockClient(c.config)
 	c.GuidelineBlockEdit = NewGuidelineBlockEditClient(c.config)
@@ -107,12 +213,30 @@ func (c *Client) init() {
 	c.GuidelinePageClaim = NewGuidelinePageClaimClient(c.config)
 	c.GuidelineRelation = NewGuidelineRelationClient(c.config)
 	c.GuidelineRevision = NewGuidelineRevisionClient(c.config)
+	c.Notification = NewNotificationClient(c.config)
+	c.Patient = NewPatientClient(c.config)
 	c.PermissionNode = NewPermissionNodeClient(c.config)
+	c.Proposal = NewProposalClient(c.config)
 	c.RefreshToken = NewRefreshTokenClient(c.config)
+	c.Representative = NewRepresentativeClient(c.config)
+	c.RoadmapCitation = NewRoadmapCitationClient(c.config)
+	c.RoadmapItem = NewRoadmapItemClient(c.config)
+	c.RoadmapVersion = NewRoadmapVersionClient(c.config)
 	c.Role = NewRoleClient(c.config)
 	c.RoleParent = NewRoleParentClient(c.config)
+	c.Shift = NewShiftClient(c.config)
+	c.SlotWaitlistEntry = NewSlotWaitlistEntryClient(c.config)
+	c.StageAssessment = NewStageAssessmentClient(c.config)
 	c.StudioAuthorization = NewStudioAuthorizationClient(c.config)
+	c.Technique = NewTechniqueClient(c.config)
+	c.TherapistSkill = NewTherapistSkillClient(c.config)
+	c.TherapyOrder = NewTherapyOrderClient(c.config)
+	c.TherapySession = NewTherapySessionClient(c.config)
+	c.TreatmentConsent = NewTreatmentConsentClient(c.config)
+	c.TreatmentEpisode = NewTreatmentEpisodeClient(c.config)
+	c.Upload = NewUploadClient(c.config)
 	c.VerificationCode = NewVerificationCodeClient(c.config)
+	c.Visit = NewVisitClient(c.config)
 }
 
 type (
@@ -208,8 +332,21 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		AccessLog:           NewAccessLogClient(cfg),
 		Account:             NewAccountClient(cfg),
 		AccountRole:         NewAccountRoleClient(cfg),
+		Alert:               NewAlertClient(cfg),
+		Assignment:          NewAssignmentClient(cfg),
+		CallTask:            NewCallTaskClient(cfg),
+		ClientRequest:       NewClientRequestClient(cfg),
+		ClinicSetting:       NewClinicSettingClient(cfg),
+		ClinicalFinding:     NewClinicalFindingClient(cfg),
+		ClinicalRecord:      NewClinicalRecordClient(cfg),
+		DataBreach:          NewDataBreachClient(cfg),
+		Doctor:              NewDoctorClient(cfg),
+		DoctorChange:        NewDoctorChangeClient(cfg),
 		Document:            NewDocumentClient(cfg),
 		DocumentPage:        NewDocumentPageClient(cfg),
+		EpisodeClosure:      NewEpisodeClosureClient(cfg),
+		ExerciseLock:        NewExerciseLockClient(cfg),
+		ExerciseResult:      NewExerciseResultClient(cfg),
 		Guideline:           NewGuidelineClient(cfg),
 		GuidelineBlock:      NewGuidelineBlockClient(cfg),
 		GuidelineBlockEdit:  NewGuidelineBlockEditClient(cfg),
@@ -218,12 +355,30 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		GuidelinePageClaim:  NewGuidelinePageClaimClient(cfg),
 		GuidelineRelation:   NewGuidelineRelationClient(cfg),
 		GuidelineRevision:   NewGuidelineRevisionClient(cfg),
+		Notification:        NewNotificationClient(cfg),
+		Patient:             NewPatientClient(cfg),
 		PermissionNode:      NewPermissionNodeClient(cfg),
+		Proposal:            NewProposalClient(cfg),
 		RefreshToken:        NewRefreshTokenClient(cfg),
+		Representative:      NewRepresentativeClient(cfg),
+		RoadmapCitation:     NewRoadmapCitationClient(cfg),
+		RoadmapItem:         NewRoadmapItemClient(cfg),
+		RoadmapVersion:      NewRoadmapVersionClient(cfg),
 		Role:                NewRoleClient(cfg),
 		RoleParent:          NewRoleParentClient(cfg),
+		Shift:               NewShiftClient(cfg),
+		SlotWaitlistEntry:   NewSlotWaitlistEntryClient(cfg),
+		StageAssessment:     NewStageAssessmentClient(cfg),
 		StudioAuthorization: NewStudioAuthorizationClient(cfg),
+		Technique:           NewTechniqueClient(cfg),
+		TherapistSkill:      NewTherapistSkillClient(cfg),
+		TherapyOrder:        NewTherapyOrderClient(cfg),
+		TherapySession:      NewTherapySessionClient(cfg),
+		TreatmentConsent:    NewTreatmentConsentClient(cfg),
+		TreatmentEpisode:    NewTreatmentEpisodeClient(cfg),
+		Upload:              NewUploadClient(cfg),
 		VerificationCode:    NewVerificationCodeClient(cfg),
+		Visit:               NewVisitClient(cfg),
 	}, nil
 }
 
@@ -246,8 +401,21 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		AccessLog:           NewAccessLogClient(cfg),
 		Account:             NewAccountClient(cfg),
 		AccountRole:         NewAccountRoleClient(cfg),
+		Alert:               NewAlertClient(cfg),
+		Assignment:          NewAssignmentClient(cfg),
+		CallTask:            NewCallTaskClient(cfg),
+		ClientRequest:       NewClientRequestClient(cfg),
+		ClinicSetting:       NewClinicSettingClient(cfg),
+		ClinicalFinding:     NewClinicalFindingClient(cfg),
+		ClinicalRecord:      NewClinicalRecordClient(cfg),
+		DataBreach:          NewDataBreachClient(cfg),
+		Doctor:              NewDoctorClient(cfg),
+		DoctorChange:        NewDoctorChangeClient(cfg),
 		Document:            NewDocumentClient(cfg),
 		DocumentPage:        NewDocumentPageClient(cfg),
+		EpisodeClosure:      NewEpisodeClosureClient(cfg),
+		ExerciseLock:        NewExerciseLockClient(cfg),
+		ExerciseResult:      NewExerciseResultClient(cfg),
 		Guideline:           NewGuidelineClient(cfg),
 		GuidelineBlock:      NewGuidelineBlockClient(cfg),
 		GuidelineBlockEdit:  NewGuidelineBlockEditClient(cfg),
@@ -256,12 +424,30 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		GuidelinePageClaim:  NewGuidelinePageClaimClient(cfg),
 		GuidelineRelation:   NewGuidelineRelationClient(cfg),
 		GuidelineRevision:   NewGuidelineRevisionClient(cfg),
+		Notification:        NewNotificationClient(cfg),
+		Patient:             NewPatientClient(cfg),
 		PermissionNode:      NewPermissionNodeClient(cfg),
+		Proposal:            NewProposalClient(cfg),
 		RefreshToken:        NewRefreshTokenClient(cfg),
+		Representative:      NewRepresentativeClient(cfg),
+		RoadmapCitation:     NewRoadmapCitationClient(cfg),
+		RoadmapItem:         NewRoadmapItemClient(cfg),
+		RoadmapVersion:      NewRoadmapVersionClient(cfg),
 		Role:                NewRoleClient(cfg),
 		RoleParent:          NewRoleParentClient(cfg),
+		Shift:               NewShiftClient(cfg),
+		SlotWaitlistEntry:   NewSlotWaitlistEntryClient(cfg),
+		StageAssessment:     NewStageAssessmentClient(cfg),
 		StudioAuthorization: NewStudioAuthorizationClient(cfg),
+		Technique:           NewTechniqueClient(cfg),
+		TherapistSkill:      NewTherapistSkillClient(cfg),
+		TherapyOrder:        NewTherapyOrderClient(cfg),
+		TherapySession:      NewTherapySessionClient(cfg),
+		TreatmentConsent:    NewTreatmentConsentClient(cfg),
+		TreatmentEpisode:    NewTreatmentEpisodeClient(cfg),
+		Upload:              NewUploadClient(cfg),
 		VerificationCode:    NewVerificationCodeClient(cfg),
+		Visit:               NewVisitClient(cfg),
 	}, nil
 }
 
@@ -291,11 +477,17 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.AccessLog, c.Account, c.AccountRole, c.Document, c.DocumentPage, c.Guideline,
+		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.CallTask,
+		c.ClientRequest, c.ClinicSetting, c.ClinicalFinding, c.ClinicalRecord,
+		c.DataBreach, c.Doctor, c.DoctorChange, c.Document, c.DocumentPage,
+		c.EpisodeClosure, c.ExerciseLock, c.ExerciseResult, c.Guideline,
 		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
-		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision,
-		c.PermissionNode, c.RefreshToken, c.Role, c.RoleParent, c.StudioAuthorization,
-		c.VerificationCode,
+		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision, c.Notification,
+		c.Patient, c.PermissionNode, c.Proposal, c.RefreshToken, c.Representative,
+		c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role, c.RoleParent,
+		c.Shift, c.SlotWaitlistEntry, c.StageAssessment, c.StudioAuthorization,
+		c.Technique, c.TherapistSkill, c.TherapyOrder, c.TherapySession,
+		c.TreatmentConsent, c.TreatmentEpisode, c.Upload, c.VerificationCode, c.Visit,
 	} {
 		n.Use(hooks...)
 	}
@@ -305,11 +497,17 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.AccessLog, c.Account, c.AccountRole, c.Document, c.DocumentPage, c.Guideline,
+		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.CallTask,
+		c.ClientRequest, c.ClinicSetting, c.ClinicalFinding, c.ClinicalRecord,
+		c.DataBreach, c.Doctor, c.DoctorChange, c.Document, c.DocumentPage,
+		c.EpisodeClosure, c.ExerciseLock, c.ExerciseResult, c.Guideline,
 		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
-		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision,
-		c.PermissionNode, c.RefreshToken, c.Role, c.RoleParent, c.StudioAuthorization,
-		c.VerificationCode,
+		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision, c.Notification,
+		c.Patient, c.PermissionNode, c.Proposal, c.RefreshToken, c.Representative,
+		c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role, c.RoleParent,
+		c.Shift, c.SlotWaitlistEntry, c.StageAssessment, c.StudioAuthorization,
+		c.Technique, c.TherapistSkill, c.TherapyOrder, c.TherapySession,
+		c.TreatmentConsent, c.TreatmentEpisode, c.Upload, c.VerificationCode, c.Visit,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -324,10 +522,36 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Account.mutate(ctx, m)
 	case *AccountRoleMutation:
 		return c.AccountRole.mutate(ctx, m)
+	case *AlertMutation:
+		return c.Alert.mutate(ctx, m)
+	case *AssignmentMutation:
+		return c.Assignment.mutate(ctx, m)
+	case *CallTaskMutation:
+		return c.CallTask.mutate(ctx, m)
+	case *ClientRequestMutation:
+		return c.ClientRequest.mutate(ctx, m)
+	case *ClinicSettingMutation:
+		return c.ClinicSetting.mutate(ctx, m)
+	case *ClinicalFindingMutation:
+		return c.ClinicalFinding.mutate(ctx, m)
+	case *ClinicalRecordMutation:
+		return c.ClinicalRecord.mutate(ctx, m)
+	case *DataBreachMutation:
+		return c.DataBreach.mutate(ctx, m)
+	case *DoctorMutation:
+		return c.Doctor.mutate(ctx, m)
+	case *DoctorChangeMutation:
+		return c.DoctorChange.mutate(ctx, m)
 	case *DocumentMutation:
 		return c.Document.mutate(ctx, m)
 	case *DocumentPageMutation:
 		return c.DocumentPage.mutate(ctx, m)
+	case *EpisodeClosureMutation:
+		return c.EpisodeClosure.mutate(ctx, m)
+	case *ExerciseLockMutation:
+		return c.ExerciseLock.mutate(ctx, m)
+	case *ExerciseResultMutation:
+		return c.ExerciseResult.mutate(ctx, m)
 	case *GuidelineMutation:
 		return c.Guideline.mutate(ctx, m)
 	case *GuidelineBlockMutation:
@@ -344,18 +568,54 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.GuidelineRelation.mutate(ctx, m)
 	case *GuidelineRevisionMutation:
 		return c.GuidelineRevision.mutate(ctx, m)
+	case *NotificationMutation:
+		return c.Notification.mutate(ctx, m)
+	case *PatientMutation:
+		return c.Patient.mutate(ctx, m)
 	case *PermissionNodeMutation:
 		return c.PermissionNode.mutate(ctx, m)
+	case *ProposalMutation:
+		return c.Proposal.mutate(ctx, m)
 	case *RefreshTokenMutation:
 		return c.RefreshToken.mutate(ctx, m)
+	case *RepresentativeMutation:
+		return c.Representative.mutate(ctx, m)
+	case *RoadmapCitationMutation:
+		return c.RoadmapCitation.mutate(ctx, m)
+	case *RoadmapItemMutation:
+		return c.RoadmapItem.mutate(ctx, m)
+	case *RoadmapVersionMutation:
+		return c.RoadmapVersion.mutate(ctx, m)
 	case *RoleMutation:
 		return c.Role.mutate(ctx, m)
 	case *RoleParentMutation:
 		return c.RoleParent.mutate(ctx, m)
+	case *ShiftMutation:
+		return c.Shift.mutate(ctx, m)
+	case *SlotWaitlistEntryMutation:
+		return c.SlotWaitlistEntry.mutate(ctx, m)
+	case *StageAssessmentMutation:
+		return c.StageAssessment.mutate(ctx, m)
 	case *StudioAuthorizationMutation:
 		return c.StudioAuthorization.mutate(ctx, m)
+	case *TechniqueMutation:
+		return c.Technique.mutate(ctx, m)
+	case *TherapistSkillMutation:
+		return c.TherapistSkill.mutate(ctx, m)
+	case *TherapyOrderMutation:
+		return c.TherapyOrder.mutate(ctx, m)
+	case *TherapySessionMutation:
+		return c.TherapySession.mutate(ctx, m)
+	case *TreatmentConsentMutation:
+		return c.TreatmentConsent.mutate(ctx, m)
+	case *TreatmentEpisodeMutation:
+		return c.TreatmentEpisode.mutate(ctx, m)
+	case *UploadMutation:
+		return c.Upload.mutate(ctx, m)
 	case *VerificationCodeMutation:
 		return c.VerificationCode.mutate(ctx, m)
+	case *VisitMutation:
+		return c.Visit.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
 	}
@@ -872,6 +1132,1800 @@ func (c *AccountRoleClient) mutate(ctx context.Context, m *AccountRoleMutation) 
 	}
 }
 
+// AlertClient is a client for the Alert schema.
+type AlertClient struct {
+	config
+}
+
+// NewAlertClient returns a client for the Alert from the given config.
+func NewAlertClient(c config) *AlertClient {
+	return &AlertClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `alert.Hooks(f(g(h())))`.
+func (c *AlertClient) Use(hooks ...Hook) {
+	c.hooks.Alert = append(c.hooks.Alert, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `alert.Intercept(f(g(h())))`.
+func (c *AlertClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Alert = append(c.inters.Alert, interceptors...)
+}
+
+// Create returns a builder for creating a Alert entity.
+func (c *AlertClient) Create() *AlertCreate {
+	mutation := newAlertMutation(c.config, OpCreate)
+	return &AlertCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Alert entities.
+func (c *AlertClient) CreateBulk(builders ...*AlertCreate) *AlertCreateBulk {
+	return &AlertCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AlertClient) MapCreateBulk(slice any, setFunc func(*AlertCreate, int)) *AlertCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AlertCreateBulk{err: fmt.Errorf("calling to AlertClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AlertCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AlertCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Alert.
+func (c *AlertClient) Update() *AlertUpdate {
+	mutation := newAlertMutation(c.config, OpUpdate)
+	return &AlertUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AlertClient) UpdateOne(_m *Alert) *AlertUpdateOne {
+	mutation := newAlertMutation(c.config, OpUpdateOne, withAlert(_m))
+	return &AlertUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AlertClient) UpdateOneID(id uuid.UUID) *AlertUpdateOne {
+	mutation := newAlertMutation(c.config, OpUpdateOne, withAlertID(id))
+	return &AlertUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Alert.
+func (c *AlertClient) Delete() *AlertDelete {
+	mutation := newAlertMutation(c.config, OpDelete)
+	return &AlertDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AlertClient) DeleteOne(_m *Alert) *AlertDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AlertClient) DeleteOneID(id uuid.UUID) *AlertDeleteOne {
+	builder := c.Delete().Where(alert.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AlertDeleteOne{builder}
+}
+
+// Query returns a query builder for Alert.
+func (c *AlertClient) Query() *AlertQuery {
+	return &AlertQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAlert},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Alert entity by its id.
+func (c *AlertClient) Get(ctx context.Context, id uuid.UUID) (*Alert, error) {
+	return c.Query().Where(alert.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AlertClient) GetX(ctx context.Context, id uuid.UUID) *Alert {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEpisode queries the episode edge of a Alert.
+func (c *AlertClient) QueryEpisode(_m *Alert) *TreatmentEpisodeQuery {
+	query := (&TreatmentEpisodeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(alert.Table, alert.FieldID, id),
+			sqlgraph.To(treatmentepisode.Table, treatmentepisode.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, alert.EpisodeTable, alert.EpisodeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryReporter queries the reporter edge of a Alert.
+func (c *AlertClient) QueryReporter(_m *Alert) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(alert.Table, alert.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, alert.ReporterTable, alert.ReporterColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCloser queries the closer edge of a Alert.
+func (c *AlertClient) QueryCloser(_m *Alert) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(alert.Table, alert.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, alert.CloserTable, alert.CloserColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *AlertClient) Hooks() []Hook {
+	return c.hooks.Alert
+}
+
+// Interceptors returns the client interceptors.
+func (c *AlertClient) Interceptors() []Interceptor {
+	return c.inters.Alert
+}
+
+func (c *AlertClient) mutate(ctx context.Context, m *AlertMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AlertCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AlertUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AlertUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AlertDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Alert mutation op: %q", m.Op())
+	}
+}
+
+// AssignmentClient is a client for the Assignment schema.
+type AssignmentClient struct {
+	config
+}
+
+// NewAssignmentClient returns a client for the Assignment from the given config.
+func NewAssignmentClient(c config) *AssignmentClient {
+	return &AssignmentClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `assignment.Hooks(f(g(h())))`.
+func (c *AssignmentClient) Use(hooks ...Hook) {
+	c.hooks.Assignment = append(c.hooks.Assignment, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `assignment.Intercept(f(g(h())))`.
+func (c *AssignmentClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Assignment = append(c.inters.Assignment, interceptors...)
+}
+
+// Create returns a builder for creating a Assignment entity.
+func (c *AssignmentClient) Create() *AssignmentCreate {
+	mutation := newAssignmentMutation(c.config, OpCreate)
+	return &AssignmentCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Assignment entities.
+func (c *AssignmentClient) CreateBulk(builders ...*AssignmentCreate) *AssignmentCreateBulk {
+	return &AssignmentCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AssignmentClient) MapCreateBulk(slice any, setFunc func(*AssignmentCreate, int)) *AssignmentCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AssignmentCreateBulk{err: fmt.Errorf("calling to AssignmentClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AssignmentCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AssignmentCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Assignment.
+func (c *AssignmentClient) Update() *AssignmentUpdate {
+	mutation := newAssignmentMutation(c.config, OpUpdate)
+	return &AssignmentUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AssignmentClient) UpdateOne(_m *Assignment) *AssignmentUpdateOne {
+	mutation := newAssignmentMutation(c.config, OpUpdateOne, withAssignment(_m))
+	return &AssignmentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AssignmentClient) UpdateOneID(id uuid.UUID) *AssignmentUpdateOne {
+	mutation := newAssignmentMutation(c.config, OpUpdateOne, withAssignmentID(id))
+	return &AssignmentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Assignment.
+func (c *AssignmentClient) Delete() *AssignmentDelete {
+	mutation := newAssignmentMutation(c.config, OpDelete)
+	return &AssignmentDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AssignmentClient) DeleteOne(_m *Assignment) *AssignmentDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AssignmentClient) DeleteOneID(id uuid.UUID) *AssignmentDeleteOne {
+	builder := c.Delete().Where(assignment.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AssignmentDeleteOne{builder}
+}
+
+// Query returns a query builder for Assignment.
+func (c *AssignmentClient) Query() *AssignmentQuery {
+	return &AssignmentQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAssignment},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Assignment entity by its id.
+func (c *AssignmentClient) Get(ctx context.Context, id uuid.UUID) (*Assignment, error) {
+	return c.Query().Where(assignment.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AssignmentClient) GetX(ctx context.Context, id uuid.UUID) *Assignment {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEpisode queries the episode edge of a Assignment.
+func (c *AssignmentClient) QueryEpisode(_m *Assignment) *TreatmentEpisodeQuery {
+	query := (&TreatmentEpisodeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(assignment.Table, assignment.FieldID, id),
+			sqlgraph.To(treatmentepisode.Table, treatmentepisode.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, assignment.EpisodeTable, assignment.EpisodeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryDoctor queries the doctor edge of a Assignment.
+func (c *AssignmentClient) QueryDoctor(_m *Assignment) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(assignment.Table, assignment.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, assignment.DoctorTable, assignment.DoctorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTherapist queries the therapist edge of a Assignment.
+func (c *AssignmentClient) QueryTherapist(_m *Assignment) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(assignment.Table, assignment.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, assignment.TherapistTable, assignment.TherapistColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryOrder queries the order edge of a Assignment.
+func (c *AssignmentClient) QueryOrder(_m *Assignment) *TherapyOrderQuery {
+	query := (&TherapyOrderClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(assignment.Table, assignment.FieldID, id),
+			sqlgraph.To(therapyorder.Table, therapyorder.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, assignment.OrderTable, assignment.OrderColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCreator queries the creator edge of a Assignment.
+func (c *AssignmentClient) QueryCreator(_m *Assignment) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(assignment.Table, assignment.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, assignment.CreatorTable, assignment.CreatorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryApprover queries the approver edge of a Assignment.
+func (c *AssignmentClient) QueryApprover(_m *Assignment) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(assignment.Table, assignment.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, assignment.ApproverTable, assignment.ApproverColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *AssignmentClient) Hooks() []Hook {
+	return c.hooks.Assignment
+}
+
+// Interceptors returns the client interceptors.
+func (c *AssignmentClient) Interceptors() []Interceptor {
+	return c.inters.Assignment
+}
+
+func (c *AssignmentClient) mutate(ctx context.Context, m *AssignmentMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AssignmentCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AssignmentUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AssignmentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AssignmentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Assignment mutation op: %q", m.Op())
+	}
+}
+
+// CallTaskClient is a client for the CallTask schema.
+type CallTaskClient struct {
+	config
+}
+
+// NewCallTaskClient returns a client for the CallTask from the given config.
+func NewCallTaskClient(c config) *CallTaskClient {
+	return &CallTaskClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `calltask.Hooks(f(g(h())))`.
+func (c *CallTaskClient) Use(hooks ...Hook) {
+	c.hooks.CallTask = append(c.hooks.CallTask, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `calltask.Intercept(f(g(h())))`.
+func (c *CallTaskClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CallTask = append(c.inters.CallTask, interceptors...)
+}
+
+// Create returns a builder for creating a CallTask entity.
+func (c *CallTaskClient) Create() *CallTaskCreate {
+	mutation := newCallTaskMutation(c.config, OpCreate)
+	return &CallTaskCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CallTask entities.
+func (c *CallTaskClient) CreateBulk(builders ...*CallTaskCreate) *CallTaskCreateBulk {
+	return &CallTaskCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CallTaskClient) MapCreateBulk(slice any, setFunc func(*CallTaskCreate, int)) *CallTaskCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CallTaskCreateBulk{err: fmt.Errorf("calling to CallTaskClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CallTaskCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CallTaskCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CallTask.
+func (c *CallTaskClient) Update() *CallTaskUpdate {
+	mutation := newCallTaskMutation(c.config, OpUpdate)
+	return &CallTaskUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CallTaskClient) UpdateOne(_m *CallTask) *CallTaskUpdateOne {
+	mutation := newCallTaskMutation(c.config, OpUpdateOne, withCallTask(_m))
+	return &CallTaskUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CallTaskClient) UpdateOneID(id uuid.UUID) *CallTaskUpdateOne {
+	mutation := newCallTaskMutation(c.config, OpUpdateOne, withCallTaskID(id))
+	return &CallTaskUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CallTask.
+func (c *CallTaskClient) Delete() *CallTaskDelete {
+	mutation := newCallTaskMutation(c.config, OpDelete)
+	return &CallTaskDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CallTaskClient) DeleteOne(_m *CallTask) *CallTaskDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CallTaskClient) DeleteOneID(id uuid.UUID) *CallTaskDeleteOne {
+	builder := c.Delete().Where(calltask.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CallTaskDeleteOne{builder}
+}
+
+// Query returns a query builder for CallTask.
+func (c *CallTaskClient) Query() *CallTaskQuery {
+	return &CallTaskQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCallTask},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CallTask entity by its id.
+func (c *CallTaskClient) Get(ctx context.Context, id uuid.UUID) (*CallTask, error) {
+	return c.Query().Where(calltask.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CallTaskClient) GetX(ctx context.Context, id uuid.UUID) *CallTask {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryPatient queries the patient edge of a CallTask.
+func (c *CallTaskClient) QueryPatient(_m *CallTask) *PatientQuery {
+	query := (&PatientClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(calltask.Table, calltask.FieldID, id),
+			sqlgraph.To(patient.Table, patient.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, calltask.PatientTable, calltask.PatientColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEpisode queries the episode edge of a CallTask.
+func (c *CallTaskClient) QueryEpisode(_m *CallTask) *TreatmentEpisodeQuery {
+	query := (&TreatmentEpisodeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(calltask.Table, calltask.FieldID, id),
+			sqlgraph.To(treatmentepisode.Table, treatmentepisode.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, calltask.EpisodeTable, calltask.EpisodeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryVisit queries the visit edge of a CallTask.
+func (c *CallTaskClient) QueryVisit(_m *CallTask) *VisitQuery {
+	query := (&VisitClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(calltask.Table, calltask.FieldID, id),
+			sqlgraph.To(visit.Table, visit.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, calltask.VisitTable, calltask.VisitColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTherapySession queries the therapy_session edge of a CallTask.
+func (c *CallTaskClient) QueryTherapySession(_m *CallTask) *TherapySessionQuery {
+	query := (&TherapySessionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(calltask.Table, calltask.FieldID, id),
+			sqlgraph.To(therapysession.Table, therapysession.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, calltask.TherapySessionTable, calltask.TherapySessionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryFinisher queries the finisher edge of a CallTask.
+func (c *CallTaskClient) QueryFinisher(_m *CallTask) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(calltask.Table, calltask.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, calltask.FinisherTable, calltask.FinisherColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CallTaskClient) Hooks() []Hook {
+	return c.hooks.CallTask
+}
+
+// Interceptors returns the client interceptors.
+func (c *CallTaskClient) Interceptors() []Interceptor {
+	return c.inters.CallTask
+}
+
+func (c *CallTaskClient) mutate(ctx context.Context, m *CallTaskMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CallTaskCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CallTaskUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CallTaskUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CallTaskDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CallTask mutation op: %q", m.Op())
+	}
+}
+
+// ClientRequestClient is a client for the ClientRequest schema.
+type ClientRequestClient struct {
+	config
+}
+
+// NewClientRequestClient returns a client for the ClientRequest from the given config.
+func NewClientRequestClient(c config) *ClientRequestClient {
+	return &ClientRequestClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `clientrequest.Hooks(f(g(h())))`.
+func (c *ClientRequestClient) Use(hooks ...Hook) {
+	c.hooks.ClientRequest = append(c.hooks.ClientRequest, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `clientrequest.Intercept(f(g(h())))`.
+func (c *ClientRequestClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ClientRequest = append(c.inters.ClientRequest, interceptors...)
+}
+
+// Create returns a builder for creating a ClientRequest entity.
+func (c *ClientRequestClient) Create() *ClientRequestCreate {
+	mutation := newClientRequestMutation(c.config, OpCreate)
+	return &ClientRequestCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ClientRequest entities.
+func (c *ClientRequestClient) CreateBulk(builders ...*ClientRequestCreate) *ClientRequestCreateBulk {
+	return &ClientRequestCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ClientRequestClient) MapCreateBulk(slice any, setFunc func(*ClientRequestCreate, int)) *ClientRequestCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ClientRequestCreateBulk{err: fmt.Errorf("calling to ClientRequestClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ClientRequestCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ClientRequestCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ClientRequest.
+func (c *ClientRequestClient) Update() *ClientRequestUpdate {
+	mutation := newClientRequestMutation(c.config, OpUpdate)
+	return &ClientRequestUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ClientRequestClient) UpdateOne(_m *ClientRequest) *ClientRequestUpdateOne {
+	mutation := newClientRequestMutation(c.config, OpUpdateOne, withClientRequest(_m))
+	return &ClientRequestUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ClientRequestClient) UpdateOneID(id int64) *ClientRequestUpdateOne {
+	mutation := newClientRequestMutation(c.config, OpUpdateOne, withClientRequestID(id))
+	return &ClientRequestUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ClientRequest.
+func (c *ClientRequestClient) Delete() *ClientRequestDelete {
+	mutation := newClientRequestMutation(c.config, OpDelete)
+	return &ClientRequestDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ClientRequestClient) DeleteOne(_m *ClientRequest) *ClientRequestDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ClientRequestClient) DeleteOneID(id int64) *ClientRequestDeleteOne {
+	builder := c.Delete().Where(clientrequest.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ClientRequestDeleteOne{builder}
+}
+
+// Query returns a query builder for ClientRequest.
+func (c *ClientRequestClient) Query() *ClientRequestQuery {
+	return &ClientRequestQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeClientRequest},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ClientRequest entity by its id.
+func (c *ClientRequestClient) Get(ctx context.Context, id int64) (*ClientRequest, error) {
+	return c.Query().Where(clientrequest.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ClientRequestClient) GetX(ctx context.Context, id int64) *ClientRequest {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryAccount queries the account edge of a ClientRequest.
+func (c *ClientRequestClient) QueryAccount(_m *ClientRequest) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(clientrequest.Table, clientrequest.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, clientrequest.AccountTable, clientrequest.AccountColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ClientRequestClient) Hooks() []Hook {
+	return c.hooks.ClientRequest
+}
+
+// Interceptors returns the client interceptors.
+func (c *ClientRequestClient) Interceptors() []Interceptor {
+	return c.inters.ClientRequest
+}
+
+func (c *ClientRequestClient) mutate(ctx context.Context, m *ClientRequestMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ClientRequestCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ClientRequestUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ClientRequestUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ClientRequestDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ClientRequest mutation op: %q", m.Op())
+	}
+}
+
+// ClinicSettingClient is a client for the ClinicSetting schema.
+type ClinicSettingClient struct {
+	config
+}
+
+// NewClinicSettingClient returns a client for the ClinicSetting from the given config.
+func NewClinicSettingClient(c config) *ClinicSettingClient {
+	return &ClinicSettingClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `clinicsetting.Hooks(f(g(h())))`.
+func (c *ClinicSettingClient) Use(hooks ...Hook) {
+	c.hooks.ClinicSetting = append(c.hooks.ClinicSetting, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `clinicsetting.Intercept(f(g(h())))`.
+func (c *ClinicSettingClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ClinicSetting = append(c.inters.ClinicSetting, interceptors...)
+}
+
+// Create returns a builder for creating a ClinicSetting entity.
+func (c *ClinicSettingClient) Create() *ClinicSettingCreate {
+	mutation := newClinicSettingMutation(c.config, OpCreate)
+	return &ClinicSettingCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ClinicSetting entities.
+func (c *ClinicSettingClient) CreateBulk(builders ...*ClinicSettingCreate) *ClinicSettingCreateBulk {
+	return &ClinicSettingCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ClinicSettingClient) MapCreateBulk(slice any, setFunc func(*ClinicSettingCreate, int)) *ClinicSettingCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ClinicSettingCreateBulk{err: fmt.Errorf("calling to ClinicSettingClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ClinicSettingCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ClinicSettingCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ClinicSetting.
+func (c *ClinicSettingClient) Update() *ClinicSettingUpdate {
+	mutation := newClinicSettingMutation(c.config, OpUpdate)
+	return &ClinicSettingUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ClinicSettingClient) UpdateOne(_m *ClinicSetting) *ClinicSettingUpdateOne {
+	mutation := newClinicSettingMutation(c.config, OpUpdateOne, withClinicSetting(_m))
+	return &ClinicSettingUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ClinicSettingClient) UpdateOneID(id int64) *ClinicSettingUpdateOne {
+	mutation := newClinicSettingMutation(c.config, OpUpdateOne, withClinicSettingID(id))
+	return &ClinicSettingUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ClinicSetting.
+func (c *ClinicSettingClient) Delete() *ClinicSettingDelete {
+	mutation := newClinicSettingMutation(c.config, OpDelete)
+	return &ClinicSettingDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ClinicSettingClient) DeleteOne(_m *ClinicSetting) *ClinicSettingDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ClinicSettingClient) DeleteOneID(id int64) *ClinicSettingDeleteOne {
+	builder := c.Delete().Where(clinicsetting.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ClinicSettingDeleteOne{builder}
+}
+
+// Query returns a query builder for ClinicSetting.
+func (c *ClinicSettingClient) Query() *ClinicSettingQuery {
+	return &ClinicSettingQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeClinicSetting},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ClinicSetting entity by its id.
+func (c *ClinicSettingClient) Get(ctx context.Context, id int64) (*ClinicSetting, error) {
+	return c.Query().Where(clinicsetting.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ClinicSettingClient) GetX(ctx context.Context, id int64) *ClinicSetting {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryChanger queries the changer edge of a ClinicSetting.
+func (c *ClinicSettingClient) QueryChanger(_m *ClinicSetting) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(clinicsetting.Table, clinicsetting.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, clinicsetting.ChangerTable, clinicsetting.ChangerColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ClinicSettingClient) Hooks() []Hook {
+	return c.hooks.ClinicSetting
+}
+
+// Interceptors returns the client interceptors.
+func (c *ClinicSettingClient) Interceptors() []Interceptor {
+	return c.inters.ClinicSetting
+}
+
+func (c *ClinicSettingClient) mutate(ctx context.Context, m *ClinicSettingMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ClinicSettingCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ClinicSettingUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ClinicSettingUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ClinicSettingDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ClinicSetting mutation op: %q", m.Op())
+	}
+}
+
+// ClinicalFindingClient is a client for the ClinicalFinding schema.
+type ClinicalFindingClient struct {
+	config
+}
+
+// NewClinicalFindingClient returns a client for the ClinicalFinding from the given config.
+func NewClinicalFindingClient(c config) *ClinicalFindingClient {
+	return &ClinicalFindingClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `clinicalfinding.Hooks(f(g(h())))`.
+func (c *ClinicalFindingClient) Use(hooks ...Hook) {
+	c.hooks.ClinicalFinding = append(c.hooks.ClinicalFinding, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `clinicalfinding.Intercept(f(g(h())))`.
+func (c *ClinicalFindingClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ClinicalFinding = append(c.inters.ClinicalFinding, interceptors...)
+}
+
+// Create returns a builder for creating a ClinicalFinding entity.
+func (c *ClinicalFindingClient) Create() *ClinicalFindingCreate {
+	mutation := newClinicalFindingMutation(c.config, OpCreate)
+	return &ClinicalFindingCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ClinicalFinding entities.
+func (c *ClinicalFindingClient) CreateBulk(builders ...*ClinicalFindingCreate) *ClinicalFindingCreateBulk {
+	return &ClinicalFindingCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ClinicalFindingClient) MapCreateBulk(slice any, setFunc func(*ClinicalFindingCreate, int)) *ClinicalFindingCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ClinicalFindingCreateBulk{err: fmt.Errorf("calling to ClinicalFindingClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ClinicalFindingCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ClinicalFindingCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ClinicalFinding.
+func (c *ClinicalFindingClient) Update() *ClinicalFindingUpdate {
+	mutation := newClinicalFindingMutation(c.config, OpUpdate)
+	return &ClinicalFindingUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ClinicalFindingClient) UpdateOne(_m *ClinicalFinding) *ClinicalFindingUpdateOne {
+	mutation := newClinicalFindingMutation(c.config, OpUpdateOne, withClinicalFinding(_m))
+	return &ClinicalFindingUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ClinicalFindingClient) UpdateOneID(id uuid.UUID) *ClinicalFindingUpdateOne {
+	mutation := newClinicalFindingMutation(c.config, OpUpdateOne, withClinicalFindingID(id))
+	return &ClinicalFindingUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ClinicalFinding.
+func (c *ClinicalFindingClient) Delete() *ClinicalFindingDelete {
+	mutation := newClinicalFindingMutation(c.config, OpDelete)
+	return &ClinicalFindingDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ClinicalFindingClient) DeleteOne(_m *ClinicalFinding) *ClinicalFindingDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ClinicalFindingClient) DeleteOneID(id uuid.UUID) *ClinicalFindingDeleteOne {
+	builder := c.Delete().Where(clinicalfinding.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ClinicalFindingDeleteOne{builder}
+}
+
+// Query returns a query builder for ClinicalFinding.
+func (c *ClinicalFindingClient) Query() *ClinicalFindingQuery {
+	return &ClinicalFindingQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeClinicalFinding},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ClinicalFinding entity by its id.
+func (c *ClinicalFindingClient) Get(ctx context.Context, id uuid.UUID) (*ClinicalFinding, error) {
+	return c.Query().Where(clinicalfinding.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ClinicalFindingClient) GetX(ctx context.Context, id uuid.UUID) *ClinicalFinding {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryClinicalRecord queries the clinical_record edge of a ClinicalFinding.
+func (c *ClinicalFindingClient) QueryClinicalRecord(_m *ClinicalFinding) *ClinicalRecordQuery {
+	query := (&ClinicalRecordClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(clinicalfinding.Table, clinicalfinding.FieldID, id),
+			sqlgraph.To(clinicalrecord.Table, clinicalrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, clinicalfinding.ClinicalRecordTable, clinicalfinding.ClinicalRecordColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ClinicalFindingClient) Hooks() []Hook {
+	return c.hooks.ClinicalFinding
+}
+
+// Interceptors returns the client interceptors.
+func (c *ClinicalFindingClient) Interceptors() []Interceptor {
+	return c.inters.ClinicalFinding
+}
+
+func (c *ClinicalFindingClient) mutate(ctx context.Context, m *ClinicalFindingMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ClinicalFindingCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ClinicalFindingUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ClinicalFindingUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ClinicalFindingDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ClinicalFinding mutation op: %q", m.Op())
+	}
+}
+
+// ClinicalRecordClient is a client for the ClinicalRecord schema.
+type ClinicalRecordClient struct {
+	config
+}
+
+// NewClinicalRecordClient returns a client for the ClinicalRecord from the given config.
+func NewClinicalRecordClient(c config) *ClinicalRecordClient {
+	return &ClinicalRecordClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `clinicalrecord.Hooks(f(g(h())))`.
+func (c *ClinicalRecordClient) Use(hooks ...Hook) {
+	c.hooks.ClinicalRecord = append(c.hooks.ClinicalRecord, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `clinicalrecord.Intercept(f(g(h())))`.
+func (c *ClinicalRecordClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ClinicalRecord = append(c.inters.ClinicalRecord, interceptors...)
+}
+
+// Create returns a builder for creating a ClinicalRecord entity.
+func (c *ClinicalRecordClient) Create() *ClinicalRecordCreate {
+	mutation := newClinicalRecordMutation(c.config, OpCreate)
+	return &ClinicalRecordCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ClinicalRecord entities.
+func (c *ClinicalRecordClient) CreateBulk(builders ...*ClinicalRecordCreate) *ClinicalRecordCreateBulk {
+	return &ClinicalRecordCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ClinicalRecordClient) MapCreateBulk(slice any, setFunc func(*ClinicalRecordCreate, int)) *ClinicalRecordCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ClinicalRecordCreateBulk{err: fmt.Errorf("calling to ClinicalRecordClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ClinicalRecordCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ClinicalRecordCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ClinicalRecord.
+func (c *ClinicalRecordClient) Update() *ClinicalRecordUpdate {
+	mutation := newClinicalRecordMutation(c.config, OpUpdate)
+	return &ClinicalRecordUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ClinicalRecordClient) UpdateOne(_m *ClinicalRecord) *ClinicalRecordUpdateOne {
+	mutation := newClinicalRecordMutation(c.config, OpUpdateOne, withClinicalRecord(_m))
+	return &ClinicalRecordUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ClinicalRecordClient) UpdateOneID(id uuid.UUID) *ClinicalRecordUpdateOne {
+	mutation := newClinicalRecordMutation(c.config, OpUpdateOne, withClinicalRecordID(id))
+	return &ClinicalRecordUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ClinicalRecord.
+func (c *ClinicalRecordClient) Delete() *ClinicalRecordDelete {
+	mutation := newClinicalRecordMutation(c.config, OpDelete)
+	return &ClinicalRecordDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ClinicalRecordClient) DeleteOne(_m *ClinicalRecord) *ClinicalRecordDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ClinicalRecordClient) DeleteOneID(id uuid.UUID) *ClinicalRecordDeleteOne {
+	builder := c.Delete().Where(clinicalrecord.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ClinicalRecordDeleteOne{builder}
+}
+
+// Query returns a query builder for ClinicalRecord.
+func (c *ClinicalRecordClient) Query() *ClinicalRecordQuery {
+	return &ClinicalRecordQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeClinicalRecord},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ClinicalRecord entity by its id.
+func (c *ClinicalRecordClient) Get(ctx context.Context, id uuid.UUID) (*ClinicalRecord, error) {
+	return c.Query().Where(clinicalrecord.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ClinicalRecordClient) GetX(ctx context.Context, id uuid.UUID) *ClinicalRecord {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEpisode queries the episode edge of a ClinicalRecord.
+func (c *ClinicalRecordClient) QueryEpisode(_m *ClinicalRecord) *TreatmentEpisodeQuery {
+	query := (&TreatmentEpisodeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(clinicalrecord.Table, clinicalrecord.FieldID, id),
+			sqlgraph.To(treatmentepisode.Table, treatmentepisode.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, clinicalrecord.EpisodeTable, clinicalrecord.EpisodeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryVisit queries the visit edge of a ClinicalRecord.
+func (c *ClinicalRecordClient) QueryVisit(_m *ClinicalRecord) *VisitQuery {
+	query := (&VisitClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(clinicalrecord.Table, clinicalrecord.FieldID, id),
+			sqlgraph.To(visit.Table, visit.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, clinicalrecord.VisitTable, clinicalrecord.VisitColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCreator queries the creator edge of a ClinicalRecord.
+func (c *ClinicalRecordClient) QueryCreator(_m *ClinicalRecord) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(clinicalrecord.Table, clinicalrecord.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, clinicalrecord.CreatorTable, clinicalrecord.CreatorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ClinicalRecordClient) Hooks() []Hook {
+	return c.hooks.ClinicalRecord
+}
+
+// Interceptors returns the client interceptors.
+func (c *ClinicalRecordClient) Interceptors() []Interceptor {
+	return c.inters.ClinicalRecord
+}
+
+func (c *ClinicalRecordClient) mutate(ctx context.Context, m *ClinicalRecordMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ClinicalRecordCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ClinicalRecordUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ClinicalRecordUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ClinicalRecordDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ClinicalRecord mutation op: %q", m.Op())
+	}
+}
+
+// DataBreachClient is a client for the DataBreach schema.
+type DataBreachClient struct {
+	config
+}
+
+// NewDataBreachClient returns a client for the DataBreach from the given config.
+func NewDataBreachClient(c config) *DataBreachClient {
+	return &DataBreachClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `databreach.Hooks(f(g(h())))`.
+func (c *DataBreachClient) Use(hooks ...Hook) {
+	c.hooks.DataBreach = append(c.hooks.DataBreach, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `databreach.Intercept(f(g(h())))`.
+func (c *DataBreachClient) Intercept(interceptors ...Interceptor) {
+	c.inters.DataBreach = append(c.inters.DataBreach, interceptors...)
+}
+
+// Create returns a builder for creating a DataBreach entity.
+func (c *DataBreachClient) Create() *DataBreachCreate {
+	mutation := newDataBreachMutation(c.config, OpCreate)
+	return &DataBreachCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of DataBreach entities.
+func (c *DataBreachClient) CreateBulk(builders ...*DataBreachCreate) *DataBreachCreateBulk {
+	return &DataBreachCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *DataBreachClient) MapCreateBulk(slice any, setFunc func(*DataBreachCreate, int)) *DataBreachCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &DataBreachCreateBulk{err: fmt.Errorf("calling to DataBreachClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*DataBreachCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &DataBreachCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for DataBreach.
+func (c *DataBreachClient) Update() *DataBreachUpdate {
+	mutation := newDataBreachMutation(c.config, OpUpdate)
+	return &DataBreachUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *DataBreachClient) UpdateOne(_m *DataBreach) *DataBreachUpdateOne {
+	mutation := newDataBreachMutation(c.config, OpUpdateOne, withDataBreach(_m))
+	return &DataBreachUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *DataBreachClient) UpdateOneID(id uuid.UUID) *DataBreachUpdateOne {
+	mutation := newDataBreachMutation(c.config, OpUpdateOne, withDataBreachID(id))
+	return &DataBreachUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for DataBreach.
+func (c *DataBreachClient) Delete() *DataBreachDelete {
+	mutation := newDataBreachMutation(c.config, OpDelete)
+	return &DataBreachDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *DataBreachClient) DeleteOne(_m *DataBreach) *DataBreachDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *DataBreachClient) DeleteOneID(id uuid.UUID) *DataBreachDeleteOne {
+	builder := c.Delete().Where(databreach.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &DataBreachDeleteOne{builder}
+}
+
+// Query returns a query builder for DataBreach.
+func (c *DataBreachClient) Query() *DataBreachQuery {
+	return &DataBreachQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeDataBreach},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a DataBreach entity by its id.
+func (c *DataBreachClient) Get(ctx context.Context, id uuid.UUID) (*DataBreach, error) {
+	return c.Query().Where(databreach.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *DataBreachClient) GetX(ctx context.Context, id uuid.UUID) *DataBreach {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryReporter queries the reporter edge of a DataBreach.
+func (c *DataBreachClient) QueryReporter(_m *DataBreach) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(databreach.Table, databreach.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, databreach.ReporterTable, databreach.ReporterColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryConcluder queries the concluder edge of a DataBreach.
+func (c *DataBreachClient) QueryConcluder(_m *DataBreach) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(databreach.Table, databreach.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, databreach.ConcluderTable, databreach.ConcluderColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *DataBreachClient) Hooks() []Hook {
+	return c.hooks.DataBreach
+}
+
+// Interceptors returns the client interceptors.
+func (c *DataBreachClient) Interceptors() []Interceptor {
+	return c.inters.DataBreach
+}
+
+func (c *DataBreachClient) mutate(ctx context.Context, m *DataBreachMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&DataBreachCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&DataBreachUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&DataBreachUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&DataBreachDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown DataBreach mutation op: %q", m.Op())
+	}
+}
+
+// DoctorClient is a client for the Doctor schema.
+type DoctorClient struct {
+	config
+}
+
+// NewDoctorClient returns a client for the Doctor from the given config.
+func NewDoctorClient(c config) *DoctorClient {
+	return &DoctorClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `doctor.Hooks(f(g(h())))`.
+func (c *DoctorClient) Use(hooks ...Hook) {
+	c.hooks.Doctor = append(c.hooks.Doctor, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `doctor.Intercept(f(g(h())))`.
+func (c *DoctorClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Doctor = append(c.inters.Doctor, interceptors...)
+}
+
+// Create returns a builder for creating a Doctor entity.
+func (c *DoctorClient) Create() *DoctorCreate {
+	mutation := newDoctorMutation(c.config, OpCreate)
+	return &DoctorCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Doctor entities.
+func (c *DoctorClient) CreateBulk(builders ...*DoctorCreate) *DoctorCreateBulk {
+	return &DoctorCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *DoctorClient) MapCreateBulk(slice any, setFunc func(*DoctorCreate, int)) *DoctorCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &DoctorCreateBulk{err: fmt.Errorf("calling to DoctorClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*DoctorCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &DoctorCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Doctor.
+func (c *DoctorClient) Update() *DoctorUpdate {
+	mutation := newDoctorMutation(c.config, OpUpdate)
+	return &DoctorUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *DoctorClient) UpdateOne(_m *Doctor) *DoctorUpdateOne {
+	mutation := newDoctorMutation(c.config, OpUpdateOne, withDoctor(_m))
+	return &DoctorUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *DoctorClient) UpdateOneID(id int64) *DoctorUpdateOne {
+	mutation := newDoctorMutation(c.config, OpUpdateOne, withDoctorID(id))
+	return &DoctorUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Doctor.
+func (c *DoctorClient) Delete() *DoctorDelete {
+	mutation := newDoctorMutation(c.config, OpDelete)
+	return &DoctorDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *DoctorClient) DeleteOne(_m *Doctor) *DoctorDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *DoctorClient) DeleteOneID(id int64) *DoctorDeleteOne {
+	builder := c.Delete().Where(doctor.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &DoctorDeleteOne{builder}
+}
+
+// Query returns a query builder for Doctor.
+func (c *DoctorClient) Query() *DoctorQuery {
+	return &DoctorQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeDoctor},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Doctor entity by its id.
+func (c *DoctorClient) Get(ctx context.Context, id int64) (*Doctor, error) {
+	return c.Query().Where(doctor.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *DoctorClient) GetX(ctx context.Context, id int64) *Doctor {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryAccount queries the account edge of a Doctor.
+func (c *DoctorClient) QueryAccount(_m *Doctor) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(doctor.Table, doctor.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, doctor.AccountTable, doctor.AccountColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *DoctorClient) Hooks() []Hook {
+	return c.hooks.Doctor
+}
+
+// Interceptors returns the client interceptors.
+func (c *DoctorClient) Interceptors() []Interceptor {
+	return c.inters.Doctor
+}
+
+func (c *DoctorClient) mutate(ctx context.Context, m *DoctorMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&DoctorCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&DoctorUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&DoctorUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&DoctorDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Doctor mutation op: %q", m.Op())
+	}
+}
+
+// DoctorChangeClient is a client for the DoctorChange schema.
+type DoctorChangeClient struct {
+	config
+}
+
+// NewDoctorChangeClient returns a client for the DoctorChange from the given config.
+func NewDoctorChangeClient(c config) *DoctorChangeClient {
+	return &DoctorChangeClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `doctorchange.Hooks(f(g(h())))`.
+func (c *DoctorChangeClient) Use(hooks ...Hook) {
+	c.hooks.DoctorChange = append(c.hooks.DoctorChange, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `doctorchange.Intercept(f(g(h())))`.
+func (c *DoctorChangeClient) Intercept(interceptors ...Interceptor) {
+	c.inters.DoctorChange = append(c.inters.DoctorChange, interceptors...)
+}
+
+// Create returns a builder for creating a DoctorChange entity.
+func (c *DoctorChangeClient) Create() *DoctorChangeCreate {
+	mutation := newDoctorChangeMutation(c.config, OpCreate)
+	return &DoctorChangeCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of DoctorChange entities.
+func (c *DoctorChangeClient) CreateBulk(builders ...*DoctorChangeCreate) *DoctorChangeCreateBulk {
+	return &DoctorChangeCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *DoctorChangeClient) MapCreateBulk(slice any, setFunc func(*DoctorChangeCreate, int)) *DoctorChangeCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &DoctorChangeCreateBulk{err: fmt.Errorf("calling to DoctorChangeClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*DoctorChangeCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &DoctorChangeCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for DoctorChange.
+func (c *DoctorChangeClient) Update() *DoctorChangeUpdate {
+	mutation := newDoctorChangeMutation(c.config, OpUpdate)
+	return &DoctorChangeUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *DoctorChangeClient) UpdateOne(_m *DoctorChange) *DoctorChangeUpdateOne {
+	mutation := newDoctorChangeMutation(c.config, OpUpdateOne, withDoctorChange(_m))
+	return &DoctorChangeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *DoctorChangeClient) UpdateOneID(id uuid.UUID) *DoctorChangeUpdateOne {
+	mutation := newDoctorChangeMutation(c.config, OpUpdateOne, withDoctorChangeID(id))
+	return &DoctorChangeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for DoctorChange.
+func (c *DoctorChangeClient) Delete() *DoctorChangeDelete {
+	mutation := newDoctorChangeMutation(c.config, OpDelete)
+	return &DoctorChangeDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *DoctorChangeClient) DeleteOne(_m *DoctorChange) *DoctorChangeDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *DoctorChangeClient) DeleteOneID(id uuid.UUID) *DoctorChangeDeleteOne {
+	builder := c.Delete().Where(doctorchange.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &DoctorChangeDeleteOne{builder}
+}
+
+// Query returns a query builder for DoctorChange.
+func (c *DoctorChangeClient) Query() *DoctorChangeQuery {
+	return &DoctorChangeQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeDoctorChange},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a DoctorChange entity by its id.
+func (c *DoctorChangeClient) Get(ctx context.Context, id uuid.UUID) (*DoctorChange, error) {
+	return c.Query().Where(doctorchange.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *DoctorChangeClient) GetX(ctx context.Context, id uuid.UUID) *DoctorChange {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEpisode queries the episode edge of a DoctorChange.
+func (c *DoctorChangeClient) QueryEpisode(_m *DoctorChange) *TreatmentEpisodeQuery {
+	query := (&TreatmentEpisodeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(doctorchange.Table, doctorchange.FieldID, id),
+			sqlgraph.To(treatmentepisode.Table, treatmentepisode.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, doctorchange.EpisodeTable, doctorchange.EpisodeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryFromAccount queries the from_account edge of a DoctorChange.
+func (c *DoctorChangeClient) QueryFromAccount(_m *DoctorChange) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(doctorchange.Table, doctorchange.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, doctorchange.FromAccountTable, doctorchange.FromAccountColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryToAccount queries the to_account edge of a DoctorChange.
+func (c *DoctorChangeClient) QueryToAccount(_m *DoctorChange) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(doctorchange.Table, doctorchange.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, doctorchange.ToAccountTable, doctorchange.ToAccountColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRequester queries the requester edge of a DoctorChange.
+func (c *DoctorChangeClient) QueryRequester(_m *DoctorChange) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(doctorchange.Table, doctorchange.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, doctorchange.RequesterTable, doctorchange.RequesterColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryHandoverWriter queries the handover_writer edge of a DoctorChange.
+func (c *DoctorChangeClient) QueryHandoverWriter(_m *DoctorChange) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(doctorchange.Table, doctorchange.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, doctorchange.HandoverWriterTable, doctorchange.HandoverWriterColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryDecider queries the decider edge of a DoctorChange.
+func (c *DoctorChangeClient) QueryDecider(_m *DoctorChange) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(doctorchange.Table, doctorchange.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, doctorchange.DeciderTable, doctorchange.DeciderColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *DoctorChangeClient) Hooks() []Hook {
+	return c.hooks.DoctorChange
+}
+
+// Interceptors returns the client interceptors.
+func (c *DoctorChangeClient) Interceptors() []Interceptor {
+	return c.inters.DoctorChange
+}
+
+func (c *DoctorChangeClient) mutate(ctx context.Context, m *DoctorChangeMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&DoctorChangeCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&DoctorChangeUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&DoctorChangeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&DoctorChangeDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown DoctorChange mutation op: %q", m.Op())
+	}
+}
+
 // DocumentClient is a client for the Document schema.
 type DocumentClient struct {
 	config
@@ -1183,6 +3237,565 @@ func (c *DocumentPageClient) mutate(ctx context.Context, m *DocumentPageMutation
 		return (&DocumentPageDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown DocumentPage mutation op: %q", m.Op())
+	}
+}
+
+// EpisodeClosureClient is a client for the EpisodeClosure schema.
+type EpisodeClosureClient struct {
+	config
+}
+
+// NewEpisodeClosureClient returns a client for the EpisodeClosure from the given config.
+func NewEpisodeClosureClient(c config) *EpisodeClosureClient {
+	return &EpisodeClosureClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `episodeclosure.Hooks(f(g(h())))`.
+func (c *EpisodeClosureClient) Use(hooks ...Hook) {
+	c.hooks.EpisodeClosure = append(c.hooks.EpisodeClosure, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `episodeclosure.Intercept(f(g(h())))`.
+func (c *EpisodeClosureClient) Intercept(interceptors ...Interceptor) {
+	c.inters.EpisodeClosure = append(c.inters.EpisodeClosure, interceptors...)
+}
+
+// Create returns a builder for creating a EpisodeClosure entity.
+func (c *EpisodeClosureClient) Create() *EpisodeClosureCreate {
+	mutation := newEpisodeClosureMutation(c.config, OpCreate)
+	return &EpisodeClosureCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of EpisodeClosure entities.
+func (c *EpisodeClosureClient) CreateBulk(builders ...*EpisodeClosureCreate) *EpisodeClosureCreateBulk {
+	return &EpisodeClosureCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *EpisodeClosureClient) MapCreateBulk(slice any, setFunc func(*EpisodeClosureCreate, int)) *EpisodeClosureCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &EpisodeClosureCreateBulk{err: fmt.Errorf("calling to EpisodeClosureClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*EpisodeClosureCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &EpisodeClosureCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for EpisodeClosure.
+func (c *EpisodeClosureClient) Update() *EpisodeClosureUpdate {
+	mutation := newEpisodeClosureMutation(c.config, OpUpdate)
+	return &EpisodeClosureUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *EpisodeClosureClient) UpdateOne(_m *EpisodeClosure) *EpisodeClosureUpdateOne {
+	mutation := newEpisodeClosureMutation(c.config, OpUpdateOne, withEpisodeClosure(_m))
+	return &EpisodeClosureUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *EpisodeClosureClient) UpdateOneID(id uuid.UUID) *EpisodeClosureUpdateOne {
+	mutation := newEpisodeClosureMutation(c.config, OpUpdateOne, withEpisodeClosureID(id))
+	return &EpisodeClosureUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for EpisodeClosure.
+func (c *EpisodeClosureClient) Delete() *EpisodeClosureDelete {
+	mutation := newEpisodeClosureMutation(c.config, OpDelete)
+	return &EpisodeClosureDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *EpisodeClosureClient) DeleteOne(_m *EpisodeClosure) *EpisodeClosureDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *EpisodeClosureClient) DeleteOneID(id uuid.UUID) *EpisodeClosureDeleteOne {
+	builder := c.Delete().Where(episodeclosure.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &EpisodeClosureDeleteOne{builder}
+}
+
+// Query returns a query builder for EpisodeClosure.
+func (c *EpisodeClosureClient) Query() *EpisodeClosureQuery {
+	return &EpisodeClosureQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeEpisodeClosure},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a EpisodeClosure entity by its id.
+func (c *EpisodeClosureClient) Get(ctx context.Context, id uuid.UUID) (*EpisodeClosure, error) {
+	return c.Query().Where(episodeclosure.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *EpisodeClosureClient) GetX(ctx context.Context, id uuid.UUID) *EpisodeClosure {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEpisode queries the episode edge of a EpisodeClosure.
+func (c *EpisodeClosureClient) QueryEpisode(_m *EpisodeClosure) *TreatmentEpisodeQuery {
+	query := (&TreatmentEpisodeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(episodeclosure.Table, episodeclosure.FieldID, id),
+			sqlgraph.To(treatmentepisode.Table, treatmentepisode.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, episodeclosure.EpisodeTable, episodeclosure.EpisodeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRequester queries the requester edge of a EpisodeClosure.
+func (c *EpisodeClosureClient) QueryRequester(_m *EpisodeClosure) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(episodeclosure.Table, episodeclosure.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, episodeclosure.RequesterTable, episodeclosure.RequesterColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryDecider queries the decider edge of a EpisodeClosure.
+func (c *EpisodeClosureClient) QueryDecider(_m *EpisodeClosure) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(episodeclosure.Table, episodeclosure.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, episodeclosure.DeciderTable, episodeclosure.DeciderColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *EpisodeClosureClient) Hooks() []Hook {
+	return c.hooks.EpisodeClosure
+}
+
+// Interceptors returns the client interceptors.
+func (c *EpisodeClosureClient) Interceptors() []Interceptor {
+	return c.inters.EpisodeClosure
+}
+
+func (c *EpisodeClosureClient) mutate(ctx context.Context, m *EpisodeClosureMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&EpisodeClosureCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&EpisodeClosureUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&EpisodeClosureUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&EpisodeClosureDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown EpisodeClosure mutation op: %q", m.Op())
+	}
+}
+
+// ExerciseLockClient is a client for the ExerciseLock schema.
+type ExerciseLockClient struct {
+	config
+}
+
+// NewExerciseLockClient returns a client for the ExerciseLock from the given config.
+func NewExerciseLockClient(c config) *ExerciseLockClient {
+	return &ExerciseLockClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `exerciselock.Hooks(f(g(h())))`.
+func (c *ExerciseLockClient) Use(hooks ...Hook) {
+	c.hooks.ExerciseLock = append(c.hooks.ExerciseLock, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `exerciselock.Intercept(f(g(h())))`.
+func (c *ExerciseLockClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ExerciseLock = append(c.inters.ExerciseLock, interceptors...)
+}
+
+// Create returns a builder for creating a ExerciseLock entity.
+func (c *ExerciseLockClient) Create() *ExerciseLockCreate {
+	mutation := newExerciseLockMutation(c.config, OpCreate)
+	return &ExerciseLockCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ExerciseLock entities.
+func (c *ExerciseLockClient) CreateBulk(builders ...*ExerciseLockCreate) *ExerciseLockCreateBulk {
+	return &ExerciseLockCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ExerciseLockClient) MapCreateBulk(slice any, setFunc func(*ExerciseLockCreate, int)) *ExerciseLockCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ExerciseLockCreateBulk{err: fmt.Errorf("calling to ExerciseLockClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ExerciseLockCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ExerciseLockCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ExerciseLock.
+func (c *ExerciseLockClient) Update() *ExerciseLockUpdate {
+	mutation := newExerciseLockMutation(c.config, OpUpdate)
+	return &ExerciseLockUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ExerciseLockClient) UpdateOne(_m *ExerciseLock) *ExerciseLockUpdateOne {
+	mutation := newExerciseLockMutation(c.config, OpUpdateOne, withExerciseLock(_m))
+	return &ExerciseLockUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ExerciseLockClient) UpdateOneID(id uuid.UUID) *ExerciseLockUpdateOne {
+	mutation := newExerciseLockMutation(c.config, OpUpdateOne, withExerciseLockID(id))
+	return &ExerciseLockUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ExerciseLock.
+func (c *ExerciseLockClient) Delete() *ExerciseLockDelete {
+	mutation := newExerciseLockMutation(c.config, OpDelete)
+	return &ExerciseLockDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ExerciseLockClient) DeleteOne(_m *ExerciseLock) *ExerciseLockDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ExerciseLockClient) DeleteOneID(id uuid.UUID) *ExerciseLockDeleteOne {
+	builder := c.Delete().Where(exerciselock.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ExerciseLockDeleteOne{builder}
+}
+
+// Query returns a query builder for ExerciseLock.
+func (c *ExerciseLockClient) Query() *ExerciseLockQuery {
+	return &ExerciseLockQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeExerciseLock},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ExerciseLock entity by its id.
+func (c *ExerciseLockClient) Get(ctx context.Context, id uuid.UUID) (*ExerciseLock, error) {
+	return c.Query().Where(exerciselock.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ExerciseLockClient) GetX(ctx context.Context, id uuid.UUID) *ExerciseLock {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryPatient queries the patient edge of a ExerciseLock.
+func (c *ExerciseLockClient) QueryPatient(_m *ExerciseLock) *PatientQuery {
+	query := (&PatientClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(exerciselock.Table, exerciselock.FieldID, id),
+			sqlgraph.To(patient.Table, patient.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, exerciselock.PatientTable, exerciselock.PatientColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRoadmapItem queries the roadmap_item edge of a ExerciseLock.
+func (c *ExerciseLockClient) QueryRoadmapItem(_m *ExerciseLock) *RoadmapItemQuery {
+	query := (&RoadmapItemClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(exerciselock.Table, exerciselock.FieldID, id),
+			sqlgraph.To(roadmapitem.Table, roadmapitem.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, exerciselock.RoadmapItemTable, exerciselock.RoadmapItemColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryClinicalRecord queries the clinical_record edge of a ExerciseLock.
+func (c *ExerciseLockClient) QueryClinicalRecord(_m *ExerciseLock) *ClinicalRecordQuery {
+	query := (&ClinicalRecordClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(exerciselock.Table, exerciselock.FieldID, id),
+			sqlgraph.To(clinicalrecord.Table, clinicalrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, exerciselock.ClinicalRecordTable, exerciselock.ClinicalRecordColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ExerciseLockClient) Hooks() []Hook {
+	return c.hooks.ExerciseLock
+}
+
+// Interceptors returns the client interceptors.
+func (c *ExerciseLockClient) Interceptors() []Interceptor {
+	return c.inters.ExerciseLock
+}
+
+func (c *ExerciseLockClient) mutate(ctx context.Context, m *ExerciseLockMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ExerciseLockCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ExerciseLockUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ExerciseLockUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ExerciseLockDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ExerciseLock mutation op: %q", m.Op())
+	}
+}
+
+// ExerciseResultClient is a client for the ExerciseResult schema.
+type ExerciseResultClient struct {
+	config
+}
+
+// NewExerciseResultClient returns a client for the ExerciseResult from the given config.
+func NewExerciseResultClient(c config) *ExerciseResultClient {
+	return &ExerciseResultClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `exerciseresult.Hooks(f(g(h())))`.
+func (c *ExerciseResultClient) Use(hooks ...Hook) {
+	c.hooks.ExerciseResult = append(c.hooks.ExerciseResult, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `exerciseresult.Intercept(f(g(h())))`.
+func (c *ExerciseResultClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ExerciseResult = append(c.inters.ExerciseResult, interceptors...)
+}
+
+// Create returns a builder for creating a ExerciseResult entity.
+func (c *ExerciseResultClient) Create() *ExerciseResultCreate {
+	mutation := newExerciseResultMutation(c.config, OpCreate)
+	return &ExerciseResultCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ExerciseResult entities.
+func (c *ExerciseResultClient) CreateBulk(builders ...*ExerciseResultCreate) *ExerciseResultCreateBulk {
+	return &ExerciseResultCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ExerciseResultClient) MapCreateBulk(slice any, setFunc func(*ExerciseResultCreate, int)) *ExerciseResultCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ExerciseResultCreateBulk{err: fmt.Errorf("calling to ExerciseResultClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ExerciseResultCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ExerciseResultCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ExerciseResult.
+func (c *ExerciseResultClient) Update() *ExerciseResultUpdate {
+	mutation := newExerciseResultMutation(c.config, OpUpdate)
+	return &ExerciseResultUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ExerciseResultClient) UpdateOne(_m *ExerciseResult) *ExerciseResultUpdateOne {
+	mutation := newExerciseResultMutation(c.config, OpUpdateOne, withExerciseResult(_m))
+	return &ExerciseResultUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ExerciseResultClient) UpdateOneID(id uuid.UUID) *ExerciseResultUpdateOne {
+	mutation := newExerciseResultMutation(c.config, OpUpdateOne, withExerciseResultID(id))
+	return &ExerciseResultUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ExerciseResult.
+func (c *ExerciseResultClient) Delete() *ExerciseResultDelete {
+	mutation := newExerciseResultMutation(c.config, OpDelete)
+	return &ExerciseResultDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ExerciseResultClient) DeleteOne(_m *ExerciseResult) *ExerciseResultDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ExerciseResultClient) DeleteOneID(id uuid.UUID) *ExerciseResultDeleteOne {
+	builder := c.Delete().Where(exerciseresult.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ExerciseResultDeleteOne{builder}
+}
+
+// Query returns a query builder for ExerciseResult.
+func (c *ExerciseResultClient) Query() *ExerciseResultQuery {
+	return &ExerciseResultQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeExerciseResult},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ExerciseResult entity by its id.
+func (c *ExerciseResultClient) Get(ctx context.Context, id uuid.UUID) (*ExerciseResult, error) {
+	return c.Query().Where(exerciseresult.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ExerciseResultClient) GetX(ctx context.Context, id uuid.UUID) *ExerciseResult {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEpisode queries the episode edge of a ExerciseResult.
+func (c *ExerciseResultClient) QueryEpisode(_m *ExerciseResult) *TreatmentEpisodeQuery {
+	query := (&TreatmentEpisodeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(exerciseresult.Table, exerciseresult.FieldID, id),
+			sqlgraph.To(treatmentepisode.Table, treatmentepisode.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, exerciseresult.EpisodeTable, exerciseresult.EpisodeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRoadmapItem queries the roadmap_item edge of a ExerciseResult.
+func (c *ExerciseResultClient) QueryRoadmapItem(_m *ExerciseResult) *RoadmapItemQuery {
+	query := (&RoadmapItemClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(exerciseresult.Table, exerciseresult.FieldID, id),
+			sqlgraph.To(roadmapitem.Table, roadmapitem.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, exerciseresult.RoadmapItemTable, exerciseresult.RoadmapItemColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTherapySession queries the therapy_session edge of a ExerciseResult.
+func (c *ExerciseResultClient) QueryTherapySession(_m *ExerciseResult) *TherapySessionQuery {
+	query := (&TherapySessionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(exerciseresult.Table, exerciseresult.FieldID, id),
+			sqlgraph.To(therapysession.Table, therapysession.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, exerciseresult.TherapySessionTable, exerciseresult.TherapySessionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRecorder queries the recorder edge of a ExerciseResult.
+func (c *ExerciseResultClient) QueryRecorder(_m *ExerciseResult) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(exerciseresult.Table, exerciseresult.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, exerciseresult.RecorderTable, exerciseresult.RecorderColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ExerciseResultClient) Hooks() []Hook {
+	return c.hooks.ExerciseResult
+}
+
+// Interceptors returns the client interceptors.
+func (c *ExerciseResultClient) Interceptors() []Interceptor {
+	return c.inters.ExerciseResult
+}
+
+func (c *ExerciseResultClient) mutate(ctx context.Context, m *ExerciseResultMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ExerciseResultCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ExerciseResultUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ExerciseResultUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ExerciseResultDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ExerciseResult mutation op: %q", m.Op())
 	}
 }
 
@@ -2714,6 +5327,336 @@ func (c *GuidelineRevisionClient) mutate(ctx context.Context, m *GuidelineRevisi
 	}
 }
 
+// NotificationClient is a client for the Notification schema.
+type NotificationClient struct {
+	config
+}
+
+// NewNotificationClient returns a client for the Notification from the given config.
+func NewNotificationClient(c config) *NotificationClient {
+	return &NotificationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `notification.Hooks(f(g(h())))`.
+func (c *NotificationClient) Use(hooks ...Hook) {
+	c.hooks.Notification = append(c.hooks.Notification, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `notification.Intercept(f(g(h())))`.
+func (c *NotificationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Notification = append(c.inters.Notification, interceptors...)
+}
+
+// Create returns a builder for creating a Notification entity.
+func (c *NotificationClient) Create() *NotificationCreate {
+	mutation := newNotificationMutation(c.config, OpCreate)
+	return &NotificationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Notification entities.
+func (c *NotificationClient) CreateBulk(builders ...*NotificationCreate) *NotificationCreateBulk {
+	return &NotificationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *NotificationClient) MapCreateBulk(slice any, setFunc func(*NotificationCreate, int)) *NotificationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &NotificationCreateBulk{err: fmt.Errorf("calling to NotificationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*NotificationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &NotificationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Notification.
+func (c *NotificationClient) Update() *NotificationUpdate {
+	mutation := newNotificationMutation(c.config, OpUpdate)
+	return &NotificationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *NotificationClient) UpdateOne(_m *Notification) *NotificationUpdateOne {
+	mutation := newNotificationMutation(c.config, OpUpdateOne, withNotification(_m))
+	return &NotificationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *NotificationClient) UpdateOneID(id uuid.UUID) *NotificationUpdateOne {
+	mutation := newNotificationMutation(c.config, OpUpdateOne, withNotificationID(id))
+	return &NotificationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Notification.
+func (c *NotificationClient) Delete() *NotificationDelete {
+	mutation := newNotificationMutation(c.config, OpDelete)
+	return &NotificationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *NotificationClient) DeleteOne(_m *Notification) *NotificationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *NotificationClient) DeleteOneID(id uuid.UUID) *NotificationDeleteOne {
+	builder := c.Delete().Where(notification.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &NotificationDeleteOne{builder}
+}
+
+// Query returns a query builder for Notification.
+func (c *NotificationClient) Query() *NotificationQuery {
+	return &NotificationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeNotification},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Notification entity by its id.
+func (c *NotificationClient) Get(ctx context.Context, id uuid.UUID) (*Notification, error) {
+	return c.Query().Where(notification.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *NotificationClient) GetX(ctx context.Context, id uuid.UUID) *Notification {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryAccount queries the account edge of a Notification.
+func (c *NotificationClient) QueryAccount(_m *Notification) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(notification.Table, notification.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, notification.AccountTable, notification.AccountColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *NotificationClient) Hooks() []Hook {
+	return c.hooks.Notification
+}
+
+// Interceptors returns the client interceptors.
+func (c *NotificationClient) Interceptors() []Interceptor {
+	return c.inters.Notification
+}
+
+func (c *NotificationClient) mutate(ctx context.Context, m *NotificationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&NotificationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&NotificationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&NotificationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&NotificationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Notification mutation op: %q", m.Op())
+	}
+}
+
+// PatientClient is a client for the Patient schema.
+type PatientClient struct {
+	config
+}
+
+// NewPatientClient returns a client for the Patient from the given config.
+func NewPatientClient(c config) *PatientClient {
+	return &PatientClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `patient.Hooks(f(g(h())))`.
+func (c *PatientClient) Use(hooks ...Hook) {
+	c.hooks.Patient = append(c.hooks.Patient, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `patient.Intercept(f(g(h())))`.
+func (c *PatientClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Patient = append(c.inters.Patient, interceptors...)
+}
+
+// Create returns a builder for creating a Patient entity.
+func (c *PatientClient) Create() *PatientCreate {
+	mutation := newPatientMutation(c.config, OpCreate)
+	return &PatientCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Patient entities.
+func (c *PatientClient) CreateBulk(builders ...*PatientCreate) *PatientCreateBulk {
+	return &PatientCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *PatientClient) MapCreateBulk(slice any, setFunc func(*PatientCreate, int)) *PatientCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &PatientCreateBulk{err: fmt.Errorf("calling to PatientClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*PatientCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &PatientCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Patient.
+func (c *PatientClient) Update() *PatientUpdate {
+	mutation := newPatientMutation(c.config, OpUpdate)
+	return &PatientUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *PatientClient) UpdateOne(_m *Patient) *PatientUpdateOne {
+	mutation := newPatientMutation(c.config, OpUpdateOne, withPatient(_m))
+	return &PatientUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *PatientClient) UpdateOneID(id uuid.UUID) *PatientUpdateOne {
+	mutation := newPatientMutation(c.config, OpUpdateOne, withPatientID(id))
+	return &PatientUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Patient.
+func (c *PatientClient) Delete() *PatientDelete {
+	mutation := newPatientMutation(c.config, OpDelete)
+	return &PatientDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *PatientClient) DeleteOne(_m *Patient) *PatientDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *PatientClient) DeleteOneID(id uuid.UUID) *PatientDeleteOne {
+	builder := c.Delete().Where(patient.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &PatientDeleteOne{builder}
+}
+
+// Query returns a query builder for Patient.
+func (c *PatientClient) Query() *PatientQuery {
+	return &PatientQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypePatient},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Patient entity by its id.
+func (c *PatientClient) Get(ctx context.Context, id uuid.UUID) (*Patient, error) {
+	return c.Query().Where(patient.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *PatientClient) GetX(ctx context.Context, id uuid.UUID) *Patient {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryAccount queries the account edge of a Patient.
+func (c *PatientClient) QueryAccount(_m *Patient) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(patient.Table, patient.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, patient.AccountTable, patient.AccountColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCreator queries the creator edge of a Patient.
+func (c *PatientClient) QueryCreator(_m *Patient) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(patient.Table, patient.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, patient.CreatorTable, patient.CreatorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEpisodes queries the episodes edge of a Patient.
+func (c *PatientClient) QueryEpisodes(_m *Patient) *TreatmentEpisodeQuery {
+	query := (&TreatmentEpisodeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(patient.Table, patient.FieldID, id),
+			sqlgraph.To(treatmentepisode.Table, treatmentepisode.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, patient.EpisodesTable, patient.EpisodesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *PatientClient) Hooks() []Hook {
+	return c.hooks.Patient
+}
+
+// Interceptors returns the client interceptors.
+func (c *PatientClient) Interceptors() []Interceptor {
+	return c.inters.Patient
+}
+
+func (c *PatientClient) mutate(ctx context.Context, m *PatientMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&PatientCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&PatientUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&PatientUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&PatientDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Patient mutation op: %q", m.Op())
+	}
+}
+
 // PermissionNodeClient is a client for the PermissionNode schema.
 type PermissionNodeClient struct {
 	config
@@ -2844,6 +5787,267 @@ func (c *PermissionNodeClient) mutate(ctx context.Context, m *PermissionNodeMuta
 		return (&PermissionNodeDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown PermissionNode mutation op: %q", m.Op())
+	}
+}
+
+// ProposalClient is a client for the Proposal schema.
+type ProposalClient struct {
+	config
+}
+
+// NewProposalClient returns a client for the Proposal from the given config.
+func NewProposalClient(c config) *ProposalClient {
+	return &ProposalClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `proposal.Hooks(f(g(h())))`.
+func (c *ProposalClient) Use(hooks ...Hook) {
+	c.hooks.Proposal = append(c.hooks.Proposal, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `proposal.Intercept(f(g(h())))`.
+func (c *ProposalClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Proposal = append(c.inters.Proposal, interceptors...)
+}
+
+// Create returns a builder for creating a Proposal entity.
+func (c *ProposalClient) Create() *ProposalCreate {
+	mutation := newProposalMutation(c.config, OpCreate)
+	return &ProposalCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Proposal entities.
+func (c *ProposalClient) CreateBulk(builders ...*ProposalCreate) *ProposalCreateBulk {
+	return &ProposalCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ProposalClient) MapCreateBulk(slice any, setFunc func(*ProposalCreate, int)) *ProposalCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ProposalCreateBulk{err: fmt.Errorf("calling to ProposalClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ProposalCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ProposalCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Proposal.
+func (c *ProposalClient) Update() *ProposalUpdate {
+	mutation := newProposalMutation(c.config, OpUpdate)
+	return &ProposalUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ProposalClient) UpdateOne(_m *Proposal) *ProposalUpdateOne {
+	mutation := newProposalMutation(c.config, OpUpdateOne, withProposal(_m))
+	return &ProposalUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ProposalClient) UpdateOneID(id uuid.UUID) *ProposalUpdateOne {
+	mutation := newProposalMutation(c.config, OpUpdateOne, withProposalID(id))
+	return &ProposalUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Proposal.
+func (c *ProposalClient) Delete() *ProposalDelete {
+	mutation := newProposalMutation(c.config, OpDelete)
+	return &ProposalDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ProposalClient) DeleteOne(_m *Proposal) *ProposalDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ProposalClient) DeleteOneID(id uuid.UUID) *ProposalDeleteOne {
+	builder := c.Delete().Where(proposal.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ProposalDeleteOne{builder}
+}
+
+// Query returns a query builder for Proposal.
+func (c *ProposalClient) Query() *ProposalQuery {
+	return &ProposalQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeProposal},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Proposal entity by its id.
+func (c *ProposalClient) Get(ctx context.Context, id uuid.UUID) (*Proposal, error) {
+	return c.Query().Where(proposal.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ProposalClient) GetX(ctx context.Context, id uuid.UUID) *Proposal {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEpisode queries the episode edge of a Proposal.
+func (c *ProposalClient) QueryEpisode(_m *Proposal) *TreatmentEpisodeQuery {
+	query := (&TreatmentEpisodeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(proposal.Table, proposal.FieldID, id),
+			sqlgraph.To(treatmentepisode.Table, treatmentepisode.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, proposal.EpisodeTable, proposal.EpisodeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTherapist queries the therapist edge of a Proposal.
+func (c *ProposalClient) QueryTherapist(_m *Proposal) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(proposal.Table, proposal.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, proposal.TherapistTable, proposal.TherapistColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryDoctor queries the doctor edge of a Proposal.
+func (c *ProposalClient) QueryDoctor(_m *Proposal) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(proposal.Table, proposal.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, proposal.DoctorTable, proposal.DoctorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRoadmapVersion queries the roadmap_version edge of a Proposal.
+func (c *ProposalClient) QueryRoadmapVersion(_m *Proposal) *RoadmapVersionQuery {
+	query := (&RoadmapVersionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(proposal.Table, proposal.FieldID, id),
+			sqlgraph.To(roadmapversion.Table, roadmapversion.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, proposal.RoadmapVersionTable, proposal.RoadmapVersionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAssessment queries the assessment edge of a Proposal.
+func (c *ProposalClient) QueryAssessment(_m *Proposal) *StageAssessmentQuery {
+	query := (&StageAssessmentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(proposal.Table, proposal.FieldID, id),
+			sqlgraph.To(stageassessment.Table, stageassessment.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, proposal.AssessmentTable, proposal.AssessmentColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTherapySession queries the therapy_session edge of a Proposal.
+func (c *ProposalClient) QueryTherapySession(_m *Proposal) *TherapySessionQuery {
+	query := (&TherapySessionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(proposal.Table, proposal.FieldID, id),
+			sqlgraph.To(therapysession.Table, therapysession.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, proposal.TherapySessionTable, proposal.TherapySessionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryClinicalRecord queries the clinical_record edge of a Proposal.
+func (c *ProposalClient) QueryClinicalRecord(_m *Proposal) *ClinicalRecordQuery {
+	query := (&ClinicalRecordClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(proposal.Table, proposal.FieldID, id),
+			sqlgraph.To(clinicalrecord.Table, clinicalrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, proposal.ClinicalRecordTable, proposal.ClinicalRecordColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryDraft queries the draft edge of a Proposal.
+func (c *ProposalClient) QueryDraft(_m *Proposal) *RoadmapVersionQuery {
+	query := (&RoadmapVersionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(proposal.Table, proposal.FieldID, id),
+			sqlgraph.To(roadmapversion.Table, roadmapversion.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, proposal.DraftTable, proposal.DraftColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ProposalClient) Hooks() []Hook {
+	return c.hooks.Proposal
+}
+
+// Interceptors returns the client interceptors.
+func (c *ProposalClient) Interceptors() []Interceptor {
+	return c.inters.Proposal
+}
+
+func (c *ProposalClient) mutate(ctx context.Context, m *ProposalMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ProposalCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ProposalUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ProposalUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ProposalDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Proposal mutation op: %q", m.Op())
 	}
 }
 
@@ -2993,6 +6197,778 @@ func (c *RefreshTokenClient) mutate(ctx context.Context, m *RefreshTokenMutation
 		return (&RefreshTokenDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown RefreshToken mutation op: %q", m.Op())
+	}
+}
+
+// RepresentativeClient is a client for the Representative schema.
+type RepresentativeClient struct {
+	config
+}
+
+// NewRepresentativeClient returns a client for the Representative from the given config.
+func NewRepresentativeClient(c config) *RepresentativeClient {
+	return &RepresentativeClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `representative.Hooks(f(g(h())))`.
+func (c *RepresentativeClient) Use(hooks ...Hook) {
+	c.hooks.Representative = append(c.hooks.Representative, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `representative.Intercept(f(g(h())))`.
+func (c *RepresentativeClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Representative = append(c.inters.Representative, interceptors...)
+}
+
+// Create returns a builder for creating a Representative entity.
+func (c *RepresentativeClient) Create() *RepresentativeCreate {
+	mutation := newRepresentativeMutation(c.config, OpCreate)
+	return &RepresentativeCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Representative entities.
+func (c *RepresentativeClient) CreateBulk(builders ...*RepresentativeCreate) *RepresentativeCreateBulk {
+	return &RepresentativeCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *RepresentativeClient) MapCreateBulk(slice any, setFunc func(*RepresentativeCreate, int)) *RepresentativeCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &RepresentativeCreateBulk{err: fmt.Errorf("calling to RepresentativeClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*RepresentativeCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &RepresentativeCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Representative.
+func (c *RepresentativeClient) Update() *RepresentativeUpdate {
+	mutation := newRepresentativeMutation(c.config, OpUpdate)
+	return &RepresentativeUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *RepresentativeClient) UpdateOne(_m *Representative) *RepresentativeUpdateOne {
+	mutation := newRepresentativeMutation(c.config, OpUpdateOne, withRepresentative(_m))
+	return &RepresentativeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *RepresentativeClient) UpdateOneID(id uuid.UUID) *RepresentativeUpdateOne {
+	mutation := newRepresentativeMutation(c.config, OpUpdateOne, withRepresentativeID(id))
+	return &RepresentativeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Representative.
+func (c *RepresentativeClient) Delete() *RepresentativeDelete {
+	mutation := newRepresentativeMutation(c.config, OpDelete)
+	return &RepresentativeDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *RepresentativeClient) DeleteOne(_m *Representative) *RepresentativeDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *RepresentativeClient) DeleteOneID(id uuid.UUID) *RepresentativeDeleteOne {
+	builder := c.Delete().Where(representative.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &RepresentativeDeleteOne{builder}
+}
+
+// Query returns a query builder for Representative.
+func (c *RepresentativeClient) Query() *RepresentativeQuery {
+	return &RepresentativeQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeRepresentative},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Representative entity by its id.
+func (c *RepresentativeClient) Get(ctx context.Context, id uuid.UUID) (*Representative, error) {
+	return c.Query().Where(representative.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *RepresentativeClient) GetX(ctx context.Context, id uuid.UUID) *Representative {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryPatient queries the patient edge of a Representative.
+func (c *RepresentativeClient) QueryPatient(_m *Representative) *PatientQuery {
+	query := (&PatientClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(representative.Table, representative.FieldID, id),
+			sqlgraph.To(patient.Table, patient.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, representative.PatientTable, representative.PatientColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAccount queries the account edge of a Representative.
+func (c *RepresentativeClient) QueryAccount(_m *Representative) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(representative.Table, representative.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, representative.AccountTable, representative.AccountColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *RepresentativeClient) Hooks() []Hook {
+	return c.hooks.Representative
+}
+
+// Interceptors returns the client interceptors.
+func (c *RepresentativeClient) Interceptors() []Interceptor {
+	return c.inters.Representative
+}
+
+func (c *RepresentativeClient) mutate(ctx context.Context, m *RepresentativeMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&RepresentativeCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&RepresentativeUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&RepresentativeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&RepresentativeDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Representative mutation op: %q", m.Op())
+	}
+}
+
+// RoadmapCitationClient is a client for the RoadmapCitation schema.
+type RoadmapCitationClient struct {
+	config
+}
+
+// NewRoadmapCitationClient returns a client for the RoadmapCitation from the given config.
+func NewRoadmapCitationClient(c config) *RoadmapCitationClient {
+	return &RoadmapCitationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `roadmapcitation.Hooks(f(g(h())))`.
+func (c *RoadmapCitationClient) Use(hooks ...Hook) {
+	c.hooks.RoadmapCitation = append(c.hooks.RoadmapCitation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `roadmapcitation.Intercept(f(g(h())))`.
+func (c *RoadmapCitationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.RoadmapCitation = append(c.inters.RoadmapCitation, interceptors...)
+}
+
+// Create returns a builder for creating a RoadmapCitation entity.
+func (c *RoadmapCitationClient) Create() *RoadmapCitationCreate {
+	mutation := newRoadmapCitationMutation(c.config, OpCreate)
+	return &RoadmapCitationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of RoadmapCitation entities.
+func (c *RoadmapCitationClient) CreateBulk(builders ...*RoadmapCitationCreate) *RoadmapCitationCreateBulk {
+	return &RoadmapCitationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *RoadmapCitationClient) MapCreateBulk(slice any, setFunc func(*RoadmapCitationCreate, int)) *RoadmapCitationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &RoadmapCitationCreateBulk{err: fmt.Errorf("calling to RoadmapCitationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*RoadmapCitationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &RoadmapCitationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for RoadmapCitation.
+func (c *RoadmapCitationClient) Update() *RoadmapCitationUpdate {
+	mutation := newRoadmapCitationMutation(c.config, OpUpdate)
+	return &RoadmapCitationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *RoadmapCitationClient) UpdateOne(_m *RoadmapCitation) *RoadmapCitationUpdateOne {
+	mutation := newRoadmapCitationMutation(c.config, OpUpdateOne, withRoadmapCitation(_m))
+	return &RoadmapCitationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *RoadmapCitationClient) UpdateOneID(id uuid.UUID) *RoadmapCitationUpdateOne {
+	mutation := newRoadmapCitationMutation(c.config, OpUpdateOne, withRoadmapCitationID(id))
+	return &RoadmapCitationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for RoadmapCitation.
+func (c *RoadmapCitationClient) Delete() *RoadmapCitationDelete {
+	mutation := newRoadmapCitationMutation(c.config, OpDelete)
+	return &RoadmapCitationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *RoadmapCitationClient) DeleteOne(_m *RoadmapCitation) *RoadmapCitationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *RoadmapCitationClient) DeleteOneID(id uuid.UUID) *RoadmapCitationDeleteOne {
+	builder := c.Delete().Where(roadmapcitation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &RoadmapCitationDeleteOne{builder}
+}
+
+// Query returns a query builder for RoadmapCitation.
+func (c *RoadmapCitationClient) Query() *RoadmapCitationQuery {
+	return &RoadmapCitationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeRoadmapCitation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a RoadmapCitation entity by its id.
+func (c *RoadmapCitationClient) Get(ctx context.Context, id uuid.UUID) (*RoadmapCitation, error) {
+	return c.Query().Where(roadmapcitation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *RoadmapCitationClient) GetX(ctx context.Context, id uuid.UUID) *RoadmapCitation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryRoadmapItem queries the roadmap_item edge of a RoadmapCitation.
+func (c *RoadmapCitationClient) QueryRoadmapItem(_m *RoadmapCitation) *RoadmapItemQuery {
+	query := (&RoadmapItemClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(roadmapcitation.Table, roadmapcitation.FieldID, id),
+			sqlgraph.To(roadmapitem.Table, roadmapitem.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, roadmapcitation.RoadmapItemTable, roadmapcitation.RoadmapItemColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPassage queries the passage edge of a RoadmapCitation.
+func (c *RoadmapCitationClient) QueryPassage(_m *RoadmapCitation) *GuidelineChunkQuery {
+	query := (&GuidelineChunkClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(roadmapcitation.Table, roadmapcitation.FieldID, id),
+			sqlgraph.To(guidelinechunk.Table, guidelinechunk.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, roadmapcitation.PassageTable, roadmapcitation.PassageColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *RoadmapCitationClient) Hooks() []Hook {
+	return c.hooks.RoadmapCitation
+}
+
+// Interceptors returns the client interceptors.
+func (c *RoadmapCitationClient) Interceptors() []Interceptor {
+	return c.inters.RoadmapCitation
+}
+
+func (c *RoadmapCitationClient) mutate(ctx context.Context, m *RoadmapCitationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&RoadmapCitationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&RoadmapCitationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&RoadmapCitationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&RoadmapCitationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown RoadmapCitation mutation op: %q", m.Op())
+	}
+}
+
+// RoadmapItemClient is a client for the RoadmapItem schema.
+type RoadmapItemClient struct {
+	config
+}
+
+// NewRoadmapItemClient returns a client for the RoadmapItem from the given config.
+func NewRoadmapItemClient(c config) *RoadmapItemClient {
+	return &RoadmapItemClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `roadmapitem.Hooks(f(g(h())))`.
+func (c *RoadmapItemClient) Use(hooks ...Hook) {
+	c.hooks.RoadmapItem = append(c.hooks.RoadmapItem, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `roadmapitem.Intercept(f(g(h())))`.
+func (c *RoadmapItemClient) Intercept(interceptors ...Interceptor) {
+	c.inters.RoadmapItem = append(c.inters.RoadmapItem, interceptors...)
+}
+
+// Create returns a builder for creating a RoadmapItem entity.
+func (c *RoadmapItemClient) Create() *RoadmapItemCreate {
+	mutation := newRoadmapItemMutation(c.config, OpCreate)
+	return &RoadmapItemCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of RoadmapItem entities.
+func (c *RoadmapItemClient) CreateBulk(builders ...*RoadmapItemCreate) *RoadmapItemCreateBulk {
+	return &RoadmapItemCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *RoadmapItemClient) MapCreateBulk(slice any, setFunc func(*RoadmapItemCreate, int)) *RoadmapItemCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &RoadmapItemCreateBulk{err: fmt.Errorf("calling to RoadmapItemClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*RoadmapItemCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &RoadmapItemCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for RoadmapItem.
+func (c *RoadmapItemClient) Update() *RoadmapItemUpdate {
+	mutation := newRoadmapItemMutation(c.config, OpUpdate)
+	return &RoadmapItemUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *RoadmapItemClient) UpdateOne(_m *RoadmapItem) *RoadmapItemUpdateOne {
+	mutation := newRoadmapItemMutation(c.config, OpUpdateOne, withRoadmapItem(_m))
+	return &RoadmapItemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *RoadmapItemClient) UpdateOneID(id uuid.UUID) *RoadmapItemUpdateOne {
+	mutation := newRoadmapItemMutation(c.config, OpUpdateOne, withRoadmapItemID(id))
+	return &RoadmapItemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for RoadmapItem.
+func (c *RoadmapItemClient) Delete() *RoadmapItemDelete {
+	mutation := newRoadmapItemMutation(c.config, OpDelete)
+	return &RoadmapItemDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *RoadmapItemClient) DeleteOne(_m *RoadmapItem) *RoadmapItemDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *RoadmapItemClient) DeleteOneID(id uuid.UUID) *RoadmapItemDeleteOne {
+	builder := c.Delete().Where(roadmapitem.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &RoadmapItemDeleteOne{builder}
+}
+
+// Query returns a query builder for RoadmapItem.
+func (c *RoadmapItemClient) Query() *RoadmapItemQuery {
+	return &RoadmapItemQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeRoadmapItem},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a RoadmapItem entity by its id.
+func (c *RoadmapItemClient) Get(ctx context.Context, id uuid.UUID) (*RoadmapItem, error) {
+	return c.Query().Where(roadmapitem.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *RoadmapItemClient) GetX(ctx context.Context, id uuid.UUID) *RoadmapItem {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryRoadmapVersion queries the roadmap_version edge of a RoadmapItem.
+func (c *RoadmapItemClient) QueryRoadmapVersion(_m *RoadmapItem) *RoadmapVersionQuery {
+	query := (&RoadmapVersionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(roadmapitem.Table, roadmapitem.FieldID, id),
+			sqlgraph.To(roadmapversion.Table, roadmapversion.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, roadmapitem.RoadmapVersionTable, roadmapitem.RoadmapVersionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTechnique queries the technique edge of a RoadmapItem.
+func (c *RoadmapItemClient) QueryTechnique(_m *RoadmapItem) *TechniqueQuery {
+	query := (&TechniqueClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(roadmapitem.Table, roadmapitem.FieldID, id),
+			sqlgraph.To(technique.Table, technique.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, roadmapitem.TechniqueTable, roadmapitem.TechniqueColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *RoadmapItemClient) Hooks() []Hook {
+	return c.hooks.RoadmapItem
+}
+
+// Interceptors returns the client interceptors.
+func (c *RoadmapItemClient) Interceptors() []Interceptor {
+	return c.inters.RoadmapItem
+}
+
+func (c *RoadmapItemClient) mutate(ctx context.Context, m *RoadmapItemMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&RoadmapItemCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&RoadmapItemUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&RoadmapItemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&RoadmapItemDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown RoadmapItem mutation op: %q", m.Op())
+	}
+}
+
+// RoadmapVersionClient is a client for the RoadmapVersion schema.
+type RoadmapVersionClient struct {
+	config
+}
+
+// NewRoadmapVersionClient returns a client for the RoadmapVersion from the given config.
+func NewRoadmapVersionClient(c config) *RoadmapVersionClient {
+	return &RoadmapVersionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `roadmapversion.Hooks(f(g(h())))`.
+func (c *RoadmapVersionClient) Use(hooks ...Hook) {
+	c.hooks.RoadmapVersion = append(c.hooks.RoadmapVersion, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `roadmapversion.Intercept(f(g(h())))`.
+func (c *RoadmapVersionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.RoadmapVersion = append(c.inters.RoadmapVersion, interceptors...)
+}
+
+// Create returns a builder for creating a RoadmapVersion entity.
+func (c *RoadmapVersionClient) Create() *RoadmapVersionCreate {
+	mutation := newRoadmapVersionMutation(c.config, OpCreate)
+	return &RoadmapVersionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of RoadmapVersion entities.
+func (c *RoadmapVersionClient) CreateBulk(builders ...*RoadmapVersionCreate) *RoadmapVersionCreateBulk {
+	return &RoadmapVersionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *RoadmapVersionClient) MapCreateBulk(slice any, setFunc func(*RoadmapVersionCreate, int)) *RoadmapVersionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &RoadmapVersionCreateBulk{err: fmt.Errorf("calling to RoadmapVersionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*RoadmapVersionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &RoadmapVersionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for RoadmapVersion.
+func (c *RoadmapVersionClient) Update() *RoadmapVersionUpdate {
+	mutation := newRoadmapVersionMutation(c.config, OpUpdate)
+	return &RoadmapVersionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *RoadmapVersionClient) UpdateOne(_m *RoadmapVersion) *RoadmapVersionUpdateOne {
+	mutation := newRoadmapVersionMutation(c.config, OpUpdateOne, withRoadmapVersion(_m))
+	return &RoadmapVersionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *RoadmapVersionClient) UpdateOneID(id uuid.UUID) *RoadmapVersionUpdateOne {
+	mutation := newRoadmapVersionMutation(c.config, OpUpdateOne, withRoadmapVersionID(id))
+	return &RoadmapVersionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for RoadmapVersion.
+func (c *RoadmapVersionClient) Delete() *RoadmapVersionDelete {
+	mutation := newRoadmapVersionMutation(c.config, OpDelete)
+	return &RoadmapVersionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *RoadmapVersionClient) DeleteOne(_m *RoadmapVersion) *RoadmapVersionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *RoadmapVersionClient) DeleteOneID(id uuid.UUID) *RoadmapVersionDeleteOne {
+	builder := c.Delete().Where(roadmapversion.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &RoadmapVersionDeleteOne{builder}
+}
+
+// Query returns a query builder for RoadmapVersion.
+func (c *RoadmapVersionClient) Query() *RoadmapVersionQuery {
+	return &RoadmapVersionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeRoadmapVersion},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a RoadmapVersion entity by its id.
+func (c *RoadmapVersionClient) Get(ctx context.Context, id uuid.UUID) (*RoadmapVersion, error) {
+	return c.Query().Where(roadmapversion.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *RoadmapVersionClient) GetX(ctx context.Context, id uuid.UUID) *RoadmapVersion {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEpisode queries the episode edge of a RoadmapVersion.
+func (c *RoadmapVersionClient) QueryEpisode(_m *RoadmapVersion) *TreatmentEpisodeQuery {
+	query := (&TreatmentEpisodeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(roadmapversion.Table, roadmapversion.FieldID, id),
+			sqlgraph.To(treatmentepisode.Table, treatmentepisode.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, roadmapversion.EpisodeTable, roadmapversion.EpisodeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryClinicalRecord queries the clinical_record edge of a RoadmapVersion.
+func (c *RoadmapVersionClient) QueryClinicalRecord(_m *RoadmapVersion) *ClinicalRecordQuery {
+	query := (&ClinicalRecordClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(roadmapversion.Table, roadmapversion.FieldID, id),
+			sqlgraph.To(clinicalrecord.Table, clinicalrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, roadmapversion.ClinicalRecordTable, roadmapversion.ClinicalRecordColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPausingRecord queries the pausing_record edge of a RoadmapVersion.
+func (c *RoadmapVersionClient) QueryPausingRecord(_m *RoadmapVersion) *ClinicalRecordQuery {
+	query := (&ClinicalRecordClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(roadmapversion.Table, roadmapversion.FieldID, id),
+			sqlgraph.To(clinicalrecord.Table, clinicalrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, roadmapversion.PausingRecordTable, roadmapversion.PausingRecordColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCreator queries the creator edge of a RoadmapVersion.
+func (c *RoadmapVersionClient) QueryCreator(_m *RoadmapVersion) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(roadmapversion.Table, roadmapversion.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, roadmapversion.CreatorTable, roadmapversion.CreatorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryApprover queries the approver edge of a RoadmapVersion.
+func (c *RoadmapVersionClient) QueryApprover(_m *RoadmapVersion) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(roadmapversion.Table, roadmapversion.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, roadmapversion.ApproverTable, roadmapversion.ApproverColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryBasedOnVersion queries the based_on_version edge of a RoadmapVersion.
+func (c *RoadmapVersionClient) QueryBasedOnVersion(_m *RoadmapVersion) *RoadmapVersionQuery {
+	query := (&RoadmapVersionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(roadmapversion.Table, roadmapversion.FieldID, id),
+			sqlgraph.To(roadmapversion.Table, roadmapversion.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, roadmapversion.BasedOnVersionTable, roadmapversion.BasedOnVersionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryLaterVersions queries the later_versions edge of a RoadmapVersion.
+func (c *RoadmapVersionClient) QueryLaterVersions(_m *RoadmapVersion) *RoadmapVersionQuery {
+	query := (&RoadmapVersionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(roadmapversion.Table, roadmapversion.FieldID, id),
+			sqlgraph.To(roadmapversion.Table, roadmapversion.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, roadmapversion.LaterVersionsTable, roadmapversion.LaterVersionsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryConsentRoot queries the consent_root edge of a RoadmapVersion.
+func (c *RoadmapVersionClient) QueryConsentRoot(_m *RoadmapVersion) *RoadmapVersionQuery {
+	query := (&RoadmapVersionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(roadmapversion.Table, roadmapversion.FieldID, id),
+			sqlgraph.To(roadmapversion.Table, roadmapversion.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, roadmapversion.ConsentRootTable, roadmapversion.ConsentRootColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCoveredVersions queries the covered_versions edge of a RoadmapVersion.
+func (c *RoadmapVersionClient) QueryCoveredVersions(_m *RoadmapVersion) *RoadmapVersionQuery {
+	query := (&RoadmapVersionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(roadmapversion.Table, roadmapversion.FieldID, id),
+			sqlgraph.To(roadmapversion.Table, roadmapversion.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, roadmapversion.CoveredVersionsTable, roadmapversion.CoveredVersionsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *RoadmapVersionClient) Hooks() []Hook {
+	return c.hooks.RoadmapVersion
+}
+
+// Interceptors returns the client interceptors.
+func (c *RoadmapVersionClient) Interceptors() []Interceptor {
+	return c.inters.RoadmapVersion
+}
+
+func (c *RoadmapVersionClient) mutate(ctx context.Context, m *RoadmapVersionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&RoadmapVersionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&RoadmapVersionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&RoadmapVersionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&RoadmapVersionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown RoadmapVersion mutation op: %q", m.Op())
 	}
 }
 
@@ -3342,6 +7318,549 @@ func (c *RoleParentClient) mutate(ctx context.Context, m *RoleParentMutation) (V
 	}
 }
 
+// ShiftClient is a client for the Shift schema.
+type ShiftClient struct {
+	config
+}
+
+// NewShiftClient returns a client for the Shift from the given config.
+func NewShiftClient(c config) *ShiftClient {
+	return &ShiftClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `shift.Hooks(f(g(h())))`.
+func (c *ShiftClient) Use(hooks ...Hook) {
+	c.hooks.Shift = append(c.hooks.Shift, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `shift.Intercept(f(g(h())))`.
+func (c *ShiftClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Shift = append(c.inters.Shift, interceptors...)
+}
+
+// Create returns a builder for creating a Shift entity.
+func (c *ShiftClient) Create() *ShiftCreate {
+	mutation := newShiftMutation(c.config, OpCreate)
+	return &ShiftCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Shift entities.
+func (c *ShiftClient) CreateBulk(builders ...*ShiftCreate) *ShiftCreateBulk {
+	return &ShiftCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ShiftClient) MapCreateBulk(slice any, setFunc func(*ShiftCreate, int)) *ShiftCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ShiftCreateBulk{err: fmt.Errorf("calling to ShiftClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ShiftCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ShiftCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Shift.
+func (c *ShiftClient) Update() *ShiftUpdate {
+	mutation := newShiftMutation(c.config, OpUpdate)
+	return &ShiftUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ShiftClient) UpdateOne(_m *Shift) *ShiftUpdateOne {
+	mutation := newShiftMutation(c.config, OpUpdateOne, withShift(_m))
+	return &ShiftUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ShiftClient) UpdateOneID(id uuid.UUID) *ShiftUpdateOne {
+	mutation := newShiftMutation(c.config, OpUpdateOne, withShiftID(id))
+	return &ShiftUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Shift.
+func (c *ShiftClient) Delete() *ShiftDelete {
+	mutation := newShiftMutation(c.config, OpDelete)
+	return &ShiftDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ShiftClient) DeleteOne(_m *Shift) *ShiftDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ShiftClient) DeleteOneID(id uuid.UUID) *ShiftDeleteOne {
+	builder := c.Delete().Where(shift.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ShiftDeleteOne{builder}
+}
+
+// Query returns a query builder for Shift.
+func (c *ShiftClient) Query() *ShiftQuery {
+	return &ShiftQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeShift},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Shift entity by its id.
+func (c *ShiftClient) Get(ctx context.Context, id uuid.UUID) (*Shift, error) {
+	return c.Query().Where(shift.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ShiftClient) GetX(ctx context.Context, id uuid.UUID) *Shift {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryAccount queries the account edge of a Shift.
+func (c *ShiftClient) QueryAccount(_m *Shift) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(shift.Table, shift.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, shift.AccountTable, shift.AccountColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCreator queries the creator edge of a Shift.
+func (c *ShiftClient) QueryCreator(_m *Shift) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(shift.Table, shift.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, shift.CreatorTable, shift.CreatorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ShiftClient) Hooks() []Hook {
+	return c.hooks.Shift
+}
+
+// Interceptors returns the client interceptors.
+func (c *ShiftClient) Interceptors() []Interceptor {
+	return c.inters.Shift
+}
+
+func (c *ShiftClient) mutate(ctx context.Context, m *ShiftMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ShiftCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ShiftUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ShiftUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ShiftDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Shift mutation op: %q", m.Op())
+	}
+}
+
+// SlotWaitlistEntryClient is a client for the SlotWaitlistEntry schema.
+type SlotWaitlistEntryClient struct {
+	config
+}
+
+// NewSlotWaitlistEntryClient returns a client for the SlotWaitlistEntry from the given config.
+func NewSlotWaitlistEntryClient(c config) *SlotWaitlistEntryClient {
+	return &SlotWaitlistEntryClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `slotwaitlistentry.Hooks(f(g(h())))`.
+func (c *SlotWaitlistEntryClient) Use(hooks ...Hook) {
+	c.hooks.SlotWaitlistEntry = append(c.hooks.SlotWaitlistEntry, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `slotwaitlistentry.Intercept(f(g(h())))`.
+func (c *SlotWaitlistEntryClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SlotWaitlistEntry = append(c.inters.SlotWaitlistEntry, interceptors...)
+}
+
+// Create returns a builder for creating a SlotWaitlistEntry entity.
+func (c *SlotWaitlistEntryClient) Create() *SlotWaitlistEntryCreate {
+	mutation := newSlotWaitlistEntryMutation(c.config, OpCreate)
+	return &SlotWaitlistEntryCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SlotWaitlistEntry entities.
+func (c *SlotWaitlistEntryClient) CreateBulk(builders ...*SlotWaitlistEntryCreate) *SlotWaitlistEntryCreateBulk {
+	return &SlotWaitlistEntryCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SlotWaitlistEntryClient) MapCreateBulk(slice any, setFunc func(*SlotWaitlistEntryCreate, int)) *SlotWaitlistEntryCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SlotWaitlistEntryCreateBulk{err: fmt.Errorf("calling to SlotWaitlistEntryClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SlotWaitlistEntryCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SlotWaitlistEntryCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SlotWaitlistEntry.
+func (c *SlotWaitlistEntryClient) Update() *SlotWaitlistEntryUpdate {
+	mutation := newSlotWaitlistEntryMutation(c.config, OpUpdate)
+	return &SlotWaitlistEntryUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SlotWaitlistEntryClient) UpdateOne(_m *SlotWaitlistEntry) *SlotWaitlistEntryUpdateOne {
+	mutation := newSlotWaitlistEntryMutation(c.config, OpUpdateOne, withSlotWaitlistEntry(_m))
+	return &SlotWaitlistEntryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SlotWaitlistEntryClient) UpdateOneID(id uuid.UUID) *SlotWaitlistEntryUpdateOne {
+	mutation := newSlotWaitlistEntryMutation(c.config, OpUpdateOne, withSlotWaitlistEntryID(id))
+	return &SlotWaitlistEntryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SlotWaitlistEntry.
+func (c *SlotWaitlistEntryClient) Delete() *SlotWaitlistEntryDelete {
+	mutation := newSlotWaitlistEntryMutation(c.config, OpDelete)
+	return &SlotWaitlistEntryDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SlotWaitlistEntryClient) DeleteOne(_m *SlotWaitlistEntry) *SlotWaitlistEntryDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SlotWaitlistEntryClient) DeleteOneID(id uuid.UUID) *SlotWaitlistEntryDeleteOne {
+	builder := c.Delete().Where(slotwaitlistentry.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SlotWaitlistEntryDeleteOne{builder}
+}
+
+// Query returns a query builder for SlotWaitlistEntry.
+func (c *SlotWaitlistEntryClient) Query() *SlotWaitlistEntryQuery {
+	return &SlotWaitlistEntryQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSlotWaitlistEntry},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SlotWaitlistEntry entity by its id.
+func (c *SlotWaitlistEntryClient) Get(ctx context.Context, id uuid.UUID) (*SlotWaitlistEntry, error) {
+	return c.Query().Where(slotwaitlistentry.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SlotWaitlistEntryClient) GetX(ctx context.Context, id uuid.UUID) *SlotWaitlistEntry {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryPatient queries the patient edge of a SlotWaitlistEntry.
+func (c *SlotWaitlistEntryClient) QueryPatient(_m *SlotWaitlistEntry) *PatientQuery {
+	query := (&PatientClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(slotwaitlistentry.Table, slotwaitlistentry.FieldID, id),
+			sqlgraph.To(patient.Table, patient.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, slotwaitlistentry.PatientTable, slotwaitlistentry.PatientColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCreator queries the creator edge of a SlotWaitlistEntry.
+func (c *SlotWaitlistEntryClient) QueryCreator(_m *SlotWaitlistEntry) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(slotwaitlistentry.Table, slotwaitlistentry.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, slotwaitlistentry.CreatorTable, slotwaitlistentry.CreatorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *SlotWaitlistEntryClient) Hooks() []Hook {
+	return c.hooks.SlotWaitlistEntry
+}
+
+// Interceptors returns the client interceptors.
+func (c *SlotWaitlistEntryClient) Interceptors() []Interceptor {
+	return c.inters.SlotWaitlistEntry
+}
+
+func (c *SlotWaitlistEntryClient) mutate(ctx context.Context, m *SlotWaitlistEntryMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SlotWaitlistEntryCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SlotWaitlistEntryUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SlotWaitlistEntryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SlotWaitlistEntryDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown SlotWaitlistEntry mutation op: %q", m.Op())
+	}
+}
+
+// StageAssessmentClient is a client for the StageAssessment schema.
+type StageAssessmentClient struct {
+	config
+}
+
+// NewStageAssessmentClient returns a client for the StageAssessment from the given config.
+func NewStageAssessmentClient(c config) *StageAssessmentClient {
+	return &StageAssessmentClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `stageassessment.Hooks(f(g(h())))`.
+func (c *StageAssessmentClient) Use(hooks ...Hook) {
+	c.hooks.StageAssessment = append(c.hooks.StageAssessment, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `stageassessment.Intercept(f(g(h())))`.
+func (c *StageAssessmentClient) Intercept(interceptors ...Interceptor) {
+	c.inters.StageAssessment = append(c.inters.StageAssessment, interceptors...)
+}
+
+// Create returns a builder for creating a StageAssessment entity.
+func (c *StageAssessmentClient) Create() *StageAssessmentCreate {
+	mutation := newStageAssessmentMutation(c.config, OpCreate)
+	return &StageAssessmentCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of StageAssessment entities.
+func (c *StageAssessmentClient) CreateBulk(builders ...*StageAssessmentCreate) *StageAssessmentCreateBulk {
+	return &StageAssessmentCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *StageAssessmentClient) MapCreateBulk(slice any, setFunc func(*StageAssessmentCreate, int)) *StageAssessmentCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &StageAssessmentCreateBulk{err: fmt.Errorf("calling to StageAssessmentClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*StageAssessmentCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &StageAssessmentCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for StageAssessment.
+func (c *StageAssessmentClient) Update() *StageAssessmentUpdate {
+	mutation := newStageAssessmentMutation(c.config, OpUpdate)
+	return &StageAssessmentUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *StageAssessmentClient) UpdateOne(_m *StageAssessment) *StageAssessmentUpdateOne {
+	mutation := newStageAssessmentMutation(c.config, OpUpdateOne, withStageAssessment(_m))
+	return &StageAssessmentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *StageAssessmentClient) UpdateOneID(id uuid.UUID) *StageAssessmentUpdateOne {
+	mutation := newStageAssessmentMutation(c.config, OpUpdateOne, withStageAssessmentID(id))
+	return &StageAssessmentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for StageAssessment.
+func (c *StageAssessmentClient) Delete() *StageAssessmentDelete {
+	mutation := newStageAssessmentMutation(c.config, OpDelete)
+	return &StageAssessmentDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *StageAssessmentClient) DeleteOne(_m *StageAssessment) *StageAssessmentDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *StageAssessmentClient) DeleteOneID(id uuid.UUID) *StageAssessmentDeleteOne {
+	builder := c.Delete().Where(stageassessment.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &StageAssessmentDeleteOne{builder}
+}
+
+// Query returns a query builder for StageAssessment.
+func (c *StageAssessmentClient) Query() *StageAssessmentQuery {
+	return &StageAssessmentQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeStageAssessment},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a StageAssessment entity by its id.
+func (c *StageAssessmentClient) Get(ctx context.Context, id uuid.UUID) (*StageAssessment, error) {
+	return c.Query().Where(stageassessment.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *StageAssessmentClient) GetX(ctx context.Context, id uuid.UUID) *StageAssessment {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEpisode queries the episode edge of a StageAssessment.
+func (c *StageAssessmentClient) QueryEpisode(_m *StageAssessment) *TreatmentEpisodeQuery {
+	query := (&TreatmentEpisodeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(stageassessment.Table, stageassessment.FieldID, id),
+			sqlgraph.To(treatmentepisode.Table, treatmentepisode.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, stageassessment.EpisodeTable, stageassessment.EpisodeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryClinicalRecord queries the clinical_record edge of a StageAssessment.
+func (c *StageAssessmentClient) QueryClinicalRecord(_m *StageAssessment) *ClinicalRecordQuery {
+	query := (&ClinicalRecordClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(stageassessment.Table, stageassessment.FieldID, id),
+			sqlgraph.To(clinicalrecord.Table, clinicalrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, stageassessment.ClinicalRecordTable, stageassessment.ClinicalRecordColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryOrder queries the order edge of a StageAssessment.
+func (c *StageAssessmentClient) QueryOrder(_m *StageAssessment) *TherapyOrderQuery {
+	query := (&TherapyOrderClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(stageassessment.Table, stageassessment.FieldID, id),
+			sqlgraph.To(therapyorder.Table, therapyorder.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, stageassessment.OrderTable, stageassessment.OrderColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryConfirmer queries the confirmer edge of a StageAssessment.
+func (c *StageAssessmentClient) QueryConfirmer(_m *StageAssessment) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(stageassessment.Table, stageassessment.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, stageassessment.ConfirmerTable, stageassessment.ConfirmerColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCreator queries the creator edge of a StageAssessment.
+func (c *StageAssessmentClient) QueryCreator(_m *StageAssessment) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(stageassessment.Table, stageassessment.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, stageassessment.CreatorTable, stageassessment.CreatorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *StageAssessmentClient) Hooks() []Hook {
+	return c.hooks.StageAssessment
+}
+
+// Interceptors returns the client interceptors.
+func (c *StageAssessmentClient) Interceptors() []Interceptor {
+	return c.inters.StageAssessment
+}
+
+func (c *StageAssessmentClient) mutate(ctx context.Context, m *StageAssessmentMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&StageAssessmentCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&StageAssessmentUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&StageAssessmentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&StageAssessmentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown StageAssessment mutation op: %q", m.Op())
+	}
+}
+
 // StudioAuthorizationClient is a client for the StudioAuthorization schema.
 type StudioAuthorizationClient struct {
 	config
@@ -3488,6 +8007,1353 @@ func (c *StudioAuthorizationClient) mutate(ctx context.Context, m *StudioAuthori
 		return (&StudioAuthorizationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown StudioAuthorization mutation op: %q", m.Op())
+	}
+}
+
+// TechniqueClient is a client for the Technique schema.
+type TechniqueClient struct {
+	config
+}
+
+// NewTechniqueClient returns a client for the Technique from the given config.
+func NewTechniqueClient(c config) *TechniqueClient {
+	return &TechniqueClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `technique.Hooks(f(g(h())))`.
+func (c *TechniqueClient) Use(hooks ...Hook) {
+	c.hooks.Technique = append(c.hooks.Technique, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `technique.Intercept(f(g(h())))`.
+func (c *TechniqueClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Technique = append(c.inters.Technique, interceptors...)
+}
+
+// Create returns a builder for creating a Technique entity.
+func (c *TechniqueClient) Create() *TechniqueCreate {
+	mutation := newTechniqueMutation(c.config, OpCreate)
+	return &TechniqueCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Technique entities.
+func (c *TechniqueClient) CreateBulk(builders ...*TechniqueCreate) *TechniqueCreateBulk {
+	return &TechniqueCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TechniqueClient) MapCreateBulk(slice any, setFunc func(*TechniqueCreate, int)) *TechniqueCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TechniqueCreateBulk{err: fmt.Errorf("calling to TechniqueClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TechniqueCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TechniqueCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Technique.
+func (c *TechniqueClient) Update() *TechniqueUpdate {
+	mutation := newTechniqueMutation(c.config, OpUpdate)
+	return &TechniqueUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TechniqueClient) UpdateOne(_m *Technique) *TechniqueUpdateOne {
+	mutation := newTechniqueMutation(c.config, OpUpdateOne, withTechnique(_m))
+	return &TechniqueUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TechniqueClient) UpdateOneID(id uuid.UUID) *TechniqueUpdateOne {
+	mutation := newTechniqueMutation(c.config, OpUpdateOne, withTechniqueID(id))
+	return &TechniqueUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Technique.
+func (c *TechniqueClient) Delete() *TechniqueDelete {
+	mutation := newTechniqueMutation(c.config, OpDelete)
+	return &TechniqueDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TechniqueClient) DeleteOne(_m *Technique) *TechniqueDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TechniqueClient) DeleteOneID(id uuid.UUID) *TechniqueDeleteOne {
+	builder := c.Delete().Where(technique.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TechniqueDeleteOne{builder}
+}
+
+// Query returns a query builder for Technique.
+func (c *TechniqueClient) Query() *TechniqueQuery {
+	return &TechniqueQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTechnique},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Technique entity by its id.
+func (c *TechniqueClient) Get(ctx context.Context, id uuid.UUID) (*Technique, error) {
+	return c.Query().Where(technique.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TechniqueClient) GetX(ctx context.Context, id uuid.UUID) *Technique {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QuerySource queries the source edge of a Technique.
+func (c *TechniqueClient) QuerySource(_m *Technique) *GuidelineChunkQuery {
+	query := (&GuidelineChunkClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(technique.Table, technique.FieldID, id),
+			sqlgraph.To(guidelinechunk.Table, guidelinechunk.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, technique.SourceTable, technique.SourceColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryReviewer queries the reviewer edge of a Technique.
+func (c *TechniqueClient) QueryReviewer(_m *Technique) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(technique.Table, technique.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, technique.ReviewerTable, technique.ReviewerColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *TechniqueClient) Hooks() []Hook {
+	return c.hooks.Technique
+}
+
+// Interceptors returns the client interceptors.
+func (c *TechniqueClient) Interceptors() []Interceptor {
+	return c.inters.Technique
+}
+
+func (c *TechniqueClient) mutate(ctx context.Context, m *TechniqueMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TechniqueCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TechniqueUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TechniqueUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TechniqueDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Technique mutation op: %q", m.Op())
+	}
+}
+
+// TherapistSkillClient is a client for the TherapistSkill schema.
+type TherapistSkillClient struct {
+	config
+}
+
+// NewTherapistSkillClient returns a client for the TherapistSkill from the given config.
+func NewTherapistSkillClient(c config) *TherapistSkillClient {
+	return &TherapistSkillClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `therapistskill.Hooks(f(g(h())))`.
+func (c *TherapistSkillClient) Use(hooks ...Hook) {
+	c.hooks.TherapistSkill = append(c.hooks.TherapistSkill, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `therapistskill.Intercept(f(g(h())))`.
+func (c *TherapistSkillClient) Intercept(interceptors ...Interceptor) {
+	c.inters.TherapistSkill = append(c.inters.TherapistSkill, interceptors...)
+}
+
+// Create returns a builder for creating a TherapistSkill entity.
+func (c *TherapistSkillClient) Create() *TherapistSkillCreate {
+	mutation := newTherapistSkillMutation(c.config, OpCreate)
+	return &TherapistSkillCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of TherapistSkill entities.
+func (c *TherapistSkillClient) CreateBulk(builders ...*TherapistSkillCreate) *TherapistSkillCreateBulk {
+	return &TherapistSkillCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TherapistSkillClient) MapCreateBulk(slice any, setFunc func(*TherapistSkillCreate, int)) *TherapistSkillCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TherapistSkillCreateBulk{err: fmt.Errorf("calling to TherapistSkillClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TherapistSkillCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TherapistSkillCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for TherapistSkill.
+func (c *TherapistSkillClient) Update() *TherapistSkillUpdate {
+	mutation := newTherapistSkillMutation(c.config, OpUpdate)
+	return &TherapistSkillUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TherapistSkillClient) UpdateOne(_m *TherapistSkill) *TherapistSkillUpdateOne {
+	mutation := newTherapistSkillMutation(c.config, OpUpdateOne, withTherapistSkill(_m))
+	return &TherapistSkillUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TherapistSkillClient) UpdateOneID(id int64) *TherapistSkillUpdateOne {
+	mutation := newTherapistSkillMutation(c.config, OpUpdateOne, withTherapistSkillID(id))
+	return &TherapistSkillUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for TherapistSkill.
+func (c *TherapistSkillClient) Delete() *TherapistSkillDelete {
+	mutation := newTherapistSkillMutation(c.config, OpDelete)
+	return &TherapistSkillDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TherapistSkillClient) DeleteOne(_m *TherapistSkill) *TherapistSkillDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TherapistSkillClient) DeleteOneID(id int64) *TherapistSkillDeleteOne {
+	builder := c.Delete().Where(therapistskill.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TherapistSkillDeleteOne{builder}
+}
+
+// Query returns a query builder for TherapistSkill.
+func (c *TherapistSkillClient) Query() *TherapistSkillQuery {
+	return &TherapistSkillQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTherapistSkill},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a TherapistSkill entity by its id.
+func (c *TherapistSkillClient) Get(ctx context.Context, id int64) (*TherapistSkill, error) {
+	return c.Query().Where(therapistskill.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TherapistSkillClient) GetX(ctx context.Context, id int64) *TherapistSkill {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryTherapist queries the therapist edge of a TherapistSkill.
+func (c *TherapistSkillClient) QueryTherapist(_m *TherapistSkill) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(therapistskill.Table, therapistskill.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, therapistskill.TherapistTable, therapistskill.TherapistColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *TherapistSkillClient) Hooks() []Hook {
+	return c.hooks.TherapistSkill
+}
+
+// Interceptors returns the client interceptors.
+func (c *TherapistSkillClient) Interceptors() []Interceptor {
+	return c.inters.TherapistSkill
+}
+
+func (c *TherapistSkillClient) mutate(ctx context.Context, m *TherapistSkillMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TherapistSkillCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TherapistSkillUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TherapistSkillUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TherapistSkillDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown TherapistSkill mutation op: %q", m.Op())
+	}
+}
+
+// TherapyOrderClient is a client for the TherapyOrder schema.
+type TherapyOrderClient struct {
+	config
+}
+
+// NewTherapyOrderClient returns a client for the TherapyOrder from the given config.
+func NewTherapyOrderClient(c config) *TherapyOrderClient {
+	return &TherapyOrderClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `therapyorder.Hooks(f(g(h())))`.
+func (c *TherapyOrderClient) Use(hooks ...Hook) {
+	c.hooks.TherapyOrder = append(c.hooks.TherapyOrder, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `therapyorder.Intercept(f(g(h())))`.
+func (c *TherapyOrderClient) Intercept(interceptors ...Interceptor) {
+	c.inters.TherapyOrder = append(c.inters.TherapyOrder, interceptors...)
+}
+
+// Create returns a builder for creating a TherapyOrder entity.
+func (c *TherapyOrderClient) Create() *TherapyOrderCreate {
+	mutation := newTherapyOrderMutation(c.config, OpCreate)
+	return &TherapyOrderCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of TherapyOrder entities.
+func (c *TherapyOrderClient) CreateBulk(builders ...*TherapyOrderCreate) *TherapyOrderCreateBulk {
+	return &TherapyOrderCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TherapyOrderClient) MapCreateBulk(slice any, setFunc func(*TherapyOrderCreate, int)) *TherapyOrderCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TherapyOrderCreateBulk{err: fmt.Errorf("calling to TherapyOrderClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TherapyOrderCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TherapyOrderCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for TherapyOrder.
+func (c *TherapyOrderClient) Update() *TherapyOrderUpdate {
+	mutation := newTherapyOrderMutation(c.config, OpUpdate)
+	return &TherapyOrderUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TherapyOrderClient) UpdateOne(_m *TherapyOrder) *TherapyOrderUpdateOne {
+	mutation := newTherapyOrderMutation(c.config, OpUpdateOne, withTherapyOrder(_m))
+	return &TherapyOrderUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TherapyOrderClient) UpdateOneID(id uuid.UUID) *TherapyOrderUpdateOne {
+	mutation := newTherapyOrderMutation(c.config, OpUpdateOne, withTherapyOrderID(id))
+	return &TherapyOrderUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for TherapyOrder.
+func (c *TherapyOrderClient) Delete() *TherapyOrderDelete {
+	mutation := newTherapyOrderMutation(c.config, OpDelete)
+	return &TherapyOrderDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TherapyOrderClient) DeleteOne(_m *TherapyOrder) *TherapyOrderDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TherapyOrderClient) DeleteOneID(id uuid.UUID) *TherapyOrderDeleteOne {
+	builder := c.Delete().Where(therapyorder.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TherapyOrderDeleteOne{builder}
+}
+
+// Query returns a query builder for TherapyOrder.
+func (c *TherapyOrderClient) Query() *TherapyOrderQuery {
+	return &TherapyOrderQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTherapyOrder},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a TherapyOrder entity by its id.
+func (c *TherapyOrderClient) Get(ctx context.Context, id uuid.UUID) (*TherapyOrder, error) {
+	return c.Query().Where(therapyorder.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TherapyOrderClient) GetX(ctx context.Context, id uuid.UUID) *TherapyOrder {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEpisode queries the episode edge of a TherapyOrder.
+func (c *TherapyOrderClient) QueryEpisode(_m *TherapyOrder) *TreatmentEpisodeQuery {
+	query := (&TreatmentEpisodeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(therapyorder.Table, therapyorder.FieldID, id),
+			sqlgraph.To(treatmentepisode.Table, treatmentepisode.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, therapyorder.EpisodeTable, therapyorder.EpisodeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryDoctor queries the doctor edge of a TherapyOrder.
+func (c *TherapyOrderClient) QueryDoctor(_m *TherapyOrder) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(therapyorder.Table, therapyorder.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, therapyorder.DoctorTable, therapyorder.DoctorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRoadmapVersion queries the roadmap_version edge of a TherapyOrder.
+func (c *TherapyOrderClient) QueryRoadmapVersion(_m *TherapyOrder) *RoadmapVersionQuery {
+	query := (&RoadmapVersionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(therapyorder.Table, therapyorder.FieldID, id),
+			sqlgraph.To(roadmapversion.Table, roadmapversion.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, therapyorder.RoadmapVersionTable, therapyorder.RoadmapVersionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPreferredTherapist queries the preferred_therapist edge of a TherapyOrder.
+func (c *TherapyOrderClient) QueryPreferredTherapist(_m *TherapyOrder) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(therapyorder.Table, therapyorder.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, therapyorder.PreferredTherapistTable, therapyorder.PreferredTherapistColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *TherapyOrderClient) Hooks() []Hook {
+	return c.hooks.TherapyOrder
+}
+
+// Interceptors returns the client interceptors.
+func (c *TherapyOrderClient) Interceptors() []Interceptor {
+	return c.inters.TherapyOrder
+}
+
+func (c *TherapyOrderClient) mutate(ctx context.Context, m *TherapyOrderMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TherapyOrderCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TherapyOrderUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TherapyOrderUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TherapyOrderDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown TherapyOrder mutation op: %q", m.Op())
+	}
+}
+
+// TherapySessionClient is a client for the TherapySession schema.
+type TherapySessionClient struct {
+	config
+}
+
+// NewTherapySessionClient returns a client for the TherapySession from the given config.
+func NewTherapySessionClient(c config) *TherapySessionClient {
+	return &TherapySessionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `therapysession.Hooks(f(g(h())))`.
+func (c *TherapySessionClient) Use(hooks ...Hook) {
+	c.hooks.TherapySession = append(c.hooks.TherapySession, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `therapysession.Intercept(f(g(h())))`.
+func (c *TherapySessionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.TherapySession = append(c.inters.TherapySession, interceptors...)
+}
+
+// Create returns a builder for creating a TherapySession entity.
+func (c *TherapySessionClient) Create() *TherapySessionCreate {
+	mutation := newTherapySessionMutation(c.config, OpCreate)
+	return &TherapySessionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of TherapySession entities.
+func (c *TherapySessionClient) CreateBulk(builders ...*TherapySessionCreate) *TherapySessionCreateBulk {
+	return &TherapySessionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TherapySessionClient) MapCreateBulk(slice any, setFunc func(*TherapySessionCreate, int)) *TherapySessionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TherapySessionCreateBulk{err: fmt.Errorf("calling to TherapySessionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TherapySessionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TherapySessionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for TherapySession.
+func (c *TherapySessionClient) Update() *TherapySessionUpdate {
+	mutation := newTherapySessionMutation(c.config, OpUpdate)
+	return &TherapySessionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TherapySessionClient) UpdateOne(_m *TherapySession) *TherapySessionUpdateOne {
+	mutation := newTherapySessionMutation(c.config, OpUpdateOne, withTherapySession(_m))
+	return &TherapySessionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TherapySessionClient) UpdateOneID(id uuid.UUID) *TherapySessionUpdateOne {
+	mutation := newTherapySessionMutation(c.config, OpUpdateOne, withTherapySessionID(id))
+	return &TherapySessionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for TherapySession.
+func (c *TherapySessionClient) Delete() *TherapySessionDelete {
+	mutation := newTherapySessionMutation(c.config, OpDelete)
+	return &TherapySessionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TherapySessionClient) DeleteOne(_m *TherapySession) *TherapySessionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TherapySessionClient) DeleteOneID(id uuid.UUID) *TherapySessionDeleteOne {
+	builder := c.Delete().Where(therapysession.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TherapySessionDeleteOne{builder}
+}
+
+// Query returns a query builder for TherapySession.
+func (c *TherapySessionClient) Query() *TherapySessionQuery {
+	return &TherapySessionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTherapySession},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a TherapySession entity by its id.
+func (c *TherapySessionClient) Get(ctx context.Context, id uuid.UUID) (*TherapySession, error) {
+	return c.Query().Where(therapysession.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TherapySessionClient) GetX(ctx context.Context, id uuid.UUID) *TherapySession {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEpisode queries the episode edge of a TherapySession.
+func (c *TherapySessionClient) QueryEpisode(_m *TherapySession) *TreatmentEpisodeQuery {
+	query := (&TreatmentEpisodeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(therapysession.Table, therapysession.FieldID, id),
+			sqlgraph.To(treatmentepisode.Table, treatmentepisode.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, therapysession.EpisodeTable, therapysession.EpisodeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryOrder queries the order edge of a TherapySession.
+func (c *TherapySessionClient) QueryOrder(_m *TherapySession) *TherapyOrderQuery {
+	query := (&TherapyOrderClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(therapysession.Table, therapysession.FieldID, id),
+			sqlgraph.To(therapyorder.Table, therapyorder.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, therapysession.OrderTable, therapysession.OrderColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTherapist queries the therapist edge of a TherapySession.
+func (c *TherapySessionClient) QueryTherapist(_m *TherapySession) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(therapysession.Table, therapysession.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, therapysession.TherapistTable, therapysession.TherapistColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCoveringTherapist queries the covering_therapist edge of a TherapySession.
+func (c *TherapySessionClient) QueryCoveringTherapist(_m *TherapySession) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(therapysession.Table, therapysession.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, therapysession.CoveringTherapistTable, therapysession.CoveringTherapistColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCanceller queries the canceller edge of a TherapySession.
+func (c *TherapySessionClient) QueryCanceller(_m *TherapySession) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(therapysession.Table, therapysession.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, therapysession.CancellerTable, therapysession.CancellerColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCreator queries the creator edge of a TherapySession.
+func (c *TherapySessionClient) QueryCreator(_m *TherapySession) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(therapysession.Table, therapysession.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, therapysession.CreatorTable, therapysession.CreatorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryShift queries the shift edge of a TherapySession.
+func (c *TherapySessionClient) QueryShift(_m *TherapySession) *ShiftQuery {
+	query := (&ShiftClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(therapysession.Table, therapysession.FieldID, id),
+			sqlgraph.To(shift.Table, shift.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, therapysession.ShiftTable, therapysession.ShiftColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRecorder queries the recorder edge of a TherapySession.
+func (c *TherapySessionClient) QueryRecorder(_m *TherapySession) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(therapysession.Table, therapysession.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, therapysession.RecorderTable, therapysession.RecorderColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryReplaces queries the replaces edge of a TherapySession.
+func (c *TherapySessionClient) QueryReplaces(_m *TherapySession) *TherapySessionQuery {
+	query := (&TherapySessionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(therapysession.Table, therapysession.FieldID, id),
+			sqlgraph.To(therapysession.Table, therapysession.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, true, therapysession.ReplacesTable, therapysession.ReplacesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryReplacedBy queries the replaced_by edge of a TherapySession.
+func (c *TherapySessionClient) QueryReplacedBy(_m *TherapySession) *TherapySessionQuery {
+	query := (&TherapySessionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(therapysession.Table, therapysession.FieldID, id),
+			sqlgraph.To(therapysession.Table, therapysession.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, therapysession.ReplacedByTable, therapysession.ReplacedByColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *TherapySessionClient) Hooks() []Hook {
+	return c.hooks.TherapySession
+}
+
+// Interceptors returns the client interceptors.
+func (c *TherapySessionClient) Interceptors() []Interceptor {
+	return c.inters.TherapySession
+}
+
+func (c *TherapySessionClient) mutate(ctx context.Context, m *TherapySessionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TherapySessionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TherapySessionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TherapySessionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TherapySessionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown TherapySession mutation op: %q", m.Op())
+	}
+}
+
+// TreatmentConsentClient is a client for the TreatmentConsent schema.
+type TreatmentConsentClient struct {
+	config
+}
+
+// NewTreatmentConsentClient returns a client for the TreatmentConsent from the given config.
+func NewTreatmentConsentClient(c config) *TreatmentConsentClient {
+	return &TreatmentConsentClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `treatmentconsent.Hooks(f(g(h())))`.
+func (c *TreatmentConsentClient) Use(hooks ...Hook) {
+	c.hooks.TreatmentConsent = append(c.hooks.TreatmentConsent, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `treatmentconsent.Intercept(f(g(h())))`.
+func (c *TreatmentConsentClient) Intercept(interceptors ...Interceptor) {
+	c.inters.TreatmentConsent = append(c.inters.TreatmentConsent, interceptors...)
+}
+
+// Create returns a builder for creating a TreatmentConsent entity.
+func (c *TreatmentConsentClient) Create() *TreatmentConsentCreate {
+	mutation := newTreatmentConsentMutation(c.config, OpCreate)
+	return &TreatmentConsentCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of TreatmentConsent entities.
+func (c *TreatmentConsentClient) CreateBulk(builders ...*TreatmentConsentCreate) *TreatmentConsentCreateBulk {
+	return &TreatmentConsentCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TreatmentConsentClient) MapCreateBulk(slice any, setFunc func(*TreatmentConsentCreate, int)) *TreatmentConsentCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TreatmentConsentCreateBulk{err: fmt.Errorf("calling to TreatmentConsentClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TreatmentConsentCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TreatmentConsentCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for TreatmentConsent.
+func (c *TreatmentConsentClient) Update() *TreatmentConsentUpdate {
+	mutation := newTreatmentConsentMutation(c.config, OpUpdate)
+	return &TreatmentConsentUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TreatmentConsentClient) UpdateOne(_m *TreatmentConsent) *TreatmentConsentUpdateOne {
+	mutation := newTreatmentConsentMutation(c.config, OpUpdateOne, withTreatmentConsent(_m))
+	return &TreatmentConsentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TreatmentConsentClient) UpdateOneID(id uuid.UUID) *TreatmentConsentUpdateOne {
+	mutation := newTreatmentConsentMutation(c.config, OpUpdateOne, withTreatmentConsentID(id))
+	return &TreatmentConsentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for TreatmentConsent.
+func (c *TreatmentConsentClient) Delete() *TreatmentConsentDelete {
+	mutation := newTreatmentConsentMutation(c.config, OpDelete)
+	return &TreatmentConsentDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TreatmentConsentClient) DeleteOne(_m *TreatmentConsent) *TreatmentConsentDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TreatmentConsentClient) DeleteOneID(id uuid.UUID) *TreatmentConsentDeleteOne {
+	builder := c.Delete().Where(treatmentconsent.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TreatmentConsentDeleteOne{builder}
+}
+
+// Query returns a query builder for TreatmentConsent.
+func (c *TreatmentConsentClient) Query() *TreatmentConsentQuery {
+	return &TreatmentConsentQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTreatmentConsent},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a TreatmentConsent entity by its id.
+func (c *TreatmentConsentClient) Get(ctx context.Context, id uuid.UUID) (*TreatmentConsent, error) {
+	return c.Query().Where(treatmentconsent.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TreatmentConsentClient) GetX(ctx context.Context, id uuid.UUID) *TreatmentConsent {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEpisode queries the episode edge of a TreatmentConsent.
+func (c *TreatmentConsentClient) QueryEpisode(_m *TreatmentConsent) *TreatmentEpisodeQuery {
+	query := (&TreatmentEpisodeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(treatmentconsent.Table, treatmentconsent.FieldID, id),
+			sqlgraph.To(treatmentepisode.Table, treatmentepisode.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, treatmentconsent.EpisodeTable, treatmentconsent.EpisodeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRoadmapVersion queries the roadmap_version edge of a TreatmentConsent.
+func (c *TreatmentConsentClient) QueryRoadmapVersion(_m *TreatmentConsent) *RoadmapVersionQuery {
+	query := (&RoadmapVersionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(treatmentconsent.Table, treatmentconsent.FieldID, id),
+			sqlgraph.To(roadmapversion.Table, roadmapversion.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, treatmentconsent.RoadmapVersionTable, treatmentconsent.RoadmapVersionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryExplainer queries the explainer edge of a TreatmentConsent.
+func (c *TreatmentConsentClient) QueryExplainer(_m *TreatmentConsent) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(treatmentconsent.Table, treatmentconsent.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, treatmentconsent.ExplainerTable, treatmentconsent.ExplainerColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRepresentative queries the representative edge of a TreatmentConsent.
+func (c *TreatmentConsentClient) QueryRepresentative(_m *TreatmentConsent) *RepresentativeQuery {
+	query := (&RepresentativeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(treatmentconsent.Table, treatmentconsent.FieldID, id),
+			sqlgraph.To(representative.Table, representative.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, treatmentconsent.RepresentativeTable, treatmentconsent.RepresentativeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryDecider queries the decider edge of a TreatmentConsent.
+func (c *TreatmentConsentClient) QueryDecider(_m *TreatmentConsent) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(treatmentconsent.Table, treatmentconsent.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, treatmentconsent.DeciderTable, treatmentconsent.DeciderColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *TreatmentConsentClient) Hooks() []Hook {
+	return c.hooks.TreatmentConsent
+}
+
+// Interceptors returns the client interceptors.
+func (c *TreatmentConsentClient) Interceptors() []Interceptor {
+	return c.inters.TreatmentConsent
+}
+
+func (c *TreatmentConsentClient) mutate(ctx context.Context, m *TreatmentConsentMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TreatmentConsentCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TreatmentConsentUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TreatmentConsentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TreatmentConsentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown TreatmentConsent mutation op: %q", m.Op())
+	}
+}
+
+// TreatmentEpisodeClient is a client for the TreatmentEpisode schema.
+type TreatmentEpisodeClient struct {
+	config
+}
+
+// NewTreatmentEpisodeClient returns a client for the TreatmentEpisode from the given config.
+func NewTreatmentEpisodeClient(c config) *TreatmentEpisodeClient {
+	return &TreatmentEpisodeClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `treatmentepisode.Hooks(f(g(h())))`.
+func (c *TreatmentEpisodeClient) Use(hooks ...Hook) {
+	c.hooks.TreatmentEpisode = append(c.hooks.TreatmentEpisode, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `treatmentepisode.Intercept(f(g(h())))`.
+func (c *TreatmentEpisodeClient) Intercept(interceptors ...Interceptor) {
+	c.inters.TreatmentEpisode = append(c.inters.TreatmentEpisode, interceptors...)
+}
+
+// Create returns a builder for creating a TreatmentEpisode entity.
+func (c *TreatmentEpisodeClient) Create() *TreatmentEpisodeCreate {
+	mutation := newTreatmentEpisodeMutation(c.config, OpCreate)
+	return &TreatmentEpisodeCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of TreatmentEpisode entities.
+func (c *TreatmentEpisodeClient) CreateBulk(builders ...*TreatmentEpisodeCreate) *TreatmentEpisodeCreateBulk {
+	return &TreatmentEpisodeCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TreatmentEpisodeClient) MapCreateBulk(slice any, setFunc func(*TreatmentEpisodeCreate, int)) *TreatmentEpisodeCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TreatmentEpisodeCreateBulk{err: fmt.Errorf("calling to TreatmentEpisodeClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TreatmentEpisodeCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TreatmentEpisodeCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for TreatmentEpisode.
+func (c *TreatmentEpisodeClient) Update() *TreatmentEpisodeUpdate {
+	mutation := newTreatmentEpisodeMutation(c.config, OpUpdate)
+	return &TreatmentEpisodeUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TreatmentEpisodeClient) UpdateOne(_m *TreatmentEpisode) *TreatmentEpisodeUpdateOne {
+	mutation := newTreatmentEpisodeMutation(c.config, OpUpdateOne, withTreatmentEpisode(_m))
+	return &TreatmentEpisodeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TreatmentEpisodeClient) UpdateOneID(id uuid.UUID) *TreatmentEpisodeUpdateOne {
+	mutation := newTreatmentEpisodeMutation(c.config, OpUpdateOne, withTreatmentEpisodeID(id))
+	return &TreatmentEpisodeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for TreatmentEpisode.
+func (c *TreatmentEpisodeClient) Delete() *TreatmentEpisodeDelete {
+	mutation := newTreatmentEpisodeMutation(c.config, OpDelete)
+	return &TreatmentEpisodeDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TreatmentEpisodeClient) DeleteOne(_m *TreatmentEpisode) *TreatmentEpisodeDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TreatmentEpisodeClient) DeleteOneID(id uuid.UUID) *TreatmentEpisodeDeleteOne {
+	builder := c.Delete().Where(treatmentepisode.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TreatmentEpisodeDeleteOne{builder}
+}
+
+// Query returns a query builder for TreatmentEpisode.
+func (c *TreatmentEpisodeClient) Query() *TreatmentEpisodeQuery {
+	return &TreatmentEpisodeQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTreatmentEpisode},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a TreatmentEpisode entity by its id.
+func (c *TreatmentEpisodeClient) Get(ctx context.Context, id uuid.UUID) (*TreatmentEpisode, error) {
+	return c.Query().Where(treatmentepisode.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TreatmentEpisodeClient) GetX(ctx context.Context, id uuid.UUID) *TreatmentEpisode {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryPatient queries the patient edge of a TreatmentEpisode.
+func (c *TreatmentEpisodeClient) QueryPatient(_m *TreatmentEpisode) *PatientQuery {
+	query := (&PatientClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(treatmentepisode.Table, treatmentepisode.FieldID, id),
+			sqlgraph.To(patient.Table, patient.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, treatmentepisode.PatientTable, treatmentepisode.PatientColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAssignments queries the assignments edge of a TreatmentEpisode.
+func (c *TreatmentEpisodeClient) QueryAssignments(_m *TreatmentEpisode) *AssignmentQuery {
+	query := (&AssignmentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(treatmentepisode.Table, treatmentepisode.FieldID, id),
+			sqlgraph.To(assignment.Table, assignment.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, treatmentepisode.AssignmentsTable, treatmentepisode.AssignmentsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryClosures queries the closures edge of a TreatmentEpisode.
+func (c *TreatmentEpisodeClient) QueryClosures(_m *TreatmentEpisode) *EpisodeClosureQuery {
+	query := (&EpisodeClosureClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(treatmentepisode.Table, treatmentepisode.FieldID, id),
+			sqlgraph.To(episodeclosure.Table, episodeclosure.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, true, treatmentepisode.ClosuresTable, treatmentepisode.ClosuresColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *TreatmentEpisodeClient) Hooks() []Hook {
+	return c.hooks.TreatmentEpisode
+}
+
+// Interceptors returns the client interceptors.
+func (c *TreatmentEpisodeClient) Interceptors() []Interceptor {
+	return c.inters.TreatmentEpisode
+}
+
+func (c *TreatmentEpisodeClient) mutate(ctx context.Context, m *TreatmentEpisodeMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TreatmentEpisodeCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TreatmentEpisodeUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TreatmentEpisodeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TreatmentEpisodeDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown TreatmentEpisode mutation op: %q", m.Op())
+	}
+}
+
+// UploadClient is a client for the Upload schema.
+type UploadClient struct {
+	config
+}
+
+// NewUploadClient returns a client for the Upload from the given config.
+func NewUploadClient(c config) *UploadClient {
+	return &UploadClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `upload.Hooks(f(g(h())))`.
+func (c *UploadClient) Use(hooks ...Hook) {
+	c.hooks.Upload = append(c.hooks.Upload, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `upload.Intercept(f(g(h())))`.
+func (c *UploadClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Upload = append(c.inters.Upload, interceptors...)
+}
+
+// Create returns a builder for creating a Upload entity.
+func (c *UploadClient) Create() *UploadCreate {
+	mutation := newUploadMutation(c.config, OpCreate)
+	return &UploadCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Upload entities.
+func (c *UploadClient) CreateBulk(builders ...*UploadCreate) *UploadCreateBulk {
+	return &UploadCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *UploadClient) MapCreateBulk(slice any, setFunc func(*UploadCreate, int)) *UploadCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &UploadCreateBulk{err: fmt.Errorf("calling to UploadClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*UploadCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &UploadCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Upload.
+func (c *UploadClient) Update() *UploadUpdate {
+	mutation := newUploadMutation(c.config, OpUpdate)
+	return &UploadUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *UploadClient) UpdateOne(_m *Upload) *UploadUpdateOne {
+	mutation := newUploadMutation(c.config, OpUpdateOne, withUpload(_m))
+	return &UploadUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *UploadClient) UpdateOneID(id uuid.UUID) *UploadUpdateOne {
+	mutation := newUploadMutation(c.config, OpUpdateOne, withUploadID(id))
+	return &UploadUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Upload.
+func (c *UploadClient) Delete() *UploadDelete {
+	mutation := newUploadMutation(c.config, OpDelete)
+	return &UploadDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *UploadClient) DeleteOne(_m *Upload) *UploadDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *UploadClient) DeleteOneID(id uuid.UUID) *UploadDeleteOne {
+	builder := c.Delete().Where(upload.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &UploadDeleteOne{builder}
+}
+
+// Query returns a query builder for Upload.
+func (c *UploadClient) Query() *UploadQuery {
+	return &UploadQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeUpload},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Upload entity by its id.
+func (c *UploadClient) Get(ctx context.Context, id uuid.UUID) (*Upload, error) {
+	return c.Query().Where(upload.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *UploadClient) GetX(ctx context.Context, id uuid.UUID) *Upload {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryUploader queries the uploader edge of a Upload.
+func (c *UploadClient) QueryUploader(_m *Upload) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(upload.Table, upload.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, upload.UploaderTable, upload.UploaderColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *UploadClient) Hooks() []Hook {
+	return c.hooks.Upload
+}
+
+// Interceptors returns the client interceptors.
+func (c *UploadClient) Interceptors() []Interceptor {
+	return c.inters.Upload
+}
+
+func (c *UploadClient) mutate(ctx context.Context, m *UploadMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&UploadCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&UploadUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&UploadUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&UploadDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Upload mutation op: %q", m.Op())
 	}
 }
 
@@ -3640,21 +9506,308 @@ func (c *VerificationCodeClient) mutate(ctx context.Context, m *VerificationCode
 	}
 }
 
+// VisitClient is a client for the Visit schema.
+type VisitClient struct {
+	config
+}
+
+// NewVisitClient returns a client for the Visit from the given config.
+func NewVisitClient(c config) *VisitClient {
+	return &VisitClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `visit.Hooks(f(g(h())))`.
+func (c *VisitClient) Use(hooks ...Hook) {
+	c.hooks.Visit = append(c.hooks.Visit, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `visit.Intercept(f(g(h())))`.
+func (c *VisitClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Visit = append(c.inters.Visit, interceptors...)
+}
+
+// Create returns a builder for creating a Visit entity.
+func (c *VisitClient) Create() *VisitCreate {
+	mutation := newVisitMutation(c.config, OpCreate)
+	return &VisitCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Visit entities.
+func (c *VisitClient) CreateBulk(builders ...*VisitCreate) *VisitCreateBulk {
+	return &VisitCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *VisitClient) MapCreateBulk(slice any, setFunc func(*VisitCreate, int)) *VisitCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &VisitCreateBulk{err: fmt.Errorf("calling to VisitClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*VisitCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &VisitCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Visit.
+func (c *VisitClient) Update() *VisitUpdate {
+	mutation := newVisitMutation(c.config, OpUpdate)
+	return &VisitUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *VisitClient) UpdateOne(_m *Visit) *VisitUpdateOne {
+	mutation := newVisitMutation(c.config, OpUpdateOne, withVisit(_m))
+	return &VisitUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *VisitClient) UpdateOneID(id uuid.UUID) *VisitUpdateOne {
+	mutation := newVisitMutation(c.config, OpUpdateOne, withVisitID(id))
+	return &VisitUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Visit.
+func (c *VisitClient) Delete() *VisitDelete {
+	mutation := newVisitMutation(c.config, OpDelete)
+	return &VisitDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *VisitClient) DeleteOne(_m *Visit) *VisitDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *VisitClient) DeleteOneID(id uuid.UUID) *VisitDeleteOne {
+	builder := c.Delete().Where(visit.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &VisitDeleteOne{builder}
+}
+
+// Query returns a query builder for Visit.
+func (c *VisitClient) Query() *VisitQuery {
+	return &VisitQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeVisit},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Visit entity by its id.
+func (c *VisitClient) Get(ctx context.Context, id uuid.UUID) (*Visit, error) {
+	return c.Query().Where(visit.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *VisitClient) GetX(ctx context.Context, id uuid.UUID) *Visit {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryPatient queries the patient edge of a Visit.
+func (c *VisitClient) QueryPatient(_m *Visit) *PatientQuery {
+	query := (&PatientClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(visit.Table, visit.FieldID, id),
+			sqlgraph.To(patient.Table, patient.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, visit.PatientTable, visit.PatientColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEpisode queries the episode edge of a Visit.
+func (c *VisitClient) QueryEpisode(_m *Visit) *TreatmentEpisodeQuery {
+	query := (&TreatmentEpisodeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(visit.Table, visit.FieldID, id),
+			sqlgraph.To(treatmentepisode.Table, treatmentepisode.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, visit.EpisodeTable, visit.EpisodeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryDoctor queries the doctor edge of a Visit.
+func (c *VisitClient) QueryDoctor(_m *Visit) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(visit.Table, visit.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, visit.DoctorTable, visit.DoctorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCoveringDoctor queries the covering_doctor edge of a Visit.
+func (c *VisitClient) QueryCoveringDoctor(_m *Visit) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(visit.Table, visit.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, visit.CoveringDoctorTable, visit.CoveringDoctorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCanceller queries the canceller edge of a Visit.
+func (c *VisitClient) QueryCanceller(_m *Visit) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(visit.Table, visit.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, visit.CancellerTable, visit.CancellerColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCreator queries the creator edge of a Visit.
+func (c *VisitClient) QueryCreator(_m *Visit) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(visit.Table, visit.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, visit.CreatorTable, visit.CreatorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryShift queries the shift edge of a Visit.
+func (c *VisitClient) QueryShift(_m *Visit) *ShiftQuery {
+	query := (&ShiftClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(visit.Table, visit.FieldID, id),
+			sqlgraph.To(shift.Table, shift.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, visit.ShiftTable, visit.ShiftColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryReplaces queries the replaces edge of a Visit.
+func (c *VisitClient) QueryReplaces(_m *Visit) *VisitQuery {
+	query := (&VisitClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(visit.Table, visit.FieldID, id),
+			sqlgraph.To(visit.Table, visit.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, true, visit.ReplacesTable, visit.ReplacesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryReplacedBy queries the replaced_by edge of a Visit.
+func (c *VisitClient) QueryReplacedBy(_m *Visit) *VisitQuery {
+	query := (&VisitClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(visit.Table, visit.FieldID, id),
+			sqlgraph.To(visit.Table, visit.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, visit.ReplacedByTable, visit.ReplacedByColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *VisitClient) Hooks() []Hook {
+	return c.hooks.Visit
+}
+
+// Interceptors returns the client interceptors.
+func (c *VisitClient) Interceptors() []Interceptor {
+	return c.inters.Visit
+}
+
+func (c *VisitClient) mutate(ctx context.Context, m *VisitMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&VisitCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&VisitUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&VisitUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&VisitDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Visit mutation op: %q", m.Op())
+	}
+}
+
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		AccessLog, Account, AccountRole, Document, DocumentPage, Guideline,
-		GuidelineBlock, GuidelineBlockEdit, GuidelineChunk, GuidelineFile,
-		GuidelinePageClaim, GuidelineRelation, GuidelineRevision, PermissionNode,
-		RefreshToken, Role, RoleParent, StudioAuthorization,
-		VerificationCode []ent.Hook
+		AccessLog, Account, AccountRole, Alert, Assignment, CallTask, ClientRequest,
+		ClinicSetting, ClinicalFinding, ClinicalRecord, DataBreach, Doctor,
+		DoctorChange, Document, DocumentPage, EpisodeClosure, ExerciseLock,
+		ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
+		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
+		Notification, Patient, PermissionNode, Proposal, RefreshToken, Representative,
+		RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent, Shift,
+		SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
+		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
+		TreatmentEpisode, Upload, VerificationCode, Visit []ent.Hook
 	}
 	inters struct {
-		AccessLog, Account, AccountRole, Document, DocumentPage, Guideline,
-		GuidelineBlock, GuidelineBlockEdit, GuidelineChunk, GuidelineFile,
-		GuidelinePageClaim, GuidelineRelation, GuidelineRevision, PermissionNode,
-		RefreshToken, Role, RoleParent, StudioAuthorization,
-		VerificationCode []ent.Interceptor
+		AccessLog, Account, AccountRole, Alert, Assignment, CallTask, ClientRequest,
+		ClinicSetting, ClinicalFinding, ClinicalRecord, DataBreach, Doctor,
+		DoctorChange, Document, DocumentPage, EpisodeClosure, ExerciseLock,
+		ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
+		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
+		Notification, Patient, PermissionNode, Proposal, RefreshToken, Representative,
+		RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent, Shift,
+		SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
+		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
+		TreatmentEpisode, Upload, VerificationCode, Visit []ent.Interceptor
 	}
 )
 

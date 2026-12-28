@@ -19,6 +19,9 @@ go run ./cmd/server -migrate
 go generate ./ent
 go run ./cmd/migration <name>
 
+# Fill the local database with made-up staff, patients, shifts and bookings (set DEMO_PASSWORD in .env)
+go run ./cmd/seed
+
 # Export OpenAPI 3.1 JSON
 go run ./cmd/openapi > openapi.json
 

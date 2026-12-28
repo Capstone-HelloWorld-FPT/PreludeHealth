@@ -10,6 +10,7 @@ Code is organized by **business feature**, never by horizontal technical layers.
 cmd/
   server/main.go        # HTTP entrypoint only
   openapi/main.go       # Emits OpenAPI 3.1 JSON (no DB needed)
+  seed/                 # Fills a local database with a made-up clinic
   migration/main.go     # Writes a migration from the changes in ent/schema
 ent/
   schema/               # Ent entity schemas (only active tables). The rest of ent/ is generated: never edit it
@@ -17,7 +18,8 @@ ent/
 internal/
   api/                  # Wires platform + feature slices into net/http + Huma v2 (api.go), and holds the API tests:
                         # they send HTTP requests to the whole app, on a real database (harness_test.go has the helpers)
-  platform/             # Minimal shared primitives: config, db, audit, authn, ratelimit, rbac, mailer, storage, dbtest
+  platform/             # Minimal shared primitives: config, db, audit, authn, ratelimit, rbac, rest (409 codes, cursors),
+                        # settings (the clinic's numbers), care (who an account is to a patient), mailer, storage, dbtest
   features/<slice>/     # Vertical slice. <slice>.go holds Feature and every route; other files are named after what they do
 ```
 
@@ -35,6 +37,18 @@ Start at `<slice>/<slice>.go`: it lists every route and the method that serves i
 | `guidelines` | `library.go` (list, show), `manage.go` (add, correct, delete), `files.go` (PDFs), `drafts.go`, `blocks.go`, `claims.go` (who works on which pages), `review.go`, `publisher.go`, `embedder.go`, `searcher.go`. `outline/` splits a guideline into passages |
 | `documents` | PDFs read into Markdown on the web: `documents.go` (list, show, pages, start), `files.go` (upload, download), `pdf.go` (PDFium: metadata, page images), `reader.go` (the model's batches and its prompt), `processor.go` (background work: sends and collects them, on the `gocron` scheduler that `cmd/server` creates) |
 | `chat` | `chat.go` (the assistant), `prompt.go`, `citations.go` |
+| `treatment` | `examinations.go` (record, list), `drafts.go` (which exercises fit, sources, writing a draft), `roadmaps.go` (show, list), `decisions.go` (approve, reject), `pauses.go`, `recheck.go` (locks after a new examination), `consents.go`, `stages.go`, `proposals.go`, `proposal_decisions.go`, `waiting.go` (what waits for the main doctor), `training.go` (a session's work, exercises at home, results), `alerts.go` (feeling unwell), `reminders.go` |
+| `exercises` | `exercises.go` (the catalogue and its approval), `rules.go` (when an exercise fits) |
+| `uploads` | Files attached as evidence, in the private bucket |
+| `staffing` | `orders.go` (therapy orders), `therapists.go` (candidates, assign, change, handover), `doctor_changes.go`, `clinic_role.go` (who is a doctor or a therapist) |
+| `bookings` | `visits.go` (list, show, book), `visit_changes.go`, `covering.go`, `sessions.go`, `book_session.go` (book, check in), `appointments.go` (the patient's own), `waitlist.go`, `calls.go` (whom the reception phones), `planned.go` (planned weeks) |
+| `patients` | `patients.go` (find, show), `registration.go`, `episodes.go` (start treatment, doctors with room), `wishes.go` (who uses the app, who decides) |
+| `shifts` | `shifts.go` (list, add, cancel), `calendar.go` (slots: how the other slices book them) |
+| `notifications` | The caller's own notices. `care.Tell` writes them |
+| `clinicsettings` | Reading and changing the numbers in `platform/settings` |
+| `databreaches` | `databreaches.go`, `reminders.go` (the legal deadlines) |
+
+`platform/care` is what the treatment slices share: `access.go` (relations), `ports.go` (parts that aren't built yet; until connected in `api.NewClinic` they answer `503`), `cases.go`, `notify.go`, `calls.go`, `once.go` (`client_key`). `internal/api/reminders.go` schedules their background work.
 
 `features/auth` is the endpoints; `platform/authn` is tokens, passwords and the middleware that reads the caller (`authn.FromContext`).
 
@@ -52,12 +66,13 @@ Start at `<slice>/<slice>.go`: it lists every route and the method that serves i
 - Regenerate Ent after editing `ent/schema/*.go`: `go generate ./ent`
 - Create a migration from schema changes: `go run ./cmd/migration <name>` (replays the existing ones in a scratch database beside `DATABASE_URL`)
 - After writing or editing a migration by hand: `go run ./cmd/migration -rehash`. Wrap functions and triggers in `-- +goose StatementBegin` / `StatementEnd`. Never edit a migration that has been deployed.
+- Fill the local database with a made-up clinic, and add the days that came since: `go run ./cmd/seed` (set `DEMO_PASSWORD` in `.env`; it refuses any database that isn't on this computer)
 - Apply migrations only: `go run ./cmd/server -migrate-only`
 - Export OpenAPI 3.1 for TypeScript SDK: `go run ./cmd/openapi > openapi.json`
 
 ## Rules for Adding a Feature Slice
 1. Create `internal/features/<feature>/` with `<feature>.go` for `Feature` and its routes: `Register` only lists routes and points each to a named method. Put each task in a file named after it, with its inputs, outputs and handlers together; no `dto.go`, `endpoint.go` or `utils.go`. Test pure logic beside it, and endpoints in `internal/api/*_test.go` with `newApp`, once per test.
-2. Authorize using `checker.RequireAny(ctx, p.Account, rbac.<Permission>)` — never check role names directly.
+2. Authorize using `checker.RequireAny(ctx, p.Account, rbac.<Permission>)` — never check role names directly. For anything about one patient use `clinic.Require(...)` instead: it wants the permission **and** the relation to that patient, and logs a refusal. Call it before opening the transaction.
 3. Query Ent directly inside the slice; wrap writes + `audit.By(...).Record(ctx, tx.Client())` in `db.WithTx`.
 4. Anything that changes permissions or roles must call `checker.RequireMayChangeNode` / `RequireMayChangeRole` first.
 5. Protect plain `net/http` handlers with `authenticator.Handler`, never by parsing the token yourself.

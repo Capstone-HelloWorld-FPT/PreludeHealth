@@ -25,6 +25,7 @@ import {
   setUserPermission,
 } from "../../api/management"
 import { useManagementMutation } from "../../hooks/use-management-mutation"
+import { ClinicRoleSection } from "./clinic-role-form"
 import { FormFieldError, submitErrors } from "../shared/form"
 import { toInstant } from "../shared/format"
 import { GrantScope } from "../shared/grant-details"
@@ -98,9 +99,16 @@ function AccessDetails({
   userId: number
   access: UserAccess
 }) {
-  if (access.account.is_super_admin) return <SuperAdminNotice access={access} />
-
-  return <EditableAccess userId={userId} access={access} />
+  return (
+    <>
+      {access.account.is_super_admin ? (
+        <SuperAdminNotice access={access} />
+      ) : (
+        <EditableAccess userId={userId} access={access} />
+      )}
+      <ClinicRoleSection userId={userId} />
+    </>
+  )
 }
 
 function SuperAdminNotice({ access }: { access: UserAccess }) {

@@ -1,5 +1,4 @@
 import type { CSSProperties, ReactNode } from "react"
-import { Navigate } from "@tanstack/react-router"
 
 import {
   SidebarInset,
@@ -7,11 +6,10 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { Spinner } from "@/components/ui/spinner"
 import { Toaster } from "@/components/ui/sonner"
 
-import { useCurrentUser } from "../hooks/use-auth"
 import type { AuthUser } from "../types"
+import { SignedIn } from "./signed-in"
 
 // The sidebar component remembers its state in this cookie...
 const SIDEBAR_COOKIE = "sidebar_state=false"
@@ -24,31 +22,22 @@ export function AppShell({
   sidebar: (user: AuthUser) => ReactNode
   children: ReactNode
 }) {
-  const { data: user, isPending } = useCurrentUser()
-
-  if (isPending) {
-    return (
-      <div className="flex min-h-svh items-center justify-center">
-        <Spinner aria-label="Loading" />
-      </div>
-    )
-  }
-
-  if (!user) return <Navigate to="/login" />
-  if (!user.email_verified_at) return <Navigate to="/verify-email" />
-
   return (
-    <SidebarProvider
-      defaultOpen={!document.cookie.includes(SIDEBAR_COOKIE)}
-      style={{ "--sidebar-width": "15rem" } as CSSProperties}
-    >
-      {sidebar(user)}
-      <SidebarInset className="min-w-0">
-        {children}
-        <SidebarReopen />
-      </SidebarInset>
-      <Toaster position="bottom-right" />
-    </SidebarProvider>
+    <SignedIn>
+      {(user) => (
+        <SidebarProvider
+          defaultOpen={!document.cookie.includes(SIDEBAR_COOKIE)}
+          style={{ "--sidebar-width": "15rem" } as CSSProperties}
+        >
+          {sidebar(user)}
+          <SidebarInset className="min-w-0">
+            {children}
+            <SidebarReopen />
+          </SidebarInset>
+          <Toaster position="bottom-right" />
+        </SidebarProvider>
+      )}
+    </SignedIn>
   )
 }
 

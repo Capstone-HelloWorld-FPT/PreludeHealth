@@ -1,0 +1,512 @@
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from "@tanstack/react-router"
+import { screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { expect, it } from "vitest"
+
+import { stubApi } from "@/test/api"
+import { renderWithClient } from "@/test/render"
+
+import { addDays, clinicToday, mondayOf } from "../clinic-time"
+import { HomePage } from "./home-page"
+
+const today = clinicToday()
+const VISITS = `GET /api/visits?from=${today}&to=${today}&limit=100`
+const SESSIONS = `GET /api/therapy-sessions?from=${today}&to=${today}&limit=100`
+const monday = mondayOf(today)
+const week = `from=${monday}&to=${addDays(monday, 6)}&limit=100`
+const WEEK_VISITS = `GET /api/visits?${week}`
+const WEEK_SESSIONS = `GET /api/therapy-sessions?${week}`
+const PROPOSALS = "GET /api/proposals?status=pending&limit=100"
+
+const visit = (id: string, patient: string, time: string | null) => ({
+  id,
+  patient: { id: `patient-${id}`, full_name: patient, date_of_birth: null },
+  doctor: { id: 1, full_name: "Doctor One" },
+  covering_doctor: null,
+  kind: "first",
+  patient_choice: null,
+  ends_at: null,
+  status: time ? "booked" : "planned",
+  starts_at: time && `${today}T${time}:00+07:00`,
+})
+
+const proposal = {
+  id: "proposal",
+  patient: { id: "p", full_name: "Proposed Patient", date_of_birth: null },
+  kind: "roadmap_change",
+  target_stage: null,
+  changes: [
+    { action: "remove", technique_id: "sit", name: "Sitting" },
+    { action: "add", technique_id: "walk", name: "Walking" },
+  ],
+  is_for_earlier_version: false,
+  reason: "Too easy",
+  sent_by: { id: 3, full_name: "Therapist Three" },
+  created_at: "2026-01-01T00:00:00Z",
+}
+const proposals = {
+  body: { proposals: [proposal], next_cursor: null },
+}
+
+const account = {
+  id: 7,
+  first_name: "Test",
+  last_name: "User",
+  full_name: "Test User",
+  email: "user@example.test",
+  email_verified_at: "2026-01-01T00:00:00Z",
+}
+
+function open(
+  permissions: Array<string>,
+  replies: Parameters<typeof stubApi>[0] = {},
+  source = "role"
+) {
+  const api = stubApi({
+    "GET /api/auth/me": { body: { account } },
+    "GET /api/me/roles": {
+      body: {
+        permissions: [
+          ...permissions.map((node) => ({
+            node,
+            allowed: true,
+            source: { type: source },
+          })),
+          { node: "roles.view", allowed: false, source: null },
+        ],
+      },
+    },
+    "GET /api/me/notifications": {
+      body: { notifications: [], unread_count: 0, next_cursor: null },
+    },
+    "GET /api/alerts": { body: { alerts: [] } },
+    [SESSIONS]: { body: { sessions: [], next_cursor: null } },
+    [WEEK_SESSIONS]: { body: { sessions: [], next_cursor: null } },
+    "GET /api/call-tasks?limit=100": {
+      body: { call_tasks: [], next_cursor: null },
+    },
+    ...replies,
+  })
+  const root = createRootRoute()
+  const router = createRouter({
+    routeTree: root.addChildren([
+      createRoute({
+        getParentRoute: () => root,
+        path: "/home",
+        component: HomePage,
+      }),
+      createRoute({
+        getParentRoute: () => root,
+        path: "/chat",
+        component: () => "The chat",
+      }),
+    ]),
+    history: createMemoryHistory({ initialEntries: ["/home"] }),
+  })
+  renderWithClient(<RouterProvider router={router} />)
+  return { api, router }
+}
+
+it("lists every page of today's visits by time, and checks a patient in", async () => {
+  const checkIn = "PUT /api/visits/b/check-in"
+  const { api } = open(["appointments.manage"], {
+    [VISITS]: {
+      body: {
+        visits: [visit("a", "Late Patient", "14:00"), visit("p", "Week", null)],
+        next_cursor: "a",
+      },
+    },
+    [`${VISITS}&cursor=a`]: {
+      body: {
+        visits: [visit("b", "Early Patient", "08:00")],
+        next_cursor: null,
+      },
+    },
+    [checkIn]: {},
+  })
+
+  await screen.findByText("Early Patient")
+  expect(
+    screen.getAllByRole("button", { name: /^Check in/ }).map((b) => b.ariaLabel)
+  ).toEqual(["Check in Early Patient", "Check in Late Patient"])
+  expect(screen.queryByText("Week")).not.toBeInTheDocument()
+
+  await userEvent.click(
+    screen.getByRole("button", { name: "Check in Early Patient" })
+  )
+  await waitFor(() => expect(api.count(VISITS)).toBe(2))
+  expect(api.count(checkIn)).toBe(1)
+})
+
+it("shows a doctor their visits without check-in", async () => {
+  open(["patients.visits.manage"], {
+    [WEEK_VISITS]: {
+      body: { visits: [visit("a", "A Patient", "08:00")], next_cursor: null },
+    },
+  })
+
+  expect(
+    await screen.findByRole("button", { name: /A Patient, 08:00/ })
+  ).toBeInTheDocument()
+  expect(
+    screen.queryByRole("button", { name: /Check in/ })
+  ).not.toBeInTheDocument()
+})
+
+it("shows a therapist their sessions", async () => {
+  open(["patients.roadmaps.view"], {
+    [WEEK_SESSIONS]: {
+      body: {
+        sessions: [
+          {
+            id: "s",
+            patient: { id: "p", full_name: "A Patient", date_of_birth: null },
+            therapist: { id: 3, full_name: "Therapist Three" },
+            covering_therapist: null,
+            status: "recorded",
+            is_assessment_only: false,
+            starts_at: `${today}T08:00:00+07:00`,
+            ends_at: `${today}T08:45:00+07:00`,
+          },
+        ],
+        next_cursor: null,
+      },
+    },
+  })
+
+  await userEvent.click(
+    await screen.findByRole("button", {
+      name: /A Patient, 08:00, Therapy session, Completed/,
+    })
+  )
+  expect(screen.getByRole("dialog")).toHaveTextContent("08:00 – 08:45")
+})
+
+it("accepts only the chosen changes of a proposal", async () => {
+  const decision = "PUT /api/proposals/proposal/decision"
+  const { api } = open(["patients.proposals.decide"], {
+    [PROPOSALS]: proposals,
+    [decision]: {},
+  })
+
+  await userEvent.click(
+    await screen.findByRole("button", { name: /Proposed Patient/ })
+  )
+  expect(screen.getByRole("button", { name: "Reject" })).toBeDisabled()
+  await userEvent.click(screen.getByRole("checkbox", { name: /Sitting/ }))
+  await userEvent.click(screen.getByRole("button", { name: "Accept" }))
+
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+  )
+  expect(api.requests).toContainEqual({
+    route: decision,
+    body: { accepted: true, accepted_technique_ids: ["walk"] },
+  })
+})
+
+it("keeps the dialog open with the reason when the API refuses", async () => {
+  open(["patients.proposals.decide"], {
+    [PROPOSALS]: proposals,
+    "PUT /api/proposals/proposal/decision": {
+      status: 409,
+      body: { detail: "This proposal is already decided." },
+    },
+  })
+
+  await userEvent.click(
+    await screen.findByRole("button", { name: /Proposed Patient/ })
+  )
+  await userEvent.type(screen.getByLabelText("Reason"), "Not yet")
+  await userEvent.click(screen.getByRole("button", { name: "Reject" }))
+
+  expect(
+    await screen.findByText("This proposal is already decided.")
+  ).toBeInTheDocument()
+})
+
+it("opens lists that are logged only when a super admin asks", async () => {
+  const { api } = open(
+    ["patients.proposals.decide"],
+    { [PROPOSALS]: proposals },
+    "super_admin"
+  )
+
+  const show = await screen.findByRole("button", { name: "Show them" })
+  expect(api.count(PROPOSALS)).toBe(0)
+  await userEvent.click(show)
+  expect(await screen.findByText(/Proposed Patient/)).toBeInTheDocument()
+  expect(api.count(PROPOSALS)).toBe(1)
+})
+
+it("shows waiting orders only to the side that assigns therapists", async () => {
+  const { api } = open(
+    ["patients.therapy_orders.manage", "patients.roadmaps.view"],
+    {
+      "GET /api/therapy-orders?status=waiting&limit=100": {
+        body: {
+          assigned_by: "receptionist",
+          orders: [{ ...proposal, kind: "therapy", skill: "physical" }],
+          next_cursor: null,
+        },
+      },
+    }
+  )
+
+  expect(
+    await screen.findByText("Nothing needs you right now.")
+  ).toBeInTheDocument()
+  expect(api.count("GET /api/therapy-orders?status=waiting&limit=100")).toBe(1)
+})
+
+it("lets a patient answer about a covered visit", async () => {
+  const choice = "PUT /api/visits/v/patient-choice"
+  const { api } = open([], {
+    "GET /api/me/appointments": {
+      body: {
+        appointments: [
+          {
+            id: "v",
+            kind: "visit",
+            patient: { id: "p", full_name: "Test User", date_of_birth: null },
+            staff: { id: 2, full_name: "Doctor Two" },
+            starts_at: "2100-01-01T02:00:00Z",
+            status: "booked",
+            may_change: false,
+            may_choose: true,
+          },
+        ],
+      },
+    },
+    [choice]: {},
+  })
+
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Keep this day" })
+  )
+  await waitFor(() =>
+    expect(api.requests).toContainEqual({
+      route: choice,
+      body: { choice: "keep_day" },
+    })
+  )
+  expect(screen.queryByText("Needs you")).not.toBeInTheDocument()
+})
+
+it("groups the reception's day by status", async () => {
+  open(["appointments.manage"], {
+    [VISITS]: {
+      body: {
+        visits: [
+          visit("a", "Booked Patient", "08:00"),
+          { ...visit("b", "Here Patient", "09:00"), status: "checked_in" },
+        ],
+        next_cursor: null,
+      },
+    },
+  })
+
+  const arrived = await screen.findByRole("button", { name: "Arrived 1" })
+  expect(
+    screen
+      .getAllByRole("heading", { level: 3 })
+      .map(({ textContent }) => textContent)
+  ).toEqual(["Arrived 1", "Booked 1"])
+
+  await userEvent.click(arrived)
+  expect(
+    screen.queryByRole("button", { name: /^Here Patient/ })
+  ).not.toBeInTheDocument()
+  expect(
+    screen.getByRole("button", { name: /^Booked Patient/ })
+  ).toBeInTheDocument()
+})
+
+it("says when the visits couldn't be loaded, not that there are none", async () => {
+  open(["appointments.manage"], { [VISITS]: { status: 500 } })
+
+  expect(
+    await screen.findByText(/Couldn't load every booking/)
+  ).toBeInTheDocument()
+  expect(screen.queryByText("No bookings")).not.toBeInTheDocument()
+})
+
+it("opens the chat without putting the question in the address", async () => {
+  const { api, router } = open(["guidelines.ask"])
+
+  await userEvent.type(
+    await screen.findByLabelText("Ask the guidelines"),
+    "A question{Enter}"
+  )
+
+  expect(await screen.findByText("The chat")).toBeInTheDocument()
+  expect(router.state.location.href).toBe("/chat")
+  expect(api.count(VISITS)).toBe(0)
+})
+
+it("links only the areas the account may open", async () => {
+  open(["guidelines.ask"])
+
+  expect(
+    await screen.findByRole("link", { name: "Guidelines" })
+  ).toBeInTheDocument()
+  expect(
+    screen.queryByRole("link", { name: "Management" })
+  ).not.toBeInTheDocument()
+})
+
+const mine = (change: object) => ({
+  "GET /api/me/appointments": { body: { appointments: [] } },
+  "GET /api/me/exercises": {
+    body: {
+      episode_id: "e",
+      state: "active",
+      exercises: [
+        {
+          id: "x",
+          name: "Sitting up",
+          dose: "3 x 10",
+          frequency: null,
+          stop_signs: null,
+          safety_note: null,
+          support: null,
+          stop_when: null,
+          is_today: true,
+          times_per_day: 2,
+          done_today: 1,
+        },
+      ],
+      ...change,
+    },
+  },
+})
+
+it("lets a patient record an exercise at home", async () => {
+  const done = "POST /api/me/exercises/x/results"
+  const { api } = open([], { ...mine({}), [done]: { status: 201 } })
+
+  expect(await screen.findByText("1 of 2")).toBeInTheDocument()
+  await userEvent.click(screen.getByRole("button", { name: "Done" }))
+  await waitFor(() => expect(api.count(done)).toBe(1))
+})
+
+it("shows a patient who feels unwell the emergency number", async () => {
+  const report = "POST /api/episodes/e/alerts"
+  const { api } = open([], {
+    ...mine({ state: "paused", exercises: [] }),
+    [report]: { status: 201, body: { alert: { level: "urgent" } } },
+  })
+
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Feeling unwell" })
+  )
+  await userEvent.click(screen.getByRole("checkbox", { name: "Fell" }))
+  expect(
+    screen.queryByRole("link", { name: "Call 113 now" })
+  ).not.toBeInTheDocument()
+  await userEvent.click(
+    screen.getByRole("checkbox", { name: "Trouble speaking" })
+  )
+  expect(screen.getByRole("link", { name: "Call 113 now" })).toHaveAttribute(
+    "href",
+    "tel:113"
+  )
+  await userEvent.click(screen.getByRole("button", { name: "Tell the clinic" }))
+
+  expect(await screen.findByText("The clinic knows")).toBeInTheDocument()
+  expect(
+    api.requests.find(({ route }) => route === report)?.body
+  ).toMatchObject({
+    symptoms: ["fall", "speech"],
+  })
+})
+
+it("puts who feels unwell first, and only their doctor closes it", async () => {
+  const alert = {
+    id: "u",
+    episode_id: "e",
+    patient: { id: "q", full_name: "Unwell Patient", date_of_birth: null },
+    phone: null,
+    level: "urgent",
+    symptoms: ["speech"],
+    note: null,
+    reported_by: { id: 9, full_name: "Some Relative" },
+    reported_at: "2026-02-01T00:00:00Z",
+    may_close: false,
+  }
+  open(["patients.roadmaps.view", "patients.proposals.decide"], {
+    [PROPOSALS]: proposals,
+    "GET /api/alerts": { body: { alerts: [alert] } },
+  })
+
+  const row = await screen.findByRole("button", { name: /Unwell Patient/ })
+  await screen.findByRole("button", { name: /Proposed Patient/ })
+  expect(row.closest("ul")?.querySelector("button")).toBe(row)
+  await userEvent.click(row)
+  expect(screen.getByRole("dialog")).toHaveTextContent("Trouble speaking")
+  expect(
+    screen.queryByRole("button", { name: "Allow exercises again" })
+  ).not.toBeInTheDocument()
+})
+
+it("records who didn't come", async () => {
+  const absence = "PUT /api/visits/a/absence"
+  const { api } = open(["appointments.manage"], {
+    [VISITS]: {
+      body: { visits: [visit("a", "A Patient", "00:00")], next_cursor: null },
+    },
+    [absence]: {},
+  })
+  await userEvent.click(
+    await screen.findByRole("button", { name: /^A Patient, 00:00/ })
+  )
+  await userEvent.click(screen.getByRole("button", { name: "Didn't come" }))
+  await waitFor(() => expect(api.count(absence)).toBe(1))
+})
+
+it("needs a note to approve ending a treatment", async () => {
+  const decision = "PUT /api/episodes/e/closure/decision"
+  const { api } = open(["patients.closures.decide"], {
+    "GET /api/episode-closures": {
+      body: {
+        closures: [
+          {
+            id: "c",
+            episode_id: "e",
+            patient: {
+              id: "p",
+              full_name: "Lost Patient",
+              date_of_birth: null,
+            },
+            reason: "lost_contact",
+            status: "pending",
+            summary: "Phoned three times",
+            due_on: "2026-01-02",
+            is_due: true,
+            requested_by: { id: 1, full_name: "Doctor One" },
+            requested_at: "2026-01-01T00:00:00Z",
+          },
+        ],
+      },
+    },
+    [decision]: {},
+  })
+  await userEvent.click(
+    await screen.findByRole("button", { name: /Lost Patient/ })
+  )
+  const approve = screen.getByRole("button", { name: "End the treatment" })
+  expect(approve).toBeDisabled()
+  await userEvent.type(screen.getByLabelText("Note"), "Agreed")
+  await userEvent.click(approve)
+  await waitFor(() => expect(api.count(decision)).toBe(1))
+  expect(api.requests.find(({ route }) => route === decision)?.body).toEqual({
+    is_approved: true,
+    note: "Agreed",
+  })
+})

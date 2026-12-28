@@ -43,6 +43,12 @@ export const managementKeys = {
   auditLogs: ["management", "audit-logs"] as const,
 }
 
+export type ClinicRole = {
+  /** Null when they aren't a doctor. */
+  max_patients: number | null
+  skills: Array<"physical" | "occupational" | "speech">
+}
+
 export const managementQueries = {
   users: () =>
     queryOptions({
@@ -56,6 +62,14 @@ export const managementQueries = {
       queryKey: managementKeys.userAccess(userId),
       queryFn: () =>
         apiFetch<UserAccess>(`/api/accounts/${userId}/permissions`),
+    }),
+  clinicRole: (userId: number) =>
+    queryOptions({
+      queryKey: [...managementKeys.userAccess(userId), "clinic-role"],
+      queryFn: () =>
+        apiFetch<ClinicRole>(`/api/accounts/${userId}/clinic-role`),
+      // Refused to whoever may only look.
+      retry: false,
     }),
   roles: () =>
     queryOptions({
@@ -218,6 +232,9 @@ export const attachRoleParent = (roleId: number, parentRoleId: number) =>
 
 export const detachRoleParent = (roleId: number, linkId: number) =>
   apiFetch<void>(`/api/roles/${roleId}/parents/${linkId}`, json("DELETE"))
+
+export const setClinicRole = (userId: number, payload: ClinicRole) =>
+  apiFetch(`/api/accounts/${userId}/clinic-role`, json("PUT", payload))
 
 export const assignUserRole = (
   userId: number,

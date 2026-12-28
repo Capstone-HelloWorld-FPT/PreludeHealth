@@ -21,6 +21,12 @@ type AccessLog struct {
 	ID uuid.UUID `json:"id,omitempty"`
 	// AccountID holds the value of the "account_id" field.
 	AccountID *int64 `json:"account_id,omitempty"`
+	// ActorRole holds the value of the "actor_role" field.
+	ActorRole *string `json:"actor_role,omitempty"`
+	// PatientID holds the value of the "patient_id" field.
+	PatientID *uuid.UUID `json:"patient_id,omitempty"`
+	// EpisodeID holds the value of the "episode_id" field.
+	EpisodeID *uuid.UUID `json:"episode_id,omitempty"`
 	// Action holds the value of the "action" field.
 	Action string `json:"action,omitempty"`
 	// Result holds the value of the "result" field.
@@ -43,11 +49,13 @@ func (*AccessLog) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case accesslog.FieldPatientID, accesslog.FieldEpisodeID:
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case accesslog.FieldMetadata:
 			values[i] = new([]byte)
 		case accesslog.FieldAccountID:
 			values[i] = new(sql.NullInt64)
-		case accesslog.FieldAction, accesslog.FieldResult, accesslog.FieldEntityType, accesslog.FieldEntityID:
+		case accesslog.FieldActorRole, accesslog.FieldAction, accesslog.FieldResult, accesslog.FieldEntityType, accesslog.FieldEntityID:
 			values[i] = new(sql.NullString)
 		case accesslog.FieldOccurredAt, accesslog.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -80,6 +88,27 @@ func (_m *AccessLog) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.AccountID = new(int64)
 				*_m.AccountID = value.Int64
+			}
+		case accesslog.FieldActorRole:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field actor_role", values[i])
+			} else if value.Valid {
+				_m.ActorRole = new(string)
+				*_m.ActorRole = value.String
+			}
+		case accesslog.FieldPatientID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field patient_id", values[i])
+			} else if value.Valid {
+				_m.PatientID = new(uuid.UUID)
+				*_m.PatientID = *value.S.(*uuid.UUID)
+			}
+		case accesslog.FieldEpisodeID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field episode_id", values[i])
+			} else if value.Valid {
+				_m.EpisodeID = new(uuid.UUID)
+				*_m.EpisodeID = *value.S.(*uuid.UUID)
 			}
 		case accesslog.FieldAction:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -165,6 +194,21 @@ func (_m *AccessLog) String() string {
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
 	if v := _m.AccountID; v != nil {
 		builder.WriteString("account_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.ActorRole; v != nil {
+		builder.WriteString("actor_role=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.PatientID; v != nil {
+		builder.WriteString("patient_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.EpisodeID; v != nil {
+		builder.WriteString("episode_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

@@ -31,7 +31,7 @@ export function ChatSidebar({
     <Sidebar collapsible="offcanvas">
       <SidebarHeader>
         <div className="flex items-center gap-1">
-          <SidebarBrand to="/app" label="Chat" />
+          <SidebarBrand to="/chat" label="Chat" />
           <SidebarTrigger className="ml-auto" aria-label="Close sidebar" />
         </div>
       </SidebarHeader>
