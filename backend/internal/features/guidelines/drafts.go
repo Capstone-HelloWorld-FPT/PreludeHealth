@@ -10,10 +10,13 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
+	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/guideline"
+	"preludehealth/backend/ent/guidelineblock"
 	"preludehealth/backend/ent/guidelinefile"
 	"preludehealth/backend/ent/guidelinepageclaim"
 	"preludehealth/backend/ent/guidelinerevision"
+	fauth "preludehealth/backend/internal/features/auth"
 	"preludehealth/backend/internal/platform/audit"
 	"preludehealth/backend/internal/platform/db"
 )
@@ -191,13 +194,36 @@ func (f *Feature) clone(ctx context.Context, actor, revisionID int64) (*ent.Guid
 		if err != nil {
 			return nil, err
 		}
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO guideline_blocks (id, revision_id, page, position, kind, bbox, raw_markdown, markdown, status,
-				continues_previous, lock_version, edited_by, reviewed_by, reviewed_at, created_at, updated_at)
-			SELECT gen_random_uuid(), $1, page, position, kind, bbox, raw_markdown, markdown, status,
-				continues_previous, 1, edited_by, reviewed_by, reviewed_at, now(), now()
-			FROM guideline_blocks WHERE revision_id = $2`, created.ID, source.ID); err != nil {
+		blocks, err := source.QueryBlocks().
+			Order(ent.Asc(guidelineblock.FieldPage, guidelineblock.FieldPosition)).
+			All(ctx)
+		if err != nil {
 			return nil, err
+		}
+		rows := make([]*ent.GuidelineBlockCreate, len(blocks))
+		for i, b := range blocks {
+			rows[i] = tx.GuidelineBlock.Create().
+				SetID(uuid.New()).
+				SetRevisionID(created.ID).
+				SetPage(b.Page).
+				SetPosition(b.Position).
+				SetKind(b.Kind).
+				SetBbox(b.Bbox).
+				SetRawMarkdown(b.RawMarkdown).
+				SetMarkdown(b.Markdown).
+				SetStatus(b.Status).
+				SetNillableContinuesPrevious(b.ContinuesPrevious).
+				SetLockVersion(1).
+				SetNillableEditedBy(b.EditedBy).
+				SetNillableReviewedBy(b.ReviewedBy).
+				SetNillableReviewedAt(b.ReviewedAt)
+		}
+		for len(rows) > 0 {
+			batch := rows[:min(500, len(rows))]
+			if err := tx.GuidelineBlock.CreateBulk(batch...).Exec(ctx); err != nil {
+				return nil, err
+			}
+			rows = rows[len(batch):]
 		}
 		return created, audit.By(actor, "guideline.draft_cloned").On("guideline_revision", created.ID).
 			With(map[string]any{"from": source.ID}).Record(ctx, tx.Client())
@@ -209,4 +235,52 @@ func requireDraft(revision *ent.GuidelineRevision) error {
 		return huma.Error409Conflict("This draft is closed. Reload the list of guidelines.")
 	}
 	return nil
+}
+
+// claims lists who is working on which pages.
+func (f *Feature) claims(ctx context.Context, revisionID int64) ([]ClaimDTO, error) {
+	rows, err := f.DB.GuidelinePageClaim.Query().
+		Where(guidelinepageclaim.RevisionIDEQ(revisionID), guidelinepageclaim.ExpiresAtGT(time.Now())).
+		Order(ent.Asc(guidelinepageclaim.FieldFirstPage, guidelinepageclaim.FieldAccountID)).
+		WithAccount(func(q *ent.AccountQuery) {
+			q.Select(account.FieldFirstName, account.FieldMiddleName, account.FieldLastName)
+		}).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return toDTOs(rows, func(c *ent.GuidelinePageClaim) ClaimDTO {
+		return ClaimDTO{c.AccountID, fauth.FullName(c.Edges.Account), c.FirstPage, c.LastPage, c.ExpiresAt}
+	}), nil
+}
+
+// claim takes a range of pages, or moves and renews the one the person already has.
+func (f *Feature) claim(ctx context.Context, actor, revisionID int64, first, last int) error {
+	return db.WithTx(ctx, f.DB, func(tx *ent.Tx) error {
+		revision, err := tx.GuidelineRevision.Query().Where(guidelinerevision.IDEQ(revisionID)).ForShare().Only(ctx)
+		if err != nil {
+			return err
+		}
+		if err := requireDraft(revision); err != nil {
+			return err
+		}
+		file, err := tx.GuidelineFile.Get(ctx, revision.GuidelineFileID)
+		if err != nil {
+			return err
+		}
+		if last < first || last > file.PageCount {
+			return invalid("first_page", fmt.Sprintf("Choose pages between 1 and %d, in order.", file.PageCount))
+		}
+		return tx.GuidelinePageClaim.Create().
+			SetRevisionID(revisionID).
+			SetAccountID(actor).
+			SetFirstPage(first).
+			SetLastPage(last).
+			SetExpiresAt(time.Now().Add(claimTTL)).
+			OnConflictColumns(guidelinepageclaim.FieldRevisionID, guidelinepageclaim.FieldAccountID).
+			Update(func(u *ent.GuidelinePageClaimUpsert) {
+				u.UpdateFirstPage().UpdateLastPage().UpdateExpiresAt().UpdateUpdatedAt()
+			}).
+			Exec(ctx)
+	})
 }

@@ -82,12 +82,7 @@ type PermissionsResponse struct {
 
 type SetPermissionInput struct {
 	AccountID int64 `path:"account"`
-	Body      struct {
-		Node      string            `json:"node" minLength:"1" maxLength:"128"`
-		Allowed   *bool             `json:"allowed,omitempty"`
-		Context   map[string]string `json:"context,omitempty"`
-		ExpiresAt *time.Time        `json:"expires_at,omitempty"`
-	}
+	Body      froles.PermissionNodeInput
 }
 
 type DeletePermissionInput struct {
@@ -122,7 +117,13 @@ type RemoveRoleInput struct {
 	AccountRoleID int64 `path:"account_role"`
 }
 
-func Register(grp *huma.Group, client *ent.Client, checker *rbac.Checker) {
+type Feature struct {
+	DB      *ent.Client
+	Checker *rbac.Checker
+}
+
+func (f *Feature) Register(grp *huma.Group) {
+	client, checker := f.DB, f.Checker
 	huma.Register(grp, huma.Operation{
 		OperationID: "accounts-index",
 		Method:      http.MethodGet,
@@ -198,37 +199,11 @@ func Register(grp *huma.Group, client *ent.Client, checker *rbac.Checker) {
 		if err := checker.RequireAny(ctx, p.Account, rbac.AccountsPermissionsManage); err != nil {
 			return nil, huma.Error403Forbidden("Missing permission: accounts.permissions.manage")
 		}
-		pat := rbac.NewPattern(in.Body.Node)
-		if !pat.IsKnown() {
-			return nil, huma.Error422UnprocessableEntity("Unknown permission node.")
-		}
 		if _, err := client.Account.Get(ctx, in.AccountID); err != nil {
-			return nil, froles.ChangeError(err, "Account not found.", "Failed to set account permission.")
+			return nil, froles.ChangeError(ctx, err, "Account not found.", "Failed to set account permission.")
 		}
-		if err := checker.RequireMayChangeNode(ctx, p.Account, pat, rbac.Scope(in.Body.Context)); err != nil {
-			return nil, froles.ChangeError(err, "Account not found.", "Failed to set account permission.")
-		}
-		allowed := true
-		if in.Body.Allowed != nil {
-			allowed = *in.Body.Allowed
-		}
-
-		node, err := db.WithTxValue(ctx, client, func(tx *ent.Tx) (*ent.PermissionNode, error) {
-			n, err := rbac.UpsertNode(ctx, tx.Client(), permissionnode.SubjectTypeAccount, in.AccountID, pat, allowed, rbac.Scope(in.Body.Context), in.Body.ExpiresAt)
-			if err != nil {
-				return nil, err
-			}
-			if err := audit.By(p.Account.ID, "account.permission_set").On("account", in.AccountID).With(rbac.NodeMetadata(n)).Record(ctx, tx.Client()); err != nil {
-				return nil, err
-			}
-			return n, nil
-		})
-		if err != nil {
-			return nil, huma.Error500InternalServerError("Failed to set account permission.")
-		}
-		resp := &froles.PermissionResponse{}
-		resp.Body.Permission = froles.ToPermissionNodeDTO(node)
-		return resp, nil
+		return froles.SetPermissionNode(ctx, client, checker, p.Account, permissionnode.SubjectTypeAccount, in.AccountID, in.Body,
+			"account.permission_set", "account", "Account not found.", "Failed to set account permission.")
 	})
 
 	huma.Register(grp, huma.Operation{
@@ -243,31 +218,8 @@ func Register(grp *huma.Group, client *ent.Client, checker *rbac.Checker) {
 		if err := checker.RequireAny(ctx, p.Account, rbac.AccountsPermissionsManage); err != nil {
 			return nil, huma.Error403Forbidden("Missing permission: accounts.permissions.manage")
 		}
-		node, err := client.PermissionNode.Query().
-			Where(
-				permissionnode.IDEQ(in.NodeID),
-				permissionnode.SubjectTypeEQ(permissionnode.SubjectTypeAccount),
-				permissionnode.SubjectIDEQ(in.AccountID),
-			).
-			Only(ctx)
-		if err == nil {
-			err = checker.RequireMayChangeNode(ctx, p.Account, rbac.Pattern(node.Node), rbac.Scope(node.Context))
-		}
-		if err == nil {
-			err = db.WithTx(ctx, client, func(tx *ent.Tx) error {
-				if err := tx.PermissionNode.DeleteOneID(node.ID).Exec(ctx); err != nil {
-					return err
-				}
-				return audit.By(p.Account.ID, "account.permission_removed").
-					On("account", in.AccountID).
-					With(rbac.NodeMetadata(node)).
-					Record(ctx, tx.Client())
-			})
-		}
-		if err != nil {
-			return nil, froles.ChangeError(err, "Permission node not found.", "Failed to remove account permission.")
-		}
-		return nil, nil
+		return nil, froles.DeletePermissionNode(ctx, client, checker, p.Account, permissionnode.SubjectTypeAccount, in.AccountID, in.NodeID,
+			"account.permission_removed", "account", "Failed to remove account permission.")
 	})
 
 	huma.Register(grp, huma.Operation{
@@ -283,17 +235,17 @@ func Register(grp *huma.Group, client *ent.Client, checker *rbac.Checker) {
 			return nil, huma.Error403Forbidden("Missing permission: accounts.roles.manage")
 		}
 		if _, err := client.Account.Get(ctx, in.AccountID); err != nil {
-			return nil, froles.ChangeError(err, "Account not found.", "Failed to assign role.")
+			return nil, froles.ChangeError(ctx, err, "Account not found.", "Failed to assign role.")
 		}
 		assigned, err := client.Role.Get(ctx, in.Body.RoleID)
 		if err != nil {
-			return nil, froles.ChangeError(err, "Role not found.", "Failed to assign role.")
+			return nil, froles.ChangeError(ctx, err, "Role not found.", "Failed to assign role.")
 		}
 		if assigned.Name == rbac.RoleDefault {
 			return nil, huma.Error422UnprocessableEntity("Every account already holds the default role.")
 		}
 		if err := checker.RequireMayChangeRole(ctx, p.Account, assigned.ID); err != nil {
-			return nil, froles.ChangeError(err, "Role not found.", "Failed to assign role.")
+			return nil, froles.ChangeError(ctx, err, "Role not found.", "Failed to assign role.")
 		}
 		scope := rbac.Scope(in.Body.Context).Normalized()
 		ar, err := db.WithTxValue(ctx, client, func(tx *ent.Tx) (*ent.AccountRole, error) {
@@ -359,7 +311,7 @@ func Register(grp *huma.Group, client *ent.Client, checker *rbac.Checker) {
 			})
 		}
 		if err != nil {
-			return nil, froles.ChangeError(err, "Role assignment not found.", "Failed to remove role.")
+			return nil, froles.ChangeError(ctx, err, "Role assignment not found.", "Failed to remove role.")
 		}
 		return nil, nil
 	})

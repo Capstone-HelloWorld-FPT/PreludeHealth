@@ -41,7 +41,7 @@ type Feature struct {
 }
 
 // Register adds the chat, which `useChat` of the AI SDK for React reads.
-func Register(mux *http.ServeMux, authenticator *pauth.Authenticator, f *Feature) {
+func (f *Feature) Register(mux *http.ServeMux, authenticator *pauth.Authenticator) {
 	mux.HandleFunc("POST /api/chat-messages", authenticator.Handler(f.answer))
 }
 

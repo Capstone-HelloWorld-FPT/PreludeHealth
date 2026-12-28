@@ -3,6 +3,7 @@ package permissions
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
@@ -12,7 +13,6 @@ import (
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/accesslog"
 	"preludehealth/backend/ent/account"
-	"preludehealth/backend/ent/accountrole"
 	"preludehealth/backend/ent/role"
 	fauth "preludehealth/backend/internal/features/auth"
 	froles "preludehealth/backend/internal/features/roles"
@@ -59,7 +59,13 @@ type AuditLogsResponse struct {
 
 const maxAuditLogs = 100
 
-func Register(grp *huma.Group, client *ent.Client, checker *rbac.Checker) {
+type Feature struct {
+	DB      *ent.Client
+	Checker *rbac.Checker
+}
+
+func (f *Feature) Register(grp *huma.Group) {
+	client, checker := f.DB, f.Checker
 	huma.Register(grp, huma.Operation{
 		OperationID: "permissions-catalog",
 		Method:      http.MethodGet,
@@ -78,10 +84,7 @@ func Register(grp *huma.Group, client *ent.Client, checker *rbac.Checker) {
 		Tags:        []string{"Permissions"},
 	}, func(ctx context.Context, _ *struct{}) (*MyRolesResponse, error) {
 		p, _ := auth.FromContext(ctx)
-		assignments, err := client.AccountRole.Query().
-			Where(accountrole.AccountIDEQ(p.Account.ID)).
-			WithRole().
-			All(ctx)
+		assignments, err := p.Account.QueryAccountRoles().WithRole().All(ctx)
 		if err != nil {
 			return nil, huma.Error500InternalServerError("Failed to load roles.")
 		}
@@ -163,22 +166,30 @@ func namesIn(ctx context.Context, client *ent.Client, logs []*ent.AccessLog) (ma
 		}
 	}
 
-	accounts, err := client.Account.Query().Where(account.IDIn(accountIDs...)).All(ctx)
-	if err != nil {
-		return nil, nil, err
-	}
-	people := make(map[int64]*PersonDTO, len(accounts))
-	for _, a := range accounts {
-		people[a.ID] = &PersonDTO{ID: a.ID, FullName: fauth.FullName(a), Email: a.Email}
+	people := make(map[int64]*PersonDTO)
+	if len(accountIDs) > 0 {
+		slices.Sort(accountIDs)
+		accountIDs = slices.Compact(accountIDs)
+		accounts, err := client.Account.Query().Where(account.IDIn(accountIDs...)).All(ctx)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, a := range accounts {
+			people[a.ID] = &PersonDTO{ID: a.ID, FullName: fauth.FullName(a), Email: a.Email}
+		}
 	}
 
-	roles, err := client.Role.Query().Where(role.IDIn(roleIDs...)).All(ctx)
-	if err != nil {
-		return nil, nil, err
-	}
-	labels := make(map[int64]string, len(roles))
-	for _, r := range roles {
-		labels[r.ID] = r.Label
+	labels := make(map[int64]string)
+	if len(roleIDs) > 0 {
+		slices.Sort(roleIDs)
+		roleIDs = slices.Compact(roleIDs)
+		roles, err := client.Role.Query().Where(role.IDIn(roleIDs...)).All(ctx)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, r := range roles {
+			labels[r.ID] = r.Label
+		}
 	}
 	return people, labels, nil
 }

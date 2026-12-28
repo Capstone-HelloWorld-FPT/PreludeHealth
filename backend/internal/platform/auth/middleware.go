@@ -3,6 +3,8 @@ package auth
 import (
 	"context"
 	"errors"
+	"log/slog"
+	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -17,6 +19,7 @@ import (
 var ErrUnauthenticated = errors.New("auth: missing, invalid or revoked session")
 
 type ctxKey struct{}
+type clientIPKey struct{}
 
 type Principal struct {
 	Account   *ent.Account
@@ -30,6 +33,31 @@ func WithPrincipal(ctx context.Context, p *Principal) context.Context {
 func FromContext(ctx context.Context) (*Principal, bool) {
 	p, ok := ctx.Value(ctxKey{}).(*Principal)
 	return p, ok && p != nil
+}
+
+// ClientIP returns the request's client IP if ClientIPMiddleware ran, or an empty string.
+func ClientIP(ctx context.Context) string {
+	ip, _ := ctx.Value(clientIPKey{}).(string)
+	return ip
+}
+
+// ClientIPMiddleware records the caller's IP in the request context for rate limiting.
+func ClientIPMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ip := ""
+		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+			first, _, _ := strings.Cut(xff, ",")
+			ip = strings.TrimSpace(first)
+		}
+		if ip == "" {
+			if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+				ip = host
+			} else {
+				ip = r.RemoteAddr
+			}
+		}
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), clientIPKey{}, ip)))
+	})
 }
 
 // Authenticator is the only way a request gets a Principal, so Huma operations and plain handlers apply the same checks.
@@ -83,9 +111,15 @@ func (a *Authenticator) Middleware(api huma.API) func(huma.Context, func(huma.Co
 	}
 }
 
-// Handler protects plain net/http handlers, such as streams and images.
+// Handler protects plain net/http handlers, such as streams and images, and recovers from panics.
 func (a *Authenticator) Handler(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if rec := recover(); rec != nil {
+				slog.ErrorContext(r.Context(), "panic in http handler", "panic", rec, "path", r.URL.Path)
+				WriteProblem(w, http.StatusInternalServerError, "Something went wrong.")
+			}
+		}()
 		p, err := a.Authenticate(r.Context(), r.Header.Get("Authorization"))
 		if err != nil {
 			status, message := failure(err)

@@ -3,6 +3,7 @@ package roles
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -10,6 +11,8 @@ import (
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/permissionnode"
 	"preludehealth/backend/ent/roleparent"
+	"preludehealth/backend/internal/platform/audit"
+	"preludehealth/backend/internal/platform/db"
 	"preludehealth/backend/internal/platform/rbac"
 )
 
@@ -64,24 +67,24 @@ type RoleDetailDTO struct {
 	Permissions []PermissionNodeDTO `json:"permissions"`
 }
 
+func withParentLinks(q *ent.RoleParentQuery) {
+	q.Order(ent.Asc(roleparent.FieldID))
+}
+
 func toRoleDetailDTOs(ctx context.Context, client *ent.Client, rows ...*ent.Role) ([]RoleDetailDTO, error) {
+	if len(rows) == 0 {
+		return []RoleDetailDTO{}, nil
+	}
 	details := make([]RoleDetailDTO, len(rows))
 	byID := make(map[int64]*RoleDetailDTO, len(rows))
 	ids := make([]int64, len(rows))
 	for i, r := range rows {
-		details[i] = RoleDetailDTO{RoleDTO: ToRoleDTO(r), Parents: []RoleParentDTO{}, Permissions: []PermissionNodeDTO{}}
+		parents := make([]RoleParentDTO, 0, len(r.Edges.ParentLinks))
+		for _, link := range r.Edges.ParentLinks {
+			parents = append(parents, toRoleParentDTO(link))
+		}
+		details[i] = RoleDetailDTO{RoleDTO: ToRoleDTO(r), Parents: parents, Permissions: []PermissionNodeDTO{}}
 		byID[r.ID], ids[i] = &details[i], r.ID
-	}
-
-	links, err := client.RoleParent.Query().
-		Where(roleparent.RoleIDIn(ids...)).
-		Order(ent.Asc(roleparent.FieldID)).
-		All(ctx)
-	if err != nil {
-		return nil, err
-	}
-	for _, link := range links {
-		byID[link.RoleID].Parents = append(byID[link.RoleID].Parents, toRoleParentDTO(link))
 	}
 
 	nodes, err := client.PermissionNode.Query().
@@ -97,14 +100,106 @@ func toRoleDetailDTOs(ctx context.Context, client *ent.Client, rows ...*ent.Role
 	return details, nil
 }
 
+// PermissionNodeInput is the shared body for setting a permission node on an account or role.
+type PermissionNodeInput struct {
+	Node      string            `json:"node" minLength:"1" maxLength:"128"`
+	Allowed   *bool             `json:"allowed,omitempty"`
+	Context   map[string]string `json:"context,omitempty"`
+	ExpiresAt *time.Time        `json:"expires_at,omitempty"`
+}
+
+// SetPermissionNode validates, checks privilege escalation, upserts a permission node, and records the audit entry.
+func SetPermissionNode(
+	ctx context.Context,
+	client *ent.Client,
+	checker *rbac.Checker,
+	actor *ent.Account,
+	subjectType permissionnode.SubjectType,
+	subjectID int64,
+	in PermissionNodeInput,
+	auditAction string,
+	entityType string,
+	notFound string,
+	failed string,
+) (*PermissionResponse, error) {
+	pat := rbac.NewPattern(in.Node)
+	if !pat.IsKnown() {
+		return nil, huma.Error422UnprocessableEntity("Unknown permission node.")
+	}
+	if err := checker.RequireMayChangeNode(ctx, actor, pat, rbac.Scope(in.Context)); err != nil {
+		return nil, ChangeError(ctx, err, notFound, failed)
+	}
+	allowed := true
+	if in.Allowed != nil {
+		allowed = *in.Allowed
+	}
+	node, err := db.WithTxValue(ctx, client, func(tx *ent.Tx) (*ent.PermissionNode, error) {
+		n, err := rbac.UpsertNode(ctx, tx.Client(), subjectType, subjectID, pat, allowed, rbac.Scope(in.Context), in.ExpiresAt)
+		if err != nil {
+			return nil, err
+		}
+		if err := audit.By(actor.ID, auditAction).On(entityType, subjectID).With(rbac.NodeMetadata(n)).Record(ctx, tx.Client()); err != nil {
+			return nil, err
+		}
+		return n, nil
+	})
+	if err != nil {
+		return nil, ChangeError(ctx, err, notFound, failed)
+	}
+	resp := &PermissionResponse{}
+	resp.Body.Permission = ToPermissionNodeDTO(node)
+	return resp, nil
+}
+
+// DeletePermissionNode removes a permission node after verifying the actor holds it and records the audit entry.
+func DeletePermissionNode(
+	ctx context.Context,
+	client *ent.Client,
+	checker *rbac.Checker,
+	actor *ent.Account,
+	subjectType permissionnode.SubjectType,
+	subjectID int64,
+	nodeID int64,
+	auditAction string,
+	entityType string,
+	failed string,
+) error {
+	node, err := client.PermissionNode.Query().
+		Where(
+			permissionnode.IDEQ(nodeID),
+			permissionnode.SubjectTypeEQ(subjectType),
+			permissionnode.SubjectIDEQ(subjectID),
+		).
+		Only(ctx)
+	if err == nil {
+		err = checker.RequireMayChangeNode(ctx, actor, rbac.Pattern(node.Node), rbac.Scope(node.Context))
+	}
+	if err == nil {
+		err = db.WithTx(ctx, client, func(tx *ent.Tx) error {
+			if err := tx.PermissionNode.DeleteOneID(node.ID).Exec(ctx); err != nil {
+				return err
+			}
+			return audit.By(actor.ID, auditAction).
+				On(entityType, subjectID).
+				With(rbac.NodeMetadata(node)).
+				Record(ctx, tx.Client())
+		})
+	}
+	if err != nil {
+		return ChangeError(ctx, err, "Permission node not found.", failed)
+	}
+	return nil
+}
+
 // ChangeError maps the errors of a change to roles or permissions onto HTTP errors.
-func ChangeError(err error, notFound, failed string) error {
+func ChangeError(ctx context.Context, err error, notFound, failed string) error {
 	switch {
 	case errors.Is(err, rbac.ErrForbidden):
 		return huma.Error403Forbidden("You can only change permissions that you hold yourself.")
 	case ent.IsNotFound(err):
 		return huma.Error404NotFound(notFound)
 	default:
+		slog.ErrorContext(ctx, failed, "err", err)
 		return huma.Error500InternalServerError(failed)
 	}
 }

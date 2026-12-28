@@ -54,12 +54,7 @@ type UpdateInput struct {
 
 type SetPermissionInput struct {
 	RoleID int64 `path:"role"`
-	Body   struct {
-		Node      string            `json:"node" minLength:"1" maxLength:"128"`
-		Allowed   *bool             `json:"allowed,omitempty"`
-		Context   map[string]string `json:"context,omitempty"`
-		ExpiresAt *time.Time        `json:"expires_at,omitempty"`
-	}
+	Body   PermissionNodeInput
 }
 
 type PermissionResponse struct {
@@ -93,8 +88,20 @@ type DeleteParentInput struct {
 	RoleParentID int64 `path:"role_parent"`
 }
 
-func detail(ctx context.Context, client *ent.Client, r *ent.Role) (*DetailResponse, error) {
-	details, err := toRoleDetailDTOs(ctx, client, r)
+type Feature struct {
+	DB      *ent.Client
+	Checker *rbac.Checker
+}
+
+func (f *Feature) detail(ctx context.Context, roleID int64) (*DetailResponse, error) {
+	r, err := f.DB.Role.Query().Where(role.IDEQ(roleID)).WithParentLinks(withParentLinks).Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil, huma.Error404NotFound("Role not found.")
+	}
+	if err != nil {
+		return nil, huma.Error500InternalServerError("Failed to load role.")
+	}
+	details, err := toRoleDetailDTOs(ctx, f.DB, r)
 	if err != nil {
 		return nil, huma.Error500InternalServerError("Failed to load role.")
 	}
@@ -103,7 +110,8 @@ func detail(ctx context.Context, client *ent.Client, r *ent.Role) (*DetailRespon
 	return resp, nil
 }
 
-func Register(grp *huma.Group, client *ent.Client, checker *rbac.Checker) {
+func (f *Feature) Register(grp *huma.Group) {
+	client, checker := f.DB, f.Checker
 	huma.Register(grp, huma.Operation{
 		OperationID: "roles-index",
 		Method:      http.MethodGet,
@@ -115,7 +123,7 @@ func Register(grp *huma.Group, client *ent.Client, checker *rbac.Checker) {
 		if err := checker.RequireAny(ctx, p.Account, rbac.RolesView); err != nil {
 			return nil, huma.Error403Forbidden("Missing permission: roles.view")
 		}
-		rows, err := client.Role.Query().Order(ent.Desc(role.FieldWeight), ent.Asc(role.FieldName)).All(ctx)
+		rows, err := client.Role.Query().WithParentLinks(withParentLinks).Order(ent.Desc(role.FieldWeight), ent.Asc(role.FieldName)).All(ctx)
 		if err != nil {
 			return nil, huma.Error500InternalServerError("Failed to list roles.")
 		}
@@ -159,7 +167,7 @@ func Register(grp *huma.Group, client *ent.Client, checker *rbac.Checker) {
 			}
 			return nil, huma.Error500InternalServerError("Failed to create role.")
 		}
-		return detail(ctx, client, created)
+		return f.detail(ctx, created.ID)
 	})
 
 	huma.Register(grp, huma.Operation{
@@ -173,14 +181,7 @@ func Register(grp *huma.Group, client *ent.Client, checker *rbac.Checker) {
 		if err := checker.RequireAny(ctx, p.Account, rbac.RolesView); err != nil {
 			return nil, huma.Error403Forbidden("Missing permission: roles.view")
 		}
-		r, err := client.Role.Get(ctx, in.RoleID)
-		if ent.IsNotFound(err) {
-			return nil, huma.Error404NotFound("Role not found.")
-		}
-		if err != nil {
-			return nil, huma.Error500InternalServerError("Failed to load role.")
-		}
-		return detail(ctx, client, r)
+		return f.detail(ctx, in.RoleID)
 	})
 
 	huma.Register(grp, huma.Operation{
@@ -197,7 +198,7 @@ func Register(grp *huma.Group, client *ent.Client, checker *rbac.Checker) {
 		// The weight decides which role wins, so changing it can give or take access...
 		if in.Body.Weight != nil {
 			if err := checker.RequireMayChangeRole(ctx, p.Account, in.RoleID); err != nil {
-				return nil, ChangeError(err, "Role not found.", "Failed to update role.")
+				return nil, ChangeError(ctx, err, "Role not found.", "Failed to update role.")
 			}
 		}
 		updated, err := db.WithTxValue(ctx, client, func(tx *ent.Tx) (*ent.Role, error) {
@@ -226,7 +227,7 @@ func Register(grp *huma.Group, client *ent.Client, checker *rbac.Checker) {
 		if err != nil {
 			return nil, huma.Error500InternalServerError("Failed to update role.")
 		}
-		return detail(ctx, client, updated)
+		return f.detail(ctx, updated.ID)
 	})
 
 	huma.Register(grp, huma.Operation{
@@ -252,7 +253,7 @@ func Register(grp *huma.Group, client *ent.Client, checker *rbac.Checker) {
 			return nil, huma.Error409Conflict("The default account role cannot be deleted.")
 		}
 		if err := checker.RequireMayChangeRole(ctx, p.Account, r.ID); err != nil {
-			return nil, ChangeError(err, "Role not found.", "Failed to delete role.")
+			return nil, ChangeError(ctx, err, "Role not found.", "Failed to delete role.")
 		}
 		err = db.WithTx(ctx, client, func(tx *ent.Tx) error {
 			// The database removes its links and assignments, but nodes only name their subject...
@@ -285,37 +286,11 @@ func Register(grp *huma.Group, client *ent.Client, checker *rbac.Checker) {
 		if err := checker.RequireAny(ctx, p.Account, rbac.RolesUpdate); err != nil {
 			return nil, huma.Error403Forbidden("Missing permission: roles.update")
 		}
-		pat := rbac.NewPattern(in.Body.Node)
-		if !pat.IsKnown() {
-			return nil, huma.Error422UnprocessableEntity("Unknown permission node.")
-		}
 		if _, err := client.Role.Get(ctx, in.RoleID); err != nil {
-			return nil, ChangeError(err, "Role not found.", "Failed to set role permission.")
+			return nil, ChangeError(ctx, err, "Role not found.", "Failed to set role permission.")
 		}
-		if err := checker.RequireMayChangeNode(ctx, p.Account, pat, rbac.Scope(in.Body.Context)); err != nil {
-			return nil, ChangeError(err, "Role not found.", "Failed to set role permission.")
-		}
-		allowed := true
-		if in.Body.Allowed != nil {
-			allowed = *in.Body.Allowed
-		}
-
-		node, err := db.WithTxValue(ctx, client, func(tx *ent.Tx) (*ent.PermissionNode, error) {
-			n, err := rbac.UpsertNode(ctx, tx.Client(), permissionnode.SubjectTypeRole, in.RoleID, pat, allowed, rbac.Scope(in.Body.Context), in.Body.ExpiresAt)
-			if err != nil {
-				return nil, err
-			}
-			if err := audit.By(p.Account.ID, "role.permission_set").On("role", in.RoleID).With(rbac.NodeMetadata(n)).Record(ctx, tx.Client()); err != nil {
-				return nil, err
-			}
-			return n, nil
-		})
-		if err != nil {
-			return nil, huma.Error500InternalServerError("Failed to set role permission.")
-		}
-		resp := &PermissionResponse{}
-		resp.Body.Permission = ToPermissionNodeDTO(node)
-		return resp, nil
+		return SetPermissionNode(ctx, client, checker, p.Account, permissionnode.SubjectTypeRole, in.RoleID, in.Body,
+			"role.permission_set", "role", "Role not found.", "Failed to set role permission.")
 	})
 
 	huma.Register(grp, huma.Operation{
@@ -330,31 +305,8 @@ func Register(grp *huma.Group, client *ent.Client, checker *rbac.Checker) {
 		if err := checker.RequireAny(ctx, p.Account, rbac.RolesUpdate); err != nil {
 			return nil, huma.Error403Forbidden("Missing permission: roles.update")
 		}
-		node, err := client.PermissionNode.Query().
-			Where(
-				permissionnode.IDEQ(in.NodeID),
-				permissionnode.SubjectTypeEQ(permissionnode.SubjectTypeRole),
-				permissionnode.SubjectIDEQ(in.RoleID),
-			).
-			Only(ctx)
-		if err == nil {
-			err = checker.RequireMayChangeNode(ctx, p.Account, rbac.Pattern(node.Node), rbac.Scope(node.Context))
-		}
-		if err == nil {
-			err = db.WithTx(ctx, client, func(tx *ent.Tx) error {
-				if err := tx.PermissionNode.DeleteOneID(node.ID).Exec(ctx); err != nil {
-					return err
-				}
-				return audit.By(p.Account.ID, "role.permission_removed").
-					On("role", in.RoleID).
-					With(rbac.NodeMetadata(node)).
-					Record(ctx, tx.Client())
-			})
-		}
-		if err != nil {
-			return nil, ChangeError(err, "Permission node not found.", "Failed to remove role permission.")
-		}
-		return nil, nil
+		return nil, DeletePermissionNode(ctx, client, checker, p.Account, permissionnode.SubjectTypeRole, in.RoleID, in.NodeID,
+			"role.permission_removed", "role", "Failed to remove role permission.")
 	})
 
 	huma.Register(grp, huma.Operation{
@@ -370,10 +322,10 @@ func Register(grp *huma.Group, client *ent.Client, checker *rbac.Checker) {
 			return nil, huma.Error403Forbidden("Missing permission: roles.update")
 		}
 		if _, err := client.Role.Get(ctx, in.RoleID); err != nil {
-			return nil, ChangeError(err, "Role not found.", "Failed to attach parent role.")
+			return nil, ChangeError(ctx, err, "Role not found.", "Failed to attach parent role.")
 		}
 		if err := checker.RequireMayChangeRole(ctx, p.Account, in.Body.ParentRoleID); err != nil {
-			return nil, ChangeError(err, "Parent role not found.", "Failed to attach parent role.")
+			return nil, ChangeError(ctx, err, "Parent role not found.", "Failed to attach parent role.")
 		}
 		cycle, err := checker.WouldCreateCycle(ctx, in.RoleID, in.Body.ParentRoleID)
 		if err != nil {
@@ -445,7 +397,7 @@ func Register(grp *huma.Group, client *ent.Client, checker *rbac.Checker) {
 			})
 		}
 		if err != nil {
-			return nil, ChangeError(err, "Role parent link not found.", "Failed to detach parent role.")
+			return nil, ChangeError(ctx, err, "Role parent link not found.", "Failed to detach parent role.")
 		}
 		return nil, nil
 	})

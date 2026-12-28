@@ -34,23 +34,10 @@ func Open(ctx context.Context, databaseURL string) (*ent.Client, *sql.DB, error)
 }
 
 func WithTx(ctx context.Context, client *ent.Client, fn func(tx *ent.Tx) error) error {
-	tx, err := client.Tx(ctx)
-	if err != nil {
-		return err
-	}
-	defer func() {
-		if v := recover(); v != nil {
-			_ = tx.Rollback()
-			panic(v)
-		}
-	}()
-	if err := fn(tx); err != nil {
-		if rerr := tx.Rollback(); rerr != nil {
-			return fmt.Errorf("%w (rollback failed: %v)", err, rerr)
-		}
-		return err
-	}
-	return tx.Commit()
+	_, err := WithTxValue(ctx, client, func(tx *ent.Tx) (struct{}, error) {
+		return struct{}{}, fn(tx)
+	})
+	return err
 }
 
 func WithTxValue[T any](ctx context.Context, client *ent.Client, fn func(tx *ent.Tx) (T, error)) (T, error) {

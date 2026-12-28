@@ -56,7 +56,15 @@ type SetAvatarInput struct {
 	}
 }
 
-func Register(grp *huma.Group, mux *http.ServeMux, client *ent.Client, authenticator *pauth.Authenticator, s3 *storage.S3Signer, imgproxy *storage.Imgproxy) {
+type Feature struct {
+	DB       *ent.Client
+	Auth     *pauth.Authenticator
+	S3       *storage.S3
+	Imgproxy *storage.Imgproxy
+}
+
+func (f *Feature) Register(grp *huma.Group, mux *http.ServeMux) {
+	client, authenticator, s3, imgproxy := f.DB, f.Auth, f.S3, f.Imgproxy
 	huma.Register(grp, huma.Operation{
 		OperationID: "profile-update",
 		Method:      http.MethodPatch,
@@ -139,7 +147,7 @@ func Register(grp *huma.Group, mux *http.ServeMux, client *ent.Client, authentic
 		key := fmt.Sprintf("avatars/%d/%s.%s", p.Account.ID, uuid.NewString(), ext)
 		now := time.Now()
 		ttl := 5 * time.Minute
-		signedURL, err := s3.PresignPutURL(key, ttl, now)
+		signedURL, err := s3.PresignPutURL(ctx, key, ttl)
 		if err != nil {
 			return nil, huma.Error500InternalServerError("Failed to sign avatar upload URL.")
 		}
@@ -163,6 +171,10 @@ func Register(grp *huma.Group, mux *http.ServeMux, client *ent.Client, authentic
 		if !strings.HasPrefix(key, prefix) || strings.Contains(key, "..") {
 			return nil, huma.Error422UnprocessableEntity("Invalid avatar object key.")
 		}
+		oldKey := ""
+		if p.Account.AvatarPath != nil {
+			oldKey = *p.Account.AvatarPath
+		}
 		updated, err := db.WithTxValue(ctx, client, func(tx *ent.Tx) (*ent.Account, error) {
 			acc, err := tx.Account.UpdateOneID(p.Account.ID).SetAvatarPath(key).Save(ctx)
 			if err != nil {
@@ -175,6 +187,11 @@ func Register(grp *huma.Group, mux *http.ServeMux, client *ent.Client, authentic
 		})
 		if err != nil {
 			return nil, huma.Error500InternalServerError("Failed to update avatar.")
+		}
+		if oldKey != "" && oldKey != key && s3 != nil {
+			if err := s3.Delete(ctx, oldKey); err != nil {
+				slog.WarnContext(ctx, "old avatar could not be deleted", "key", oldKey, "err", err)
+			}
 		}
 		resp := &Response{}
 		resp.Body.Account = fauth.ToAccountDTO(updated)
@@ -190,6 +207,10 @@ func Register(grp *huma.Group, mux *http.ServeMux, client *ent.Client, authentic
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, _ *struct{}) (*struct{}, error) {
 		p, _ := pauth.FromContext(ctx)
+		oldKey := ""
+		if p.Account.AvatarPath != nil {
+			oldKey = *p.Account.AvatarPath
+		}
 		err := db.WithTx(ctx, client, func(tx *ent.Tx) error {
 			if err := tx.Account.UpdateOneID(p.Account.ID).ClearAvatarPath().Exec(ctx); err != nil {
 				return err
@@ -198,6 +219,11 @@ func Register(grp *huma.Group, mux *http.ServeMux, client *ent.Client, authentic
 		})
 		if err != nil {
 			return nil, huma.Error500InternalServerError("Failed to remove avatar.")
+		}
+		if oldKey != "" && s3 != nil {
+			if err := s3.Delete(ctx, oldKey); err != nil {
+				slog.WarnContext(ctx, "avatar could not be deleted", "key", oldKey, "err", err)
+			}
 		}
 		return nil, nil
 	})

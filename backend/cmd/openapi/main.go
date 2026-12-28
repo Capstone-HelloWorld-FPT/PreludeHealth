@@ -5,13 +5,18 @@ import (
 	"fmt"
 	"os"
 
-	"preludehealth/backend/internal"
+	"preludehealth/backend/internal/api"
 	"preludehealth/backend/internal/platform/config"
 )
 
 func main() {
-	_, api := internal.NewApp(config.Load(), nil, nil)
-	out, err := json.MarshalIndent(api.OpenAPI(), "", "  ")
+	cfg, err := config.Load()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "load config: %v\n", err)
+		os.Exit(1)
+	}
+	_, humaAPI := api.New(cfg, nil, nil)
+	out, err := json.MarshalIndent(humaAPI.OpenAPI(), "", "  ")
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "marshal openapi: %v\n", err)
 		os.Exit(1)

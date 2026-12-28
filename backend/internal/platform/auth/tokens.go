@@ -7,11 +7,9 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"maps"
 	"math/big"
 	"net/http"
 	"strconv"
-	"sync"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -112,42 +110,4 @@ func (t *TokenIssuer) ClearRefreshCookie() http.Cookie {
 		Secure:   t.SecureCookies,
 		SameSite: http.SameSiteLaxMode,
 	}
-}
-
-type RateLimiter struct {
-	mu      sync.Mutex
-	buckets map[string]*bucket
-	// Expired buckets are dropped once a minute; otherwise every address ever tried would stay in memory.
-	nextSweep time.Time
-}
-
-type bucket struct {
-	count   int
-	resetAt time.Time
-}
-
-func NewRateLimiter() *RateLimiter {
-	return &RateLimiter{buckets: make(map[string]*bucket)}
-}
-
-func (r *RateLimiter) Allow(key string, limit int, window time.Duration) bool {
-	now := time.Now()
-	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	if now.After(r.nextSweep) {
-		maps.DeleteFunc(r.buckets, func(_ string, b *bucket) bool { return now.After(b.resetAt) })
-		r.nextSweep = now.Add(time.Minute)
-	}
-
-	b, ok := r.buckets[key]
-	if !ok || now.After(b.resetAt) {
-		r.buckets[key] = &bucket{count: 1, resetAt: now.Add(window)}
-		return true
-	}
-	if b.count >= limit {
-		return false
-	}
-	b.count++
-	return true
 }

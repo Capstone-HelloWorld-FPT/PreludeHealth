@@ -15,7 +15,7 @@ ent/
   schema/               # Ent entity schemas (only active tables)
   migrate/migrations/   # Goose SQL migrations, embedded in the server
 internal/
-  app.go                # Wires platform + feature slices into net/http + Huma v2
+  api/                  # Wires platform + feature slices into net/http + Huma v2
   platform/             # Minimal shared primitives: config, db, audit, auth, rbac, mailer, storage, dbtest
   features/<slice>/     # Colocated vertical slice: endpoint.go, service.go (if needed), *_test.go
 ```
@@ -24,8 +24,8 @@ internal/
 - **HTTP / OpenAPI 3.1**: `github.com/danielgtaylor/huma/v2` (`adapters/humago`) on stdlib `net/http.ServeMux`.
 - **ORM & Migrations**: `entgo.io/ent` on PostgreSQL (pgx) + `pressly/goose` (embedded). PostgreSQL only.
 - **Auth & AuthZ**: Email + Password (Argon2id) + Email OTP + HS256 JWT + opaque refresh sessions. Pure Permission-Based Auth (`permission_nodes`, scoped/expiring `role_parents` with cycle check, scoped/expiring `account_roles`, `SUPER_ADMINS`). No hardcoded role names.
-- **Storage & Mail**: Pure Go AWS SigV4 presigned S3 requests (browsers upload avatars; the server keeps guideline PDFs), private Imgproxy HMAC-SHA256 (`Cache-Control: private, no-store`), Resend HTTP API mailer.
-- **AI**: `github.com/grafana/ai-sdk` + `providers/openai-compatible` for the chat (`internal/features/chat`), which `@ai-sdk/react` reads as is. `github.com/cloudwego/eino-ext/components/embedding/openai` embeds the guidelines.
+- **Storage & Mail**: AWS SDK v2 S3 (`storage.S3`: presigned avatar uploads + guideline PDFs), private Imgproxy HMAC-SHA256 (`Cache-Control: private, no-store`), Resend HTTP API mailer.
+- **AI**: `github.com/grafana/ai-sdk` + `providers/openai-compatible` for the chat (`internal/features/chat`), which `@ai-sdk/react` reads as is. Standard `net/http` client against OpenAI-compatible `/embeddings` embeds the guidelines.
 
 ## Commands
 - Verify everything: `go vet ./... && go test ./... && go build ./...` (or `npm run check -- --filter=backend` from the root). Tests need PostgreSQL (`npm run up`); each one creates and drops its own database on `TEST_DATABASE_URL`'s server.
@@ -43,5 +43,5 @@ internal/
 4. Anything that changes permissions or roles must call `checker.RequireMayChangeNode` / `RequireMayChangeRole` first.
 5. Protect plain `net/http` handlers with `authenticator.Handler`, never by parsing the token yourself.
 6. Set-or-update writes use a unique index with `OnConflictColumns(...)`, never query-then-write.
-7. Register the slice in `internal/app.go`.
+7. Register the slice in `internal/api/api.go`.
 8. Keep files cohesive (< 250 lines when practical), prefer Go stdlib, and never leave dead code or legacy shims behind.

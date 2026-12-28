@@ -18,7 +18,7 @@ import (
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/account"
-	"preludehealth/backend/internal"
+	"preludehealth/backend/internal/api"
 	"preludehealth/backend/internal/platform/auth"
 	"preludehealth/backend/internal/platform/config"
 	"preludehealth/backend/internal/platform/dbtest"
@@ -47,7 +47,7 @@ func newApp(t *testing.T, change ...func(*config.Config)) *app {
 	for _, set := range change {
 		set(&cfg)
 	}
-	handler, _ := internal.NewApp(cfg, client, embedder(t, cfg.OpenAIBaseURL, "first"))
+	handler, _ := api.New(cfg, client, embedder(t, cfg.OpenAIBaseURL, "first"))
 	return &app{T: t, handler: handler, db: client, sql: sqlDB}
 }
 

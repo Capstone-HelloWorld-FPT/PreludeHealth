@@ -42,12 +42,16 @@ func (c *Checker) Can(ctx context.Context, acc *ent.Account, perm Permission, sc
 }
 
 func (c *Checker) RequireAny(ctx context.Context, acc *ent.Account, anyOf ...Permission) error {
+	if c.IsSuperAdmin(acc) {
+		return nil
+	}
+	now := time.Now()
+	grants, err := c.grantsOf(ctx, acc.ID, now)
+	if err != nil {
+		return err
+	}
 	for _, perm := range anyOf {
-		allowed, err := c.Can(ctx, acc, perm, Global())
-		if err != nil {
-			return err
-		}
-		if allowed {
+		if Resolve(grants, perm, Global(), now).Allowed {
 			return nil
 		}
 	}
@@ -79,22 +83,28 @@ func (c *Checker) WouldCreateCycle(ctx context.Context, roleID, parentRoleID int
 	if roleID == parentRoleID {
 		return true, nil
 	}
+	links, err := c.DB.RoleParent.Query().
+		Select(roleparent.FieldRoleID, roleparent.FieldParentRoleID).
+		All(ctx)
+	if err != nil {
+		return false, err
+	}
+	parentsByRole := make(map[int64][]int64, len(links))
+	for _, link := range links {
+		parentsByRole[link.RoleID] = append(parentsByRole[link.RoleID], link.ParentRoleID)
+	}
 	visited := map[int64]bool{parentRoleID: true}
 	queue := []int64{parentRoleID}
 	for len(queue) > 0 {
 		curr := queue[0]
 		queue = queue[1:]
-		links, err := c.DB.RoleParent.Query().Where(roleparent.RoleIDEQ(curr)).All(ctx)
-		if err != nil {
-			return false, err
-		}
-		for _, link := range links {
-			if link.ParentRoleID == roleID {
+		for _, next := range parentsByRole[curr] {
+			if next == roleID {
 				return true, nil
 			}
-			if !visited[link.ParentRoleID] {
-				visited[link.ParentRoleID] = true
-				queue = append(queue, link.ParentRoleID)
+			if !visited[next] {
+				visited[next] = true
+				queue = append(queue, next)
 			}
 		}
 	}
@@ -198,6 +208,23 @@ func (c *Checker) grantsOf(ctx context.Context, accountID int64, now time.Time) 
 
 // roleGrants returns the grants of the given roles and of every parent they inherit from.
 func (c *Checker) roleGrants(ctx context.Context, queue []activeRole, now time.Time) ([]Grant, error) {
+	if len(queue) == 0 {
+		return nil, nil
+	}
+	allLinks, err := c.DB.RoleParent.Query().WithParent().All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	parentsByRole := make(map[int64][]*ent.RoleParent, len(allLinks))
+	for _, link := range allLinks {
+		if link.ExpiresAt != nil && !link.ExpiresAt.After(now) {
+			continue
+		}
+		if link.Edges.Parent != nil {
+			parentsByRole[link.RoleID] = append(parentsByRole[link.RoleID], link)
+		}
+	}
+
 	var grants []Grant
 	var collected []activeRole
 	seenDepth := make(map[int64]int)
@@ -211,20 +238,7 @@ func (c *Checker) roleGrants(ctx context.Context, queue []activeRole, now time.T
 		}
 		seenDepth[curr.role.ID]++
 
-		parents, err := c.DB.RoleParent.Query().
-			Where(roleparent.RoleIDEQ(curr.role.ID)).
-			WithParent().
-			All(ctx)
-		if err != nil {
-			return nil, err
-		}
-		for _, link := range parents {
-			if link.ExpiresAt != nil && !link.ExpiresAt.After(now) {
-				continue
-			}
-			if link.Edges.Parent == nil {
-				continue
-			}
+		for _, link := range parentsByRole[curr.role.ID] {
 			merged, ok := curr.scope.Intersect(Scope(link.Context).Normalized())
 			if !ok {
 				continue
