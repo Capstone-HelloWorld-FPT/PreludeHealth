@@ -4,6 +4,8 @@ package ent
 
 import (
 	"context"
+	stdsql "database/sql"
+	"fmt"
 	"sync"
 
 	"entgo.io/ent/dialect"
@@ -18,6 +20,20 @@ type Tx struct {
 	Account *AccountClient
 	// AccountRole is the client for interacting with the AccountRole builders.
 	AccountRole *AccountRoleClient
+	// Guideline is the client for interacting with the Guideline builders.
+	Guideline *GuidelineClient
+	// GuidelineBlock is the client for interacting with the GuidelineBlock builders.
+	GuidelineBlock *GuidelineBlockClient
+	// GuidelineBlockEdit is the client for interacting with the GuidelineBlockEdit builders.
+	GuidelineBlockEdit *GuidelineBlockEditClient
+	// GuidelineFile is the client for interacting with the GuidelineFile builders.
+	GuidelineFile *GuidelineFileClient
+	// GuidelinePageClaim is the client for interacting with the GuidelinePageClaim builders.
+	GuidelinePageClaim *GuidelinePageClaimClient
+	// GuidelineRelation is the client for interacting with the GuidelineRelation builders.
+	GuidelineRelation *GuidelineRelationClient
+	// GuidelineRevision is the client for interacting with the GuidelineRevision builders.
+	GuidelineRevision *GuidelineRevisionClient
 	// PermissionNode is the client for interacting with the PermissionNode builders.
 	PermissionNode *PermissionNodeClient
 	// RefreshToken is the client for interacting with the RefreshToken builders.
@@ -26,6 +42,8 @@ type Tx struct {
 	Role *RoleClient
 	// RoleParent is the client for interacting with the RoleParent builders.
 	RoleParent *RoleParentClient
+	// StudioAuthorization is the client for interacting with the StudioAuthorization builders.
+	StudioAuthorization *StudioAuthorizationClient
 	// VerificationCode is the client for interacting with the VerificationCode builders.
 	VerificationCode *VerificationCodeClient
 
@@ -162,10 +180,18 @@ func (tx *Tx) init() {
 	tx.AccessLog = NewAccessLogClient(tx.config)
 	tx.Account = NewAccountClient(tx.config)
 	tx.AccountRole = NewAccountRoleClient(tx.config)
+	tx.Guideline = NewGuidelineClient(tx.config)
+	tx.GuidelineBlock = NewGuidelineBlockClient(tx.config)
+	tx.GuidelineBlockEdit = NewGuidelineBlockEditClient(tx.config)
+	tx.GuidelineFile = NewGuidelineFileClient(tx.config)
+	tx.GuidelinePageClaim = NewGuidelinePageClaimClient(tx.config)
+	tx.GuidelineRelation = NewGuidelineRelationClient(tx.config)
+	tx.GuidelineRevision = NewGuidelineRevisionClient(tx.config)
 	tx.PermissionNode = NewPermissionNodeClient(tx.config)
 	tx.RefreshToken = NewRefreshTokenClient(tx.config)
 	tx.Role = NewRoleClient(tx.config)
 	tx.RoleParent = NewRoleParentClient(tx.config)
+	tx.StudioAuthorization = NewStudioAuthorizationClient(tx.config)
 	tx.VerificationCode = NewVerificationCodeClient(tx.config)
 }
 
@@ -229,3 +255,27 @@ func (tx *txDriver) Query(ctx context.Context, query string, args, v any) error 
 }
 
 var _ dialect.Driver = (*txDriver)(nil)
+
+// ExecContext allows calling the underlying ExecContext method of the transaction if it is supported by it.
+// See, database/sql#Tx.ExecContext for more information.
+func (tx *txDriver) ExecContext(ctx context.Context, query string, args ...any) (stdsql.Result, error) {
+	ex, ok := tx.tx.(interface {
+		ExecContext(context.Context, string, ...any) (stdsql.Result, error)
+	})
+	if !ok {
+		return nil, fmt.Errorf("Tx.ExecContext is not supported")
+	}
+	return ex.ExecContext(ctx, query, args...)
+}
+
+// QueryContext allows calling the underlying QueryContext method of the transaction if it is supported by it.
+// See, database/sql#Tx.QueryContext for more information.
+func (tx *txDriver) QueryContext(ctx context.Context, query string, args ...any) (*stdsql.Rows, error) {
+	q, ok := tx.tx.(interface {
+		QueryContext(context.Context, string, ...any) (*stdsql.Rows, error)
+	})
+	if !ok {
+		return nil, fmt.Errorf("Tx.QueryContext is not supported")
+	}
+	return q.QueryContext(ctx, query, args...)
+}

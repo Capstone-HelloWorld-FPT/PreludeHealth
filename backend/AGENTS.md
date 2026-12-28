@@ -24,7 +24,7 @@ internal/
 - **HTTP / OpenAPI 3.1**: `github.com/danielgtaylor/huma/v2` (`adapters/humago`) on stdlib `net/http.ServeMux`.
 - **ORM & Migrations**: `entgo.io/ent` on PostgreSQL (pgx) + `pressly/goose` (embedded). PostgreSQL only.
 - **Auth & AuthZ**: Email + Password (Argon2id) + Email OTP + HS256 JWT + opaque refresh sessions. Pure Permission-Based Auth (`permission_nodes`, scoped/expiring `role_parents` with cycle check, scoped/expiring `account_roles`, `SUPER_ADMINS`). No hardcoded role names.
-- **Storage & Mail**: Pure Go AWS SigV4 presigned S3 PUT, private Imgproxy HMAC-SHA256 (`Cache-Control: private, no-store`), Resend HTTP API mailer.
+- **Storage & Mail**: Pure Go AWS SigV4 presigned S3 requests (browsers upload avatars; the server keeps guideline PDFs), private Imgproxy HMAC-SHA256 (`Cache-Control: private, no-store`), Resend HTTP API mailer.
 - **AI**: `github.com/cloudwego/eino` + `eino-ext/components/model/openai` + Vercel AI SDK v5/v6 SSE wrapper (`internal/features/assistant/aisdk.go`).
 
 ## Commands

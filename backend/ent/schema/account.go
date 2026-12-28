@@ -5,6 +5,7 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -39,6 +40,8 @@ func (Account) Edges() []ent.Edge {
 		edge.To("refresh_tokens", RefreshToken.Type),
 		edge.To("verification_codes", VerificationCode.Type),
 		edge.To("account_roles", AccountRole.Type),
+		edge.To("created_guidelines", Guideline.Type).Annotations(entsql.OnDelete(entsql.SetNull)),
+		edge.To("uploaded_guideline_files", GuidelineFile.Type).Annotations(entsql.OnDelete(entsql.SetNull)),
 	}
 }
 

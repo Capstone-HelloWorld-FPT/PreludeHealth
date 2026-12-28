@@ -15,6 +15,27 @@ type Account func(*sql.Selector)
 // AccountRole is the predicate function for accountrole builders.
 type AccountRole func(*sql.Selector)
 
+// Guideline is the predicate function for guideline builders.
+type Guideline func(*sql.Selector)
+
+// GuidelineBlock is the predicate function for guidelineblock builders.
+type GuidelineBlock func(*sql.Selector)
+
+// GuidelineBlockEdit is the predicate function for guidelineblockedit builders.
+type GuidelineBlockEdit func(*sql.Selector)
+
+// GuidelineFile is the predicate function for guidelinefile builders.
+type GuidelineFile func(*sql.Selector)
+
+// GuidelinePageClaim is the predicate function for guidelinepageclaim builders.
+type GuidelinePageClaim func(*sql.Selector)
+
+// GuidelineRelation is the predicate function for guidelinerelation builders.
+type GuidelineRelation func(*sql.Selector)
+
+// GuidelineRevision is the predicate function for guidelinerevision builders.
+type GuidelineRevision func(*sql.Selector)
+
 // PermissionNode is the predicate function for permissionnode builders.
 type PermissionNode func(*sql.Selector)
 
@@ -26,6 +47,9 @@ type Role func(*sql.Selector)
 
 // RoleParent is the predicate function for roleparent builders.
 type RoleParent func(*sql.Selector)
+
+// StudioAuthorization is the predicate function for studioauthorization builders.
+type StudioAuthorization func(*sql.Selector)
 
 // VerificationCode is the predicate function for verificationcode builders.
 type VerificationCode func(*sql.Selector)

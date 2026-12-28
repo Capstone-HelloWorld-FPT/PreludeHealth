@@ -9,11 +9,14 @@ import (
 	"math"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/accountrole"
+	"preludehealth/backend/ent/guideline"
+	"preludehealth/backend/ent/guidelinefile"
 	"preludehealth/backend/ent/predicate"
 	"preludehealth/backend/ent/refreshtoken"
 	"preludehealth/backend/ent/verificationcode"
 
 	"entgo.io/ent"
+	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
@@ -22,13 +25,16 @@ import (
 // AccountQuery is the builder for querying Account entities.
 type AccountQuery struct {
 	config
-	ctx                   *QueryContext
-	order                 []account.OrderOption
-	inters                []Interceptor
-	predicates            []predicate.Account
-	withRefreshTokens     *RefreshTokenQuery
-	withVerificationCodes *VerificationCodeQuery
-	withAccountRoles      *AccountRoleQuery
+	ctx                        *QueryContext
+	order                      []account.OrderOption
+	inters                     []Interceptor
+	predicates                 []predicate.Account
+	withRefreshTokens          *RefreshTokenQuery
+	withVerificationCodes      *VerificationCodeQuery
+	withAccountRoles           *AccountRoleQuery
+	withCreatedGuidelines      *GuidelineQuery
+	withUploadedGuidelineFiles *GuidelineFileQuery
+	modifiers                  []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -124,6 +130,50 @@ func (_q *AccountQuery) QueryAccountRoles() *AccountRoleQuery {
 			sqlgraph.From(account.Table, account.FieldID, selector),
 			sqlgraph.To(accountrole.Table, accountrole.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, account.AccountRolesTable, account.AccountRolesColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryCreatedGuidelines chains the current query on the "created_guidelines" edge.
+func (_q *AccountQuery) QueryCreatedGuidelines() *GuidelineQuery {
+	query := (&GuidelineClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(account.Table, account.FieldID, selector),
+			sqlgraph.To(guideline.Table, guideline.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, account.CreatedGuidelinesTable, account.CreatedGuidelinesColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryUploadedGuidelineFiles chains the current query on the "uploaded_guideline_files" edge.
+func (_q *AccountQuery) QueryUploadedGuidelineFiles() *GuidelineFileQuery {
+	query := (&GuidelineFileClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(account.Table, account.FieldID, selector),
+			sqlgraph.To(guidelinefile.Table, guidelinefile.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, account.UploadedGuidelineFilesTable, account.UploadedGuidelineFilesColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -318,14 +368,16 @@ func (_q *AccountQuery) Clone() *AccountQuery {
 		return nil
 	}
 	return &AccountQuery{
-		config:                _q.config,
-		ctx:                   _q.ctx.Clone(),
-		order:                 append([]account.OrderOption{}, _q.order...),
-		inters:                append([]Interceptor{}, _q.inters...),
-		predicates:            append([]predicate.Account{}, _q.predicates...),
-		withRefreshTokens:     _q.withRefreshTokens.Clone(),
-		withVerificationCodes: _q.withVerificationCodes.Clone(),
-		withAccountRoles:      _q.withAccountRoles.Clone(),
+		config:                     _q.config,
+		ctx:                        _q.ctx.Clone(),
+		order:                      append([]account.OrderOption{}, _q.order...),
+		inters:                     append([]Interceptor{}, _q.inters...),
+		predicates:                 append([]predicate.Account{}, _q.predicates...),
+		withRefreshTokens:          _q.withRefreshTokens.Clone(),
+		withVerificationCodes:      _q.withVerificationCodes.Clone(),
+		withAccountRoles:           _q.withAccountRoles.Clone(),
+		withCreatedGuidelines:      _q.withCreatedGuidelines.Clone(),
+		withUploadedGuidelineFiles: _q.withUploadedGuidelineFiles.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -362,6 +414,28 @@ func (_q *AccountQuery) WithAccountRoles(opts ...func(*AccountRoleQuery)) *Accou
 		opt(query)
 	}
 	_q.withAccountRoles = query
+	return _q
+}
+
+// WithCreatedGuidelines tells the query-builder to eager-load the nodes that are connected to
+// the "created_guidelines" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *AccountQuery) WithCreatedGuidelines(opts ...func(*GuidelineQuery)) *AccountQuery {
+	query := (&GuidelineClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCreatedGuidelines = query
+	return _q
+}
+
+// WithUploadedGuidelineFiles tells the query-builder to eager-load the nodes that are connected to
+// the "uploaded_guideline_files" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *AccountQuery) WithUploadedGuidelineFiles(opts ...func(*GuidelineFileQuery)) *AccountQuery {
+	query := (&GuidelineFileClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withUploadedGuidelineFiles = query
 	return _q
 }
 
@@ -443,10 +517,12 @@ func (_q *AccountQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Acco
 	var (
 		nodes       = []*Account{}
 		_spec       = _q.querySpec()
-		loadedTypes = [3]bool{
+		loadedTypes = [5]bool{
 			_q.withRefreshTokens != nil,
 			_q.withVerificationCodes != nil,
 			_q.withAccountRoles != nil,
+			_q.withCreatedGuidelines != nil,
+			_q.withUploadedGuidelineFiles != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -457,6 +533,9 @@ func (_q *AccountQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Acco
 		nodes = append(nodes, node)
 		node.Edges.loadedTypes = loadedTypes
 		return node.assignValues(columns, values)
+	}
+	if len(_q.modifiers) > 0 {
+		_spec.Modifiers = _q.modifiers
 	}
 	for i := range hooks {
 		hooks[i](ctx, _spec)
@@ -487,6 +566,22 @@ func (_q *AccountQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Acco
 		if err := _q.loadAccountRoles(ctx, query, nodes,
 			func(n *Account) { n.Edges.AccountRoles = []*AccountRole{} },
 			func(n *Account, e *AccountRole) { n.Edges.AccountRoles = append(n.Edges.AccountRoles, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withCreatedGuidelines; query != nil {
+		if err := _q.loadCreatedGuidelines(ctx, query, nodes,
+			func(n *Account) { n.Edges.CreatedGuidelines = []*Guideline{} },
+			func(n *Account, e *Guideline) { n.Edges.CreatedGuidelines = append(n.Edges.CreatedGuidelines, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withUploadedGuidelineFiles; query != nil {
+		if err := _q.loadUploadedGuidelineFiles(ctx, query, nodes,
+			func(n *Account) { n.Edges.UploadedGuidelineFiles = []*GuidelineFile{} },
+			func(n *Account, e *GuidelineFile) {
+				n.Edges.UploadedGuidelineFiles = append(n.Edges.UploadedGuidelineFiles, e)
+			}); err != nil {
 			return nil, err
 		}
 	}
@@ -583,9 +678,78 @@ func (_q *AccountQuery) loadAccountRoles(ctx context.Context, query *AccountRole
 	}
 	return nil
 }
+func (_q *AccountQuery) loadCreatedGuidelines(ctx context.Context, query *GuidelineQuery, nodes []*Account, init func(*Account), assign func(*Account, *Guideline)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int64]*Account)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(guideline.FieldCreatedBy)
+	}
+	query.Where(predicate.Guideline(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(account.CreatedGuidelinesColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.CreatedBy
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "created_by" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "created_by" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *AccountQuery) loadUploadedGuidelineFiles(ctx context.Context, query *GuidelineFileQuery, nodes []*Account, init func(*Account), assign func(*Account, *GuidelineFile)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int64]*Account)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(guidelinefile.FieldUploadedBy)
+	}
+	query.Where(predicate.GuidelineFile(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(account.UploadedGuidelineFilesColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.UploadedBy
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "uploaded_by" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "uploaded_by" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
 
 func (_q *AccountQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
+	if len(_q.modifiers) > 0 {
+		_spec.Modifiers = _q.modifiers
+	}
 	_spec.Node.Columns = _q.ctx.Fields
 	if len(_q.ctx.Fields) > 0 {
 		_spec.Unique = _q.ctx.Unique != nil && *_q.ctx.Unique
@@ -648,6 +812,9 @@ func (_q *AccountQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	if _q.ctx.Unique != nil && *_q.ctx.Unique {
 		selector.Distinct()
 	}
+	for _, m := range _q.modifiers {
+		m(selector)
+	}
 	for _, p := range _q.predicates {
 		p(selector)
 	}
@@ -663,6 +830,32 @@ func (_q *AccountQuery) sqlQuery(ctx context.Context) *sql.Selector {
 		selector.Limit(*limit)
 	}
 	return selector
+}
+
+// ForUpdate locks the selected rows against concurrent updates, and prevent them from being
+// updated, deleted or "selected ... for update" by other sessions, until the transaction is
+// either committed or rolled-back.
+func (_q *AccountQuery) ForUpdate(opts ...sql.LockOption) *AccountQuery {
+	if _q.driver.Dialect() == dialect.Postgres {
+		_q.Unique(false)
+	}
+	_q.modifiers = append(_q.modifiers, func(s *sql.Selector) {
+		s.ForUpdate(opts...)
+	})
+	return _q
+}
+
+// ForShare behaves similarly to ForUpdate, except that it acquires a shared mode lock
+// on any rows that are read. Other sessions can read the rows, but cannot modify them
+// until your transaction commits.
+func (_q *AccountQuery) ForShare(opts ...sql.LockOption) *AccountQuery {
+	if _q.driver.Dialect() == dialect.Postgres {
+		_q.Unique(false)
+	}
+	_q.modifiers = append(_q.modifiers, func(s *sql.Selector) {
+		s.ForShare(opts...)
+	})
+	return _q
 }
 
 // AccountGroupBy is the group-by builder for Account entities.

@@ -9,10 +9,18 @@ import (
 	"preludehealth/backend/ent/accesslog"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/accountrole"
+	"preludehealth/backend/ent/guideline"
+	"preludehealth/backend/ent/guidelineblock"
+	"preludehealth/backend/ent/guidelineblockedit"
+	"preludehealth/backend/ent/guidelinefile"
+	"preludehealth/backend/ent/guidelinepageclaim"
+	"preludehealth/backend/ent/guidelinerelation"
+	"preludehealth/backend/ent/guidelinerevision"
 	"preludehealth/backend/ent/permissionnode"
 	"preludehealth/backend/ent/refreshtoken"
 	"preludehealth/backend/ent/role"
 	"preludehealth/backend/ent/roleparent"
+	"preludehealth/backend/ent/studioauthorization"
 	"preludehealth/backend/ent/verificationcode"
 	"reflect"
 	"sync"
@@ -80,14 +88,22 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			accesslog.Table:        accesslog.ValidColumn,
-			account.Table:          account.ValidColumn,
-			accountrole.Table:      accountrole.ValidColumn,
-			permissionnode.Table:   permissionnode.ValidColumn,
-			refreshtoken.Table:     refreshtoken.ValidColumn,
-			role.Table:             role.ValidColumn,
-			roleparent.Table:       roleparent.ValidColumn,
-			verificationcode.Table: verificationcode.ValidColumn,
+			accesslog.Table:           accesslog.ValidColumn,
+			account.Table:             account.ValidColumn,
+			accountrole.Table:         accountrole.ValidColumn,
+			guideline.Table:           guideline.ValidColumn,
+			guidelineblock.Table:      guidelineblock.ValidColumn,
+			guidelineblockedit.Table:  guidelineblockedit.ValidColumn,
+			guidelinefile.Table:       guidelinefile.ValidColumn,
+			guidelinepageclaim.Table:  guidelinepageclaim.ValidColumn,
+			guidelinerelation.Table:   guidelinerelation.ValidColumn,
+			guidelinerevision.Table:   guidelinerevision.ValidColumn,
+			permissionnode.Table:      permissionnode.ValidColumn,
+			refreshtoken.Table:        refreshtoken.ValidColumn,
+			role.Table:                role.ValidColumn,
+			roleparent.Table:          roleparent.ValidColumn,
+			studioauthorization.Table: studioauthorization.ValidColumn,
+			verificationcode.Table:    verificationcode.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

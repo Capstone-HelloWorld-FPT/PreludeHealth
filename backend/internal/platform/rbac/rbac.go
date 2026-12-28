@@ -14,10 +14,11 @@ const RoleDefault = "account"
 type Module string
 
 const (
-	ModuleAccounts  Module = "accounts"
-	ModuleRoles     Module = "roles"
-	ModulePatients  Module = "patients"
-	ModuleAuditLogs Module = "audit_logs"
+	ModuleAccounts   Module = "accounts"
+	ModuleRoles      Module = "roles"
+	ModulePatients   Module = "patients"
+	ModuleGuidelines Module = "guidelines"
+	ModuleAuditLogs  Module = "audit_logs"
 )
 
 type Permission string
@@ -36,6 +37,13 @@ const (
 	PatientsUpdate            Permission = "patients.update"
 	PatientsRecordsView       Permission = "patients.records.view"
 	PatientsRecordsExport     Permission = "patients.records.export"
+	GuidelinesView            Permission = "guidelines.view"
+	GuidelinesImport          Permission = "guidelines.import"
+	GuidelinesEdit            Permission = "guidelines.edit"
+	GuidelinesReview          Permission = "guidelines.review"
+	GuidelinesPublish         Permission = "guidelines.publish"
+	GuidelinesArchive         Permission = "guidelines.archive"
+	GuidelinesAsk             Permission = "guidelines.ask"
 	AuditLogsView             Permission = "audit_logs.view"
 )
 
@@ -67,6 +75,13 @@ var definitions = []Definition{
 	{Node: PatientsUpdate, Module: ModulePatients, Label: "Update patients", Description: "Edit patient administrative details."},
 	{Node: PatientsRecordsView, Module: ModulePatients, Label: "View medical records", Description: "Read visits, diagnoses, and results.", Sensitive: true},
 	{Node: PatientsRecordsExport, Module: ModulePatients, Label: "Export medical records", Description: "Export medical records.", Sensitive: true},
+	{Node: GuidelinesView, Module: ModuleGuidelines, Label: "View guidelines", Description: "Sign in to Prelude Studio and see guidelines, including unpublished drafts."},
+	{Node: GuidelinesImport, Module: ModuleGuidelines, Label: "Import guidelines", Description: "Add guidelines, upload their PDFs and extracted text, and discard drafts."},
+	{Node: GuidelinesEdit, Module: ModuleGuidelines, Label: "Edit guidelines", Description: "Correct extracted text and guidelines' details."},
+	{Node: GuidelinesReview, Module: ModuleGuidelines, Label: "Review guidelines", Description: "Approve extracted content as faithful to the source."},
+	{Node: GuidelinesPublish, Module: ModuleGuidelines, Label: "Publish guidelines", Description: "Make an approved revision searchable, or go back to an earlier one.", Sensitive: true},
+	{Node: GuidelinesArchive, Module: ModuleGuidelines, Label: "Archive guidelines", Description: "Withdraw a published guideline from search.", Sensitive: true},
+	{Node: GuidelinesAsk, Module: ModuleGuidelines, Label: "Ask the guidelines", Description: "Search published guidelines and get answers that cite them."},
 	{Node: AuditLogsView, Module: ModuleAuditLogs, Label: "View audit logs", Description: "Read append-only audit logs.", Sensitive: true},
 }
 
@@ -77,6 +92,7 @@ var modules = []struct {
 	{ModuleAccounts, "Account management"},
 	{ModuleRoles, "Role management"},
 	{ModulePatients, "Patient management"},
+	{ModuleGuidelines, "Guideline library"},
 	{ModuleAuditLogs, "Audit log"},
 }
 

@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/accountrole"
+	"preludehealth/backend/ent/guideline"
+	"preludehealth/backend/ent/guidelinefile"
 	"preludehealth/backend/ent/predicate"
 	"preludehealth/backend/ent/refreshtoken"
 	"preludehealth/backend/ent/verificationcode"
@@ -293,6 +295,36 @@ func (_u *AccountUpdate) AddAccountRoles(v ...*AccountRole) *AccountUpdate {
 	return _u.AddAccountRoleIDs(ids...)
 }
 
+// AddCreatedGuidelineIDs adds the "created_guidelines" edge to the Guideline entity by IDs.
+func (_u *AccountUpdate) AddCreatedGuidelineIDs(ids ...int64) *AccountUpdate {
+	_u.mutation.AddCreatedGuidelineIDs(ids...)
+	return _u
+}
+
+// AddCreatedGuidelines adds the "created_guidelines" edges to the Guideline entity.
+func (_u *AccountUpdate) AddCreatedGuidelines(v ...*Guideline) *AccountUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddCreatedGuidelineIDs(ids...)
+}
+
+// AddUploadedGuidelineFileIDs adds the "uploaded_guideline_files" edge to the GuidelineFile entity by IDs.
+func (_u *AccountUpdate) AddUploadedGuidelineFileIDs(ids ...int64) *AccountUpdate {
+	_u.mutation.AddUploadedGuidelineFileIDs(ids...)
+	return _u
+}
+
+// AddUploadedGuidelineFiles adds the "uploaded_guideline_files" edges to the GuidelineFile entity.
+func (_u *AccountUpdate) AddUploadedGuidelineFiles(v ...*GuidelineFile) *AccountUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddUploadedGuidelineFileIDs(ids...)
+}
+
 // Mutation returns the AccountMutation object of the builder.
 func (_u *AccountUpdate) Mutation() *AccountMutation {
 	return _u.mutation
@@ -359,6 +391,48 @@ func (_u *AccountUpdate) RemoveAccountRoles(v ...*AccountRole) *AccountUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveAccountRoleIDs(ids...)
+}
+
+// ClearCreatedGuidelines clears all "created_guidelines" edges to the Guideline entity.
+func (_u *AccountUpdate) ClearCreatedGuidelines() *AccountUpdate {
+	_u.mutation.ClearCreatedGuidelines()
+	return _u
+}
+
+// RemoveCreatedGuidelineIDs removes the "created_guidelines" edge to Guideline entities by IDs.
+func (_u *AccountUpdate) RemoveCreatedGuidelineIDs(ids ...int64) *AccountUpdate {
+	_u.mutation.RemoveCreatedGuidelineIDs(ids...)
+	return _u
+}
+
+// RemoveCreatedGuidelines removes "created_guidelines" edges to Guideline entities.
+func (_u *AccountUpdate) RemoveCreatedGuidelines(v ...*Guideline) *AccountUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveCreatedGuidelineIDs(ids...)
+}
+
+// ClearUploadedGuidelineFiles clears all "uploaded_guideline_files" edges to the GuidelineFile entity.
+func (_u *AccountUpdate) ClearUploadedGuidelineFiles() *AccountUpdate {
+	_u.mutation.ClearUploadedGuidelineFiles()
+	return _u
+}
+
+// RemoveUploadedGuidelineFileIDs removes the "uploaded_guideline_files" edge to GuidelineFile entities by IDs.
+func (_u *AccountUpdate) RemoveUploadedGuidelineFileIDs(ids ...int64) *AccountUpdate {
+	_u.mutation.RemoveUploadedGuidelineFileIDs(ids...)
+	return _u
+}
+
+// RemoveUploadedGuidelineFiles removes "uploaded_guideline_files" edges to GuidelineFile entities.
+func (_u *AccountUpdate) RemoveUploadedGuidelineFiles(v ...*GuidelineFile) *AccountUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveUploadedGuidelineFileIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -649,6 +723,96 @@ func (_u *AccountUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.CreatedGuidelinesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   account.CreatedGuidelinesTable,
+			Columns: []string{account.CreatedGuidelinesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(guideline.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedCreatedGuidelinesIDs(); len(nodes) > 0 && !_u.mutation.CreatedGuidelinesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   account.CreatedGuidelinesTable,
+			Columns: []string{account.CreatedGuidelinesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(guideline.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CreatedGuidelinesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   account.CreatedGuidelinesTable,
+			Columns: []string{account.CreatedGuidelinesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(guideline.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.UploadedGuidelineFilesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   account.UploadedGuidelineFilesTable,
+			Columns: []string{account.UploadedGuidelineFilesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(guidelinefile.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedUploadedGuidelineFilesIDs(); len(nodes) > 0 && !_u.mutation.UploadedGuidelineFilesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   account.UploadedGuidelineFilesTable,
+			Columns: []string{account.UploadedGuidelineFilesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(guidelinefile.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.UploadedGuidelineFilesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   account.UploadedGuidelineFilesTable,
+			Columns: []string{account.UploadedGuidelineFilesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(guidelinefile.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{account.Label}
@@ -931,6 +1095,36 @@ func (_u *AccountUpdateOne) AddAccountRoles(v ...*AccountRole) *AccountUpdateOne
 	return _u.AddAccountRoleIDs(ids...)
 }
 
+// AddCreatedGuidelineIDs adds the "created_guidelines" edge to the Guideline entity by IDs.
+func (_u *AccountUpdateOne) AddCreatedGuidelineIDs(ids ...int64) *AccountUpdateOne {
+	_u.mutation.AddCreatedGuidelineIDs(ids...)
+	return _u
+}
+
+// AddCreatedGuidelines adds the "created_guidelines" edges to the Guideline entity.
+func (_u *AccountUpdateOne) AddCreatedGuidelines(v ...*Guideline) *AccountUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddCreatedGuidelineIDs(ids...)
+}
+
+// AddUploadedGuidelineFileIDs adds the "uploaded_guideline_files" edge to the GuidelineFile entity by IDs.
+func (_u *AccountUpdateOne) AddUploadedGuidelineFileIDs(ids ...int64) *AccountUpdateOne {
+	_u.mutation.AddUploadedGuidelineFileIDs(ids...)
+	return _u
+}
+
+// AddUploadedGuidelineFiles adds the "uploaded_guideline_files" edges to the GuidelineFile entity.
+func (_u *AccountUpdateOne) AddUploadedGuidelineFiles(v ...*GuidelineFile) *AccountUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddUploadedGuidelineFileIDs(ids...)
+}
+
 // Mutation returns the AccountMutation object of the builder.
 func (_u *AccountUpdateOne) Mutation() *AccountMutation {
 	return _u.mutation
@@ -997,6 +1191,48 @@ func (_u *AccountUpdateOne) RemoveAccountRoles(v ...*AccountRole) *AccountUpdate
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveAccountRoleIDs(ids...)
+}
+
+// ClearCreatedGuidelines clears all "created_guidelines" edges to the Guideline entity.
+func (_u *AccountUpdateOne) ClearCreatedGuidelines() *AccountUpdateOne {
+	_u.mutation.ClearCreatedGuidelines()
+	return _u
+}
+
+// RemoveCreatedGuidelineIDs removes the "created_guidelines" edge to Guideline entities by IDs.
+func (_u *AccountUpdateOne) RemoveCreatedGuidelineIDs(ids ...int64) *AccountUpdateOne {
+	_u.mutation.RemoveCreatedGuidelineIDs(ids...)
+	return _u
+}
+
+// RemoveCreatedGuidelines removes "created_guidelines" edges to Guideline entities.
+func (_u *AccountUpdateOne) RemoveCreatedGuidelines(v ...*Guideline) *AccountUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveCreatedGuidelineIDs(ids...)
+}
+
+// ClearUploadedGuidelineFiles clears all "uploaded_guideline_files" edges to the GuidelineFile entity.
+func (_u *AccountUpdateOne) ClearUploadedGuidelineFiles() *AccountUpdateOne {
+	_u.mutation.ClearUploadedGuidelineFiles()
+	return _u
+}
+
+// RemoveUploadedGuidelineFileIDs removes the "uploaded_guideline_files" edge to GuidelineFile entities by IDs.
+func (_u *AccountUpdateOne) RemoveUploadedGuidelineFileIDs(ids ...int64) *AccountUpdateOne {
+	_u.mutation.RemoveUploadedGuidelineFileIDs(ids...)
+	return _u
+}
+
+// RemoveUploadedGuidelineFiles removes "uploaded_guideline_files" edges to GuidelineFile entities.
+func (_u *AccountUpdateOne) RemoveUploadedGuidelineFiles(v ...*GuidelineFile) *AccountUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveUploadedGuidelineFileIDs(ids...)
 }
 
 // Where appends a list predicates to the AccountUpdate builder.
@@ -1310,6 +1546,96 @@ func (_u *AccountUpdateOne) sqlSave(ctx context.Context) (_node *Account, err er
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(accountrole.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CreatedGuidelinesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   account.CreatedGuidelinesTable,
+			Columns: []string{account.CreatedGuidelinesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(guideline.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedCreatedGuidelinesIDs(); len(nodes) > 0 && !_u.mutation.CreatedGuidelinesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   account.CreatedGuidelinesTable,
+			Columns: []string{account.CreatedGuidelinesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(guideline.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CreatedGuidelinesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   account.CreatedGuidelinesTable,
+			Columns: []string{account.CreatedGuidelinesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(guideline.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.UploadedGuidelineFilesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   account.UploadedGuidelineFilesTable,
+			Columns: []string{account.UploadedGuidelineFilesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(guidelinefile.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedUploadedGuidelineFilesIDs(); len(nodes) > 0 && !_u.mutation.UploadedGuidelineFilesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   account.UploadedGuidelineFilesTable,
+			Columns: []string{account.UploadedGuidelineFilesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(guidelinefile.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.UploadedGuidelineFilesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   account.UploadedGuidelineFilesTable,
+			Columns: []string{account.UploadedGuidelineFilesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(guidelinefile.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

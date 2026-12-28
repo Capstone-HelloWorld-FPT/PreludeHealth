@@ -914,6 +914,52 @@ func HasAccountRolesWith(preds ...predicate.AccountRole) predicate.Account {
 	})
 }
 
+// HasCreatedGuidelines applies the HasEdge predicate on the "created_guidelines" edge.
+func HasCreatedGuidelines() predicate.Account {
+	return predicate.Account(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, CreatedGuidelinesTable, CreatedGuidelinesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCreatedGuidelinesWith applies the HasEdge predicate on the "created_guidelines" edge with a given conditions (other predicates).
+func HasCreatedGuidelinesWith(preds ...predicate.Guideline) predicate.Account {
+	return predicate.Account(func(s *sql.Selector) {
+		step := newCreatedGuidelinesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasUploadedGuidelineFiles applies the HasEdge predicate on the "uploaded_guideline_files" edge.
+func HasUploadedGuidelineFiles() predicate.Account {
+	return predicate.Account(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, UploadedGuidelineFilesTable, UploadedGuidelineFilesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasUploadedGuidelineFilesWith applies the HasEdge predicate on the "uploaded_guideline_files" edge with a given conditions (other predicates).
+func HasUploadedGuidelineFilesWith(preds ...predicate.GuidelineFile) predicate.Account {
+	return predicate.Account(func(s *sql.Selector) {
+		step := newUploadedGuidelineFilesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.Account) predicate.Account {
 	return predicate.Account(sql.AndPredicates(predicates...))

@@ -26,7 +26,12 @@ Tài liệu này là đặc tả chuẩn cho `backend/` sau khi chuyển hoàn t
 - `GET /api/auth/me`: trả thông tin tài khoản hiện tại.
 - Middleware `RequireAuth` kiểm tra Access JWT, đồng thời kiểm tra phiên trong `refresh_tokens` chưa bị thu hồi và tài khoản không bị `suspended` (thu hồi phiên hoặc khóa tài khoản có hiệu lực ngay lập tức).
 
-### 2.3 Xác thực Email bằng OTP
+### 2.3 Đăng nhập Prelude Studio (authorization code + PKCE, RFC 8252)
+- `POST /api/auth/studio/authorizations`: người đang đăng nhập trên web và có `guidelines.view` duyệt Studio, nhận mã dùng một lần có hạn 1 phút (`studio_authorizations`, chỉ lưu SHA-256 hash).
+- `POST /api/auth/studio/session`: đổi mã và `code_verifier` lấy phiên. Mã bị hủy ngay ở lần thử đầu tiên, kể cả khi verifier sai.
+- `POST /api/auth/studio/refresh`, `POST /api/auth/studio/logout`: như phiên web, nhưng refresh token nằm trong body JSON vì Studio không có cookie.
+
+### 2.4 Xác thực Email bằng OTP
 - `POST /api/auth/verify-email`: xác thực mã OTP 6 chữ số (lưu SHA-256 hash trong `verification_codes`, hạn mặc định 5 phút, tối đa 3 lần nhập sai), đánh dấu `email_verified_at`.
 - `POST /api/auth/verify-email/resend`: gửi lại mã OTP (có rate-limit), vô hiệu hóa mã cũ chưa dùng.
 - Gửi mail qua `platform/mailer` (Resend API qua `net/http` ở production, log ra `slog` ở local). Không bao giờ log mã OTP ở production.
@@ -77,3 +82,12 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 ## 5. Trợ lý AI (Eino + Vercel AI SDK)
 - `POST /api/assistant/complete`: completion JSON không stream qua Eino (`ChatModel.Generate`).
 - `POST /api/assistant/chat`: streaming SSE theo giao thức **Vercel AI SDK UI Message Stream Protocol v1** (`x-vercel-ai-ui-message-stream: v1`), tương thích trực tiếp với `@ai-sdk/react` (`useChat`).
+
+## 6. Thư viện hướng dẫn của Bộ Y tế (`guidelines`)
+- Bảng: `guidelines`, `guideline_relations`, `guideline_files`, `guideline_revisions`, `guideline_blocks`, `guideline_block_edits`, `guideline_page_claims`. Quyền: `guidelines.view/import/edit/review/publish/archive/ask`.
+- Số quyết định được chuẩn hóa (`Số: 3109 /qđ-byt` → `3109/QĐ-BYT`) và là duy nhất trong mỗi năm ban hành. Văn bản luôn ở dạng NFC. Ngày hiệu lực tính theo giờ Việt Nam.
+- `GET/POST /api/guidelines`, `GET/PUT/DELETE /api/guidelines/{id}`: thư viện, kèm tình trạng hiệu lực và tiến độ bản nháp. Chỉ xóa được hướng dẫn chưa có bản nháp mở, chưa từng xuất bản và không bị hướng dẫn khác nhắc tới.
+- `POST /api/guidelines/{id}/revisions` (multipart, PDF ≤ 64 MB): bắt đầu bản nháp. Mỗi hướng dẫn chỉ có một bản đang mở và một bản đang xuất bản. Gửi lại cùng `import_key` trả về bản nháp đã tạo.
+- `/api/guideline-revisions/{id}`: mở, bỏ (`DELETE`), `/clones`, `/blocks` (đồng bộ bằng `updated_after`, thêm nguyên trang), `/blank-pages`, `/claims` (giữ trang 30 phút).
+- `PATCH /api/guideline-blocks/{id}`: khóa lạc quan bằng `lock_version`; phiên bản cũ nhận `409` kèm `block` hiện tại. Sửa nội dung thì phải duyệt lại, và mọi lần sửa được lưu trong `guideline_block_edits`.
+- `GET /api/guideline-files/{id}`: PDF gốc, lưu trong bucket riêng tại `guidelines/<sha256>.pdf`, chỉ trả qua backend.

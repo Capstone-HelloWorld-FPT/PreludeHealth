@@ -18,6 +18,7 @@ import (
 	pauth "preludehealth/backend/internal/platform/auth"
 	"preludehealth/backend/internal/platform/db"
 	"preludehealth/backend/internal/platform/mailer"
+	"preludehealth/backend/internal/platform/rbac"
 )
 
 const (
@@ -148,6 +149,7 @@ type MeResponse struct {
 type Feature struct {
 	DB      *ent.Client
 	Tokens  *pauth.TokenIssuer
+	Checker *rbac.Checker
 	Limiter *pauth.RateLimiter
 	Mailer  *mailer.Sender
 	OTPTTL  time.Duration
@@ -205,6 +207,8 @@ func (f *Feature) RegisterPublic(grp *huma.Group) {
 		Tags:          []string{"Auth"},
 		DefaultStatus: http.StatusNoContent,
 	}, f.resendOTP)
+
+	f.registerStudio(grp)
 }
 
 func (f *Feature) RegisterAuthed(grp *huma.Group) {
@@ -220,6 +224,8 @@ func (f *Feature) RegisterAuthed(grp *huma.Group) {
 		resp.Body.Account = ToAccountDTO(p.Account)
 		return resp, nil
 	})
+
+	f.registerStudioAuthorizations(grp)
 }
 
 func (f *Feature) register(ctx context.Context, in *RegisterInput) (*SessionResponse, error) {
@@ -325,7 +331,10 @@ func (f *Feature) refresh(ctx context.Context, in *RefreshInput) (*SessionRespon
 	if raw == "" {
 		return nil, huma.Error401Unauthorized("Missing refresh token.")
 	}
+	return f.rotate(ctx, raw)
+}
 
+func (f *Feature) rotate(ctx context.Context, raw string) (*SessionResponse, error) {
 	now := time.Now()
 	existing, err := f.DB.RefreshToken.Query().
 		Where(
@@ -374,13 +383,16 @@ func (f *Feature) refresh(ctx context.Context, in *RefreshInput) (*SessionRespon
 
 func (f *Feature) logout(ctx context.Context, in *LogoutInput) (*LogoutResponse, error) {
 	if raw := strings.TrimSpace(in.RefreshCookie.Value); raw != "" {
-		now := time.Now()
-		_ = f.DB.RefreshToken.Update().
-			Where(refreshtoken.TokenHashEQ(pauth.HashToken(raw)), refreshtoken.RevokedAtIsNil()).
-			SetRevokedAt(now).
-			Exec(ctx)
+		_ = f.revoke(ctx, raw)
 	}
 	return &LogoutResponse{SetCookie: f.Tokens.ClearRefreshCookie()}, nil
+}
+
+func (f *Feature) revoke(ctx context.Context, raw string) error {
+	return f.DB.RefreshToken.Update().
+		Where(refreshtoken.TokenHashEQ(pauth.HashToken(raw)), refreshtoken.RevokedAtIsNil()).
+		SetRevokedAt(time.Now()).
+		Exec(ctx)
 }
 
 func (f *Feature) verifyEmail(ctx context.Context, in *VerifyEmailInput) (*struct{}, error) {

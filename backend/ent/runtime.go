@@ -6,11 +6,19 @@ import (
 	"preludehealth/backend/ent/accesslog"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/accountrole"
+	"preludehealth/backend/ent/guideline"
+	"preludehealth/backend/ent/guidelineblock"
+	"preludehealth/backend/ent/guidelineblockedit"
+	"preludehealth/backend/ent/guidelinefile"
+	"preludehealth/backend/ent/guidelinepageclaim"
+	"preludehealth/backend/ent/guidelinerelation"
+	"preludehealth/backend/ent/guidelinerevision"
 	"preludehealth/backend/ent/permissionnode"
 	"preludehealth/backend/ent/refreshtoken"
 	"preludehealth/backend/ent/role"
 	"preludehealth/backend/ent/roleparent"
 	"preludehealth/backend/ent/schema"
+	"preludehealth/backend/ent/studioauthorization"
 	"preludehealth/backend/ent/verificationcode"
 	"time"
 
@@ -171,6 +179,204 @@ func init() {
 	accountroleDescID := accountroleFields[0].Descriptor()
 	// accountrole.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	accountrole.IDValidator = accountroleDescID.Validators[0].(func(int64) error)
+	guidelineFields := schema.Guideline{}.Fields()
+	_ = guidelineFields
+	// guidelineDescDocumentNumber is the schema descriptor for document_number field.
+	guidelineDescDocumentNumber := guidelineFields[1].Descriptor()
+	// guideline.DocumentNumberValidator is a validator for the "document_number" field. It is called by the builders before save.
+	guideline.DocumentNumberValidator = func() func(string) error {
+		validators := guidelineDescDocumentNumber.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(document_number string) error {
+			for _, fn := range fns {
+				if err := fn(document_number); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// guidelineDescTitle is the schema descriptor for title field.
+	guidelineDescTitle := guidelineFields[2].Descriptor()
+	// guideline.TitleValidator is a validator for the "title" field. It is called by the builders before save.
+	guideline.TitleValidator = func() func(string) error {
+		validators := guidelineDescTitle.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(title string) error {
+			for _, fn := range fns {
+				if err := fn(title); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// guidelineDescCreatedAt is the schema descriptor for created_at field.
+	guidelineDescCreatedAt := guidelineFields[8].Descriptor()
+	// guideline.DefaultCreatedAt holds the default value on creation for the created_at field.
+	guideline.DefaultCreatedAt = guidelineDescCreatedAt.Default.(func() time.Time)
+	// guidelineDescUpdatedAt is the schema descriptor for updated_at field.
+	guidelineDescUpdatedAt := guidelineFields[9].Descriptor()
+	// guideline.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	guideline.DefaultUpdatedAt = guidelineDescUpdatedAt.Default.(func() time.Time)
+	// guideline.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	guideline.UpdateDefaultUpdatedAt = guidelineDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// guidelineDescID is the schema descriptor for id field.
+	guidelineDescID := guidelineFields[0].Descriptor()
+	// guideline.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	guideline.IDValidator = guidelineDescID.Validators[0].(func(int64) error)
+	guidelineblockFields := schema.GuidelineBlock{}.Fields()
+	_ = guidelineblockFields
+	// guidelineblockDescPage is the schema descriptor for page field.
+	guidelineblockDescPage := guidelineblockFields[2].Descriptor()
+	// guidelineblock.PageValidator is a validator for the "page" field. It is called by the builders before save.
+	guidelineblock.PageValidator = guidelineblockDescPage.Validators[0].(func(int) error)
+	// guidelineblockDescPosition is the schema descriptor for position field.
+	guidelineblockDescPosition := guidelineblockFields[3].Descriptor()
+	// guidelineblock.PositionValidator is a validator for the "position" field. It is called by the builders before save.
+	guidelineblock.PositionValidator = guidelineblockDescPosition.Validators[0].(func(int) error)
+	// guidelineblockDescLockVersion is the schema descriptor for lock_version field.
+	guidelineblockDescLockVersion := guidelineblockFields[10].Descriptor()
+	// guidelineblock.DefaultLockVersion holds the default value on creation for the lock_version field.
+	guidelineblock.DefaultLockVersion = guidelineblockDescLockVersion.Default.(int)
+	// guidelineblock.LockVersionValidator is a validator for the "lock_version" field. It is called by the builders before save.
+	guidelineblock.LockVersionValidator = guidelineblockDescLockVersion.Validators[0].(func(int) error)
+	// guidelineblockDescCreatedAt is the schema descriptor for created_at field.
+	guidelineblockDescCreatedAt := guidelineblockFields[14].Descriptor()
+	// guidelineblock.DefaultCreatedAt holds the default value on creation for the created_at field.
+	guidelineblock.DefaultCreatedAt = guidelineblockDescCreatedAt.Default.(func() time.Time)
+	// guidelineblockDescUpdatedAt is the schema descriptor for updated_at field.
+	guidelineblockDescUpdatedAt := guidelineblockFields[15].Descriptor()
+	// guidelineblock.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	guidelineblock.DefaultUpdatedAt = guidelineblockDescUpdatedAt.Default.(func() time.Time)
+	// guidelineblock.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	guidelineblock.UpdateDefaultUpdatedAt = guidelineblockDescUpdatedAt.UpdateDefault.(func() time.Time)
+	guidelineblockeditFields := schema.GuidelineBlockEdit{}.Fields()
+	_ = guidelineblockeditFields
+	// guidelineblockeditDescLockVersion is the schema descriptor for lock_version field.
+	guidelineblockeditDescLockVersion := guidelineblockeditFields[3].Descriptor()
+	// guidelineblockedit.LockVersionValidator is a validator for the "lock_version" field. It is called by the builders before save.
+	guidelineblockedit.LockVersionValidator = guidelineblockeditDescLockVersion.Validators[0].(func(int) error)
+	// guidelineblockeditDescCreatedAt is the schema descriptor for created_at field.
+	guidelineblockeditDescCreatedAt := guidelineblockeditFields[8].Descriptor()
+	// guidelineblockedit.DefaultCreatedAt holds the default value on creation for the created_at field.
+	guidelineblockedit.DefaultCreatedAt = guidelineblockeditDescCreatedAt.Default.(func() time.Time)
+	// guidelineblockeditDescID is the schema descriptor for id field.
+	guidelineblockeditDescID := guidelineblockeditFields[0].Descriptor()
+	// guidelineblockedit.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	guidelineblockedit.IDValidator = guidelineblockeditDescID.Validators[0].(func(int64) error)
+	guidelinefileFields := schema.GuidelineFile{}.Fields()
+	_ = guidelinefileFields
+	// guidelinefileDescSha256 is the schema descriptor for sha256 field.
+	guidelinefileDescSha256 := guidelinefileFields[2].Descriptor()
+	// guidelinefile.Sha256Validator is a validator for the "sha256" field. It is called by the builders before save.
+	guidelinefile.Sha256Validator = func() func(string) error {
+		validators := guidelinefileDescSha256.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(sha256 string) error {
+			for _, fn := range fns {
+				if err := fn(sha256); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// guidelinefileDescOriginalName is the schema descriptor for original_name field.
+	guidelinefileDescOriginalName := guidelinefileFields[3].Descriptor()
+	// guidelinefile.OriginalNameValidator is a validator for the "original_name" field. It is called by the builders before save.
+	guidelinefile.OriginalNameValidator = guidelinefileDescOriginalName.Validators[0].(func(string) error)
+	// guidelinefileDescSizeBytes is the schema descriptor for size_bytes field.
+	guidelinefileDescSizeBytes := guidelinefileFields[4].Descriptor()
+	// guidelinefile.SizeBytesValidator is a validator for the "size_bytes" field. It is called by the builders before save.
+	guidelinefile.SizeBytesValidator = guidelinefileDescSizeBytes.Validators[0].(func(int64) error)
+	// guidelinefileDescPageCount is the schema descriptor for page_count field.
+	guidelinefileDescPageCount := guidelinefileFields[5].Descriptor()
+	// guidelinefile.PageCountValidator is a validator for the "page_count" field. It is called by the builders before save.
+	guidelinefile.PageCountValidator = guidelinefileDescPageCount.Validators[0].(func(int) error)
+	// guidelinefileDescCreatedAt is the schema descriptor for created_at field.
+	guidelinefileDescCreatedAt := guidelinefileFields[7].Descriptor()
+	// guidelinefile.DefaultCreatedAt holds the default value on creation for the created_at field.
+	guidelinefile.DefaultCreatedAt = guidelinefileDescCreatedAt.Default.(func() time.Time)
+	// guidelinefileDescID is the schema descriptor for id field.
+	guidelinefileDescID := guidelinefileFields[0].Descriptor()
+	// guidelinefile.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	guidelinefile.IDValidator = guidelinefileDescID.Validators[0].(func(int64) error)
+	guidelinepageclaimFields := schema.GuidelinePageClaim{}.Fields()
+	_ = guidelinepageclaimFields
+	// guidelinepageclaimDescFirstPage is the schema descriptor for first_page field.
+	guidelinepageclaimDescFirstPage := guidelinepageclaimFields[3].Descriptor()
+	// guidelinepageclaim.FirstPageValidator is a validator for the "first_page" field. It is called by the builders before save.
+	guidelinepageclaim.FirstPageValidator = guidelinepageclaimDescFirstPage.Validators[0].(func(int) error)
+	// guidelinepageclaimDescLastPage is the schema descriptor for last_page field.
+	guidelinepageclaimDescLastPage := guidelinepageclaimFields[4].Descriptor()
+	// guidelinepageclaim.LastPageValidator is a validator for the "last_page" field. It is called by the builders before save.
+	guidelinepageclaim.LastPageValidator = guidelinepageclaimDescLastPage.Validators[0].(func(int) error)
+	// guidelinepageclaimDescCreatedAt is the schema descriptor for created_at field.
+	guidelinepageclaimDescCreatedAt := guidelinepageclaimFields[6].Descriptor()
+	// guidelinepageclaim.DefaultCreatedAt holds the default value on creation for the created_at field.
+	guidelinepageclaim.DefaultCreatedAt = guidelinepageclaimDescCreatedAt.Default.(func() time.Time)
+	// guidelinepageclaimDescUpdatedAt is the schema descriptor for updated_at field.
+	guidelinepageclaimDescUpdatedAt := guidelinepageclaimFields[7].Descriptor()
+	// guidelinepageclaim.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	guidelinepageclaim.DefaultUpdatedAt = guidelinepageclaimDescUpdatedAt.Default.(func() time.Time)
+	// guidelinepageclaim.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	guidelinepageclaim.UpdateDefaultUpdatedAt = guidelinepageclaimDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// guidelinepageclaimDescID is the schema descriptor for id field.
+	guidelinepageclaimDescID := guidelinepageclaimFields[0].Descriptor()
+	// guidelinepageclaim.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	guidelinepageclaim.IDValidator = guidelinepageclaimDescID.Validators[0].(func(int64) error)
+	guidelinerelationFields := schema.GuidelineRelation{}.Fields()
+	_ = guidelinerelationFields
+	// guidelinerelationDescCreatedAt is the schema descriptor for created_at field.
+	guidelinerelationDescCreatedAt := guidelinerelationFields[4].Descriptor()
+	// guidelinerelation.DefaultCreatedAt holds the default value on creation for the created_at field.
+	guidelinerelation.DefaultCreatedAt = guidelinerelationDescCreatedAt.Default.(func() time.Time)
+	// guidelinerelationDescID is the schema descriptor for id field.
+	guidelinerelationDescID := guidelinerelationFields[0].Descriptor()
+	// guidelinerelation.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	guidelinerelation.IDValidator = guidelinerelationDescID.Validators[0].(func(int64) error)
+	guidelinerevisionFields := schema.GuidelineRevision{}.Fields()
+	_ = guidelinerevisionFields
+	// guidelinerevisionDescNumber is the schema descriptor for number field.
+	guidelinerevisionDescNumber := guidelinerevisionFields[3].Descriptor()
+	// guidelinerevision.NumberValidator is a validator for the "number" field. It is called by the builders before save.
+	guidelinerevision.NumberValidator = guidelinerevisionDescNumber.Validators[0].(func(int) error)
+	// guidelinerevisionDescEngine is the schema descriptor for engine field.
+	guidelinerevisionDescEngine := guidelinerevisionFields[6].Descriptor()
+	// guidelinerevision.EngineValidator is a validator for the "engine" field. It is called by the builders before save.
+	guidelinerevision.EngineValidator = guidelinerevisionDescEngine.Validators[0].(func(string) error)
+	// guidelinerevisionDescEngineVersion is the schema descriptor for engine_version field.
+	guidelinerevisionDescEngineVersion := guidelinerevisionFields[7].Descriptor()
+	// guidelinerevision.EngineVersionValidator is a validator for the "engine_version" field. It is called by the builders before save.
+	guidelinerevision.EngineVersionValidator = guidelinerevisionDescEngineVersion.Validators[0].(func(string) error)
+	// guidelinerevisionDescBlankPages is the schema descriptor for blank_pages field.
+	guidelinerevisionDescBlankPages := guidelinerevisionFields[8].Descriptor()
+	// guidelinerevision.DefaultBlankPages holds the default value on creation for the blank_pages field.
+	guidelinerevision.DefaultBlankPages = guidelinerevisionDescBlankPages.Default.([]int)
+	// guidelinerevisionDescCreatedAt is the schema descriptor for created_at field.
+	guidelinerevisionDescCreatedAt := guidelinerevisionFields[21].Descriptor()
+	// guidelinerevision.DefaultCreatedAt holds the default value on creation for the created_at field.
+	guidelinerevision.DefaultCreatedAt = guidelinerevisionDescCreatedAt.Default.(func() time.Time)
+	// guidelinerevisionDescUpdatedAt is the schema descriptor for updated_at field.
+	guidelinerevisionDescUpdatedAt := guidelinerevisionFields[22].Descriptor()
+	// guidelinerevision.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	guidelinerevision.DefaultUpdatedAt = guidelinerevisionDescUpdatedAt.Default.(func() time.Time)
+	// guidelinerevision.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	guidelinerevision.UpdateDefaultUpdatedAt = guidelinerevisionDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// guidelinerevisionDescID is the schema descriptor for id field.
+	guidelinerevisionDescID := guidelinerevisionFields[0].Descriptor()
+	// guidelinerevision.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	guidelinerevision.IDValidator = guidelinerevisionDescID.Validators[0].(func(int64) error)
 	permissionnodeFields := schema.PermissionNode{}.Fields()
 	_ = permissionnodeFields
 	// permissionnodeDescNode is the schema descriptor for node field.
@@ -313,6 +519,38 @@ func init() {
 	roleparentDescID := roleparentFields[0].Descriptor()
 	// roleparent.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	roleparent.IDValidator = roleparentDescID.Validators[0].(func(int64) error)
+	studioauthorizationFields := schema.StudioAuthorization{}.Fields()
+	_ = studioauthorizationFields
+	// studioauthorizationDescCodeHash is the schema descriptor for code_hash field.
+	studioauthorizationDescCodeHash := studioauthorizationFields[2].Descriptor()
+	// studioauthorization.CodeHashValidator is a validator for the "code_hash" field. It is called by the builders before save.
+	studioauthorization.CodeHashValidator = studioauthorizationDescCodeHash.Validators[0].(func(string) error)
+	// studioauthorizationDescCodeChallenge is the schema descriptor for code_challenge field.
+	studioauthorizationDescCodeChallenge := studioauthorizationFields[3].Descriptor()
+	// studioauthorization.CodeChallengeValidator is a validator for the "code_challenge" field. It is called by the builders before save.
+	studioauthorization.CodeChallengeValidator = func() func(string) error {
+		validators := studioauthorizationDescCodeChallenge.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(code_challenge string) error {
+			for _, fn := range fns {
+				if err := fn(code_challenge); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// studioauthorizationDescCreatedAt is the schema descriptor for created_at field.
+	studioauthorizationDescCreatedAt := studioauthorizationFields[5].Descriptor()
+	// studioauthorization.DefaultCreatedAt holds the default value on creation for the created_at field.
+	studioauthorization.DefaultCreatedAt = studioauthorizationDescCreatedAt.Default.(func() time.Time)
+	// studioauthorizationDescID is the schema descriptor for id field.
+	studioauthorizationDescID := studioauthorizationFields[0].Descriptor()
+	// studioauthorization.IDValidator is a validator for the "id" field. It is called by the builders before save.
+	studioauthorization.IDValidator = studioauthorizationDescID.Validators[0].(func(int64) error)
 	verificationcodeFields := schema.VerificationCode{}.Fields()
 	_ = verificationcodeFields
 	// verificationcodeDescPurpose is the schema descriptor for purpose field.

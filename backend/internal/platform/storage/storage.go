@@ -16,6 +16,8 @@ import (
 )
 
 type S3Signer struct {
+	// Endpoint is where this server reaches the bucket; browsers use PublicEndpoint.
+	Endpoint       string
 	PublicEndpoint string
 	Region         string
 	Bucket         string
@@ -25,7 +27,11 @@ type S3Signer struct {
 
 // PresignPutURL builds an AWS Signature Version 4 path-style presigned PUT URL (for SeaweedFS/S3).
 func (s *S3Signer) PresignPutURL(objectKey string, expires time.Duration, now time.Time) (string, error) {
-	u, err := url.Parse(strings.TrimRight(s.PublicEndpoint, "/"))
+	return s.presign(http.MethodPut, s.PublicEndpoint, objectKey, expires, now)
+}
+
+func (s *S3Signer) presign(method, endpoint, objectKey string, expires time.Duration, now time.Time) (string, error) {
+	u, err := url.Parse(strings.TrimRight(endpoint, "/"))
 	if err != nil {
 		return "", fmt.Errorf("storage: parse endpoint: %w", err)
 	}
@@ -44,7 +50,7 @@ func (s *S3Signer) PresignPutURL(objectKey string, expires time.Duration, now ti
 	canonicalQuery := q.Encode()
 
 	canonicalRequest := strings.Join([]string{
-		http.MethodPut,
+		method,
 		canonicalURI,
 		canonicalQuery,
 		"host:" + u.Host + "\n",

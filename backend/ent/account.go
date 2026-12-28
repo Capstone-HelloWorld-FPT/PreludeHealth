@@ -59,9 +59,13 @@ type AccountEdges struct {
 	VerificationCodes []*VerificationCode `json:"verification_codes,omitempty"`
 	// AccountRoles holds the value of the account_roles edge.
 	AccountRoles []*AccountRole `json:"account_roles,omitempty"`
+	// CreatedGuidelines holds the value of the created_guidelines edge.
+	CreatedGuidelines []*Guideline `json:"created_guidelines,omitempty"`
+	// UploadedGuidelineFiles holds the value of the uploaded_guideline_files edge.
+	UploadedGuidelineFiles []*GuidelineFile `json:"uploaded_guideline_files,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [3]bool
+	loadedTypes [5]bool
 }
 
 // RefreshTokensOrErr returns the RefreshTokens value or an error if the edge
@@ -89,6 +93,24 @@ func (e AccountEdges) AccountRolesOrErr() ([]*AccountRole, error) {
 		return e.AccountRoles, nil
 	}
 	return nil, &NotLoadedError{edge: "account_roles"}
+}
+
+// CreatedGuidelinesOrErr returns the CreatedGuidelines value or an error if the edge
+// was not loaded in eager-loading.
+func (e AccountEdges) CreatedGuidelinesOrErr() ([]*Guideline, error) {
+	if e.loadedTypes[3] {
+		return e.CreatedGuidelines, nil
+	}
+	return nil, &NotLoadedError{edge: "created_guidelines"}
+}
+
+// UploadedGuidelineFilesOrErr returns the UploadedGuidelineFiles value or an error if the edge
+// was not loaded in eager-loading.
+func (e AccountEdges) UploadedGuidelineFilesOrErr() ([]*GuidelineFile, error) {
+	if e.loadedTypes[4] {
+		return e.UploadedGuidelineFiles, nil
+	}
+	return nil, &NotLoadedError{edge: "uploaded_guideline_files"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -239,6 +261,16 @@ func (_m *Account) QueryVerificationCodes() *VerificationCodeQuery {
 // QueryAccountRoles queries the "account_roles" edge of the Account entity.
 func (_m *Account) QueryAccountRoles() *AccountRoleQuery {
 	return NewAccountClient(_m.config).QueryAccountRoles(_m)
+}
+
+// QueryCreatedGuidelines queries the "created_guidelines" edge of the Account entity.
+func (_m *Account) QueryCreatedGuidelines() *GuidelineQuery {
+	return NewAccountClient(_m.config).QueryCreatedGuidelines(_m)
+}
+
+// QueryUploadedGuidelineFiles queries the "uploaded_guideline_files" edge of the Account entity.
+func (_m *Account) QueryUploadedGuidelineFiles() *GuidelineFileQuery {
+	return NewAccountClient(_m.config).QueryUploadedGuidelineFiles(_m)
 }
 
 // Update returns a builder for updating this Account.

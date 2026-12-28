@@ -3,6 +3,7 @@
 package migrate
 
 import (
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/dialect/sql/schema"
 	"entgo.io/ent/schema/field"
 )
@@ -113,6 +114,346 @@ var (
 				Name:    "accountrole_role_id",
 				Unique:  false,
 				Columns: []*schema.Column{AccountRolesColumns[6]},
+			},
+		},
+	}
+	// GuidelinesColumns holds the columns for the "guidelines" table.
+	GuidelinesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "document_number", Type: field.TypeString, Size: 50},
+		{Name: "title", Type: field.TypeString, Size: 500},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"treatment", "procedure"}},
+		{Name: "issued_on", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "issued_year", Type: field.TypeInt},
+		{Name: "effective_on", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeInt64, Nullable: true},
+	}
+	// GuidelinesTable holds the schema information for the "guidelines" table.
+	GuidelinesTable = &schema.Table{
+		Name:       "guidelines",
+		Columns:    GuidelinesColumns,
+		PrimaryKey: []*schema.Column{GuidelinesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "guidelines_accounts_created_guidelines",
+				Columns:    []*schema.Column{GuidelinesColumns[9]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "guideline_document_number_issued_year",
+				Unique:  true,
+				Columns: []*schema.Column{GuidelinesColumns[1], GuidelinesColumns[5]},
+			},
+		},
+	}
+	// GuidelineBlocksColumns holds the columns for the "guideline_blocks" table.
+	GuidelineBlocksColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "page", Type: field.TypeInt},
+		{Name: "position", Type: field.TypeInt},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"title", "text", "list", "table", "image", "equation", "index"}},
+		{Name: "bbox", Type: field.TypeJSON},
+		{Name: "raw_markdown", Type: field.TypeString, Size: 2147483647},
+		{Name: "markdown", Type: field.TypeString, Size: 2147483647},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "approved", "excluded"}, Default: "pending"},
+		{Name: "continues_previous", Type: field.TypeBool, Nullable: true},
+		{Name: "lock_version", Type: field.TypeInt, Default: 1},
+		{Name: "reviewed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "edited_by", Type: field.TypeInt64, Nullable: true},
+		{Name: "reviewed_by", Type: field.TypeInt64, Nullable: true},
+		{Name: "revision_id", Type: field.TypeInt64},
+	}
+	// GuidelineBlocksTable holds the schema information for the "guideline_blocks" table.
+	GuidelineBlocksTable = &schema.Table{
+		Name:       "guideline_blocks",
+		Columns:    GuidelineBlocksColumns,
+		PrimaryKey: []*schema.Column{GuidelineBlocksColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "guideline_blocks_accounts_editor",
+				Columns:    []*schema.Column{GuidelineBlocksColumns[13]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "guideline_blocks_accounts_reviewer",
+				Columns:    []*schema.Column{GuidelineBlocksColumns[14]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "guideline_blocks_guideline_revisions_blocks",
+				Columns:    []*schema.Column{GuidelineBlocksColumns[15]},
+				RefColumns: []*schema.Column{GuidelineRevisionsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "guidelineblock_revision_id_page_position",
+				Unique:  true,
+				Columns: []*schema.Column{GuidelineBlocksColumns[15], GuidelineBlocksColumns[1], GuidelineBlocksColumns[2]},
+			},
+		},
+	}
+	// GuidelineBlockEditsColumns holds the columns for the "guideline_block_edits" table.
+	GuidelineBlockEditsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "lock_version", Type: field.TypeInt},
+		{Name: "markdown_before", Type: field.TypeString, Size: 2147483647},
+		{Name: "markdown_after", Type: field.TypeString, Size: 2147483647},
+		{Name: "status_before", Type: field.TypeEnum, Enums: []string{"pending", "approved", "excluded"}},
+		{Name: "status_after", Type: field.TypeEnum, Enums: []string{"pending", "approved", "excluded"}},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "block_id", Type: field.TypeUUID},
+		{Name: "actor_id", Type: field.TypeInt64, Nullable: true},
+	}
+	// GuidelineBlockEditsTable holds the schema information for the "guideline_block_edits" table.
+	GuidelineBlockEditsTable = &schema.Table{
+		Name:       "guideline_block_edits",
+		Columns:    GuidelineBlockEditsColumns,
+		PrimaryKey: []*schema.Column{GuidelineBlockEditsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "guideline_block_edits_guideline_blocks_edits",
+				Columns:    []*schema.Column{GuidelineBlockEditsColumns[7]},
+				RefColumns: []*schema.Column{GuidelineBlocksColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "guideline_block_edits_accounts_actor",
+				Columns:    []*schema.Column{GuidelineBlockEditsColumns[8]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "guidelineblockedit_block_id_lock_version",
+				Unique:  true,
+				Columns: []*schema.Column{GuidelineBlockEditsColumns[7], GuidelineBlockEditsColumns[1]},
+			},
+		},
+	}
+	// GuidelineFilesColumns holds the columns for the "guideline_files" table.
+	GuidelineFilesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "sha256", Type: field.TypeString, Unique: true, Size: 64},
+		{Name: "original_name", Type: field.TypeString, Size: 255},
+		{Name: "size_bytes", Type: field.TypeInt64},
+		{Name: "page_count", Type: field.TypeInt},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "uploaded_by", Type: field.TypeInt64, Nullable: true},
+		{Name: "guideline_id", Type: field.TypeInt64},
+	}
+	// GuidelineFilesTable holds the schema information for the "guideline_files" table.
+	GuidelineFilesTable = &schema.Table{
+		Name:       "guideline_files",
+		Columns:    GuidelineFilesColumns,
+		PrimaryKey: []*schema.Column{GuidelineFilesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "guideline_files_accounts_uploaded_guideline_files",
+				Columns:    []*schema.Column{GuidelineFilesColumns[6]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "guideline_files_guidelines_files",
+				Columns:    []*schema.Column{GuidelineFilesColumns[7]},
+				RefColumns: []*schema.Column{GuidelinesColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "guidelinefile_guideline_id",
+				Unique:  false,
+				Columns: []*schema.Column{GuidelineFilesColumns[7]},
+			},
+		},
+	}
+	// GuidelinePageClaimsColumns holds the columns for the "guideline_page_claims" table.
+	GuidelinePageClaimsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "first_page", Type: field.TypeInt},
+		{Name: "last_page", Type: field.TypeInt},
+		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "account_id", Type: field.TypeInt64},
+		{Name: "revision_id", Type: field.TypeInt64},
+	}
+	// GuidelinePageClaimsTable holds the schema information for the "guideline_page_claims" table.
+	GuidelinePageClaimsTable = &schema.Table{
+		Name:       "guideline_page_claims",
+		Columns:    GuidelinePageClaimsColumns,
+		PrimaryKey: []*schema.Column{GuidelinePageClaimsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "guideline_page_claims_accounts_account",
+				Columns:    []*schema.Column{GuidelinePageClaimsColumns[6]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "guideline_page_claims_guideline_revisions_page_claims",
+				Columns:    []*schema.Column{GuidelinePageClaimsColumns[7]},
+				RefColumns: []*schema.Column{GuidelineRevisionsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "guidelinepageclaim_revision_id_account_id",
+				Unique:  true,
+				Columns: []*schema.Column{GuidelinePageClaimsColumns[7], GuidelinePageClaimsColumns[6]},
+			},
+		},
+	}
+	// GuidelineRelationsColumns holds the columns for the "guideline_relations" table.
+	GuidelineRelationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"replaces", "amends"}},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "guideline_id", Type: field.TypeInt64},
+		{Name: "target_id", Type: field.TypeInt64},
+	}
+	// GuidelineRelationsTable holds the schema information for the "guideline_relations" table.
+	GuidelineRelationsTable = &schema.Table{
+		Name:       "guideline_relations",
+		Columns:    GuidelineRelationsColumns,
+		PrimaryKey: []*schema.Column{GuidelineRelationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "guideline_relations_guidelines_relations",
+				Columns:    []*schema.Column{GuidelineRelationsColumns[3]},
+				RefColumns: []*schema.Column{GuidelinesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "guideline_relations_guidelines_replaced_or_amended_by",
+				Columns:    []*schema.Column{GuidelineRelationsColumns[4]},
+				RefColumns: []*schema.Column{GuidelinesColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "guidelinerelation_guideline_id_target_id",
+				Unique:  true,
+				Columns: []*schema.Column{GuidelineRelationsColumns[3], GuidelineRelationsColumns[4]},
+			},
+			{
+				Name:    "guidelinerelation_target_id",
+				Unique:  false,
+				Columns: []*schema.Column{GuidelineRelationsColumns[4]},
+			},
+		},
+	}
+	// GuidelineRevisionsColumns holds the columns for the "guideline_revisions" table.
+	GuidelineRevisionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "number", Type: field.TypeInt},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"draft", "in_review", "approved", "published", "archived", "discarded"}, Default: "draft"},
+		{Name: "import_key", Type: field.TypeUUID, Unique: true},
+		{Name: "engine", Type: field.TypeString, Size: 50},
+		{Name: "engine_version", Type: field.TypeString, Nullable: true, Size: 50},
+		{Name: "blank_pages", Type: field.TypeJSON},
+		{Name: "submitted_at", Type: field.TypeTime, Nullable: true},
+		{Name: "review_note", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "review_requested_at", Type: field.TypeTime, Nullable: true},
+		{Name: "approved_at", Type: field.TypeTime, Nullable: true},
+		{Name: "publish_requested_at", Type: field.TypeTime, Nullable: true},
+		{Name: "publish_error", Type: field.TypeString, Nullable: true},
+		{Name: "published_at", Type: field.TypeTime, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "guideline_id", Type: field.TypeInt64},
+		{Name: "guideline_file_id", Type: field.TypeInt64},
+		{Name: "created_by", Type: field.TypeInt64, Nullable: true},
+		{Name: "submitted_by", Type: field.TypeInt64, Nullable: true},
+		{Name: "review_requested_by", Type: field.TypeInt64, Nullable: true},
+		{Name: "approved_by", Type: field.TypeInt64, Nullable: true},
+		{Name: "published_by", Type: field.TypeInt64, Nullable: true},
+	}
+	// GuidelineRevisionsTable holds the schema information for the "guideline_revisions" table.
+	GuidelineRevisionsTable = &schema.Table{
+		Name:       "guideline_revisions",
+		Columns:    GuidelineRevisionsColumns,
+		PrimaryKey: []*schema.Column{GuidelineRevisionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "guideline_revisions_guidelines_revisions",
+				Columns:    []*schema.Column{GuidelineRevisionsColumns[16]},
+				RefColumns: []*schema.Column{GuidelinesColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "guideline_revisions_guideline_files_revisions",
+				Columns:    []*schema.Column{GuidelineRevisionsColumns[17]},
+				RefColumns: []*schema.Column{GuidelineFilesColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+			{
+				Symbol:     "guideline_revisions_accounts_creator",
+				Columns:    []*schema.Column{GuidelineRevisionsColumns[18]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "guideline_revisions_accounts_submitter",
+				Columns:    []*schema.Column{GuidelineRevisionsColumns[19]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "guideline_revisions_accounts_review_requester",
+				Columns:    []*schema.Column{GuidelineRevisionsColumns[20]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "guideline_revisions_accounts_approver",
+				Columns:    []*schema.Column{GuidelineRevisionsColumns[21]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "guideline_revisions_accounts_publisher",
+				Columns:    []*schema.Column{GuidelineRevisionsColumns[22]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "guidelinerevision_guideline_id_number",
+				Unique:  true,
+				Columns: []*schema.Column{GuidelineRevisionsColumns[16], GuidelineRevisionsColumns[1]},
+			},
+			{
+				Name:    "guideline_revisions_one_open",
+				Unique:  true,
+				Columns: []*schema.Column{GuidelineRevisionsColumns[16]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "(((status)::text = 'draft'::text) OR ((status)::text = 'in_review'::text) OR ((status)::text = 'approved'::text))",
+				},
+			},
+			{
+				Name:    "guideline_revisions_one_published",
+				Unique:  true,
+				Columns: []*schema.Column{GuidelineRevisionsColumns[16]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "((status)::text = 'published'::text)",
+				},
 			},
 		},
 	}
@@ -235,6 +576,36 @@ var (
 			},
 		},
 	}
+	// StudioAuthorizationsColumns holds the columns for the "studio_authorizations" table.
+	StudioAuthorizationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "code_hash", Type: field.TypeString, Unique: true},
+		{Name: "code_challenge", Type: field.TypeString, Size: 43},
+		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "account_id", Type: field.TypeInt64},
+	}
+	// StudioAuthorizationsTable holds the schema information for the "studio_authorizations" table.
+	StudioAuthorizationsTable = &schema.Table{
+		Name:       "studio_authorizations",
+		Columns:    StudioAuthorizationsColumns,
+		PrimaryKey: []*schema.Column{StudioAuthorizationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "studio_authorizations_accounts_account",
+				Columns:    []*schema.Column{StudioAuthorizationsColumns[5]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "studioauthorization_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{StudioAuthorizationsColumns[3]},
+			},
+		},
+	}
 	// VerificationCodesColumns holds the columns for the "verification_codes" table.
 	VerificationCodesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -272,10 +643,18 @@ var (
 		AccessLogsTable,
 		AccountsTable,
 		AccountRolesTable,
+		GuidelinesTable,
+		GuidelineBlocksTable,
+		GuidelineBlockEditsTable,
+		GuidelineFilesTable,
+		GuidelinePageClaimsTable,
+		GuidelineRelationsTable,
+		GuidelineRevisionsTable,
 		PermissionNodesTable,
 		RefreshTokensTable,
 		RolesTable,
 		RoleParentsTable,
+		StudioAuthorizationsTable,
 		VerificationCodesTable,
 	}
 )
@@ -283,8 +662,53 @@ var (
 func init() {
 	AccountRolesTable.ForeignKeys[0].RefTable = AccountsTable
 	AccountRolesTable.ForeignKeys[1].RefTable = RolesTable
+	GuidelinesTable.ForeignKeys[0].RefTable = AccountsTable
+	GuidelinesTable.Annotation = &entsql.Annotation{}
+	GuidelinesTable.Annotation.Checks = map[string]string{
+		"guidelines_effective_rule": "effective_on >= issued_on",
+		"guidelines_number_rule":    "document_number ~ '^(0[1-9]|[1-9][0-9]+)/QĐ-BYT$'",
+		"guidelines_title_rule":     "title IS NFC NORMALIZED AND title !~ '[ƣƢ]'",
+		"guidelines_year_rule":      "issued_year = date_part('year', issued_on)",
+	}
+	GuidelineBlocksTable.ForeignKeys[0].RefTable = AccountsTable
+	GuidelineBlocksTable.ForeignKeys[1].RefTable = AccountsTable
+	GuidelineBlocksTable.ForeignKeys[2].RefTable = GuidelineRevisionsTable
+	GuidelineBlocksTable.Annotation = &entsql.Annotation{}
+	GuidelineBlocksTable.Annotation.Checks = map[string]string{
+		"guideline_blocks_approved_rule": "status <> 'approved' OR (reviewed_at IS NOT NULL AND btrim(markdown) <> '')",
+		"guideline_blocks_text_rule":     "markdown IS NFC NORMALIZED AND markdown !~ '[ƣƢ]'",
+	}
+	GuidelineBlockEditsTable.ForeignKeys[0].RefTable = GuidelineBlocksTable
+	GuidelineBlockEditsTable.ForeignKeys[1].RefTable = AccountsTable
+	GuidelineFilesTable.ForeignKeys[0].RefTable = AccountsTable
+	GuidelineFilesTable.ForeignKeys[1].RefTable = GuidelinesTable
+	GuidelinePageClaimsTable.ForeignKeys[0].RefTable = AccountsTable
+	GuidelinePageClaimsTable.ForeignKeys[1].RefTable = GuidelineRevisionsTable
+	GuidelinePageClaimsTable.Annotation = &entsql.Annotation{}
+	GuidelinePageClaimsTable.Annotation.Checks = map[string]string{
+		"guideline_page_claims_pages_rule": "last_page >= first_page",
+	}
+	GuidelineRelationsTable.ForeignKeys[0].RefTable = GuidelinesTable
+	GuidelineRelationsTable.ForeignKeys[1].RefTable = GuidelinesTable
+	GuidelineRelationsTable.Annotation = &entsql.Annotation{}
+	GuidelineRelationsTable.Annotation.Checks = map[string]string{
+		"guideline_relations_target_rule": "target_id <> guideline_id",
+	}
+	GuidelineRevisionsTable.ForeignKeys[0].RefTable = GuidelinesTable
+	GuidelineRevisionsTable.ForeignKeys[1].RefTable = GuidelineFilesTable
+	GuidelineRevisionsTable.ForeignKeys[2].RefTable = AccountsTable
+	GuidelineRevisionsTable.ForeignKeys[3].RefTable = AccountsTable
+	GuidelineRevisionsTable.ForeignKeys[4].RefTable = AccountsTable
+	GuidelineRevisionsTable.ForeignKeys[5].RefTable = AccountsTable
+	GuidelineRevisionsTable.ForeignKeys[6].RefTable = AccountsTable
+	GuidelineRevisionsTable.Annotation = &entsql.Annotation{}
+	GuidelineRevisionsTable.Annotation.Checks = map[string]string{
+		"guideline_revisions_published_rule": "status <> 'published' OR published_at IS NOT NULL",
+		"guideline_revisions_submitted_rule": "status <> 'in_review' OR submitted_at IS NOT NULL",
+	}
 	RefreshTokensTable.ForeignKeys[0].RefTable = AccountsTable
 	RoleParentsTable.ForeignKeys[0].RefTable = RolesTable
 	RoleParentsTable.ForeignKeys[1].RefTable = RolesTable
+	StudioAuthorizationsTable.ForeignKeys[0].RefTable = AccountsTable
 	VerificationCodesTable.ForeignKeys[0].RefTable = AccountsTable
 }

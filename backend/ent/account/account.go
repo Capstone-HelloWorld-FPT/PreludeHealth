@@ -49,6 +49,10 @@ const (
 	EdgeVerificationCodes = "verification_codes"
 	// EdgeAccountRoles holds the string denoting the account_roles edge name in mutations.
 	EdgeAccountRoles = "account_roles"
+	// EdgeCreatedGuidelines holds the string denoting the created_guidelines edge name in mutations.
+	EdgeCreatedGuidelines = "created_guidelines"
+	// EdgeUploadedGuidelineFiles holds the string denoting the uploaded_guideline_files edge name in mutations.
+	EdgeUploadedGuidelineFiles = "uploaded_guideline_files"
 	// Table holds the table name of the account in the database.
 	Table = "accounts"
 	// RefreshTokensTable is the table that holds the refresh_tokens relation/edge.
@@ -72,6 +76,20 @@ const (
 	AccountRolesInverseTable = "account_roles"
 	// AccountRolesColumn is the table column denoting the account_roles relation/edge.
 	AccountRolesColumn = "account_id"
+	// CreatedGuidelinesTable is the table that holds the created_guidelines relation/edge.
+	CreatedGuidelinesTable = "guidelines"
+	// CreatedGuidelinesInverseTable is the table name for the Guideline entity.
+	// It exists in this package in order to avoid circular dependency with the "guideline" package.
+	CreatedGuidelinesInverseTable = "guidelines"
+	// CreatedGuidelinesColumn is the table column denoting the created_guidelines relation/edge.
+	CreatedGuidelinesColumn = "created_by"
+	// UploadedGuidelineFilesTable is the table that holds the uploaded_guideline_files relation/edge.
+	UploadedGuidelineFilesTable = "guideline_files"
+	// UploadedGuidelineFilesInverseTable is the table name for the GuidelineFile entity.
+	// It exists in this package in order to avoid circular dependency with the "guidelinefile" package.
+	UploadedGuidelineFilesInverseTable = "guideline_files"
+	// UploadedGuidelineFilesColumn is the table column denoting the uploaded_guideline_files relation/edge.
+	UploadedGuidelineFilesColumn = "uploaded_by"
 )
 
 // Columns holds all SQL columns for account fields.
@@ -297,6 +315,34 @@ func ByAccountRoles(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newAccountRolesStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByCreatedGuidelinesCount orders the results by created_guidelines count.
+func ByCreatedGuidelinesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newCreatedGuidelinesStep(), opts...)
+	}
+}
+
+// ByCreatedGuidelines orders the results by created_guidelines terms.
+func ByCreatedGuidelines(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCreatedGuidelinesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByUploadedGuidelineFilesCount orders the results by uploaded_guideline_files count.
+func ByUploadedGuidelineFilesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newUploadedGuidelineFilesStep(), opts...)
+	}
+}
+
+// ByUploadedGuidelineFiles orders the results by uploaded_guideline_files terms.
+func ByUploadedGuidelineFiles(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newUploadedGuidelineFilesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newRefreshTokensStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -316,5 +362,19 @@ func newAccountRolesStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(AccountRolesInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, AccountRolesTable, AccountRolesColumn),
+	)
+}
+func newCreatedGuidelinesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CreatedGuidelinesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, CreatedGuidelinesTable, CreatedGuidelinesColumn),
+	)
+}
+func newUploadedGuidelineFilesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(UploadedGuidelineFilesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, UploadedGuidelineFilesTable, UploadedGuidelineFilesColumn),
 	)
 }

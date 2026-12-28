@@ -44,6 +44,90 @@ func (f AccountRoleFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value,
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AccountRoleMutation", m)
 }
 
+// The GuidelineFunc type is an adapter to allow the use of ordinary
+// function as Guideline mutator.
+type GuidelineFunc func(context.Context, *ent.GuidelineMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GuidelineFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GuidelineMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GuidelineMutation", m)
+}
+
+// The GuidelineBlockFunc type is an adapter to allow the use of ordinary
+// function as GuidelineBlock mutator.
+type GuidelineBlockFunc func(context.Context, *ent.GuidelineBlockMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GuidelineBlockFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GuidelineBlockMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GuidelineBlockMutation", m)
+}
+
+// The GuidelineBlockEditFunc type is an adapter to allow the use of ordinary
+// function as GuidelineBlockEdit mutator.
+type GuidelineBlockEditFunc func(context.Context, *ent.GuidelineBlockEditMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GuidelineBlockEditFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GuidelineBlockEditMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GuidelineBlockEditMutation", m)
+}
+
+// The GuidelineFileFunc type is an adapter to allow the use of ordinary
+// function as GuidelineFile mutator.
+type GuidelineFileFunc func(context.Context, *ent.GuidelineFileMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GuidelineFileFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GuidelineFileMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GuidelineFileMutation", m)
+}
+
+// The GuidelinePageClaimFunc type is an adapter to allow the use of ordinary
+// function as GuidelinePageClaim mutator.
+type GuidelinePageClaimFunc func(context.Context, *ent.GuidelinePageClaimMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GuidelinePageClaimFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GuidelinePageClaimMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GuidelinePageClaimMutation", m)
+}
+
+// The GuidelineRelationFunc type is an adapter to allow the use of ordinary
+// function as GuidelineRelation mutator.
+type GuidelineRelationFunc func(context.Context, *ent.GuidelineRelationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GuidelineRelationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GuidelineRelationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GuidelineRelationMutation", m)
+}
+
+// The GuidelineRevisionFunc type is an adapter to allow the use of ordinary
+// function as GuidelineRevision mutator.
+type GuidelineRevisionFunc func(context.Context, *ent.GuidelineRevisionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f GuidelineRevisionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.GuidelineRevisionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GuidelineRevisionMutation", m)
+}
+
 // The PermissionNodeFunc type is an adapter to allow the use of ordinary
 // function as PermissionNode mutator.
 type PermissionNodeFunc func(context.Context, *ent.PermissionNodeMutation) (ent.Value, error)
@@ -90,6 +174,18 @@ func (f RoleParentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, 
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.RoleParentMutation", m)
+}
+
+// The StudioAuthorizationFunc type is an adapter to allow the use of ordinary
+// function as StudioAuthorization mutator.
+type StudioAuthorizationFunc func(context.Context, *ent.StudioAuthorizationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f StudioAuthorizationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.StudioAuthorizationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.StudioAuthorizationMutation", m)
 }
 
 // The VerificationCodeFunc type is an adapter to allow the use of ordinary

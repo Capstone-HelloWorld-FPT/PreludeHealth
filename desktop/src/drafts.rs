@@ -650,14 +650,11 @@ fn expect_success(response: Result<Response<Body>, ureq::Error>) -> Result<Respo
     })
 }
 
-/// The first field's message when there is one: the general message only counts them.
-fn reason(body: &Value) -> Option<String> {
-    let field = body["errors"]
-        .as_object()
-        .and_then(|errors| errors.values().next())
-        .and_then(|messages| messages[0].as_str());
-    field
-        .or_else(|| body["message"].as_str())
+/// The first field's message when there is one, as `detail` may only say that validation failed.
+fn reason(problem: &Value) -> Option<String> {
+    problem["errors"][0]["message"]
+        .as_str()
+        .or_else(|| problem["detail"].as_str())
         .map(str::to_owned)
 }
 
@@ -708,6 +705,18 @@ mod tests {
                 .windows(2)
                 .all(|pair| pair[0].last().map(|b| b.page) < pair[1].first().map(|b| b.page))
         );
+    }
+
+    #[test]
+    fn explains_a_refusal_with_the_first_mistake() {
+        let detail = json!({ "detail": "This draft is closed." });
+        assert_eq!(reason(&detail).as_deref(), Some("This draft is closed."));
+        let field = json!({
+            "detail": "validation failed",
+            "errors": [{ "location": "body.title", "message": "Enter the title." }],
+        });
+        assert_eq!(reason(&field).as_deref(), Some("Enter the title."));
+        assert_eq!(reason(&Value::Null), None);
     }
 
     #[test]

@@ -14,10 +14,18 @@ import (
 	"preludehealth/backend/ent/accesslog"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/accountrole"
+	"preludehealth/backend/ent/guideline"
+	"preludehealth/backend/ent/guidelineblock"
+	"preludehealth/backend/ent/guidelineblockedit"
+	"preludehealth/backend/ent/guidelinefile"
+	"preludehealth/backend/ent/guidelinepageclaim"
+	"preludehealth/backend/ent/guidelinerelation"
+	"preludehealth/backend/ent/guidelinerevision"
 	"preludehealth/backend/ent/permissionnode"
 	"preludehealth/backend/ent/refreshtoken"
 	"preludehealth/backend/ent/role"
 	"preludehealth/backend/ent/roleparent"
+	"preludehealth/backend/ent/studioauthorization"
 	"preludehealth/backend/ent/verificationcode"
 
 	"entgo.io/ent"
@@ -25,6 +33,8 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
+
+	stdsql "database/sql"
 )
 
 // Client is the client that holds all ent builders.
@@ -38,6 +48,20 @@ type Client struct {
 	Account *AccountClient
 	// AccountRole is the client for interacting with the AccountRole builders.
 	AccountRole *AccountRoleClient
+	// Guideline is the client for interacting with the Guideline builders.
+	Guideline *GuidelineClient
+	// GuidelineBlock is the client for interacting with the GuidelineBlock builders.
+	GuidelineBlock *GuidelineBlockClient
+	// GuidelineBlockEdit is the client for interacting with the GuidelineBlockEdit builders.
+	GuidelineBlockEdit *GuidelineBlockEditClient
+	// GuidelineFile is the client for interacting with the GuidelineFile builders.
+	GuidelineFile *GuidelineFileClient
+	// GuidelinePageClaim is the client for interacting with the GuidelinePageClaim builders.
+	GuidelinePageClaim *GuidelinePageClaimClient
+	// GuidelineRelation is the client for interacting with the GuidelineRelation builders.
+	GuidelineRelation *GuidelineRelationClient
+	// GuidelineRevision is the client for interacting with the GuidelineRevision builders.
+	GuidelineRevision *GuidelineRevisionClient
 	// PermissionNode is the client for interacting with the PermissionNode builders.
 	PermissionNode *PermissionNodeClient
 	// RefreshToken is the client for interacting with the RefreshToken builders.
@@ -46,6 +70,8 @@ type Client struct {
 	Role *RoleClient
 	// RoleParent is the client for interacting with the RoleParent builders.
 	RoleParent *RoleParentClient
+	// StudioAuthorization is the client for interacting with the StudioAuthorization builders.
+	StudioAuthorization *StudioAuthorizationClient
 	// VerificationCode is the client for interacting with the VerificationCode builders.
 	VerificationCode *VerificationCodeClient
 }
@@ -62,10 +88,18 @@ func (c *Client) init() {
 	c.AccessLog = NewAccessLogClient(c.config)
 	c.Account = NewAccountClient(c.config)
 	c.AccountRole = NewAccountRoleClient(c.config)
+	c.Guideline = NewGuidelineClient(c.config)
+	c.GuidelineBlock = NewGuidelineBlockClient(c.config)
+	c.GuidelineBlockEdit = NewGuidelineBlockEditClient(c.config)
+	c.GuidelineFile = NewGuidelineFileClient(c.config)
+	c.GuidelinePageClaim = NewGuidelinePageClaimClient(c.config)
+	c.GuidelineRelation = NewGuidelineRelationClient(c.config)
+	c.GuidelineRevision = NewGuidelineRevisionClient(c.config)
 	c.PermissionNode = NewPermissionNodeClient(c.config)
 	c.RefreshToken = NewRefreshTokenClient(c.config)
 	c.Role = NewRoleClient(c.config)
 	c.RoleParent = NewRoleParentClient(c.config)
+	c.StudioAuthorization = NewStudioAuthorizationClient(c.config)
 	c.VerificationCode = NewVerificationCodeClient(c.config)
 }
 
@@ -157,16 +191,24 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:              ctx,
-		config:           cfg,
-		AccessLog:        NewAccessLogClient(cfg),
-		Account:          NewAccountClient(cfg),
-		AccountRole:      NewAccountRoleClient(cfg),
-		PermissionNode:   NewPermissionNodeClient(cfg),
-		RefreshToken:     NewRefreshTokenClient(cfg),
-		Role:             NewRoleClient(cfg),
-		RoleParent:       NewRoleParentClient(cfg),
-		VerificationCode: NewVerificationCodeClient(cfg),
+		ctx:                 ctx,
+		config:              cfg,
+		AccessLog:           NewAccessLogClient(cfg),
+		Account:             NewAccountClient(cfg),
+		AccountRole:         NewAccountRoleClient(cfg),
+		Guideline:           NewGuidelineClient(cfg),
+		GuidelineBlock:      NewGuidelineBlockClient(cfg),
+		GuidelineBlockEdit:  NewGuidelineBlockEditClient(cfg),
+		GuidelineFile:       NewGuidelineFileClient(cfg),
+		GuidelinePageClaim:  NewGuidelinePageClaimClient(cfg),
+		GuidelineRelation:   NewGuidelineRelationClient(cfg),
+		GuidelineRevision:   NewGuidelineRevisionClient(cfg),
+		PermissionNode:      NewPermissionNodeClient(cfg),
+		RefreshToken:        NewRefreshTokenClient(cfg),
+		Role:                NewRoleClient(cfg),
+		RoleParent:          NewRoleParentClient(cfg),
+		StudioAuthorization: NewStudioAuthorizationClient(cfg),
+		VerificationCode:    NewVerificationCodeClient(cfg),
 	}, nil
 }
 
@@ -184,16 +226,24 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:              ctx,
-		config:           cfg,
-		AccessLog:        NewAccessLogClient(cfg),
-		Account:          NewAccountClient(cfg),
-		AccountRole:      NewAccountRoleClient(cfg),
-		PermissionNode:   NewPermissionNodeClient(cfg),
-		RefreshToken:     NewRefreshTokenClient(cfg),
-		Role:             NewRoleClient(cfg),
-		RoleParent:       NewRoleParentClient(cfg),
-		VerificationCode: NewVerificationCodeClient(cfg),
+		ctx:                 ctx,
+		config:              cfg,
+		AccessLog:           NewAccessLogClient(cfg),
+		Account:             NewAccountClient(cfg),
+		AccountRole:         NewAccountRoleClient(cfg),
+		Guideline:           NewGuidelineClient(cfg),
+		GuidelineBlock:      NewGuidelineBlockClient(cfg),
+		GuidelineBlockEdit:  NewGuidelineBlockEditClient(cfg),
+		GuidelineFile:       NewGuidelineFileClient(cfg),
+		GuidelinePageClaim:  NewGuidelinePageClaimClient(cfg),
+		GuidelineRelation:   NewGuidelineRelationClient(cfg),
+		GuidelineRevision:   NewGuidelineRevisionClient(cfg),
+		PermissionNode:      NewPermissionNodeClient(cfg),
+		RefreshToken:        NewRefreshTokenClient(cfg),
+		Role:                NewRoleClient(cfg),
+		RoleParent:          NewRoleParentClient(cfg),
+		StudioAuthorization: NewStudioAuthorizationClient(cfg),
+		VerificationCode:    NewVerificationCodeClient(cfg),
 	}, nil
 }
 
@@ -223,8 +273,10 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.AccessLog, c.Account, c.AccountRole, c.PermissionNode, c.RefreshToken, c.Role,
-		c.RoleParent, c.VerificationCode,
+		c.AccessLog, c.Account, c.AccountRole, c.Guideline, c.GuidelineBlock,
+		c.GuidelineBlockEdit, c.GuidelineFile, c.GuidelinePageClaim,
+		c.GuidelineRelation, c.GuidelineRevision, c.PermissionNode, c.RefreshToken,
+		c.Role, c.RoleParent, c.StudioAuthorization, c.VerificationCode,
 	} {
 		n.Use(hooks...)
 	}
@@ -234,8 +286,10 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.AccessLog, c.Account, c.AccountRole, c.PermissionNode, c.RefreshToken, c.Role,
-		c.RoleParent, c.VerificationCode,
+		c.AccessLog, c.Account, c.AccountRole, c.Guideline, c.GuidelineBlock,
+		c.GuidelineBlockEdit, c.GuidelineFile, c.GuidelinePageClaim,
+		c.GuidelineRelation, c.GuidelineRevision, c.PermissionNode, c.RefreshToken,
+		c.Role, c.RoleParent, c.StudioAuthorization, c.VerificationCode,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -250,6 +304,20 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Account.mutate(ctx, m)
 	case *AccountRoleMutation:
 		return c.AccountRole.mutate(ctx, m)
+	case *GuidelineMutation:
+		return c.Guideline.mutate(ctx, m)
+	case *GuidelineBlockMutation:
+		return c.GuidelineBlock.mutate(ctx, m)
+	case *GuidelineBlockEditMutation:
+		return c.GuidelineBlockEdit.mutate(ctx, m)
+	case *GuidelineFileMutation:
+		return c.GuidelineFile.mutate(ctx, m)
+	case *GuidelinePageClaimMutation:
+		return c.GuidelinePageClaim.mutate(ctx, m)
+	case *GuidelineRelationMutation:
+		return c.GuidelineRelation.mutate(ctx, m)
+	case *GuidelineRevisionMutation:
+		return c.GuidelineRevision.mutate(ctx, m)
 	case *PermissionNodeMutation:
 		return c.PermissionNode.mutate(ctx, m)
 	case *RefreshTokenMutation:
@@ -258,6 +326,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Role.mutate(ctx, m)
 	case *RoleParentMutation:
 		return c.RoleParent.mutate(ctx, m)
+	case *StudioAuthorizationMutation:
+		return c.StudioAuthorization.mutate(ctx, m)
 	case *VerificationCodeMutation:
 		return c.VerificationCode.mutate(ctx, m)
 	default:
@@ -554,6 +624,38 @@ func (c *AccountClient) QueryAccountRoles(_m *Account) *AccountRoleQuery {
 	return query
 }
 
+// QueryCreatedGuidelines queries the created_guidelines edge of a Account.
+func (c *AccountClient) QueryCreatedGuidelines(_m *Account) *GuidelineQuery {
+	query := (&GuidelineClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(account.Table, account.FieldID, id),
+			sqlgraph.To(guideline.Table, guideline.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, account.CreatedGuidelinesTable, account.CreatedGuidelinesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryUploadedGuidelineFiles queries the uploaded_guideline_files edge of a Account.
+func (c *AccountClient) QueryUploadedGuidelineFiles(_m *Account) *GuidelineFileQuery {
+	query := (&GuidelineFileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(account.Table, account.FieldID, id),
+			sqlgraph.To(guidelinefile.Table, guidelinefile.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, account.UploadedGuidelineFilesTable, account.UploadedGuidelineFilesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *AccountClient) Hooks() []Hook {
 	return c.hooks.Account
@@ -741,6 +843,1369 @@ func (c *AccountRoleClient) mutate(ctx context.Context, m *AccountRoleMutation) 
 		return (&AccountRoleDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown AccountRole mutation op: %q", m.Op())
+	}
+}
+
+// GuidelineClient is a client for the Guideline schema.
+type GuidelineClient struct {
+	config
+}
+
+// NewGuidelineClient returns a client for the Guideline from the given config.
+func NewGuidelineClient(c config) *GuidelineClient {
+	return &GuidelineClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `guideline.Hooks(f(g(h())))`.
+func (c *GuidelineClient) Use(hooks ...Hook) {
+	c.hooks.Guideline = append(c.hooks.Guideline, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `guideline.Intercept(f(g(h())))`.
+func (c *GuidelineClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Guideline = append(c.inters.Guideline, interceptors...)
+}
+
+// Create returns a builder for creating a Guideline entity.
+func (c *GuidelineClient) Create() *GuidelineCreate {
+	mutation := newGuidelineMutation(c.config, OpCreate)
+	return &GuidelineCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Guideline entities.
+func (c *GuidelineClient) CreateBulk(builders ...*GuidelineCreate) *GuidelineCreateBulk {
+	return &GuidelineCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GuidelineClient) MapCreateBulk(slice any, setFunc func(*GuidelineCreate, int)) *GuidelineCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GuidelineCreateBulk{err: fmt.Errorf("calling to GuidelineClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GuidelineCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GuidelineCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Guideline.
+func (c *GuidelineClient) Update() *GuidelineUpdate {
+	mutation := newGuidelineMutation(c.config, OpUpdate)
+	return &GuidelineUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GuidelineClient) UpdateOne(_m *Guideline) *GuidelineUpdateOne {
+	mutation := newGuidelineMutation(c.config, OpUpdateOne, withGuideline(_m))
+	return &GuidelineUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GuidelineClient) UpdateOneID(id int64) *GuidelineUpdateOne {
+	mutation := newGuidelineMutation(c.config, OpUpdateOne, withGuidelineID(id))
+	return &GuidelineUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Guideline.
+func (c *GuidelineClient) Delete() *GuidelineDelete {
+	mutation := newGuidelineMutation(c.config, OpDelete)
+	return &GuidelineDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GuidelineClient) DeleteOne(_m *Guideline) *GuidelineDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GuidelineClient) DeleteOneID(id int64) *GuidelineDeleteOne {
+	builder := c.Delete().Where(guideline.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GuidelineDeleteOne{builder}
+}
+
+// Query returns a query builder for Guideline.
+func (c *GuidelineClient) Query() *GuidelineQuery {
+	return &GuidelineQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGuideline},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Guideline entity by its id.
+func (c *GuidelineClient) Get(ctx context.Context, id int64) (*Guideline, error) {
+	return c.Query().Where(guideline.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GuidelineClient) GetX(ctx context.Context, id int64) *Guideline {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryRelations queries the relations edge of a Guideline.
+func (c *GuidelineClient) QueryRelations(_m *Guideline) *GuidelineRelationQuery {
+	query := (&GuidelineRelationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guideline.Table, guideline.FieldID, id),
+			sqlgraph.To(guidelinerelation.Table, guidelinerelation.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, guideline.RelationsTable, guideline.RelationsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryReplacedOrAmendedBy queries the replaced_or_amended_by edge of a Guideline.
+func (c *GuidelineClient) QueryReplacedOrAmendedBy(_m *Guideline) *GuidelineRelationQuery {
+	query := (&GuidelineRelationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guideline.Table, guideline.FieldID, id),
+			sqlgraph.To(guidelinerelation.Table, guidelinerelation.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, guideline.ReplacedOrAmendedByTable, guideline.ReplacedOrAmendedByColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryFiles queries the files edge of a Guideline.
+func (c *GuidelineClient) QueryFiles(_m *Guideline) *GuidelineFileQuery {
+	query := (&GuidelineFileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guideline.Table, guideline.FieldID, id),
+			sqlgraph.To(guidelinefile.Table, guidelinefile.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, guideline.FilesTable, guideline.FilesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRevisions queries the revisions edge of a Guideline.
+func (c *GuidelineClient) QueryRevisions(_m *Guideline) *GuidelineRevisionQuery {
+	query := (&GuidelineRevisionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guideline.Table, guideline.FieldID, id),
+			sqlgraph.To(guidelinerevision.Table, guidelinerevision.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, guideline.RevisionsTable, guideline.RevisionsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCreator queries the creator edge of a Guideline.
+func (c *GuidelineClient) QueryCreator(_m *Guideline) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guideline.Table, guideline.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, guideline.CreatorTable, guideline.CreatorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GuidelineClient) Hooks() []Hook {
+	return c.hooks.Guideline
+}
+
+// Interceptors returns the client interceptors.
+func (c *GuidelineClient) Interceptors() []Interceptor {
+	return c.inters.Guideline
+}
+
+func (c *GuidelineClient) mutate(ctx context.Context, m *GuidelineMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GuidelineCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GuidelineUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GuidelineUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GuidelineDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Guideline mutation op: %q", m.Op())
+	}
+}
+
+// GuidelineBlockClient is a client for the GuidelineBlock schema.
+type GuidelineBlockClient struct {
+	config
+}
+
+// NewGuidelineBlockClient returns a client for the GuidelineBlock from the given config.
+func NewGuidelineBlockClient(c config) *GuidelineBlockClient {
+	return &GuidelineBlockClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `guidelineblock.Hooks(f(g(h())))`.
+func (c *GuidelineBlockClient) Use(hooks ...Hook) {
+	c.hooks.GuidelineBlock = append(c.hooks.GuidelineBlock, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `guidelineblock.Intercept(f(g(h())))`.
+func (c *GuidelineBlockClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GuidelineBlock = append(c.inters.GuidelineBlock, interceptors...)
+}
+
+// Create returns a builder for creating a GuidelineBlock entity.
+func (c *GuidelineBlockClient) Create() *GuidelineBlockCreate {
+	mutation := newGuidelineBlockMutation(c.config, OpCreate)
+	return &GuidelineBlockCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GuidelineBlock entities.
+func (c *GuidelineBlockClient) CreateBulk(builders ...*GuidelineBlockCreate) *GuidelineBlockCreateBulk {
+	return &GuidelineBlockCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GuidelineBlockClient) MapCreateBulk(slice any, setFunc func(*GuidelineBlockCreate, int)) *GuidelineBlockCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GuidelineBlockCreateBulk{err: fmt.Errorf("calling to GuidelineBlockClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GuidelineBlockCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GuidelineBlockCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GuidelineBlock.
+func (c *GuidelineBlockClient) Update() *GuidelineBlockUpdate {
+	mutation := newGuidelineBlockMutation(c.config, OpUpdate)
+	return &GuidelineBlockUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GuidelineBlockClient) UpdateOne(_m *GuidelineBlock) *GuidelineBlockUpdateOne {
+	mutation := newGuidelineBlockMutation(c.config, OpUpdateOne, withGuidelineBlock(_m))
+	return &GuidelineBlockUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GuidelineBlockClient) UpdateOneID(id uuid.UUID) *GuidelineBlockUpdateOne {
+	mutation := newGuidelineBlockMutation(c.config, OpUpdateOne, withGuidelineBlockID(id))
+	return &GuidelineBlockUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GuidelineBlock.
+func (c *GuidelineBlockClient) Delete() *GuidelineBlockDelete {
+	mutation := newGuidelineBlockMutation(c.config, OpDelete)
+	return &GuidelineBlockDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GuidelineBlockClient) DeleteOne(_m *GuidelineBlock) *GuidelineBlockDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GuidelineBlockClient) DeleteOneID(id uuid.UUID) *GuidelineBlockDeleteOne {
+	builder := c.Delete().Where(guidelineblock.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GuidelineBlockDeleteOne{builder}
+}
+
+// Query returns a query builder for GuidelineBlock.
+func (c *GuidelineBlockClient) Query() *GuidelineBlockQuery {
+	return &GuidelineBlockQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGuidelineBlock},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GuidelineBlock entity by its id.
+func (c *GuidelineBlockClient) Get(ctx context.Context, id uuid.UUID) (*GuidelineBlock, error) {
+	return c.Query().Where(guidelineblock.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GuidelineBlockClient) GetX(ctx context.Context, id uuid.UUID) *GuidelineBlock {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryRevision queries the revision edge of a GuidelineBlock.
+func (c *GuidelineBlockClient) QueryRevision(_m *GuidelineBlock) *GuidelineRevisionQuery {
+	query := (&GuidelineRevisionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelineblock.Table, guidelineblock.FieldID, id),
+			sqlgraph.To(guidelinerevision.Table, guidelinerevision.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, guidelineblock.RevisionTable, guidelineblock.RevisionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEdits queries the edits edge of a GuidelineBlock.
+func (c *GuidelineBlockClient) QueryEdits(_m *GuidelineBlock) *GuidelineBlockEditQuery {
+	query := (&GuidelineBlockEditClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelineblock.Table, guidelineblock.FieldID, id),
+			sqlgraph.To(guidelineblockedit.Table, guidelineblockedit.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, guidelineblock.EditsTable, guidelineblock.EditsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEditor queries the editor edge of a GuidelineBlock.
+func (c *GuidelineBlockClient) QueryEditor(_m *GuidelineBlock) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelineblock.Table, guidelineblock.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, guidelineblock.EditorTable, guidelineblock.EditorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryReviewer queries the reviewer edge of a GuidelineBlock.
+func (c *GuidelineBlockClient) QueryReviewer(_m *GuidelineBlock) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelineblock.Table, guidelineblock.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, guidelineblock.ReviewerTable, guidelineblock.ReviewerColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GuidelineBlockClient) Hooks() []Hook {
+	return c.hooks.GuidelineBlock
+}
+
+// Interceptors returns the client interceptors.
+func (c *GuidelineBlockClient) Interceptors() []Interceptor {
+	return c.inters.GuidelineBlock
+}
+
+func (c *GuidelineBlockClient) mutate(ctx context.Context, m *GuidelineBlockMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GuidelineBlockCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GuidelineBlockUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GuidelineBlockUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GuidelineBlockDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GuidelineBlock mutation op: %q", m.Op())
+	}
+}
+
+// GuidelineBlockEditClient is a client for the GuidelineBlockEdit schema.
+type GuidelineBlockEditClient struct {
+	config
+}
+
+// NewGuidelineBlockEditClient returns a client for the GuidelineBlockEdit from the given config.
+func NewGuidelineBlockEditClient(c config) *GuidelineBlockEditClient {
+	return &GuidelineBlockEditClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `guidelineblockedit.Hooks(f(g(h())))`.
+func (c *GuidelineBlockEditClient) Use(hooks ...Hook) {
+	c.hooks.GuidelineBlockEdit = append(c.hooks.GuidelineBlockEdit, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `guidelineblockedit.Intercept(f(g(h())))`.
+func (c *GuidelineBlockEditClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GuidelineBlockEdit = append(c.inters.GuidelineBlockEdit, interceptors...)
+}
+
+// Create returns a builder for creating a GuidelineBlockEdit entity.
+func (c *GuidelineBlockEditClient) Create() *GuidelineBlockEditCreate {
+	mutation := newGuidelineBlockEditMutation(c.config, OpCreate)
+	return &GuidelineBlockEditCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GuidelineBlockEdit entities.
+func (c *GuidelineBlockEditClient) CreateBulk(builders ...*GuidelineBlockEditCreate) *GuidelineBlockEditCreateBulk {
+	return &GuidelineBlockEditCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GuidelineBlockEditClient) MapCreateBulk(slice any, setFunc func(*GuidelineBlockEditCreate, int)) *GuidelineBlockEditCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GuidelineBlockEditCreateBulk{err: fmt.Errorf("calling to GuidelineBlockEditClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GuidelineBlockEditCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GuidelineBlockEditCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GuidelineBlockEdit.
+func (c *GuidelineBlockEditClient) Update() *GuidelineBlockEditUpdate {
+	mutation := newGuidelineBlockEditMutation(c.config, OpUpdate)
+	return &GuidelineBlockEditUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GuidelineBlockEditClient) UpdateOne(_m *GuidelineBlockEdit) *GuidelineBlockEditUpdateOne {
+	mutation := newGuidelineBlockEditMutation(c.config, OpUpdateOne, withGuidelineBlockEdit(_m))
+	return &GuidelineBlockEditUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GuidelineBlockEditClient) UpdateOneID(id int64) *GuidelineBlockEditUpdateOne {
+	mutation := newGuidelineBlockEditMutation(c.config, OpUpdateOne, withGuidelineBlockEditID(id))
+	return &GuidelineBlockEditUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GuidelineBlockEdit.
+func (c *GuidelineBlockEditClient) Delete() *GuidelineBlockEditDelete {
+	mutation := newGuidelineBlockEditMutation(c.config, OpDelete)
+	return &GuidelineBlockEditDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GuidelineBlockEditClient) DeleteOne(_m *GuidelineBlockEdit) *GuidelineBlockEditDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GuidelineBlockEditClient) DeleteOneID(id int64) *GuidelineBlockEditDeleteOne {
+	builder := c.Delete().Where(guidelineblockedit.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GuidelineBlockEditDeleteOne{builder}
+}
+
+// Query returns a query builder for GuidelineBlockEdit.
+func (c *GuidelineBlockEditClient) Query() *GuidelineBlockEditQuery {
+	return &GuidelineBlockEditQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGuidelineBlockEdit},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GuidelineBlockEdit entity by its id.
+func (c *GuidelineBlockEditClient) Get(ctx context.Context, id int64) (*GuidelineBlockEdit, error) {
+	return c.Query().Where(guidelineblockedit.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GuidelineBlockEditClient) GetX(ctx context.Context, id int64) *GuidelineBlockEdit {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryBlock queries the block edge of a GuidelineBlockEdit.
+func (c *GuidelineBlockEditClient) QueryBlock(_m *GuidelineBlockEdit) *GuidelineBlockQuery {
+	query := (&GuidelineBlockClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelineblockedit.Table, guidelineblockedit.FieldID, id),
+			sqlgraph.To(guidelineblock.Table, guidelineblock.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, guidelineblockedit.BlockTable, guidelineblockedit.BlockColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryActor queries the actor edge of a GuidelineBlockEdit.
+func (c *GuidelineBlockEditClient) QueryActor(_m *GuidelineBlockEdit) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelineblockedit.Table, guidelineblockedit.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, guidelineblockedit.ActorTable, guidelineblockedit.ActorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GuidelineBlockEditClient) Hooks() []Hook {
+	return c.hooks.GuidelineBlockEdit
+}
+
+// Interceptors returns the client interceptors.
+func (c *GuidelineBlockEditClient) Interceptors() []Interceptor {
+	return c.inters.GuidelineBlockEdit
+}
+
+func (c *GuidelineBlockEditClient) mutate(ctx context.Context, m *GuidelineBlockEditMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GuidelineBlockEditCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GuidelineBlockEditUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GuidelineBlockEditUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GuidelineBlockEditDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GuidelineBlockEdit mutation op: %q", m.Op())
+	}
+}
+
+// GuidelineFileClient is a client for the GuidelineFile schema.
+type GuidelineFileClient struct {
+	config
+}
+
+// NewGuidelineFileClient returns a client for the GuidelineFile from the given config.
+func NewGuidelineFileClient(c config) *GuidelineFileClient {
+	return &GuidelineFileClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `guidelinefile.Hooks(f(g(h())))`.
+func (c *GuidelineFileClient) Use(hooks ...Hook) {
+	c.hooks.GuidelineFile = append(c.hooks.GuidelineFile, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `guidelinefile.Intercept(f(g(h())))`.
+func (c *GuidelineFileClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GuidelineFile = append(c.inters.GuidelineFile, interceptors...)
+}
+
+// Create returns a builder for creating a GuidelineFile entity.
+func (c *GuidelineFileClient) Create() *GuidelineFileCreate {
+	mutation := newGuidelineFileMutation(c.config, OpCreate)
+	return &GuidelineFileCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GuidelineFile entities.
+func (c *GuidelineFileClient) CreateBulk(builders ...*GuidelineFileCreate) *GuidelineFileCreateBulk {
+	return &GuidelineFileCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GuidelineFileClient) MapCreateBulk(slice any, setFunc func(*GuidelineFileCreate, int)) *GuidelineFileCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GuidelineFileCreateBulk{err: fmt.Errorf("calling to GuidelineFileClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GuidelineFileCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GuidelineFileCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GuidelineFile.
+func (c *GuidelineFileClient) Update() *GuidelineFileUpdate {
+	mutation := newGuidelineFileMutation(c.config, OpUpdate)
+	return &GuidelineFileUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GuidelineFileClient) UpdateOne(_m *GuidelineFile) *GuidelineFileUpdateOne {
+	mutation := newGuidelineFileMutation(c.config, OpUpdateOne, withGuidelineFile(_m))
+	return &GuidelineFileUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GuidelineFileClient) UpdateOneID(id int64) *GuidelineFileUpdateOne {
+	mutation := newGuidelineFileMutation(c.config, OpUpdateOne, withGuidelineFileID(id))
+	return &GuidelineFileUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GuidelineFile.
+func (c *GuidelineFileClient) Delete() *GuidelineFileDelete {
+	mutation := newGuidelineFileMutation(c.config, OpDelete)
+	return &GuidelineFileDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GuidelineFileClient) DeleteOne(_m *GuidelineFile) *GuidelineFileDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GuidelineFileClient) DeleteOneID(id int64) *GuidelineFileDeleteOne {
+	builder := c.Delete().Where(guidelinefile.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GuidelineFileDeleteOne{builder}
+}
+
+// Query returns a query builder for GuidelineFile.
+func (c *GuidelineFileClient) Query() *GuidelineFileQuery {
+	return &GuidelineFileQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGuidelineFile},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GuidelineFile entity by its id.
+func (c *GuidelineFileClient) Get(ctx context.Context, id int64) (*GuidelineFile, error) {
+	return c.Query().Where(guidelinefile.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GuidelineFileClient) GetX(ctx context.Context, id int64) *GuidelineFile {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGuideline queries the guideline edge of a GuidelineFile.
+func (c *GuidelineFileClient) QueryGuideline(_m *GuidelineFile) *GuidelineQuery {
+	query := (&GuidelineClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelinefile.Table, guidelinefile.FieldID, id),
+			sqlgraph.To(guideline.Table, guideline.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, guidelinefile.GuidelineTable, guidelinefile.GuidelineColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRevisions queries the revisions edge of a GuidelineFile.
+func (c *GuidelineFileClient) QueryRevisions(_m *GuidelineFile) *GuidelineRevisionQuery {
+	query := (&GuidelineRevisionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelinefile.Table, guidelinefile.FieldID, id),
+			sqlgraph.To(guidelinerevision.Table, guidelinerevision.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, guidelinefile.RevisionsTable, guidelinefile.RevisionsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryUploader queries the uploader edge of a GuidelineFile.
+func (c *GuidelineFileClient) QueryUploader(_m *GuidelineFile) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelinefile.Table, guidelinefile.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, guidelinefile.UploaderTable, guidelinefile.UploaderColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GuidelineFileClient) Hooks() []Hook {
+	return c.hooks.GuidelineFile
+}
+
+// Interceptors returns the client interceptors.
+func (c *GuidelineFileClient) Interceptors() []Interceptor {
+	return c.inters.GuidelineFile
+}
+
+func (c *GuidelineFileClient) mutate(ctx context.Context, m *GuidelineFileMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GuidelineFileCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GuidelineFileUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GuidelineFileUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GuidelineFileDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GuidelineFile mutation op: %q", m.Op())
+	}
+}
+
+// GuidelinePageClaimClient is a client for the GuidelinePageClaim schema.
+type GuidelinePageClaimClient struct {
+	config
+}
+
+// NewGuidelinePageClaimClient returns a client for the GuidelinePageClaim from the given config.
+func NewGuidelinePageClaimClient(c config) *GuidelinePageClaimClient {
+	return &GuidelinePageClaimClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `guidelinepageclaim.Hooks(f(g(h())))`.
+func (c *GuidelinePageClaimClient) Use(hooks ...Hook) {
+	c.hooks.GuidelinePageClaim = append(c.hooks.GuidelinePageClaim, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `guidelinepageclaim.Intercept(f(g(h())))`.
+func (c *GuidelinePageClaimClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GuidelinePageClaim = append(c.inters.GuidelinePageClaim, interceptors...)
+}
+
+// Create returns a builder for creating a GuidelinePageClaim entity.
+func (c *GuidelinePageClaimClient) Create() *GuidelinePageClaimCreate {
+	mutation := newGuidelinePageClaimMutation(c.config, OpCreate)
+	return &GuidelinePageClaimCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GuidelinePageClaim entities.
+func (c *GuidelinePageClaimClient) CreateBulk(builders ...*GuidelinePageClaimCreate) *GuidelinePageClaimCreateBulk {
+	return &GuidelinePageClaimCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GuidelinePageClaimClient) MapCreateBulk(slice any, setFunc func(*GuidelinePageClaimCreate, int)) *GuidelinePageClaimCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GuidelinePageClaimCreateBulk{err: fmt.Errorf("calling to GuidelinePageClaimClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GuidelinePageClaimCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GuidelinePageClaimCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GuidelinePageClaim.
+func (c *GuidelinePageClaimClient) Update() *GuidelinePageClaimUpdate {
+	mutation := newGuidelinePageClaimMutation(c.config, OpUpdate)
+	return &GuidelinePageClaimUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GuidelinePageClaimClient) UpdateOne(_m *GuidelinePageClaim) *GuidelinePageClaimUpdateOne {
+	mutation := newGuidelinePageClaimMutation(c.config, OpUpdateOne, withGuidelinePageClaim(_m))
+	return &GuidelinePageClaimUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GuidelinePageClaimClient) UpdateOneID(id int64) *GuidelinePageClaimUpdateOne {
+	mutation := newGuidelinePageClaimMutation(c.config, OpUpdateOne, withGuidelinePageClaimID(id))
+	return &GuidelinePageClaimUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GuidelinePageClaim.
+func (c *GuidelinePageClaimClient) Delete() *GuidelinePageClaimDelete {
+	mutation := newGuidelinePageClaimMutation(c.config, OpDelete)
+	return &GuidelinePageClaimDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GuidelinePageClaimClient) DeleteOne(_m *GuidelinePageClaim) *GuidelinePageClaimDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GuidelinePageClaimClient) DeleteOneID(id int64) *GuidelinePageClaimDeleteOne {
+	builder := c.Delete().Where(guidelinepageclaim.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GuidelinePageClaimDeleteOne{builder}
+}
+
+// Query returns a query builder for GuidelinePageClaim.
+func (c *GuidelinePageClaimClient) Query() *GuidelinePageClaimQuery {
+	return &GuidelinePageClaimQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGuidelinePageClaim},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GuidelinePageClaim entity by its id.
+func (c *GuidelinePageClaimClient) Get(ctx context.Context, id int64) (*GuidelinePageClaim, error) {
+	return c.Query().Where(guidelinepageclaim.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GuidelinePageClaimClient) GetX(ctx context.Context, id int64) *GuidelinePageClaim {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryRevision queries the revision edge of a GuidelinePageClaim.
+func (c *GuidelinePageClaimClient) QueryRevision(_m *GuidelinePageClaim) *GuidelineRevisionQuery {
+	query := (&GuidelineRevisionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelinepageclaim.Table, guidelinepageclaim.FieldID, id),
+			sqlgraph.To(guidelinerevision.Table, guidelinerevision.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, guidelinepageclaim.RevisionTable, guidelinepageclaim.RevisionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAccount queries the account edge of a GuidelinePageClaim.
+func (c *GuidelinePageClaimClient) QueryAccount(_m *GuidelinePageClaim) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelinepageclaim.Table, guidelinepageclaim.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, guidelinepageclaim.AccountTable, guidelinepageclaim.AccountColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GuidelinePageClaimClient) Hooks() []Hook {
+	return c.hooks.GuidelinePageClaim
+}
+
+// Interceptors returns the client interceptors.
+func (c *GuidelinePageClaimClient) Interceptors() []Interceptor {
+	return c.inters.GuidelinePageClaim
+}
+
+func (c *GuidelinePageClaimClient) mutate(ctx context.Context, m *GuidelinePageClaimMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GuidelinePageClaimCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GuidelinePageClaimUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GuidelinePageClaimUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GuidelinePageClaimDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GuidelinePageClaim mutation op: %q", m.Op())
+	}
+}
+
+// GuidelineRelationClient is a client for the GuidelineRelation schema.
+type GuidelineRelationClient struct {
+	config
+}
+
+// NewGuidelineRelationClient returns a client for the GuidelineRelation from the given config.
+func NewGuidelineRelationClient(c config) *GuidelineRelationClient {
+	return &GuidelineRelationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `guidelinerelation.Hooks(f(g(h())))`.
+func (c *GuidelineRelationClient) Use(hooks ...Hook) {
+	c.hooks.GuidelineRelation = append(c.hooks.GuidelineRelation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `guidelinerelation.Intercept(f(g(h())))`.
+func (c *GuidelineRelationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GuidelineRelation = append(c.inters.GuidelineRelation, interceptors...)
+}
+
+// Create returns a builder for creating a GuidelineRelation entity.
+func (c *GuidelineRelationClient) Create() *GuidelineRelationCreate {
+	mutation := newGuidelineRelationMutation(c.config, OpCreate)
+	return &GuidelineRelationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GuidelineRelation entities.
+func (c *GuidelineRelationClient) CreateBulk(builders ...*GuidelineRelationCreate) *GuidelineRelationCreateBulk {
+	return &GuidelineRelationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GuidelineRelationClient) MapCreateBulk(slice any, setFunc func(*GuidelineRelationCreate, int)) *GuidelineRelationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GuidelineRelationCreateBulk{err: fmt.Errorf("calling to GuidelineRelationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GuidelineRelationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GuidelineRelationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GuidelineRelation.
+func (c *GuidelineRelationClient) Update() *GuidelineRelationUpdate {
+	mutation := newGuidelineRelationMutation(c.config, OpUpdate)
+	return &GuidelineRelationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GuidelineRelationClient) UpdateOne(_m *GuidelineRelation) *GuidelineRelationUpdateOne {
+	mutation := newGuidelineRelationMutation(c.config, OpUpdateOne, withGuidelineRelation(_m))
+	return &GuidelineRelationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GuidelineRelationClient) UpdateOneID(id int64) *GuidelineRelationUpdateOne {
+	mutation := newGuidelineRelationMutation(c.config, OpUpdateOne, withGuidelineRelationID(id))
+	return &GuidelineRelationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GuidelineRelation.
+func (c *GuidelineRelationClient) Delete() *GuidelineRelationDelete {
+	mutation := newGuidelineRelationMutation(c.config, OpDelete)
+	return &GuidelineRelationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GuidelineRelationClient) DeleteOne(_m *GuidelineRelation) *GuidelineRelationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GuidelineRelationClient) DeleteOneID(id int64) *GuidelineRelationDeleteOne {
+	builder := c.Delete().Where(guidelinerelation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GuidelineRelationDeleteOne{builder}
+}
+
+// Query returns a query builder for GuidelineRelation.
+func (c *GuidelineRelationClient) Query() *GuidelineRelationQuery {
+	return &GuidelineRelationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGuidelineRelation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GuidelineRelation entity by its id.
+func (c *GuidelineRelationClient) Get(ctx context.Context, id int64) (*GuidelineRelation, error) {
+	return c.Query().Where(guidelinerelation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GuidelineRelationClient) GetX(ctx context.Context, id int64) *GuidelineRelation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGuideline queries the guideline edge of a GuidelineRelation.
+func (c *GuidelineRelationClient) QueryGuideline(_m *GuidelineRelation) *GuidelineQuery {
+	query := (&GuidelineClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelinerelation.Table, guidelinerelation.FieldID, id),
+			sqlgraph.To(guideline.Table, guideline.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, guidelinerelation.GuidelineTable, guidelinerelation.GuidelineColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTarget queries the target edge of a GuidelineRelation.
+func (c *GuidelineRelationClient) QueryTarget(_m *GuidelineRelation) *GuidelineQuery {
+	query := (&GuidelineClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelinerelation.Table, guidelinerelation.FieldID, id),
+			sqlgraph.To(guideline.Table, guideline.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, guidelinerelation.TargetTable, guidelinerelation.TargetColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GuidelineRelationClient) Hooks() []Hook {
+	return c.hooks.GuidelineRelation
+}
+
+// Interceptors returns the client interceptors.
+func (c *GuidelineRelationClient) Interceptors() []Interceptor {
+	return c.inters.GuidelineRelation
+}
+
+func (c *GuidelineRelationClient) mutate(ctx context.Context, m *GuidelineRelationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GuidelineRelationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GuidelineRelationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GuidelineRelationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GuidelineRelationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GuidelineRelation mutation op: %q", m.Op())
+	}
+}
+
+// GuidelineRevisionClient is a client for the GuidelineRevision schema.
+type GuidelineRevisionClient struct {
+	config
+}
+
+// NewGuidelineRevisionClient returns a client for the GuidelineRevision from the given config.
+func NewGuidelineRevisionClient(c config) *GuidelineRevisionClient {
+	return &GuidelineRevisionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `guidelinerevision.Hooks(f(g(h())))`.
+func (c *GuidelineRevisionClient) Use(hooks ...Hook) {
+	c.hooks.GuidelineRevision = append(c.hooks.GuidelineRevision, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `guidelinerevision.Intercept(f(g(h())))`.
+func (c *GuidelineRevisionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.GuidelineRevision = append(c.inters.GuidelineRevision, interceptors...)
+}
+
+// Create returns a builder for creating a GuidelineRevision entity.
+func (c *GuidelineRevisionClient) Create() *GuidelineRevisionCreate {
+	mutation := newGuidelineRevisionMutation(c.config, OpCreate)
+	return &GuidelineRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of GuidelineRevision entities.
+func (c *GuidelineRevisionClient) CreateBulk(builders ...*GuidelineRevisionCreate) *GuidelineRevisionCreateBulk {
+	return &GuidelineRevisionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *GuidelineRevisionClient) MapCreateBulk(slice any, setFunc func(*GuidelineRevisionCreate, int)) *GuidelineRevisionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &GuidelineRevisionCreateBulk{err: fmt.Errorf("calling to GuidelineRevisionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*GuidelineRevisionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &GuidelineRevisionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for GuidelineRevision.
+func (c *GuidelineRevisionClient) Update() *GuidelineRevisionUpdate {
+	mutation := newGuidelineRevisionMutation(c.config, OpUpdate)
+	return &GuidelineRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *GuidelineRevisionClient) UpdateOne(_m *GuidelineRevision) *GuidelineRevisionUpdateOne {
+	mutation := newGuidelineRevisionMutation(c.config, OpUpdateOne, withGuidelineRevision(_m))
+	return &GuidelineRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *GuidelineRevisionClient) UpdateOneID(id int64) *GuidelineRevisionUpdateOne {
+	mutation := newGuidelineRevisionMutation(c.config, OpUpdateOne, withGuidelineRevisionID(id))
+	return &GuidelineRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for GuidelineRevision.
+func (c *GuidelineRevisionClient) Delete() *GuidelineRevisionDelete {
+	mutation := newGuidelineRevisionMutation(c.config, OpDelete)
+	return &GuidelineRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *GuidelineRevisionClient) DeleteOne(_m *GuidelineRevision) *GuidelineRevisionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *GuidelineRevisionClient) DeleteOneID(id int64) *GuidelineRevisionDeleteOne {
+	builder := c.Delete().Where(guidelinerevision.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &GuidelineRevisionDeleteOne{builder}
+}
+
+// Query returns a query builder for GuidelineRevision.
+func (c *GuidelineRevisionClient) Query() *GuidelineRevisionQuery {
+	return &GuidelineRevisionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeGuidelineRevision},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a GuidelineRevision entity by its id.
+func (c *GuidelineRevisionClient) Get(ctx context.Context, id int64) (*GuidelineRevision, error) {
+	return c.Query().Where(guidelinerevision.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *GuidelineRevisionClient) GetX(ctx context.Context, id int64) *GuidelineRevision {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGuideline queries the guideline edge of a GuidelineRevision.
+func (c *GuidelineRevisionClient) QueryGuideline(_m *GuidelineRevision) *GuidelineQuery {
+	query := (&GuidelineClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelinerevision.Table, guidelinerevision.FieldID, id),
+			sqlgraph.To(guideline.Table, guideline.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, guidelinerevision.GuidelineTable, guidelinerevision.GuidelineColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryFile queries the file edge of a GuidelineRevision.
+func (c *GuidelineRevisionClient) QueryFile(_m *GuidelineRevision) *GuidelineFileQuery {
+	query := (&GuidelineFileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelinerevision.Table, guidelinerevision.FieldID, id),
+			sqlgraph.To(guidelinefile.Table, guidelinefile.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, guidelinerevision.FileTable, guidelinerevision.FileColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryBlocks queries the blocks edge of a GuidelineRevision.
+func (c *GuidelineRevisionClient) QueryBlocks(_m *GuidelineRevision) *GuidelineBlockQuery {
+	query := (&GuidelineBlockClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelinerevision.Table, guidelinerevision.FieldID, id),
+			sqlgraph.To(guidelineblock.Table, guidelineblock.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, guidelinerevision.BlocksTable, guidelinerevision.BlocksColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPageClaims queries the page_claims edge of a GuidelineRevision.
+func (c *GuidelineRevisionClient) QueryPageClaims(_m *GuidelineRevision) *GuidelinePageClaimQuery {
+	query := (&GuidelinePageClaimClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelinerevision.Table, guidelinerevision.FieldID, id),
+			sqlgraph.To(guidelinepageclaim.Table, guidelinepageclaim.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, guidelinerevision.PageClaimsTable, guidelinerevision.PageClaimsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCreator queries the creator edge of a GuidelineRevision.
+func (c *GuidelineRevisionClient) QueryCreator(_m *GuidelineRevision) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelinerevision.Table, guidelinerevision.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, guidelinerevision.CreatorTable, guidelinerevision.CreatorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QuerySubmitter queries the submitter edge of a GuidelineRevision.
+func (c *GuidelineRevisionClient) QuerySubmitter(_m *GuidelineRevision) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelinerevision.Table, guidelinerevision.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, guidelinerevision.SubmitterTable, guidelinerevision.SubmitterColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryReviewRequester queries the review_requester edge of a GuidelineRevision.
+func (c *GuidelineRevisionClient) QueryReviewRequester(_m *GuidelineRevision) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelinerevision.Table, guidelinerevision.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, guidelinerevision.ReviewRequesterTable, guidelinerevision.ReviewRequesterColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryApprover queries the approver edge of a GuidelineRevision.
+func (c *GuidelineRevisionClient) QueryApprover(_m *GuidelineRevision) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelinerevision.Table, guidelinerevision.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, guidelinerevision.ApproverTable, guidelinerevision.ApproverColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPublisher queries the publisher edge of a GuidelineRevision.
+func (c *GuidelineRevisionClient) QueryPublisher(_m *GuidelineRevision) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(guidelinerevision.Table, guidelinerevision.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, guidelinerevision.PublisherTable, guidelinerevision.PublisherColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *GuidelineRevisionClient) Hooks() []Hook {
+	return c.hooks.GuidelineRevision
+}
+
+// Interceptors returns the client interceptors.
+func (c *GuidelineRevisionClient) Interceptors() []Interceptor {
+	return c.inters.GuidelineRevision
+}
+
+func (c *GuidelineRevisionClient) mutate(ctx context.Context, m *GuidelineRevisionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&GuidelineRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&GuidelineRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&GuidelineRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&GuidelineRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown GuidelineRevision mutation op: %q", m.Op())
 	}
 }
 
@@ -1372,6 +2837,155 @@ func (c *RoleParentClient) mutate(ctx context.Context, m *RoleParentMutation) (V
 	}
 }
 
+// StudioAuthorizationClient is a client for the StudioAuthorization schema.
+type StudioAuthorizationClient struct {
+	config
+}
+
+// NewStudioAuthorizationClient returns a client for the StudioAuthorization from the given config.
+func NewStudioAuthorizationClient(c config) *StudioAuthorizationClient {
+	return &StudioAuthorizationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `studioauthorization.Hooks(f(g(h())))`.
+func (c *StudioAuthorizationClient) Use(hooks ...Hook) {
+	c.hooks.StudioAuthorization = append(c.hooks.StudioAuthorization, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `studioauthorization.Intercept(f(g(h())))`.
+func (c *StudioAuthorizationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.StudioAuthorization = append(c.inters.StudioAuthorization, interceptors...)
+}
+
+// Create returns a builder for creating a StudioAuthorization entity.
+func (c *StudioAuthorizationClient) Create() *StudioAuthorizationCreate {
+	mutation := newStudioAuthorizationMutation(c.config, OpCreate)
+	return &StudioAuthorizationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of StudioAuthorization entities.
+func (c *StudioAuthorizationClient) CreateBulk(builders ...*StudioAuthorizationCreate) *StudioAuthorizationCreateBulk {
+	return &StudioAuthorizationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *StudioAuthorizationClient) MapCreateBulk(slice any, setFunc func(*StudioAuthorizationCreate, int)) *StudioAuthorizationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &StudioAuthorizationCreateBulk{err: fmt.Errorf("calling to StudioAuthorizationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*StudioAuthorizationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &StudioAuthorizationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for StudioAuthorization.
+func (c *StudioAuthorizationClient) Update() *StudioAuthorizationUpdate {
+	mutation := newStudioAuthorizationMutation(c.config, OpUpdate)
+	return &StudioAuthorizationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *StudioAuthorizationClient) UpdateOne(_m *StudioAuthorization) *StudioAuthorizationUpdateOne {
+	mutation := newStudioAuthorizationMutation(c.config, OpUpdateOne, withStudioAuthorization(_m))
+	return &StudioAuthorizationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *StudioAuthorizationClient) UpdateOneID(id int64) *StudioAuthorizationUpdateOne {
+	mutation := newStudioAuthorizationMutation(c.config, OpUpdateOne, withStudioAuthorizationID(id))
+	return &StudioAuthorizationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for StudioAuthorization.
+func (c *StudioAuthorizationClient) Delete() *StudioAuthorizationDelete {
+	mutation := newStudioAuthorizationMutation(c.config, OpDelete)
+	return &StudioAuthorizationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *StudioAuthorizationClient) DeleteOne(_m *StudioAuthorization) *StudioAuthorizationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *StudioAuthorizationClient) DeleteOneID(id int64) *StudioAuthorizationDeleteOne {
+	builder := c.Delete().Where(studioauthorization.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &StudioAuthorizationDeleteOne{builder}
+}
+
+// Query returns a query builder for StudioAuthorization.
+func (c *StudioAuthorizationClient) Query() *StudioAuthorizationQuery {
+	return &StudioAuthorizationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeStudioAuthorization},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a StudioAuthorization entity by its id.
+func (c *StudioAuthorizationClient) Get(ctx context.Context, id int64) (*StudioAuthorization, error) {
+	return c.Query().Where(studioauthorization.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *StudioAuthorizationClient) GetX(ctx context.Context, id int64) *StudioAuthorization {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryAccount queries the account edge of a StudioAuthorization.
+func (c *StudioAuthorizationClient) QueryAccount(_m *StudioAuthorization) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(studioauthorization.Table, studioauthorization.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, studioauthorization.AccountTable, studioauthorization.AccountColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *StudioAuthorizationClient) Hooks() []Hook {
+	return c.hooks.StudioAuthorization
+}
+
+// Interceptors returns the client interceptors.
+func (c *StudioAuthorizationClient) Interceptors() []Interceptor {
+	return c.inters.StudioAuthorization
+}
+
+func (c *StudioAuthorizationClient) mutate(ctx context.Context, m *StudioAuthorizationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&StudioAuthorizationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&StudioAuthorizationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&StudioAuthorizationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&StudioAuthorizationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown StudioAuthorization mutation op: %q", m.Op())
+	}
+}
+
 // VerificationCodeClient is a client for the VerificationCode schema.
 type VerificationCodeClient struct {
 	config
@@ -1524,11 +3138,39 @@ func (c *VerificationCodeClient) mutate(ctx context.Context, m *VerificationCode
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		AccessLog, Account, AccountRole, PermissionNode, RefreshToken, Role, RoleParent,
+		AccessLog, Account, AccountRole, Guideline, GuidelineBlock, GuidelineBlockEdit,
+		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
+		PermissionNode, RefreshToken, Role, RoleParent, StudioAuthorization,
 		VerificationCode []ent.Hook
 	}
 	inters struct {
-		AccessLog, Account, AccountRole, PermissionNode, RefreshToken, Role, RoleParent,
+		AccessLog, Account, AccountRole, Guideline, GuidelineBlock, GuidelineBlockEdit,
+		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
+		PermissionNode, RefreshToken, Role, RoleParent, StudioAuthorization,
 		VerificationCode []ent.Interceptor
 	}
 )
+
+// ExecContext allows calling the underlying ExecContext method of the driver if it is supported by it.
+// See, database/sql#DB.ExecContext for more information.
+func (c *config) ExecContext(ctx context.Context, query string, args ...any) (stdsql.Result, error) {
+	ex, ok := c.driver.(interface {
+		ExecContext(context.Context, string, ...any) (stdsql.Result, error)
+	})
+	if !ok {
+		return nil, fmt.Errorf("Driver.ExecContext is not supported")
+	}
+	return ex.ExecContext(ctx, query, args...)
+}
+
+// QueryContext allows calling the underlying QueryContext method of the driver if it is supported by it.
+// See, database/sql#DB.QueryContext for more information.
+func (c *config) QueryContext(ctx context.Context, query string, args ...any) (*stdsql.Rows, error) {
+	q, ok := c.driver.(interface {
+		QueryContext(context.Context, string, ...any) (*stdsql.Rows, error)
+	})
+	if !ok {
+		return nil, fmt.Errorf("Driver.QueryContext is not supported")
+	}
+	return q.QueryContext(ctx, query, args...)
+}

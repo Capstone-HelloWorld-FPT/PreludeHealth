@@ -10,6 +10,7 @@ import (
 	faccounts "preludehealth/backend/internal/features/accounts"
 	"preludehealth/backend/internal/features/assistant"
 	fauth "preludehealth/backend/internal/features/auth"
+	"preludehealth/backend/internal/features/guidelines"
 	fperms "preludehealth/backend/internal/features/permissions"
 	"preludehealth/backend/internal/features/profile"
 	"preludehealth/backend/internal/features/roles"
@@ -49,6 +50,7 @@ func NewApp(cfg config.Config, client *ent.Client, aiSvc *assistant.Service) (ht
 		IsProduction: cfg.IsProduction(),
 	}
 	s3 := &storage.S3Signer{
+		Endpoint:       cfg.S3Endpoint,
 		PublicEndpoint: cfg.S3PublicEndpoint,
 		Region:         cfg.S3Region,
 		Bucket:         cfg.S3PrivateBucket,
@@ -65,6 +67,7 @@ func NewApp(cfg config.Config, client *ent.Client, aiSvc *assistant.Service) (ht
 	authFeature := &fauth.Feature{
 		DB:      client,
 		Tokens:  tokens,
+		Checker: checker,
 		Limiter: pauth.NewRateLimiter(),
 		Mailer:  mail,
 		OTPTTL:  cfg.OTPTTL,
@@ -85,6 +88,7 @@ func NewApp(cfg config.Config, client *ent.Client, aiSvc *assistant.Service) (ht
 	fperms.Register(authed, client, checker)
 	roles.Register(authed, client, checker)
 	faccounts.Register(authed, client, checker)
+	guidelines.Register(authed, mux, authenticator, &guidelines.Feature{DB: client, Checker: checker, Files: s3})
 	assistant.Register(authed, mux, aiSvc, authenticator)
 
 	return mux, api

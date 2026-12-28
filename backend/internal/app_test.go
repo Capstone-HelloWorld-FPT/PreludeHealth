@@ -6,8 +6,10 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -38,10 +40,34 @@ func newApp(t *testing.T) *app {
 	client, sqlDB := dbtest.New(t)
 	cfg := config.Config{
 		AppName: "Test", JWTSecret: strings.Repeat("s", 32), JWTAccessTTL: 15 * time.Minute, JWTRefreshTTL: time.Hour,
-		OTPTTL: 5 * time.Minute, SuperAdmins: []string{superAdmin},
+		OTPTTL: 5 * time.Minute, SuperAdmins: []string{superAdmin}, S3Endpoint: fakeBucket(t), S3PrivateBucket: "private",
 	}
 	handler, _ := internal.NewApp(cfg, client, nil)
 	return &app{T: t, handler: handler, db: client, sql: sqlDB}
+}
+
+// fakeBucket keeps objects in memory.
+func fakeBucket(t *testing.T) string {
+	var objects sync.Map
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodPut:
+			content, _ := io.ReadAll(r.Body)
+			objects.Store(r.URL.Path, content)
+		case http.MethodGet:
+			content, ok := objects.Load(r.URL.Path)
+			if !ok {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+			_, _ = w.Write(content.([]byte))
+		case http.MethodDelete:
+			objects.Delete(r.URL.Path)
+			w.WriteHeader(http.StatusNoContent)
+		}
+	}))
+	t.Cleanup(server.Close)
+	return server.URL
 }
 
 type response struct {
@@ -80,7 +106,7 @@ func (r response) want(status int) response {
 	return r
 }
 
-// get reads a value such as "role.id" from the JSON body.
+// get reads a value such as "role.id" or "roles.0.id" from the JSON body.
 func (r response) get(path string) any {
 	r.t.Helper()
 	var value any
@@ -88,6 +114,14 @@ func (r response) get(path string) any {
 		r.t.Fatal(err)
 	}
 	for key := range strings.SplitSeq(path, ".") {
+		if list, ok := value.([]any); ok {
+			i, err := strconv.Atoi(key)
+			if err != nil || i >= len(list) {
+				r.t.Fatalf("no %q in %s", path, r.Body)
+			}
+			value = list[i]
+			continue
+		}
 		value = value.(map[string]any)[key]
 	}
 	return value
