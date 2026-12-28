@@ -111,7 +111,7 @@ async fn admin_can_manage_roles_and_inherit_permissions(app: Application) -> lar
         .post("/api/roles")
         .token(&token)
         .json(json!({
-            "name": "doctor",
+            "name": "senior_doctor",
             "display_name": "Bác sĩ",
             "weight": 50,
         }))
@@ -420,15 +420,14 @@ async fn token_for(account: &Account) -> laravel::Result<String> {
 }
 
 #[laravel::test(app = app_with_super_admin)]
-async fn super_admins_from_config_hold_every_permission(app: Application) -> laravel::Result<()> {
+async fn super_admins_from_config_hold_every_permission_but_medical_records(app: Application) -> laravel::Result<()> {
     let root = create!(Account::factory() { email: ROOT }).await?;
     let token = token_for(&root).await?;
 
     app.get("/api/roles").token(&token).await.assert_ok();
-    assert!(
-        root.has_permission(Permission::AuditLogsView, &PermissionContext::global())
-            .await?
-    );
+    let global = PermissionContext::global();
+    assert!(root.has_permission(Permission::AuditLogsView, &global).await?);
+    assert!(!root.has_permission(Permission::PatientsRecordsView, &global).await?);
 
     let accounts = app.get("/api/accounts").token(&token).await.json();
     assert_eq!(accounts["accounts"][0]["is_super_admin"], true);

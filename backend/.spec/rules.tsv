@@ -34,7 +34,7 @@ BR-60-32	Không có ai quyết	BE-13	todo
 BR-60-33	Từ chối chuyển viện, không rõ danh tính	BE-11	todo		
 BR-60-34	Họ tên, ngày sinh: bản nào đúng	BE-10	conflict		PATCH /api/profile đang cho mọi người tự sửa họ tên, ngày sinh; SRS chỉ cho người nhà
 BR-61-01	Điều kiện gán	BE-15	todo		
-BR-61-02	Trưởng khoa	BE-04	todo		
+BR-61-02	Trưởng khoa	BE-04	done	tests/department_head.rs::an_administrator_chooses_the_only_head tests/department_head.rs::a_doctor_who_does_not_qualify_cannot_be_the_head	Phần xem bệnh án của mọi người bệnh theo dõi ở BR-62-15
 BR-61-03	Danh sách bác sĩ	BE-15	todo		
 BR-61-04	Chọn hợp lệ	BE-15	todo		Trên main (c9611a2) doctors.max_patients đã cho để trống
 BR-61-05	Yêu cầu đổi	BE-16	todo		
@@ -245,8 +245,8 @@ BR-105-14	Giờ đã đăng ký hành nghề	BE-08	todo
 BR-105-15	Khung giờ và sức chứa	BE-08	todo		
 BR-105-16	Người bệnh xin đổi hoặc hủy	BE-29	todo		
 BR-105-17	Trạng thái CANCELLED	BE-29	todo		
-BR-106-01	Ai thiết lập	BE-04	todo		
-BR-106-02	Trưởng khoa	BE-04	todo		
+BR-106-01	Ai thiết lập	BE-04	partial	tests/department_head.rs::only_an_administrator_chooses_the_head tests/department_head.rs::the_clinics_roles_exist_and_cannot_be_deleted	Đã có vai trò, cờ Trưởng khoa và quyền quản lý tài khoản. Chưa có API cấu hình (BE-03, BE-06) và tạo tài khoản nhân viên (BE-07) để chặn lễ tân, bác sĩ thường, KTV
+BR-106-02	Trưởng khoa	BE-04	done	tests/department_head.rs::an_administrator_chooses_the_only_head tests/department_head.rs::a_doctor_who_does_not_qualify_cannot_be_the_head	Phần xem bệnh án của mọi người bệnh theo dõi ở BR-62-15
 BR-106-03	Thông tin phòng khám	BE-06	todo		
 BR-106-04	Danh mục kỹ thuật	BE-06	todo		
 BR-106-05	Hồ sơ bác sĩ và KTV	BE-07	todo		
@@ -257,7 +257,7 @@ BR-106-09	Cho nghỉ	BE-42	todo
 BR-106-10	Tài khoản nhân viên	BE-07	partial		Đã chặn đăng nhập khi bị khóa; chưa có API tạo, khóa, mở khóa
 BR-106-11	Con số cấu hình	BE-03	todo		
 BR-106-12	Dấu hiệu dừng tập	BE-06	conflict		Severity đang là mild, moderate, severe; SRS: chỉ ghi nhận, cần chú ý, khẩn cấp
-BR-106-13	Trưởng khoa vắng, ủy quyền	BE-04	todo		
+BR-106-13	Trưởng khoa vắng, ủy quyền	BE-04	partial	tests/department_head.rs::a_delegate_acts_for_the_head_only_while_it_runs tests/department_head.rs::a_revoked_delegation_stops_at_once tests/department_head.rs::ninety_days_away_needs_a_written_approval tests/department_head.rs::a_long_absence_is_reminded_on_the_15th_90th_and_180th_day tests/department_head.rs::a_delegate_chooses_the_second_approver_in_the_heads_name tests/department_head.rs::a_delegation_that_runs_out_is_logged_once	Đã đủ theo SRS, nhưng test với file giả; cần chạy lại với file thật của BE-05
 BR-106-14	Dữ liệu demo	-	outside		Nhãn DEMO do giao diện hiện
 BR-106-15	Nhật ký	BE-07	todo		
 BR-106-16	Người duyệt thứ hai	BE-36	todo		

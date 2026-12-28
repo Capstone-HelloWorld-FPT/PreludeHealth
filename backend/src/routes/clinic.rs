@@ -2,4 +2,12 @@
 
 use laravel::prelude::*;
 
-pub fn routes(_route: &mut Router) {}
+use crate::http::handlers::{department_head, head_delegations};
+
+pub fn routes(route: &mut Router) {
+    route.put("/department-head", department_head::update);
+
+    route.get("/head-delegations", head_delegations::index);
+    route.post("/head-delegations", head_delegations::store);
+    route.delete("/head-delegations/{delegation}", head_delegations::destroy);
+}
