@@ -38,6 +38,48 @@ func (_c *AccessLogCreate) SetNillableAccountID(v *int64) *AccessLogCreate {
 	return _c
 }
 
+// SetActorRole sets the "actor_role" field.
+func (_c *AccessLogCreate) SetActorRole(v string) *AccessLogCreate {
+	_c.mutation.SetActorRole(v)
+	return _c
+}
+
+// SetNillableActorRole sets the "actor_role" field if the given value is not nil.
+func (_c *AccessLogCreate) SetNillableActorRole(v *string) *AccessLogCreate {
+	if v != nil {
+		_c.SetActorRole(*v)
+	}
+	return _c
+}
+
+// SetPatientID sets the "patient_id" field.
+func (_c *AccessLogCreate) SetPatientID(v uuid.UUID) *AccessLogCreate {
+	_c.mutation.SetPatientID(v)
+	return _c
+}
+
+// SetNillablePatientID sets the "patient_id" field if the given value is not nil.
+func (_c *AccessLogCreate) SetNillablePatientID(v *uuid.UUID) *AccessLogCreate {
+	if v != nil {
+		_c.SetPatientID(*v)
+	}
+	return _c
+}
+
+// SetEpisodeID sets the "episode_id" field.
+func (_c *AccessLogCreate) SetEpisodeID(v uuid.UUID) *AccessLogCreate {
+	_c.mutation.SetEpisodeID(v)
+	return _c
+}
+
+// SetNillableEpisodeID sets the "episode_id" field if the given value is not nil.
+func (_c *AccessLogCreate) SetNillableEpisodeID(v *uuid.UUID) *AccessLogCreate {
+	if v != nil {
+		_c.SetEpisodeID(*v)
+	}
+	return _c
+}
+
 // SetAction sets the "action" field.
 func (_c *AccessLogCreate) SetAction(v string) *AccessLogCreate {
 	_c.mutation.SetAction(v)
@@ -193,6 +235,11 @@ func (_c *AccessLogCreate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *AccessLogCreate) check() error {
+	if v, ok := _c.mutation.ActorRole(); ok {
+		if err := accesslog.ActorRoleValidator(v); err != nil {
+			return &ValidationError{Name: "actor_role", err: fmt.Errorf(`ent: validator failed for field "AccessLog.actor_role": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Action(); !ok {
 		return &ValidationError{Name: "action", err: errors.New(`ent: missing required field "AccessLog.action"`)}
 	}
@@ -267,6 +314,18 @@ func (_c *AccessLogCreate) createSpec() (*AccessLog, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.AccountID(); ok {
 		_spec.SetField(accesslog.FieldAccountID, field.TypeInt64, value)
 		_node.AccountID = &value
+	}
+	if value, ok := _c.mutation.ActorRole(); ok {
+		_spec.SetField(accesslog.FieldActorRole, field.TypeString, value)
+		_node.ActorRole = &value
+	}
+	if value, ok := _c.mutation.PatientID(); ok {
+		_spec.SetField(accesslog.FieldPatientID, field.TypeUUID, value)
+		_node.PatientID = &value
+	}
+	if value, ok := _c.mutation.EpisodeID(); ok {
+		_spec.SetField(accesslog.FieldEpisodeID, field.TypeUUID, value)
+		_node.EpisodeID = &value
 	}
 	if value, ok := _c.mutation.Action(); ok {
 		_spec.SetField(accesslog.FieldAction, field.TypeString, value)
@@ -369,6 +428,60 @@ func (u *AccessLogUpsert) AddAccountID(v int64) *AccessLogUpsert {
 // ClearAccountID clears the value of the "account_id" field.
 func (u *AccessLogUpsert) ClearAccountID() *AccessLogUpsert {
 	u.SetNull(accesslog.FieldAccountID)
+	return u
+}
+
+// SetActorRole sets the "actor_role" field.
+func (u *AccessLogUpsert) SetActorRole(v string) *AccessLogUpsert {
+	u.Set(accesslog.FieldActorRole, v)
+	return u
+}
+
+// UpdateActorRole sets the "actor_role" field to the value that was provided on create.
+func (u *AccessLogUpsert) UpdateActorRole() *AccessLogUpsert {
+	u.SetExcluded(accesslog.FieldActorRole)
+	return u
+}
+
+// ClearActorRole clears the value of the "actor_role" field.
+func (u *AccessLogUpsert) ClearActorRole() *AccessLogUpsert {
+	u.SetNull(accesslog.FieldActorRole)
+	return u
+}
+
+// SetPatientID sets the "patient_id" field.
+func (u *AccessLogUpsert) SetPatientID(v uuid.UUID) *AccessLogUpsert {
+	u.Set(accesslog.FieldPatientID, v)
+	return u
+}
+
+// UpdatePatientID sets the "patient_id" field to the value that was provided on create.
+func (u *AccessLogUpsert) UpdatePatientID() *AccessLogUpsert {
+	u.SetExcluded(accesslog.FieldPatientID)
+	return u
+}
+
+// ClearPatientID clears the value of the "patient_id" field.
+func (u *AccessLogUpsert) ClearPatientID() *AccessLogUpsert {
+	u.SetNull(accesslog.FieldPatientID)
+	return u
+}
+
+// SetEpisodeID sets the "episode_id" field.
+func (u *AccessLogUpsert) SetEpisodeID(v uuid.UUID) *AccessLogUpsert {
+	u.Set(accesslog.FieldEpisodeID, v)
+	return u
+}
+
+// UpdateEpisodeID sets the "episode_id" field to the value that was provided on create.
+func (u *AccessLogUpsert) UpdateEpisodeID() *AccessLogUpsert {
+	u.SetExcluded(accesslog.FieldEpisodeID)
+	return u
+}
+
+// ClearEpisodeID clears the value of the "episode_id" field.
+func (u *AccessLogUpsert) ClearEpisodeID() *AccessLogUpsert {
+	u.SetNull(accesslog.FieldEpisodeID)
 	return u
 }
 
@@ -523,6 +636,69 @@ func (u *AccessLogUpsertOne) UpdateAccountID() *AccessLogUpsertOne {
 func (u *AccessLogUpsertOne) ClearAccountID() *AccessLogUpsertOne {
 	return u.Update(func(s *AccessLogUpsert) {
 		s.ClearAccountID()
+	})
+}
+
+// SetActorRole sets the "actor_role" field.
+func (u *AccessLogUpsertOne) SetActorRole(v string) *AccessLogUpsertOne {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.SetActorRole(v)
+	})
+}
+
+// UpdateActorRole sets the "actor_role" field to the value that was provided on create.
+func (u *AccessLogUpsertOne) UpdateActorRole() *AccessLogUpsertOne {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.UpdateActorRole()
+	})
+}
+
+// ClearActorRole clears the value of the "actor_role" field.
+func (u *AccessLogUpsertOne) ClearActorRole() *AccessLogUpsertOne {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.ClearActorRole()
+	})
+}
+
+// SetPatientID sets the "patient_id" field.
+func (u *AccessLogUpsertOne) SetPatientID(v uuid.UUID) *AccessLogUpsertOne {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.SetPatientID(v)
+	})
+}
+
+// UpdatePatientID sets the "patient_id" field to the value that was provided on create.
+func (u *AccessLogUpsertOne) UpdatePatientID() *AccessLogUpsertOne {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.UpdatePatientID()
+	})
+}
+
+// ClearPatientID clears the value of the "patient_id" field.
+func (u *AccessLogUpsertOne) ClearPatientID() *AccessLogUpsertOne {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.ClearPatientID()
+	})
+}
+
+// SetEpisodeID sets the "episode_id" field.
+func (u *AccessLogUpsertOne) SetEpisodeID(v uuid.UUID) *AccessLogUpsertOne {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.SetEpisodeID(v)
+	})
+}
+
+// UpdateEpisodeID sets the "episode_id" field to the value that was provided on create.
+func (u *AccessLogUpsertOne) UpdateEpisodeID() *AccessLogUpsertOne {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.UpdateEpisodeID()
+	})
+}
+
+// ClearEpisodeID clears the value of the "episode_id" field.
+func (u *AccessLogUpsertOne) ClearEpisodeID() *AccessLogUpsertOne {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.ClearEpisodeID()
 	})
 }
 
@@ -856,6 +1032,69 @@ func (u *AccessLogUpsertBulk) UpdateAccountID() *AccessLogUpsertBulk {
 func (u *AccessLogUpsertBulk) ClearAccountID() *AccessLogUpsertBulk {
 	return u.Update(func(s *AccessLogUpsert) {
 		s.ClearAccountID()
+	})
+}
+
+// SetActorRole sets the "actor_role" field.
+func (u *AccessLogUpsertBulk) SetActorRole(v string) *AccessLogUpsertBulk {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.SetActorRole(v)
+	})
+}
+
+// UpdateActorRole sets the "actor_role" field to the value that was provided on create.
+func (u *AccessLogUpsertBulk) UpdateActorRole() *AccessLogUpsertBulk {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.UpdateActorRole()
+	})
+}
+
+// ClearActorRole clears the value of the "actor_role" field.
+func (u *AccessLogUpsertBulk) ClearActorRole() *AccessLogUpsertBulk {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.ClearActorRole()
+	})
+}
+
+// SetPatientID sets the "patient_id" field.
+func (u *AccessLogUpsertBulk) SetPatientID(v uuid.UUID) *AccessLogUpsertBulk {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.SetPatientID(v)
+	})
+}
+
+// UpdatePatientID sets the "patient_id" field to the value that was provided on create.
+func (u *AccessLogUpsertBulk) UpdatePatientID() *AccessLogUpsertBulk {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.UpdatePatientID()
+	})
+}
+
+// ClearPatientID clears the value of the "patient_id" field.
+func (u *AccessLogUpsertBulk) ClearPatientID() *AccessLogUpsertBulk {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.ClearPatientID()
+	})
+}
+
+// SetEpisodeID sets the "episode_id" field.
+func (u *AccessLogUpsertBulk) SetEpisodeID(v uuid.UUID) *AccessLogUpsertBulk {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.SetEpisodeID(v)
+	})
+}
+
+// UpdateEpisodeID sets the "episode_id" field to the value that was provided on create.
+func (u *AccessLogUpsertBulk) UpdateEpisodeID() *AccessLogUpsertBulk {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.UpdateEpisodeID()
+	})
+}
+
+// ClearEpisodeID clears the value of the "episode_id" field.
+func (u *AccessLogUpsertBulk) ClearEpisodeID() *AccessLogUpsertBulk {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.ClearEpisodeID()
 	})
 }
 

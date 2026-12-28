@@ -1,0 +1,292 @@
+export type Person = { id: number; full_name: string }
+
+export type Patient = {
+  id: string
+  full_name: string
+  /** YYYY-MM-DD */
+  date_of_birth: string | null
+}
+
+export type Access = {
+  /** The permissions the account holds, such as `appointments.manage`. */
+  nodes: Array<string>
+  /** The API logs every list of patients' records that a super admin opens. */
+  isSuperAdmin: boolean
+}
+
+type VisitStatus =
+  "planned" | "booked" | "checked_in" | "completed" | "missed" | "cancelled"
+
+export type Visit = {
+  id: string
+  patient: Patient
+  doctor: Person
+  covering_doctor: Person | null
+  kind: "first" | "follow_up" | "review"
+  status: VisitStatus
+  /** Null while only the week is planned. */
+  starts_at: string | null
+  ends_at: string | null
+  /** Whether the patient keeps the day when another doctor covers. */
+  patient_choice: "waiting" | "keep_day" | "reschedule" | null
+}
+
+export type TherapySession = {
+  id: string
+  patient: Patient
+  therapist: Person
+  covering_therapist: Person | null
+  status:
+    "booked" | "checked_in" | "recorded" | "not_done" | "missed" | "cancelled"
+  is_assessment_only: boolean
+  starts_at: string
+  ends_at: string
+}
+
+export type DayStatus = Exclude<VisitStatus, "planned"> | "not_done"
+
+/** A visit or a therapy session with a time. */
+export type DayEntry = {
+  id: string
+  kind: Visit["kind"] | "therapy_session" | "assessment"
+  patient: Patient
+  /** Whom the patient meets. */
+  staff: Person
+  isCovering: boolean
+  status: DayStatus
+  starts_at: string
+  ends_at: string | null
+  /** The patient hasn't said whether they keep the day with a covering doctor. */
+  isUnanswered: boolean
+}
+
+export type Notification = {
+  id: string
+  title: string
+  body: string
+  read_at: string | null
+  created_at: string
+}
+
+export type CallTask = {
+  id: string
+  patient: Patient
+  kind:
+    | "choose_day"
+    | "rebook"
+    | "book_planned"
+    | "slot_free"
+    | "tell_change"
+    | "ask_why_cancelled"
+  visit_id: string | null
+  created_at: string
+}
+
+export type TherapyOrder = {
+  id: string
+  patient: Patient
+  kind: "therapy" | "assessment"
+  skill: "physical" | "occupational" | "speech"
+  session_count: number | null
+  preferred_therapist: Person | null
+  created_at: string
+}
+
+export type TherapyOrders = {
+  assigned_by: "receptionist" | "main_doctor"
+  orders: Array<TherapyOrder>
+}
+
+export type TherapistCandidate = {
+  therapist: Person
+  next_slots: Array<{ shift_id: string; starts_at: string }>
+}
+
+export type ClinicalStage = "flaccid" | "spastic" | "integration"
+
+export type Proposal = {
+  id: string
+  patient: Patient
+  kind: "clinical_stage" | "roadmap_change"
+  target_stage: ClinicalStage | null
+  changes: Array<{
+    action: "add" | "remove" | "reduce_dose" | "change"
+    technique_id: string
+    name: string
+    note?: string
+  }>
+  is_for_earlier_version: boolean
+  reason: string
+  sent_by: Person
+  created_at: string
+}
+
+export type DoctorChange = {
+  id: string
+  patient: Patient
+  from: Person
+  to: Person
+  reason: string
+  requested_by: Person
+  created_at: string
+  has_handover: boolean
+}
+
+export type DoctorChangeDetail = {
+  request: DoctorChange
+  handover_note: string | null
+  /** The old main doctor left, so whoever decides writes the handover. */
+  has_from_left: boolean
+}
+
+export type WaitingDraft = {
+  id: string
+  patient: Patient
+  version_no: number
+  created_at: string
+}
+
+export type WaitingStage = {
+  examination_id: string
+  patient: Patient
+  clinical_stage: ClinicalStage
+  reason: string | null
+  proposed_by: Person
+  proposed_at: string
+}
+
+export type WaitingDecisions = {
+  roadmap_drafts: Array<WaitingDraft>
+  clinical_stages: Array<WaitingStage>
+}
+
+export type RoadmapVersionDetail = {
+  version: {
+    items: Array<{
+      id: string
+      name: string
+      dose: string | null
+      frequency: string | null
+      stop_signs: string | null
+      safety_note: string | null
+      group: "suitable" | "caution" | null
+      is_home: boolean
+      home_times_per_day: number | null
+      home_support: string | null
+      home_stop_when: string | null
+      citations: Array<{
+        passage_id: number
+        document_title: string
+        document_number: string
+        heading: string
+        quote: string
+        page: number | null
+      }>
+    }>
+  }
+  /** Names of exercises. */
+  changes_from_current: {
+    added: Array<string>
+    removed: Array<string>
+    changed: Array<string>
+  }
+}
+
+export type DataBreach = {
+  id: string
+  detected_at: string
+  is_attack: boolean
+  data_kinds: string
+  affected_count: number | null
+  consequences: string | null
+  actions_taken: string | null
+  reported_by: Person
+  authority_due_at: string
+  attack_due_at: string | null
+  attack_reported_at: string | null
+  authority_notified_at: string | null
+  patients_notified_at: string | null
+  resolved_at: string | null
+  breach_level: string | null
+}
+
+export type Symptom =
+  | "face_droop"
+  | "weakness"
+  | "speech"
+  | "chest_or_breath"
+  | "faint_or_seizure"
+  | "fall"
+  | "pain"
+  | "other"
+
+/** Somebody feels unwell. Until it is closed they may not exercise. */
+export type UnwellAlert = {
+  id: string
+  episode_id: string
+  patient: Patient
+  phone: string | null
+  level: "urgent" | "attention"
+  symptoms: Array<Symptom>
+  note: string | null
+  reported_by: Person
+  reported_at: string
+  /** Only the main doctor closes it. */
+  may_close: boolean
+}
+
+export type ExerciseResult = "done" | "partial" | "not_done"
+
+export type HomeExercise = {
+  id: string
+  name: string
+  dose: string | null
+  frequency: string | null
+  stop_signs: string | null
+  safety_note: string | null
+  support: string | null
+  stop_when: string | null
+  is_today: boolean
+  times_per_day: number
+  done_today: number
+}
+
+export type MyExercises = {
+  /** Null while they aren't in treatment. */
+  episode_id: string | null
+  state: "none" | "not_agreed" | "paused" | "alert" | "active"
+  exercises: Array<HomeExercise>
+}
+
+type TaskOf<TKind extends string, TItem> = {
+  kind: TKind
+  id: string
+  /** When it began to wait. */
+  since: string
+  item: TItem
+}
+
+/** Something that waits for this account. */
+export type Task =
+  | TaskOf<"alert", UnwellAlert>
+  | TaskOf<"call", CallTask>
+  | TaskOf<"order", TherapyOrder>
+  | TaskOf<"proposal", Proposal>
+  | TaskOf<"handover", DoctorChange>
+  | TaskOf<"doctor_change", DoctorChange>
+  | TaskOf<"draft", WaitingDraft>
+  | TaskOf<"stage", WaitingStage>
+  | TaskOf<"breach", DataBreach>
+
+/** One of the patient's own bookings. */
+export type Appointment = {
+  id: string
+  kind: "visit" | "therapy_session"
+  patient: Patient
+  staff: Person
+  starts_at: string
+  status: "booked" | "checked_in" | (string & {})
+  may_change: boolean
+  /** Another doctor covers the visit, and the patient hasn't said whether to keep the day. */
+  may_choose: boolean
+}

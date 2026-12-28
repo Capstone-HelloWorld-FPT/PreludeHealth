@@ -10,17 +10,22 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AppRouteImport } from './routes/app'
+import { Route as ChatRouteImport } from './routes/chat'
+import { Route as ClinicRouteImport } from './routes/clinic'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ManagementRouteImport } from './routes/management'
+import { Route as PatientsRouteImport } from './routes/patients'
 import { Route as RegisterRouteImport } from './routes/register'
+import { Route as ShiftsRouteImport } from './routes/shifts'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as ManagementIndexRouteImport } from './routes/management/index'
 import { Route as ManagementAuditLogsRouteImport } from './routes/management/audit-logs'
 import { Route as ManagementPermissionsRouteImport } from './routes/management/permissions'
 import { Route as ManagementRolesRouteImport } from './routes/management/roles'
 import { Route as ManagementUsersRouteImport } from './routes/management/users'
+import { Route as PatientsPatientIdRouteImport } from './routes/patients_.$patientId'
+import { Route as SessionsSessionIdRouteImport } from './routes/sessions.$sessionId'
 import { Route as StudioAuthorizeRouteImport } from './routes/studio.authorize'
 import { Route as ManagementDocumentsIndexRouteImport } from './routes/management/documents.index'
 import { Route as ManagementGuidelinesIndexRouteImport } from './routes/management/guidelines.index'
@@ -32,9 +37,14 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppRoute = AppRouteImport.update({
-  id: '/app',
-  path: '/app',
+const ChatRoute = ChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClinicRoute = ClinicRouteImport.update({
+  id: '/clinic',
+  path: '/clinic',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HomeRoute = HomeRouteImport.update({
@@ -52,9 +62,19 @@ const ManagementRoute = ManagementRouteImport.update({
   path: '/management',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PatientsRoute = PatientsRouteImport.update({
+  id: '/patients',
+  path: '/patients',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
   path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShiftsRoute = ShiftsRouteImport.update({
+  id: '/shifts',
+  path: '/shifts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerifyEmailRoute = VerifyEmailRouteImport.update({
@@ -86,6 +106,16 @@ const ManagementUsersRoute = ManagementUsersRouteImport.update({
   id: '/users',
   path: '/users',
   getParentRoute: () => ManagementRoute,
+} as any)
+const PatientsPatientIdRoute = PatientsPatientIdRouteImport.update({
+  id: '/patients_/$patientId',
+  path: '/patients/$patientId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SessionsSessionIdRoute = SessionsSessionIdRouteImport.update({
+  id: '/sessions/$sessionId',
+  path: '/sessions/$sessionId',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const StudioAuthorizeRoute = StudioAuthorizeRouteImport.update({
   id: '/studio/authorize',
@@ -119,16 +149,21 @@ const ManagementDocumentsDocumentIdReviewRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/app': typeof AppRoute
+  '/chat': typeof ChatRoute
+  '/clinic': typeof ClinicRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
   '/management': typeof ManagementRouteWithChildren
+  '/patients': typeof PatientsRoute
   '/register': typeof RegisterRoute
+  '/shifts': typeof ShiftsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/management/audit-logs': typeof ManagementAuditLogsRoute
   '/management/permissions': typeof ManagementPermissionsRoute
   '/management/roles': typeof ManagementRolesRoute
   '/management/users': typeof ManagementUsersRoute
+  '/patients/$patientId': typeof PatientsPatientIdRoute
+  '/sessions/$sessionId': typeof SessionsSessionIdRoute
   '/studio/authorize': typeof StudioAuthorizeRoute
   '/management/': typeof ManagementIndexRoute
   '/management/guidelines/$guidelineId': typeof ManagementGuidelinesGuidelineIdRoute
@@ -138,15 +173,20 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/app': typeof AppRoute
+  '/chat': typeof ChatRoute
+  '/clinic': typeof ClinicRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
+  '/patients': typeof PatientsRoute
   '/register': typeof RegisterRoute
+  '/shifts': typeof ShiftsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/management/audit-logs': typeof ManagementAuditLogsRoute
   '/management/permissions': typeof ManagementPermissionsRoute
   '/management/roles': typeof ManagementRolesRoute
   '/management/users': typeof ManagementUsersRoute
+  '/patients/$patientId': typeof PatientsPatientIdRoute
+  '/sessions/$sessionId': typeof SessionsSessionIdRoute
   '/studio/authorize': typeof StudioAuthorizeRoute
   '/management': typeof ManagementIndexRoute
   '/management/guidelines/$guidelineId': typeof ManagementGuidelinesGuidelineIdRoute
@@ -157,16 +197,21 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/app': typeof AppRoute
+  '/chat': typeof ChatRoute
+  '/clinic': typeof ClinicRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
   '/management': typeof ManagementRouteWithChildren
+  '/patients': typeof PatientsRoute
   '/register': typeof RegisterRoute
+  '/shifts': typeof ShiftsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/management/audit-logs': typeof ManagementAuditLogsRoute
   '/management/permissions': typeof ManagementPermissionsRoute
   '/management/roles': typeof ManagementRolesRoute
   '/management/users': typeof ManagementUsersRoute
+  '/patients_/$patientId': typeof PatientsPatientIdRoute
+  '/sessions/$sessionId': typeof SessionsSessionIdRoute
   '/studio/authorize': typeof StudioAuthorizeRoute
   '/management/': typeof ManagementIndexRoute
   '/management/guidelines/$guidelineId': typeof ManagementGuidelinesGuidelineIdRoute
@@ -178,16 +223,21 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/app'
+    | '/chat'
+    | '/clinic'
     | '/home'
     | '/login'
     | '/management'
+    | '/patients'
     | '/register'
+    | '/shifts'
     | '/verify-email'
     | '/management/audit-logs'
     | '/management/permissions'
     | '/management/roles'
     | '/management/users'
+    | '/patients/$patientId'
+    | '/sessions/$sessionId'
     | '/studio/authorize'
     | '/management/'
     | '/management/guidelines/$guidelineId'
@@ -197,15 +247,20 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/app'
+    | '/chat'
+    | '/clinic'
     | '/home'
     | '/login'
+    | '/patients'
     | '/register'
+    | '/shifts'
     | '/verify-email'
     | '/management/audit-logs'
     | '/management/permissions'
     | '/management/roles'
     | '/management/users'
+    | '/patients/$patientId'
+    | '/sessions/$sessionId'
     | '/studio/authorize'
     | '/management'
     | '/management/guidelines/$guidelineId'
@@ -215,16 +270,21 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/app'
+    | '/chat'
+    | '/clinic'
     | '/home'
     | '/login'
     | '/management'
+    | '/patients'
     | '/register'
+    | '/shifts'
     | '/verify-email'
     | '/management/audit-logs'
     | '/management/permissions'
     | '/management/roles'
     | '/management/users'
+    | '/patients_/$patientId'
+    | '/sessions/$sessionId'
     | '/studio/authorize'
     | '/management/'
     | '/management/guidelines/$guidelineId'
@@ -235,12 +295,17 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AppRoute: typeof AppRoute
+  ChatRoute: typeof ChatRoute
+  ClinicRoute: typeof ClinicRoute
   HomeRoute: typeof HomeRoute
   LoginRoute: typeof LoginRoute
   ManagementRoute: typeof ManagementRouteWithChildren
+  PatientsRoute: typeof PatientsRoute
   RegisterRoute: typeof RegisterRoute
+  ShiftsRoute: typeof ShiftsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
+  PatientsPatientIdRoute: typeof PatientsPatientIdRoute
+  SessionsSessionIdRoute: typeof SessionsSessionIdRoute
   StudioAuthorizeRoute: typeof StudioAuthorizeRoute
 }
 
@@ -253,11 +318,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app': {
-      id: '/app'
-      path: '/app'
-      fullPath: '/app'
-      preLoaderRoute: typeof AppRouteImport
+    '/chat': {
+      id: '/chat'
+      path: '/chat'
+      fullPath: '/chat'
+      preLoaderRoute: typeof ChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/clinic': {
+      id: '/clinic'
+      path: '/clinic'
+      fullPath: '/clinic'
+      preLoaderRoute: typeof ClinicRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/home': {
@@ -281,11 +353,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ManagementRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/patients': {
+      id: '/patients'
+      path: '/patients'
+      fullPath: '/patients'
+      preLoaderRoute: typeof PatientsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/register': {
       id: '/register'
       path: '/register'
       fullPath: '/register'
       preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shifts': {
+      id: '/shifts'
+      path: '/shifts'
+      fullPath: '/shifts'
+      preLoaderRoute: typeof ShiftsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verify-email': {
@@ -329,6 +415,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/management/users'
       preLoaderRoute: typeof ManagementUsersRouteImport
       parentRoute: typeof ManagementRoute
+    }
+    '/patients_/$patientId': {
+      id: '/patients_/$patientId'
+      path: '/patients/$patientId'
+      fullPath: '/patients/$patientId'
+      preLoaderRoute: typeof PatientsPatientIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sessions/$sessionId': {
+      id: '/sessions/$sessionId'
+      path: '/sessions/$sessionId'
+      fullPath: '/sessions/$sessionId'
+      preLoaderRoute: typeof SessionsSessionIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/studio/authorize': {
       id: '/studio/authorize'
@@ -399,12 +499,17 @@ const ManagementRouteWithChildren = ManagementRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AppRoute: AppRoute,
+  ChatRoute: ChatRoute,
+  ClinicRoute: ClinicRoute,
   HomeRoute: HomeRoute,
   LoginRoute: LoginRoute,
   ManagementRoute: ManagementRouteWithChildren,
+  PatientsRoute: PatientsRoute,
   RegisterRoute: RegisterRoute,
+  ShiftsRoute: ShiftsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
+  PatientsPatientIdRoute: PatientsPatientIdRoute,
+  SessionsSessionIdRoute: SessionsSessionIdRoute,
   StudioAuthorizeRoute: StudioAuthorizeRoute,
 }
 export const routeTree = rootRouteImport

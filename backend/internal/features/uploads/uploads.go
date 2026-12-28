@@ -1,0 +1,165 @@
+// Package uploads keeps the files people attach as evidence, such as a signed consent, in the private bucket.
+package uploads
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"log/slog"
+	"net/http"
+	"strconv"
+
+	"github.com/google/uuid"
+
+	"preludehealth/backend/ent"
+	"preludehealth/backend/ent/treatmentconsent"
+	"preludehealth/backend/ent/upload"
+	"preludehealth/backend/internal/platform/audit"
+	"preludehealth/backend/internal/platform/authn"
+	"preludehealth/backend/internal/platform/care"
+	"preludehealth/backend/internal/platform/rbac"
+	"preludehealth/backend/internal/platform/storage"
+)
+
+const maxBytes = 10 << 20
+
+type Feature struct {
+	*care.Clinic
+	Bucket *storage.S3
+}
+
+func (f *Feature) Register(mux *http.ServeMux, authenticator *authn.Authenticator) {
+	mux.HandleFunc("POST /api/treatment-consent-files", authenticator.Handler(f.store))
+	mux.HandleFunc("GET /api/treatment-consents/{id}/file", authenticator.Handler(f.show))
+}
+
+// Files is care.Files on the uploads table.
+type Files struct{}
+
+var _ care.Files = Files{}
+
+func (Files) IsUsable(ctx context.Context, db *ent.Client, id uuid.UUID, kind string, accountID int64) (bool, error) {
+	isTheirs, err := db.Upload.Query().
+		Where(upload.IDEQ(id), upload.KindEQ(upload.Kind(kind)), upload.UploadedByEQ(accountID)).Exist(ctx)
+	if err != nil || !isTheirs {
+		return false, err
+	}
+	// One signature proves one decision.
+	isUsed, err := db.TreatmentConsent.Query().Where(treatmentconsent.EvidenceFileIDEQ(id)).Exist(ctx)
+	return !isUsed, err
+}
+
+func keyOf(id uuid.UUID) string { return "uploads/" + id.String() }
+
+// store takes the file itself as the body, and reads its type from the content.
+func (f *Feature) store(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	p, _ := authn.FromContext(ctx)
+	if err := f.RequirePermission(ctx, p.Account, rbac.TreatmentConsentsRecord, rbac.RoadmapsApprove); err != nil {
+		fail(w, r, err)
+		return
+	}
+	content, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBytes))
+	if _, isTooLarge := errors.AsType[*http.MaxBytesError](err); isTooLarge {
+		authn.WriteProblem(w, http.StatusRequestEntityTooLarge, "The file is larger than 10 MB.")
+		return
+	}
+	if err != nil {
+		authn.WriteProblem(w, http.StatusBadRequest, "The upload could not be read.")
+		return
+	}
+	kind := http.DetectContentType(content)
+	if kind != "application/pdf" && kind != "image/jpeg" && kind != "image/png" {
+		authn.WriteProblem(w, http.StatusUnprocessableEntity, "Attach a PDF, JPEG or PNG file.")
+		return
+	}
+	id := uuid.Must(uuid.NewV7())
+	if err := f.Bucket.Put(ctx, keyOf(id), kind, bytes.NewReader(content), int64(len(content))); err != nil {
+		fail(w, r, err)
+		return
+	}
+	err = f.InTx(ctx, func(db *ent.Client) error {
+		err := db.Upload.Create().SetID(id).SetKind(upload.KindTreatmentConsent).SetContentType(kind).
+			SetSizeBytes(int64(len(content))).SetUploadedBy(p.Account.ID).SetCreatedAt(f.Now()).Exec(ctx)
+		if err != nil {
+			return err
+		}
+		return audit.By(p.Account.ID, "upload.stored").On("upload", id).Record(ctx, db)
+	})
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	_ = json.NewEncoder(w).Encode(map[string]uuid.UUID{"file_id": id})
+}
+
+// show sends the signature behind a consent to those who may see the roadmap.
+func (f *Feature) show(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	p, _ := authn.FromContext(ctx)
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		authn.WriteProblem(w, http.StatusNotFound, "Not found.")
+		return
+	}
+	consent, err := f.DB.TreatmentConsent.Get(ctx, id)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	cs, err := f.Case(ctx, f.DB, consent.EpisodeID)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	actor, err := f.Require(ctx, p.Account, cs.Patient, "treatment_consent", id,
+		care.Party{Relation: care.MainDoctor, Permission: rbac.RoadmapsView},
+		care.Party{Relation: care.Staff, Permission: rbac.RoadmapsViewAll})
+	if err == nil {
+		err = f.LogView(ctx, actor, cs, "treatment_consent", id)
+	}
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	if consent.EvidenceFileID == nil {
+		authn.WriteProblem(w, http.StatusNotFound, "Not found.")
+		return
+	}
+	file, err := f.DB.Upload.Get(ctx, *consent.EvidenceFileID)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	content, size, err := f.Bucket.Open(ctx, keyOf(file.ID))
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	defer content.Close()
+	w.Header().Set("Content-Type", file.ContentType)
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	if size >= 0 {
+		w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
+	}
+	if _, err := io.Copy(w, content); err != nil {
+		slog.WarnContext(ctx, "consent file was not sent whole", "consent_id", id, "err", err)
+	}
+}
+
+func fail(w http.ResponseWriter, r *http.Request, err error) {
+	switch {
+	case errors.Is(err, rbac.ErrForbidden):
+		authn.WriteProblem(w, http.StatusForbidden, "You may not do this.")
+	case ent.IsNotFound(err):
+		authn.WriteProblem(w, http.StatusNotFound, "Not found.")
+	default:
+		slog.ErrorContext(r.Context(), "upload request failed", "err", err)
+		authn.WriteProblem(w, http.StatusInternalServerError, "Something went wrong.")
+	}
+}

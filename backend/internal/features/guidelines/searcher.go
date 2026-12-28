@@ -24,6 +24,8 @@ type Passage struct {
 	FirstPage      int    `json:"first_page"`
 	LastPage       int    `json:"last_page"`
 	FileID         int64  `json:"file_id"`
+	// ChunkID is the chunk's own ID, for roadmaps that cite it.
+	ChunkID int64 `json:"-"`
 }
 
 // Searcher finds passages in the guidelines in force, by meaning and by words.
@@ -77,6 +79,7 @@ func (s *Searcher) Search(ctx context.Context, question string) ([]Passage, erro
 		}
 		// Multiplying by an odd number keeps neighbouring chunks' IDs apart, and unique up to 65,536 chunks.
 		p.ID = fmt.Sprintf("k%04x", id*40503&0xffff)
+		p.ChunkID = id
 		passages = append(passages, p)
 	}
 	return passages, rows.Err()

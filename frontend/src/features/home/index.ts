@@ -1,0 +1,40 @@
+export { HomePage } from "./components/home-page"
+
+// What the other pages of the clinic's daily work share with the home page.
+export { errorMessage, homeKeys, retry, useChange } from "./api/home"
+export {
+  addDays,
+  ageOf,
+  clinicToday,
+  dayOf,
+  formatBirthDate,
+  formatDateParts,
+  formatDay,
+  formatMoment,
+  formatTime,
+  mondayOf,
+  toInstant,
+} from "./clinic-time"
+export { Choice } from "./components/choice"
+export { DateToolbar } from "./components/date-toolbar"
+export { Group, GroupNote } from "./components/group"
+export { Labelled } from "./components/labelled"
+export { Fact, FormError, Loaded, TextField } from "./components/tasks/parts"
+export { WorkPage } from "./components/work-page"
+export { ReportButton } from "./components/unwell"
+export { TaskDialog } from "./components/tasks/task-dialog"
+export {
+  kindLabels,
+  resultLabels,
+  skillLabels,
+  stageLabels,
+  symptomLabels,
+} from "./labels"
+export type {
+  Access,
+  ClinicalStage,
+  ExerciseResult,
+  Person,
+  TherapyOrder,
+  Visit,
+} from "./types"

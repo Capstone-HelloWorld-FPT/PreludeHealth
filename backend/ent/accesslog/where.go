@@ -60,6 +60,21 @@ func AccountID(v int64) predicate.AccessLog {
 	return predicate.AccessLog(sql.FieldEQ(FieldAccountID, v))
 }
 
+// ActorRole applies equality check predicate on the "actor_role" field. It's identical to ActorRoleEQ.
+func ActorRole(v string) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldEQ(FieldActorRole, v))
+}
+
+// PatientID applies equality check predicate on the "patient_id" field. It's identical to PatientIDEQ.
+func PatientID(v uuid.UUID) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldEQ(FieldPatientID, v))
+}
+
+// EpisodeID applies equality check predicate on the "episode_id" field. It's identical to EpisodeIDEQ.
+func EpisodeID(v uuid.UUID) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldEQ(FieldEpisodeID, v))
+}
+
 // Action applies equality check predicate on the "action" field. It's identical to ActionEQ.
 func Action(v string) predicate.AccessLog {
 	return predicate.AccessLog(sql.FieldEQ(FieldAction, v))
@@ -133,6 +148,181 @@ func AccountIDIsNil() predicate.AccessLog {
 // AccountIDNotNil applies the NotNil predicate on the "account_id" field.
 func AccountIDNotNil() predicate.AccessLog {
 	return predicate.AccessLog(sql.FieldNotNull(FieldAccountID))
+}
+
+// ActorRoleEQ applies the EQ predicate on the "actor_role" field.
+func ActorRoleEQ(v string) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldEQ(FieldActorRole, v))
+}
+
+// ActorRoleNEQ applies the NEQ predicate on the "actor_role" field.
+func ActorRoleNEQ(v string) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldNEQ(FieldActorRole, v))
+}
+
+// ActorRoleIn applies the In predicate on the "actor_role" field.
+func ActorRoleIn(vs ...string) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldIn(FieldActorRole, vs...))
+}
+
+// ActorRoleNotIn applies the NotIn predicate on the "actor_role" field.
+func ActorRoleNotIn(vs ...string) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldNotIn(FieldActorRole, vs...))
+}
+
+// ActorRoleGT applies the GT predicate on the "actor_role" field.
+func ActorRoleGT(v string) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldGT(FieldActorRole, v))
+}
+
+// ActorRoleGTE applies the GTE predicate on the "actor_role" field.
+func ActorRoleGTE(v string) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldGTE(FieldActorRole, v))
+}
+
+// ActorRoleLT applies the LT predicate on the "actor_role" field.
+func ActorRoleLT(v string) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldLT(FieldActorRole, v))
+}
+
+// ActorRoleLTE applies the LTE predicate on the "actor_role" field.
+func ActorRoleLTE(v string) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldLTE(FieldActorRole, v))
+}
+
+// ActorRoleContains applies the Contains predicate on the "actor_role" field.
+func ActorRoleContains(v string) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldContains(FieldActorRole, v))
+}
+
+// ActorRoleHasPrefix applies the HasPrefix predicate on the "actor_role" field.
+func ActorRoleHasPrefix(v string) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldHasPrefix(FieldActorRole, v))
+}
+
+// ActorRoleHasSuffix applies the HasSuffix predicate on the "actor_role" field.
+func ActorRoleHasSuffix(v string) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldHasSuffix(FieldActorRole, v))
+}
+
+// ActorRoleIsNil applies the IsNil predicate on the "actor_role" field.
+func ActorRoleIsNil() predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldIsNull(FieldActorRole))
+}
+
+// ActorRoleNotNil applies the NotNil predicate on the "actor_role" field.
+func ActorRoleNotNil() predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldNotNull(FieldActorRole))
+}
+
+// ActorRoleEqualFold applies the EqualFold predicate on the "actor_role" field.
+func ActorRoleEqualFold(v string) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldEqualFold(FieldActorRole, v))
+}
+
+// ActorRoleContainsFold applies the ContainsFold predicate on the "actor_role" field.
+func ActorRoleContainsFold(v string) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldContainsFold(FieldActorRole, v))
+}
+
+// PatientIDEQ applies the EQ predicate on the "patient_id" field.
+func PatientIDEQ(v uuid.UUID) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldEQ(FieldPatientID, v))
+}
+
+// PatientIDNEQ applies the NEQ predicate on the "patient_id" field.
+func PatientIDNEQ(v uuid.UUID) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldNEQ(FieldPatientID, v))
+}
+
+// PatientIDIn applies the In predicate on the "patient_id" field.
+func PatientIDIn(vs ...uuid.UUID) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldIn(FieldPatientID, vs...))
+}
+
+// PatientIDNotIn applies the NotIn predicate on the "patient_id" field.
+func PatientIDNotIn(vs ...uuid.UUID) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldNotIn(FieldPatientID, vs...))
+}
+
+// PatientIDGT applies the GT predicate on the "patient_id" field.
+func PatientIDGT(v uuid.UUID) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldGT(FieldPatientID, v))
+}
+
+// PatientIDGTE applies the GTE predicate on the "patient_id" field.
+func PatientIDGTE(v uuid.UUID) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldGTE(FieldPatientID, v))
+}
+
+// PatientIDLT applies the LT predicate on the "patient_id" field.
+func PatientIDLT(v uuid.UUID) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldLT(FieldPatientID, v))
+}
+
+// PatientIDLTE applies the LTE predicate on the "patient_id" field.
+func PatientIDLTE(v uuid.UUID) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldLTE(FieldPatientID, v))
+}
+
+// PatientIDIsNil applies the IsNil predicate on the "patient_id" field.
+func PatientIDIsNil() predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldIsNull(FieldPatientID))
+}
+
+// PatientIDNotNil applies the NotNil predicate on the "patient_id" field.
+func PatientIDNotNil() predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldNotNull(FieldPatientID))
+}
+
+// EpisodeIDEQ applies the EQ predicate on the "episode_id" field.
+func EpisodeIDEQ(v uuid.UUID) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldEQ(FieldEpisodeID, v))
+}
+
+// EpisodeIDNEQ applies the NEQ predicate on the "episode_id" field.
+func EpisodeIDNEQ(v uuid.UUID) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldNEQ(FieldEpisodeID, v))
+}
+
+// EpisodeIDIn applies the In predicate on the "episode_id" field.
+func EpisodeIDIn(vs ...uuid.UUID) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldIn(FieldEpisodeID, vs...))
+}
+
+// EpisodeIDNotIn applies the NotIn predicate on the "episode_id" field.
+func EpisodeIDNotIn(vs ...uuid.UUID) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldNotIn(FieldEpisodeID, vs...))
+}
+
+// EpisodeIDGT applies the GT predicate on the "episode_id" field.
+func EpisodeIDGT(v uuid.UUID) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldGT(FieldEpisodeID, v))
+}
+
+// EpisodeIDGTE applies the GTE predicate on the "episode_id" field.
+func EpisodeIDGTE(v uuid.UUID) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldGTE(FieldEpisodeID, v))
+}
+
+// EpisodeIDLT applies the LT predicate on the "episode_id" field.
+func EpisodeIDLT(v uuid.UUID) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldLT(FieldEpisodeID, v))
+}
+
+// EpisodeIDLTE applies the LTE predicate on the "episode_id" field.
+func EpisodeIDLTE(v uuid.UUID) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldLTE(FieldEpisodeID, v))
+}
+
+// EpisodeIDIsNil applies the IsNil predicate on the "episode_id" field.
+func EpisodeIDIsNil() predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldIsNull(FieldEpisodeID))
+}
+
+// EpisodeIDNotNil applies the NotNil predicate on the "episode_id" field.
+func EpisodeIDNotNil() predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldNotNull(FieldEpisodeID))
 }
 
 // ActionEQ applies the EQ predicate on the "action" field.

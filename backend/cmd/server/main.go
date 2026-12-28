@@ -101,9 +101,14 @@ func main() {
 			os.Exit(1)
 		}
 	}
+	clinic := api.NewClinic(cfg, entClient)
+	if err := api.ScheduleReminders(scheduler, clinic); err != nil {
+		slog.Error("failed to schedule the reminders", "err", err)
+		os.Exit(1)
+	}
 	scheduler.Start()
 
-	handler, _ := api.New(cfg, entClient, embedder)
+	handler, _ := api.New(cfg, entClient, embedder, clinic)
 	srv := &http.Server{
 		Addr:              cfg.ListenAddr,
 		Handler:           handler,

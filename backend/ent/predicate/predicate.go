@@ -15,11 +15,47 @@ type Account func(*sql.Selector)
 // AccountRole is the predicate function for accountrole builders.
 type AccountRole func(*sql.Selector)
 
+// Alert is the predicate function for alert builders.
+type Alert func(*sql.Selector)
+
+// Assignment is the predicate function for assignment builders.
+type Assignment func(*sql.Selector)
+
+// CallTask is the predicate function for calltask builders.
+type CallTask func(*sql.Selector)
+
+// ClientRequest is the predicate function for clientrequest builders.
+type ClientRequest func(*sql.Selector)
+
+// ClinicSetting is the predicate function for clinicsetting builders.
+type ClinicSetting func(*sql.Selector)
+
+// ClinicalFinding is the predicate function for clinicalfinding builders.
+type ClinicalFinding func(*sql.Selector)
+
+// ClinicalRecord is the predicate function for clinicalrecord builders.
+type ClinicalRecord func(*sql.Selector)
+
+// DataBreach is the predicate function for databreach builders.
+type DataBreach func(*sql.Selector)
+
+// Doctor is the predicate function for doctor builders.
+type Doctor func(*sql.Selector)
+
+// DoctorChange is the predicate function for doctorchange builders.
+type DoctorChange func(*sql.Selector)
+
 // Document is the predicate function for document builders.
 type Document func(*sql.Selector)
 
 // DocumentPage is the predicate function for documentpage builders.
 type DocumentPage func(*sql.Selector)
+
+// ExerciseLock is the predicate function for exerciselock builders.
+type ExerciseLock func(*sql.Selector)
+
+// ExerciseResult is the predicate function for exerciseresult builders.
+type ExerciseResult func(*sql.Selector)
 
 // Guideline is the predicate function for guideline builders.
 type Guideline func(*sql.Selector)
@@ -45,11 +81,32 @@ type GuidelineRelation func(*sql.Selector)
 // GuidelineRevision is the predicate function for guidelinerevision builders.
 type GuidelineRevision func(*sql.Selector)
 
+// Notification is the predicate function for notification builders.
+type Notification func(*sql.Selector)
+
+// Patient is the predicate function for patient builders.
+type Patient func(*sql.Selector)
+
 // PermissionNode is the predicate function for permissionnode builders.
 type PermissionNode func(*sql.Selector)
 
+// Proposal is the predicate function for proposal builders.
+type Proposal func(*sql.Selector)
+
 // RefreshToken is the predicate function for refreshtoken builders.
 type RefreshToken func(*sql.Selector)
+
+// Representative is the predicate function for representative builders.
+type Representative func(*sql.Selector)
+
+// RoadmapCitation is the predicate function for roadmapcitation builders.
+type RoadmapCitation func(*sql.Selector)
+
+// RoadmapItem is the predicate function for roadmapitem builders.
+type RoadmapItem func(*sql.Selector)
+
+// RoadmapVersion is the predicate function for roadmapversion builders.
+type RoadmapVersion func(*sql.Selector)
 
 // Role is the predicate function for role builders.
 type Role func(*sql.Selector)
@@ -57,8 +114,41 @@ type Role func(*sql.Selector)
 // RoleParent is the predicate function for roleparent builders.
 type RoleParent func(*sql.Selector)
 
+// Shift is the predicate function for shift builders.
+type Shift func(*sql.Selector)
+
+// SlotWaitlistEntry is the predicate function for slotwaitlistentry builders.
+type SlotWaitlistEntry func(*sql.Selector)
+
+// StageAssessment is the predicate function for stageassessment builders.
+type StageAssessment func(*sql.Selector)
+
 // StudioAuthorization is the predicate function for studioauthorization builders.
 type StudioAuthorization func(*sql.Selector)
 
+// Technique is the predicate function for technique builders.
+type Technique func(*sql.Selector)
+
+// TherapistSkill is the predicate function for therapistskill builders.
+type TherapistSkill func(*sql.Selector)
+
+// TherapyOrder is the predicate function for therapyorder builders.
+type TherapyOrder func(*sql.Selector)
+
+// TherapySession is the predicate function for therapysession builders.
+type TherapySession func(*sql.Selector)
+
+// TreatmentConsent is the predicate function for treatmentconsent builders.
+type TreatmentConsent func(*sql.Selector)
+
+// TreatmentEpisode is the predicate function for treatmentepisode builders.
+type TreatmentEpisode func(*sql.Selector)
+
+// Upload is the predicate function for upload builders.
+type Upload func(*sql.Selector)
+
 // VerificationCode is the predicate function for verificationcode builders.
 type VerificationCode func(*sql.Selector)
+
+// Visit is the predicate function for visit builders.
+type Visit func(*sql.Selector)

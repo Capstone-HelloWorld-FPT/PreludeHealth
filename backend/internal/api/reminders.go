@@ -1,0 +1,33 @@
+package api
+
+import (
+	"context"
+
+	"github.com/go-co-op/gocron/v2"
+
+	"preludehealth/backend/internal/features/bookings"
+	"preludehealth/backend/internal/features/databreaches"
+	"preludehealth/backend/internal/features/staffing"
+	"preludehealth/backend/internal/features/treatment"
+	"preludehealth/backend/internal/platform/care"
+)
+
+// ScheduleReminders looks for work that nobody has done in time. Each reminder is stored with what it is about, so a
+// restart never sends one twice. The clock decides when they run, so frequent restarts never put them off.
+func ScheduleReminders(scheduler gocron.Scheduler, clinic *care.Clinic) error {
+	for _, job := range []struct {
+		name string
+		cron string
+		run  func(ctx context.Context) error
+	}{
+		{"data_breaches.remind", "*/5 * * * *", (&databreaches.Feature{Clinic: clinic}).Remind},
+		{"treatment.remind", "0 * * * *", (&treatment.Feature{Clinic: clinic}).Remind},
+		{"therapy_orders.remind", "0 * * * *", (&staffing.Feature{Clinic: clinic}).RemindWaiting},
+		{"visits.check_planned", "0 * * * *", (&bookings.Feature{Clinic: clinic}).CheckPlanned},
+	} {
+		if _, err := scheduler.NewJob(gocron.CronJob(job.cron, false), gocron.NewTask(job.run), gocron.WithName(job.name)); err != nil {
+			return err
+		}
+	}
+	return nil
+}

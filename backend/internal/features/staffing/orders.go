@@ -1,0 +1,328 @@
+package staffing
+
+import (
+	"context"
+	"time"
+
+	"github.com/google/uuid"
+
+	"preludehealth/backend/ent"
+	"preludehealth/backend/ent/assignment"
+	"preludehealth/backend/ent/therapistskill"
+	"preludehealth/backend/ent/therapyorder"
+	"preludehealth/backend/ent/treatmentepisode"
+	"preludehealth/backend/internal/platform/care"
+	"preludehealth/backend/internal/platform/rbac"
+	"preludehealth/backend/internal/platform/rest"
+	"preludehealth/backend/internal/platform/settings"
+)
+
+type OrderDTO struct {
+	ID                 uuid.UUID        `json:"id"`
+	EpisodeID          uuid.UUID        `json:"episode_id"`
+	Patient            care.PatientRef  `json:"patient"`
+	Kind               string           `json:"kind" enum:"therapy,assessment"`
+	Skill              string           `json:"skill" enum:"physical,occupational,speech"`
+	SessionCount       *int             `json:"session_count"`
+	PreferredTherapist *care.AccountRef `json:"preferred_therapist"`
+	Status             string           `json:"status" enum:"waiting,assigned,completed,cancelled"`
+	Therapist          *care.AccountRef `json:"therapist" doc:"Responsible now, or when the order ended"`
+	CreatedAt          time.Time        `json:"created_at"`
+}
+
+func withOrderPatient(q *ent.TherapyOrderQuery) *ent.TherapyOrderQuery {
+	return q.WithEpisode(func(q *ent.TreatmentEpisodeQuery) { q.WithPatient() })
+}
+
+// toOrderDTOs needs the episodes and patients loaded.
+func (f *Feature) toOrderDTOs(ctx context.Context, orders []*ent.TherapyOrder) ([]OrderDTO, error) {
+	therapists := make([]*int64, len(orders))
+	var accounts []int64
+	for i, order := range orders {
+		a, err := f.assignmentOf(ctx, order)
+		if err != nil {
+			return nil, err
+		}
+		if a != nil {
+			therapists[i] = a.TherapistID
+		}
+		accounts = append(accounts, care.Or0(therapists[i]), care.Or0(order.PreferredTherapistID))
+	}
+	people, err := care.LoadPeople(ctx, f.DB, accounts, nil)
+	out := make([]OrderDTO, len(orders))
+	for i, order := range orders {
+		out[i] = OrderDTO{
+			ID: order.ID, EpisodeID: order.EpisodeID, Patient: care.ToPatientRef(order.Edges.Episode.Edges.Patient),
+			Kind: string(order.Kind), Skill: string(order.Skill), SessionCount: order.SessionCount, Status: string(order.Status),
+			PreferredTherapist: people.Optional(order.PreferredTherapistID), Therapist: people.Optional(therapists[i]),
+			CreatedAt: order.CreatedAt,
+		}
+	}
+	return out, err
+}
+
+func (f *Feature) assignmentOf(ctx context.Context, order *ent.TherapyOrder) (*ent.Assignment, error) {
+	if order.Status == therapyorder.StatusAssigned {
+		return care.OpenAssignment(ctx, f.DB, order)
+	}
+	last, err := f.DB.Assignment.Query().Where(assignment.OrderIDEQ(order.ID)).
+		Order(ent.Desc(assignment.FieldStartedAt, assignment.FieldID)).First(ctx)
+	if ent.IsNotFound(err) {
+		return nil, nil
+	}
+	return last, err
+}
+
+type orderBody struct {
+	Order OrderDTO `json:"order"`
+}
+
+func (f *Feature) showOrder(ctx context.Context, id uuid.UUID) (*rest.Body[orderBody], error) {
+	order, err := withOrderPatient(f.DB.TherapyOrder.Query().Where(therapyorder.IDEQ(id))).Only(ctx)
+	if err != nil {
+		return nil, err
+	}
+	dtos, err := f.toOrderDTOs(ctx, []*ent.TherapyOrder{order})
+	if err != nil {
+		return nil, err
+	}
+	return rest.OK(orderBody{dtos[0]})
+}
+
+type OrderListInput struct {
+	rest.Page
+	Status    string `query:"status" enum:"waiting,assigned,completed,cancelled"`
+	EpisodeID string `query:"episode_id" format:"uuid"`
+}
+
+type ordersBody struct {
+	Orders     []OrderDTO `json:"orders" doc:"Newest first"`
+	AssignedBy string     `json:"assigned_by" enum:"receptionist,main_doctor" doc:"Who assigns the therapists in this clinic"`
+	NextCursor *string    `json:"next_cursor"`
+}
+
+// listOrders shows every order to whoever assigns staff; to a doctor or therapist, those of the patients they treat.
+func (f *Feature) listOrders(ctx context.Context, acc *ent.Account, in *OrderListInput) (*rest.Body[ordersBody], error) {
+	query := withOrderPatient(f.DB.TherapyOrder.Query()).Order(ent.Desc(therapyorder.FieldID)).Limit(in.Limit + 1)
+	seesAll, err := f.Holds(ctx, acc, rbac.AppointmentsStaffAssign)
+	if err != nil {
+		return nil, err
+	}
+	if !seesAll {
+		if err := f.RequirePermission(ctx, acc, rbac.RoadmapsView); err != nil {
+			return nil, err
+		}
+		query.Where(therapyorder.HasEpisodeWith(treatmentepisode.Or(care.TreatsAsDoctor(acc.ID), care.TreatsAsTherapist(acc.ID))))
+	}
+	if err := f.LogListView(ctx, acc, "therapy_orders"); err != nil {
+		return nil, err
+	}
+	if in.Status != "" {
+		query.Where(therapyorder.StatusEQ(therapyorder.Status(in.Status)))
+	}
+	if episodeID, err := uuid.Parse(in.EpisodeID); err == nil {
+		query.Where(therapyorder.EpisodeIDEQ(episodeID))
+	}
+	if cursor, ok := in.After(); ok {
+		query.Where(therapyorder.IDLT(cursor))
+	}
+	rows, err := query.All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	rows, next := rest.Take(in.Page, rows, func(o *ent.TherapyOrder) uuid.UUID { return o.ID })
+	dtos, err := f.toOrderDTOs(ctx, rows)
+	if err != nil {
+		return nil, err
+	}
+	assignedBy, err := settings.Word(ctx, f.DB, "therapist_assigned_by")
+	if err != nil {
+		return nil, err
+	}
+	return rest.OK(ordersBody{dtos, assignedBy, next})
+}
+
+type OrderInput struct {
+	rest.ID
+	Body struct {
+		ClientKey            uuid.UUID `json:"client_key"`
+		Kind                 string    `json:"kind" enum:"therapy,assessment"`
+		Skill                string    `json:"skill" enum:"physical,occupational,speech"`
+		SessionCount         *int      `json:"session_count,omitempty" minimum:"1"`
+		PreferredTherapistID *int64    `json:"preferred_therapist_id,omitempty"`
+	}
+}
+
+var orderer = care.Party{Relation: care.MainDoctor, Permission: rbac.TherapyOrdersManage}
+
+func (f *Feature) createOrder(ctx context.Context, acc *ent.Account, in *OrderInput) (*rest.Body[orderBody], error) {
+	cs, err := f.Case(ctx, f.DB, in.ID.ID)
+	if err != nil {
+		return nil, err
+	}
+	actor, err := f.Require(ctx, acc, cs.Patient, "treatment_episode", in.ID.ID, orderer)
+	if err != nil {
+		return nil, err
+	}
+	if preferred := in.Body.PreferredTherapistID; preferred != nil {
+		isTherapist, err := f.DB.TherapistSkill.Query().Where(therapistskill.TherapistIDEQ(*preferred)).Exist(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if !isTherapist || *preferred == care.Or0(cs.Patient.AccountID) {
+			return nil, rest.Invalid("preferred_therapist_id", "Choose a therapist of the clinic.")
+		}
+	}
+	id, err := f.Once(ctx, acc.ID, in.Body.ClientKey, "therapy_order.create", func(db *ent.Client) (uuid.UUID, error) {
+		return f.storeOrder(ctx, db, actor, cs, in)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return f.showOrder(ctx, id)
+}
+
+func (f *Feature) storeOrder(ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, in *OrderInput) (uuid.UUID, error) {
+	if err := cs.Lock(ctx, db); err != nil {
+		return uuid.Nil, err
+	}
+	if err := cs.RequireActive(); err != nil {
+		return uuid.Nil, err
+	}
+	examination, err := care.LatestExamination(ctx, db, cs.Episode.ID)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if examination == nil {
+		return uuid.Nil, rest.Refuse("missing_data", "The patient has no diagnosis yet.")
+	}
+	roadmap, err := care.ApprovedRoadmap(ctx, db, cs.Episode.ID)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	create := db.TherapyOrder.Create().SetEpisodeID(cs.Episode.ID).SetDoctorID(actor.Account.ID).
+		SetKind(therapyorder.Kind(in.Body.Kind)).SetSkill(therapyorder.Skill(in.Body.Skill)).
+		SetNillableSessionCount(in.Body.SessionCount).SetNillablePreferredTherapistID(in.Body.PreferredTherapistID).
+		SetCreatedAt(f.Now())
+	if roadmap != nil {
+		create.SetRoadmapVersionID(roadmap.ID)
+	} else if in.Body.Kind == "therapy" {
+		return uuid.Nil, rest.Refuse("roadmap_not_approved", "Approve a roadmap first.")
+	}
+	order, err := create.Save(ctx)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if err := f.Log(ctx, db, actor, cs, "therapy_order.created", "therapy_order", order.ID); err != nil {
+		return uuid.Nil, err
+	}
+	candidates, err := f.candidatesFor(ctx, db, order, cs.Patient)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if len(candidates) == 0 {
+		err = f.tellNobodyIsFree(ctx, db, order.EpisodeID)
+	}
+	return order.ID, err
+}
+
+func (f *Feature) tellNobodyIsFree(ctx context.Context, db *ent.Client, episodeID uuid.UUID) error {
+	doctor, err := care.MainDoctorID(ctx, db, episodeID)
+	if err != nil {
+		return err
+	}
+	return f.Tell(ctx, db, care.Notice{
+		Type: "therapy_order.waiting", Title: "Chưa có KTV phù hợp",
+		Body: "Một chỉ định đang chờ KTV. Mở ứng dụng để chỉnh chỉ định hoặc thời gian.",
+	}, doctor)
+}
+
+// openOrder checks that the account is one of the parties of the order's patient.
+func (f *Feature) openOrder(
+	ctx context.Context, acc *ent.Account, id uuid.UUID, allowed ...care.Party,
+) (care.Actor, *care.Case, *ent.TherapyOrder, error) {
+	order, err := f.DB.TherapyOrder.Get(ctx, id)
+	if err != nil {
+		return care.Actor{}, nil, nil, err
+	}
+	cs, err := f.Case(ctx, f.DB, order.EpisodeID)
+	if err != nil {
+		return care.Actor{}, nil, nil, err
+	}
+	actor, err := f.Require(ctx, acc, cs.Patient, "therapy_order", id, allowed...)
+	return actor, cs, order, err
+}
+
+// cancelOrder ends the therapist's part and frees the booked slots. What was done stays.
+func (f *Feature) cancelOrder(ctx context.Context, acc *ent.Account, in *rest.ID) (*struct{}, error) {
+	actor, cs, _, err := f.openOrder(ctx, acc, in.ID, orderer)
+	if err != nil {
+		return nil, err
+	}
+	return nil, f.InTx(ctx, func(db *ent.Client) error {
+		if err := cs.Lock(ctx, db); err != nil {
+			return err
+		}
+		order, err := db.TherapyOrder.Get(ctx, in.ID)
+		if err != nil || order.Status == therapyorder.StatusCancelled {
+			return err
+		}
+		if order.Status == therapyorder.StatusCompleted {
+			return rest.Refuse("wrong_state", "This order is already finished.")
+		}
+		if err := order.Update().SetStatus(therapyorder.StatusCancelled).SetEndedAt(f.Now()).Exec(ctx); err != nil {
+			return err
+		}
+		if err := f.Log(ctx, db, actor, cs, "therapy_order.cancelled", "therapy_order", order.ID); err != nil {
+			return err
+		}
+		if err := f.Bookings.StopSessions(ctx, db, actor, cs, order.ID); err != nil || order.Status != therapyorder.StatusAssigned {
+			return err
+		}
+		// The same therapist may treat the patient for another order of this skill.
+		isStillNeeded, err := db.TherapyOrder.Query().Where(
+			therapyorder.EpisodeIDEQ(order.EpisodeID), therapyorder.SkillEQ(order.Skill), therapyorder.KindEQ(order.Kind),
+			therapyorder.StatusEQ(therapyorder.StatusAssigned),
+		).Exist(ctx)
+		if err != nil || isStillNeeded {
+			return err
+		}
+		responsible, err := care.OpenAssignment(ctx, db, order)
+		if err != nil || responsible == nil {
+			return err
+		}
+		return f.endAssignment(ctx, db, actor, cs, responsible, f.Now(), "Bác sĩ hủy chỉ định")
+	})
+}
+
+// RemindWaiting tells the main doctor once about each order that has waited for a therapist longer than the clinic
+// allows.
+func (f *Feature) RemindWaiting(ctx context.Context) error {
+	days, isSet, err := settings.NumberIfSet(ctx, f.DB, "waitlist_days")
+	if err != nil || !isSet {
+		return err
+	}
+	waiting, err := f.DB.TherapyOrder.Query().Where(
+		therapyorder.StatusEQ(therapyorder.StatusWaiting), therapyorder.WaitingRemindedAtIsNil(),
+		therapyorder.CreatedAtLT(care.StartOf(f.Today().AddDate(0, 0, -days))),
+	).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, order := range waiting {
+		err := f.InTx(ctx, func(db *ent.Client) error {
+			// Skip one that got a therapist, or that another server reminded of, in the meantime.
+			waiting, err := db.TherapyOrder.Update().Where(
+				therapyorder.IDEQ(order.ID), therapyorder.StatusEQ(therapyorder.StatusWaiting), therapyorder.WaitingRemindedAtIsNil(),
+			).SetWaitingRemindedAt(f.Now()).Save(ctx)
+			if err != nil || waiting == 0 {
+				return err
+			}
+			return f.tellNobodyIsFree(ctx, db, order.EpisodeID)
+		})
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}

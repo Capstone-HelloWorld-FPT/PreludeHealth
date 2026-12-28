@@ -12,11 +12,7 @@ import (
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/internal/platform/audit"
 	"preludehealth/backend/internal/platform/authn"
-)
-
-const (
-	maxFailedLogins = 5
-	lockDuration    = 15 * time.Minute
+	"preludehealth/backend/internal/platform/settings"
 )
 
 type LoginInput struct {
@@ -50,14 +46,26 @@ func (f *Feature) login(ctx context.Context, in *LoginInput) (*SessionResponse, 
 
 	valid, err := authn.VerifyPassword(in.Body.Password, acc.Password)
 	if err != nil || !valid {
-		upd := f.DB.Account.UpdateOneID(acc.ID)
-		if acc.FailedLoginCount+1 >= maxFailedLogins {
-			// Counting starts over, or one typo after the wait would lock the account again.
-			upd.SetLockedUntil(now.Add(lockDuration)).SetFailedLoginCount(0)
-		} else {
-			upd.AddFailedLoginCount(1)
+		maxFailures, err := settings.Number(ctx, f.DB, "login_failures_max")
+		if err != nil {
+			slog.ErrorContext(ctx, "login setting lookup failed", "err", err)
+			return nil, huma.Error500InternalServerError("Failed to sign in.")
 		}
-		_ = upd.Exec(ctx)
+		lockMinutes, err := settings.Number(ctx, f.DB, "login_lock_minutes")
+		if err != nil {
+			slog.ErrorContext(ctx, "login setting lookup failed", "err", err)
+			return nil, huma.Error500InternalServerError("Failed to sign in.")
+		}
+		// The database counts, so guesses sent at the same time all count.
+		acc, err = f.DB.Account.UpdateOneID(acc.ID).AddFailedLoginCount(1).Save(ctx)
+		if err == nil && int(acc.FailedLoginCount) >= maxFailures {
+			// Counting starts over, or one typo after the wait would lock the account again.
+			err = acc.Update().SetLockedUntil(now.Add(time.Duration(lockMinutes) * time.Minute)).SetFailedLoginCount(0).Exec(ctx)
+		}
+		if err != nil {
+			slog.ErrorContext(ctx, "login failure count failed", "err", err)
+			return nil, huma.Error500InternalServerError("Failed to sign in.")
+		}
 		_ = audit.By(acc.ID, "auth.login_failed").Denied().Record(ctx, f.DB)
 		return nil, invalidErr
 	}

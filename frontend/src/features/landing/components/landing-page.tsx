@@ -20,7 +20,7 @@ const covers = [
   { condition: "Knee replacement", tone: "bg-ink text-white" },
   { condition: "Hip fracture", tone: "bg-spark text-ink" },
   { condition: "Low back pain", tone: "bg-cite-wash text-ink" },
-  { condition: "Spinal cord injury", tone: "bg-[#0b5c61] text-white" },
+  { condition: "Spinal cord injury", tone: "bg-lagoon text-white" },
   { condition: "Parkinson's disease", tone: "bg-spark-wash text-ink" },
 ] as const
 

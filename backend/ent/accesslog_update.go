@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 )
 
 // AccessLogUpdate is the builder for updating AccessLog entities.
@@ -51,6 +52,66 @@ func (_u *AccessLogUpdate) AddAccountID(v int64) *AccessLogUpdate {
 // ClearAccountID clears the value of the "account_id" field.
 func (_u *AccessLogUpdate) ClearAccountID() *AccessLogUpdate {
 	_u.mutation.ClearAccountID()
+	return _u
+}
+
+// SetActorRole sets the "actor_role" field.
+func (_u *AccessLogUpdate) SetActorRole(v string) *AccessLogUpdate {
+	_u.mutation.SetActorRole(v)
+	return _u
+}
+
+// SetNillableActorRole sets the "actor_role" field if the given value is not nil.
+func (_u *AccessLogUpdate) SetNillableActorRole(v *string) *AccessLogUpdate {
+	if v != nil {
+		_u.SetActorRole(*v)
+	}
+	return _u
+}
+
+// ClearActorRole clears the value of the "actor_role" field.
+func (_u *AccessLogUpdate) ClearActorRole() *AccessLogUpdate {
+	_u.mutation.ClearActorRole()
+	return _u
+}
+
+// SetPatientID sets the "patient_id" field.
+func (_u *AccessLogUpdate) SetPatientID(v uuid.UUID) *AccessLogUpdate {
+	_u.mutation.SetPatientID(v)
+	return _u
+}
+
+// SetNillablePatientID sets the "patient_id" field if the given value is not nil.
+func (_u *AccessLogUpdate) SetNillablePatientID(v *uuid.UUID) *AccessLogUpdate {
+	if v != nil {
+		_u.SetPatientID(*v)
+	}
+	return _u
+}
+
+// ClearPatientID clears the value of the "patient_id" field.
+func (_u *AccessLogUpdate) ClearPatientID() *AccessLogUpdate {
+	_u.mutation.ClearPatientID()
+	return _u
+}
+
+// SetEpisodeID sets the "episode_id" field.
+func (_u *AccessLogUpdate) SetEpisodeID(v uuid.UUID) *AccessLogUpdate {
+	_u.mutation.SetEpisodeID(v)
+	return _u
+}
+
+// SetNillableEpisodeID sets the "episode_id" field if the given value is not nil.
+func (_u *AccessLogUpdate) SetNillableEpisodeID(v *uuid.UUID) *AccessLogUpdate {
+	if v != nil {
+		_u.SetEpisodeID(*v)
+	}
+	return _u
+}
+
+// ClearEpisodeID clears the value of the "episode_id" field.
+func (_u *AccessLogUpdate) ClearEpisodeID() *AccessLogUpdate {
+	_u.mutation.ClearEpisodeID()
 	return _u
 }
 
@@ -162,6 +223,11 @@ func (_u *AccessLogUpdate) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *AccessLogUpdate) check() error {
+	if v, ok := _u.mutation.ActorRole(); ok {
+		if err := accesslog.ActorRoleValidator(v); err != nil {
+			return &ValidationError{Name: "actor_role", err: fmt.Errorf(`ent: validator failed for field "AccessLog.actor_role": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Action(); ok {
 		if err := accesslog.ActionValidator(v); err != nil {
 			return &ValidationError{Name: "action", err: fmt.Errorf(`ent: validator failed for field "AccessLog.action": %w`, err)}
@@ -205,6 +271,24 @@ func (_u *AccessLogUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.AccountIDCleared() {
 		_spec.ClearField(accesslog.FieldAccountID, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.ActorRole(); ok {
+		_spec.SetField(accesslog.FieldActorRole, field.TypeString, value)
+	}
+	if _u.mutation.ActorRoleCleared() {
+		_spec.ClearField(accesslog.FieldActorRole, field.TypeString)
+	}
+	if value, ok := _u.mutation.PatientID(); ok {
+		_spec.SetField(accesslog.FieldPatientID, field.TypeUUID, value)
+	}
+	if _u.mutation.PatientIDCleared() {
+		_spec.ClearField(accesslog.FieldPatientID, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.EpisodeID(); ok {
+		_spec.SetField(accesslog.FieldEpisodeID, field.TypeUUID, value)
+	}
+	if _u.mutation.EpisodeIDCleared() {
+		_spec.ClearField(accesslog.FieldEpisodeID, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.Action(); ok {
 		_spec.SetField(accesslog.FieldAction, field.TypeString, value)
@@ -271,6 +355,66 @@ func (_u *AccessLogUpdateOne) AddAccountID(v int64) *AccessLogUpdateOne {
 // ClearAccountID clears the value of the "account_id" field.
 func (_u *AccessLogUpdateOne) ClearAccountID() *AccessLogUpdateOne {
 	_u.mutation.ClearAccountID()
+	return _u
+}
+
+// SetActorRole sets the "actor_role" field.
+func (_u *AccessLogUpdateOne) SetActorRole(v string) *AccessLogUpdateOne {
+	_u.mutation.SetActorRole(v)
+	return _u
+}
+
+// SetNillableActorRole sets the "actor_role" field if the given value is not nil.
+func (_u *AccessLogUpdateOne) SetNillableActorRole(v *string) *AccessLogUpdateOne {
+	if v != nil {
+		_u.SetActorRole(*v)
+	}
+	return _u
+}
+
+// ClearActorRole clears the value of the "actor_role" field.
+func (_u *AccessLogUpdateOne) ClearActorRole() *AccessLogUpdateOne {
+	_u.mutation.ClearActorRole()
+	return _u
+}
+
+// SetPatientID sets the "patient_id" field.
+func (_u *AccessLogUpdateOne) SetPatientID(v uuid.UUID) *AccessLogUpdateOne {
+	_u.mutation.SetPatientID(v)
+	return _u
+}
+
+// SetNillablePatientID sets the "patient_id" field if the given value is not nil.
+func (_u *AccessLogUpdateOne) SetNillablePatientID(v *uuid.UUID) *AccessLogUpdateOne {
+	if v != nil {
+		_u.SetPatientID(*v)
+	}
+	return _u
+}
+
+// ClearPatientID clears the value of the "patient_id" field.
+func (_u *AccessLogUpdateOne) ClearPatientID() *AccessLogUpdateOne {
+	_u.mutation.ClearPatientID()
+	return _u
+}
+
+// SetEpisodeID sets the "episode_id" field.
+func (_u *AccessLogUpdateOne) SetEpisodeID(v uuid.UUID) *AccessLogUpdateOne {
+	_u.mutation.SetEpisodeID(v)
+	return _u
+}
+
+// SetNillableEpisodeID sets the "episode_id" field if the given value is not nil.
+func (_u *AccessLogUpdateOne) SetNillableEpisodeID(v *uuid.UUID) *AccessLogUpdateOne {
+	if v != nil {
+		_u.SetEpisodeID(*v)
+	}
+	return _u
+}
+
+// ClearEpisodeID clears the value of the "episode_id" field.
+func (_u *AccessLogUpdateOne) ClearEpisodeID() *AccessLogUpdateOne {
+	_u.mutation.ClearEpisodeID()
 	return _u
 }
 
@@ -395,6 +539,11 @@ func (_u *AccessLogUpdateOne) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *AccessLogUpdateOne) check() error {
+	if v, ok := _u.mutation.ActorRole(); ok {
+		if err := accesslog.ActorRoleValidator(v); err != nil {
+			return &ValidationError{Name: "actor_role", err: fmt.Errorf(`ent: validator failed for field "AccessLog.actor_role": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Action(); ok {
 		if err := accesslog.ActionValidator(v); err != nil {
 			return &ValidationError{Name: "action", err: fmt.Errorf(`ent: validator failed for field "AccessLog.action": %w`, err)}
@@ -455,6 +604,24 @@ func (_u *AccessLogUpdateOne) sqlSave(ctx context.Context) (_node *AccessLog, er
 	}
 	if _u.mutation.AccountIDCleared() {
 		_spec.ClearField(accesslog.FieldAccountID, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.ActorRole(); ok {
+		_spec.SetField(accesslog.FieldActorRole, field.TypeString, value)
+	}
+	if _u.mutation.ActorRoleCleared() {
+		_spec.ClearField(accesslog.FieldActorRole, field.TypeString)
+	}
+	if value, ok := _u.mutation.PatientID(); ok {
+		_spec.SetField(accesslog.FieldPatientID, field.TypeUUID, value)
+	}
+	if _u.mutation.PatientIDCleared() {
+		_spec.ClearField(accesslog.FieldPatientID, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.EpisodeID(); ok {
+		_spec.SetField(accesslog.FieldEpisodeID, field.TypeUUID, value)
+	}
+	if _u.mutation.EpisodeIDCleared() {
+		_spec.ClearField(accesslog.FieldEpisodeID, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.Action(); ok {
 		_spec.SetField(accesslog.FieldAction, field.TypeString, value)

@@ -40,6 +40,9 @@ const maxAuditLogs = 100
 type AuditLogDTO struct {
 	ID         uuid.UUID      `json:"id"`
 	AccountID  *int64         `json:"account_id,omitempty"`
+	ActorRole  *string        `json:"actor_role,omitempty" doc:"What the account was to the patient, such as main_doctor"`
+	PatientID  *uuid.UUID     `json:"patient_id,omitempty"`
+	EpisodeID  *uuid.UUID     `json:"episode_id,omitempty"`
 	Action     string         `json:"action"`
 	Result     string         `json:"result"`
 	EntityType *string        `json:"entity_type,omitempty"`
@@ -87,6 +90,9 @@ func (f *Feature) list(ctx context.Context, _ *struct{}) (*AuditLogsResponse, er
 		resp.Body.Logs = append(resp.Body.Logs, AuditLogDTO{
 			ID:         row.ID,
 			AccountID:  row.AccountID,
+			ActorRole:  row.ActorRole,
+			PatientID:  row.PatientID,
+			EpisodeID:  row.EpisodeID,
 			Action:     row.Action,
 			Result:     string(row.Result),
 			EntityType: row.EntityType,

@@ -21,6 +21,7 @@ import (
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/permissionnode"
 	"preludehealth/backend/internal/api"
+	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/config"
 	"preludehealth/backend/internal/platform/dbtest"
 )
@@ -35,6 +36,10 @@ type app struct {
 	handler http.Handler
 	db      *ent.Client
 	sql     *sql.DB
+	clinic  *care.Clinic
+	fakes   *fakes
+	// ahead is how far the clinic's clock is from the real one.
+	ahead time.Duration
 }
 
 func newApp(t *testing.T, change ...func(*config.Config)) *app {
@@ -48,8 +53,11 @@ func newApp(t *testing.T, change ...func(*config.Config)) *app {
 	for _, set := range change {
 		set(&cfg)
 	}
-	handler, _ := api.New(cfg, client, embedder(cfg.AIBaseURL, "first"))
-	return &app{T: t, handler: handler, db: client, sql: sqlDB}
+	a := &app{T: t, db: client, sql: sqlDB, clinic: api.NewClinic(cfg, client), fakes: &fakes{}}
+	a.clinic.Ports = a.fakes.ports()
+	a.clinic.Clock = func() time.Time { return time.Now().Add(a.ahead) }
+	a.handler, _ = api.New(cfg, client, embedder(cfg.AIBaseURL, "first"), a.clinic)
+	return a
 }
 
 // fakeBucket keeps objects in memory.

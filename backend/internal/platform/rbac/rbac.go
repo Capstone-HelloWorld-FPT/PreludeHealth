@@ -14,37 +14,63 @@ const RoleDefault = "account"
 type Module string
 
 const (
-	ModuleAccounts   Module = "accounts"
-	ModuleRoles      Module = "roles"
-	ModulePatients   Module = "patients"
-	ModuleGuidelines Module = "guidelines"
-	ModuleAuditLogs  Module = "audit_logs"
+	ModuleAccounts     Module = "accounts"
+	ModuleRoles        Module = "roles"
+	ModuleClinic       Module = "clinic"
+	ModulePatients     Module = "patients"
+	ModuleAppointments Module = "appointments"
+	ModuleGuidelines   Module = "guidelines"
+	ModuleDataBreaches Module = "data_breaches"
+	ModuleAuditLogs    Module = "audit_logs"
 )
 
 type Permission string
 
 const (
-	AccountsView              Permission = "accounts.view"
-	AccountsUpdate            Permission = "accounts.update"
-	AccountsRolesManage       Permission = "accounts.roles.manage"
-	AccountsPermissionsManage Permission = "accounts.permissions.manage"
-	RolesView                 Permission = "roles.view"
-	RolesCreate               Permission = "roles.create"
-	RolesUpdate               Permission = "roles.update"
-	RolesDelete               Permission = "roles.delete"
-	PatientsView              Permission = "patients.view"
-	PatientsCreate            Permission = "patients.create"
-	PatientsUpdate            Permission = "patients.update"
-	PatientsRecordsView       Permission = "patients.records.view"
-	PatientsRecordsExport     Permission = "patients.records.export"
-	GuidelinesView            Permission = "guidelines.view"
-	GuidelinesImport          Permission = "guidelines.import"
-	GuidelinesEdit            Permission = "guidelines.edit"
-	GuidelinesReview          Permission = "guidelines.review"
-	GuidelinesPublish         Permission = "guidelines.publish"
-	GuidelinesArchive         Permission = "guidelines.archive"
-	GuidelinesAsk             Permission = "guidelines.ask"
-	AuditLogsView             Permission = "audit_logs.view"
+	AccountsView                 Permission = "accounts.view"
+	AccountsUpdate               Permission = "accounts.update"
+	AccountsRolesManage          Permission = "accounts.roles.manage"
+	AccountsPermissionsManage    Permission = "accounts.permissions.manage"
+	RolesView                    Permission = "roles.view"
+	RolesCreate                  Permission = "roles.create"
+	RolesUpdate                  Permission = "roles.update"
+	RolesDelete                  Permission = "roles.delete"
+	PatientsView                 Permission = "patients.view"
+	PatientsCreate               Permission = "patients.create"
+	PatientsUpdate               Permission = "patients.update"
+	PatientsRecordsView          Permission = "patients.records.view"
+	PatientsRecordsExport        Permission = "patients.records.export"
+	ClinicSettingsManage         Permission = "clinic.settings.manage"
+	ClinicClinicalSettingsManage Permission = "clinic.clinical_settings.manage"
+	ClinicShiftsManage           Permission = "clinic.shifts.manage"
+
+	RoadmapsView             Permission = "patients.roadmaps.view"
+	RoadmapsViewAll          Permission = "patients.roadmaps.view_all"
+	RoadmapsApprove          Permission = "patients.roadmaps.approve"
+	TherapyOrdersManage      Permission = "patients.therapy_orders.manage"
+	ProposalsSend            Permission = "patients.proposals.send"
+	ProposalsDecide          Permission = "patients.proposals.decide"
+	VisitsManage             Permission = "patients.visits.manage"
+	HandoversWrite           Permission = "patients.handovers.write"
+	TherapySessionsRecord    Permission = "patients.therapy_sessions.record"
+	DoctorChangesDecide      Permission = "patients.doctor_changes.decide"
+	TreatmentConsentsRecord  Permission = "patients.treatment_consents.record"
+	TreatmentConsentsDecide  Permission = "patients.treatment_consents.decide"
+	AppointmentsManage       Permission = "appointments.manage"
+	AppointmentsStaffAssign  Permission = "appointments.staff.assign"
+	AppointmentsCoversAssign Permission = "appointments.covers.assign"
+	DataBreachesReport       Permission = "data_breaches.report"
+	DataBreachesManage       Permission = "data_breaches.manage"
+	DataBreachesConclude     Permission = "data_breaches.conclude"
+
+	GuidelinesView    Permission = "guidelines.view"
+	GuidelinesImport  Permission = "guidelines.import"
+	GuidelinesEdit    Permission = "guidelines.edit"
+	GuidelinesReview  Permission = "guidelines.review"
+	GuidelinesPublish Permission = "guidelines.publish"
+	GuidelinesArchive Permission = "guidelines.archive"
+	GuidelinesAsk     Permission = "guidelines.ask"
+	AuditLogsView     Permission = "audit_logs.view"
 )
 
 type Pattern string
@@ -70,11 +96,29 @@ var definitions = []Definition{
 	{Node: RolesCreate, Module: ModuleRoles, Label: "Create roles", Description: "Create custom roles and weights.", Sensitive: true},
 	{Node: RolesUpdate, Module: ModuleRoles, Label: "Edit roles", Description: "Update role details, permissions, and parents.", Sensitive: true},
 	{Node: RolesDelete, Module: ModuleRoles, Label: "Delete roles", Description: "Remove custom roles.", Sensitive: true},
+	{Node: ClinicSettingsManage, Module: ModuleClinic, Label: "Change technical settings", Description: "See every setting and change the technical ones.", Sensitive: true},
+	{Node: ClinicClinicalSettingsManage, Module: ModuleClinic, Label: "Change clinical settings", Description: "See every setting and change the numbers and choices that treatment depends on.", Sensitive: true},
+	{Node: ClinicShiftsManage, Module: ModuleClinic, Label: "Plan shifts", Description: "Decide when doctors and therapists work."},
 	{Node: PatientsView, Module: ModulePatients, Label: "View patients", Description: "See patients' administrative details."},
 	{Node: PatientsCreate, Module: ModulePatients, Label: "Register patients", Description: "Create patient records."},
 	{Node: PatientsUpdate, Module: ModulePatients, Label: "Update patients", Description: "Edit patient administrative details."},
 	{Node: PatientsRecordsView, Module: ModulePatients, Label: "View medical records", Description: "Read visits, diagnoses, and results.", Sensitive: true},
 	{Node: PatientsRecordsExport, Module: ModulePatients, Label: "Export medical records", Description: "Export medical records.", Sensitive: true},
+	{Node: RoadmapsView, Module: ModulePatients, Label: "View treatment roadmaps", Description: "See the examinations, roadmap, therapy orders and handover notes of the patients they treat.", Sensitive: true},
+	{Node: RoadmapsViewAll, Module: ModulePatients, Label: "View every patient's roadmap", Description: "See every patient's examinations and approved roadmaps, and hear about work that waits too long. Each view is logged.", Sensitive: true},
+	{Node: RoadmapsApprove, Module: ModulePatients, Label: "Approve treatment roadmaps", Description: "Approve, reject and pause their patients' roadmaps, and confirm the stage and consent behind them.", Sensitive: true},
+	{Node: TherapyOrdersManage, Module: ModulePatients, Label: "Order therapy", Description: "Order therapy for their patients, and cancel it.", Sensitive: true},
+	{Node: ProposalsSend, Module: ModulePatients, Label: "Propose changes to a roadmap", Description: "Send the main doctor a proposal about a patient they treat."},
+	{Node: ProposalsDecide, Module: ModulePatients, Label: "Decide proposals", Description: "Accept or turn down what therapists propose about their patients.", Sensitive: true},
+	{Node: VisitsManage, Module: ModulePatients, Label: "Manage their patients' visits", Description: "See, book, change and cancel visits of the patients they treat, and record examinations."},
+	{Node: TherapySessionsRecord, Module: ModulePatients, Label: "Record therapy sessions", Description: "Record how the sessions of the patients they treat went.", Sensitive: true},
+	{Node: HandoversWrite, Module: ModulePatients, Label: "Write handover notes", Description: "Write the note for whoever takes over a patient they treat."},
+	{Node: DoctorChangesDecide, Module: ModulePatients, Label: "Decide main doctor changes", Description: "Approve or turn down giving a patient another main doctor, and write the handover for one who left.", Sensitive: true},
+	{Node: TreatmentConsentsRecord, Module: ModulePatients, Label: "Record treatment consents", Description: "Record at the desk what a patient decided about a treatment roadmap."},
+	{Node: TreatmentConsentsDecide, Module: ModulePatients, Label: "Decide for patients who can't", Description: "Agree to or refuse treatment for a patient who can't decide and has no representative.", Sensitive: true},
+	{Node: AppointmentsManage, Module: ModuleAppointments, Label: "Manage appointments", Description: "Book, change and cancel visits and sessions, and phone patients."},
+	{Node: AppointmentsStaffAssign, Module: ModuleAppointments, Label: "Assign staff to patients", Description: "Choose the first main doctor, ask for another main doctor, and assign or change therapists."},
+	{Node: AppointmentsCoversAssign, Module: ModuleAppointments, Label: "Arrange covering doctors", Description: "See every visit, and have another doctor cover one."},
 	{Node: GuidelinesView, Module: ModuleGuidelines, Label: "View guidelines", Description: "Sign in to Prelude Studio and see guidelines, including unpublished drafts."},
 	{Node: GuidelinesImport, Module: ModuleGuidelines, Label: "Import guidelines", Description: "Add guidelines, upload their PDFs and extracted text, and discard drafts."},
 	{Node: GuidelinesEdit, Module: ModuleGuidelines, Label: "Edit guidelines", Description: "Correct extracted text and guidelines' details."},
@@ -82,6 +126,9 @@ var definitions = []Definition{
 	{Node: GuidelinesPublish, Module: ModuleGuidelines, Label: "Publish guidelines", Description: "Make an approved revision searchable, or go back to an earlier one.", Sensitive: true},
 	{Node: GuidelinesArchive, Module: ModuleGuidelines, Label: "Archive guidelines", Description: "Withdraw a published guideline from search.", Sensitive: true},
 	{Node: GuidelinesAsk, Module: ModuleGuidelines, Label: "Ask the guidelines", Description: "Search published guidelines and get answers that cite them."},
+	{Node: DataBreachesReport, Module: ModuleDataBreaches, Label: "Report data breaches", Description: "Report a leak of personal data."},
+	{Node: DataBreachesManage, Module: ModuleDataBreaches, Label: "Follow up data breaches", Description: "See reported leaks and record what was done about them.", Sensitive: true},
+	{Node: DataBreachesConclude, Module: ModuleDataBreaches, Label: "Conclude data breaches", Description: "Follow up reported leaks, and conclude how serious each one is.", Sensitive: true},
 	{Node: AuditLogsView, Module: ModuleAuditLogs, Label: "View audit logs", Description: "Read append-only audit logs.", Sensitive: true},
 }
 
@@ -91,8 +138,11 @@ var modules = []struct {
 }{
 	{ModuleAccounts, "Account management"},
 	{ModuleRoles, "Role management"},
+	{ModuleClinic, "Clinic setup"},
 	{ModulePatients, "Patient management"},
+	{ModuleAppointments, "Appointments and staff assignment"},
 	{ModuleGuidelines, "Guideline library"},
+	{ModuleDataBreaches, "Data breaches"},
 	{ModuleAuditLogs, "Audit log"},
 }
 

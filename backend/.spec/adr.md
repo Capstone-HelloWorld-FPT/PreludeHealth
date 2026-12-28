@@ -47,3 +47,21 @@
 - **Quyết định**: `documents.Processor` dựng mỗi trang thành ảnh xám 200 DPI bằng PDFium (WebAssembly) và gửi cho `OCR_MODEL` (mặc định `anthropic/claude-haiku-5.5`, tắt suy luận) qua Message Batches của Vercel AI Gateway bằng Anthropic SDK (SDK tự gửi lại khi lỗi tạm thời), mỗi lô tối đa 15 MB (khoảng 60 trang). Mã các lô đang chờ nằm ở `documents.batch_ids`; cứ 30 giây kiểm tra một lần (lịch chạy do `gocron` quản lý, tạo ở `cmd/server`, mỗi việc không chạy chồng lên chính nó), lô nào xong thì lưu Markdown của từng trang. Chạy nền như ADR-09, trạng thái nằm trong PostgreSQL. `Idempotency-Key` lấy từ tài liệu, lần yêu cầu và trang đầu của lô, nên máy chủ dừng giữa lúc gửi cũng không trả tiền hai lần.
 - **Lý do**: Lớp chữ của PDF Bộ Y tế bị lỗi font nên chỉ ảnh là đáng tin. Trên 20 trang của `HD_2014.pdf` (6.342 từ), cấu hình này sai 0 đến 3 từ mỗi lần chạy, không sai số. Giá gọi từng trang khoảng 1 USD mỗi 1.000 trang, gửi theo lô bằng một nửa. Ảnh 150 DPI rẻ hơn không đáng kể nhưng nhầm dấu tiếng Việt nhiều hơn.
 - **Hệ quả**: Kết quả không có ngay, một lô có thể mất tới 24 giờ. Đổi sang nhà cung cấp không có Message Batches thì phải viết lại `reader.go`. Mô hình có thể thay một từ bằng từ khác nghe vẫn hợp lý, nên người duyệt phải so với PDF. Chưa đối chiếu tự động với lớp chữ.
+
+## ADR-12: Quyền trên người bệnh cần cả permission và quan hệ
+- **Bối cảnh**: PR 9 (backend Rust) dựa vào tên role và một Trưởng khoa cố định. Backend này chỉ có permission (ADR-01), nhưng permission đơn thuần sẽ mở hồ sơ của mọi người bệnh.
+- **Quyết định**: `care.Clinic.Require` kiểm tra permission cùng quan hệ hiện tại với người bệnh. Mỗi quyền của Trưởng khoa là một permission riêng, thông báo gửi cho mọi người có quyền đó. `SUPER_ADMINS` xem được mọi hồ sơ, nhưng mỗi lần xem được ghi lại.
+- **Hệ quả**: Người có liên quan không tự duyệt yêu cầu của mình, trừ khi không còn ai khác có quyền. Quan hệ được đọc lại ở mỗi request, không cache.
+
+## ADR-13: Phần chưa xây dựng là interface trả 503
+- **Quyết định**: Điều trị gọi các phần chưa có qua `care.Ports`. Bản chạy thật nối phần đã có trong `api.NewClinic`; phần còn lại là `care.Unconnected()`, luôn trả `503`; bản giả lập chỉ có trong test.
+- **Lý do**: Không đoán thay phần an toàn: thiếu phần cần đến thì từ chối, chứ không coi là đạt.
+
+## ADR-14: Nhắc việc bằng `gocron`, không có hàng đợi
+- **Quyết định**: `api.ScheduleReminders` chạy các việc kiểm tra định kỳ. Mỗi lần nhắc được lưu cùng việc cần nhắc, nên khởi động lại không nhắc hai lần. Thông báo và nhật ký ghi trong cùng transaction với thay đổi.
+- **Hệ quả**: Bỏ hộp thư SMS và hàng đợi nhật ký của các PR Rust. Nhật ký không ghi được thì thay đổi cũng bị hủy.
+
+## ADR-15: Quy tắc cố định chọn bài tập, AI chỉ tìm nguồn
+- **Quyết định**: `exercises/rules.go` xếp nhóm bài từ kết quả khám; mức khẩn cấp của cảnh báo cũng là danh sách cố định. AI chỉ tìm đoạn hướng dẫn cho tên bài tập. Bác sĩ chính ghi liều và duyệt.
+- **Lý do**: Người bệnh có thể ngã hoặc đột quỵ lại. Quy tắc cố định đọc được, kiểm thử được và luôn cho cùng một kết quả; dữ liệu người bệnh không rời khỏi server.
+- **Hệ quả**: Thêm bài tập là thêm quy tắc trong code, rồi phòng khám phải duyệt bài đó.

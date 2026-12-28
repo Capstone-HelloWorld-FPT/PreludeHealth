@@ -1,0 +1,52 @@
+package main
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"preludehealth/backend/ent"
+	"preludehealth/backend/internal/platform/config"
+	"preludehealth/backend/internal/platform/dbtest"
+)
+
+func TestSeedingAgainOnlyAddsNewDays(t *testing.T) {
+	client, _ := dbtest.New(t)
+	ctx := context.Background()
+	count := func(db *ent.Client) [6]int {
+		return [6]int{db.Account.Query().CountX(ctx), db.Patient.Query().CountX(ctx), db.Shift.Query().CountX(ctx),
+			db.Visit.Query().CountX(ctx) + db.TherapySession.Query().CountX(ctx),
+			db.ClinicalRecord.Query().CountX(ctx), db.TreatmentConsent.Query().CountX(ctx)}
+	}
+	seed := func(now time.Time) [6]int {
+		t.Helper()
+		s := &seeder{ctx: ctx, db: client, now: now, password: "hash"}
+		if err := s.people(); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.calendar(); err != nil {
+			t.Fatal(err)
+		}
+		return count(client)
+	}
+	now := time.Now()
+	first := seed(now)
+	if again := seed(now); first != again || first[1] != len(demoPatients) || first[2] != 14*len(demoShifts) || first[4] != len(demoPatients)-1 || first[5] != 6 {
+		t.Fatalf("seeded %v, then %v", first, again)
+	}
+	later := seed(now.AddDate(0, 0, 7))
+	if later[0] != first[0] || later[1] != first[1] || later[2] != first[2]+7*len(demoShifts) || later[3] <= first[3] {
+		t.Fatalf("a week later %v, before %v", later, first)
+	}
+}
+
+func TestSeedingNeedsADatabaseHere(t *testing.T) {
+	here := "postgres://postgres@127.0.0.1:5432/prelude"
+	if requireLocal(config.Config{DatabaseURL: here}) != nil {
+		t.Fatal("refused a local database")
+	}
+	if requireLocal(config.Config{DatabaseURL: here, AppEnv: "production"}) == nil ||
+		requireLocal(config.Config{DatabaseURL: "postgres://x@db.example.test/prelude"}) == nil {
+		t.Fatal("accepted a real database")
+	}
+}

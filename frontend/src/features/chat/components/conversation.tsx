@@ -1,3 +1,4 @@
+import { useEffect, useEffectEvent } from "react"
 import { useChat } from "@ai-sdk/react"
 
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert"
@@ -16,6 +17,7 @@ import { Trace, TraceLine, TraceTitle } from "@/components/ui/trace"
 import { ApiError } from "@/features/auth"
 
 import { chatTransport } from "../api/chat"
+import { takeQuestion } from "../first-question"
 import type { ChatMessage } from "../types"
 import { Composer } from "./composer"
 import { Reply } from "./reply"
@@ -43,6 +45,16 @@ export function Conversation() {
     if (blocked) setMessages(messages.slice(0, -1))
     void sendMessage({ text })
   }
+
+  const sendFirstQuestion = useEffectEvent(() => {
+    const question = takeQuestion()
+    if (question) send(question)
+  })
+  useEffect(() => {
+    // Not at once: in development, StrictMode unmounts first, which stops the chat.
+    const timer = setTimeout(() => sendFirstQuestion())
+    return () => clearTimeout(timer)
+  }, [])
 
   return (
     <div className="flex h-svh flex-col">

@@ -1,0 +1,116 @@
+package schema
+
+import (
+	"time"
+
+	"entgo.io/ent"
+	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema/edge"
+	"entgo.io/ent/schema/field"
+	"entgo.io/ent/schema/index"
+	"github.com/google/uuid"
+)
+
+// Clinical records use UUIDv7: they sort by creation, and a leaked link doesn't say how many patients there are.
+func recordID() ent.Field {
+	return field.UUID("id", uuidType).Default(func() uuid.UUID { return uuid.Must(uuid.NewV7()) }).Immutable()
+}
+
+func createdAt() ent.Field { return field.Time("created_at").Default(time.Now).Immutable() }
+
+// link is a foreign key that keeps its target from being deleted: a clinical record never loses who it is about, or
+// who wrote it.
+func link(name string, target any, column string) ent.Edge {
+	return edge.To(name, target).Field(column).Unique().Required().Annotations(entsql.OnDelete(entsql.NoAction))
+}
+
+func optionalLink(name string, target any, column string) ent.Edge {
+	return edge.To(name, target).Field(column).Unique().Annotations(entsql.OnDelete(entsql.NoAction))
+}
+
+// Patient holds only what treatment needs. The account is missing until the patient uses the application.
+type Patient struct {
+	ent.Schema
+}
+
+func (Patient) Fields() []ent.Field {
+	return []ent.Field{
+		recordID(),
+		field.Int64("account_id").Optional().Nillable().Unique(),
+		field.String("first_name").MaxLen(100),
+		field.String("middle_name").Optional().Nillable().MaxLen(100),
+		field.String("last_name").MaxLen(100),
+		field.Time("date_of_birth").SchemaType(dateColumn).Optional().Nillable(),
+		field.Enum("biological_sex").Values("male", "female", "intersex").Optional().Nillable(),
+		field.String("phone").Optional().Nillable().MaxLen(20),
+		// When they agreed to use the application. Without it they are phoned instead.
+		field.Time("app_agreed_at").Optional().Nillable(),
+		// The relative who signs until a doctor has assessed whether the patient can decide.
+		field.String("contact_name").Optional().Nillable().MaxLen(200),
+		field.Int64("created_by"),
+		createdAt(),
+	}
+}
+
+func (Patient) Edges() []ent.Edge {
+	return []ent.Edge{
+		optionalLink("account", Account.Type, "account_id"),
+		link("creator", Account.Type, "created_by"),
+		edge.From("episodes", TreatmentEpisode.Type).Ref("patient"),
+	}
+}
+
+// Representative decides for a patient who can't.
+type Representative struct {
+	ent.Schema
+}
+
+func (Representative) Fields() []ent.Field {
+	return []ent.Field{
+		recordID(),
+		field.UUID("patient_id", uuidType),
+		field.Int64("account_id").Optional().Nillable(),
+		field.String("full_name").MaxLen(200),
+		field.Time("ended_at").Optional().Nillable(),
+		createdAt(),
+	}
+}
+
+func (Representative) Edges() []ent.Edge {
+	return []ent.Edge{
+		link("patient", Patient.Type, "patient_id"),
+		optionalLink("account", Account.Type, "account_id"),
+	}
+}
+
+func (Representative) Indexes() []ent.Index {
+	return []ent.Index{index.Fields("patient_id")}
+}
+
+// TreatmentEpisode is one stay for one condition, from admission to discharge.
+type TreatmentEpisode struct {
+	ent.Schema
+}
+
+func (TreatmentEpisode) Fields() []ent.Field {
+	return []ent.Field{
+		recordID(),
+		field.UUID("patient_id", uuidType),
+		field.String("condition_code").MaxLen(20),
+		field.Enum("status").Values("admitted", "discharged", "cancelled").Default("admitted"),
+		field.Time("admitted_at").Default(time.Now),
+		// Set while a hospital stay interrupts the treatment.
+		field.Time("hospitalized_at").Optional().Nillable(),
+	}
+}
+
+func (TreatmentEpisode) Edges() []ent.Edge {
+	return []ent.Edge{
+		link("patient", Patient.Type, "patient_id"),
+		edge.From("assignments", Assignment.Type).Ref("episode"),
+	}
+}
+
+func (TreatmentEpisode) Indexes() []ent.Index {
+	return []ent.Index{index.Fields("patient_id")}
+}

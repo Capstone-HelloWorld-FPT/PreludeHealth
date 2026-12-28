@@ -8,8 +8,10 @@ import (
 	"time"
 
 	"preludehealth/backend/ent"
+	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/accountrole"
 	"preludehealth/backend/ent/permissionnode"
+	"preludehealth/backend/ent/predicate"
 	"preludehealth/backend/ent/role"
 	"preludehealth/backend/ent/roleparent"
 )
@@ -76,6 +78,52 @@ func (c *Checker) Decisions(ctx context.Context, acc *ent.Account, scope Scope) 
 		out = append(out, Resolve(grants, perm, scope, now))
 	}
 	return out, nil
+}
+
+// In returns a checker that reads through this client, so it can join a transaction.
+func (c *Checker) In(client *ent.Client) *Checker {
+	return &Checker{DB: client, SuperAdmins: c.SuperAdmins}
+}
+
+// Holders returns the active accounts that hold any of the permissions everywhere, super admins included.
+func (c *Checker) Holders(ctx context.Context, anyOf ...Permission) ([]*ent.Account, error) {
+	accounts := c.DB.Account.Query().Where(account.StatusEQ(account.StatusActive)).Order(ent.Asc(account.FieldID))
+
+	// Nearly every account is a patient's, with nothing but the default role. One question answers for all of them.
+	switch err := c.RequireAny(ctx, &ent.Account{}, anyOf...); {
+	case errors.Is(err, ErrForbidden):
+		var direct, assigned []int64
+		err := c.DB.PermissionNode.Query().Where(permissionnode.SubjectTypeEQ(permissionnode.SubjectTypeAccount)).
+			Unique(true).Select(permissionnode.FieldSubjectID).Scan(ctx, &direct)
+		if err != nil {
+			return nil, err
+		}
+		if err := c.DB.AccountRole.Query().Unique(true).Select(accountrole.FieldAccountID).Scan(ctx, &assigned); err != nil {
+			return nil, err
+		}
+		candidates := []predicate.Account{account.IDIn(append(direct, assigned...)...)}
+		for _, email := range c.SuperAdmins {
+			candidates = append(candidates, account.EmailEqualFold(email))
+		}
+		accounts.Where(account.Or(candidates...))
+	case err != nil:
+		return nil, err
+	}
+
+	rows, err := accounts.All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var holders []*ent.Account
+	for _, acc := range rows {
+		switch err := c.RequireAny(ctx, acc, anyOf...); {
+		case err == nil:
+			holders = append(holders, acc)
+		case !errors.Is(err, ErrForbidden):
+			return nil, err
+		}
+	}
+	return holders, nil
 }
 
 // WouldCreateCycle reports whether making parentRoleID a parent of roleID would create a cycle.

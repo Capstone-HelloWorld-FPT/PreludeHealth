@@ -1,0 +1,169 @@
+package care
+
+import (
+	"context"
+
+	"github.com/google/uuid"
+
+	"preludehealth/backend/ent"
+	"preludehealth/backend/ent/account"
+	"preludehealth/backend/ent/assignment"
+	"preludehealth/backend/ent/clinicalrecord"
+	"preludehealth/backend/ent/doctor"
+	"preludehealth/backend/ent/roadmapversion"
+	"preludehealth/backend/ent/stageassessment"
+	"preludehealth/backend/ent/treatmentepisode"
+	"preludehealth/backend/internal/platform/audit"
+	"preludehealth/backend/internal/platform/rest"
+)
+
+// Case is a patient and the episode being treated. A first visit has no episode yet.
+type Case struct {
+	Patient *ent.Patient
+	Episode *ent.TreatmentEpisode
+}
+
+func (c *Clinic) Case(ctx context.Context, db *ent.Client, episodeID uuid.UUID) (*Case, error) {
+	episode, err := db.TreatmentEpisode.Query().Where(treatmentepisode.IDEQ(episodeID)).WithPatient().Only(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &Case{Patient: episode.Edges.Patient, Episode: episode}, nil
+}
+
+// Lock makes every other change to this episode wait for the caller's transaction, and reads the episode again.
+func (cs *Case) Lock(ctx context.Context, db *ent.Client) error {
+	episode, err := db.TreatmentEpisode.Query().Where(treatmentepisode.IDEQ(cs.Episode.ID)).ForUpdate().Only(ctx)
+	if err != nil {
+		return err
+	}
+	cs.Episode = episode
+	return nil
+}
+
+// RequireActive refuses while the episode is closed, or interrupted by a hospital stay.
+func (cs *Case) RequireActive() error {
+	if cs.Episode.Status == treatmentepisode.StatusAdmitted && cs.Episode.HospitalizedAt == nil {
+		return nil
+	}
+	return rest.Refuse("wrong_state", "This episode isn't being treated now.")
+}
+
+// Log records what the actor did to this patient, in the caller's transaction.
+func (c *Clinic) Log(ctx context.Context, db *ent.Client, actor Actor, cs *Case, action, entity string, id uuid.UUID) error {
+	entry := audit.By(actor.Account.ID, action)
+	entry.ActorRole = &actor.role
+	return c.about(entry, cs, entity, id).Record(ctx, db)
+}
+
+// SystemEntry is something that happened to this patient without anybody doing it.
+func (c *Clinic) SystemEntry(cs *Case, action, entity string, id uuid.UUID) audit.Entry {
+	return c.about(audit.BySystem(action), cs, entity, id)
+}
+
+func (c *Clinic) about(entry audit.Entry, cs *Case, entity string, id uuid.UUID) audit.Entry {
+	entry.PatientID = &cs.Patient.ID
+	if cs.Episode != nil {
+		entry.EpisodeID = &cs.Episode.ID
+	}
+	entry.OccurredAt = c.Now()
+	return entry.On(entity, id)
+}
+
+// LogView records that somebody who doesn't treat the patient opened the record. Call it before showing anything.
+func (c *Clinic) LogView(ctx context.Context, actor Actor, cs *Case, entity string, id uuid.UUID) error {
+	if !actor.IsOutsider {
+		return nil
+	}
+	return c.Log(ctx, c.DB, actor, cs, "record.viewed", entity, id)
+}
+
+// LogListView is LogView for a super admin who opens a list of every patient's records.
+func (c *Clinic) LogListView(ctx context.Context, acc *ent.Account, list string) error {
+	if !c.Checker.IsSuperAdmin(acc) {
+		return nil
+	}
+	role := "super_admin"
+	entry := audit.By(acc.ID, "record.viewed").With(map[string]any{"list": list})
+	entry.ActorRole, entry.OccurredAt = &role, c.Now()
+	return entry.Record(ctx, c.DB)
+}
+
+// MainDoctorID is 0 while the episode has none.
+func MainDoctorID(ctx context.Context, db *ent.Client, episodeID uuid.UUID) (int64, error) {
+	a, err := db.Assignment.Query().Where(
+		assignment.EpisodeIDEQ(episodeID), assignment.EndedAtIsNil(), assignment.DoctorIDNotNil(),
+	).Only(ctx)
+	if ent.IsNotFound(err) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	return *a.DoctorID, nil
+}
+
+// TherapistIDs are those who treat the patient, without those who only score them.
+func TherapistIDs(ctx context.Context, db *ent.Client, episodeID uuid.UUID) ([]int64, error) {
+	var ids []int64
+	err := db.Assignment.Query().Where(
+		assignment.EpisodeIDEQ(episodeID), assignment.EndedAtIsNil(), assignment.TherapistIDNotNil(),
+		assignment.IsAssessmentOnlyEQ(false),
+	).Select(assignment.FieldTherapistID).Scan(ctx, &ids)
+	return ids, err
+}
+
+// ApprovedRoadmap is the version in use, paused or not, or nil.
+func ApprovedRoadmap(ctx context.Context, db *ent.Client, episodeID uuid.UUID) (*ent.RoadmapVersion, error) {
+	version, err := db.RoadmapVersion.Query().
+		Where(roadmapversion.EpisodeIDEQ(episodeID), roadmapversion.StatusEQ(roadmapversion.StatusApproved)).
+		WithApprover().Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil, nil
+	}
+	return version, err
+}
+
+// LatestExamination is nil while nobody has examined the patient.
+func LatestExamination(ctx context.Context, db *ent.Client, episodeID uuid.UUID) (*ent.ClinicalRecord, error) {
+	record, err := db.ClinicalRecord.Query().Where(clinicalrecord.EpisodeIDEQ(episodeID)).
+		Order(ent.Desc(clinicalrecord.FieldVersionNo)).First(ctx)
+	if ent.IsNotFound(err) {
+		return nil, nil
+	}
+	return record, err
+}
+
+// ConfirmedStage is the clinical stage the main doctor confirmed last, or empty. What a covering doctor entered changes
+// nothing until then.
+func ConfirmedStage(ctx context.Context, db *ent.Client, episodeID uuid.UUID) (stageassessment.ClinicalStage, error) {
+	latest, err := db.StageAssessment.Query().Where(
+		stageassessment.EpisodeIDEQ(episodeID), stageassessment.ClinicalStageNotNil(),
+		stageassessment.ClinicalStageStatusEQ(stageassessment.ClinicalStageStatusConfirmed),
+	).Order(ent.Desc(stageassessment.FieldRecordedAt, stageassessment.FieldID)).First(ctx)
+	if ent.IsNotFound(err) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return *latest.ClinicalStage, nil
+}
+
+// RequireRoom: the clinic sets how many episodes each doctor takes. Without a number the doctor gets nobody.
+func RequireRoom(ctx context.Context, db *ent.Client, doctorID int64) error {
+	// Two requests for the last place wait for each other here.
+	limits, err := db.Doctor.Query().
+		Where(doctor.AccountIDEQ(doctorID), doctor.HasAccountWith(account.StatusEQ(account.StatusActive))).ForUpdate().Only(ctx)
+	if ent.IsNotFound(err) {
+		return rest.Invalid("doctor_id", "Choose a doctor of the clinic.")
+	}
+	if err != nil {
+		return err
+	}
+	open, err := db.Assignment.Query().Where(assignment.DoctorIDEQ(doctorID), assignment.EndedAtIsNil()).Count(ctx)
+	if err == nil && open >= limits.MaxPatients {
+		err = rest.Refuse("doctor_full", "This doctor can't take another patient.")
+	}
+	return err
+}

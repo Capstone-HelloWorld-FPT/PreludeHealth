@@ -1,0 +1,392 @@
+import { useId, useState } from "react"
+import type { ReactNode } from "react"
+import { TriangleAlertIcon } from "lucide-react"
+
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Input } from "@/components/ui/input"
+import {
+  Choice,
+  FormError,
+  Labelled,
+  TextField,
+  clinicToday,
+  dayOf,
+  formatTime,
+  stageLabels,
+  toInstant,
+  useChange,
+} from "@/features/home"
+import type { ClinicalStage } from "@/features/home"
+
+import type { Answer, Examination } from "../api/examinations"
+import {
+  answerLabels,
+  factors,
+  regionLabels,
+  sideLabels,
+  strokeTypeLabels,
+} from "../labels"
+
+const DAY = 24 * 60 * 60 * 1000
+const yesNo: Record<Answer, string> = { yes: "Yes", no: "No" }
+const yesNoUnknown = { ...yesNo, unknown: "Unknown" }
+
+/**
+ * A new examination. What rarely changes is filled in from the last one; what a
+ * doctor has to look at again isn't.
+ */
+export function ExaminationForm({
+  episodeId,
+  visitId,
+  isMain,
+  last,
+  onCancel,
+  onDone,
+}: {
+  episodeId: string
+  /** The visit that saving completes. */
+  visitId?: string
+  isMain: boolean
+  last?: Examination
+  onCancel: () => void
+  onDone: () => void | Promise<void>
+}) {
+  const id = useId()
+  const [clientKey] = useState(() => crypto.randomUUID())
+  const fitness = last?.outpatient_fitness
+  const [text, setText] = useState({
+    diagnosis: last?.diagnosis ?? "",
+    onset: last?.onset_at
+      ? `${dayOf(last.onset_at)}T${formatTime(last.onset_at)}`
+      : "",
+    stageReason: "",
+    nihss: "",
+    mrs: "",
+    barthel: "",
+    fitReason: "",
+    comorbidities: fitness?.comorbidities.join("\n") ?? "",
+    medicines: fitness?.current_medicines.join("\n") ?? "",
+    issuer: fitness?.discharge_paper_issuer ?? "",
+    paperDate: fitness?.discharge_paper_date ?? "",
+    noPaper: fitness?.no_discharge_paper_reason ?? "",
+  })
+  const [isEstimated, setIsEstimated] = useState(last?.onset_estimated ?? false)
+  const [stroke, setStroke] = useState<Answer>(
+    last?.is_stroke === false ? "no" : "yes"
+  )
+  const [type, setType] = useState(last?.stroke_type ?? null)
+  const [side, setSide] = useState(last?.affected_side ?? null)
+  const [stage, setStage] = useState<ClinicalStage | null>(null)
+  const [newStroke, setNewStroke] = useState<Answer | null>(null)
+  const [answers, setAnswers] = useState<
+    Record<string, keyof typeof yesNoUnknown>
+  >({})
+  const [region, setRegion] = useState<string | null>(null)
+  const [fit, setFit] = useState<Answer | "later">("later")
+  const save = useChange({ success: "Examination saved.", onDone })
+
+  const isStroke = stroke === "yes"
+  const onsetAt = text.onset ? toInstant(text.onset) : undefined
+  const [openedAt] = useState(() => Date.now())
+  const isFresh =
+    isStroke && onsetAt !== undefined && openedAt - Date.parse(onsetAt) < DAY
+  const isEmergency = newStroke === "yes" || isFresh
+
+  const field = (name: keyof typeof text) => ({
+    id: `${id}-${name}`,
+    value: text[name],
+    onChange: (event: { target: { value: string } }) =>
+      setText({ ...text, [name]: event.target.value }),
+  })
+  const area = (name: keyof typeof text) => ({
+    value: text[name],
+    onChange: (value: string) => setText({ ...text, [name]: value }),
+  })
+  const score = (value: string) => (value ? Number(value) : undefined)
+
+  function submit() {
+    save.mutate({
+      method: "POST",
+      path: `/api/episodes/${episodeId}/examinations`,
+      body: {
+        client_key: clientKey,
+        visit_id: visitId,
+        diagnosis: text.diagnosis,
+        is_stroke: isStroke,
+        ...(isStroke && {
+          onset_at: onsetAt,
+          onset_estimated: isEstimated,
+          stroke_type: type ?? undefined,
+          affected_side: side ?? undefined,
+          clinical_stage: stage ?? undefined,
+          stage_reason: text.stageReason || undefined,
+        }),
+        is_new_stroke_suspected: newStroke === "yes",
+        nihss: score(text.nihss),
+        mrs: score(text.mrs),
+        barthel: score(text.barthel),
+        findings: factors.flatMap(({ code }) => {
+          const answer = answers[code] ?? "unknown"
+          if (answer === "unknown") return []
+          const hasRegion = code === "unhealed_fracture" && answer === "yes"
+          return [
+            {
+              factor_code: code,
+              answer,
+              body_region: (hasRegion && region) || undefined,
+            },
+          ]
+        }),
+        outpatient_fitness:
+          isMain && fit !== "later"
+            ? {
+                is_fit: fit === "yes",
+                reason: text.fitReason,
+                comorbidities: text.comorbidities.split("\n"),
+                current_medicines: text.medicines.split("\n"),
+                discharge_paper_issuer: text.issuer || undefined,
+                discharge_paper_date: text.paperDate || undefined,
+                no_discharge_paper_reason: text.issuer
+                  ? undefined
+                  : text.noPaper || undefined,
+              }
+            : undefined,
+      },
+    })
+  }
+
+  return (
+    <form
+      aria-label="New examination"
+      onSubmit={(event) => {
+        event.preventDefault()
+        submit()
+      }}
+    >
+      <Section title="Diagnosis">
+        <div className="px-3 py-1.5">
+          <Labelled label="Diagnosis" htmlFor={`${id}-diagnosis`}>
+            <Input {...field("diagnosis")} required maxLength={2000} />
+          </Labelled>
+        </div>
+        <Choice
+          label="Is it a stroke?"
+          options={yesNo}
+          value={stroke}
+          onChange={setStroke}
+        />
+        {isStroke && (
+          <>
+            <Choice
+              label="Type"
+              required
+              options={strokeTypeLabels}
+              value={type}
+              onChange={setType}
+            />
+            <Choice
+              label="Affected side"
+              required
+              options={sideLabels}
+              value={side}
+              onChange={setSide}
+            />
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-1.5 text-sm">
+              <label htmlFor={`${id}-onset`}>When it began</label>
+              <span className="flex flex-wrap items-center gap-4">
+                <label className="flex cursor-pointer items-center gap-2 text-muted-foreground">
+                  <Checkbox
+                    checked={isEstimated}
+                    onCheckedChange={setIsEstimated}
+                  />
+                  Estimated
+                </label>
+                <Input
+                  {...field("onset")}
+                  type="datetime-local"
+                  required
+                  max={`${clinicToday()}T23:59`}
+                  className="w-52"
+                />
+              </span>
+            </div>
+          </>
+        )}
+        <Choice
+          label="Do you suspect a new stroke?"
+          required
+          options={yesNo}
+          value={newStroke}
+          onChange={setNewStroke}
+        />
+        {isEmergency && (
+          <Alert variant="destructive" className="my-2">
+            <TriangleAlertIcon aria-hidden />
+            <AlertTitle>Treat this as an emergency now</AlertTitle>
+            <AlertDescription>
+              Get the patient to a hospital first, and save this afterwards.
+              Saving pauses their roadmap.
+            </AlertDescription>
+          </Alert>
+        )}
+      </Section>
+
+      {isStroke && (
+        <Section title="Clinical stage">
+          <Choice
+            label="Stage"
+            hint={
+              last?.clinical_stage
+                ? `last time ${stageLabels[last.clinical_stage].toLowerCase()}`
+                : undefined
+            }
+            required
+            options={stageLabels}
+            value={stage}
+            onChange={setStage}
+          />
+          <div className="px-3 py-1.5">
+            <TextField
+              label="Note (optional)"
+              hint={
+                isMain
+                  ? undefined
+                  : "The main doctor confirms the stage you choose."
+              }
+              {...area("stageReason")}
+            />
+          </div>
+        </Section>
+      )}
+
+      <Section title="Movement and safety">
+        {factors.map(({ code, label }) => {
+          const before = last?.findings.find((it) => it.factor_code === code)
+          return (
+            <Choice
+              key={code}
+              label={label}
+              hint={
+                before && answerLabels[before.answer]
+                  ? `last time ${answerLabels[before.answer].toLowerCase()}`
+                  : undefined
+              }
+              options={yesNoUnknown}
+              value={answers[code] ?? "unknown"}
+              onChange={(answer) => setAnswers({ ...answers, [code]: answer })}
+            />
+          )
+        })}
+        {answers.unhealed_fracture === "yes" && (
+          <Choice
+            label="Where is the fracture?"
+            required
+            options={regionLabels}
+            value={region}
+            onChange={setRegion}
+          />
+        )}
+      </Section>
+
+      <Section title="Scores">
+        <div className="grid grid-cols-3 gap-4 px-3 py-1.5">
+          <Labelled label="NIHSS, 0–42" htmlFor={`${id}-nihss`}>
+            <Input {...field("nihss")} type="number" min={0} max={42} />
+          </Labelled>
+          <Labelled label="mRS, 0–6" htmlFor={`${id}-mrs`}>
+            <Input {...field("mrs")} type="number" min={0} max={6} />
+          </Labelled>
+          <Labelled label="Barthel, 0–100" htmlFor={`${id}-barthel`}>
+            <Input
+              {...field("barthel")}
+              type="number"
+              min={0}
+              max={100}
+              step={5}
+            />
+          </Labelled>
+        </div>
+      </Section>
+
+      {isMain && (
+        <Section title="Outpatient treatment">
+          <Choice
+            label="Is it safe for them?"
+            options={{ ...yesNo, later: "Decide later" }}
+            value={fit}
+            onChange={setFit}
+          />
+          {fit !== "later" && (
+            <div className="grid gap-4 px-3 py-1.5 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <Labelled label="Reason" htmlFor={`${id}-fitReason`}>
+                  <Input {...field("fitReason")} required maxLength={2000} />
+                </Labelled>
+              </div>
+              <TextField
+                label="Other conditions, one on each line"
+                {...area("comorbidities")}
+              />
+              <TextField
+                label="Medicines, one on each line"
+                {...area("medicines")}
+              />
+              <Labelled
+                label="Discharge paper issued by"
+                htmlFor={`${id}-issuer`}
+              >
+                <Input {...field("issuer")} maxLength={200} />
+              </Labelled>
+              {text.issuer ? (
+                <Labelled label="Issued on" htmlFor={`${id}-paperDate`}>
+                  <Input
+                    {...field("paperDate")}
+                    type="date"
+                    required
+                    max={clinicToday()}
+                  />
+                </Labelled>
+              ) : (
+                <Labelled
+                  label="Why there is no paper"
+                  htmlFor={`${id}-noPaper`}
+                >
+                  <Input
+                    {...field("noPaper")}
+                    required={fit === "yes"}
+                    maxLength={500}
+                  />
+                </Labelled>
+              )}
+            </div>
+          )}
+        </Section>
+      )}
+
+      <div className="mt-6 space-y-4 px-3">
+        <FormError error={save.error} />
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={save.isPending}>
+            {visitId ? "Save and finish the visit" : "Save"}
+          </Button>
+        </div>
+      </div>
+    </form>
+  )
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-6">
+      <h3 className="mb-1 flex h-9 items-center rounded-lg bg-muted/70 px-3 text-sm font-medium">
+        {title}
+      </h3>
+      {children}
+    </section>
+  )
+}
