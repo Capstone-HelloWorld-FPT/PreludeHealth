@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
+import { useNavigate } from "@tanstack/react-router"
 
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
@@ -42,6 +43,7 @@ export function RoadmapSection({
   accountId,
   nodes,
   ordersAssessment = false,
+  onExamine,
 }: {
   patient: Patient
   episodeId: string
@@ -50,7 +52,9 @@ export function RoadmapSection({
   nodes: Array<string>
   /** Opens the form for an assessment order at once. */
   ordersAssessment?: boolean
+  onExamine?: () => void
 }) {
+  const navigate = useNavigate()
   const isMain = doctorId === accountId
   const decides = isMain && nodes.includes("patients.roadmaps.approve")
   const recordsConsent =
@@ -131,6 +135,9 @@ export function RoadmapSection({
                 draftId={draft?.id}
                 last={(draft ?? roadmap)?.items ?? []}
                 onClose={close}
+                onExamine={onExamine}
+                onAssess={orders ? () => setStep("assess") : undefined}
+                onOpenTasks={() => void navigate({ to: "/home" })}
               />
             ) : (
               <>

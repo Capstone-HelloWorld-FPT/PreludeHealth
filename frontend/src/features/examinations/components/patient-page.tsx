@@ -169,6 +169,11 @@ function Examinations({
   const visit =
     covered ?? (isMain ? visits.data?.find((it) => !it.covering_doctor) : null)
 
+  const examine = () => {
+    setOrdersAssessment(false)
+    setIsExamining(true)
+  }
+
   return (
     <Loaded query={examinations}>
       {({ examinations: list, fitness_in_force: fitness }) => {
@@ -219,6 +224,7 @@ function Examinations({
               accountId={accountId}
               nodes={access.nodes}
               ordersAssessment={ordersAssessment}
+              onExamine={seesVisits && isMain ? examine : undefined}
             />
             <Group
               title="Lần khám"
@@ -226,13 +232,7 @@ function Examinations({
               actions={
                 seesVisits &&
                 (isMain || covered) && (
-                  <Button
-                    size="sm"
-                    onClick={() => {
-                      setOrdersAssessment(false)
-                      setIsExamining(true)
-                    }}
-                  >
+                  <Button size="sm" onClick={examine}>
                     Khám mới
                   </Button>
                 )

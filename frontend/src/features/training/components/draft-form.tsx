@@ -1,5 +1,5 @@
 import { useId, useState } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -60,6 +60,28 @@ const toEntry = (
   sources: item?.citations.map((it) => it.passage_id) ?? [],
 })
 
+function wayToSettle(
+  code: string,
+  ways: {
+    onExamine?: () => void
+    onAssess?: () => void
+    onOpenTasks?: () => void
+  }
+) {
+  switch (code) {
+    case "barthel_missing":
+      return { label: "Chỉ định lượng giá", open: ways.onAssess }
+    case "stage_proposed":
+      return { label: "Mở việc cần làm", open: ways.onOpenTasks }
+    case "missing_data":
+    case "examination_incomplete":
+    case "not_outpatient_fit":
+      return { label: "Khám mới", open: ways.onExamine }
+    default:
+      return null
+  }
+}
+
 /**
  * Chooses the exercises of a draft. `last` is what it starts from: the draft
  * itself, or the roadmap in use. What an outdated draft had goes before the
@@ -70,6 +92,9 @@ export function DraftForm(props: {
   draftId?: string
   last: Array<RoadmapItem>
   onClose: () => void
+  onExamine?: () => void
+  onAssess?: () => void
+  onOpenTasks?: () => void
 }) {
   const options = useQuery(trainingQueries.options(props.episodeId))
   return (
@@ -84,11 +109,22 @@ export function DraftForm(props: {
           return (
             <GroupNote action={back}>
               Chưa soạn được lộ trình:
-              {missing.map(({ code, message }) => (
-                <span key={code} className="mt-1 block">
-                  {message}
-                </span>
-              ))}
+              {missing.map(({ code, message }) => {
+                const way = wayToSettle(code, props)
+                return (
+                  <span
+                    key={code}
+                    className="mt-1 flex flex-wrap items-center gap-x-2"
+                  >
+                    {message}
+                    {way?.open && (
+                      <Button variant="link" size="sm" onClick={way.open}>
+                        {way.label}
+                      </Button>
+                    )}
+                  </span>
+                )
+              })}
             </GroupNote>
           )
         }
@@ -157,7 +193,15 @@ function Exercises({
     ...trainingQueries.sources(episodeId, searched),
     enabled: searched.length > 0,
   })
-  const save = useChange({ success: "Đã lưu bản nháp.", onDone: onClose })
+  const queryClient = useQueryClient()
+  const save = useChange({
+    success: "Đã lưu bản nháp.",
+    onDone: async () => {
+      const { queryKey } = trainingQueries.versions(episodeId)
+      await queryClient.invalidateQueries({ queryKey })
+      onClose()
+    },
+  })
   const groups = [...new Set(options.map((option) => option.group))]
   const change = (key: string, part: Partial<Entry>) =>
     setEntries(

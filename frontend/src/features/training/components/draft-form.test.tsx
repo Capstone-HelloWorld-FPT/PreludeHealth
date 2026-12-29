@@ -5,9 +5,14 @@ import { expect, it, vi } from "vitest"
 import { stubApi } from "@/test/api"
 import { renderWithClient } from "@/test/render"
 
+import type { Patient } from "@/features/patients"
+
 import type { RoadmapItem } from "../api/training"
 import { DraftForm } from "./draft-form"
+import { RoadmapSection } from "./roadmap-section"
 import { ProposalDialog } from "./proposal-dialog"
+
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }))
 
 const SAVE = "POST /api/episodes/e/roadmap-drafts"
 const SEND = "POST /api/episodes/e/proposals"
@@ -229,4 +234,58 @@ it("starts from what an outdated draft had", async () => {
   })
   expect(await screen.findByLabelText("Liều lượng")).toHaveValue("2 kg")
   expect(screen.getByText(/Đã điền lại/)).toBeInTheDocument()
+})
+
+it("saves twice in a row, each time over the latest version", async () => {
+  const draft = (id: string, versionNo: number) => ({
+    id,
+    version_no: versionNo,
+    status: "draft",
+    items: [item("left_arm", "Lifting, left arm")],
+    created_at: "2026-12-29T08:00:00Z",
+  })
+  const versions = { body: { versions: [draft("v1", 1)] } }
+  const api = stubApi({
+    "GET /api/episodes/e/roadmap": {
+      body: { roadmap: null, is_treatment_agreed: false },
+    },
+    "GET /api/episodes/e/roadmap-versions": versions,
+    "GET /api/episodes/e/exercise-options": {
+      body: {
+        missing: [],
+        carried_items: [],
+        options: [option("left_arm", "Lifting, left arm")],
+      },
+    },
+    "PUT /api/roadmap-versions/v1/items": { body: {} },
+    "PUT /api/roadmap-versions/v2/items": { body: {} },
+  })
+  const answer = fetch
+  vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
+    if (path.endsWith("/roadmap-versions")) {
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
+    return answer(path, init)
+  })
+  renderWithClient(
+    <RoadmapSection
+      patient={{ id: "p" } as Patient}
+      episodeId="e"
+      doctorId={1}
+      accountId={1}
+      nodes={["patients.roadmaps.approve"]}
+    />
+  )
+
+  await userEvent.click(await screen.findByRole("button", { name: "Sửa" }))
+  const saveDraft = { name: "Lưu bản nháp" }
+  const firstSave = await screen.findByRole("button", saveDraft)
+  versions.body.versions = [draft("v2", 2)]
+  await userEvent.click(firstSave)
+  await userEvent.click(await screen.findByRole("button", { name: "Sửa" }))
+  await userEvent.click(await screen.findByRole("button", saveDraft))
+  await waitFor(() =>
+    expect(api.count("PUT /api/roadmap-versions/v2/items")).toBe(1)
+  )
+  expect(api.count("PUT /api/roadmap-versions/v1/items")).toBe(1)
 })
