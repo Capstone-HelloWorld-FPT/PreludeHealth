@@ -13,6 +13,7 @@ import (
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/refreshtoken"
+	"preludehealth/backend/internal/platform/rbac"
 )
 
 var ErrUnauthenticated = errors.New("authn: missing, invalid or revoked session")
@@ -25,7 +26,7 @@ type Principal struct {
 }
 
 func WithPrincipal(ctx context.Context, p *Principal) context.Context {
-	return context.WithValue(ctx, ctxKey{}, p)
+	return context.WithValue(rbac.WithActing(ctx, p.Account.ID), ctxKey{}, p)
 }
 
 func FromContext(ctx context.Context) (*Principal, bool) {

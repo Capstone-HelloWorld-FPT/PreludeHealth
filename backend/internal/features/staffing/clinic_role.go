@@ -3,6 +3,7 @@ package staffing
 import (
 	"context"
 	"slices"
+	"time"
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/account"
@@ -10,6 +11,7 @@ import (
 	"preludehealth/backend/ent/doctor"
 	"preludehealth/backend/ent/therapistskill"
 	"preludehealth/backend/internal/platform/audit"
+	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rbac"
 	"preludehealth/backend/internal/platform/rest"
 )
@@ -20,8 +22,10 @@ type AccountID struct {
 
 // ClinicRole is what an account is in the clinic. Its permissions are given separately.
 type ClinicRole struct {
-	MaxPatients *int     `json:"max_patients" nullable:"true" minimum:"0" maximum:"1000" doc:"How many patients they take as a doctor, or null when they aren't one"`
-	Skills      []string `json:"skills" uniqueItems:"true" enum:"physical,occupational,speech" doc:"What they do as a therapist"`
+	MaxPatients      *int     `json:"max_patients" nullable:"true" minimum:"0" maximum:"1000" doc:"How many patients they take as a doctor, or null when they aren't one"`
+	PractisingSince  *string  `json:"practising_since" nullable:"true" format:"date" doc:"Since when a doctor practises rehabilitation, or null without a licence for it. Needed to stand in for a department head"`
+	LicenseExpiresOn *string  `json:"license_expires_on" nullable:"true" format:"date" doc:"The licence's last day, or null when it has none"`
+	Skills           []string `json:"skills" uniqueItems:"true" enum:"physical,occupational,speech" doc:"What they do as a therapist"`
 }
 
 type ClinicRoleInput struct {
@@ -29,11 +33,22 @@ type ClinicRoleInput struct {
 	Body ClinicRole
 }
 
+func isEqual[T comparable](a, b *T) bool { return a == b || a != nil && b != nil && *a == *b }
+
+func parseDay(text *string) *time.Time {
+	if text == nil {
+		return nil
+	}
+	day := care.ParseDay(*text)
+	return &day
+}
+
 func clinicRoleOf(ctx context.Context, db *ent.Client, accountID int64) (ClinicRole, error) {
 	role := ClinicRole{Skills: []string{}}
 	who, err := db.Doctor.Query().Where(doctor.AccountIDEQ(accountID)).Only(ctx)
 	if err == nil {
 		role.MaxPatients = &who.MaxPatients
+		role.PractisingSince, role.LicenseExpiresOn = care.Day(who.PractisingSince), care.Day(who.LicenseExpiresOn)
 	} else if !ent.IsNotFound(err) {
 		return role, err
 	}
@@ -61,6 +76,9 @@ func (f *Feature) setClinicRole(ctx context.Context, acc *ent.Account, in *Clini
 		return nil, err
 	}
 	wanted := in.Body
+	if wanted.MaxPatients == nil && (wanted.PractisingSince != nil || wanted.LicenseExpiresOn != nil) {
+		return nil, rest.Invalid("max_patients", "Chỉ ghi thông tin hành nghề cho bác sĩ.")
+	}
 	wanted.Skills = slices.Sorted(slices.Values(wanted.Skills))
 	err := f.InTx(ctx, func(db *ent.Client) error {
 		if _, err := db.Account.Query().Where(account.IDEQ(in.Account)).ForUpdate().Only(ctx); err != nil {
@@ -70,8 +88,8 @@ func (f *Feature) setClinicRole(ctx context.Context, acc *ent.Account, in *Clini
 		if err != nil {
 			return err
 		}
-		isSame := slices.Equal(now.Skills, wanted.Skills) && (now.MaxPatients == nil) == (wanted.MaxPatients == nil) &&
-			(now.MaxPatients == nil || *now.MaxPatients == *wanted.MaxPatients)
+		isSame := slices.Equal(now.Skills, wanted.Skills) && isEqual(now.MaxPatients, wanted.MaxPatients) &&
+			isEqual(now.PractisingSince, wanted.PractisingSince) && isEqual(now.LicenseExpiresOn, wanted.LicenseExpiresOn)
 		if isSame {
 			return nil
 		}
@@ -99,9 +117,20 @@ func (f *Feature) setClinicRole(ctx context.Context, acc *ent.Account, in *Clini
 		case wanted.MaxPatients == nil:
 			_, err = db.Doctor.Delete().Where(doctor.AccountIDEQ(in.Account)).Exec(ctx)
 		case now.MaxPatients == nil:
-			err = db.Doctor.Create().SetAccountID(in.Account).SetMaxPatients(*wanted.MaxPatients).Exec(ctx)
+			err = db.Doctor.Create().SetAccountID(in.Account).SetMaxPatients(*wanted.MaxPatients).
+				SetNillablePractisingSince(parseDay(wanted.PractisingSince)).
+				SetNillableLicenseExpiresOn(parseDay(wanted.LicenseExpiresOn)).Exec(ctx)
 		default:
-			err = db.Doctor.Update().Where(doctor.AccountIDEQ(in.Account)).SetMaxPatients(*wanted.MaxPatients).Exec(ctx)
+			update := db.Doctor.Update().Where(doctor.AccountIDEQ(in.Account)).SetMaxPatients(*wanted.MaxPatients).
+				SetNillablePractisingSince(parseDay(wanted.PractisingSince)).
+				SetNillableLicenseExpiresOn(parseDay(wanted.LicenseExpiresOn))
+			if wanted.PractisingSince == nil {
+				update.ClearPractisingSince()
+			}
+			if wanted.LicenseExpiresOn == nil {
+				update.ClearLicenseExpiresOn()
+			}
+			err = update.Exec(ctx)
 		}
 		if err != nil {
 			return err

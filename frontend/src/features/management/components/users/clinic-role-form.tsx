@@ -36,6 +36,8 @@ function ClinicRoleForm({
 }) {
   const [isDoctor, setIsDoctor] = useState(role.max_patients !== null)
   const [max, setMax] = useState(String(role.max_patients ?? 20))
+  const [since, setSince] = useState(role.practising_since ?? "")
+  const [expires, setExpires] = useState(role.license_expires_on ?? "")
   const [chosen, setChosen] = useState<Array<Skill>>(role.skills)
   const queryClient = useQueryClient()
   const save = useManagementMutation({
@@ -54,6 +56,8 @@ function ClinicRoleForm({
         event.preventDefault()
         save.mutate({
           max_patients: isDoctor ? Number(max) : null,
+          practising_since: (isDoctor && since) || null,
+          license_expires_on: (isDoctor && expires) || null,
           skills: chosen,
         })
       }}
@@ -79,6 +83,26 @@ function ClinicRoleForm({
           </label>
         )}
       </div>
+      {isDoctor && (
+        <div className="grid gap-3 text-muted-foreground sm:grid-cols-2">
+          <label className="space-y-1">
+            Hành nghề phục hồi chức năng từ
+            <Input
+              type="date"
+              value={since}
+              onChange={(event) => setSince(event.target.value)}
+            />
+          </label>
+          <label className="space-y-1">
+            Chứng chỉ hết hạn (nếu có)
+            <Input
+              type="date"
+              value={expires}
+              onChange={(event) => setExpires(event.target.value)}
+            />
+          </label>
+        </div>
+      )}
       {(Object.entries(skillLabels) as Array<[Skill, string]>).map(
         ([skill, label]) => (
           <label key={skill} className="flex cursor-pointer items-center gap-3">

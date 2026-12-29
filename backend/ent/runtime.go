@@ -29,6 +29,7 @@ import (
 	"preludehealth/backend/ent/guidelinepageclaim"
 	"preludehealth/backend/ent/guidelinerelation"
 	"preludehealth/backend/ent/guidelinerevision"
+	"preludehealth/backend/ent/headdelegation"
 	"preludehealth/backend/ent/notification"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/permissionnode"
@@ -65,11 +66,11 @@ func init() {
 	accesslogFields := schema.AccessLog{}.Fields()
 	_ = accesslogFields
 	// accesslogDescActorRole is the schema descriptor for actor_role field.
-	accesslogDescActorRole := accesslogFields[2].Descriptor()
+	accesslogDescActorRole := accesslogFields[3].Descriptor()
 	// accesslog.ActorRoleValidator is a validator for the "actor_role" field. It is called by the builders before save.
 	accesslog.ActorRoleValidator = accesslogDescActorRole.Validators[0].(func(string) error)
 	// accesslogDescAction is the schema descriptor for action field.
-	accesslogDescAction := accesslogFields[5].Descriptor()
+	accesslogDescAction := accesslogFields[6].Descriptor()
 	// accesslog.ActionValidator is a validator for the "action" field. It is called by the builders before save.
 	accesslog.ActionValidator = func() func(string) error {
 		validators := accesslogDescAction.Validators
@@ -87,23 +88,23 @@ func init() {
 		}
 	}()
 	// accesslogDescEntityType is the schema descriptor for entity_type field.
-	accesslogDescEntityType := accesslogFields[7].Descriptor()
+	accesslogDescEntityType := accesslogFields[8].Descriptor()
 	// accesslog.EntityTypeValidator is a validator for the "entity_type" field. It is called by the builders before save.
 	accesslog.EntityTypeValidator = accesslogDescEntityType.Validators[0].(func(string) error)
 	// accesslogDescEntityID is the schema descriptor for entity_id field.
-	accesslogDescEntityID := accesslogFields[8].Descriptor()
+	accesslogDescEntityID := accesslogFields[9].Descriptor()
 	// accesslog.EntityIDValidator is a validator for the "entity_id" field. It is called by the builders before save.
 	accesslog.EntityIDValidator = accesslogDescEntityID.Validators[0].(func(string) error)
 	// accesslogDescMetadata is the schema descriptor for metadata field.
-	accesslogDescMetadata := accesslogFields[9].Descriptor()
+	accesslogDescMetadata := accesslogFields[10].Descriptor()
 	// accesslog.DefaultMetadata holds the default value on creation for the metadata field.
 	accesslog.DefaultMetadata = accesslogDescMetadata.Default.(map[string]interface{})
 	// accesslogDescOccurredAt is the schema descriptor for occurred_at field.
-	accesslogDescOccurredAt := accesslogFields[10].Descriptor()
+	accesslogDescOccurredAt := accesslogFields[11].Descriptor()
 	// accesslog.DefaultOccurredAt holds the default value on creation for the occurred_at field.
 	accesslog.DefaultOccurredAt = accesslogDescOccurredAt.Default.(func() time.Time)
 	// accesslogDescCreatedAt is the schema descriptor for created_at field.
-	accesslogDescCreatedAt := accesslogFields[11].Descriptor()
+	accesslogDescCreatedAt := accesslogFields[12].Descriptor()
 	// accesslog.DefaultCreatedAt holds the default value on creation for the created_at field.
 	accesslog.DefaultCreatedAt = accesslogDescCreatedAt.Default.(func() time.Time)
 	// accesslogDescID is the schema descriptor for id field.
@@ -708,6 +709,26 @@ func init() {
 	guidelinerevisionDescID := guidelinerevisionFields[0].Descriptor()
 	// guidelinerevision.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	guidelinerevision.IDValidator = guidelinerevisionDescID.Validators[0].(func(int64) error)
+	headdelegationFields := schema.HeadDelegation{}.Fields()
+	_ = headdelegationFields
+	// headdelegationDescCreatedAt is the schema descriptor for created_at field.
+	headdelegationDescCreatedAt := headdelegationFields[9].Descriptor()
+	// headdelegation.DefaultCreatedAt holds the default value on creation for the created_at field.
+	headdelegation.DefaultCreatedAt = headdelegationDescCreatedAt.Default.(func() time.Time)
+	// headdelegationDescRemindedDays is the schema descriptor for reminded_days field.
+	headdelegationDescRemindedDays := headdelegationFields[11].Descriptor()
+	// headdelegation.DefaultRemindedDays holds the default value on creation for the reminded_days field.
+	headdelegation.DefaultRemindedDays = headdelegationDescRemindedDays.Default.(int)
+	// headdelegation.RemindedDaysValidator is a validator for the "reminded_days" field. It is called by the builders before save.
+	headdelegation.RemindedDaysValidator = headdelegationDescRemindedDays.Validators[0].(func(int) error)
+	// headdelegationDescIsEndLogged is the schema descriptor for is_end_logged field.
+	headdelegationDescIsEndLogged := headdelegationFields[12].Descriptor()
+	// headdelegation.DefaultIsEndLogged holds the default value on creation for the is_end_logged field.
+	headdelegation.DefaultIsEndLogged = headdelegationDescIsEndLogged.Default.(bool)
+	// headdelegationDescID is the schema descriptor for id field.
+	headdelegationDescID := headdelegationFields[0].Descriptor()
+	// headdelegation.DefaultID holds the default value on creation for the id field.
+	headdelegation.DefaultID = headdelegationDescID.Default.(func() uuid.UUID)
 	notificationFields := schema.Notification{}.Fields()
 	_ = notificationFields
 	// notificationDescType is the schema descriptor for type field.
