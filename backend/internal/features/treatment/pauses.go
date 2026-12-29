@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
+	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/roadmapversion"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rest"
@@ -69,27 +70,41 @@ func (f *Feature) stop(
 	if err := update.Exec(ctx); err != nil {
 		return err
 	}
-	return f.tellTreatingSide(ctx, db, cs, care.Notice{
+	news := care.Notice{
 		Type: "roadmap.paused", Title: "Lộ trình thay đổi", Body: "Lộ trình đang tạm dừng, hãy ngừng tập. Mở ứng dụng để xem.",
-	})
+	}
+	if err := f.tellStaff(ctx, db, cs, news); err != nil {
+		return err
+	}
+	isTold, err := f.TellPatientSide(ctx, db, cs.Patient, care.RoadmapGroup, news)
+	if err != nil || isTold {
+		return err
+	}
+	return f.AskToCall(ctx, db, cs.Patient.ID, calltask.KindStopExercising, care.About{EpisodeID: cs.Episode.ID})
 }
 
-// resume needs the patient to be fit. After a suspected new stroke, the main doctor must have examined them again.
+// resume needs the patient to be fit. After an emergency, today's main doctor must have found them fit again.
 func (f *Feature) resume(ctx context.Context, acc *ent.Account, in *rest.ID) (*rest.Body[roadmapBody], error) {
 	return f.changeRunning(ctx, acc, in.ID, func(db *ent.Client, actor care.Actor, cs *care.Case, version *ent.RoadmapVersion) error {
 		if version.PausedAt == nil {
 			return nil
 		}
-		examination, err := requireFit(ctx, db, cs.Episode.ID)
-		if err != nil {
+		if err := cs.RequireActive(); err != nil {
+			return err
+		}
+		if _, err := requireFit(ctx, db, cs.Episode); err != nil {
 			return err
 		}
 		if version.PausedByRecordID != nil {
+			decided, err := fitnessInForce(ctx, db, cs.Episode)
+			if err != nil {
+				return err
+			}
 			doctor, err := care.MainDoctorID(ctx, db, cs.Episode.ID)
 			if err != nil {
 				return err
 			}
-			if examination.ID == *version.PausedByRecordID || examination.CreatedBy != doctor {
+			if decided.CreatedBy != doctor {
 				return rest.Refuse("not_outpatient_fit", "Bác sĩ chính phải khám lại người bệnh sau khi nghi ngờ đột quỵ mới.")
 			}
 		}
@@ -97,6 +112,10 @@ func (f *Feature) resume(ctx context.Context, acc *ent.Account, in *rest.ID) (*r
 			return err
 		}
 		if err := f.Log(ctx, db, actor, cs, "roadmap.resumed", "roadmap_version", version.ID); err != nil {
+			return err
+		}
+		about := care.About{EpisodeID: cs.Episode.ID}
+		if err := f.FinishCalls(ctx, db, about, acc.ID, calltask.KindStopExercising); err != nil {
 			return err
 		}
 		return f.tellTreatingSide(ctx, db, cs, care.Notice{

@@ -61,6 +61,7 @@
 ## ADR-14: Nhắc việc bằng `gocron`, không có hàng đợi
 - **Quyết định**: `api.ScheduleReminders` chạy các việc kiểm tra định kỳ. Mỗi lần nhắc được lưu cùng việc cần nhắc, nên khởi động lại không nhắc hai lần. Thông báo và nhật ký ghi trong cùng transaction với thay đổi.
 - **Hệ quả**: Bỏ hộp thư SMS và hàng đợi nhật ký của các PR Rust. Nhật ký không ghi được thì thay đổi cũng bị hủy.
+- **Ngoại lệ (SRS, QC-25)**: việc cấp cứu không được dừng vì nhật ký lỗi. Lần khám cấp cứu chạy với `audit.MayWait`: mọi dòng nhật ký của transaction đó, nếu không ghi được, nằm trong `pending_log_entries` kèm giờ xảy ra thật. Việc nền `audit.write_pending` ghi bù mỗi phút và báo một lần cho người có `audit_logs.view`. Việc cấp cứu mới (như cảnh báo triệu chứng) dùng cùng cách; mở lại lộ trình, mở khóa bài và xem hồ sơ thì không.
 
 ## ADR-15: Quy tắc cố định chọn bài tập, AI chỉ tìm nguồn
 - **Quyết định**: `exercises/rules.go` xếp nhóm bài từ kết quả khám; mức khẩn cấp của cảnh báo cũng là danh sách cố định. AI chỉ tìm đoạn hướng dẫn cho tên bài tập. Bác sĩ chính ghi liều và duyệt.

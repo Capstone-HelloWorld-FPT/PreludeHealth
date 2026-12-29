@@ -127,7 +127,7 @@ func (f *Feature) decideStage(ctx context.Context, acc *ent.Account, in *StageDe
 }
 
 // storeStage adds an examination that differs from the latest one only in its stage. Findings keep the day they were
-// examined on.
+// examined on. Outpatient treatment isn't decided again, see fitnessInForce.
 func (f *Feature) storeStage(
 	ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, stage stageassessment.ClinicalStage, note string,
 ) (uuid.UUID, error) {
@@ -144,10 +144,6 @@ func (f *Feature) storeStage(
 		SetNillableAffectedSide(latest.AffectedSide).SetNillableOnsetAt(latest.OnsetAt).SetOnsetEstimated(latest.OnsetEstimated).
 		SetOnsetHourUnknown(latest.OnsetHourUnknown).
 		SetIsNewStrokeSuspected(latest.IsNewStrokeSuspected).SetNillableMedicalHistory(latest.MedicalHistory).
-		SetNillableIsOutpatientFit(latest.IsOutpatientFit).SetNillableOutpatientFitReason(latest.OutpatientFitReason).
-		SetComorbidities(latest.Comorbidities).SetCurrentMedicines(latest.CurrentMedicines).
-		SetNillableDischargePaperFileID(latest.DischargePaperFileID).SetNillableDischargePaperIssuer(latest.DischargePaperIssuer).
-		SetNillableDischargePaperDate(latest.DischargePaperDate).SetNillableDischargePaperMissingReason(latest.DischargePaperMissingReason).
 		SetCreatedBy(actor.Account.ID).SetRecordedAt(f.Now()).
 		Save(ctx)
 	if err != nil {

@@ -179,7 +179,7 @@ func (CallTask) Fields() []ent.Field {
 		// book_planned: a planned week now has a shift. slot_free: for somebody on the waiting list. tell_change: a change
 		// they can't see in the application. ask_why_cancelled: they keep cancelling.
 		field.Enum("kind").
-			Values("choose_day", "rebook", "book_planned", "slot_free", "tell_change", "ask_why_cancelled"),
+			Values("choose_day", "rebook", "book_planned", "slot_free", "tell_change", "ask_why_cancelled", "stop_exercising"),
 		field.Text("result").Optional().Nillable(),
 		// Nothing, when the system closed it. Nobody was reached by no_answer and wrong_number.
 		field.Enum("outcome").Values("reached", "no_answer", "wrong_number", "wants_to_stop", "in_hospital").Optional().Nillable(),

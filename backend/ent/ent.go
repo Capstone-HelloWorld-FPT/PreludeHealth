@@ -35,6 +35,7 @@ import (
 	"preludehealth/backend/ent/guidelinerevision"
 	"preludehealth/backend/ent/notification"
 	"preludehealth/backend/ent/patient"
+	"preludehealth/backend/ent/pendinglogentry"
 	"preludehealth/backend/ent/permissionnode"
 	"preludehealth/backend/ent/proposal"
 	"preludehealth/backend/ent/refreshtoken"
@@ -153,6 +154,7 @@ func checkColumn(t, c string) error {
 			guidelinerevision.Table:   guidelinerevision.ValidColumn,
 			notification.Table:        notification.ValidColumn,
 			patient.Table:             patient.ValidColumn,
+			pendinglogentry.Table:     pendinglogentry.ValidColumn,
 			permissionnode.Table:      permissionnode.ValidColumn,
 			proposal.Table:            proposal.ValidColumn,
 			refreshtoken.Table:        refreshtoken.ValidColumn,

@@ -40,6 +40,15 @@ func (f *Feature) Recheck(ctx context.Context, db *ent.Client, episodeID uuid.UU
 		}
 		return f.SystemEntry(cs, "roadmap.paused", "roadmap_version", version.ID).Record(ctx, db)
 	}
+	isFoundUnfit := examination.IsOutpatientFit != nil && !*examination.IsOutpatientFit
+	if isFoundUnfit && version.PausedAt == nil {
+		if err := f.stop(ctx, db, cs, version, "Chưa đủ điều kiện điều trị ngoại trú", nil); err != nil {
+			return err
+		}
+		if err := f.SystemEntry(cs, "roadmap.paused", "roadmap_version", version.ID).Record(ctx, db); err != nil {
+			return err
+		}
+	}
 	if err := f.lockUnfit(ctx, db, cs, version, examination.ID); err != nil {
 		return err
 	}

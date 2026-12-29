@@ -78,6 +78,7 @@ export type CallTask = {
     | "slot_free"
     | "tell_change"
     | "ask_why_cancelled"
+    | "stop_exercising"
   visit_id: string | null
   created_at: string
 }

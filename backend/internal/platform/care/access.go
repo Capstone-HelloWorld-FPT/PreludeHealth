@@ -157,6 +157,22 @@ func (c *Clinic) Require(
 	return Actor{}, c.Refuse(ctx, acc, patient, entity, id)
 }
 
+func (c *Clinic) RequireAuthor(
+	ctx context.Context, acc *ent.Account, patient *ent.Patient, entity string, id uuid.UUID, createdBy int64, as Party,
+) (Actor, error) {
+	if createdBy != acc.ID {
+		return Actor{}, c.Refuse(ctx, acc, patient, entity, id)
+	}
+	mayStill, err := c.Checker.Can(ctx, acc, as.Permission, rbac.Global())
+	if err != nil {
+		return Actor{}, err
+	}
+	if !mayStill {
+		return Actor{}, c.Refuse(ctx, acc, patient, entity, id)
+	}
+	return Actor{Account: acc, Party: as, role: string(as.Relation)}, nil
+}
+
 // Refuse logs the attempt and returns rbac.ErrForbidden.
 func (c *Clinic) Refuse(ctx context.Context, acc *ent.Account, patient *ent.Patient, entity string, id uuid.UUID) error {
 	entry := c.denied(acc).On(entity, id)

@@ -72,6 +72,8 @@ type Tx struct {
 	Notification *NotificationClient
 	// Patient is the client for interacting with the Patient builders.
 	Patient *PatientClient
+	// PendingLogEntry is the client for interacting with the PendingLogEntry builders.
+	PendingLogEntry *PendingLogEntryClient
 	// PermissionNode is the client for interacting with the PermissionNode builders.
 	PermissionNode *PermissionNodeClient
 	// Proposal is the client for interacting with the Proposal builders.
@@ -278,6 +280,7 @@ func (tx *Tx) init() {
 	tx.GuidelineRevision = NewGuidelineRevisionClient(tx.config)
 	tx.Notification = NewNotificationClient(tx.config)
 	tx.Patient = NewPatientClient(tx.config)
+	tx.PendingLogEntry = NewPendingLogEntryClient(tx.config)
 	tx.PermissionNode = NewPermissionNodeClient(tx.config)
 	tx.Proposal = NewProposalClient(tx.config)
 	tx.RefreshToken = NewRefreshTokenClient(tx.config)

@@ -273,7 +273,7 @@ var (
 	// CallTasksColumns holds the columns for the "call_tasks" table.
 	CallTasksColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
-		{Name: "kind", Type: field.TypeEnum, Enums: []string{"choose_day", "rebook", "book_planned", "slot_free", "tell_change", "ask_why_cancelled"}},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"choose_day", "rebook", "book_planned", "slot_free", "tell_change", "ask_why_cancelled", "stop_exercising"}},
 		{Name: "result", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "outcome", Type: field.TypeEnum, Nullable: true, Enums: []string{"reached", "no_answer", "wrong_number", "wants_to_stop", "in_hospital"}},
 		{Name: "done_at", Type: field.TypeTime, Nullable: true},
@@ -1422,6 +1422,27 @@ var (
 			},
 		},
 	}
+	// PendingLogEntriesColumns holds the columns for the "pending_log_entries" table.
+	PendingLogEntriesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "account_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "actor_role", Type: field.TypeString, Nullable: true, Size: 30},
+		{Name: "patient_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "episode_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "action", Type: field.TypeString, Size: 128},
+		{Name: "result", Type: field.TypeString, Size: 20},
+		{Name: "entity_type", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "entity_id", Type: field.TypeString, Nullable: true, Size: 128},
+		{Name: "metadata", Type: field.TypeJSON},
+		{Name: "occurred_at", Type: field.TypeTime},
+		{Name: "is_reported", Type: field.TypeBool, Default: false},
+	}
+	// PendingLogEntriesTable holds the schema information for the "pending_log_entries" table.
+	PendingLogEntriesTable = &schema.Table{
+		Name:       "pending_log_entries",
+		Columns:    PendingLogEntriesColumns,
+		PrimaryKey: []*schema.Column{PendingLogEntriesColumns[0]},
+	}
 	// PermissionNodesColumns holds the columns for the "permission_nodes" table.
 	PermissionNodesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -2393,7 +2414,7 @@ var (
 	// UploadsColumns holds the columns for the "uploads" table.
 	UploadsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
-		{Name: "kind", Type: field.TypeEnum, Enums: []string{"treatment_consent"}},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"treatment_consent", "discharge_paper"}},
 		{Name: "content_type", Type: field.TypeString, Size: 50},
 		{Name: "size_bytes", Type: field.TypeInt64},
 		{Name: "created_at", Type: field.TypeTime},
@@ -2580,6 +2601,7 @@ var (
 		GuidelineRevisionsTable,
 		NotificationsTable,
 		PatientsTable,
+		PendingLogEntriesTable,
 		PermissionNodesTable,
 		ProposalsTable,
 		RefreshTokensTable,

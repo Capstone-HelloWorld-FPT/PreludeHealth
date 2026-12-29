@@ -12,11 +12,11 @@ import (
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rbac"
 	"preludehealth/backend/internal/platform/rest"
-	"preludehealth/backend/internal/platform/settings"
 )
 
 type examinationsBody struct {
-	Examinations []ExaminationDTO `json:"examinations" doc:"Newest first"`
+	Examinations   []ExaminationDTO `json:"examinations" doc:"Newest first"`
+	FitnessInForce *FitnessDTO      `json:"fitness_in_force" doc:"The decision about outpatient treatment that counts now. An emergency or a hospital stay ends it"`
 }
 
 func (f *Feature) listExaminations(ctx context.Context, acc *ent.Account, in *rest.ID) (*rest.Body[examinationsBody], error) {
@@ -38,17 +38,11 @@ func (f *Feature) listExaminations(ctx context.Context, acc *ent.Account, in *re
 			return nil, err
 		}
 	}
-	return rest.OK(examinationsBody{out})
-}
-
-type FitnessInput struct {
-	IsFit                  bool     `json:"is_fit"`
-	Reason                 string   `json:"reason" minLength:"1" pattern:"\\S" maxLength:"2000"`
-	Comorbidities          []string `json:"comorbidities" maxItems:"50"`
-	CurrentMedicines       []string `json:"current_medicines" maxItems:"50"`
-	DischargePaperIssuer   string   `json:"discharge_paper_issuer,omitempty" maxLength:"200"`
-	DischargePaperDate     string   `json:"discharge_paper_date,omitempty" format:"date"`
-	NoDischargePaperReason string   `json:"no_discharge_paper_reason,omitempty" maxLength:"500"`
+	body := examinationsBody{Examinations: out}
+	if decided := fitnessAmong(cs.Episode, records); decided != nil {
+		body.FitnessInForce = toFitnessDTO(decided)
+	}
+	return rest.OK(body)
 }
 
 type ExamineInput struct {
@@ -125,37 +119,7 @@ func (f *Feature) checkExamination(ctx context.Context, actor care.Actor, in *Ex
 	if actor.Is(care.CoveringDoctor) && body.VisitID == nil {
 		return rest.Invalid("visit_id", "Hãy chọn lịch khám bạn khám thay.")
 	}
-
-	fitness := body.OutpatientFitness
-	if fitness == nil {
-		return nil
-	}
-	if actor.Is(care.CoveringDoctor) {
-		return rest.Invalid("outpatient_fitness", "Chỉ bác sĩ chính mới quyết định người bệnh có đủ điều kiện điều trị ngoại trú không.")
-	}
-	if fitness.DischargePaperDate != "" && care.ParseDay(fitness.DischargePaperDate).After(f.Today()) {
-		return rest.Invalid("outpatient_fitness.discharge_paper_date", "Ngày này chưa đến.")
-	}
-	if !fitness.IsFit {
-		return nil
-	}
-	if body.IsNewStrokeSuspected || body.IsStroke && isFresh(in.onset(), body.OnsetHourUnknown, f.Now()) {
-		return rest.Invalid("outpatient_fitness.is_fit", "Đây là tình huống khẩn cấp nên chưa an toàn để điều trị ngoại trú.")
-	}
-	if strings.TrimSpace(fitness.DischargePaperIssuer) != "" && fitness.DischargePaperDate != "" {
-		return nil
-	}
-	isRequired, err := settings.Allows(ctx, f.DB, "discharge_paper_required")
-	if err != nil {
-		return err
-	}
-	if isRequired {
-		return rest.Invalid("outpatient_fitness.discharge_paper_issuer", "Phòng khám yêu cầu giấy ra viện: hãy ghi nơi cấp và ngày cấp.")
-	}
-	if strings.TrimSpace(fitness.NoDischargePaperReason) == "" {
-		return rest.Invalid("outpatient_fitness.no_discharge_paper_reason", "Hãy ghi lý do chưa có giấy ra viện.")
-	}
-	return nil
+	return f.checkFitness(ctx, actor, in)
 }
 
 func checkDiagnosisOnly(in *ExamineInput, actor care.Actor) error {
@@ -200,14 +164,4 @@ func checkStroke(in *ExamineInput, now time.Time) error {
 		return rest.Invalid("time_stage_reason", "Hãy ghi lý do ghi đè giai đoạn thời gian.")
 	}
 	return nil
-}
-
-// isEmergency: a stroke that may be new, or that was less than a day old, belongs in a hospital. Only a later
-// examination changes that.
-func isEmergency(record *ent.ClinicalRecord) bool {
-	if record.IsNewStrokeSuspected {
-		return true
-	}
-	hasOnset := record.IsStroke && record.OnsetAt != nil
-	return hasOnset && isFresh(*record.OnsetAt, record.OnsetHourUnknown, record.RecordedAt)
 }

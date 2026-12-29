@@ -23,12 +23,17 @@ import {
 } from "@/features/home"
 import type { ClinicalStage } from "@/features/home"
 
-import type { Answer, Examination } from "../api/examinations"
+import { useUploadDischargePaper } from "../api/examinations"
+import type { Answer, Examination, Fitness } from "../api/examinations"
 import { toFindings } from "../findings"
 import type { Answers } from "../findings"
 import { FindingFields } from "./finding-fields"
+import { FitnessFields, newFitness, toFitnessInput } from "./fitness-fields"
+import type { FitnessDraft } from "./fitness-fields"
 import { TimeStageFields } from "./time-stage-fields"
 import type { TimeStageOverride } from "./time-stage-fields"
+
+type SaveOptions = { isToAssess?: boolean; isDiagnosisOnly?: boolean }
 
 const DAY = 24 * 60 * 60 * 1000
 const yesNo: Record<Answer, string> = { yes: "Có", no: "Không" }
@@ -42,23 +47,28 @@ export function ExaminationForm({
   visitId,
   isMain,
   last,
+  fitness: fitnessInForce,
+  lastFitness,
   onCancel,
   onDone,
   onSavedToAssess,
+  onEmergency,
 }: {
   episodeId: string
   /** The visit that saving completes. */
   visitId?: string
   isMain: boolean
   last?: Examination
+  fitness?: Fitness
+  lastFitness?: Fitness
   onCancel: () => void
   onDone: () => void | Promise<void>
   /** Orders an assessment next, for whoever may order one. The visit stays open for the scores. */
   onSavedToAssess?: () => void
+  onEmergency: (examination: Examination) => void
 }) {
   const id = useId()
   const [clientKey] = useState(() => crypto.randomUUID())
-  const fitness = last?.outpatient_fitness
   const [text, setText] = useState({
     diagnosis: last?.diagnosis ?? "",
     onset: last?.onset_at
@@ -70,12 +80,6 @@ export function ExaminationForm({
     mrs: "",
     barthel: "",
     fim: "",
-    fitReason: "",
-    comorbidities: fitness?.comorbidities.join("\n") ?? "",
-    medicines: fitness?.current_medicines.join("\n") ?? "",
-    issuer: fitness?.discharge_paper_issuer ?? "",
-    paperDate: fitness?.discharge_paper_date ?? "",
-    noPaper: fitness?.no_discharge_paper_reason ?? "",
   })
   const [isEstimated, setIsEstimated] = useState(last?.onset_estimated ?? false)
   const [isHourUnknown, setIsHourUnknown] = useState(
@@ -90,13 +94,21 @@ export function ExaminationForm({
   const [timeStage, setTimeStage] = useState<TimeStageOverride | null>(null)
   const [newStroke, setNewStroke] = useState<Answer | null>(null)
   const [answers, setAnswers] = useState<Answers>({})
-  const [fit, setFit] = useState<Answer | "later">("later")
-  const save = useChange({ success: "Đã lưu lần khám.", onDone })
-  const saveToAssess = useChange({
+  const [fitness, setFitness] = useState(() =>
+    newFitness(lastFitness, fitnessInForce)
+  )
+  const save = useChange<{ examination: Examination }>({
     success: "Đã lưu lần khám.",
-    onDone: onSavedToAssess,
+    onDone: ({ examination }) =>
+      examination.is_emergency ? onEmergency(examination) : onDone(),
   })
-  const isPending = save.isPending || saveToAssess.isPending
+  const saveToAssess = useChange<{ examination: Examination }>({
+    success: "Đã lưu lần khám.",
+    onDone: ({ examination }) =>
+      examination.is_emergency ? onEmergency(examination) : onSavedToAssess?.(),
+  })
+  const upload = useUploadDischargePaper()
+  const isPending = upload.isPending || save.isPending || saveToAssess.isPending
   const [lacksDiagnosis, setLacksDiagnosis] = useState(false)
 
   const isStroke = stroke === "yes"
@@ -109,6 +121,7 @@ export function ExaminationForm({
     : onsetAt !== undefined && openedAt - Date.parse(onsetAt) < DAY
   const isFresh = isStroke && onsetAt !== undefined && mayBeFresh
   const isEmergency = newStroke === "yes" || isFresh
+  const decidesFitness = isMain && !isEmergency
 
   const field = (name: keyof typeof text) => ({
     id: `${id}-${name}`,
@@ -122,7 +135,29 @@ export function ExaminationForm({
   })
   const score = (value: string) => (value ? Number(value) : undefined)
 
-  function submit({ isToAssess = false, isDiagnosisOnly = false } = {}) {
+  function submit(options: SaveOptions = {}) {
+    const isPaperNeeded =
+      decidesFitness &&
+      !options.isDiagnosisOnly &&
+      fitness.decision !== "later" &&
+      fitness.issuer !== ""
+    if (!fitness.paperFile || !isPaperNeeded) {
+      store(fitness, options)
+      return
+    }
+    upload.mutate(fitness.paperFile, {
+      onSuccess: (paperFileId) => {
+        const uploaded = { ...fitness, paperFileId, paperFile: null }
+        setFitness(uploaded)
+        store(uploaded, options)
+      },
+    })
+  }
+
+  function store(
+    decided: FitnessDraft,
+    { isToAssess = false, isDiagnosisOnly = false }: SaveOptions
+  ) {
     const { mutate } = isToAssess ? saveToAssess : save
     mutate({
       method: "POST",
@@ -151,19 +186,8 @@ export function ExaminationForm({
         is_diagnosis_only: isDiagnosisOnly || undefined,
         findings: toFindings(answers),
         outpatient_fitness:
-          isMain && fit !== "later" && !isDiagnosisOnly
-            ? {
-                is_fit: fit === "yes",
-                reason: text.fitReason,
-                comorbidities: text.comorbidities.split("\n"),
-                current_medicines: text.medicines.split("\n"),
-                discharge_paper_issuer: text.issuer || undefined,
-                discharge_paper_date:
-                  (text.issuer && text.paperDate) || undefined,
-                no_discharge_paper_reason: text.issuer
-                  ? undefined
-                  : text.noPaper || undefined,
-              }
+          decidesFitness && !isDiagnosisOnly
+            ? toFitnessInput(decided)
             : undefined,
       },
     })
@@ -277,13 +301,17 @@ export function ExaminationForm({
         {isEmergency && (
           <Alert variant="destructive" className="my-2">
             <TriangleAlertIcon aria-hidden />
-            <AlertTitle>Xử trí cấp cứu ngay</AlertTitle>
+            <AlertTitle>
+              <a href="tel:113" className="underline">
+                Gọi 113 ngay
+              </a>
+            </AlertTitle>
             <AlertDescription>
               {isFresh &&
                 isHourUnknown &&
                 "Không rõ giờ khởi phát nên có thể chưa quá 24 giờ. "}
-              Đưa người bệnh đến bệnh viện trước, lưu hồ sơ sau. Khi lưu, lộ
-              trình sẽ tạm dừng.
+              Lưu lần khám để tạm dừng lộ trình
+              {isMain ? "" : " và báo bác sĩ chính"}.
             </AlertDescription>
           </Alert>
         )}
@@ -350,60 +378,14 @@ export function ExaminationForm({
         </div>
       </Section>
 
-      {isMain && (
+      {decidesFitness && (
         <Section title="Điều trị ngoại trú">
-          <Choice
-            label="Có an toàn để điều trị ngoại trú?"
-            options={{ ...yesNo, later: "Quyết định sau" }}
-            value={fit}
-            onChange={setFit}
-          />
-          {fit !== "later" && (
-            <div className="grid gap-4 px-3 py-1.5 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <Labelled label="Lý do" htmlFor={`${id}-fitReason`}>
-                  <Input {...field("fitReason")} required maxLength={2000} />
-                </Labelled>
-              </div>
-              <TextField
-                label="Bệnh kèm theo (mỗi dòng một bệnh)"
-                {...area("comorbidities")}
-              />
-              <TextField
-                label="Thuốc đang dùng (mỗi dòng một thuốc)"
-                {...area("medicines")}
-              />
-              <Labelled label="Nơi cấp giấy ra viện" htmlFor={`${id}-issuer`}>
-                <Input {...field("issuer")} maxLength={200} />
-              </Labelled>
-              {text.issuer ? (
-                <Labelled label="Ngày cấp" htmlFor={`${id}-paperDate`}>
-                  <Input
-                    {...field("paperDate")}
-                    type="date"
-                    required
-                    max={clinicToday()}
-                  />
-                </Labelled>
-              ) : (
-                <Labelled
-                  label="Lý do không có giấy ra viện"
-                  htmlFor={`${id}-noPaper`}
-                >
-                  <Input
-                    {...field("noPaper")}
-                    required={fit === "yes"}
-                    maxLength={500}
-                  />
-                </Labelled>
-              )}
-            </div>
-          )}
+          <FitnessFields value={fitness} onChange={setFitness} />
         </Section>
       )}
 
       <div className="mt-6 space-y-4 px-3">
-        <FormError error={save.error ?? saveToAssess.error} />
+        <FormError error={upload.error ?? save.error ?? saveToAssess.error} />
         {lacksDiagnosis && (
           <p role="alert" className="text-sm text-destructive">
             Hãy nhập chẩn đoán và trả lời có nghi đột quỵ mới không, rồi chỉ
