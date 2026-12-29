@@ -261,6 +261,13 @@ Nguyện vọng điều trị người bệnh đã ghi trước: `POST /api/adva
 
 Giấy của người đại diện: `POST /api/representative-paper-files` và `/api/identity-paper-files`, xem lại ở `GET /api/representatives/{id}/paper` và `/identity`. Chỉ người có `patients.update`; mỗi lần xem đều ghi nhật ký.
 
+### 9.14 Dữ liệu bỏ định danh cho phần AI (`treatment/chat_context.go`)
+- Phần AI gọi `treatment.Feature.ChatContext`; `GET /api/patients/{id}/chat-context?as=` trả đúng dữ liệu đó. Server tự đọc, không nhận dữ liệu người bệnh từ trình duyệt.
+- Người bệnh và người quyết định thay nhận cả bốn nhóm; người nhà chỉ nhận nhóm đang được mở, nhóm khác là `null`. Điều kiện như khi hỏi về người bệnh (mục 5), xét lại ở mỗi lần gọi. Người khác, kể cả nhân viên: `403` và ghi `access.denied`.
+- Ghi nhật ký `chat.context_read` kèm tên nhóm trước khi đọc; không ghi được thì không trả gì (BR-70-11).
+- Lịch (G1): giờ và loại của các buổi sắp tới. Lộ trình (G2): chỉ bản đã duyệt, gồm tên kỹ thuật, vùng, số ngày tập tại nhà mỗi tuần, số lần mỗi ngày, đang khóa hay tạm dừng. Tiến triển (G3): Barthel, FIM, cách đây mấy ngày, số lần đã tập trong 14 ngày. Hồ sơ (G4): giai đoạn lâm sàng đã xác nhận, giai đoạn thời gian, thể đột quỵ, bên liệt, mã mục khám và câu trả lời theo mã.
+- Không nhóm nào có tên, ngày sinh, tuổi, giới, địa chỉ, điện thoại, giấy tờ, mã người bệnh, ảnh, video, chẩn đoán dạng chữ, ngày khởi phát, bệnh nền, thuốc, liều, dấu hiệu dừng hay bất kỳ ghi chú nào. Kiểu trả về chỉ khai báo các trường được phép.
+
 ## 10. Thông báo (`notifications`)
 - `GET /api/me/notifications`, `PUT /api/me/notifications/{id}/read`: thông báo trong ứng dụng của chính tài khoản. Không gửi SMS.
 
