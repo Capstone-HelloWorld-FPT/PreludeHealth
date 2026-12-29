@@ -27,15 +27,18 @@ import { deciderOf } from "../decider"
 import { BookForm } from "./book-form"
 import { DetailsForm } from "./details-form"
 import { DoctorForm } from "./doctor-form"
+import { RepresentativeForm } from "./representative-form"
 import { TherapyForm } from "./therapy-form"
 
-type Step = "details" | "edit" | "doctor" | "book" | "therapy"
+type Step =
+  "details" | "edit" | "doctor" | "book" | "therapy" | "representative"
 
 const titles: Record<Exclude<Step, "details">, string> = {
   edit: "Sửa thông tin",
   doctor: "Chọn bác sĩ chính",
   book: "Đặt lịch khám",
   therapy: "Đặt buổi tập",
+  representative: "Người đại diện",
 }
 
 const sexLabels: Record<Sex, string> = {
@@ -114,7 +117,7 @@ export function PatientDialog({
       >
         {step === "edit" && (
           <DetailsForm
-            patient={patient}
+            patient={detail.data ?? patient}
             onDone={(saved) => {
               setChanged(saved)
               back()
@@ -129,6 +132,9 @@ export function PatientDialog({
               setStep(mayBook ? "book" : "details")
             }}
           />
+        )}
+        {step === "representative" && (
+          <RepresentativeForm patient={patient} onDone={back} />
         )}
         {step === "book" && <BookForm patient={patient} onDone={onClose} />}
         {step === "therapy" && episode && (
@@ -179,6 +185,11 @@ export function PatientDialog({
         {nodes.includes("patients.update") && (
           <Button variant="outline" onClick={() => setStep("edit")}>
             Sửa
+          </Button>
+        )}
+        {nodes.includes("patients.update") && (
+          <Button variant="outline" onClick={() => setStep("representative")}>
+            Người đại diện
           </Button>
         )}
         {nodes.includes("patients.update") &&

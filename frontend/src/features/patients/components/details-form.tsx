@@ -6,6 +6,7 @@ import { DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import {
+  Choice,
   FormError,
   Labelled,
   ageOf,
@@ -14,6 +15,13 @@ import {
 } from "@/features/home"
 
 import type { Patient } from "../api/patients"
+
+type ContactKind = NonNullable<Patient["contact_kind"]>
+
+const contactKinds: Record<ContactKind, string> = {
+  relative: "Người nhà, tạm ký thay",
+  volunteer: "Người giúp, chỉ liên lạc",
+}
 
 /** Registers a patient, or corrects the details of one. */
 export function DetailsForm({
@@ -36,7 +44,10 @@ export function DetailsForm({
     contact_name: patient?.contact_name ?? "",
     account_email: "",
   })
-  const [hasSigner, setHasSigner] = useState(Boolean(patient?.contact_name))
+  const [hasContact, setHasContact] = useState(Boolean(patient?.contact_name))
+  const [contactKind, setContactKind] = useState<ContactKind>(
+    patient?.contact_kind ?? "relative"
+  )
   const [usesApp, setUsesApp] = useState(patient?.uses_app ?? false)
   const save = useChange<{ patient: Patient }>({
     success: patient ? "Đã lưu." : "Đã đăng ký người bệnh.",
@@ -44,7 +55,13 @@ export function DetailsForm({
   })
 
   const isMinor = form.date_of_birth !== "" && ageOf(form.date_of_birth) < 18
-  const needsSigner = hasSigner || isMinor
+  const maker = patient?.decision_maker
+  const isSignedByRelative = hasContact && contactKind === "relative"
+  const mayConsentToApp =
+    maker?.kind === "representative"
+      ? maker.may_consent_to_data
+      : (maker?.may_consent_to_data ?? !isMinor) && !isSignedByRelative
+  const mayUseApp = mayConsentToApp || Boolean(patient?.uses_app)
   const field = (name: keyof typeof form) => ({
     id: `${id}-${name}`,
     value: form[name],
@@ -62,9 +79,10 @@ export function DetailsForm({
           ...form,
           middle_name: form.middle_name || null,
           phone: form.phone || null,
-          contact_name: needsSigner ? form.contact_name : null,
-          uses_app: usesApp,
-          account_email: (usesApp && form.account_email) || null,
+          contact_name: hasContact ? form.contact_name : null,
+          contact_kind: contactKind,
+          uses_app: usesApp && mayUseApp,
+          account_email: (usesApp && mayUseApp && form.account_email) || null,
         }
         save.mutate(
           patient
@@ -118,18 +136,42 @@ export function DetailsForm({
       </div>
 
       <div className="space-y-3">
-        <Tick checked={needsSigner} disabled={isMinor} onChange={setHasSigner}>
-          Người nhà tạm thời ký thay
+        <Tick checked={hasContact} onChange={setHasContact}>
+          Có người đi cùng
         </Tick>
-        {needsSigner && (
-          <Labelled label="Tên người nhà" htmlFor={label("contact_name")}>
-            <Input {...field("contact_name")} required maxLength={200} />
-          </Labelled>
+        {hasContact && (
+          <>
+            <Labelled label="Tên người đi cùng" htmlFor={label("contact_name")}>
+              <Input {...field("contact_name")} required maxLength={200} />
+            </Labelled>
+            <Choice
+              label="Vai trò"
+              options={contactKinds}
+              value={contactKind}
+              onChange={setContactKind}
+            />
+          </>
         )}
-        <Tick checked={usesApp} onChange={setUsesApp}>
+        {isMinor && !isSignedByRelative && maker?.kind !== "representative" && (
+          <p className="px-1 text-sm text-muted-foreground">
+            Chưa có người nhà ký thay: Trưởng khoa quyết định việc điều trị, lễ
+            tân liên hệ cha mẹ.
+          </p>
+        )}
+        <Tick
+          checked={usesApp && mayUseApp}
+          disabled={!mayUseApp}
+          onChange={setUsesApp}
+        >
           Đồng ý dùng ứng dụng
         </Tick>
-        {usesApp && !patient?.has_account && (
+        {!mayUseApp && (
+          <p className="px-1 text-sm text-muted-foreground">
+            Chỉ người bệnh tự quyết được hoặc người đại diện theo pháp luật mới
+            đồng ý được.
+          </p>
+        )}
+        {usesApp && mayUseApp && !patient?.has_account && (
           <Labelled
             label="Email tài khoản (không bắt buộc)"
             htmlFor={label("account_email")}
