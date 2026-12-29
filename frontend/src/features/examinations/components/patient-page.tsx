@@ -7,9 +7,11 @@ import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import {
   Group,
+  GroupNote,
   Loaded,
   WorkPage,
   ageOf,
+  dayOf,
   formatBirthDate,
 } from "@/features/home"
 import type { Access } from "@/features/home"
@@ -169,7 +171,7 @@ function Examinations({
 
   return (
     <Loaded query={examinations}>
-      {(list) => {
+      {({ examinations: list, fitness_in_force: fitness }) => {
         // The form starts from the last examination and closes a visit, so both must be known.
         if (isExamining && seesVisits && !visits.data) {
           return <Loaded query={visits}>{() => null}</Loaded>
@@ -181,6 +183,11 @@ function Examinations({
               visitId={visit?.id}
               isMain={isMain}
               last={list.at(0)}
+              fitness={fitness ?? undefined}
+              lastFitness={
+                list.find((it) => it.outpatient_fitness)?.outpatient_fitness ??
+                undefined
+              }
               onCancel={close}
               onDone={async () => {
                 // A covering doctor sees the patient only until the visit is over.
@@ -232,6 +239,15 @@ function Examinations({
               }
             >
               {list.length === 0 && <EmptyState title="Chưa có lần khám nào" />}
+              {fitness && (
+                <GroupNote>
+                  {fitness.is_fit
+                    ? "Đủ điều kiện điều trị ngoại trú"
+                    : "Chưa đủ điều kiện điều trị ngoại trú"}
+                  : {fitness.reason} ({fitness.decided_by.full_name},{" "}
+                  {formatBirthDate(dayOf(fitness.decided_at))})
+                </GroupNote>
+              )}
               {list.map((examination, i) => (
                 <ExaminationDetails
                   key={examination.id}

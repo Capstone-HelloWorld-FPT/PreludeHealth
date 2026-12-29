@@ -21,6 +21,18 @@ export type Finding = {
   grade: number | null
 }
 
+export type Fitness = {
+  is_fit: boolean
+  reason: string
+  comorbidities: Array<string>
+  current_medicines: Array<string>
+  discharge_paper_issuer: string | null
+  discharge_paper_date: string | null
+  no_discharge_paper_reason: string | null
+  decided_by: Person
+  decided_at: string
+}
+
 export type Examination = {
   id: string
   version_no: number
@@ -53,16 +65,7 @@ export type Examination = {
   stage_reason: string | null
   /** What isn't here is unknown. */
   findings: Array<Finding>
-  /** Null until the main doctor decided. */
-  outpatient_fitness: {
-    is_fit: boolean
-    reason: string
-    comorbidities: Array<string>
-    current_medicines: Array<string>
-    discharge_paper_issuer: string | null
-    discharge_paper_date: string | null
-    no_discharge_paper_reason: string | null
-  } | null
+  outpatient_fitness: Fitness | null
   recorded_by: Person
   recorded_at: string
 }
@@ -87,12 +90,11 @@ export const examinationQueries = {
     queryOptions({
       retry,
       queryKey: [...homeKeys.all, "examinations", episodeId],
-      queryFn: async () =>
-        (
-          await apiFetch<{ examinations: Array<Examination> }>(
-            `/api/episodes/${episodeId}/examinations`
-          )
-        ).examinations,
+      queryFn: () =>
+        apiFetch<{
+          examinations: Array<Examination>
+          fitness_in_force: Fitness | null
+        }>(`/api/episodes/${episodeId}/examinations`),
     }),
   goals: (episodeId: string) =>
     queryOptions({

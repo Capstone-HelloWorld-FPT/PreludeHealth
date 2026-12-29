@@ -132,7 +132,7 @@ export function ExaminationDetails({
         <Fact label="Điều trị ngoại trú">
           {fitness
             ? `${fitness.is_fit ? "An toàn" : "Không an toàn"}: ${fitness.reason}`
-            : "Chưa quyết định"}
+            : "Không ghi ở lần này"}
         </Fact>
         {fitness && fitness.comorbidities.length > 0 && (
           <Fact label="Bệnh kèm theo">{fitness.comorbidities.join("\n")}</Fact>

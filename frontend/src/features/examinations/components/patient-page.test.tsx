@@ -164,7 +164,9 @@ function open(
         },
       },
     },
-    "GET /api/episodes/e/examinations": { body: { examinations: [last] } },
+    "GET /api/episodes/e/examinations": {
+      body: { examinations: [last], fitness_in_force: null },
+    },
     [`GET /api/visits?from=${today}&to=${today}&patient_id=p&status=checked_in`]:
       {
         body: {
@@ -249,9 +251,12 @@ it("records what the main doctor found, and never guesses the rest", async () =>
   await pick("Có an toàn để điều trị ngoại trú?", "Có")
   await user.type(screen.getByLabelText("Lý do"), "Stable")
   await user.type(screen.getByLabelText("Lý do không có giấy ra viện"), "Lost")
-  await user.click(
-    screen.getByRole("button", { name: "Lưu và hoàn tất lịch khám" })
-  )
+  const save = screen.getByRole("button", { name: "Lưu và hoàn tất lịch khám" })
+  await user.type(screen.getByLabelText(/^Bệnh kèm theo/), "Hypertension")
+  await user.click(save)
+  expect(api.requests.some(({ route }) => route === SAVE)).toBe(false)
+  await user.click(screen.getByRole("checkbox", { name: "Không dùng thuốc" }))
+  await user.click(save)
 
   expect(
     await screen.findByRole("button", { name: "Khám mới" })
@@ -286,8 +291,41 @@ it("records what the main doctor found, and never guesses the rest", async () =>
       },
       { factor_code: "unhealed_fracture", answer: "yes", body_region: "spine" },
     ],
-    outpatient_fitness: { is_fit: true, no_discharge_paper_reason: "Lost" },
+    outpatient_fitness: {
+      is_fit: true,
+      comorbidities: ["Hypertension"],
+      current_medicines: [],
+      no_discharge_paper_reason: "Lost",
+    },
   })
+})
+
+it("shows the decision about outpatient treatment that still counts", async () => {
+  const fitness = {
+    is_fit: true,
+    reason: "Stable",
+    comorbidities: ["Hypertension"],
+    current_medicines: [],
+    discharge_paper_issuer: null,
+    discharge_paper_date: null,
+    no_discharge_paper_reason: "Lost",
+    decided_by: me,
+    decided_at: "2026-02-01T01:00:00Z",
+  }
+  open(
+    other,
+    ["patients.roadmaps.view"],
+    {},
+    {
+      "GET /api/episodes/e/examinations": {
+        body: { examinations: [last], fitness_in_force: fitness },
+      },
+    }
+  )
+  expect(
+    await screen.findByText(/^Đủ điều kiện điều trị ngoại trú: Stable/)
+  ).toHaveTextContent("Test User")
+  expect(screen.getByText("Không ghi ở lần này")).toBeInTheDocument()
 })
 
 const emergency = {
@@ -454,7 +492,9 @@ it("orders an assessment once a first diagnosis is known", async () => {
     {},
     {
       ...noRoadmap,
-      "GET /api/episodes/e/examinations": { body: { examinations: [] } },
+      "GET /api/episodes/e/examinations": {
+        body: { examinations: [], fitness_in_force: null },
+      },
     }
   )
   const user = userEvent.setup()

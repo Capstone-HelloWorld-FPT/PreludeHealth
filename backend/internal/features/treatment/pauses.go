@@ -83,22 +83,28 @@ func (f *Feature) stop(
 	return f.AskToCall(ctx, db, cs.Patient.ID, calltask.KindStopExercising, care.About{EpisodeID: cs.Episode.ID})
 }
 
-// resume needs the patient to be fit. After a suspected new stroke, the main doctor must have examined them again.
+// resume needs the patient to be fit. After an emergency, today's main doctor must have found them fit again.
 func (f *Feature) resume(ctx context.Context, acc *ent.Account, in *rest.ID) (*rest.Body[roadmapBody], error) {
 	return f.changeRunning(ctx, acc, in.ID, func(db *ent.Client, actor care.Actor, cs *care.Case, version *ent.RoadmapVersion) error {
 		if version.PausedAt == nil {
 			return nil
 		}
-		examination, err := requireFit(ctx, db, cs.Episode.ID)
-		if err != nil {
+		if err := cs.RequireActive(); err != nil {
+			return err
+		}
+		if _, err := requireFit(ctx, db, cs.Episode); err != nil {
 			return err
 		}
 		if version.PausedByRecordID != nil {
+			decided, err := fitnessInForce(ctx, db, cs.Episode)
+			if err != nil {
+				return err
+			}
 			doctor, err := care.MainDoctorID(ctx, db, cs.Episode.ID)
 			if err != nil {
 				return err
 			}
-			if examination.ID == *version.PausedByRecordID || examination.CreatedBy != doctor {
+			if decided.CreatedBy != doctor {
 				return rest.Refuse("not_outpatient_fit", "Bác sĩ chính phải khám lại người bệnh sau khi nghi ngờ đột quỵ mới.")
 			}
 		}

@@ -102,7 +102,7 @@ func (f *Feature) approve(ctx context.Context, actor care.Actor, cs *care.Case, 
 			return version.Update().SetStatus(roadmapversion.StatusOutdated).Exec(ctx)
 		}
 
-		examination, err := requireFit(ctx, db, cs.Episode.ID)
+		examination, err := requireFit(ctx, db, cs.Episode)
 		if err != nil {
 			return err
 		}

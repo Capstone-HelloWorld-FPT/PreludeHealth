@@ -23,10 +23,11 @@ import {
 } from "@/features/home"
 import type { ClinicalStage } from "@/features/home"
 
-import type { Answer, Examination } from "../api/examinations"
+import type { Answer, Examination, Fitness } from "../api/examinations"
 import { toFindings } from "../findings"
 import type { Answers } from "../findings"
 import { FindingFields } from "./finding-fields"
+import { FitnessFields, newFitness, toFitnessInput } from "./fitness-fields"
 import { TimeStageFields } from "./time-stage-fields"
 import type { TimeStageOverride } from "./time-stage-fields"
 
@@ -42,6 +43,8 @@ export function ExaminationForm({
   visitId,
   isMain,
   last,
+  fitness: fitnessInForce,
+  lastFitness,
   onCancel,
   onDone,
   onSavedToAssess,
@@ -52,6 +55,8 @@ export function ExaminationForm({
   visitId?: string
   isMain: boolean
   last?: Examination
+  fitness?: Fitness
+  lastFitness?: Fitness
   onCancel: () => void
   onDone: () => void | Promise<void>
   /** Orders an assessment next, for whoever may order one. The visit stays open for the scores. */
@@ -60,7 +65,6 @@ export function ExaminationForm({
 }) {
   const id = useId()
   const [clientKey] = useState(() => crypto.randomUUID())
-  const fitness = last?.outpatient_fitness
   const [text, setText] = useState({
     diagnosis: last?.diagnosis ?? "",
     onset: last?.onset_at
@@ -72,12 +76,6 @@ export function ExaminationForm({
     mrs: "",
     barthel: "",
     fim: "",
-    fitReason: "",
-    comorbidities: fitness?.comorbidities.join("\n") ?? "",
-    medicines: fitness?.current_medicines.join("\n") ?? "",
-    issuer: fitness?.discharge_paper_issuer ?? "",
-    paperDate: fitness?.discharge_paper_date ?? "",
-    noPaper: fitness?.no_discharge_paper_reason ?? "",
   })
   const [isEstimated, setIsEstimated] = useState(last?.onset_estimated ?? false)
   const [isHourUnknown, setIsHourUnknown] = useState(
@@ -92,7 +90,9 @@ export function ExaminationForm({
   const [timeStage, setTimeStage] = useState<TimeStageOverride | null>(null)
   const [newStroke, setNewStroke] = useState<Answer | null>(null)
   const [answers, setAnswers] = useState<Answers>({})
-  const [fit, setFit] = useState<Answer | "later">("later")
+  const [fitness, setFitness] = useState(() =>
+    newFitness(lastFitness, fitnessInForce)
+  )
   const save = useChange<{ examination: Examination }>({
     success: "Đã lưu lần khám.",
     onDone: ({ examination }) =>
@@ -159,19 +159,8 @@ export function ExaminationForm({
         is_diagnosis_only: isDiagnosisOnly || undefined,
         findings: toFindings(answers),
         outpatient_fitness:
-          decidesFitness && fit !== "later" && !isDiagnosisOnly
-            ? {
-                is_fit: fit === "yes",
-                reason: text.fitReason,
-                comorbidities: text.comorbidities.split("\n"),
-                current_medicines: text.medicines.split("\n"),
-                discharge_paper_issuer: text.issuer || undefined,
-                discharge_paper_date:
-                  (text.issuer && text.paperDate) || undefined,
-                no_discharge_paper_reason: text.issuer
-                  ? undefined
-                  : text.noPaper || undefined,
-              }
+          decidesFitness && !isDiagnosisOnly
+            ? toFitnessInput(fitness)
             : undefined,
       },
     })
@@ -364,53 +353,7 @@ export function ExaminationForm({
 
       {decidesFitness && (
         <Section title="Điều trị ngoại trú">
-          <Choice
-            label="Có an toàn để điều trị ngoại trú?"
-            options={{ ...yesNo, later: "Quyết định sau" }}
-            value={fit}
-            onChange={setFit}
-          />
-          {fit !== "later" && (
-            <div className="grid gap-4 px-3 py-1.5 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <Labelled label="Lý do" htmlFor={`${id}-fitReason`}>
-                  <Input {...field("fitReason")} required maxLength={2000} />
-                </Labelled>
-              </div>
-              <TextField
-                label="Bệnh kèm theo (mỗi dòng một bệnh)"
-                {...area("comorbidities")}
-              />
-              <TextField
-                label="Thuốc đang dùng (mỗi dòng một thuốc)"
-                {...area("medicines")}
-              />
-              <Labelled label="Nơi cấp giấy ra viện" htmlFor={`${id}-issuer`}>
-                <Input {...field("issuer")} maxLength={200} />
-              </Labelled>
-              {text.issuer ? (
-                <Labelled label="Ngày cấp" htmlFor={`${id}-paperDate`}>
-                  <Input
-                    {...field("paperDate")}
-                    type="date"
-                    required
-                    max={clinicToday()}
-                  />
-                </Labelled>
-              ) : (
-                <Labelled
-                  label="Lý do không có giấy ra viện"
-                  htmlFor={`${id}-noPaper`}
-                >
-                  <Input
-                    {...field("noPaper")}
-                    required={fit === "yes"}
-                    maxLength={500}
-                  />
-                </Labelled>
-              )}
-            </div>
-          )}
+          <FitnessFields value={fitness} onChange={setFitness} />
         </Section>
       )}
 

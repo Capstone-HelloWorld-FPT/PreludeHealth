@@ -15,7 +15,8 @@ import (
 )
 
 type examinationsBody struct {
-	Examinations []ExaminationDTO `json:"examinations" doc:"Newest first"`
+	Examinations   []ExaminationDTO `json:"examinations" doc:"Newest first"`
+	FitnessInForce *FitnessDTO      `json:"fitness_in_force" doc:"The decision about outpatient treatment that counts now. An emergency or a hospital stay ends it"`
 }
 
 func (f *Feature) listExaminations(ctx context.Context, acc *ent.Account, in *rest.ID) (*rest.Body[examinationsBody], error) {
@@ -37,7 +38,11 @@ func (f *Feature) listExaminations(ctx context.Context, acc *ent.Account, in *re
 			return nil, err
 		}
 	}
-	return rest.OK(examinationsBody{out})
+	body := examinationsBody{Examinations: out}
+	if decided := fitnessAmong(cs.Episode, records); decided != nil {
+		body.FitnessInForce = toFitnessDTO(decided)
+	}
+	return rest.OK(body)
 }
 
 type ExamineInput struct {
