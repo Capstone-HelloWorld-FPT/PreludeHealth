@@ -22,13 +22,26 @@ import (
 )
 
 type OptionDTO struct {
-	TechniqueID uuid.UUID `json:"technique_id"`
-	Name        string    `json:"name"`
-	Skill       string    `json:"skill" enum:"physical,occupational,speech"`
-	Reference   string    `json:"reference"`
-	UsualTime   string    `json:"usual_time"`
-	Group       string    `json:"group" enum:"suitable,caution,missing_data,not_yet,locked"`
-	Reasons     []string  `json:"reasons"`
+	TechniqueID     uuid.UUID  `json:"technique_id"`
+	BodyRegion      string     `json:"body_region" doc:"The limb; empty when the exercise isn't about one"`
+	Name            string     `json:"name" doc:"With the limb"`
+	ProcedureNumber string     `json:"procedure_number" doc:"Empty for an exercise the guideline's table doesn't cover"`
+	Skill           string     `json:"skill" enum:"physical,occupational,speech"`
+	Reference       string     `json:"reference"`
+	UsualTime       string     `json:"usual_time"`
+	Group           string     `json:"group" enum:"suitable,caution,missing_data,not_yet,locked"`
+	Reasons         []string   `json:"reasons" doc:"Those that decided the group"`
+	Causes          []CauseDTO `json:"causes" doc:"Everything in the examination that stands against it, the strictest kind first"`
+	NotStated       []string   `json:"not_stated" doc:"Which of locks and cautions the guideline leaves blank"`
+}
+
+type CauseDTO struct {
+	Kind       string `json:"kind" enum:"lock,not_yet,missing,caution"`
+	Reason     string `json:"reason"`
+	FactorCode string `json:"factor_code"`
+	BodyRegion string `json:"body_region"`
+	Value      string `json:"value" doc:"The answer in the examination, or unknown"`
+	Grade      *int   `json:"grade"`
 }
 
 type optionsBody struct {
@@ -70,16 +83,44 @@ func (f *Feature) options(ctx context.Context, acc *ent.Account, in *rest.ID) (*
 		return nil, err
 	}
 	for _, t := range inUse {
-		fit := fits[t.ID]
-		out.Options = append(out.Options, OptionDTO{
-			TechniqueID: t.ID, Name: t.Name, Skill: string(t.Skill), Reference: t.Reference, UsualTime: t.UsualTime,
-			Group: string(cmp.Or(fit.Group, care.FitMissingData)), Reasons: append([]string{}, fit.Reasons...),
-		})
+		out.Options = append(out.Options, optionsOf(t, fits[t.ID])...)
 	}
 	slices.SortStableFunc(out.Options, func(a, b OptionDTO) int {
 		return slices.Index(groupOrder, care.FitGroup(a.Group)) - slices.Index(groupOrder, care.FitGroup(b.Group))
 	})
 	return rest.OK(out)
+}
+
+func optionsOf(t *ent.Technique, fit care.ExerciseFit) []OptionDTO {
+	if len(fit.Regions) == 0 {
+		return []OptionDTO{toOption(t, "", fit)}
+	}
+	var options []OptionDTO
+	for _, limb := range care.Limbs {
+		if onLimb, isDoneThere := fit.Regions[limb]; isDoneThere {
+			options = append(options, toOption(t, limb, onLimb))
+		}
+	}
+	return options
+}
+
+func toOption(t *ent.Technique, bodyRegion string, fit care.ExerciseFit) OptionDTO {
+	option := OptionDTO{
+		TechniqueID: t.ID, BodyRegion: bodyRegion, Name: titleOn(t.Name, bodyRegion), Skill: string(t.Skill),
+		Reference: t.Reference, UsualTime: t.UsualTime, Group: string(cmp.Or(fit.Group, care.FitMissingData)),
+		Reasons: append([]string{}, fit.Reasons...), Causes: make([]CauseDTO, len(fit.Causes)),
+		NotStated: append([]string{}, fit.NotStated...),
+	}
+	if !fit.NeedsSelfCheck {
+		option.ProcedureNumber = t.Code
+	}
+	for i, cause := range fit.Causes {
+		option.Causes[i] = CauseDTO{
+			Kind: string(cause.Kind), Reason: cause.Reason, FactorCode: cause.FactorCode, BodyRegion: cause.BodyRegion,
+			Value: cause.Value, Grade: cause.Grade,
+		}
+	}
+	return option
 }
 
 // mayDraft refuses while the patient may not be treated here at all.
@@ -157,6 +198,7 @@ func quoteOf(content string) string {
 
 type ItemInput struct {
 	TechniqueID     uuid.UUID `json:"technique_id"`
+	BodyRegion      string    `json:"body_region,omitempty" enum:"left_arm,right_arm,left_leg,right_leg" doc:"Needed for an exercise that is done on one limb"`
 	Dose            string    `json:"dose,omitempty" maxLength:"500" doc:"Approval needs it. Only the doctor writes it"`
 	Frequency       string    `json:"frequency,omitempty" maxLength:"200"`
 	StopSigns       string    `json:"stop_signs,omitempty" maxLength:"1000"`
@@ -290,7 +332,7 @@ func (f *Feature) changeDraft(ctx context.Context, acc *ent.Account, in *Redraft
 // toItem has what the doctor wrote. Without home training nothing about it stays.
 func (in ItemInput) toItem() *ent.RoadmapItem {
 	item := &ent.RoadmapItem{
-		TechniqueID: in.TechniqueID, Dose: textOrNil(in.Dose), Frequency: textOrNil(in.Frequency),
+		TechniqueID: in.TechniqueID, BodyRegion: in.BodyRegion, Dose: textOrNil(in.Dose), Frequency: textOrNil(in.Frequency),
 		StopSigns: textOrNil(in.StopSigns), SafetyNote: textOrNil(in.SafetyNote), IsHome: in.IsHome, HomeDays: []int{},
 	}
 	if in.IsHome {
@@ -309,7 +351,8 @@ func isDraftedAs(ctx context.Context, db *ent.Client, id uuid.UUID, wanted []Ite
 		return false, err
 	}
 	for i, item := range items {
-		if item.TechniqueID != wanted[i].TechniqueID || differs(item, wanted[i].toItem()) {
+		written := wanted[i].toItem()
+		if exerciseOf(item) != exerciseOf(written) || differs(item, written) {
 			return false, nil
 		}
 		var passages []int64
@@ -336,7 +379,9 @@ func (f *Feature) storeItems(ctx context.Context, db *ent.Client, draft *ent.Roa
 	}
 	for i, in := range wanted {
 		field := fmt.Sprintf("items[%d]", i)
-		if slices.ContainsFunc(wanted[:i], func(it ItemInput) bool { return it.TechniqueID == in.TechniqueID }) {
+		item := in.toItem()
+		isRepeated := slices.ContainsFunc(wanted[:i], func(it ItemInput) bool { return it.TechniqueID == in.TechniqueID && it.BodyRegion == in.BodyRegion })
+		if isRepeated {
 			return rest.Invalid(field+".technique_id", "Mỗi bài tập chỉ được thêm một lần.")
 		}
 		if slices.ContainsFunc(in.HomeDays, func(day int) bool { return day < 1 || day > 7 }) {
@@ -349,22 +394,24 @@ func (f *Feature) storeItems(ctx context.Context, db *ent.Client, draft *ent.Roa
 		if err != nil {
 			return err
 		}
-		item := in.toItem()
-		item.Title = t.Name
-		fit := fits[t.ID]
+		if problem := regionProblem(fits[t.ID], in.BodyRegion); problem != "" {
+			return rest.Invalid(field+".body_region", problem)
+		}
+		item.Title = titleOn(t.Name, in.BodyRegion)
+		fit := fits[t.ID].In(in.BodyRegion)
 		group, err := groupOf(item, fit.Group)
 		if err != nil {
 			return err
 		}
 		change := roadmapitem.ChangeNew
-		if old := findTechnique(before, t.ID); old != nil {
+		if old := findExercise(before, exerciseOf(item)); old != nil {
 			change = roadmapitem.ChangeKept
 			if differs(old, item) {
 				change = roadmapitem.ChangeChanged
 			}
 		}
-		stored, err := db.RoadmapItem.Create().SetRoadmapVersionID(draft.ID).SetTechniqueID(t.ID).SetTitle(t.Name).
-			SetPosition(i + 1).SetChange(change).SetNillableDose(item.Dose).SetNillableFrequency(item.Frequency).
+		stored, err := db.RoadmapItem.Create().SetRoadmapVersionID(draft.ID).SetTechniqueID(t.ID).
+			SetBodyRegion(item.BodyRegion).SetTitle(item.Title).SetPosition(i + 1).SetChange(change).SetNillableDose(item.Dose).SetNillableFrequency(item.Frequency).
 			SetNillableStopSigns(item.StopSigns).SetFitGroup(group).SetNillableGroupReason(textOrNil(strings.Join(fit.Reasons, "\n"))).
 			SetNillableSafetyNote(item.SafetyNote).SetIsHome(item.IsHome).SetHomeDays(item.HomeDays).
 			SetNillableHomeTimesPerDay(item.HomeTimesPerDay).SetNillableHomeSupport(item.HomeSupport).

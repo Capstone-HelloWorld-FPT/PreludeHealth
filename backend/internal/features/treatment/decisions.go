@@ -210,7 +210,10 @@ func (f *Feature) checkItems(ctx context.Context, db *ent.Client, examination *e
 		return err
 	}
 	for i, item := range items {
-		fit := fits[item.TechniqueID]
+		if regionProblem(fits[item.TechniqueID], item.BodyRegion) != "" {
+			return refuseItem("region_missing", "Hãy chọn vùng tập cho bài: %s.", item)
+		}
+		fit := fits[item.TechniqueID].In(item.BodyRegion)
 		group, err := groupOf(item, fit.Group)
 		if err != nil {
 			return err
@@ -301,7 +304,7 @@ func (f *Feature) replaceRunning(
 // noticed.
 func addsTechniqueOrRisk(before, after []*ent.RoadmapItem) bool {
 	for _, item := range after {
-		old := findTechnique(before, item.TechniqueID)
+		old := findExercise(before, exerciseOf(item))
 		if old == nil || isCaution(item) && !isCaution(old) {
 			return true
 		}
@@ -323,7 +326,7 @@ func carryAlertLocks(ctx context.Context, db *ent.Client, before, after []*ent.R
 	}
 	var carried []*ent.ExerciseLockCreate
 	for _, lock := range locks {
-		if item := findTechnique(after, lock.Edges.RoadmapItem.TechniqueID); item != nil {
+		if item := findExercise(after, exerciseOf(lock.Edges.RoadmapItem)); item != nil {
 			carried = append(carried, db.ExerciseLock.Create().SetPatientID(lock.PatientID).SetRoadmapItemID(item.ID).
 				SetReason(lock.Reason).SetIsHomeOnly(lock.IsHomeOnly).SetLockedAt(lock.LockedAt))
 		}

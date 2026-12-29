@@ -1,7 +1,9 @@
 package exercises
 
+import "preludehealth/backend/internal/platform/care"
+
 var (
-	allLimbs = []string{"left_arm", "right_arm", "left_leg", "right_leg"}
+	allLimbs = care.Limbs
 	legs     = []string{"left_leg", "right_leg"}
 )
 

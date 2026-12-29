@@ -43,7 +43,8 @@ type ProposalDTO struct {
 type ProposedChangeDTO struct {
 	Action      string    `json:"action" enum:"add,remove,reduce_dose,change"`
 	TechniqueID uuid.UUID `json:"technique_id"`
-	Name        string    `json:"name"`
+	BodyRegion  string    `json:"body_region" doc:"Empty when the exercise isn't about a limb, or the doctor is to choose it"`
+	Name        string    `json:"name" doc:"With the limb"`
 	Note        string    `json:"note,omitempty"`
 }
 
@@ -75,7 +76,10 @@ func (f *Feature) toProposalDTOs(ctx context.Context, rows ...*ent.Proposal) ([]
 		version := p.Edges.RoadmapVersion
 		changes := make([]ProposedChangeDTO, len(p.Changes))
 		for j, change := range p.Changes {
-			changes[j] = ProposedChangeDTO{change.Action, change.TechniqueID, names[change.TechniqueID], change.Note}
+			changes[j] = ProposedChangeDTO{
+				Action: change.Action, TechniqueID: change.TechniqueID, BodyRegion: change.BodyRegion,
+				Name: titleOn(names[change.TechniqueID], change.BodyRegion), Note: change.Note,
+			}
 		}
 		out[i] = ProposalDTO{
 			ID: p.ID, EpisodeID: p.EpisodeID, Patient: care.ToPatientRef(p.Edges.Episode.Edges.Patient),
@@ -164,6 +168,7 @@ type ProposalInput struct {
 type ChangeInput struct {
 	Action      string    `json:"action" enum:"add,remove,reduce_dose,change"`
 	TechniqueID uuid.UUID `json:"technique_id"`
+	BodyRegion  string    `json:"body_region,omitempty" enum:"left_arm,right_arm,left_leg,right_leg" doc:"May be left out only to add an exercise, for the doctor to choose"`
 	Note        *string   `json:"note,omitempty" nullable:"true"`
 }
 
@@ -302,27 +307,6 @@ func (f *Feature) setRoadmapChange(ctx context.Context, db *ent.Client, cs *care
 	if err != nil {
 		return err
 	}
-	stored := make([]schema.RoadmapChange, len(changes))
-	for i, change := range changes {
-		isNew := change.Action == "add"
-		isKnown := findTechnique(items, change.TechniqueID) != nil
-		if isNew && !isKnown {
-			if isKnown, err = db.Technique.Query().Where(technique.IDEQ(change.TechniqueID), technique.IsActiveEQ(true)).Exist(ctx); err != nil {
-				return err
-			}
-		} else if isNew {
-			isKnown = false
-		}
-		isRepeated := slices.ContainsFunc(changes[:i], func(it ChangeInput) bool { return it.TechniqueID == change.TechniqueID })
-		if !isKnown || isRepeated {
-			return rest.Invalid(fmt.Sprintf("changes[%d].technique_id", i), "Không thể thay đổi bài tập này theo cách đã chọn.")
-		}
-		stored[i] = schema.RoadmapChange{Action: change.Action, TechniqueID: change.TechniqueID}
-		if change.Note != nil {
-			stored[i].Note = *change.Note
-		}
-	}
-
 	examination, err := care.LatestExamination(ctx, db, cs.Episode.ID)
 	if err != nil {
 		return err
@@ -334,15 +318,74 @@ func (f *Feature) setRoadmapChange(ctx context.Context, db *ent.Client, cs *care
 	if err != nil {
 		return err
 	}
+
+	stored := make([]schema.RoadmapChange, len(changes))
+	for i, change := range changes {
+		stored[i] = schema.RoadmapChange{
+			Action: change.Action, TechniqueID: change.TechniqueID, BodyRegion: change.BodyRegion, Note: care.Or0(change.Note),
+		}
+		isRepeated := slices.ContainsFunc(stored[:i], func(it schema.RoadmapChange) bool {
+			return changedExercise(it) == changedExercise(stored[i])
+		})
+		if isRepeated {
+			return errCannotChange(i)
+		}
+		if change.Action == "add" {
+			err = checkAddition(ctx, db, items, fits[change.TechniqueID], stored[i], i)
+		} else {
+			err = checkChange(items, stored[i], i)
+		}
+		if err != nil {
+			return err
+		}
+	}
+
 	// Taking an exercise away or making it lighter is always worth asking.
-	if slices.ContainsFunc(changes, func(it ChangeInput) bool {
-		group := fits[it.TechniqueID].Group
-		return (it.Action == "add" || it.Action == "change") && (group == care.FitLocked || group == care.FitNotYet)
-	}) {
+	isForbidden := slices.ContainsFunc(stored, func(it schema.RoadmapChange) bool {
+		addsWork := it.Action == "add" || it.Action == "change"
+		return addsWork && isRuledOut(fits[it.TechniqueID], it.BodyRegion)
+	})
+	if isForbidden {
 		return rest.Refuse("exercise_not_allowed", "Lần khám gần nhất không cho phép bài tập này. Hãy đề nghị bác sĩ khám lại người bệnh.")
 	}
 	create.SetRoadmapVersionID(running.ID).SetChanges(stored)
 	return nil
+}
+
+func checkAddition(
+	ctx context.Context, db *ent.Client, items []*ent.RoadmapItem, fit care.ExerciseFit, added schema.RoadmapChange, i int,
+) error {
+	isInUse, err := db.Technique.Query().Where(technique.IDEQ(added.TechniqueID), technique.IsActiveEQ(true)).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if !isInUse || findExercise(items, changedExercise(added)) != nil {
+		return errCannotChange(i)
+	}
+	if added.BodyRegion == "" {
+		return nil
+	}
+	if problem := regionProblem(fit, added.BodyRegion); problem != "" {
+		return rest.Invalid(fmt.Sprintf("changes[%d].body_region", i), problem)
+	}
+	return nil
+}
+
+func checkChange(items []*ent.RoadmapItem, changed schema.RoadmapChange, i int) error {
+	if findExercise(items, changedExercise(changed)) != nil {
+		return nil
+	}
+	isThereByLimb := slices.ContainsFunc(items, func(item *ent.RoadmapItem) bool {
+		return item.TechniqueID == changed.TechniqueID && item.BodyRegion != ""
+	})
+	if changed.BodyRegion == "" && isThereByLimb {
+		return rest.Invalid(fmt.Sprintf("changes[%d].body_region", i), chooseRegion)
+	}
+	return errCannotChange(i)
+}
+
+func errCannotChange(i int) error {
+	return rest.Invalid(fmt.Sprintf("changes[%d].technique_id", i), "Không thể thay đổi bài tập này theo cách đã chọn.")
 }
 
 // actionPrefix keeps the two kinds of proposal apart in the log.

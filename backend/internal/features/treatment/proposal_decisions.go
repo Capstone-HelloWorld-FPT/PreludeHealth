@@ -22,11 +22,17 @@ import (
 type ProposalDecisionInput struct {
 	rest.ID
 	Body struct {
-		Accepted             bool        `json:"accepted"`
-		Reason               string      `json:"reason,omitempty" doc:"Required to reject, or to choose another stage"`
-		TargetStage          string      `json:"target_stage,omitempty" enum:"flaccid,spastic,integration" doc:"Another stage than the proposed one"`
-		AcceptedTechniqueIDs []uuid.UUID `json:"accepted_technique_ids,omitempty" doc:"Only these exercises of the proposal; all of them when left out"`
+		Accepted             bool             `json:"accepted"`
+		Reason               string           `json:"reason,omitempty" doc:"Required to reject, or to choose another stage"`
+		TargetStage          string           `json:"target_stage,omitempty" enum:"flaccid,spastic,integration" doc:"Another stage than the proposed one"`
+		AcceptedChanges      []AcceptedChange `json:"accepted_changes,omitempty" doc:"Only these exercises of the proposal; all of them when left out"`
+		AcceptedTechniqueIDs []uuid.UUID      `json:"accepted_technique_ids,omitempty" doc:"The same without limbs. Refused when one of them stands for several exercises of the proposal"`
 	}
+}
+
+type AcceptedChange struct {
+	TechniqueID uuid.UUID `json:"technique_id"`
+	BodyRegion  string    `json:"body_region,omitempty"`
 }
 
 type proposalDecisionBody struct {
@@ -108,7 +114,11 @@ func (f *Feature) storeProposalDecision(ctx context.Context, db *ent.Client, act
 			}
 			update.SetClinicalRecordID(examinationID)
 		} else {
-			draftID, err := f.draftFrom(ctx, db, actor, sent, in.Body.AcceptedTechniqueIDs)
+			accepted, err := in.acceptedAmong(sent.Changes)
+			if err != nil {
+				return err
+			}
+			draftID, err := f.draftFrom(ctx, db, actor, sent, accepted)
 			if err != nil {
 				return err
 			}
@@ -126,15 +136,40 @@ func (f *Feature) storeProposalDecision(ctx context.Context, db *ent.Client, act
 	}, sent.TherapistID)
 }
 
+func (in *ProposalDecisionInput) acceptedAmong(proposed []schema.RoadmapChange) ([]schema.RoadmapChange, error) {
+	field := "accepted_changes"
+	var accepted []schema.RoadmapChange
+	switch {
+	case in.Body.AcceptedChanges != nil:
+		for _, change := range proposed {
+			if slices.Contains(in.Body.AcceptedChanges, AcceptedChange{change.TechniqueID, change.BodyRegion}) {
+				accepted = append(accepted, change)
+			}
+		}
+	case in.Body.AcceptedTechniqueIDs != nil:
+		field = "accepted_technique_ids"
+		for _, change := range proposed {
+			if !slices.Contains(in.Body.AcceptedTechniqueIDs, change.TechniqueID) {
+				continue
+			}
+			isAmbiguous := slices.ContainsFunc(accepted, func(it schema.RoadmapChange) bool { return it.TechniqueID == change.TechniqueID })
+			if isAmbiguous {
+				return nil, rest.Invalid(field, "Đề nghị có bài này ở nhiều vùng. Hãy tải lại trang rồi chọn từng vùng.")
+			}
+			accepted = append(accepted, change)
+		}
+	default:
+		accepted = proposed
+	}
+	if len(accepted) == 0 {
+		return nil, rest.Invalid(field, "Hãy chọn ít nhất một bài tập trong đề nghị.")
+	}
+	return accepted, nil
+}
+
 // draftFrom copies the running version with the accepted changes. The doctor completes and approves it like any other
 // draft: a new exercise has no dose yet, and a changed one keeps the old dose until the doctor writes another.
-func (f *Feature) draftFrom(ctx context.Context, db *ent.Client, actor care.Actor, sent *ent.Proposal, only []uuid.UUID) (uuid.UUID, error) {
-	changes := slices.DeleteFunc(slices.Clone(sent.Changes), func(it schema.RoadmapChange) bool {
-		return only != nil && !slices.Contains(only, it.TechniqueID)
-	})
-	if len(changes) == 0 {
-		return uuid.Nil, rest.Invalid("accepted_technique_ids", "Hãy chọn ít nhất một bài tập trong đề nghị.")
-	}
+func (f *Feature) draftFrom(ctx context.Context, db *ent.Client, actor care.Actor, sent *ent.Proposal, changes []schema.RoadmapChange) (uuid.UUID, error) {
 	if err := requireNoDraft(ctx, db, sent.EpisodeID); err != nil {
 		return uuid.Nil, err
 	}
@@ -169,7 +204,7 @@ func (f *Feature) draftFrom(ctx context.Context, db *ent.Client, actor care.Acto
 	for _, item := range items {
 		position = item.Position
 		kind := roadmapitem.ChangeKept
-		if i := slices.IndexFunc(changes, func(it schema.RoadmapChange) bool { return it.TechniqueID == item.TechniqueID }); i >= 0 {
+		if i := slices.IndexFunc(changes, func(it schema.RoadmapChange) bool { return changedExercise(it) == exerciseOf(item) }); i >= 0 {
 			switch changes[i].Action {
 			case "remove":
 				continue
@@ -182,7 +217,7 @@ func (f *Feature) draftFrom(ctx context.Context, db *ent.Client, actor care.Acto
 		}
 	}
 	for _, change := range changes {
-		if change.Action != "add" || findTechnique(items, change.TechniqueID) != nil {
+		if change.Action != "add" || findExercise(items, changedExercise(change)) != nil {
 			continue
 		}
 		technique, err := db.Technique.Get(ctx, change.TechniqueID)
@@ -190,8 +225,8 @@ func (f *Feature) draftFrom(ctx context.Context, db *ent.Client, actor care.Acto
 			return uuid.Nil, err
 		}
 		position++
-		err = db.RoadmapItem.Create().SetRoadmapVersionID(draft.ID).SetTechniqueID(change.TechniqueID).SetTitle(technique.Name).
-			SetPosition(position).Exec(ctx)
+		err = db.RoadmapItem.Create().SetRoadmapVersionID(draft.ID).SetTechniqueID(change.TechniqueID).
+			SetBodyRegion(change.BodyRegion).SetTitle(titleOn(technique.Name, change.BodyRegion)).SetPosition(position).Exec(ctx)
 		if err != nil {
 			return uuid.Nil, err
 		}
@@ -200,8 +235,8 @@ func (f *Feature) draftFrom(ctx context.Context, db *ent.Client, actor care.Acto
 }
 
 func copyItem(ctx context.Context, db *ent.Client, versionID uuid.UUID, item *ent.RoadmapItem, change roadmapitem.Change) error {
-	copied, err := db.RoadmapItem.Create().SetRoadmapVersionID(versionID).SetTechniqueID(item.TechniqueID).SetTitle(item.Title).
-		SetPosition(item.Position).SetChange(change).SetOrigin(item.Origin).SetNillableDose(item.Dose).
+	copied, err := db.RoadmapItem.Create().SetRoadmapVersionID(versionID).SetTechniqueID(item.TechniqueID).
+		SetBodyRegion(item.BodyRegion).SetTitle(item.Title).SetPosition(item.Position).SetChange(change).SetOrigin(item.Origin).SetNillableDose(item.Dose).
 		SetNillableFrequency(item.Frequency).SetNillableStopSigns(item.StopSigns).SetNillableFitGroup(item.FitGroup).
 		SetNillableGroupReason(item.GroupReason).SetNillableSafetyNote(item.SafetyNote).SetIsHome(item.IsHome).
 		SetHomeDays(item.HomeDays).SetNillableHomeTimesPerDay(item.HomeTimesPerDay).SetNillableHomeSupport(item.HomeSupport).

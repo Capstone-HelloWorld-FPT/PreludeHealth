@@ -24,12 +24,13 @@ func newClinicApp(t *testing.T) *app {
 	return a
 }
 
-// useExercises approves six exercises of the catalogue and answers their IDs by code.
-func (a *app) useExercises() map[string]uuid.UUID {
+// useExercises approves six exercises of the catalogue, and more if asked, and answers their IDs by code.
+func (a *app) useExercises(more ...string) map[string]uuid.UUID {
 	a.Helper()
 	head := a.person(headMay...)
 	ids := map[string]uuid.UUID{}
-	for _, t := range a.db.Technique.Query().Where(technique.CodeIn("32", "34", "35", "36", "37", "42")).AllX(ctx) {
+	codes := append([]string{"32", "34", "35", "36", "37", "42"}, more...)
+	for _, t := range a.db.Technique.Query().Where(technique.CodeIn(codes...)).AllX(ctx) {
 		approval := M{"approved": true, "rules_version": exercises.RulesVersion(t.Code)}
 		a.put(head, "/api/exercises/"+t.ID.String()+"/review", approval).want(200).is("exercise.is_active", true)
 		ids[t.Code] = t.ID

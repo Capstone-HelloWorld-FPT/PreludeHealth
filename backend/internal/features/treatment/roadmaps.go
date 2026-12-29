@@ -38,7 +38,8 @@ type RoadmapDTO struct {
 type ItemDTO struct {
 	ID              uuid.UUID     `json:"id"`
 	TechniqueID     uuid.UUID     `json:"technique_id"`
-	Name            string        `json:"name"`
+	BodyRegion      string        `json:"body_region" doc:"The limb it is done on; empty when it isn't about one"`
+	Name            string        `json:"name" doc:"With the limb"`
 	Skill           string        `json:"skill" enum:"physical,occupational,speech"`
 	Position        int           `json:"position"`
 	Group           *string       `json:"group" enum:"suitable,caution" doc:"Null until the approval groups it"`
@@ -111,14 +112,6 @@ func idsOf(items []*ent.RoadmapItem) []uuid.UUID {
 	return ids
 }
 
-func findTechnique(items []*ent.RoadmapItem, techniqueID uuid.UUID) *ent.RoadmapItem {
-	i := slices.IndexFunc(items, func(it *ent.RoadmapItem) bool { return it.TechniqueID == techniqueID })
-	if i < 0 {
-		return nil
-	}
-	return items[i]
-}
-
 func (f *Feature) itemDTOs(ctx context.Context, v *ent.RoadmapVersion) ([]ItemDTO, error) {
 	items, err := itemsOf(ctx, f.DB, v.ID)
 	if err != nil {
@@ -149,8 +142,8 @@ func (f *Feature) itemDTOs(ctx context.Context, v *ent.RoadmapVersion) ([]ItemDT
 	out := make([]ItemDTO, len(items))
 	for i, item := range items {
 		out[i] = ItemDTO{
-			ID: item.ID, TechniqueID: item.TechniqueID, Name: item.Title, Skill: string(item.Edges.Technique.Skill),
-			Position: item.Position, Group: (*string)(item.FitGroup), Origin: string(item.Origin),
+			ID: item.ID, TechniqueID: item.TechniqueID, BodyRegion: item.BodyRegion, Name: item.Title,
+			Skill: string(item.Edges.Technique.Skill), Position: item.Position, Group: (*string)(item.FitGroup), Origin: string(item.Origin),
 			Dose: item.Dose, Frequency: item.Frequency, StopSigns: item.StopSigns, SafetyNote: item.SafetyNote,
 			IsHome: limits.allowAtHome(item), HomeDays: item.HomeDays, HomeTimesPerDay: item.HomeTimesPerDay,
 			HomeSupport: item.HomeSupport, HomeStopWhen: item.HomeStopWhen,
@@ -354,14 +347,14 @@ func (f *Feature) compareWithCurrent(ctx context.Context, version *ent.RoadmapVe
 		return changes, err
 	}
 	for _, item := range after {
-		if old := findTechnique(before, item.TechniqueID); old == nil {
+		if old := findExercise(before, exerciseOf(item)); old == nil {
 			changes.Added = append(changes.Added, item.Title)
 		} else if differs(old, item) {
 			changes.Changed = append(changes.Changed, item.Title)
 		}
 	}
 	for _, old := range before {
-		if findTechnique(after, old.TechniqueID) == nil {
+		if findExercise(after, exerciseOf(old)) == nil {
 			changes.Removed = append(changes.Removed, old.Title)
 		}
 	}

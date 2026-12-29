@@ -250,6 +250,7 @@ func (TreatmentConsent) Indexes() []ent.Index {
 type RoadmapChange struct {
 	Action      string    `json:"action" enum:"add,remove,reduce_dose,change"`
 	TechniqueID uuid.UUID `json:"technique_id"`
+	BodyRegion  string    `json:"body_region,omitempty"`
 	Note        string    `json:"note,omitempty"`
 }
 

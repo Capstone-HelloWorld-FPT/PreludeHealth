@@ -33,8 +33,8 @@ func TestSomebodyWellSuitsTheWholeTable(t *testing.T) {
 		a.put(head, "/api/exercises/"+offered.ID.String()+"/review", approval).want(200)
 	}
 	p.post(p.doctor, p.path("/examinations"), p.examination(M{"findings": answers(nil), "outpatient_fitness": fitness(nil)})).want(201)
-	options := p.get(p.doctor, p.path("/exercise-options")).want(200).has("options", 28)
-	for i := range 28 {
+	options := p.get(p.doctor, p.path("/exercise-options")).want(200).has("options", 47)
+	for i := range 47 {
 		options.is("options."+strconv.Itoa(i)+".group", "suitable")
 	}
 }

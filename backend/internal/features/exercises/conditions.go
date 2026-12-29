@@ -78,10 +78,6 @@ var questions = map[string]string{
 	"unstable_heart_disease":      "Bệnh tim chưa ổn định",
 }
 
-var limbNames = map[string]string{
-	"left_arm": "tay trái", "right_arm": "tay phải", "left_leg": "chân trái", "right_leg": "chân phải",
-}
-
 func unanswered(factor, region string) evidence {
 	return evidence{factor: factor, region: region, value: care.UnknownValue}
 }
@@ -105,8 +101,8 @@ func (c condition) causes(examined state, limb string, whenHolds, whenUnknown ca
 }
 
 func onLimbNamed(reason, region string) string {
-	name, isLimb := limbNames[region]
-	if !isLimb || strings.Contains(reason, name) {
+	name := care.LimbName(region)
+	if name == "" || strings.Contains(reason, name) {
 		return reason
 	}
 	return reason + " (" + name + ")"
