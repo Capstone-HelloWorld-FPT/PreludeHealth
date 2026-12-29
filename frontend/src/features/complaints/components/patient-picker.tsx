@@ -1,0 +1,75 @@
+import { useDeferredValue, useId, useState } from "react"
+import { useInfiniteQuery } from "@tanstack/react-query"
+
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { FormError, Labelled, formatBirthDate } from "@/features/home"
+import { patientQueries } from "@/features/patients"
+import type { Patient } from "@/features/patients"
+
+const SHOWN = 5
+
+export function PatientPicker({
+  value,
+  onChange,
+}: {
+  value: Patient | null
+  onChange: (patient: Patient | null) => void
+}) {
+  const id = useId()
+  const [search, setSearch] = useState("")
+  const asked = useDeferredValue(search.trim())
+  const query = useInfiniteQuery({
+    ...patientQueries.list(asked),
+    enabled: asked !== "" && value === null,
+  })
+
+  if (value) {
+    return (
+      <p className="flex items-center justify-between gap-3 px-1">
+        <span>Người bệnh liên quan: {value.full_name}</span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => onChange(null)}
+        >
+          Bỏ chọn
+        </Button>
+      </p>
+    )
+  }
+
+  return (
+    <div>
+      <Labelled label="Người bệnh liên quan (nếu có)" htmlFor={id}>
+        <Input
+          id={id}
+          type="search"
+          placeholder="Tên hoặc số điện thoại"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+      </Labelled>
+      <FormError error={query.error} />
+      {asked && (
+        <ul>
+          {query.data?.pages[0].patients.slice(0, SHOWN).map((patient) => (
+            <li key={patient.id}>
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full justify-start"
+                onClick={() => onChange(patient)}
+              >
+                {patient.full_name}
+                {patient.date_of_birth &&
+                  `, sinh ${formatBirthDate(patient.date_of_birth)}`}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}

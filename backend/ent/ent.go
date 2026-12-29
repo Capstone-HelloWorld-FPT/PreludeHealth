@@ -16,6 +16,7 @@ import (
 	"preludehealth/backend/ent/clinicalfinding"
 	"preludehealth/backend/ent/clinicalrecord"
 	"preludehealth/backend/ent/clinicsetting"
+	"preludehealth/backend/ent/complaint"
 	"preludehealth/backend/ent/databreach"
 	"preludehealth/backend/ent/doctor"
 	"preludehealth/backend/ent/doctorchange"
@@ -34,6 +35,7 @@ import (
 	"preludehealth/backend/ent/guidelinerevision"
 	"preludehealth/backend/ent/notification"
 	"preludehealth/backend/ent/patient"
+	"preludehealth/backend/ent/pendinglogentry"
 	"preludehealth/backend/ent/permissionnode"
 	"preludehealth/backend/ent/proposal"
 	"preludehealth/backend/ent/refreshtoken"
@@ -133,6 +135,7 @@ func checkColumn(t, c string) error {
 			clinicsetting.Table:       clinicsetting.ValidColumn,
 			clinicalfinding.Table:     clinicalfinding.ValidColumn,
 			clinicalrecord.Table:      clinicalrecord.ValidColumn,
+			complaint.Table:           complaint.ValidColumn,
 			databreach.Table:          databreach.ValidColumn,
 			doctor.Table:              doctor.ValidColumn,
 			doctorchange.Table:        doctorchange.ValidColumn,
@@ -151,6 +154,7 @@ func checkColumn(t, c string) error {
 			guidelinerevision.Table:   guidelinerevision.ValidColumn,
 			notification.Table:        notification.ValidColumn,
 			patient.Table:             patient.ValidColumn,
+			pendinglogentry.Table:     pendinglogentry.ValidColumn,
 			permissionnode.Table:      permissionnode.ValidColumn,
 			proposal.Table:            proposal.ValidColumn,
 			refreshtoken.Table:        refreshtoken.ValidColumn,

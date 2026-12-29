@@ -107,12 +107,21 @@ var (
 	}}
 	receptionRole = demoRole{"demo-reception", "Lễ tân (mẫu)", []rbac.Permission{
 		rbac.PatientsView, rbac.PatientsCreate, rbac.PatientsUpdate, rbac.AppointmentsManage, rbac.AppointmentsStaffAssign,
-		rbac.TreatmentConsentsRecord, rbac.DataBreachesReport,
+		rbac.TreatmentConsentsRecord, rbac.DataBreachesReport, rbac.ComplaintsReceive,
 	}}
 	headRole = demoRole{"demo-head", "Trưởng khoa (mẫu)", []rbac.Permission{
 		rbac.PatientsView, rbac.RoadmapsViewAll, rbac.DoctorChangesDecide, rbac.ClosuresDecide, rbac.TreatmentConsentsDecide, rbac.ClinicShiftsManage,
 		rbac.AppointmentsCoversAssign, rbac.ClinicClinicalSettingsManage, rbac.DataBreachesConclude, rbac.GuidelinesAsk,
+		rbac.ComplaintsClinicalAnswer,
 	}}
+	adminRole = demoRole{"demo-admin", "Quản trị (mẫu)", []rbac.Permission{
+		rbac.ClinicSettingsManage, rbac.AccountsView, rbac.AccountsUpdate, rbac.AccountsRolesManage, rbac.RolesView,
+		rbac.AuditLogsView, rbac.DataBreachesReport, rbac.DataBreachesManage, rbac.ComplaintsManage,
+	}}
+	secondApproverRole = demoRole{
+		"demo-second-approver", "Người duyệt khiếu nại thứ hai (mẫu)",
+		append(slices.Clone(doctorRole.may), rbac.ComplaintsHeadAnswer),
+	}
 )
 
 const patientEmail = "benhnhan@example.test"
@@ -130,6 +139,8 @@ var staff = []struct {
 	{"ktv1@example.test", "Trang", "Đỗ", therapistRole, 0, "physical"},
 	{"ktv2@example.test", "Đức", "Hoàng", therapistRole, 0, "occupational"},
 	{"truongkhoa@example.test", "Khánh", "Phạm", headRole, 0, ""},
+	{"quantri@example.test", "Ngọc", "Lê", adminRole, 0, ""},
+	{"bacsi3@example.test", "Vân", "Đặng", secondApproverRole, 25, ""},
 }
 
 func (s *seeder) people() error {

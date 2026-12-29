@@ -14,13 +14,14 @@ import (
 func Unconnected() Ports {
 	return Ports{
 		Caregivers: noCaregivers{}, Consents: noConsents{}, DecisionMakers: noDecisionMakers{},
-		ExerciseFits: noExerciseFits{}, Files: noFiles{}, Shifts: noShifts{},
+		ExerciseFits: noExerciseFits{}, Files: noFiles{}, Shifts: noShifts{}, DaysOff: noDaysOff{},
 	}
 }
 
 type (
 	noCaregivers     struct{}
 	noConsents       struct{}
+	noDaysOff        struct{}
 	noDecisionMakers struct{}
 	noExerciseFits   struct{}
 	noFiles          struct{}
@@ -65,4 +66,8 @@ func (noShifts) HasShiftInWeek(context.Context, *ent.Client, int64, time.Time) (
 
 func (noShifts) NextFree(context.Context, *ent.Client, int64, time.Time, int) ([]Slot, error) {
 	return nil, rest.NotConnected("ca làm việc")
+}
+
+func (noDaysOff) Between(context.Context, *ent.Client, DeadlineKind, time.Time, time.Time) ([]time.Time, error) {
+	return nil, rest.NotConnected("lịch nghỉ")
 }

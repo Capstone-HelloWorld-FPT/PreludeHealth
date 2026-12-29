@@ -130,8 +130,10 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - Giai đoạn lâm sàng do bác sĩ chính ghi là `confirmed`, bác sĩ khám thay ghi chỉ là `proposed` (`PUT /api/examinations/{id}/clinical-stage`).
 - Giai đoạn đang có hiệu lực đổi thì lộ trình đang dùng thành cần xem lại, báo bác sĩ chính và KTV. Giai đoạn mới chỉ được đề nghị thì không đổi gì.
 - Mục tiêu điều trị (`GET/POST /api/episodes/{id}/treatment-goals`, `treatment/goals.go`): mỗi lần lưu là một phiên bản của cả bộ, gồm mong muốn của người bệnh và 1-10 mục tiêu, mỗi mục có việc cần làm được, cách đo và ngày xem lại. Bản `confirmed` mới nhất có giá trị. Bác sĩ khám thay chỉ đề nghị, và phải làm trước khi lưu lần khám vì lưu xong thì hết quyền. Đặt mục tiêu không đụng tới lộ trình.
-- Chỉ bác sĩ chính quyết định đủ điều kiện ngoại trú. Thiếu giấy ra viện thì phải ghi lý do, hoặc bị từ chối khi `discharge_paper_required` bật.
-- Nghi đột quỵ mới hoặc khởi phát dưới 24 giờ là cấp cứu (`is_emergency`): vẫn lưu, nhưng không ghi được "đủ điều kiện ngoại trú", không duyệt được lộ trình và lộ trình đang chạy bị tạm dừng.
+- Chỉ bác sĩ chính quyết định đủ điều kiện ngoại trú, kèm bệnh nền và thuốc đang dùng (danh sách rỗng nghĩa là không có, `null` hoặc toàn dòng trống bị từ chối). Quyết định còn hiệu lực qua các lần khám sau bỏ trống mục này, tới khi có cấp cứu hoặc nằm viện (`fitness_in_force`, `treatment/fitness.go`). Kết luận chưa đủ điều kiện thì lộ trình đang chạy tạm dừng, còn đợt điều trị vẫn mở tới khi nơi khác nhận người bệnh. Thiếu giấy ra viện thì phải ghi lý do, hoặc bị từ chối khi `discharge_paper_required` bật: khi đó cần nơi cấp, ngày cấp và ảnh chụp (9.13).
+- Nghi đột quỵ mới hoặc khởi phát dưới 24 giờ là cấp cứu (`is_emergency`): vẫn lưu, nhưng không ghi được "đủ điều kiện ngoại trú", không duyệt được lộ trình và lộ trình đang chạy bị tạm dừng. Bác sĩ chính được báo gọi 113 dù ai khám và dù chưa có lộ trình (`treatment/emergencies.go`, nhật ký `examination.emergency_found`).
+- Chuyển viện xong thì người đã ghi lần khám cấp cứu, kể cả bác sĩ khám thay đã hết quyền xem hồ sơ, hoặc bác sĩ chính ghi lại (`PUT /api/examinations/{id}/hospital-transfer`): đợt điều trị thành đang nằm viện (9.4). Chỉ được với lần khám mới nhất. Không tự gắn lúc lưu, vì người bệnh có thể từ chối chuyển viện.
+- Nhật ký đang lỗi thì lần khám cấp cứu vẫn lưu, vẫn báo và vẫn dừng lộ trình; dòng nhật ký được ghi bù sau (ADR-14).
 - Người bệnh đang nằm viện (9.4) vẫn đặt lịch và khám được. Bác sĩ chính khám lại và ghi đủ điều kiện ngoại trú thì hết trạng thái nằm viện.
 - Lần khám mới làm bản nháp lộ trình thành `outdated` và xét lại bản đang dùng.
 - `GET /api/episodes/{id}/scores` (`treatment/scores.go`): mọi điểm Barthel và FIM, từ lần khám và từ chỉ định lượng giá. Điểm theo chỉ định không gắn với lần khám nào, nên NIHSS, mRS và giai đoạn của lần khám giữ nguyên. Điểm đổi so với lần trước thì bản nháp lộ trình thành `outdated`; Barthel giảm từ `barthel_worsening_points` thì báo bác sĩ chính xét lại.
@@ -140,7 +142,7 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - Bác sĩ chính soạn bản nháp (`POST /api/episodes/{id}/roadmap-drafts`, sửa bằng `PUT /api/roadmap-versions/{id}/items`), mỗi đợt một bản nháp. `exercise-options` xếp nhóm bài theo lần khám mới nhất (9.10); chỉ dùng được bài `suitable` và `caution`. Liều do bác sĩ ghi, hệ thống không điền thay.
 - `exercise-sources` tìm đoạn trong thư viện hướng dẫn cho từng bài. Chỉ tên bài được gửi ra ngoài, không gửi gì về người bệnh. Nội dung trích dẫn luôn chép từ thư viện, không lấy từ request. Chưa cấu hình AI thì trả `503`.
 - Chỉ bác sĩ chính duyệt bản nháp (`/api/roadmap-versions/{id}/decision`). Từ chối duyệt khi thiếu liều, bài không phù hợp, bài thận trọng thiếu ghi chú an toàn, nguồn trích dẫn hết hiệu lực hoặc nghi đột quỵ mới. Mỗi đợt có một bản đang dùng; bản cũ được lưu trữ.
-- Lần khám mới xét lại các bài: bài không còn phù hợp bị khóa đến khi duyệt bản mới, và cấp cứu (9.2) thì lộ trình tạm dừng đến khi bác sĩ chính khám lại.
+- Lần khám mới xét lại các bài: bài không còn phù hợp bị khóa đến khi duyệt bản mới, và cấp cứu (9.2) thì lộ trình tạm dừng đến khi bác sĩ chính khám lại. Tạm dừng vì lý do gì cũng báo phía người bệnh; ứng dụng không báo được thì lễ tân gọi điện (`stop_exercising`), và cuộc gọi khép lại khi mở lại hoặc duyệt bản mới.
 - Đồng ý điều trị: bản ghi mới nhất có giá trị. Bản mới chỉ phải hỏi lại khi thêm kỹ thuật hoặc thêm rủi ro.
 - `GET /api/me/waiting-decisions` (`patients.roadmaps.approve`): bản nháp lộ trình, giai đoạn lâm sàng và giai đoạn thời gian do bác sĩ khám thay đề nghị, đang chờ chính bác sĩ chính quyết định.
 - KTV đề xuất đổi giai đoạn hoặc đổi bài; bác sĩ chính quyết định. Nhận đề xuất đổi bài chỉ tạo bản nháp.
@@ -166,11 +168,11 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - Lịch theo tuần chờ đến khi có ca; server kiểm tra mỗi giờ và báo trước `follow_up_plan_alert_days` nếu vẫn chưa có.
 - Người bệnh không đến: khi hết giờ hẹn, lễ tân ghi vắng (`/absence`), và có việc gọi điện để tìm giờ mới. Buổi vắng không tính vào số buổi được chỉ định.
 - Mỗi cuộc gọi có kết quả (`outcome`). Không ai nghe hoặc sai số thì việc gọi trở lại danh sách; gọi đủ số lần, người bệnh muốn dừng hoặc đang nằm viện thì báo bác sĩ chính.
-- Hạn theo ngày làm việc tính thứ Hai đến thứ Sáu; chưa có lịch nghỉ lễ.
+- Mọi hạn theo ngày làm việc đếm ở một chỗ (`platform/care/deadlines.go`), theo lịch nghỉ `care.Ports.DaysOff` và ngày ở Việt Nam, bắt đầu từ ngày hôm sau. Khi chưa có lịch nghỉ: hạn nội bộ của phòng khám bỏ thứ Bảy và Chủ nhật; hạn luật định không bỏ ngày nào, nên không bao giờ muộn hơn hạn đúng. Lịch nghỉ hơn 366 ngày liên tiếp thì báo lỗi.
 - Người bệnh không dùng ứng dụng thì mọi thông báo thành việc gọi điện của lễ tân (`/api/call-tasks`).
 
 ### 9.6 Phần chưa xây dựng
-`care.Ports` khai báo những gì điều trị cần từ các phần chưa có: mã ký. Khi chưa nối, việc cần đến chúng trả `503`. Người bệnh chưa mở được hồ sơ cho người nhà, nên chưa người nhà nào xem được gì. Chưa có hình ảnh hướng dẫn cho từng bài tập, và AI chưa tự viết bản nháp lộ trình. So với SRS còn thiếu: năm mục đích đồng ý riêng, hồ sơ tạm khi cấp cứu, báo cáo sự cố y khoa, trưởng khoa ủy quyền, danh sách kiểm (gồm mục tiêu điều trị) khi đóng đợt, theo dõi sau khi đóng đợt, nhắc khi người bệnh bỏ tập, hẹn ngày gọi lại khi nằm viện, lịch nghỉ lễ và dùng ngoại tuyến.
+`care.Ports` khai báo những gì điều trị cần từ các phần chưa có: mã ký. Khi chưa nối, việc cần đến chúng trả `503`. Lịch nghỉ (`DaysOff`) chưa có phần quản lý: bản chạy thật dùng cách đếm ở 9.5; `internal/demo` có lịch nghỉ mẫu, chỉ bật khi `APP_ENV=local` và `DEMO_PARTS=days_off`. Người bệnh chưa mở được hồ sơ cho người nhà, nên chưa người nhà nào xem được gì. Chưa có hình ảnh hướng dẫn cho từng bài tập, và AI chưa tự viết bản nháp lộ trình. So với SRS còn thiếu: năm mục đích đồng ý riêng, hồ sơ tạm khi cấp cứu, báo cáo sự cố y khoa, trưởng khoa ủy quyền, danh sách kiểm (gồm mục tiêu điều trị) khi đóng đợt, theo dõi sau khi đóng đợt, nhắc khi người bệnh bỏ tập, hẹn ngày gọi lại khi nằm viện, phần nhập lịch nghỉ lễ và dùng ngoại tuyến.
 
 ### 9.7 Người bệnh (`patients`)
 - `GET/POST /api/patients`, `GET/PUT /api/patients/{id}`: thông tin hành chính, cần `patients.view/create/update`. Người đang điều trị (có `patients.roadmaps.view`) chỉ thấy người bệnh của mình. Trùng họ tên, ngày sinh và số điện thoại thì từ chối (`patient_exists`).
@@ -190,9 +192,10 @@ Phòng khám tự tạo role; code không biết tên role nào.
 |---|---|
 | Bác sĩ | `patients.roadmaps.view`, `patients.roadmaps.approve`, `patients.therapy_orders.manage`, `patients.proposals.decide`, `patients.visits.manage`, `patients.handovers.write`, `data_breaches.report`, `guidelines.ask` |
 | KTV | `patients.roadmaps.view`, `patients.proposals.send`, `patients.therapy_sessions.record`, `patients.handovers.write`, `data_breaches.report`, `guidelines.ask` |
-| Lễ tân | `patients.view`, `patients.create`, `patients.update`, `appointments.manage`, `appointments.staff.assign`, `patients.treatment_consents.record`, `data_breaches.report` |
-| Trưởng khoa | `patients.view`, `patients.roadmaps.view_all`, `patients.doctor_changes.decide`, `patients.closures.decide`, `patients.treatment_consents.decide`, `appointments.covers.assign`, `clinic.shifts.manage`, `clinic.clinical_settings.manage`, `data_breaches.conclude`, `guidelines.ask` |
-| Quản trị | `clinic.settings.manage`, `accounts.view`, `accounts.update`, `accounts.roles.manage`, `roles.view`, `audit_logs.view`, `data_breaches.report`, `data_breaches.manage` |
+| Lễ tân | `patients.view`, `patients.create`, `patients.update`, `appointments.manage`, `appointments.staff.assign`, `patients.treatment_consents.record`, `data_breaches.report`, `complaints.receive` |
+| Trưởng khoa | `patients.view`, `patients.roadmaps.view_all`, `patients.doctor_changes.decide`, `patients.closures.decide`, `patients.treatment_consents.decide`, `appointments.covers.assign`, `clinic.shifts.manage`, `clinic.clinical_settings.manage`, `data_breaches.conclude`, `complaints.clinical.answer`, `guidelines.ask` |
+| Quản trị | `clinic.settings.manage`, `accounts.view`, `accounts.update`, `accounts.roles.manage`, `roles.view`, `audit_logs.view`, `data_breaches.report`, `data_breaches.manage`, `complaints.manage` |
+| Người duyệt thứ hai (khiếu nại về Trưởng khoa) | `complaints.head.answer`, và không có `complaints.clinical.answer` |
 | Người quản lý thư viện | `guidelines.view`, `guidelines.import`, `guidelines.edit`, `guidelines.review`, `guidelines.publish`, `guidelines.archive` |
 
 Trưởng khoa vẫn khám thì có thêm role bác sĩ. Quản trị không đọc hồ sơ bệnh án.
@@ -228,9 +231,33 @@ Permission chưa đủ để được chọn làm bác sĩ chính hay KTV: `PUT 
 ### 9.13 File làm bằng chứng (`uploads`)
 `POST /api/treatment-consent-files` nhận thẳng file (PDF, JPEG, PNG, tối đa 10 MB; loại đọc từ nội dung), lưu trong bucket riêng tư. Chỉ người tải lên dùng được file cho một lần đồng ý. Người xem được lộ trình tải lại qua `GET /api/treatment-consents/{id}/file`.
 
+Ảnh giấy ra viện dùng cùng cách: `POST /api/discharge-paper-files` (`patients.visits.manage`), rồi gắn vào lần khám bằng `outpatient_fitness.discharge_paper_file_id`. Các lần khám sau của cùng người bệnh dùng lại được; file của người khác thì không. `GET /api/examinations/{id}/discharge-paper` chỉ dành cho bác sĩ chính, bác sĩ khám thay và người có `patients.roadmaps.view_all`; KTV không mở được.
+
 ## 10. Thông báo (`notifications`)
 - `GET /api/me/notifications`, `PUT /api/me/notifications/{id}/read`: thông báo trong ứng dụng của chính tài khoản. Không gửi SMS.
 
 ## 11. Sự cố lộ dữ liệu (`databreaches`)
 - `POST /api/data-breaches` (`data_breaches.report`), `GET`, `PATCH /api/data-breaches/{id}` (`data_breaches.manage` hoặc `data_breaches.conclude`). Chỉ `data_breaches.conclude` được kết luận mức độ.
 - Hạn tính theo giờ liên tục, không trừ ngày nghỉ: 24 giờ để báo một vụ tấn công, 72 giờ để báo cơ quan chuyên trách và người bệnh. Server nhắc người có quyền khi đã qua nửa thời hạn và khi hết hạn.
+
+## 12. Khiếu nại (`complaints`)
+- Ba kênh: ứng dụng (`POST /api/me/complaints`, mọi tài khoản), tại quầy và điện thoại (`POST /api/complaints`, `complaints.receive`). Mỗi đơn là chuyên môn (`clinical`) hoặc hành chính (`administrative`), kèm cờ có liên quan tới Trưởng khoa (`is_about_head`). Không giới hạn số đơn mỗi người.
+- Hai hạn đếm từ ngày nhận theo ngày làm việc luật định (9.5): báo đã nhận trong 3 ngày, trả lời trong `complaint_answer_working_days`. Đơn gửi từ ứng dụng được ghi là đã báo ngay.
+- Người trả lời: đơn chuyên môn là người có `complaints.clinical.answer`; đơn hành chính là `complaints.manage`; đơn về Trưởng khoa là người duyệt thứ hai (9.9). Người gửi và người bệnh trong đơn không trả lời đơn đó.
+- Ai thấy gì (`complaints/visibility.go`, xét từ trên xuống):
+
+| Người xem | Thấy |
+|---|---|
+| Người gửi | Toàn bộ, trừ lý do chuyển loại |
+| Người bệnh trong đơn | Không |
+| `SUPER_ADMINS` | Toàn bộ, mỗi lần mở được ghi |
+| Trưởng khoa, đơn về Trưởng khoa | Không |
+| Người trả lời | Toàn bộ |
+| `complaints.receive` hoặc `complaints.manage`, đơn hành chính không về Trưởng khoa | Toàn bộ |
+| `complaints.receive` hoặc `complaints.manage`, đơn khác | Kênh, loại, hạn, trạng thái |
+| Còn lại | Không |
+
+- `GET /api/complaints?status&is_overdue`, `GET /api/complaints/{id}`, `GET /api/me/complaints`. Danh sách cho biết lịch nghỉ đang dùng (`calendar`), để màn hình ghi rõ hạn chưa trừ ngày nghỉ.
+- `PUT /api/complaints/{id}/acknowledgement` (người thấy toàn bộ, trừ người gửi), `routing`, `extension`, `answer` (người trả lời). Chuyển loại cần lý do và giữ nguyên hạn. Gia hạn phải sau hạn hiện tại, có lý do, báo người gửi và giữ lại hạn đầu. Đơn đã trả lời thì `409 already_answered`; người có `complaints.head.answer` mà không đủ điều kiện nhận `409 needs_second_approver`.
+- Không ai đủ điều kiện trả lời đơn về Trưởng khoa (`needs_paper_answer`): `complaints.manage` ghi đã báo và ghi đã gửi thư, không nhập nội dung; `SUPER_ADMINS` mở đơn để soạn thư.
+- Nhắc (`complaints.remind`, mỗi giờ): mỗi hạn tối đa hai lần, một lần vào ngày hạn và một lần khi đã qua. Thông báo không chứa nội dung đơn.

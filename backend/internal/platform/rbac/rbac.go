@@ -22,6 +22,7 @@ const (
 	ModuleGuidelines   Module = "guidelines"
 	ModuleDataBreaches Module = "data_breaches"
 	ModuleAuditLogs    Module = "audit_logs"
+	ModuleComplaints   Module = "complaints"
 )
 
 type Permission string
@@ -72,6 +73,11 @@ const (
 	GuidelinesArchive Permission = "guidelines.archive"
 	GuidelinesAsk     Permission = "guidelines.ask"
 	AuditLogsView     Permission = "audit_logs.view"
+
+	ComplaintsReceive        Permission = "complaints.receive"
+	ComplaintsManage         Permission = "complaints.manage"
+	ComplaintsClinicalAnswer Permission = "complaints.clinical.answer"
+	ComplaintsHeadAnswer     Permission = "complaints.head.answer"
 )
 
 type Pattern string
@@ -132,6 +138,10 @@ var definitions = []Definition{
 	{Node: DataBreachesManage, Module: ModuleDataBreaches, Label: "Xử lý lộ dữ liệu", Description: "Xem các vụ lộ dữ liệu đã báo cáo và ghi nhận hướng xử lý.", Sensitive: true},
 	{Node: DataBreachesConclude, Module: ModuleDataBreaches, Label: "Kết luận lộ dữ liệu", Description: "Theo dõi các vụ lộ dữ liệu đã báo cáo và kết luận mức độ nghiêm trọng.", Sensitive: true},
 	{Node: AuditLogsView, Module: ModuleAuditLogs, Label: "Xem nhật ký hoạt động", Description: "Đọc nhật ký hoạt động chỉ ghi thêm.", Sensitive: true},
+	{Node: ComplaintsReceive, Module: ModuleComplaints, Label: "Nhận khiếu nại", Description: "Ghi khiếu nại nhận tại quầy hoặc qua điện thoại và báo đã nhận."},
+	{Node: ComplaintsManage, Module: ModuleComplaints, Label: "Theo dõi khiếu nại", Description: "Theo dõi hạn của mọi khiếu nại và trả lời khiếu nại hành chính.", Sensitive: true},
+	{Node: ComplaintsClinicalAnswer, Module: ModuleComplaints, Label: "Trả lời khiếu nại chuyên môn", Description: "Dành cho Trưởng khoa: đọc và trả lời khiếu nại chuyên môn. Người có quyền này không thấy khiếu nại về Trưởng khoa.", Sensitive: true},
+	{Node: ComplaintsHeadAnswer, Module: ModuleComplaints, Label: "Trả lời khiếu nại về Trưởng khoa", Description: "Dành cho người duyệt thứ hai: đọc và trả lời khiếu nại về Trưởng khoa.", Sensitive: true},
 }
 
 var modules = []struct {
@@ -146,6 +156,7 @@ var modules = []struct {
 	{ModuleGuidelines, "Thư viện hướng dẫn chuyên môn"},
 	{ModuleDataBreaches, "Lộ dữ liệu"},
 	{ModuleAuditLogs, "Nhật ký hoạt động"},
+	{ModuleComplaints, "Khiếu nại"},
 }
 
 func All() []Permission {

@@ -34,6 +34,8 @@ type Tx struct {
 	ClinicalFinding *ClinicalFindingClient
 	// ClinicalRecord is the client for interacting with the ClinicalRecord builders.
 	ClinicalRecord *ClinicalRecordClient
+	// Complaint is the client for interacting with the Complaint builders.
+	Complaint *ComplaintClient
 	// DataBreach is the client for interacting with the DataBreach builders.
 	DataBreach *DataBreachClient
 	// Doctor is the client for interacting with the Doctor builders.
@@ -70,6 +72,8 @@ type Tx struct {
 	Notification *NotificationClient
 	// Patient is the client for interacting with the Patient builders.
 	Patient *PatientClient
+	// PendingLogEntry is the client for interacting with the PendingLogEntry builders.
+	PendingLogEntry *PendingLogEntryClient
 	// PermissionNode is the client for interacting with the PermissionNode builders.
 	PermissionNode *PermissionNodeClient
 	// Proposal is the client for interacting with the Proposal builders.
@@ -257,6 +261,7 @@ func (tx *Tx) init() {
 	tx.ClinicSetting = NewClinicSettingClient(tx.config)
 	tx.ClinicalFinding = NewClinicalFindingClient(tx.config)
 	tx.ClinicalRecord = NewClinicalRecordClient(tx.config)
+	tx.Complaint = NewComplaintClient(tx.config)
 	tx.DataBreach = NewDataBreachClient(tx.config)
 	tx.Doctor = NewDoctorClient(tx.config)
 	tx.DoctorChange = NewDoctorChangeClient(tx.config)
@@ -275,6 +280,7 @@ func (tx *Tx) init() {
 	tx.GuidelineRevision = NewGuidelineRevisionClient(tx.config)
 	tx.Notification = NewNotificationClient(tx.config)
 	tx.Patient = NewPatientClient(tx.config)
+	tx.PendingLogEntry = NewPendingLogEntryClient(tx.config)
 	tx.PermissionNode = NewPermissionNodeClient(tx.config)
 	tx.Proposal = NewProposalClient(tx.config)
 	tx.RefreshToken = NewRefreshTokenClient(tx.config)

@@ -13,6 +13,7 @@ import (
 	"preludehealth/backend/ent/clinicalfinding"
 	"preludehealth/backend/ent/clinicalrecord"
 	"preludehealth/backend/ent/clinicsetting"
+	"preludehealth/backend/ent/complaint"
 	"preludehealth/backend/ent/databreach"
 	"preludehealth/backend/ent/doctor"
 	"preludehealth/backend/ent/doctorchange"
@@ -31,6 +32,7 @@ import (
 	"preludehealth/backend/ent/guidelinerevision"
 	"preludehealth/backend/ent/notification"
 	"preludehealth/backend/ent/patient"
+	"preludehealth/backend/ent/pendinglogentry"
 	"preludehealth/backend/ent/permissionnode"
 	"preludehealth/backend/ent/proposal"
 	"preludehealth/backend/ent/refreshtoken"
@@ -335,6 +337,36 @@ func init() {
 	clinicalrecordDescID := clinicalrecordFields[0].Descriptor()
 	// clinicalrecord.DefaultID holds the default value on creation for the id field.
 	clinicalrecord.DefaultID = clinicalrecordDescID.Default.(func() uuid.UUID)
+	complaintFields := schema.Complaint{}.Fields()
+	_ = complaintFields
+	// complaintDescSenderName is the schema descriptor for sender_name field.
+	complaintDescSenderName := complaintFields[2].Descriptor()
+	// complaint.SenderNameValidator is a validator for the "sender_name" field. It is called by the builders before save.
+	complaint.SenderNameValidator = complaintDescSenderName.Validators[0].(func(string) error)
+	// complaintDescSenderPhone is the schema descriptor for sender_phone field.
+	complaintDescSenderPhone := complaintFields[3].Descriptor()
+	// complaint.SenderPhoneValidator is a validator for the "sender_phone" field. It is called by the builders before save.
+	complaint.SenderPhoneValidator = complaintDescSenderPhone.Validators[0].(func(string) error)
+	// complaintDescIsAboutHead is the schema descriptor for is_about_head field.
+	complaintDescIsAboutHead := complaintFields[7].Descriptor()
+	// complaint.DefaultIsAboutHead holds the default value on creation for the is_about_head field.
+	complaint.DefaultIsAboutHead = complaintDescIsAboutHead.Default.(bool)
+	// complaintDescAckRemindersSent is the schema descriptor for ack_reminders_sent field.
+	complaintDescAckRemindersSent := complaintFields[26].Descriptor()
+	// complaint.DefaultAckRemindersSent holds the default value on creation for the ack_reminders_sent field.
+	complaint.DefaultAckRemindersSent = complaintDescAckRemindersSent.Default.(int)
+	// complaintDescAnswerRemindersSent is the schema descriptor for answer_reminders_sent field.
+	complaintDescAnswerRemindersSent := complaintFields[27].Descriptor()
+	// complaint.DefaultAnswerRemindersSent holds the default value on creation for the answer_reminders_sent field.
+	complaint.DefaultAnswerRemindersSent = complaintDescAnswerRemindersSent.Default.(int)
+	// complaintDescCreatedAt is the schema descriptor for created_at field.
+	complaintDescCreatedAt := complaintFields[29].Descriptor()
+	// complaint.DefaultCreatedAt holds the default value on creation for the created_at field.
+	complaint.DefaultCreatedAt = complaintDescCreatedAt.Default.(func() time.Time)
+	// complaintDescID is the schema descriptor for id field.
+	complaintDescID := complaintFields[0].Descriptor()
+	// complaint.DefaultID holds the default value on creation for the id field.
+	complaint.DefaultID = complaintDescID.Default.(func() uuid.UUID)
 	databreachFields := schema.DataBreach{}.Fields()
 	_ = databreachFields
 	// databreachDescIsAttack is the schema descriptor for is_attack field.
@@ -761,6 +793,64 @@ func init() {
 	patientDescID := patientFields[0].Descriptor()
 	// patient.DefaultID holds the default value on creation for the id field.
 	patient.DefaultID = patientDescID.Default.(func() uuid.UUID)
+	pendinglogentryFields := schema.PendingLogEntry{}.Fields()
+	_ = pendinglogentryFields
+	// pendinglogentryDescActorRole is the schema descriptor for actor_role field.
+	pendinglogentryDescActorRole := pendinglogentryFields[1].Descriptor()
+	// pendinglogentry.ActorRoleValidator is a validator for the "actor_role" field. It is called by the builders before save.
+	pendinglogentry.ActorRoleValidator = pendinglogentryDescActorRole.Validators[0].(func(string) error)
+	// pendinglogentryDescAction is the schema descriptor for action field.
+	pendinglogentryDescAction := pendinglogentryFields[4].Descriptor()
+	// pendinglogentry.ActionValidator is a validator for the "action" field. It is called by the builders before save.
+	pendinglogentry.ActionValidator = func() func(string) error {
+		validators := pendinglogentryDescAction.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(action string) error {
+			for _, fn := range fns {
+				if err := fn(action); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// pendinglogentryDescResult is the schema descriptor for result field.
+	pendinglogentryDescResult := pendinglogentryFields[5].Descriptor()
+	// pendinglogentry.ResultValidator is a validator for the "result" field. It is called by the builders before save.
+	pendinglogentry.ResultValidator = func() func(string) error {
+		validators := pendinglogentryDescResult.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(result string) error {
+			for _, fn := range fns {
+				if err := fn(result); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// pendinglogentryDescEntityType is the schema descriptor for entity_type field.
+	pendinglogentryDescEntityType := pendinglogentryFields[6].Descriptor()
+	// pendinglogentry.EntityTypeValidator is a validator for the "entity_type" field. It is called by the builders before save.
+	pendinglogentry.EntityTypeValidator = pendinglogentryDescEntityType.Validators[0].(func(string) error)
+	// pendinglogentryDescEntityID is the schema descriptor for entity_id field.
+	pendinglogentryDescEntityID := pendinglogentryFields[7].Descriptor()
+	// pendinglogentry.EntityIDValidator is a validator for the "entity_id" field. It is called by the builders before save.
+	pendinglogentry.EntityIDValidator = pendinglogentryDescEntityID.Validators[0].(func(string) error)
+	// pendinglogentryDescMetadata is the schema descriptor for metadata field.
+	pendinglogentryDescMetadata := pendinglogentryFields[8].Descriptor()
+	// pendinglogentry.DefaultMetadata holds the default value on creation for the metadata field.
+	pendinglogentry.DefaultMetadata = pendinglogentryDescMetadata.Default.(map[string]interface{})
+	// pendinglogentryDescIsReported is the schema descriptor for is_reported field.
+	pendinglogentryDescIsReported := pendinglogentryFields[10].Descriptor()
+	// pendinglogentry.DefaultIsReported holds the default value on creation for the is_reported field.
+	pendinglogentry.DefaultIsReported = pendinglogentryDescIsReported.Default.(bool)
 	permissionnodeFields := schema.PermissionNode{}.Fields()
 	_ = permissionnodeFields
 	// permissionnodeDescNode is the schema descriptor for node field.

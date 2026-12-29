@@ -106,16 +106,7 @@ func (f *Feature) examinationDTO(ctx context.Context, record *ent.ClinicalRecord
 		dto.Findings[i] = FindingDTO{it.FactorCode, it.Value, it.BodyRegion, it.Grade, it.ExaminedOn.Format(time.DateOnly)}
 	}
 	if record.IsOutpatientFit != nil {
-		dto.OutpatientFitness = &FitnessDTO{
-			IsFit:         *record.IsOutpatientFit,
-			Comorbidities: record.Comorbidities, CurrentMedicines: record.CurrentMedicines,
-			DischargePaperFileID: record.DischargePaperFileID, DischargePaperIssuer: record.DischargePaperIssuer,
-			DischargePaperDate: care.Day(record.DischargePaperDate), NoDischargePaperReason: record.DischargePaperMissingReason,
-			DecidedBy: dto.RecordedBy, DecidedAt: record.RecordedAt,
-		}
-		if record.OutpatientFitReason != nil {
-			dto.OutpatientFitness.Reason = *record.OutpatientFitReason
-		}
+		dto.OutpatientFitness = toFitnessDTO(record)
 	}
 	assessment, err := assessmentOf(ctx, f.DB, record.ID)
 	if err != nil {
@@ -136,6 +127,16 @@ func (f *Feature) examinationDTO(ctx context.Context, record *ent.ClinicalRecord
 		}
 	}
 	return dto, nil
+}
+
+func toFitnessDTO(record *ent.ClinicalRecord) *FitnessDTO {
+	return &FitnessDTO{
+		IsFit: *record.IsOutpatientFit, Reason: care.Or0(record.OutpatientFitReason),
+		Comorbidities: record.Comorbidities, CurrentMedicines: record.CurrentMedicines,
+		DischargePaperFileID: record.DischargePaperFileID, DischargePaperIssuer: record.DischargePaperIssuer,
+		DischargePaperDate: care.Day(record.DischargePaperDate), NoDischargePaperReason: record.DischargePaperMissingReason,
+		DecidedBy: care.ToAccountRef(record.Edges.Creator), DecidedAt: record.RecordedAt,
+	}
 }
 
 // assessmentOf is the scores and stage of an examination, or nil.

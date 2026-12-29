@@ -1,4 +1,5 @@
 import { useState } from "react"
+import type { ReactNode } from "react"
 
 import { EmptyState } from "@/components/empty-state"
 
@@ -10,14 +11,16 @@ import { PatientHome } from "./patient-home"
 import { TaskList } from "./tasks/task-list"
 import { WorkPage } from "./work-page"
 
-export function HomePage() {
+export function HomePage({ patientSection }: { patientSection?: ReactNode }) {
   return (
     <WorkPage>
       {(access, user) =>
         access.nodes.some((node) => node !== "guidelines.ask") ? (
           <StaffHome key={user.id} access={access} accountId={user.id} />
         ) : (
-          <PatientHome asks={access.nodes.includes("guidelines.ask")} />
+          <PatientHome asks={access.nodes.includes("guidelines.ask")}>
+            {patientSection}
+          </PatientHome>
         )
       }
     </WorkPage>

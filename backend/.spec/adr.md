@@ -56,10 +56,12 @@
 ## ADR-13: Phần chưa xây dựng là interface trả 503
 - **Quyết định**: Điều trị gọi các phần chưa có qua `care.Ports`. Bản chạy thật nối phần đã có trong `api.NewClinic`; phần còn lại là `care.Unconnected()`, luôn trả `503`; bản giả lập chỉ có trong test.
 - **Lý do**: Không đoán thay phần an toàn: thiếu phần cần đến thì từ chối, chứ không coi là đạt.
+- **Ngoại lệ (lịch nghỉ)**: `DaysOff` chưa có phần quản lý nhưng bản chạy thật không trả `503`: `api.NewClinic` nối `care.WeeklyDaysOff`, vì trả `503` sẽ chặn việc nhận khiếu nại và mọi việc nhắc, còn đếm không trừ ngày nghỉ thì hạn luật định chỉ có thể sớm hơn. Lịch mẫu (`internal/demo`) chỉ bật khi `APP_ENV=local` và `DEMO_PARTS`; server từ chối khởi động nếu đặt `DEMO_PARTS` ở môi trường khác.
 
 ## ADR-14: Nhắc việc bằng `gocron`, không có hàng đợi
 - **Quyết định**: `api.ScheduleReminders` chạy các việc kiểm tra định kỳ. Mỗi lần nhắc được lưu cùng việc cần nhắc, nên khởi động lại không nhắc hai lần. Thông báo và nhật ký ghi trong cùng transaction với thay đổi.
 - **Hệ quả**: Bỏ hộp thư SMS và hàng đợi nhật ký của các PR Rust. Nhật ký không ghi được thì thay đổi cũng bị hủy.
+- **Ngoại lệ (SRS, QC-25)**: việc cấp cứu không được dừng vì nhật ký lỗi. Lần khám cấp cứu chạy với `audit.MayWait`: mọi dòng nhật ký của transaction đó, nếu không ghi được, nằm trong `pending_log_entries` kèm giờ xảy ra thật. Việc nền `audit.write_pending` ghi bù mỗi phút và báo một lần cho người có `audit_logs.view`. Việc cấp cứu mới (như cảnh báo triệu chứng) dùng cùng cách; mở lại lộ trình, mở khóa bài và xem hồ sơ thì không.
 
 ## ADR-15: Quy tắc cố định chọn bài tập, AI chỉ tìm nguồn
 - **Quyết định**: `exercises/catalogue.go` xếp nhóm bài từ kết quả khám; mức khẩn cấp của cảnh báo cũng là danh sách cố định. AI chỉ tìm đoạn hướng dẫn cho tên bài tập. Bác sĩ chính ghi liều và duyệt.

@@ -21,6 +21,7 @@ import (
 	"preludehealth/backend/ent/clinicalfinding"
 	"preludehealth/backend/ent/clinicalrecord"
 	"preludehealth/backend/ent/clinicsetting"
+	"preludehealth/backend/ent/complaint"
 	"preludehealth/backend/ent/databreach"
 	"preludehealth/backend/ent/doctor"
 	"preludehealth/backend/ent/doctorchange"
@@ -39,6 +40,7 @@ import (
 	"preludehealth/backend/ent/guidelinerevision"
 	"preludehealth/backend/ent/notification"
 	"preludehealth/backend/ent/patient"
+	"preludehealth/backend/ent/pendinglogentry"
 	"preludehealth/backend/ent/permissionnode"
 	"preludehealth/backend/ent/proposal"
 	"preludehealth/backend/ent/refreshtoken"
@@ -97,6 +99,8 @@ type Client struct {
 	ClinicalFinding *ClinicalFindingClient
 	// ClinicalRecord is the client for interacting with the ClinicalRecord builders.
 	ClinicalRecord *ClinicalRecordClient
+	// Complaint is the client for interacting with the Complaint builders.
+	Complaint *ComplaintClient
 	// DataBreach is the client for interacting with the DataBreach builders.
 	DataBreach *DataBreachClient
 	// Doctor is the client for interacting with the Doctor builders.
@@ -133,6 +137,8 @@ type Client struct {
 	Notification *NotificationClient
 	// Patient is the client for interacting with the Patient builders.
 	Patient *PatientClient
+	// PendingLogEntry is the client for interacting with the PendingLogEntry builders.
+	PendingLogEntry *PendingLogEntryClient
 	// PermissionNode is the client for interacting with the PermissionNode builders.
 	PermissionNode *PermissionNodeClient
 	// Proposal is the client for interacting with the Proposal builders.
@@ -200,6 +206,7 @@ func (c *Client) init() {
 	c.ClinicSetting = NewClinicSettingClient(c.config)
 	c.ClinicalFinding = NewClinicalFindingClient(c.config)
 	c.ClinicalRecord = NewClinicalRecordClient(c.config)
+	c.Complaint = NewComplaintClient(c.config)
 	c.DataBreach = NewDataBreachClient(c.config)
 	c.Doctor = NewDoctorClient(c.config)
 	c.DoctorChange = NewDoctorChangeClient(c.config)
@@ -218,6 +225,7 @@ func (c *Client) init() {
 	c.GuidelineRevision = NewGuidelineRevisionClient(c.config)
 	c.Notification = NewNotificationClient(c.config)
 	c.Patient = NewPatientClient(c.config)
+	c.PendingLogEntry = NewPendingLogEntryClient(c.config)
 	c.PermissionNode = NewPermissionNodeClient(c.config)
 	c.Proposal = NewProposalClient(c.config)
 	c.RefreshToken = NewRefreshTokenClient(c.config)
@@ -343,6 +351,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		ClinicSetting:       NewClinicSettingClient(cfg),
 		ClinicalFinding:     NewClinicalFindingClient(cfg),
 		ClinicalRecord:      NewClinicalRecordClient(cfg),
+		Complaint:           NewComplaintClient(cfg),
 		DataBreach:          NewDataBreachClient(cfg),
 		Doctor:              NewDoctorClient(cfg),
 		DoctorChange:        NewDoctorChangeClient(cfg),
@@ -361,6 +370,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		GuidelineRevision:   NewGuidelineRevisionClient(cfg),
 		Notification:        NewNotificationClient(cfg),
 		Patient:             NewPatientClient(cfg),
+		PendingLogEntry:     NewPendingLogEntryClient(cfg),
 		PermissionNode:      NewPermissionNodeClient(cfg),
 		Proposal:            NewProposalClient(cfg),
 		RefreshToken:        NewRefreshTokenClient(cfg),
@@ -413,6 +423,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		ClinicSetting:       NewClinicSettingClient(cfg),
 		ClinicalFinding:     NewClinicalFindingClient(cfg),
 		ClinicalRecord:      NewClinicalRecordClient(cfg),
+		Complaint:           NewComplaintClient(cfg),
 		DataBreach:          NewDataBreachClient(cfg),
 		Doctor:              NewDoctorClient(cfg),
 		DoctorChange:        NewDoctorChangeClient(cfg),
@@ -431,6 +442,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		GuidelineRevision:   NewGuidelineRevisionClient(cfg),
 		Notification:        NewNotificationClient(cfg),
 		Patient:             NewPatientClient(cfg),
+		PendingLogEntry:     NewPendingLogEntryClient(cfg),
 		PermissionNode:      NewPermissionNodeClient(cfg),
 		Proposal:            NewProposalClient(cfg),
 		RefreshToken:        NewRefreshTokenClient(cfg),
@@ -485,11 +497,12 @@ func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.CallTask,
 		c.ClientRequest, c.ClinicSetting, c.ClinicalFinding, c.ClinicalRecord,
-		c.DataBreach, c.Doctor, c.DoctorChange, c.Document, c.DocumentPage,
-		c.EpisodeClosure, c.ExerciseLock, c.ExerciseResult, c.Guideline,
-		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
-		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision, c.Notification,
-		c.Patient, c.PermissionNode, c.Proposal, c.RefreshToken, c.Representative,
+		c.Complaint, c.DataBreach, c.Doctor, c.DoctorChange, c.Document,
+		c.DocumentPage, c.EpisodeClosure, c.ExerciseLock, c.ExerciseResult,
+		c.Guideline, c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk,
+		c.GuidelineFile, c.GuidelinePageClaim, c.GuidelineRelation,
+		c.GuidelineRevision, c.Notification, c.Patient, c.PendingLogEntry,
+		c.PermissionNode, c.Proposal, c.RefreshToken, c.Representative,
 		c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role, c.RoleParent,
 		c.Shift, c.SlotWaitlistEntry, c.StageAssessment, c.StudioAuthorization,
 		c.Technique, c.TherapistSkill, c.TherapyOrder, c.TherapySession,
@@ -506,11 +519,12 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.CallTask,
 		c.ClientRequest, c.ClinicSetting, c.ClinicalFinding, c.ClinicalRecord,
-		c.DataBreach, c.Doctor, c.DoctorChange, c.Document, c.DocumentPage,
-		c.EpisodeClosure, c.ExerciseLock, c.ExerciseResult, c.Guideline,
-		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
-		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision, c.Notification,
-		c.Patient, c.PermissionNode, c.Proposal, c.RefreshToken, c.Representative,
+		c.Complaint, c.DataBreach, c.Doctor, c.DoctorChange, c.Document,
+		c.DocumentPage, c.EpisodeClosure, c.ExerciseLock, c.ExerciseResult,
+		c.Guideline, c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk,
+		c.GuidelineFile, c.GuidelinePageClaim, c.GuidelineRelation,
+		c.GuidelineRevision, c.Notification, c.Patient, c.PendingLogEntry,
+		c.PermissionNode, c.Proposal, c.RefreshToken, c.Representative,
 		c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role, c.RoleParent,
 		c.Shift, c.SlotWaitlistEntry, c.StageAssessment, c.StudioAuthorization,
 		c.Technique, c.TherapistSkill, c.TherapyOrder, c.TherapySession,
@@ -544,6 +558,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ClinicalFinding.mutate(ctx, m)
 	case *ClinicalRecordMutation:
 		return c.ClinicalRecord.mutate(ctx, m)
+	case *ComplaintMutation:
+		return c.Complaint.mutate(ctx, m)
 	case *DataBreachMutation:
 		return c.DataBreach.mutate(ctx, m)
 	case *DoctorMutation:
@@ -580,6 +596,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Notification.mutate(ctx, m)
 	case *PatientMutation:
 		return c.Patient.mutate(ctx, m)
+	case *PendingLogEntryMutation:
+		return c.PendingLogEntry.mutate(ctx, m)
 	case *PermissionNodeMutation:
 		return c.PermissionNode.mutate(ctx, m)
 	case *ProposalMutation:
@@ -2390,6 +2408,235 @@ func (c *ClinicalRecordClient) mutate(ctx context.Context, m *ClinicalRecordMuta
 		return (&ClinicalRecordDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown ClinicalRecord mutation op: %q", m.Op())
+	}
+}
+
+// ComplaintClient is a client for the Complaint schema.
+type ComplaintClient struct {
+	config
+}
+
+// NewComplaintClient returns a client for the Complaint from the given config.
+func NewComplaintClient(c config) *ComplaintClient {
+	return &ComplaintClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `complaint.Hooks(f(g(h())))`.
+func (c *ComplaintClient) Use(hooks ...Hook) {
+	c.hooks.Complaint = append(c.hooks.Complaint, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `complaint.Intercept(f(g(h())))`.
+func (c *ComplaintClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Complaint = append(c.inters.Complaint, interceptors...)
+}
+
+// Create returns a builder for creating a Complaint entity.
+func (c *ComplaintClient) Create() *ComplaintCreate {
+	mutation := newComplaintMutation(c.config, OpCreate)
+	return &ComplaintCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Complaint entities.
+func (c *ComplaintClient) CreateBulk(builders ...*ComplaintCreate) *ComplaintCreateBulk {
+	return &ComplaintCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ComplaintClient) MapCreateBulk(slice any, setFunc func(*ComplaintCreate, int)) *ComplaintCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ComplaintCreateBulk{err: fmt.Errorf("calling to ComplaintClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ComplaintCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ComplaintCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Complaint.
+func (c *ComplaintClient) Update() *ComplaintUpdate {
+	mutation := newComplaintMutation(c.config, OpUpdate)
+	return &ComplaintUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ComplaintClient) UpdateOne(_m *Complaint) *ComplaintUpdateOne {
+	mutation := newComplaintMutation(c.config, OpUpdateOne, withComplaint(_m))
+	return &ComplaintUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ComplaintClient) UpdateOneID(id uuid.UUID) *ComplaintUpdateOne {
+	mutation := newComplaintMutation(c.config, OpUpdateOne, withComplaintID(id))
+	return &ComplaintUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Complaint.
+func (c *ComplaintClient) Delete() *ComplaintDelete {
+	mutation := newComplaintMutation(c.config, OpDelete)
+	return &ComplaintDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ComplaintClient) DeleteOne(_m *Complaint) *ComplaintDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ComplaintClient) DeleteOneID(id uuid.UUID) *ComplaintDeleteOne {
+	builder := c.Delete().Where(complaint.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ComplaintDeleteOne{builder}
+}
+
+// Query returns a query builder for Complaint.
+func (c *ComplaintClient) Query() *ComplaintQuery {
+	return &ComplaintQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeComplaint},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Complaint entity by its id.
+func (c *ComplaintClient) Get(ctx context.Context, id uuid.UUID) (*Complaint, error) {
+	return c.Query().Where(complaint.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ComplaintClient) GetX(ctx context.Context, id uuid.UUID) *Complaint {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QuerySender queries the sender edge of a Complaint.
+func (c *ComplaintClient) QuerySender(_m *Complaint) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(complaint.Table, complaint.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, complaint.SenderTable, complaint.SenderColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPatient queries the patient edge of a Complaint.
+func (c *ComplaintClient) QueryPatient(_m *Complaint) *PatientQuery {
+	query := (&PatientClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(complaint.Table, complaint.FieldID, id),
+			sqlgraph.To(patient.Table, patient.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, complaint.PatientTable, complaint.PatientColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAcknowledger queries the acknowledger edge of a Complaint.
+func (c *ComplaintClient) QueryAcknowledger(_m *Complaint) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(complaint.Table, complaint.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, complaint.AcknowledgerTable, complaint.AcknowledgerColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAnswerer queries the answerer edge of a Complaint.
+func (c *ComplaintClient) QueryAnswerer(_m *Complaint) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(complaint.Table, complaint.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, complaint.AnswererTable, complaint.AnswererColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRerouter queries the rerouter edge of a Complaint.
+func (c *ComplaintClient) QueryRerouter(_m *Complaint) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(complaint.Table, complaint.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, complaint.RerouterTable, complaint.RerouterColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCreator queries the creator edge of a Complaint.
+func (c *ComplaintClient) QueryCreator(_m *Complaint) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(complaint.Table, complaint.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, complaint.CreatorTable, complaint.CreatorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ComplaintClient) Hooks() []Hook {
+	return c.hooks.Complaint
+}
+
+// Interceptors returns the client interceptors.
+func (c *ComplaintClient) Interceptors() []Interceptor {
+	return c.inters.Complaint
+}
+
+func (c *ComplaintClient) mutate(ctx context.Context, m *ComplaintMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ComplaintCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ComplaintUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ComplaintUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ComplaintDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Complaint mutation op: %q", m.Op())
 	}
 }
 
@@ -5664,6 +5911,139 @@ func (c *PatientClient) mutate(ctx context.Context, m *PatientMutation) (Value, 
 		return (&PatientDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown Patient mutation op: %q", m.Op())
+	}
+}
+
+// PendingLogEntryClient is a client for the PendingLogEntry schema.
+type PendingLogEntryClient struct {
+	config
+}
+
+// NewPendingLogEntryClient returns a client for the PendingLogEntry from the given config.
+func NewPendingLogEntryClient(c config) *PendingLogEntryClient {
+	return &PendingLogEntryClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `pendinglogentry.Hooks(f(g(h())))`.
+func (c *PendingLogEntryClient) Use(hooks ...Hook) {
+	c.hooks.PendingLogEntry = append(c.hooks.PendingLogEntry, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `pendinglogentry.Intercept(f(g(h())))`.
+func (c *PendingLogEntryClient) Intercept(interceptors ...Interceptor) {
+	c.inters.PendingLogEntry = append(c.inters.PendingLogEntry, interceptors...)
+}
+
+// Create returns a builder for creating a PendingLogEntry entity.
+func (c *PendingLogEntryClient) Create() *PendingLogEntryCreate {
+	mutation := newPendingLogEntryMutation(c.config, OpCreate)
+	return &PendingLogEntryCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of PendingLogEntry entities.
+func (c *PendingLogEntryClient) CreateBulk(builders ...*PendingLogEntryCreate) *PendingLogEntryCreateBulk {
+	return &PendingLogEntryCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *PendingLogEntryClient) MapCreateBulk(slice any, setFunc func(*PendingLogEntryCreate, int)) *PendingLogEntryCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &PendingLogEntryCreateBulk{err: fmt.Errorf("calling to PendingLogEntryClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*PendingLogEntryCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &PendingLogEntryCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for PendingLogEntry.
+func (c *PendingLogEntryClient) Update() *PendingLogEntryUpdate {
+	mutation := newPendingLogEntryMutation(c.config, OpUpdate)
+	return &PendingLogEntryUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *PendingLogEntryClient) UpdateOne(_m *PendingLogEntry) *PendingLogEntryUpdateOne {
+	mutation := newPendingLogEntryMutation(c.config, OpUpdateOne, withPendingLogEntry(_m))
+	return &PendingLogEntryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *PendingLogEntryClient) UpdateOneID(id int) *PendingLogEntryUpdateOne {
+	mutation := newPendingLogEntryMutation(c.config, OpUpdateOne, withPendingLogEntryID(id))
+	return &PendingLogEntryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for PendingLogEntry.
+func (c *PendingLogEntryClient) Delete() *PendingLogEntryDelete {
+	mutation := newPendingLogEntryMutation(c.config, OpDelete)
+	return &PendingLogEntryDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *PendingLogEntryClient) DeleteOne(_m *PendingLogEntry) *PendingLogEntryDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *PendingLogEntryClient) DeleteOneID(id int) *PendingLogEntryDeleteOne {
+	builder := c.Delete().Where(pendinglogentry.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &PendingLogEntryDeleteOne{builder}
+}
+
+// Query returns a query builder for PendingLogEntry.
+func (c *PendingLogEntryClient) Query() *PendingLogEntryQuery {
+	return &PendingLogEntryQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypePendingLogEntry},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a PendingLogEntry entity by its id.
+func (c *PendingLogEntryClient) Get(ctx context.Context, id int) (*PendingLogEntry, error) {
+	return c.Query().Where(pendinglogentry.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *PendingLogEntryClient) GetX(ctx context.Context, id int) *PendingLogEntry {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *PendingLogEntryClient) Hooks() []Hook {
+	return c.hooks.PendingLogEntry
+}
+
+// Interceptors returns the client interceptors.
+func (c *PendingLogEntryClient) Interceptors() []Interceptor {
+	return c.inters.PendingLogEntry
+}
+
+func (c *PendingLogEntryClient) mutate(ctx context.Context, m *PendingLogEntryMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&PendingLogEntryCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&PendingLogEntryUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&PendingLogEntryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&PendingLogEntryDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown PendingLogEntry mutation op: %q", m.Op())
 	}
 }
 
@@ -9994,25 +10374,25 @@ func (c *VisitClient) mutate(ctx context.Context, m *VisitMutation) (Value, erro
 type (
 	hooks struct {
 		AccessLog, Account, AccountRole, Alert, Assignment, CallTask, ClientRequest,
-		ClinicSetting, ClinicalFinding, ClinicalRecord, DataBreach, Doctor,
+		ClinicSetting, ClinicalFinding, ClinicalRecord, Complaint, DataBreach, Doctor,
 		DoctorChange, Document, DocumentPage, EpisodeClosure, ExerciseLock,
 		ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
 		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
-		Notification, Patient, PermissionNode, Proposal, RefreshToken, Representative,
-		RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent, Shift,
-		SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
+		Notification, Patient, PendingLogEntry, PermissionNode, Proposal, RefreshToken,
+		Representative, RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent,
+		Shift, SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
 		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
 		TreatmentEpisode, TreatmentGoals, Upload, VerificationCode, Visit []ent.Hook
 	}
 	inters struct {
 		AccessLog, Account, AccountRole, Alert, Assignment, CallTask, ClientRequest,
-		ClinicSetting, ClinicalFinding, ClinicalRecord, DataBreach, Doctor,
+		ClinicSetting, ClinicalFinding, ClinicalRecord, Complaint, DataBreach, Doctor,
 		DoctorChange, Document, DocumentPage, EpisodeClosure, ExerciseLock,
 		ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
 		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
-		Notification, Patient, PermissionNode, Proposal, RefreshToken, Representative,
-		RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent, Shift,
-		SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
+		Notification, Patient, PendingLogEntry, PermissionNode, Proposal, RefreshToken,
+		Representative, RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent,
+		Shift, SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
 		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
 		TreatmentEpisode, TreatmentGoals, Upload, VerificationCode,
 		Visit []ent.Interceptor

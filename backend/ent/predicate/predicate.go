@@ -36,6 +36,9 @@ type ClinicalFinding func(*sql.Selector)
 // ClinicalRecord is the predicate function for clinicalrecord builders.
 type ClinicalRecord func(*sql.Selector)
 
+// Complaint is the predicate function for complaint builders.
+type Complaint func(*sql.Selector)
+
 // DataBreach is the predicate function for databreach builders.
 type DataBreach func(*sql.Selector)
 
@@ -89,6 +92,9 @@ type Notification func(*sql.Selector)
 
 // Patient is the predicate function for patient builders.
 type Patient func(*sql.Selector)
+
+// PendingLogEntry is the predicate function for pendinglogentry builders.
+type PendingLogEntry func(*sql.Selector)
 
 // PermissionNode is the predicate function for permissionnode builders.
 type PermissionNode func(*sql.Selector)

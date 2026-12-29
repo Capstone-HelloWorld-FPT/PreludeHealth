@@ -3,6 +3,8 @@ import type {
   CallTask,
   CloseReason,
   ClinicalStage,
+  Complaint,
+  ComplaintCategory,
   DayEntry,
   DayStatus,
   ExerciseResult,
@@ -68,6 +70,8 @@ export const callLabels: Record<CallTask["kind"], string> = {
   slot_free: "Khung giờ người bệnh đang chờ đã trống.",
   tell_change: "Thông báo thay đổi lịch hẹn cho người bệnh.",
   ask_why_cancelled: "Người bệnh hủy hoặc vắng nhiều lần. Hỏi lý do.",
+  stop_exercising:
+    "Lộ trình đang tạm dừng. Báo người bệnh ngừng tập cho đến khi bác sĩ khám lại.",
 }
 
 export const symptomLabels: Record<Symptom, string> = {
@@ -111,4 +115,15 @@ export const resultLabels: Record<ExerciseResult, string> = {
   done: "Đã tập",
   partial: "Tập một phần",
   not_done: "Chưa tập",
+}
+
+export const complaintCategoryLabels: Record<ComplaintCategory, string> = {
+  clinical: "Chuyên môn",
+  administrative: "Hành chính",
+}
+
+export const complaintStatusLabels: Record<Complaint["status"], string> = {
+  received: "Mới nhận",
+  acknowledged: "Đang xử lý",
+  answered: "Đã trả lời",
 }

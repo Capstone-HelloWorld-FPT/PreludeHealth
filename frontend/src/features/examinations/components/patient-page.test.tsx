@@ -164,7 +164,9 @@ function open(
         },
       },
     },
-    "GET /api/episodes/e/examinations": { body: { examinations: [last] } },
+    "GET /api/episodes/e/examinations": {
+      body: { examinations: [last], fitness_in_force: null },
+    },
     [`GET /api/visits?from=${today}&to=${today}&patient_id=p&status=checked_in`]:
       {
         body: {
@@ -249,9 +251,12 @@ it("records what the main doctor found, and never guesses the rest", async () =>
   await pick("Có an toàn để điều trị ngoại trú?", "Có")
   await user.type(screen.getByLabelText("Lý do"), "Stable")
   await user.type(screen.getByLabelText("Lý do không có giấy ra viện"), "Lost")
-  await user.click(
-    screen.getByRole("button", { name: "Lưu và hoàn tất lịch khám" })
-  )
+  const save = screen.getByRole("button", { name: "Lưu và hoàn tất lịch khám" })
+  await user.type(screen.getByLabelText(/^Bệnh kèm theo/), "Hypertension")
+  await user.click(save)
+  expect(api.requests.some(({ route }) => route === SAVE)).toBe(false)
+  await user.click(screen.getByRole("checkbox", { name: "Không dùng thuốc" }))
+  await user.click(save)
 
   expect(
     await screen.findByRole("button", { name: "Khám mới" })
@@ -286,28 +291,179 @@ it("records what the main doctor found, and never guesses the rest", async () =>
       },
       { factor_code: "unhealed_fracture", answer: "yes", body_region: "spine" },
     ],
-    outpatient_fitness: { is_fit: true, no_discharge_paper_reason: "Lost" },
+    outpatient_fitness: {
+      is_fit: true,
+      comorbidities: ["Hypertension"],
+      current_medicines: [],
+      no_discharge_paper_reason: "Lost",
+    },
   })
 })
 
-it("warns about an emergency, and lets a covering doctor go once the visit is over", async () => {
-  const api = open(other, doctorMay)
+const fitness = {
+  is_fit: true,
+  reason: "Stable",
+  comorbidities: ["Hypertension"],
+  current_medicines: ["Aspirin"],
+  discharge_paper_file_id: "f",
+  discharge_paper_issuer: "City Hospital",
+  discharge_paper_date: "2026-01-20",
+  no_discharge_paper_reason: null,
+  decided_by: me,
+  decided_at: "2026-02-01T01:00:00Z",
+}
+const decided = {
+  "GET /api/episodes/e/examinations": {
+    body: {
+      examinations: [
+        { ...last, id: "z", version_no: 2 },
+        { ...last, outpatient_fitness: fitness },
+      ],
+      fitness_in_force: fitness,
+    },
+  },
+}
+
+it("shows the decision about outpatient treatment that still counts", async () => {
+  open(other, ["patients.roadmaps.view"], {}, decided)
+  expect(
+    await screen.findByText(/^Đủ điều kiện điều trị ngoại trú: Stable/)
+  ).toHaveTextContent("Test User")
+  expect(screen.getByText("Không ghi ở lần này")).toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: "Xem giấy ra viện" })).toBeNull()
+})
+
+it("uploads the photo of a new discharge paper before it saves", async () => {
+  const UPLOAD = "POST /api/discharge-paper-files"
+  const api = open(
+    me,
+    doctorMay,
+    {},
+    {
+      ...decided,
+      [UPLOAD]: { status: 201, body: { file_id: "new" } },
+    }
+  )
   const user = userEvent.setup()
-  await user.click(await screen.findByRole("button", { name: "Khám mới" }))
-  expect(screen.queryByText("Điều trị ngoại trú")).toBeNull()
-  await pick("Có nghi đột quỵ mới không?", "Có")
-  expect(screen.getByRole("alert")).toHaveTextContent("cấp cứu")
+  expect(
+    await screen.findByRole("button", { name: "Xem giấy ra viện" })
+  ).toBeInTheDocument()
+  await user.click(screen.getByRole("button", { name: "Khám mới" }))
+  await pick("Có nghi đột quỵ mới không?", "Không")
   await pick(/^Giai đoạn lâm sàng/, "Liệt cứng")
   await user.type(screen.getByLabelText(stageReason), "Stiff")
+  await pick("Có an toàn để điều trị ngoại trú?", "Có")
+  await user.type(screen.getByLabelText("Lý do"), "Stable")
+  expect(screen.getByText(/^Đang dùng ảnh đã lưu/)).toBeInTheDocument()
+  await user.upload(
+    screen.getByLabelText("Ảnh hoặc bản quét giấy ra viện"),
+    new File(["paper"], "paper.png", { type: "image/png" })
+  )
   await user.click(
     screen.getByRole("button", { name: "Lưu và hoàn tất lịch khám" })
   )
+  await waitFor(() => expect(api.count(SAVE)).toBe(1))
+  expect(api.count(UPLOAD)).toBe(1)
+  expect(api.requests.find(({ route }) => route === SAVE)?.body).toMatchObject({
+    outpatient_fitness: {
+      discharge_paper_file_id: "new",
+      discharge_paper_issuer: "City Hospital",
+      comorbidities: ["Hypertension"],
+      current_medicines: ["Aspirin"],
+    },
+  })
+})
+
+it("keeps the form when the photo can't be uploaded", async () => {
+  const api = open(
+    me,
+    doctorMay,
+    {},
+    {
+      ...decided,
+      "POST /api/discharge-paper-files": {
+        status: 413,
+        body: { title: "Too large", status: 413, detail: "Tệp lớn hơn 10 MB." },
+      },
+    }
+  )
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole("button", { name: "Khám mới" }))
+  await pick("Có nghi đột quỵ mới không?", "Không")
+  await pick(/^Giai đoạn lâm sàng/, "Liệt cứng")
+  await user.type(screen.getByLabelText(stageReason), "Stiff")
+  await pick("Có an toàn để điều trị ngoại trú?", "Có")
+  await user.type(screen.getByLabelText("Lý do"), "Stable")
+  await user.upload(
+    screen.getByLabelText("Ảnh hoặc bản quét giấy ra viện"),
+    new File(["paper"], "paper.png", { type: "image/png" })
+  )
+  await user.click(
+    screen.getByRole("button", { name: "Lưu và hoàn tất lịch khám" })
+  )
+  expect(await screen.findByText("Tệp lớn hơn 10 MB.")).toBeInTheDocument()
+  expect(screen.getByLabelText("Lý do")).toHaveValue("Stable")
+  expect(api.count(SAVE)).toBe(0)
+})
+
+const emergency = {
+  [SAVE]: {
+    status: 201,
+    body: { examination: { ...last, id: "y", is_emergency: true } },
+  },
+  "PUT /api/examinations/y/hospital-transfer": { status: 204 },
+}
+
+async function saveNewStroke(user: ReturnType<typeof userEvent.setup>) {
+  await pick(/^Giai đoạn lâm sàng/, "Liệt cứng")
+  await user.type(screen.getByLabelText(stageReason), "Stiff")
+  expect(screen.getByRole("link", { name: "Gọi 113 ngay" })).toHaveAttribute(
+    "href",
+    "tel:113"
+  )
+  await user.click(
+    screen.getByRole("button", { name: "Lưu và hoàn tất lịch khám" })
+  )
+}
+
+it("keeps showing an emergency to a covering doctor whose visit is over", async () => {
+  const api = open(other, doctorMay, {}, emergency)
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole("button", { name: "Khám mới" }))
+  await pick("Có nghi đột quỵ mới không?", "Có")
+  await saveNewStroke(user)
+
+  const transferred = await screen.findByRole("button", {
+    name: "Đã chuyển viện",
+  })
+  expect(screen.getByRole("alert")).toHaveTextContent("Đã báo bác sĩ chính")
+  await user.click(transferred)
+  expect(await screen.findByRole("status")).toHaveTextContent("nằm viện")
+  await user.click(screen.getByRole("button", { name: "Xong" }))
   expect(await screen.findByText("Home")).toBeInTheDocument()
   // The record is closed to them now, so nothing asks for it again.
   const reads = api.requests.filter(
     ({ route }) => route === "GET /api/episodes/e/examinations"
   )
   expect(reads).toHaveLength(1)
+})
+
+it("doesn't let outpatient treatment hold up an emergency", async () => {
+  const api = open(me, doctorMay, {}, emergency)
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole("button", { name: "Khám mới" }))
+  await pick("Có an toàn để điều trị ngoại trú?", "Có")
+  await pick("Có nghi đột quỵ mới không?", "Có")
+  expect(screen.queryByText("Điều trị ngoại trú")).toBeNull()
+  await saveNewStroke(user)
+
+  await user.click(await screen.findByRole("button", { name: "Xong" }))
+  expect(
+    await screen.findByRole("button", { name: "Khám mới" })
+  ).toBeInTheDocument()
+  const sent = api.requests.find(({ route }) => route === SAVE)?.body
+  expect(sent).toMatchObject({ is_new_stroke_suspected: true })
+  expect(sent).not.toHaveProperty("outpatient_fitness")
 })
 
 it("shows a therapist the examination, without a way to change it", async () => {
@@ -414,7 +570,9 @@ it("orders an assessment once a first diagnosis is known", async () => {
     {},
     {
       ...noRoadmap,
-      "GET /api/episodes/e/examinations": { body: { examinations: [] } },
+      "GET /api/episodes/e/examinations": {
+        body: { examinations: [], fitness_in_force: null },
+      },
     }
   )
   const user = userEvent.setup()

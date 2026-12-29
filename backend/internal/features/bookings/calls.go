@@ -20,7 +20,7 @@ import (
 type CallDTO struct {
 	ID               uuid.UUID       `json:"id"`
 	Patient          care.PatientRef `json:"patient"`
-	Kind             string          `json:"kind" enum:"choose_day,rebook,book_planned,slot_free,tell_change,ask_why_cancelled"`
+	Kind             string          `json:"kind" enum:"choose_day,rebook,book_planned,slot_free,tell_change,ask_why_cancelled,stop_exercising"`
 	EpisodeID        *uuid.UUID      `json:"episode_id"`
 	VisitID          *uuid.UUID      `json:"visit_id"`
 	TherapySessionID *uuid.UUID      `json:"therapy_session_id"`
