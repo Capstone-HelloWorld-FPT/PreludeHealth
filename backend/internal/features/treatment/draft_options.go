@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
+	"preludehealth/backend/ent/schema"
 	"preludehealth/backend/ent/technique"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rest"
@@ -47,7 +48,7 @@ var groupOrder = []care.FitGroup{care.FitSuitable, care.FitCaution, care.FitMiss
 
 // options groups the exercises by the latest examination.
 func (f *Feature) options(ctx context.Context, acc *ent.Account, in *rest.ID) (*rest.Body[optionsBody], error) {
-	actor, cs, err := f.openEpisode(ctx, acc, in.ID, approver)
+	actor, cs, err := f.openDraftEpisode(ctx, acc, in.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -74,17 +75,36 @@ func (f *Feature) options(ctx context.Context, acc *ent.Account, in *rest.ID) (*
 	if err != nil {
 		return nil, err
 	}
-	inUse, err := f.DB.Technique.Query().Where(technique.IsActiveEQ(true)).Order(ent.Asc(technique.FieldCode)).All(ctx)
+	if out.Options, err = groupedOptions(ctx, f.DB, fits); err != nil {
+		return nil, err
+	}
+	return rest.OK(out)
+}
+
+func groupedOptions(ctx context.Context, db *ent.Client, fits map[uuid.UUID]care.ExerciseFit) ([]OptionDTO, error) {
+	inUse, err := db.Technique.Query().Where(technique.IsActiveEQ(true)).Order(ent.Asc(technique.FieldCode)).All(ctx)
 	if err != nil {
 		return nil, err
 	}
+	options := []OptionDTO{}
 	for _, t := range inUse {
-		out.Options = append(out.Options, optionsOf(t, fits[t.ID])...)
+		options = append(options, optionsOf(t, fits[t.ID])...)
 	}
-	slices.SortStableFunc(out.Options, func(a, b OptionDTO) int {
+	slices.SortStableFunc(options, func(a, b OptionDTO) int {
 		return slices.Index(groupOrder, care.FitGroup(a.Group)) - slices.Index(groupOrder, care.FitGroup(b.Group))
 	})
-	return rest.OK(out)
+	return options, nil
+}
+
+func toGroupedExercises(options []OptionDTO) []schema.GroupedExercise {
+	grouped := make([]schema.GroupedExercise, len(options))
+	for i, option := range options {
+		grouped[i] = schema.GroupedExercise{
+			TechniqueID: option.TechniqueID, BodyRegion: option.BodyRegion, Name: option.Name,
+			ProcedureNumber: option.ProcedureNumber, Group: option.Group, Reasons: option.Reasons, NotStated: option.NotStated,
+		}
+	}
+	return grouped
 }
 
 func optionsOf(t *ent.Technique, fit care.ExerciseFit) []OptionDTO {
@@ -135,7 +155,7 @@ type sourcesBody struct {
 
 // sources looks the exercises up in the guidelines. Only their names leave this server, nothing about the patient.
 func (f *Feature) sources(ctx context.Context, acc *ent.Account, in *SourcesInput) (*rest.Body[sourcesBody], error) {
-	if _, _, err := f.openEpisode(ctx, acc, in.ID.ID, approver); err != nil {
+	if _, _, err := f.openDraftEpisode(ctx, acc, in.ID.ID); err != nil {
 		return nil, err
 	}
 	if f.Library == nil {

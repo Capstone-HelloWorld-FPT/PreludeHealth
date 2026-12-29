@@ -41,6 +41,8 @@ const (
 	FieldGroupReason = "group_reason"
 	// FieldSafetyNote holds the string denoting the safety_note field in the database.
 	FieldSafetyNote = "safety_note"
+	// FieldIsSelfChecked holds the string denoting the is_self_checked field in the database.
+	FieldIsSelfChecked = "is_self_checked"
 	// FieldIsHome holds the string denoting the is_home field in the database.
 	FieldIsHome = "is_home"
 	// FieldHomeDays holds the string denoting the home_days field in the database.
@@ -89,6 +91,7 @@ var Columns = []string{
 	FieldFitGroup,
 	FieldGroupReason,
 	FieldSafetyNote,
+	FieldIsSelfChecked,
 	FieldIsHome,
 	FieldHomeDays,
 	FieldHomeTimesPerDay,
@@ -115,6 +118,8 @@ var (
 	TitleValidator func(string) error
 	// PositionValidator is a validator for the "position" field. It is called by the builders before save.
 	PositionValidator func(int) error
+	// DefaultIsSelfChecked holds the default value on creation for the "is_self_checked" field.
+	DefaultIsSelfChecked bool
 	// DefaultIsHome holds the default value on creation for the "is_home" field.
 	DefaultIsHome bool
 	// DefaultHomeDays holds the default value on creation for the "home_days" field.
@@ -270,6 +275,11 @@ func ByGroupReason(opts ...sql.OrderTermOption) OrderOption {
 // BySafetyNote orders the results by the safety_note field.
 func BySafetyNote(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSafetyNote, opts...).ToFunc()
+}
+
+// ByIsSelfChecked orders the results by the is_self_checked field.
+func ByIsSelfChecked(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldIsSelfChecked, opts...).ToFunc()
 }
 
 // ByIsHome orders the results by the is_home field.

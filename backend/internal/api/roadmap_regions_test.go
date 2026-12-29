@@ -130,8 +130,8 @@ func TestATherapistProposesAnExerciseForOneLimb(t *testing.T) {
 	sent = p.post(physio, path, add(M{})).want(201).is("proposal.changes.0.body_region", "").id("proposal.id")
 	draft := p.put(p.doctor, "/api/proposals/"+sent.String()+"/decision", M{"accepted": true}).want(200).id("draft_id")
 	p.approve(draft).refused("region_missing")
-	items := "/api/roadmap-versions/" + draft.String() + "/items"
-	p.put(p.doctor, items, M{"items": []M{everyDay(of["34"]), on("left_arm", everyDay(of["53"]))}}).want(200)
+	items := M{"items": []M{everyDay(of["34"]), on("left_arm", everyDay(of["53"]))}}
+	draft = p.put(p.doctor, itemsPath(draft), items).want(200).id("roadmap.id")
 	p.approve(draft).want(200)
 }
 

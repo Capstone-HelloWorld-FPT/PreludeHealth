@@ -2,12 +2,11 @@ package treatment
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
-	"preludehealth/backend/ent/roadmapcitation"
-	"preludehealth/backend/ent/roadmapitem"
 	"preludehealth/backend/ent/roadmapversion"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rest"
@@ -38,7 +37,7 @@ func requireNoDraft(ctx context.Context, db *ent.Client, episodeID uuid.UUID) er
 
 // createDraft starts a new version. Nobody but the main doctor sees it until they approve it.
 func (f *Feature) createDraft(ctx context.Context, acc *ent.Account, in *DraftInput) (*rest.Body[roadmapBody], error) {
-	actor, cs, err := f.openEpisode(ctx, acc, in.ID.ID, approver)
+	actor, cs, err := f.openDraftEpisode(ctx, acc, in.ID.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -46,54 +45,89 @@ func (f *Feature) createDraft(ctx context.Context, acc *ent.Account, in *DraftIn
 		if err := cs.Lock(ctx, db); err != nil {
 			return uuid.Nil, err
 		}
-		if err := mayDraft(ctx, db, cs); err != nil {
-			return uuid.Nil, err
-		}
-		versions := db.RoadmapVersion.Query().Where(roadmapversion.EpisodeIDEQ(cs.Episode.ID))
-		if err := requireNoDraft(ctx, db, cs.Episode.ID); err != nil {
-			return uuid.Nil, err
-		}
-		versionNo := 1
-		latest, err := versions.Order(ent.Desc(roadmapversion.FieldVersionNo)).First(ctx)
-		if err == nil {
-			versionNo = latest.VersionNo + 1
-		} else if !ent.IsNotFound(err) {
-			return uuid.Nil, err
-		}
-		examination, err := care.LatestExamination(ctx, db, cs.Episode.ID)
+		draft, fits, err := f.startDraft(ctx, db, actor, cs)
 		if err != nil {
 			return uuid.Nil, err
 		}
-		create := db.RoadmapVersion.Create().SetEpisodeID(cs.Episode.ID).SetVersionNo(versionNo).
-			SetClinicalRecordID(examination.ID).SetCreatedBy(acc.ID).SetCreatedAt(f.Now())
-		running, err := care.ApprovedRoadmap(ctx, db, cs.Episode.ID)
-		if err != nil {
-			return uuid.Nil, err
-		}
-		if running != nil {
-			create.SetBasedOnVersionID(running.ID)
-		}
-		draft, err := create.Save(ctx)
-		if err != nil {
-			return uuid.Nil, err
-		}
-		if err := f.storeItems(ctx, db, draft, in.Body.Items); err != nil {
-			return uuid.Nil, err
-		}
-		return draft.ID, f.Log(ctx, db, actor, cs, "roadmap.drafted", "roadmap_version", draft.ID)
+		return draft.ID, storeItems(ctx, db, draft, fits, in.Body.Items)
 	})
 	if err != nil {
 		return nil, err
 	}
-	return f.showRoadmap(ctx, id)
+	return f.showRoadmap(ctx, actor, id)
 }
 
-// changeDraft replaces the exercises of a draft.
+func (f *Feature) startDraft(
+	ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case,
+) (*ent.RoadmapVersion, map[uuid.UUID]care.ExerciseFit, error) {
+	if err := mayDraft(ctx, db, cs); err != nil {
+		return nil, nil, err
+	}
+	if err := requireNoDraft(ctx, db, cs.Episode.ID); err != nil {
+		return nil, nil, err
+	}
+	examination, err := care.LatestExamination(ctx, db, cs.Episode.ID)
+	if err != nil {
+		return nil, nil, err
+	}
+	fits, err := f.ExerciseFits.For(ctx, db, examination.ID)
+	if err != nil {
+		return nil, nil, err
+	}
+	options, err := groupedOptions(ctx, db, fits)
+	if err != nil {
+		return nil, nil, err
+	}
+	versionNo, err := nextVersionNo(ctx, db, cs.Episode.ID)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	create := db.RoadmapVersion.Create().SetEpisodeID(cs.Episode.ID).SetVersionNo(versionNo).
+		SetClinicalRecordID(examination.ID).SetExerciseGroups(toGroupedExercises(options)).
+		SetCreatedBy(actor.Account.ID).SetCreatedAt(f.Now()).SetWaitingSince(f.Now())
+	running, err := care.ApprovedRoadmap(ctx, db, cs.Episode.ID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if running != nil {
+		create.SetBasedOnVersionID(running.ID)
+	}
+	draft, err := create.Save(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := f.Log(ctx, db, actor, cs, "roadmap.drafted", "roadmap_version", draft.ID); err != nil {
+		return nil, nil, err
+	}
+	doctor, err := care.MainDoctorID(ctx, db, cs.Episode.ID)
+	if err != nil {
+		return nil, nil, err
+	}
+	return draft, fits, f.Tell(ctx, db, care.Notice{
+		Type: "roadmap.drafted", Title: "Bản nháp lộ trình đã sẵn sàng",
+		Body: "Có một bản nháp lộ trình chờ bạn duyệt. Mở ứng dụng để xem.",
+	}, doctor)
+}
+
+func nextVersionNo(ctx context.Context, db *ent.Client, episodeID uuid.UUID) (int, error) {
+	latest, err := db.RoadmapVersion.Query().Where(roadmapversion.EpisodeIDEQ(episodeID)).
+		Order(ent.Desc(roadmapversion.FieldVersionNo)).First(ctx)
+	if ent.IsNotFound(err) {
+		return 1, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	return latest.VersionNo + 1, nil
+}
+
 func (f *Feature) changeDraft(ctx context.Context, acc *ent.Account, in *RedraftInput) (*rest.Body[roadmapBody], error) {
-	actor, cs, _, err := f.openVersion(ctx, acc, in.ID.ID, approver)
+	actor, cs, _, err := f.openDraftVersion(ctx, acc, in.ID.ID)
 	if err != nil {
 		return nil, err
 	}
+	savedID := in.ID.ID
 	err = f.InTx(ctx, func(db *ent.Client) error {
 		if err := cs.Lock(ctx, db); err != nil {
 			return err
@@ -102,6 +136,16 @@ func (f *Feature) changeDraft(ctx context.Context, acc *ent.Account, in *Redraft
 		if err != nil {
 			return err
 		}
+		if draft.Status == roadmapversion.StatusSuperseded {
+			open, err := draftSavedAs(ctx, db, draft.EpisodeID, in.Body.Items)
+			if open != nil {
+				savedID = open.ID
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+		}
 		if err := requireDraft(draft); err != nil {
 			return err
 		}
@@ -109,20 +153,63 @@ func (f *Feature) changeDraft(ctx context.Context, acc *ent.Account, in *Redraft
 		if err != nil || isSame {
 			return err
 		}
-		ofDraft := roadmapitem.RoadmapVersionIDEQ(draft.ID)
-		if _, err := db.RoadmapCitation.Delete().Where(roadmapcitation.HasRoadmapItemWith(ofDraft)).Exec(ctx); err != nil {
+		next, err := f.supersede(ctx, db, actor, draft)
+		if err != nil {
 			return err
 		}
-		if _, err := db.RoadmapItem.Delete().Where(ofDraft).Exec(ctx); err != nil {
+		fits, err := f.ExerciseFits.For(ctx, db, next.ClinicalRecordID)
+		if err != nil {
 			return err
 		}
-		if err := f.storeItems(ctx, db, draft, in.Body.Items); err != nil {
+		if err := storeItems(ctx, db, next, fits, in.Body.Items); err != nil {
 			return err
 		}
-		return f.Log(ctx, db, actor, cs, "roadmap.draft_changed", "roadmap_version", draft.ID)
+		savedID = next.ID
+		return f.Log(ctx, db, actor, cs, "roadmap.draft_changed", "roadmap_version", next.ID)
 	})
 	if err != nil {
 		return nil, err
 	}
-	return f.showRoadmap(ctx, in.ID.ID)
+	return f.showRoadmap(ctx, actor, savedID)
+}
+
+func draftSavedAs(ctx context.Context, db *ent.Client, episodeID uuid.UUID, items []ItemInput) (*ent.RoadmapVersion, error) {
+	open, err := db.RoadmapVersion.Query().
+		Where(roadmapversion.EpisodeIDEQ(episodeID), roadmapversion.StatusEQ(roadmapversion.StatusDraft)).Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	isSame, err := isDraftedAs(ctx, db, open.ID, items)
+	if err != nil || !isSame {
+		return nil, err
+	}
+	return open, nil
+}
+
+func (f *Feature) supersede(ctx context.Context, db *ent.Client, actor care.Actor, draft *ent.RoadmapVersion) (*ent.RoadmapVersion, error) {
+	if err := draft.Update().SetStatus(roadmapversion.StatusSuperseded).Exec(ctx); err != nil {
+		return nil, err
+	}
+	versionNo, err := nextVersionNo(ctx, db, draft.EpisodeID)
+	if err != nil {
+		return nil, err
+	}
+	create := db.RoadmapVersion.Create().SetEpisodeID(draft.EpisodeID).SetVersionNo(versionNo).SetSource(draft.Source).
+		SetClinicalRecordID(draft.ClinicalRecordID).SetNillableBasedOnVersionID(draft.BasedOnVersionID).
+		SetCreatedBy(actor.Account.ID).SetCreatedAt(f.Now()).
+		SetWaitingSince(waitingSince(draft)).SetRemindersSent(draft.RemindersSent)
+	if draft.ExerciseGroups != nil {
+		create.SetExerciseGroups(draft.ExerciseGroups)
+	}
+	return create.Save(ctx)
+}
+
+func waitingSince(draft *ent.RoadmapVersion) time.Time {
+	if draft.WaitingSince == nil {
+		return draft.CreatedAt
+	}
+	return *draft.WaitingSince
 }

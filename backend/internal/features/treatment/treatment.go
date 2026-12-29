@@ -86,6 +86,24 @@ func (f *Feature) openEpisode(ctx context.Context, acc *ent.Account, id uuid.UUI
 	return actor, cs, err
 }
 
+func (f *Feature) openDraftEpisode(ctx context.Context, acc *ent.Account, id uuid.UUID) (care.Actor, *care.Case, error) {
+	actor, cs, err := f.openEpisode(ctx, acc, id, approver)
+	if err == nil && !seesDrafts(actor) {
+		err = f.Refuse(ctx, acc, cs.Patient, "treatment_episode", id)
+	}
+	return actor, cs, err
+}
+
+func (f *Feature) openDraftVersion(
+	ctx context.Context, acc *ent.Account, id uuid.UUID,
+) (care.Actor, *care.Case, *ent.RoadmapVersion, error) {
+	actor, cs, version, err := f.openVersion(ctx, acc, id, approver)
+	if err == nil && !seesDrafts(actor) {
+		err = f.Refuse(ctx, acc, cs.Patient, "roadmap_version", id)
+	}
+	return actor, cs, version, err
+}
+
 // tellTreatingSide tells the main doctor, the therapists and the patient's side.
 func (f *Feature) tellTreatingSide(ctx context.Context, db *ent.Client, cs *care.Case, n care.Notice) error {
 	if err := f.tellStaff(ctx, db, cs, n); err != nil {

@@ -256,6 +256,20 @@ func (_u *RoadmapItemUpdate) ClearSafetyNote() *RoadmapItemUpdate {
 	return _u
 }
 
+// SetIsSelfChecked sets the "is_self_checked" field.
+func (_u *RoadmapItemUpdate) SetIsSelfChecked(v bool) *RoadmapItemUpdate {
+	_u.mutation.SetIsSelfChecked(v)
+	return _u
+}
+
+// SetNillableIsSelfChecked sets the "is_self_checked" field if the given value is not nil.
+func (_u *RoadmapItemUpdate) SetNillableIsSelfChecked(v *bool) *RoadmapItemUpdate {
+	if v != nil {
+		_u.SetIsSelfChecked(*v)
+	}
+	return _u
+}
+
 // SetIsHome sets the "is_home" field.
 func (_u *RoadmapItemUpdate) SetIsHome(v bool) *RoadmapItemUpdate {
 	_u.mutation.SetIsHome(v)
@@ -509,6 +523,9 @@ func (_u *RoadmapItemUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if _u.mutation.SafetyNoteCleared() {
 		_spec.ClearField(roadmapitem.FieldSafetyNote, field.TypeString)
+	}
+	if value, ok := _u.mutation.IsSelfChecked(); ok {
+		_spec.SetField(roadmapitem.FieldIsSelfChecked, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.IsHome(); ok {
 		_spec.SetField(roadmapitem.FieldIsHome, field.TypeBool, value)
@@ -845,6 +862,20 @@ func (_u *RoadmapItemUpdateOne) ClearSafetyNote() *RoadmapItemUpdateOne {
 	return _u
 }
 
+// SetIsSelfChecked sets the "is_self_checked" field.
+func (_u *RoadmapItemUpdateOne) SetIsSelfChecked(v bool) *RoadmapItemUpdateOne {
+	_u.mutation.SetIsSelfChecked(v)
+	return _u
+}
+
+// SetNillableIsSelfChecked sets the "is_self_checked" field if the given value is not nil.
+func (_u *RoadmapItemUpdateOne) SetNillableIsSelfChecked(v *bool) *RoadmapItemUpdateOne {
+	if v != nil {
+		_u.SetIsSelfChecked(*v)
+	}
+	return _u
+}
+
 // SetIsHome sets the "is_home" field.
 func (_u *RoadmapItemUpdateOne) SetIsHome(v bool) *RoadmapItemUpdateOne {
 	_u.mutation.SetIsHome(v)
@@ -1128,6 +1159,9 @@ func (_u *RoadmapItemUpdateOne) sqlSave(ctx context.Context) (_node *RoadmapItem
 	}
 	if _u.mutation.SafetyNoteCleared() {
 		_spec.ClearField(roadmapitem.FieldSafetyNote, field.TypeString)
+	}
+	if value, ok := _u.mutation.IsSelfChecked(); ok {
+		_spec.SetField(roadmapitem.FieldIsSelfChecked, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.IsHome(); ok {
 		_spec.SetField(roadmapitem.FieldIsHome, field.TypeBool, value)

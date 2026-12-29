@@ -39625,6 +39625,7 @@ type RoadmapItemMutation struct {
 	fit_group              *roadmapitem.FitGroup
 	group_reason           *string
 	safety_note            *string
+	is_self_checked        *bool
 	is_home                *bool
 	home_days              *[]int
 	appendhome_days        []int
@@ -40312,6 +40313,42 @@ func (m *RoadmapItemMutation) ResetSafetyNote() {
 	delete(m.clearedFields, roadmapitem.FieldSafetyNote)
 }
 
+// SetIsSelfChecked sets the "is_self_checked" field.
+func (m *RoadmapItemMutation) SetIsSelfChecked(b bool) {
+	m.is_self_checked = &b
+}
+
+// IsSelfChecked returns the value of the "is_self_checked" field in the mutation.
+func (m *RoadmapItemMutation) IsSelfChecked() (r bool, exists bool) {
+	v := m.is_self_checked
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIsSelfChecked returns the old "is_self_checked" field's value of the RoadmapItem entity.
+// If the RoadmapItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RoadmapItemMutation) OldIsSelfChecked(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIsSelfChecked is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIsSelfChecked requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIsSelfChecked: %w", err)
+	}
+	return oldValue.IsSelfChecked, nil
+}
+
+// ResetIsSelfChecked resets all changes to the "is_self_checked" field.
+func (m *RoadmapItemMutation) ResetIsSelfChecked() {
+	m.is_self_checked = nil
+}
+
 // SetIsHome sets the "is_home" field.
 func (m *RoadmapItemMutation) SetIsHome(b bool) {
 	m.is_home = &b
@@ -40655,7 +40692,7 @@ func (m *RoadmapItemMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *RoadmapItemMutation) Fields() []string {
-	fields := make([]string, 0, 18)
+	fields := make([]string, 0, 19)
 	if m.roadmap_version != nil {
 		fields = append(fields, roadmapitem.FieldRoadmapVersionID)
 	}
@@ -40694,6 +40731,9 @@ func (m *RoadmapItemMutation) Fields() []string {
 	}
 	if m.safety_note != nil {
 		fields = append(fields, roadmapitem.FieldSafetyNote)
+	}
+	if m.is_self_checked != nil {
+		fields = append(fields, roadmapitem.FieldIsSelfChecked)
 	}
 	if m.is_home != nil {
 		fields = append(fields, roadmapitem.FieldIsHome)
@@ -40744,6 +40784,8 @@ func (m *RoadmapItemMutation) Field(name string) (ent.Value, bool) {
 		return m.GroupReason()
 	case roadmapitem.FieldSafetyNote:
 		return m.SafetyNote()
+	case roadmapitem.FieldIsSelfChecked:
+		return m.IsSelfChecked()
 	case roadmapitem.FieldIsHome:
 		return m.IsHome()
 	case roadmapitem.FieldHomeDays:
@@ -40789,6 +40831,8 @@ func (m *RoadmapItemMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldGroupReason(ctx)
 	case roadmapitem.FieldSafetyNote:
 		return m.OldSafetyNote(ctx)
+	case roadmapitem.FieldIsSelfChecked:
+		return m.OldIsSelfChecked(ctx)
 	case roadmapitem.FieldIsHome:
 		return m.OldIsHome(ctx)
 	case roadmapitem.FieldHomeDays:
@@ -40898,6 +40942,13 @@ func (m *RoadmapItemMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetSafetyNote(v)
+		return nil
+	case roadmapitem.FieldIsSelfChecked:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIsSelfChecked(v)
 		return nil
 	case roadmapitem.FieldIsHome:
 		v, ok := value.(bool)
@@ -41106,6 +41157,9 @@ func (m *RoadmapItemMutation) ResetField(name string) error {
 	case roadmapitem.FieldSafetyNote:
 		m.ResetSafetyNote()
 		return nil
+	case roadmapitem.FieldIsSelfChecked:
+		m.ResetIsSelfChecked()
+		return nil
 	case roadmapitem.FieldIsHome:
 		m.ResetIsHome()
 		return nil
@@ -41237,6 +41291,9 @@ type RoadmapVersionMutation struct {
 	reviewed_at             *time.Time
 	reminders_sent          *int
 	addreminders_sent       *int
+	exercise_groups         *[]schema.GroupedExercise
+	appendexercise_groups   []schema.GroupedExercise
+	waiting_since           *time.Time
 	created_at              *time.Time
 	clearedFields           map[string]struct{}
 	episode                 *uuid.UUID
@@ -42261,6 +42318,120 @@ func (m *RoadmapVersionMutation) ResetRemindersSent() {
 	m.addreminders_sent = nil
 }
 
+// SetExerciseGroups sets the "exercise_groups" field.
+func (m *RoadmapVersionMutation) SetExerciseGroups(se []schema.GroupedExercise) {
+	m.exercise_groups = &se
+	m.appendexercise_groups = nil
+}
+
+// ExerciseGroups returns the value of the "exercise_groups" field in the mutation.
+func (m *RoadmapVersionMutation) ExerciseGroups() (r []schema.GroupedExercise, exists bool) {
+	v := m.exercise_groups
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExerciseGroups returns the old "exercise_groups" field's value of the RoadmapVersion entity.
+// If the RoadmapVersion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RoadmapVersionMutation) OldExerciseGroups(ctx context.Context) (v []schema.GroupedExercise, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExerciseGroups is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExerciseGroups requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExerciseGroups: %w", err)
+	}
+	return oldValue.ExerciseGroups, nil
+}
+
+// AppendExerciseGroups adds se to the "exercise_groups" field.
+func (m *RoadmapVersionMutation) AppendExerciseGroups(se []schema.GroupedExercise) {
+	m.appendexercise_groups = append(m.appendexercise_groups, se...)
+}
+
+// AppendedExerciseGroups returns the list of values that were appended to the "exercise_groups" field in this mutation.
+func (m *RoadmapVersionMutation) AppendedExerciseGroups() ([]schema.GroupedExercise, bool) {
+	if len(m.appendexercise_groups) == 0 {
+		return nil, false
+	}
+	return m.appendexercise_groups, true
+}
+
+// ClearExerciseGroups clears the value of the "exercise_groups" field.
+func (m *RoadmapVersionMutation) ClearExerciseGroups() {
+	m.exercise_groups = nil
+	m.appendexercise_groups = nil
+	m.clearedFields[roadmapversion.FieldExerciseGroups] = struct{}{}
+}
+
+// ExerciseGroupsCleared returns if the "exercise_groups" field was cleared in this mutation.
+func (m *RoadmapVersionMutation) ExerciseGroupsCleared() bool {
+	_, ok := m.clearedFields[roadmapversion.FieldExerciseGroups]
+	return ok
+}
+
+// ResetExerciseGroups resets all changes to the "exercise_groups" field.
+func (m *RoadmapVersionMutation) ResetExerciseGroups() {
+	m.exercise_groups = nil
+	m.appendexercise_groups = nil
+	delete(m.clearedFields, roadmapversion.FieldExerciseGroups)
+}
+
+// SetWaitingSince sets the "waiting_since" field.
+func (m *RoadmapVersionMutation) SetWaitingSince(t time.Time) {
+	m.waiting_since = &t
+}
+
+// WaitingSince returns the value of the "waiting_since" field in the mutation.
+func (m *RoadmapVersionMutation) WaitingSince() (r time.Time, exists bool) {
+	v := m.waiting_since
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWaitingSince returns the old "waiting_since" field's value of the RoadmapVersion entity.
+// If the RoadmapVersion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RoadmapVersionMutation) OldWaitingSince(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWaitingSince is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWaitingSince requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWaitingSince: %w", err)
+	}
+	return oldValue.WaitingSince, nil
+}
+
+// ClearWaitingSince clears the value of the "waiting_since" field.
+func (m *RoadmapVersionMutation) ClearWaitingSince() {
+	m.waiting_since = nil
+	m.clearedFields[roadmapversion.FieldWaitingSince] = struct{}{}
+}
+
+// WaitingSinceCleared returns if the "waiting_since" field was cleared in this mutation.
+func (m *RoadmapVersionMutation) WaitingSinceCleared() bool {
+	_, ok := m.clearedFields[roadmapversion.FieldWaitingSince]
+	return ok
+}
+
+// ResetWaitingSince resets all changes to the "waiting_since" field.
+func (m *RoadmapVersionMutation) ResetWaitingSince() {
+	m.waiting_since = nil
+	delete(m.clearedFields, roadmapversion.FieldWaitingSince)
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (m *RoadmapVersionMutation) SetCreatedAt(t time.Time) {
 	m.created_at = &t
@@ -42667,7 +42838,7 @@ func (m *RoadmapVersionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *RoadmapVersionMutation) Fields() []string {
-	fields := make([]string, 0, 20)
+	fields := make([]string, 0, 22)
 	if m.episode != nil {
 		fields = append(fields, roadmapversion.FieldEpisodeID)
 	}
@@ -42725,6 +42896,12 @@ func (m *RoadmapVersionMutation) Fields() []string {
 	if m.reminders_sent != nil {
 		fields = append(fields, roadmapversion.FieldRemindersSent)
 	}
+	if m.exercise_groups != nil {
+		fields = append(fields, roadmapversion.FieldExerciseGroups)
+	}
+	if m.waiting_since != nil {
+		fields = append(fields, roadmapversion.FieldWaitingSince)
+	}
 	if m.created_at != nil {
 		fields = append(fields, roadmapversion.FieldCreatedAt)
 	}
@@ -42774,6 +42951,10 @@ func (m *RoadmapVersionMutation) Field(name string) (ent.Value, bool) {
 		return m.ReviewedAt()
 	case roadmapversion.FieldRemindersSent:
 		return m.RemindersSent()
+	case roadmapversion.FieldExerciseGroups:
+		return m.ExerciseGroups()
+	case roadmapversion.FieldWaitingSince:
+		return m.WaitingSince()
 	case roadmapversion.FieldCreatedAt:
 		return m.CreatedAt()
 	}
@@ -42823,6 +43004,10 @@ func (m *RoadmapVersionMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldReviewedAt(ctx)
 	case roadmapversion.FieldRemindersSent:
 		return m.OldRemindersSent(ctx)
+	case roadmapversion.FieldExerciseGroups:
+		return m.OldExerciseGroups(ctx)
+	case roadmapversion.FieldWaitingSince:
+		return m.OldWaitingSince(ctx)
 	case roadmapversion.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
 	}
@@ -42967,6 +43152,20 @@ func (m *RoadmapVersionMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetRemindersSent(v)
 		return nil
+	case roadmapversion.FieldExerciseGroups:
+		v, ok := value.([]schema.GroupedExercise)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExerciseGroups(v)
+		return nil
+	case roadmapversion.FieldWaitingSince:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWaitingSince(v)
+		return nil
 	case roadmapversion.FieldCreatedAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -43070,6 +43269,12 @@ func (m *RoadmapVersionMutation) ClearedFields() []string {
 	if m.FieldCleared(roadmapversion.FieldReviewedAt) {
 		fields = append(fields, roadmapversion.FieldReviewedAt)
 	}
+	if m.FieldCleared(roadmapversion.FieldExerciseGroups) {
+		fields = append(fields, roadmapversion.FieldExerciseGroups)
+	}
+	if m.FieldCleared(roadmapversion.FieldWaitingSince) {
+		fields = append(fields, roadmapversion.FieldWaitingSince)
+	}
 	return fields
 }
 
@@ -43122,6 +43327,12 @@ func (m *RoadmapVersionMutation) ClearField(name string) error {
 		return nil
 	case roadmapversion.FieldReviewedAt:
 		m.ClearReviewedAt()
+		return nil
+	case roadmapversion.FieldExerciseGroups:
+		m.ClearExerciseGroups()
+		return nil
+	case roadmapversion.FieldWaitingSince:
+		m.ClearWaitingSince()
 		return nil
 	}
 	return fmt.Errorf("unknown RoadmapVersion nullable field %s", name)
@@ -43187,6 +43398,12 @@ func (m *RoadmapVersionMutation) ResetField(name string) error {
 		return nil
 	case roadmapversion.FieldRemindersSent:
 		m.ResetRemindersSent()
+		return nil
+	case roadmapversion.FieldExerciseGroups:
+		m.ResetExerciseGroups()
+		return nil
+	case roadmapversion.FieldWaitingSince:
+		m.ResetWaitingSince()
 		return nil
 	case roadmapversion.FieldCreatedAt:
 		m.ResetCreatedAt()

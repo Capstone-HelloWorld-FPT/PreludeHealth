@@ -9,6 +9,7 @@ import (
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/clinicalrecord"
 	"preludehealth/backend/ent/roadmapversion"
+	"preludehealth/backend/ent/schema"
 	"preludehealth/backend/ent/treatmentepisode"
 	"time"
 
@@ -265,6 +266,26 @@ func (_c *RoadmapVersionCreate) SetRemindersSent(v int) *RoadmapVersionCreate {
 func (_c *RoadmapVersionCreate) SetNillableRemindersSent(v *int) *RoadmapVersionCreate {
 	if v != nil {
 		_c.SetRemindersSent(*v)
+	}
+	return _c
+}
+
+// SetExerciseGroups sets the "exercise_groups" field.
+func (_c *RoadmapVersionCreate) SetExerciseGroups(v []schema.GroupedExercise) *RoadmapVersionCreate {
+	_c.mutation.SetExerciseGroups(v)
+	return _c
+}
+
+// SetWaitingSince sets the "waiting_since" field.
+func (_c *RoadmapVersionCreate) SetWaitingSince(v time.Time) *RoadmapVersionCreate {
+	_c.mutation.SetWaitingSince(v)
+	return _c
+}
+
+// SetNillableWaitingSince sets the "waiting_since" field if the given value is not nil.
+func (_c *RoadmapVersionCreate) SetNillableWaitingSince(v *time.Time) *RoadmapVersionCreate {
+	if v != nil {
+		_c.SetWaitingSince(*v)
 	}
 	return _c
 }
@@ -588,6 +609,14 @@ func (_c *RoadmapVersionCreate) createSpec() (*RoadmapVersion, *sqlgraph.CreateS
 	if value, ok := _c.mutation.RemindersSent(); ok {
 		_spec.SetField(roadmapversion.FieldRemindersSent, field.TypeInt, value)
 		_node.RemindersSent = value
+	}
+	if value, ok := _c.mutation.ExerciseGroups(); ok {
+		_spec.SetField(roadmapversion.FieldExerciseGroups, field.TypeJSON, value)
+		_node.ExerciseGroups = value
+	}
+	if value, ok := _c.mutation.WaitingSince(); ok {
+		_spec.SetField(roadmapversion.FieldWaitingSince, field.TypeTime, value)
+		_node.WaitingSince = &value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(roadmapversion.FieldCreatedAt, field.TypeTime, value)
@@ -1114,6 +1143,42 @@ func (u *RoadmapVersionUpsert) AddRemindersSent(v int) *RoadmapVersionUpsert {
 	return u
 }
 
+// SetExerciseGroups sets the "exercise_groups" field.
+func (u *RoadmapVersionUpsert) SetExerciseGroups(v []schema.GroupedExercise) *RoadmapVersionUpsert {
+	u.Set(roadmapversion.FieldExerciseGroups, v)
+	return u
+}
+
+// UpdateExerciseGroups sets the "exercise_groups" field to the value that was provided on create.
+func (u *RoadmapVersionUpsert) UpdateExerciseGroups() *RoadmapVersionUpsert {
+	u.SetExcluded(roadmapversion.FieldExerciseGroups)
+	return u
+}
+
+// ClearExerciseGroups clears the value of the "exercise_groups" field.
+func (u *RoadmapVersionUpsert) ClearExerciseGroups() *RoadmapVersionUpsert {
+	u.SetNull(roadmapversion.FieldExerciseGroups)
+	return u
+}
+
+// SetWaitingSince sets the "waiting_since" field.
+func (u *RoadmapVersionUpsert) SetWaitingSince(v time.Time) *RoadmapVersionUpsert {
+	u.Set(roadmapversion.FieldWaitingSince, v)
+	return u
+}
+
+// UpdateWaitingSince sets the "waiting_since" field to the value that was provided on create.
+func (u *RoadmapVersionUpsert) UpdateWaitingSince() *RoadmapVersionUpsert {
+	u.SetExcluded(roadmapversion.FieldWaitingSince)
+	return u
+}
+
+// ClearWaitingSince clears the value of the "waiting_since" field.
+func (u *RoadmapVersionUpsert) ClearWaitingSince() *RoadmapVersionUpsert {
+	u.SetNull(roadmapversion.FieldWaitingSince)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -1533,6 +1598,48 @@ func (u *RoadmapVersionUpsertOne) AddRemindersSent(v int) *RoadmapVersionUpsertO
 func (u *RoadmapVersionUpsertOne) UpdateRemindersSent() *RoadmapVersionUpsertOne {
 	return u.Update(func(s *RoadmapVersionUpsert) {
 		s.UpdateRemindersSent()
+	})
+}
+
+// SetExerciseGroups sets the "exercise_groups" field.
+func (u *RoadmapVersionUpsertOne) SetExerciseGroups(v []schema.GroupedExercise) *RoadmapVersionUpsertOne {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.SetExerciseGroups(v)
+	})
+}
+
+// UpdateExerciseGroups sets the "exercise_groups" field to the value that was provided on create.
+func (u *RoadmapVersionUpsertOne) UpdateExerciseGroups() *RoadmapVersionUpsertOne {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.UpdateExerciseGroups()
+	})
+}
+
+// ClearExerciseGroups clears the value of the "exercise_groups" field.
+func (u *RoadmapVersionUpsertOne) ClearExerciseGroups() *RoadmapVersionUpsertOne {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.ClearExerciseGroups()
+	})
+}
+
+// SetWaitingSince sets the "waiting_since" field.
+func (u *RoadmapVersionUpsertOne) SetWaitingSince(v time.Time) *RoadmapVersionUpsertOne {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.SetWaitingSince(v)
+	})
+}
+
+// UpdateWaitingSince sets the "waiting_since" field to the value that was provided on create.
+func (u *RoadmapVersionUpsertOne) UpdateWaitingSince() *RoadmapVersionUpsertOne {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.UpdateWaitingSince()
+	})
+}
+
+// ClearWaitingSince clears the value of the "waiting_since" field.
+func (u *RoadmapVersionUpsertOne) ClearWaitingSince() *RoadmapVersionUpsertOne {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.ClearWaitingSince()
 	})
 }
 
@@ -2122,6 +2229,48 @@ func (u *RoadmapVersionUpsertBulk) AddRemindersSent(v int) *RoadmapVersionUpsert
 func (u *RoadmapVersionUpsertBulk) UpdateRemindersSent() *RoadmapVersionUpsertBulk {
 	return u.Update(func(s *RoadmapVersionUpsert) {
 		s.UpdateRemindersSent()
+	})
+}
+
+// SetExerciseGroups sets the "exercise_groups" field.
+func (u *RoadmapVersionUpsertBulk) SetExerciseGroups(v []schema.GroupedExercise) *RoadmapVersionUpsertBulk {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.SetExerciseGroups(v)
+	})
+}
+
+// UpdateExerciseGroups sets the "exercise_groups" field to the value that was provided on create.
+func (u *RoadmapVersionUpsertBulk) UpdateExerciseGroups() *RoadmapVersionUpsertBulk {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.UpdateExerciseGroups()
+	})
+}
+
+// ClearExerciseGroups clears the value of the "exercise_groups" field.
+func (u *RoadmapVersionUpsertBulk) ClearExerciseGroups() *RoadmapVersionUpsertBulk {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.ClearExerciseGroups()
+	})
+}
+
+// SetWaitingSince sets the "waiting_since" field.
+func (u *RoadmapVersionUpsertBulk) SetWaitingSince(v time.Time) *RoadmapVersionUpsertBulk {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.SetWaitingSince(v)
+	})
+}
+
+// UpdateWaitingSince sets the "waiting_since" field to the value that was provided on create.
+func (u *RoadmapVersionUpsertBulk) UpdateWaitingSince() *RoadmapVersionUpsertBulk {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.UpdateWaitingSince()
+	})
+}
+
+// ClearWaitingSince clears the value of the "waiting_since" field.
+func (u *RoadmapVersionUpsertBulk) ClearWaitingSince() *RoadmapVersionUpsertBulk {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.ClearWaitingSince()
 	})
 }
 

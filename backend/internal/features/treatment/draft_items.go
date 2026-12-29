@@ -14,6 +14,7 @@ import (
 	"preludehealth/backend/ent/roadmapcitation"
 	"preludehealth/backend/ent/roadmapitem"
 	"preludehealth/backend/ent/technique"
+	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rest"
 )
 
@@ -73,13 +74,12 @@ func isDraftedAs(ctx context.Context, db *ent.Client, id uuid.UUID, wanted []Ite
 }
 
 // storeItems refuses exercises that the latest examination rules out, so nobody works on a draft that can't be approved.
-func (f *Feature) storeItems(ctx context.Context, db *ent.Client, draft *ent.RoadmapVersion, wanted []ItemInput) error {
-	fits, err := f.ExerciseFits.For(ctx, db, draft.ClinicalRecordID)
-	if err != nil {
-		return err
-	}
+func storeItems(
+	ctx context.Context, db *ent.Client, draft *ent.RoadmapVersion, fits map[uuid.UUID]care.ExerciseFit, wanted []ItemInput,
+) error {
 	var before []*ent.RoadmapItem
 	if draft.BasedOnVersionID != nil {
+		var err error
 		if before, err = itemsOf(ctx, db, *draft.BasedOnVersionID); err != nil {
 			return err
 		}

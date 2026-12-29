@@ -12,6 +12,7 @@ import (
 	"preludehealth/backend/ent/roadmapcitation"
 	"preludehealth/backend/ent/roadmapitem"
 	"preludehealth/backend/ent/roadmapversion"
+	"preludehealth/backend/ent/schema"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rbac"
 	"preludehealth/backend/internal/platform/rest"
@@ -22,7 +23,7 @@ type RoadmapDTO struct {
 	ID               uuid.UUID        `json:"id"`
 	EpisodeID        uuid.UUID        `json:"episode_id"`
 	VersionNo        int              `json:"version_no"`
-	Status           string           `json:"status" enum:"draft,approved,rejected,outdated,archived"`
+	Status           string           `json:"status" enum:"draft,approved,rejected,outdated,archived,superseded" doc:"Superseded: the draft was saved again, as a later version"`
 	Source           string           `json:"source" enum:"doctor,ai"`
 	BasedOnVersionID *uuid.UUID       `json:"based_on_version_id"`
 	ExaminationID    uuid.UUID        `json:"examination_id"`
@@ -33,6 +34,8 @@ type RoadmapDTO struct {
 	CreatedAt        time.Time        `json:"created_at"`
 	ApprovedBy       *care.AccountRef `json:"approved_by"`
 	ApprovedAt       *time.Time       `json:"approved_at"`
+
+	ExerciseGroups []schema.GroupedExercise `json:"exercise_groups,omitempty" doc:"Every exercise and its group when this was drafted. Only for the main doctor, and not in a list of versions"`
 }
 
 type ItemDTO struct {
@@ -71,7 +74,7 @@ type roadmapBody struct {
 }
 
 // showRoadmap reads the version again, so the answer to a change equals the next read.
-func (f *Feature) showRoadmap(ctx context.Context, id uuid.UUID) (*rest.Body[roadmapBody], error) {
+func (f *Feature) showRoadmap(ctx context.Context, actor care.Actor, id uuid.UUID) (*rest.Body[roadmapBody], error) {
 	version, err := f.DB.RoadmapVersion.Query().Where(roadmapversion.IDEQ(id)).WithApprover().Only(ctx)
 	if err != nil {
 		return nil, err
@@ -79,6 +82,9 @@ func (f *Feature) showRoadmap(ctx context.Context, id uuid.UUID) (*rest.Body[roa
 	dto, err := f.toDTO(ctx, version)
 	if err != nil {
 		return nil, err
+	}
+	if seesDrafts(actor) {
+		dto.ExerciseGroups = version.ExerciseGroups
 	}
 	return rest.OK(roadmapBody{dto})
 }
@@ -252,9 +258,11 @@ var versionReaders = []care.Party{
 	{Relation: care.Staff, Permission: rbac.RoadmapsViewAll},
 }
 
+func seesDrafts(actor care.Actor) bool { return actor.Is(care.MainDoctor) && !actor.IsOutsider }
+
 // mayRead: only the main doctor sees what is still being decided or was turned down.
 func mayRead(actor care.Actor, v *ent.RoadmapVersion) bool {
-	return actor.Is(care.MainDoctor) || v.Status == roadmapversion.StatusApproved || v.Status == roadmapversion.StatusArchived
+	return seesDrafts(actor) || v.Status == roadmapversion.StatusApproved || v.Status == roadmapversion.StatusArchived
 }
 
 type versionsBody struct {
@@ -326,6 +334,9 @@ func (f *Feature) version(ctx context.Context, acc *ent.Account, in *rest.ID) (*
 	}
 	if out.Version, err = f.toDTO(ctx, version); err != nil {
 		return nil, err
+	}
+	if seesDrafts(actor) {
+		out.Version.ExerciseGroups = version.ExerciseGroups
 	}
 	return rest.OK(out)
 }

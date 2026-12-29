@@ -11,7 +11,6 @@ import (
 	"preludehealth/backend/ent/proposal"
 	"preludehealth/backend/ent/roadmapcitation"
 	"preludehealth/backend/ent/roadmapitem"
-	"preludehealth/backend/ent/roadmapversion"
 	"preludehealth/backend/ent/schema"
 	"preludehealth/backend/ent/stageassessment"
 	"preludehealth/backend/internal/platform/care"
@@ -172,28 +171,11 @@ func (in *ProposalDecisionInput) acceptedAmong(proposed []schema.RoadmapChange) 
 func (f *Feature) draftFrom(
 	ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, sent *ent.Proposal, changes []schema.RoadmapChange,
 ) (uuid.UUID, error) {
-	if err := mayDraft(ctx, db, cs); err != nil {
-		return uuid.Nil, err
-	}
-	if err := requireNoDraft(ctx, db, sent.EpisodeID); err != nil {
-		return uuid.Nil, err
-	}
 	running, err := requireRunning(ctx, db, sent.EpisodeID)
 	if err != nil {
 		return uuid.Nil, err
 	}
-	latest, err := db.RoadmapVersion.Query().Where(roadmapversion.EpisodeIDEQ(sent.EpisodeID)).
-		Order(ent.Desc(roadmapversion.FieldVersionNo)).First(ctx)
-	if err != nil {
-		return uuid.Nil, err
-	}
-	examination, err := care.LatestExamination(ctx, db, sent.EpisodeID)
-	if err != nil {
-		return uuid.Nil, err
-	}
-	draft, err := db.RoadmapVersion.Create().SetEpisodeID(sent.EpisodeID).SetVersionNo(latest.VersionNo + 1).
-		SetClinicalRecordID(examination.ID).SetBasedOnVersionID(running.ID).SetCreatedBy(actor.Account.ID).SetCreatedAt(f.Now()).
-		Save(ctx)
+	draft, fits, err := f.startDraft(ctx, db, actor, cs)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -226,10 +208,18 @@ func (f *Feature) draftFrom(
 		if err != nil {
 			return uuid.Nil, err
 		}
+		added := &ent.RoadmapItem{Title: titleOn(technique.Name, change.BodyRegion)}
+		if isRuledOut(fits[change.TechniqueID], change.BodyRegion) {
+			return uuid.Nil, refuseItem("exercise_not_allowed", "Bài tập này không được phép theo lần khám gần nhất: %s.", added)
+		}
 		position++
-		err = db.RoadmapItem.Create().SetRoadmapVersionID(draft.ID).SetTechniqueID(change.TechniqueID).
-			SetBodyRegion(change.BodyRegion).SetTitle(titleOn(technique.Name, change.BodyRegion)).SetPosition(position).Exec(ctx)
-		if err != nil {
+		create := db.RoadmapItem.Create().SetRoadmapVersionID(draft.ID).SetTechniqueID(change.TechniqueID).
+			SetBodyRegion(change.BodyRegion).SetTitle(added.Title).SetPosition(position)
+		fit := fits[change.TechniqueID].In(change.BodyRegion)
+		if group, err := groupOf(added, fit.Group); err == nil {
+			create.SetFitGroup(group).SetNillableGroupReason(textOrNil(strings.Join(fit.Reasons, "\n")))
+		}
+		if err := create.Exec(ctx); err != nil {
 			return uuid.Nil, err
 		}
 	}

@@ -3,10 +3,12 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/clinicalrecord"
 	"preludehealth/backend/ent/roadmapversion"
+	"preludehealth/backend/ent/schema"
 	"preludehealth/backend/ent/treatmentepisode"
 	"strings"
 	"time"
@@ -59,6 +61,10 @@ type RoadmapVersion struct {
 	ReviewedAt *time.Time `json:"reviewed_at,omitempty"`
 	// RemindersSent holds the value of the "reminders_sent" field.
 	RemindersSent int `json:"reminders_sent,omitempty"`
+	// ExerciseGroups holds the value of the "exercise_groups" field.
+	ExerciseGroups []schema.GroupedExercise `json:"exercise_groups,omitempty"`
+	// WaitingSince holds the value of the "waiting_since" field.
+	WaitingSince *time.Time `json:"waiting_since,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -194,11 +200,13 @@ func (*RoadmapVersion) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case roadmapversion.FieldBasedOnVersionID, roadmapversion.FieldConsentRootID, roadmapversion.FieldPausedByRecordID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
+		case roadmapversion.FieldExerciseGroups:
+			values[i] = new([]byte)
 		case roadmapversion.FieldVersionNo, roadmapversion.FieldCreatedBy, roadmapversion.FieldApprovedBy, roadmapversion.FieldRemindersSent:
 			values[i] = new(sql.NullInt64)
 		case roadmapversion.FieldStatus, roadmapversion.FieldSource, roadmapversion.FieldRejectionReason, roadmapversion.FieldPauseReason, roadmapversion.FieldReviewReason, roadmapversion.FieldReviewNote:
 			values[i] = new(sql.NullString)
-		case roadmapversion.FieldApprovedAt, roadmapversion.FieldPausedAt, roadmapversion.FieldNeedsReviewAt, roadmapversion.FieldReviewedAt, roadmapversion.FieldCreatedAt:
+		case roadmapversion.FieldApprovedAt, roadmapversion.FieldPausedAt, roadmapversion.FieldNeedsReviewAt, roadmapversion.FieldReviewedAt, roadmapversion.FieldWaitingSince, roadmapversion.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
 		case roadmapversion.FieldID, roadmapversion.FieldEpisodeID, roadmapversion.FieldClinicalRecordID:
 			values[i] = new(uuid.UUID)
@@ -349,6 +357,21 @@ func (_m *RoadmapVersion) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field reminders_sent", values[i])
 			} else if value.Valid {
 				_m.RemindersSent = int(value.Int64)
+			}
+		case roadmapversion.FieldExerciseGroups:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field exercise_groups", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.ExerciseGroups); err != nil {
+					return fmt.Errorf("unmarshal field exercise_groups: %w", err)
+				}
+			}
+		case roadmapversion.FieldWaitingSince:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field waiting_since", values[i])
+			} else if value.Valid {
+				_m.WaitingSince = new(time.Time)
+				*_m.WaitingSince = value.Time
 			}
 		case roadmapversion.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -519,6 +542,14 @@ func (_m *RoadmapVersion) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("reminders_sent=")
 	builder.WriteString(fmt.Sprintf("%v", _m.RemindersSent))
+	builder.WriteString(", ")
+	builder.WriteString("exercise_groups=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ExerciseGroups))
+	builder.WriteString(", ")
+	if v := _m.WaitingSince; v != nil {
+		builder.WriteString("waiting_since=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))

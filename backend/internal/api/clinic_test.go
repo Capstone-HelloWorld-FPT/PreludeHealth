@@ -187,11 +187,11 @@ func TestThePermissionAloneOpensNobodyElsesPatient(t *testing.T) {
 
 func TestASuperAdminOpensEveryPatientAndEachViewIsLogged(t *testing.T) {
 	p := newApp(t).treat()
-	draft := p.draft(p.technique("Tập ngồi"))
+	version := p.approved(p.technique("Tập ngồi"))
 	id, token := p.signUp(superAdmin)
 	root := person{id, token}
 	p.get(root, p.path("/roadmap")).want(200)
-	p.get(root, "/api/roadmap-versions/"+draft.String()).want(200)
+	p.get(root, "/api/roadmap-versions/"+version.String()).want(200)
 	defer func() {
 		p.get(root, "/api/therapy-orders").want(200)
 		p.get(root, "/api/assignment-requests").want(200)

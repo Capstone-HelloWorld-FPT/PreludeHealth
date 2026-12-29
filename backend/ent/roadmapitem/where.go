@@ -105,6 +105,11 @@ func SafetyNote(v string) predicate.RoadmapItem {
 	return predicate.RoadmapItem(sql.FieldEQ(FieldSafetyNote, v))
 }
 
+// IsSelfChecked applies equality check predicate on the "is_self_checked" field. It's identical to IsSelfCheckedEQ.
+func IsSelfChecked(v bool) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldEQ(FieldIsSelfChecked, v))
+}
+
 // IsHome applies equality check predicate on the "is_home" field. It's identical to IsHomeEQ.
 func IsHome(v bool) predicate.RoadmapItem {
 	return predicate.RoadmapItem(sql.FieldEQ(FieldIsHome, v))
@@ -778,6 +783,16 @@ func SafetyNoteEqualFold(v string) predicate.RoadmapItem {
 // SafetyNoteContainsFold applies the ContainsFold predicate on the "safety_note" field.
 func SafetyNoteContainsFold(v string) predicate.RoadmapItem {
 	return predicate.RoadmapItem(sql.FieldContainsFold(FieldSafetyNote, v))
+}
+
+// IsSelfCheckedEQ applies the EQ predicate on the "is_self_checked" field.
+func IsSelfCheckedEQ(v bool) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldEQ(FieldIsSelfChecked, v))
+}
+
+// IsSelfCheckedNEQ applies the NEQ predicate on the "is_self_checked" field.
+func IsSelfCheckedNEQ(v bool) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldNEQ(FieldIsSelfChecked, v))
 }
 
 // IsHomeEQ applies the EQ predicate on the "is_home" field.

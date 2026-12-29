@@ -53,8 +53,8 @@ func (RoadmapVersion) Fields() []ent.Field {
 		field.UUID("episode_id", uuidType),
 		field.Int("version_no").Positive(),
 		// Outdated: the examination or a source changed, so the draft can't be approved any more. Archived: it was in use
-		// until a newer version replaced it.
-		field.Enum("status").Values("draft", "approved", "rejected", "outdated", "archived").Default("draft"),
+		// until a newer version replaced it. Superseded: the doctor saved the draft again, as the next version.
+		field.Enum("status").Values("draft", "approved", "rejected", "outdated", "archived", "superseded").Default("draft"),
 		field.Enum("source").Values("doctor", "ai").Default("doctor"),
 		field.Text("rejection_reason").Optional().Nillable(),
 		// The examination it was drafted from, then the one checked at approval.
@@ -74,6 +74,8 @@ func (RoadmapVersion) Fields() []ent.Field {
 		field.Text("review_note").Optional().Nillable(),
 		field.Time("reviewed_at").Optional().Nillable(),
 		field.Int("reminders_sent").Default(0),
+		field.JSON("exercise_groups", []GroupedExercise{}).Optional(),
+		field.Time("waiting_since").Optional().Nillable(),
 		createdAt(),
 	}
 }
@@ -125,6 +127,7 @@ func (RoadmapItem) Fields() []ent.Field {
 		field.Enum("fit_group").Values("suitable", "caution").Optional().Nillable(),
 		field.Text("group_reason").Optional().Nillable(),
 		field.Text("safety_note").Optional().Nillable(),
+		field.Bool("is_self_checked").Default(false),
 		field.Bool("is_home").Default(false),
 		// From 1 for Monday to 7 for Sunday.
 		field.JSON("home_days", []int{}).Default([]int{}),
@@ -244,6 +247,16 @@ func (TreatmentConsent) Edges() []ent.Edge {
 
 func (TreatmentConsent) Indexes() []ent.Index {
 	return []ent.Index{index.Fields("roadmap_version_id")}
+}
+
+type GroupedExercise struct {
+	TechniqueID     uuid.UUID `json:"technique_id"`
+	BodyRegion      string    `json:"body_region"`
+	Name            string    `json:"name" doc:"With the limb"`
+	ProcedureNumber string    `json:"procedure_number"`
+	Group           string    `json:"group" enum:"suitable,caution,missing_data,not_yet,locked"`
+	Reasons         []string  `json:"reasons"`
+	NotStated       []string  `json:"not_stated" doc:"Which of locks and cautions the guideline leaves blank"`
 }
 
 // RoadmapChange is one exercise a therapist wants changed. The note is free text; the doctor writes the dose.

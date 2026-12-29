@@ -33,7 +33,7 @@ type DecisionInput struct {
 }
 
 func (f *Feature) decide(ctx context.Context, acc *ent.Account, in *DecisionInput) (*rest.Body[roadmapBody], error) {
-	actor, cs, _, err := f.openVersion(ctx, acc, in.ID.ID, approver)
+	actor, cs, _, err := f.openDraftVersion(ctx, acc, in.ID.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -49,7 +49,7 @@ func (f *Feature) decide(ctx context.Context, acc *ent.Account, in *DecisionInpu
 	if err != nil {
 		return nil, err
 	}
-	return f.showRoadmap(ctx, in.ID.ID)
+	return f.showRoadmap(ctx, actor, in.ID.ID)
 }
 
 func (f *Feature) reject(ctx context.Context, actor care.Actor, cs *care.Case, id uuid.UUID, reason string) error {
