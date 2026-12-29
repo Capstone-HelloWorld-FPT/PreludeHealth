@@ -512,6 +512,100 @@ var (
 			},
 		},
 	}
+	// ComplaintsColumns holds the columns for the "complaints" table.
+	ComplaintsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "channel", Type: field.TypeEnum, Enums: []string{"app", "counter", "phone"}},
+		{Name: "sender_name", Type: field.TypeString, Size: 200},
+		{Name: "sender_phone", Type: field.TypeString, Nullable: true, Size: 20},
+		{Name: "category", Type: field.TypeEnum, Enums: []string{"clinical", "administrative"}},
+		{Name: "is_about_head", Type: field.TypeBool, Default: false},
+		{Name: "content", Type: field.TypeString, Size: 2147483647},
+		{Name: "received_on", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "ack_due_on", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "answer_due_on", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "extended_due_on", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "extension_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "extension_told_via", Type: field.TypeEnum, Nullable: true, Enums: []string{"app", "phone", "paper"}},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"received", "acknowledged", "answered"}, Default: "received"},
+		{Name: "acknowledged_at", Type: field.TypeTime, Nullable: true},
+		{Name: "acknowledged_via", Type: field.TypeEnum, Nullable: true, Enums: []string{"app", "phone", "paper"}},
+		{Name: "answer", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "answered_at", Type: field.TypeTime, Nullable: true},
+		{Name: "answered_via", Type: field.TypeEnum, Nullable: true, Enums: []string{"app", "phone", "paper"}},
+		{Name: "reroute_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "rerouted_at", Type: field.TypeTime, Nullable: true},
+		{Name: "ack_reminders_sent", Type: field.TypeInt, Default: 0},
+		{Name: "answer_reminders_sent", Type: field.TypeInt, Default: 0},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "sender_account_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "patient_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "acknowledged_by", Type: field.TypeInt64, Nullable: true},
+		{Name: "answered_by", Type: field.TypeInt64, Nullable: true},
+		{Name: "rerouted_by", Type: field.TypeInt64, Nullable: true},
+		{Name: "created_by", Type: field.TypeInt64},
+	}
+	// ComplaintsTable holds the schema information for the "complaints" table.
+	ComplaintsTable = &schema.Table{
+		Name:       "complaints",
+		Columns:    ComplaintsColumns,
+		PrimaryKey: []*schema.Column{ComplaintsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "complaints_accounts_sender",
+				Columns:    []*schema.Column{ComplaintsColumns[24]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "complaints_patients_patient",
+				Columns:    []*schema.Column{ComplaintsColumns[25]},
+				RefColumns: []*schema.Column{PatientsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "complaints_accounts_acknowledger",
+				Columns:    []*schema.Column{ComplaintsColumns[26]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "complaints_accounts_answerer",
+				Columns:    []*schema.Column{ComplaintsColumns[27]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "complaints_accounts_rerouter",
+				Columns:    []*schema.Column{ComplaintsColumns[28]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "complaints_accounts_creator",
+				Columns:    []*schema.Column{ComplaintsColumns[29]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "complaint_status_answer_due_on",
+				Unique:  false,
+				Columns: []*schema.Column{ComplaintsColumns[13], ComplaintsColumns[9]},
+			},
+			{
+				Name:    "complaint_sender_account_id",
+				Unique:  false,
+				Columns: []*schema.Column{ComplaintsColumns[24]},
+			},
+			{
+				Name:    "complaint_patient_id",
+				Unique:  false,
+				Columns: []*schema.Column{ComplaintsColumns[25]},
+			},
+		},
+	}
 	// DataBreachesColumns holds the columns for the "data_breaches" table.
 	DataBreachesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -2467,6 +2561,7 @@ var (
 		ClinicSettingsTable,
 		ClinicalFindingsTable,
 		ClinicalRecordsTable,
+		ComplaintsTable,
 		DataBreachesTable,
 		DoctorsTable,
 		DoctorChangesTable,
@@ -2539,6 +2634,16 @@ func init() {
 	ClinicalRecordsTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
 	ClinicalRecordsTable.ForeignKeys[1].RefTable = VisitsTable
 	ClinicalRecordsTable.ForeignKeys[2].RefTable = AccountsTable
+	ComplaintsTable.ForeignKeys[0].RefTable = AccountsTable
+	ComplaintsTable.ForeignKeys[1].RefTable = PatientsTable
+	ComplaintsTable.ForeignKeys[2].RefTable = AccountsTable
+	ComplaintsTable.ForeignKeys[3].RefTable = AccountsTable
+	ComplaintsTable.ForeignKeys[4].RefTable = AccountsTable
+	ComplaintsTable.ForeignKeys[5].RefTable = AccountsTable
+	ComplaintsTable.Annotation = &entsql.Annotation{}
+	ComplaintsTable.Annotation.Checks = map[string]string{
+		"complaints_answered_rule": "(status = 'answered') = (answered_at IS NOT NULL)",
+	}
 	DataBreachesTable.ForeignKeys[0].RefTable = AccountsTable
 	DataBreachesTable.ForeignKeys[1].RefTable = AccountsTable
 	DoctorsTable.ForeignKeys[0].RefTable = AccountsTable

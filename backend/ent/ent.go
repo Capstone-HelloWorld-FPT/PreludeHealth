@@ -16,6 +16,7 @@ import (
 	"preludehealth/backend/ent/clinicalfinding"
 	"preludehealth/backend/ent/clinicalrecord"
 	"preludehealth/backend/ent/clinicsetting"
+	"preludehealth/backend/ent/complaint"
 	"preludehealth/backend/ent/databreach"
 	"preludehealth/backend/ent/doctor"
 	"preludehealth/backend/ent/doctorchange"
@@ -133,6 +134,7 @@ func checkColumn(t, c string) error {
 			clinicsetting.Table:       clinicsetting.ValidColumn,
 			clinicalfinding.Table:     clinicalfinding.ValidColumn,
 			clinicalrecord.Table:      clinicalrecord.ValidColumn,
+			complaint.Table:           complaint.ValidColumn,
 			databreach.Table:          databreach.ValidColumn,
 			doctor.Table:              doctor.ValidColumn,
 			doctorchange.Table:        doctorchange.ValidColumn,
