@@ -24,6 +24,10 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, tag, "complaints-receive", http.MethodPost, "/complaints", "Record a complaint taken at the desk or by phone", 201, f.receive)
 	rest.Add(grp, tag, "complaints-list", http.MethodGet, "/complaints", "List the complaints I may follow", 200, f.list)
 	rest.Add(grp, tag, "complaints-show", http.MethodGet, "/complaints/{id}", "Open a complaint", 200, f.show)
+	rest.Add(grp, tag, "complaints-acknowledge", http.MethodPut, "/complaints/{id}/acknowledgement", "Record that the sender was told it arrived", 204, f.acknowledge)
+	rest.Add(grp, tag, "complaints-route", http.MethodPut, "/complaints/{id}/routing", "Move a complaint to other people", 204, f.route)
+	rest.Add(grp, tag, "complaints-extend", http.MethodPut, "/complaints/{id}/extension", "Promise a later day for the answer", 204, f.extend)
+	rest.Add(grp, tag, "complaints-answer", http.MethodPut, "/complaints/{id}/answer", "Answer a complaint", 204, f.answer)
 }
 
 type ComplaintDTO struct {
