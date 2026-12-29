@@ -289,19 +289,8 @@ func (f *Feature) cancelOrder(ctx context.Context, acc *ent.Account, in *rest.ID
 		if err := f.Bookings.StopSessions(ctx, db, actor, cs, order.ID); err != nil || order.Status != therapyorder.StatusAssigned {
 			return err
 		}
-		// The same therapist may treat the patient for another order of this skill.
-		isStillNeeded, err := db.TherapyOrder.Query().Where(
-			therapyorder.EpisodeIDEQ(order.EpisodeID), therapyorder.SkillEQ(order.Skill), therapyorder.KindEQ(order.Kind),
-			therapyorder.StatusEQ(therapyorder.StatusAssigned),
-		).Exist(ctx)
-		if err != nil || isStillNeeded {
-			return err
-		}
-		responsible, err := care.OpenAssignment(ctx, db, order)
-		if err != nil || responsible == nil {
-			return err
-		}
-		return f.endAssignment(ctx, db, actor, cs, responsible, f.Now(), "Bác sĩ hủy chỉ định")
+		_, err = f.endUnlessStillNeeded(ctx, db, actor, cs, order, "Bác sĩ hủy chỉ định")
+		return err
 	})
 }
 

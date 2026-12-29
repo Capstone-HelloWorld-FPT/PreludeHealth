@@ -67,6 +67,7 @@ func (f *Feature) results(ctx context.Context, acc *ent.Account, in *rest.ID) (*
 type SessionWorkDTO struct {
 	ID               uuid.UUID       `json:"id"`
 	EpisodeID        uuid.UUID       `json:"episode_id"`
+	OrderID          uuid.UUID       `json:"order_id"`
 	Patient          care.PatientRef `json:"patient"`
 	StartsAt         time.Time       `json:"starts_at"`
 	Status           string          `json:"status" enum:"booked,checked_in,recorded,not_done,missed,cancelled"`
@@ -137,7 +138,7 @@ func (f *Feature) sessionWork(ctx context.Context, acc *ent.Account, in *rest.ID
 // toSessionWork needs the order loaded.
 func (f *Feature) toSessionWork(ctx context.Context, s *ent.TherapySession, cs *care.Case) (SessionWorkDTO, error) {
 	dto := SessionWorkDTO{
-		ID: s.ID, EpisodeID: s.EpisodeID, Patient: care.ToPatientRef(cs.Patient), StartsAt: s.StartsAt, Status: string(s.Status),
+		ID: s.ID, EpisodeID: s.EpisodeID, OrderID: s.OrderID, Patient: care.ToPatientRef(cs.Patient), StartsAt: s.StartsAt, Status: string(s.Status),
 		IsAssessmentOnly: s.IsAssessmentOnly, Exercises: []ItemDTO{}, Results: []ResultDTO{},
 		Systolic: s.Systolic, Diastolic: s.Diastolic, Pulse: s.Pulse, Note: s.Note,
 	}

@@ -8,13 +8,15 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"preludehealth/backend/internal/features/bookings"
+	"preludehealth/backend/internal/features/treatment"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rest"
 )
 
 type Feature struct {
 	*care.Clinic
-	Bookings *bookings.Feature
+	Bookings  *bookings.Feature
+	Treatment *treatment.Feature
 }
 
 func (f *Feature) Register(grp *huma.Group) {
@@ -25,6 +27,8 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, orders, "therapy-orders-candidates", http.MethodGet, "/therapy-orders/{id}/therapist-candidates", "List therapists who can take an order", 200, f.listCandidates)
 	rest.Add(grp, orders, "therapy-orders-assign", http.MethodPut, "/therapy-orders/{id}/therapist", "Assign the first therapist", 200, f.assignTherapist)
 	rest.Add(grp, orders, "therapy-orders-change-therapist", http.MethodPost, "/therapy-orders/{id}/therapist-changes", "Change the therapist", 201, f.changeTherapist)
+	rest.Add(grp, orders, "assessments-get", http.MethodGet, "/therapy-orders/{id}/assessment", "Show an assessment order, the diagnosis and the score", 200, f.showAssessment)
+	rest.Add(grp, orders, "assessments-score", http.MethodPost, "/therapy-orders/{id}/assessment", "Score the patient, and complete the order", 201, f.scoreAssessment)
 	rest.Add(grp, orders, "therapy-orders-handover", http.MethodGet, "/therapy-orders/{id}/handover", "Read the therapist's handover", 200, f.readTherapistHandover)
 	rest.Add(grp, orders, "therapy-orders-write-handover", http.MethodPut, "/therapy-orders/{id}/handover", "Write the therapist's handover", 204, f.writeTherapistHandover)
 

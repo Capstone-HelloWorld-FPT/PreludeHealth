@@ -285,6 +285,25 @@ func (f *Feature) beginAssignment(
 	return f.Log(ctx, db, actor, cs, "assignment.started", "assignment", created.ID)
 }
 
+// endUnlessStillNeeded ends the assignment behind an order that just ended, and returns it. The same therapist may have
+// another order of this kind and skill for the patient; then nothing ends.
+func (f *Feature) endUnlessStillNeeded(
+	ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, order *ent.TherapyOrder, reason string,
+) (*ent.Assignment, error) {
+	isStillNeeded, err := db.TherapyOrder.Query().Where(
+		therapyorder.EpisodeIDEQ(order.EpisodeID), therapyorder.SkillEQ(order.Skill), therapyorder.KindEQ(order.Kind),
+		therapyorder.StatusEQ(therapyorder.StatusAssigned),
+	).Exist(ctx)
+	if err != nil || isStillNeeded {
+		return nil, err
+	}
+	responsible, err := care.OpenAssignment(ctx, db, order)
+	if err != nil || responsible == nil {
+		return nil, err
+	}
+	return responsible, f.endAssignment(ctx, db, actor, cs, responsible, f.Now(), reason)
+}
+
 // endAssignment takes the therapist's access away in the same transaction.
 func (f *Feature) endAssignment(
 	ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, a *ent.Assignment, at time.Time, reason string,

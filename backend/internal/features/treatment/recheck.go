@@ -8,7 +8,6 @@ import (
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/exerciselock"
 	"preludehealth/backend/ent/roadmapversion"
-	"preludehealth/backend/ent/stageassessment"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/settings"
 )
@@ -42,6 +41,18 @@ func (f *Feature) Recheck(ctx context.Context, db *ent.Client, episodeID uuid.UU
 		return f.SystemEntry(cs, "roadmap.paused", "roadmap_version", version.ID).Record(ctx, db)
 	}
 	if err := f.lockUnfit(ctx, db, cs, version, examination.ID); err != nil {
+		return err
+	}
+	return f.suggestPauseWhenWorse(ctx, db, version)
+}
+
+// recheckScore is Recheck for a score that changed without an examination. No exercise depends on it, so none is locked.
+func (f *Feature) recheckScore(ctx context.Context, db *ent.Client, cs *care.Case) error {
+	if err := f.outdateDrafts(ctx, db, cs); err != nil {
+		return err
+	}
+	version, err := care.ApprovedRoadmap(ctx, db, cs.Episode.ID)
+	if err != nil || version == nil {
 		return err
 	}
 	return f.suggestPauseWhenWorse(ctx, db, version)
@@ -150,9 +161,7 @@ func (f *Feature) suggestPauseWhenWorse(ctx context.Context, db *ent.Client, ver
 	if err != nil || !isSet {
 		return err
 	}
-	scores, err := db.StageAssessment.Query().
-		Where(stageassessment.EpisodeIDEQ(version.EpisodeID), stageassessment.BarthelNotNil()).
-		Order(ent.Desc(stageassessment.FieldRecordedAt, stageassessment.FieldID)).Limit(2).All(ctx)
+	scores, err := scoresOf(db, version.EpisodeID).Limit(2).All(ctx)
 	if err != nil || len(scores) < 2 || *scores[1].Barthel-*scores[0].Barthel < threshold {
 		return err
 	}
