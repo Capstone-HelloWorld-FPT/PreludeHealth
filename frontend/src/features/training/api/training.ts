@@ -5,6 +5,7 @@ import { homeKeys, retry } from "@/features/home"
 import type {
   AffectedSide,
   ExerciseResult,
+  Limb,
   Person,
   StrokeType,
   TherapyOrder,
@@ -23,6 +24,7 @@ export type Citation = {
 export type RoadmapItem = {
   id: string
   technique_id: string
+  body_region: Limb | ""
   name: string
   skill: TherapyOrder["skill"]
   group: "suitable" | "caution" | null
@@ -53,11 +55,14 @@ export type Roadmap = {
 
 export type ExerciseOption = {
   technique_id: string
+  body_region: Limb | ""
   name: string
+  procedure_number: string
   reference: string
   usual_time: string
   group: "suitable" | "caution" | "missing_data" | "not_yet" | "locked"
   reasons: Array<string>
+  not_stated: Array<"locks" | "cautions">
 }
 
 export type Result = {

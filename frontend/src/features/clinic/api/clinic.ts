@@ -2,7 +2,7 @@ import { queryOptions } from "@tanstack/react-query"
 
 import { apiFetch } from "@/features/auth"
 import { homeKeys, retry } from "@/features/home"
-import type { Person } from "@/features/home"
+import type { Limb, Person } from "@/features/home"
 
 export type SettingValue = number | boolean | string
 
@@ -25,10 +25,16 @@ export type Exercise = {
   name: string
   reference: string
   usual_time: string
+  procedure_number: string
+  body_regions: Array<Limb>
   is_active: boolean
   locks: Array<string>
   too_early: Array<string>
   cautions: Array<string>
+  not_stated: Array<"locks" | "cautions">
+  prerequisites: Array<{ code: string; name: string }>
+  rules_version: number
+  needs_new_review: boolean
   reviewed_by: Person | null
   reviewed_at: string | null
 }

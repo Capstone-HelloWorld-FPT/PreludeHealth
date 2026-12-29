@@ -42,8 +42,18 @@ const proposal = {
   kind: "roadmap_change",
   target_stage: null,
   changes: [
-    { action: "remove", technique_id: "sit", name: "Sitting" },
-    { action: "add", technique_id: "walk", name: "Walking" },
+    {
+      action: "remove",
+      technique_id: "lift",
+      body_region: "right_arm",
+      name: "Lifting, right arm",
+    },
+    {
+      action: "add",
+      technique_id: "lift",
+      body_region: "right_leg",
+      name: "Lifting, right leg",
+    },
   ],
   is_for_earlier_version: false,
   reason: "Too easy",
@@ -201,7 +211,7 @@ it("accepts only the chosen changes of a proposal", async () => {
     await screen.findByRole("button", { name: /Proposed Patient/ })
   )
   expect(screen.getByRole("button", { name: "Từ chối" })).toBeDisabled()
-  await userEvent.click(screen.getByRole("checkbox", { name: /Sitting/ }))
+  await userEvent.click(screen.getByRole("checkbox", { name: /right arm/ }))
   await userEvent.click(screen.getByRole("button", { name: "Chấp nhận" }))
 
   await waitFor(() =>
@@ -209,7 +219,10 @@ it("accepts only the chosen changes of a proposal", async () => {
   )
   expect(api.requests).toContainEqual({
     route: decision,
-    body: { accepted: true, accepted_technique_ids: ["walk"] },
+    body: {
+      accepted: true,
+      accepted_changes: [{ technique_id: "lift", body_region: "right_leg" }],
+    },
   })
 })
 

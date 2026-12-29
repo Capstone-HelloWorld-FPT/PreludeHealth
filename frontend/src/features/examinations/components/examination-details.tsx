@@ -14,7 +14,7 @@ import {
 import { openFile } from "@/lib/open-file"
 
 import type { Examination } from "../api/examinations"
-import { allQuestions, describeFinding } from "../findings"
+import { allQuestions, describeFinding, retiredQuestions } from "../findings"
 
 const stageStatusLabels: Record<string, string> = {
   proposed: "chờ bác sĩ chính xác nhận",
@@ -43,7 +43,13 @@ export function ExaminationDetails({
     ["Barthel", examination.barthel],
     ["FIM", examination.fim],
   ].filter(([, score]) => score !== null)
-  const answers = allQuestions.map(({ code, label }) => ({
+  const hasAnswer = (code: string) =>
+    examination.findings.some((finding) => finding.factor_code === code)
+  const questions = [
+    ...allQuestions,
+    ...retiredQuestions.filter(({ code }) => hasAnswer(code)),
+  ]
+  const answers = questions.map(({ code, label }) => ({
     code,
     label,
     text: describeFinding(examination.findings, code),

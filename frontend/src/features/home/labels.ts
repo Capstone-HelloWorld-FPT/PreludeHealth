@@ -8,6 +8,7 @@ import type {
   DayEntry,
   DayStatus,
   ExerciseResult,
+  Limb,
   StrokeType,
   Symptom,
   TherapyOrder,
@@ -35,6 +36,13 @@ export const stageLabels: Record<ClinicalStage, string> = {
   flaccid: "Liệt mềm",
   spastic: "Liệt cứng",
   integration: "Hòa nhập",
+}
+
+export const limbLabels: Record<Limb, string> = {
+  left_arm: "Tay trái",
+  right_arm: "Tay phải",
+  left_leg: "Chân trái",
+  right_leg: "Chân phải",
 }
 
 export const timeStageLabels: Record<TimeStage, string> = {

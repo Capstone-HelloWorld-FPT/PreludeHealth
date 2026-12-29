@@ -1,6 +1,9 @@
+import { limbLabels } from "@/features/home"
+import type { Limb } from "@/features/home"
+
 import type { Finding } from "./api/examinations"
 
-type Place = "patient" | "regions" | "limbs"
+type Place = "patient" | "regions" | "limbs" | "arms"
 
 export type Question = {
   code: string
@@ -14,6 +17,7 @@ const about =
 const patient = about("patient")
 const regions = about("regions")
 const limb = about("limbs")
+const arm = about("arms")
 
 /** What decides which exercises are safe. The API has the same codes. */
 export const questionGroups: Array<{
@@ -31,11 +35,11 @@ export const questionGroups: Array<{
       patient("cooperates", "Hợp tác khi tập"),
       patient("cognitive_impairment", "Rối loạn hoặc suy giảm nhận thức"),
       patient("controls_movement", "Điều khiển được cử động"),
-      patient("arms_bear_weight", "Hai tay chịu được lực"),
       patient(
         "extends_wrist_and_fingers",
         "Bên liệt duỗi được cổ tay 20 độ và ngón tay 10 độ"
       ),
+      arm("arm_bears_weight", "Tay chịu được lực"),
       limb("muscle_strength", "Cơ lực"),
       limb("spasticity", "Co cứng"),
       limb("reduced_sensation", "Giảm cảm giác"),
@@ -93,17 +97,19 @@ export const rareQuestions = [
   regions("protective_contracture", "Co cứng đang giúp giữ vững khớp"),
 ]
 
+export const retiredQuestions = [
+  patient("arms_bear_weight", "Hai tay chịu được lực"),
+]
+
 export const allQuestions = [
   ...questionGroups.flatMap(({ questions }) => questions),
   ...rareQuestions,
 ]
 
-export const limbLabels = {
-  left_arm: "Tay trái",
-  right_arm: "Tay phải",
-  left_leg: "Chân trái",
-  right_leg: "Chân phải",
-}
+export const limbsOf = ({ place }: Question) =>
+  (Object.keys(limbLabels) as Array<Limb>).filter(
+    (region) => place !== "arms" || region.endsWith("arm")
+  )
 
 export const regionLabels = {
   ...limbLabels,
@@ -126,9 +132,10 @@ export type FindingInput = {
   grade?: number
 }
 
-function toFinding({ code, place }: Question, answers: Answers) {
-  if (place === "limbs") {
-    return Object.keys(limbLabels).flatMap((region): Array<FindingInput> => {
+function toFinding(question: Question, answers: Answers) {
+  const { code, place } = question
+  if (place === "limbs" || place === "arms") {
+    return limbsOf(question).flatMap((region): Array<FindingInput> => {
       const answer = answers[answerKey(code, region)]
       if (!answer) return []
       const finding = { factor_code: code, body_region: region }

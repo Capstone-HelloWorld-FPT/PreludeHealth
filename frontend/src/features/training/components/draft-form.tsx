@@ -12,22 +12,16 @@ import {
   TextField,
   useChange,
 } from "@/features/home"
-import { cn } from "@/lib/utils"
 
 import { trainingQueries } from "../api/training"
 import type { Citation, ExerciseOption, RoadmapItem } from "../api/training"
+import { OptionRow, exerciseKey, mayBeUsed } from "./exercise-options"
 
-const groupLabels: Record<ExerciseOption["group"], string> = {
-  suitable: "Phù hợp",
-  caution: "Thận trọng",
-  missing_data: "Thiếu dữ liệu khám",
-  not_yet: "Chưa đến lúc",
-  locked: "Không an toàn",
-}
 const days = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
 
 type Entry = {
-  techniqueId: string
+  technique_id: string
+  body_region: ExerciseOption["body_region"]
   dose: string
   frequency: string
   stopSigns: string
@@ -40,8 +34,12 @@ type Entry = {
   sources: Array<number>
 }
 
-const toEntry = (techniqueId: string, item?: RoadmapItem): Entry => ({
-  techniqueId,
+const toEntry = (
+  { technique_id, body_region }: ExerciseOption | RoadmapItem,
+  item?: RoadmapItem
+): Entry => ({
+  technique_id,
+  body_region,
   dose: item?.dose ?? "",
   frequency: item?.frequency ?? "",
   stopSigns: item?.stop_signs ?? "",
@@ -101,16 +99,20 @@ function Exercises({
   onClose: () => void
 }) {
   const [clientKey] = useState(() => crypto.randomUUID())
-  const mayUse = (id: string) =>
+  const mayUse = (item: RoadmapItem) =>
     options.some(
-      (it) =>
-        it.technique_id === id &&
-        (it.group === "suitable" || it.group === "caution")
+      (option) => exerciseKey(option) === exerciseKey(item) && mayBeUsed(option)
     )
+  const withoutLimb = last.filter(
+    (item) =>
+      item.body_region === "" &&
+      options.some(
+        (option) =>
+          option.technique_id === item.technique_id && option.body_region !== ""
+      )
+  )
   const [entries, setEntries] = useState(() =>
-    last
-      .filter((it) => mayUse(it.technique_id))
-      .map((it) => toEntry(it.technique_id, it))
+    last.filter(mayUse).map((item) => toEntry(item, item))
   )
   const [searched, setSearched] = useState<Array<string>>([])
   const sources = useQuery({
@@ -118,11 +120,9 @@ function Exercises({
     enabled: searched.length > 0,
   })
   const save = useChange({ success: "Đã lưu bản nháp.", onDone: onClose })
-  const change = (techniqueId: string, part: Partial<Entry>) =>
+  const change = (key: string, part: Partial<Entry>) =>
     setEntries(
-      entries.map((it) =>
-        it.techniqueId === techniqueId ? { ...it, ...part } : it
-      )
+      entries.map((it) => (exerciseKey(it) === key ? { ...it, ...part } : it))
     )
 
   return (
@@ -131,7 +131,8 @@ function Exercises({
       onSubmit={(event) => {
         event.preventDefault()
         const items = entries.map((it) => ({
-          technique_id: it.techniqueId,
+          technique_id: it.technique_id,
+          body_region: it.body_region || undefined,
           dose: it.dose,
           frequency: it.frequency,
           stop_signs: it.stopSigns,
@@ -160,26 +161,31 @@ function Exercises({
         )
       }}
     >
+      {withoutLimb.map((item) => (
+        <GroupNote key={item.id}>
+          Hãy chọn vùng tập cho bài: {item.name}.
+        </GroupNote>
+      ))}
       <ul className="divide-y">
         {options.map((option) => {
-          const { technique_id: techniqueId } = option
-          const entry = entries.find((it) => it.techniqueId === techniqueId)
+          const key = exerciseKey(option)
+          const techniqueId = option.technique_id
+          const entry = entries.find((it) => exerciseKey(it) === key)
           const known =
-            last.find((it) => it.technique_id === techniqueId)?.citations ?? []
+            last.find((it) => exerciseKey(it) === key)?.citations ?? []
           const found =
             sources.data?.find((it) => it.technique_id === techniqueId)
               ?.citations ?? []
           return (
-            <li key={techniqueId} className="py-1">
+            <li key={key} className="py-1">
               <OptionRow
                 option={option}
-                isAllowed={mayUse(techniqueId)}
                 isChosen={entry !== undefined}
                 onChoose={(isChosen) =>
                   setEntries(
                     isChosen
-                      ? [...entries, toEntry(techniqueId)]
-                      : entries.filter((it) => it.techniqueId !== techniqueId)
+                      ? [...entries, toEntry(option)]
+                      : entries.filter((it) => exerciseKey(it) !== key)
                   )
                 }
               />
@@ -196,7 +202,7 @@ function Exercises({
                   hasSearched={
                     sources.isSuccess && searched.includes(techniqueId)
                   }
-                  onChange={(part) => change(techniqueId, part)}
+                  onChange={(part) => change(key, part)}
                 />
               )}
             </li>
@@ -210,7 +216,10 @@ function Exercises({
             variant="outline"
             className="mr-auto"
             disabled={entries.length === 0 || sources.isFetching}
-            onClick={() => setSearched(entries.map((it) => it.techniqueId))}
+            onClick={() => {
+              const techniques = entries.map((it) => it.technique_id)
+              setSearched([...new Set(techniques)])
+            }}
           >
             {sources.isFetching ? "Đang tìm…" : "Tìm nguồn"}
           </Button>
@@ -226,50 +235,6 @@ function Exercises({
         </div>
       </div>
     </form>
-  )
-}
-
-function OptionRow({
-  option,
-  isAllowed,
-  isChosen,
-  onChoose,
-}: {
-  option: ExerciseOption
-  isAllowed: boolean
-  isChosen: boolean
-  onChoose: (isChosen: boolean) => void
-}) {
-  return (
-    <label
-      className={cn(
-        "flex min-h-11 items-center gap-3 rounded-lg px-3 py-1.5 text-sm",
-        isAllowed ? "cursor-pointer hover:bg-muted/50" : "text-muted-foreground"
-      )}
-    >
-      <Checkbox
-        checked={isChosen}
-        disabled={!isAllowed}
-        onCheckedChange={onChoose}
-      />
-      <span className="min-w-0 flex-1">
-        <span className="block font-medium">{option.name}</span>
-        {option.reasons.length > 0 && (
-          <span className="block text-muted-foreground">
-            {option.reasons.join(". ")}
-          </span>
-        )}
-      </span>
-      <span
-        className={cn(
-          "shrink-0",
-          option.group === "suitable" ? "text-cite" : "text-muted-foreground",
-          option.group === "caution" && "text-destructive"
-        )}
-      >
-        {groupLabels[option.group]}
-      </span>
-    </label>
   )
 }
 
@@ -299,7 +264,11 @@ function EntryFields({
       <Labelled
         label="Liều lượng"
         htmlFor={`${id}-dose`}
-        hint={`${option.reference} ghi ${option.usual_time} mỗi buổi tập.`}
+        hint={
+          option.usual_time
+            ? `${option.reference} ghi ${option.usual_time} mỗi buổi tập.`
+            : `${option.reference} không ghi thời lượng.`
+        }
       >
         <Input {...text("dose")} maxLength={500} />
       </Labelled>

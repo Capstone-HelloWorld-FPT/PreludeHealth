@@ -13,19 +13,17 @@ import {
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import {
-  Fact,
   FormError,
   Group,
-  GroupNote,
   Labelled,
   Loaded,
   WorkPage,
-  formatMoment,
   useChange,
 } from "@/features/home"
 
 import { clinicQueries } from "../api/clinic"
-import type { Exercise, Setting, SettingValue } from "../api/clinic"
+import type { Setting, SettingValue } from "../api/clinic"
+import { ExerciseCatalogue } from "./exercise-rules"
 
 /** What the clinic decides itself: which exercises it uses, and its numbers. */
 export function ClinicPage() {
@@ -38,7 +36,7 @@ export function ClinicPage() {
         const isClinical = nodes.includes("clinic.clinical_settings.manage")
         return (
           <>
-            {isClinical && <Exercises />}
+            {isClinical && <ExerciseCatalogue />}
             <Settings
               kinds={[
                 ...(isClinical ? (["clinical"] as const) : []),
@@ -51,80 +49,6 @@ export function ClinicPage() {
         )
       }}
     </WorkPage>
-  )
-}
-
-function Exercises() {
-  const exercises = useQuery(clinicQueries.exercises())
-  return (
-    <Group
-      title="Bài tập"
-      count={exercises.data?.filter((it) => it.is_active).length}
-    >
-      <GroupNote>
-        Bác sĩ chỉ có thể dùng những bài tập bạn đã duyệt. Kiểm tra quy tắc của
-        từng bài trước khi duyệt.
-      </GroupNote>
-      <Loaded query={exercises}>
-        {(list) => (
-          <>
-            {list.map((exercise) => (
-              <ExerciseRules key={exercise.id} exercise={exercise} />
-            ))}
-          </>
-        )}
-      </Loaded>
-    </Group>
-  )
-}
-
-function ExerciseRules({ exercise }: { exercise: Exercise }) {
-  const review = useChange({ success: "Đã lưu." })
-  const { is_active: isActive, reviewed_by, reviewed_at } = exercise
-  return (
-    <details className="text-sm">
-      <summary className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-1.5 outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50">
-        <span className="flex-1 font-medium">{exercise.name}</span>
-        <span className={isActive ? "text-cite" : "text-muted-foreground"}>
-          {isActive ? "Đang dùng" : "Chưa duyệt"}
-        </span>
-      </summary>
-      <div className="space-y-4 px-3 pt-1 pb-4">
-        <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-3">
-          <Fact label="Không được tập khi">
-            {exercise.locks.join("\n") || "Không có"}
-          </Fact>
-          <Fact label="Chưa phù hợp khi">
-            {exercise.too_early.join("\n") || "Không có"}
-          </Fact>
-          <Fact label="Cần thận trọng khi">
-            {exercise.cautions.join("\n") || "Không có"}
-          </Fact>
-          <Fact label="Nguồn tham khảo">{exercise.reference}</Fact>
-          <Fact label="Thời lượng một buổi tập">{exercise.usual_time}</Fact>
-          {reviewed_by && reviewed_at && (
-            <Fact label="Người quyết định">
-              {reviewed_by.full_name}, {formatMoment(reviewed_at)}
-            </Fact>
-          )}
-        </dl>
-        <FormError error={review.error} />
-        <Button
-          size="sm"
-          variant={isActive ? "outline" : "default"}
-          disabled={review.isPending}
-          onClick={() =>
-            review.mutate({
-              method: "PUT",
-              path: `/api/exercises/${exercise.id}/review`,
-              body: { approved: !isActive },
-            })
-          }
-        >
-          {isActive ? "Ngừng sử dụng" : "Duyệt"}
-        </Button>
-      </div>
-    </details>
   )
 }
 
