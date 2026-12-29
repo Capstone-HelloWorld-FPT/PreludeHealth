@@ -28,6 +28,8 @@ const (
 	CoveringDoctor    Relation = "covering_doctor"
 	Therapist         Relation = "therapist"
 	CoveringTherapist Relation = "covering_therapist"
+	// AssessingTherapist only scores the patient: they don't open the record, train or propose anything.
+	AssessingTherapist Relation = "assessing_therapist"
 	// Staff treat nobody: the permission alone opens every patient.
 	Staff Relation = "staff"
 	// Patient looks at their own data.
@@ -204,9 +206,12 @@ func (c *Clinic) relations(ctx context.Context, accountID int64, patientID uuid.
 		return nil, err
 	}
 	for _, a := range assignments {
-		if a.DoctorID != nil {
+		switch {
+		case a.DoctorID != nil:
 			relations = append(relations, MainDoctor)
-		} else {
+		case a.IsAssessmentOnly:
+			relations = append(relations, AssessingTherapist)
+		default:
 			relations = append(relations, Therapist)
 		}
 	}
@@ -265,7 +270,16 @@ func TreatsAsDoctor(accountID int64) predicate.TreatmentEpisode {
 }
 
 func TreatsAsTherapist(accountID int64) predicate.TreatmentEpisode {
-	return treatmentepisode.HasAssignmentsWith(assignment.TherapistIDEQ(accountID), assignment.EndedAtIsNil())
+	return treatmentepisode.HasAssignmentsWith(
+		assignment.TherapistIDEQ(accountID), assignment.EndedAtIsNil(), assignment.IsAssessmentOnlyEQ(false),
+	)
+}
+
+// AssessesAsTherapist matches the open episodes that this account only scores.
+func AssessesAsTherapist(accountID int64) predicate.TreatmentEpisode {
+	return treatmentepisode.HasAssignmentsWith(
+		assignment.TherapistIDEQ(accountID), assignment.EndedAtIsNil(), assignment.IsAssessmentOnlyEQ(true),
+	)
 }
 
 // IsActive says whether the account exists and may sign in.

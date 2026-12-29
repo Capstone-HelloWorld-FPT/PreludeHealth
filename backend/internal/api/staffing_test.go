@@ -28,8 +28,9 @@ func orderPath(id uuid.UUID, rest string) string { return "/api/therapy-orders/"
 
 // session books a session directly, whatever the rules of booking say.
 func (t *treated) session(order uuid.UUID, slot care.Slot) uuid.UUID {
+	isAssessmentOnly := t.db.TherapyOrder.GetX(ctx, order).Kind == therapyorder.KindAssessment
 	return t.db.TherapySession.Create().SetEpisodeID(t.episode).SetOrderID(order).SetTherapistID(slot.AccountID).
-		SetShiftID(slot.ShiftID).SetStartsAt(slot.StartsAt).SetEndsAt(slot.EndsAt).SetCreatedBy(t.doctor.id).SaveX(ctx).ID
+		SetIsAssessmentOnly(isAssessmentOnly).SetShiftID(slot.ShiftID).SetStartsAt(slot.StartsAt).SetEndsAt(slot.EndsAt).SetCreatedBy(t.doctor.id).SaveX(ctx).ID
 }
 
 func TestTherapyWaitsForAnApprovedRoadmap(t *testing.T) {

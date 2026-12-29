@@ -88,12 +88,17 @@ type sessionWorkBody struct {
 var recorders = []care.Party{
 	{Relation: care.Therapist, Permission: rbac.TherapySessionsRecord},
 	{Relation: care.CoveringTherapist, Permission: rbac.TherapySessionsRecord},
+	{Relation: care.AssessingTherapist, Permission: rbac.TherapySessionsRecord},
 }
 
-// leads says whether this is the session's own therapist, or the one who covers it.
+// leads says whether this is the session's own therapist, or the one who covers it. Whoever only scores the patient leads
+// nothing else.
 func leads(actor care.Actor, s *ent.TherapySession) bool {
 	if actor.IsOutsider {
 		return true
+	}
+	if actor.Is(care.AssessingTherapist) && !s.IsAssessmentOnly {
+		return false
 	}
 	if s.CoveringTherapistID != nil {
 		return *s.CoveringTherapistID == actor.Account.ID
@@ -106,9 +111,13 @@ func (f *Feature) sessionWork(ctx context.Context, acc *ent.Account, in *rest.ID
 	if err != nil {
 		return nil, err
 	}
-	actor, cs, err := f.openEpisode(ctx, acc, s.EpisodeID, viewers...)
+	assessor := care.Party{Relation: care.AssessingTherapist, Permission: rbac.RoadmapsView}
+	actor, cs, err := f.openEpisode(ctx, acc, s.EpisodeID, append(slices.Clone(viewers), assessor)...)
 	if err != nil {
 		return nil, err
+	}
+	if actor.Is(care.AssessingTherapist) && !leads(actor, s) {
+		return nil, f.Refuse(ctx, acc, cs.Patient, "therapy_session", s.ID)
 	}
 	if err := f.LogView(ctx, actor, cs, "therapy_session", s.ID); err != nil {
 		return nil, err

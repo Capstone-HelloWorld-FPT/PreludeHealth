@@ -102,7 +102,8 @@ type ordersBody struct {
 	NextCursor *string    `json:"next_cursor"`
 }
 
-// listOrders shows every order to whoever assigns staff; to a doctor or therapist, those of the patients they treat.
+// listOrders shows every order to whoever assigns staff; to a doctor or therapist, those of the patients they treat; to a
+// therapist who only scores a patient, the assessment orders.
 func (f *Feature) listOrders(ctx context.Context, acc *ent.Account, in *OrderListInput) (*rest.Body[ordersBody], error) {
 	query := withOrderPatient(f.DB.TherapyOrder.Query()).Order(ent.Desc(therapyorder.FieldID)).Limit(in.Limit + 1)
 	seesAll, err := f.Holds(ctx, acc, rbac.AppointmentsStaffAssign)
@@ -113,7 +114,11 @@ func (f *Feature) listOrders(ctx context.Context, acc *ent.Account, in *OrderLis
 		if err := f.RequirePermission(ctx, acc, rbac.RoadmapsView); err != nil {
 			return nil, err
 		}
-		query.Where(therapyorder.HasEpisodeWith(treatmentepisode.Or(care.TreatsAsDoctor(acc.ID), care.TreatsAsTherapist(acc.ID))))
+		isTreating := therapyorder.HasEpisodeWith(treatmentepisode.Or(care.TreatsAsDoctor(acc.ID), care.TreatsAsTherapist(acc.ID)))
+		isAssessing := therapyorder.And(
+			therapyorder.KindEQ(therapyorder.KindAssessment), therapyorder.HasEpisodeWith(care.AssessesAsTherapist(acc.ID)),
+		)
+		query.Where(therapyorder.Or(isTreating, isAssessing))
 	}
 	query.Where(therapyorder.HasEpisodeWith(treatmentepisode.HasPatientWith(care.NotOwn(acc.ID))))
 	if err := f.LogListView(ctx, acc, "therapy_orders"); err != nil {

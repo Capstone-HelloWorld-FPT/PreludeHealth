@@ -53,7 +53,8 @@ type sessionsBody struct {
 	NextCursor *string      `json:"next_cursor"`
 }
 
-// listSessions shows every session to the reception; to a therapist, those with their own patients and those they cover.
+// listSessions shows every session to the reception; to a therapist, those with their own patients and those they cover. A
+// therapist who only scores a patient sees just the sessions for that.
 func (f *Feature) listSessions(ctx context.Context, acc *ent.Account, in *SessionListInput) (*rest.Body[sessionsBody], error) {
 	from, to := care.ParseDay(in.From), care.ParseDay(in.To)
 	query := f.DB.TherapySession.Query().Where(
@@ -70,8 +71,12 @@ func (f *Feature) listSessions(ctx context.Context, acc *ent.Account, in *Sessio
 		if err := f.RequirePermission(ctx, acc, rbac.RoadmapsView); err != nil {
 			return nil, err
 		}
+		isTreating := therapysession.HasEpisodeWith(care.TreatsAsTherapist(acc.ID))
+		isAssessing := therapysession.And(
+			therapysession.IsAssessmentOnlyEQ(true), therapysession.HasEpisodeWith(care.AssessesAsTherapist(acc.ID)),
+		)
 		query.Where(therapysession.Or(
-			therapysession.And(therapysession.TherapistIDEQ(acc.ID), therapysession.HasEpisodeWith(care.TreatsAsTherapist(acc.ID))),
+			therapysession.And(therapysession.TherapistIDEQ(acc.ID), therapysession.Or(isTreating, isAssessing)),
 			therapysession.CoveringTherapistIDEQ(acc.ID),
 		))
 	}

@@ -96,7 +96,11 @@ func (f *Feature) checkInSession(ctx context.Context, acc *ent.Account, in *rest
 		if s.Status == therapysession.StatusCheckedIn {
 			return nil
 		}
-		if actor.Is(care.Therapist) && s.TherapistID != acc.ID {
+		isTherapist := actor.Is(care.Therapist) || actor.Is(care.AssessingTherapist)
+		if isTherapist && s.TherapistID != acc.ID {
+			return rbac.ErrForbidden
+		}
+		if actor.Is(care.AssessingTherapist) && !s.IsAssessmentOnly {
 			return rbac.ErrForbidden
 		}
 		if s.Status != therapysession.StatusBooked || !care.DateOf(s.StartsAt).Equal(f.Today()) {
@@ -106,5 +110,8 @@ func (f *Feature) checkInSession(ctx context.Context, acc *ent.Account, in *rest
 			return err
 		}
 		return f.Log(ctx, db, actor, cs, "therapy_session.checked_in", "therapy_session", s.ID)
-	}, reception, care.Party{Relation: care.Therapist, Permission: rbac.TherapySessionsRecord})
+	},
+		reception,
+		care.Party{Relation: care.Therapist, Permission: rbac.TherapySessionsRecord},
+		care.Party{Relation: care.AssessingTherapist, Permission: rbac.TherapySessionsRecord})
 }

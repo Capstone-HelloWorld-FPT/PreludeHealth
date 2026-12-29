@@ -115,6 +115,7 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 
 ### 9.1 Quy tắc chung
 - Quyền trên một người bệnh cần **cả permission lẫn quan hệ** (bác sĩ chính, bác sĩ khám thay khi người bệnh đang ở phòng khám, KTV). Mất một trong hai là mất quyền ngay. Người chỉ cần permission (ví dụ `patients.roadmaps.view_all`) và `SUPER_ADMINS` không cần quan hệ, nhưng mỗi lần xem hồ sơ được ghi `record.viewed`. Không ai dùng quyền nhân viên trên hồ sơ của chính mình.
+- KTV chỉ được phân công lượng giá có quan hệ riêng (`assessing_therapist`): thấy chỉ định và buổi lượng giá của mình, báo được người bệnh không ổn, nhưng không mở được hồ sơ, lần khám, lộ trình, bàn giao của KTV điều trị và không gửi đề xuất.
 - Người bệnh, người đại diện và người nhà không cần permission: người bệnh phải đồng ý dùng ứng dụng, người nhà phải được mở đúng nhóm thông tin.
 - Truy cập bị từ chối được ghi `access.denied`. Quy tắc nghiệp vụ không cho phép thì trả `409` kèm `code`.
 - `POST` tạo dữ liệu nhận `client_key`: gửi lại cùng khóa trả về cùng kết quả. `PUT` lặp lại không ghi thêm nhật ký hay thông báo.
@@ -151,7 +152,7 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 
 ### 9.5 Lịch hẹn (`bookings`)
 - Lượt khám và buổi tập chiếm chỗ trong ca đã xác nhận. Người bệnh tự đổi được trong `follow_up_tolerance_days` và trước `late_change_hours`; quá giờ đó thì lễ tân làm, còn xa hơn số ngày đó thì chỉ bác sĩ chính dời. Giờ cũ luôn được giữ lại.
-- `GET /api/therapy-sessions?from&to`: lễ tân thấy mọi buổi tập, KTV chỉ thấy buổi của người bệnh mình đang phụ trách hoặc tập thay.
+- `GET /api/therapy-sessions?from&to`: lễ tân thấy mọi buổi tập, KTV chỉ thấy buổi của người bệnh mình đang phụ trách hoặc tập thay; KTV chỉ lượng giá thì chỉ thấy buổi lượng giá của mình.
 - Lễ tân đặt buổi tập (`POST /api/therapy-sessions`) vào ca của KTV đang phụ trách, không quá số buổi được chỉ định, và ghi nhận người bệnh đã đến (`/check-in`).
 - Lịch theo tuần chờ đến khi có ca; server kiểm tra mỗi giờ và báo trước `follow_up_plan_alert_days` nếu vẫn chưa có.
 - Người bệnh không đến: khi hết giờ hẹn, lễ tân ghi vắng (`/absence`), và có việc gọi điện để tìm giờ mới. Buổi vắng không tính vào số buổi được chỉ định.
