@@ -9,7 +9,7 @@ import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { expect, it } from "vitest"
 
-import { clinicToday } from "@/features/home"
+import { addDays, clinicToday } from "@/features/home"
 import { stubApi } from "@/test/api"
 import { renderWithClient } from "@/test/render"
 
@@ -20,6 +20,7 @@ const other = { id: 8, full_name: "Main Doctor" }
 const CLOSE = "PUT /api/episodes/e/closure"
 const SAVE = "POST /api/episodes/e/examinations"
 const ORDER = "POST /api/episodes/e/therapy-orders"
+const GOALS = "POST /api/episodes/e/treatment-goals"
 const ORDERS = "GET /api/therapy-orders?episode_id=e&limit=100"
 
 const noRoadmap = {
@@ -47,18 +48,55 @@ const last = {
   affected_side: "left",
   onset_at: "2026-01-02T01:00:00Z",
   onset_estimated: false,
+  onset_hour_unknown: false,
   is_new_stroke_suspected: false,
   is_emergency: false,
   nihss: 4,
   mrs: null,
   barthel: 55,
+  fim: null,
   time_stage: "early_recovery",
+  time_stage_source: "auto",
+  time_stage_reason: null,
+  is_time_stage_uncertain: false,
+  time_stage_proposal: null,
   clinical_stage: "spastic",
   clinical_stage_status: "confirmed",
   stage_reason: null,
-  findings: [{ factor_code: "can_sit", answer: "yes", body_region: null }],
+  findings: [
+    { factor_code: "can_sit", answer: "yes", body_region: null, grade: null },
+    {
+      factor_code: "muscle_strength",
+      answer: "graded",
+      body_region: "left_arm",
+      grade: 2,
+    },
+    {
+      factor_code: "unhealed_fracture",
+      answer: "yes",
+      body_region: "trunk",
+      grade: null,
+    },
+  ],
   outpatient_fitness: null,
   recorded_by: other,
+  recorded_at: "2026-02-01T01:00:00Z",
+}
+
+const goals = {
+  id: "g",
+  version_no: 1,
+  status: "confirmed",
+  patient_wish: "Walk to the market",
+  goals: [
+    {
+      id: "goal",
+      activity: "Walk 50 metres",
+      measure: "Without help",
+      review_on: "2099-03-01",
+    },
+  ],
+  recorded_by: me,
   recorded_at: "2026-02-01T01:00:00Z",
 }
 
@@ -146,6 +184,8 @@ function open(
     [CLOSE]: { body: { closure } },
     [SAVE]: { status: 201, body: { examination: last } },
     "GET /api/episodes/e/scores": { body: { scores: [] } },
+    "GET /api/episodes/e/treatment-goals": { body: { treatment_goals: [] } },
+    [GOALS]: { status: 201, body: { treatment_goals: goals } },
     [ORDERS]: { body: { orders: [] } },
     ...replies,
   })
@@ -169,6 +209,7 @@ function open(
   return api
 }
 
+const stageReason = "Lý do chọn giai đoạn"
 const doctorMay = ["patients.roadmaps.view", "patients.visits.manage"]
 
 async function pick(question: string | RegExp, answer: string) {
@@ -183,17 +224,28 @@ it("records what the main doctor found, and never guesses the rest", async () =>
   // Filled in from the last time, unlike what has to be looked at again.
   expect(screen.getByLabelText("Chẩn đoán")).toHaveValue("Ischemic stroke")
   expect(
-    within(screen.getByRole("radiogroup", { name: /^Giai đoạn/ })).getByRole(
-      "radio",
-      { name: "Liệt cứng" }
-    )
+    within(
+      screen.getByRole("radiogroup", { name: /^Giai đoạn lâm sàng/ })
+    ).getByRole("radio", { name: "Liệt cứng" })
   ).not.toBeChecked()
 
   await pick("Có nghi đột quỵ mới không?", "Không")
-  await pick(/^Giai đoạn/, "Hòa nhập")
+  await pick(/^Giai đoạn lâm sàng/, "Hòa nhập")
+  await user.type(screen.getByLabelText(stageReason), "Moves freely")
   await pick("Đứng được", "Có")
-  await pick("Gãy xương chưa lành", "Không")
+  await pick(/^Gãy xương chưa liền/, "Có")
+  const fractures = screen.getByRole("group", { name: /^Gãy xương chưa liền/ })
+  await user.click(
+    within(fractures).getByRole("checkbox", { name: "Cột sống" })
+  )
+  await user.click(
+    within(fractures).getByRole("checkbox", { name: "Tay phải" })
+  )
+  const strength = screen.getByRole("group", { name: "Cơ lực" })
+  await user.selectOptions(within(strength).getByLabelText("Tay trái"), "2")
+  await user.selectOptions(within(strength).getByLabelText("Tay phải"), "5")
   await user.type(screen.getByLabelText(/^Barthel/), "60")
+  await user.type(screen.getByLabelText(/^FIM/), "90")
   await pick("Có an toàn để điều trị ngoại trú?", "Có")
   await user.type(screen.getByLabelText("Lý do"), "Stable")
   await user.type(screen.getByLabelText("Lý do không có giấy ra viện"), "Lost")
@@ -209,11 +261,30 @@ it("records what the main doctor found, and never guesses the rest", async () =>
     visit_id: "v",
     onset_at: "2026-01-02T01:00:00.000Z",
     clinical_stage: "integration",
+    stage_reason: "Moves freely",
     is_new_stroke_suspected: false,
     barthel: 60,
+    fim: 90,
     findings: [
       { factor_code: "can_stand", answer: "yes" },
-      { factor_code: "unhealed_fracture", answer: "no" },
+      {
+        factor_code: "muscle_strength",
+        answer: "graded",
+        body_region: "left_arm",
+        grade: 2,
+      },
+      {
+        factor_code: "muscle_strength",
+        answer: "graded",
+        body_region: "right_arm",
+        grade: 5,
+      },
+      {
+        factor_code: "unhealed_fracture",
+        answer: "yes",
+        body_region: "right_arm",
+      },
+      { factor_code: "unhealed_fracture", answer: "yes", body_region: "spine" },
     ],
     outpatient_fitness: { is_fit: true, no_discharge_paper_reason: "Lost" },
   })
@@ -226,7 +297,8 @@ it("warns about an emergency, and lets a covering doctor go once the visit is ov
   expect(screen.queryByText("Điều trị ngoại trú")).toBeNull()
   await pick("Có nghi đột quỵ mới không?", "Có")
   expect(screen.getByRole("alert")).toHaveTextContent("cấp cứu")
-  await pick(/^Giai đoạn/, "Liệt cứng")
+  await pick(/^Giai đoạn lâm sàng/, "Liệt cứng")
+  await user.type(screen.getByLabelText(stageReason), "Stiff")
   await user.click(
     screen.getByRole("button", { name: "Lưu và hoàn tất lịch khám" })
   )
@@ -241,7 +313,12 @@ it("warns about an emergency, and lets a covering doctor go once the visit is ov
 it("shows a therapist the examination, without a way to change it", async () => {
   open(other, ["patients.roadmaps.view"])
   expect(await screen.findByText("Ischemic stroke")).toBeInTheDocument()
-  expect(screen.getAllByText("Chưa rõ")).toHaveLength(7)
+  expect(screen.getByText("Tay trái bậc 2")).toBeInTheDocument()
+  expect(screen.getByText("Có, thân mình")).toBeInTheDocument()
+  const unknown = screen.getByText(/^Chưa rõ:/)
+  expect(unknown).toHaveTextContent("Đứng được")
+  expect(unknown).not.toHaveTextContent("Tự ngồi được")
+  expect(screen.queryByRole("button", { name: /mục tiêu/ })).toBeNull()
   expect(screen.queryByRole("button", { name: "Khám mới" })).toBeNull()
 })
 
@@ -289,7 +366,8 @@ it("saves the diagnosis and orders an assessment while the visit stays open", as
   const user = userEvent.setup()
   await user.click(await screen.findByRole("button", { name: "Khám mới" }))
   await pick("Có nghi đột quỵ mới không?", "Không")
-  await pick(/^Giai đoạn/, "Liệt cứng")
+  await pick(/^Giai đoạn lâm sàng/, "Liệt cứng")
+  await user.type(screen.getByLabelText(stageReason), "Stiff")
   const assess = screen.getByRole("button", {
     name: "Lưu và chỉ định lượng giá",
   })
@@ -320,12 +398,110 @@ it("completes the visit when the Enter key saves the examination", async () => {
   expect(api.count(SAVE)).toBe(0)
 
   await pick("Có nghi đột quỵ mới không?", "Không")
-  await pick(/^Giai đoạn/, "Liệt cứng")
+  await pick(/^Giai đoạn lâm sàng/, "Liệt cứng")
+  await user.type(screen.getByLabelText(stageReason), "Stiff")
   await user.type(screen.getByLabelText("Chẩn đoán"), "{Enter}")
   await waitFor(() => expect(api.count(SAVE)).toBe(1))
   expect(api.requests.find(({ route }) => route === SAVE)?.body).toMatchObject({
     visit_id: "v",
   })
+})
+
+it("orders an assessment once a first diagnosis is known", async () => {
+  const api = open(
+    me,
+    [...doctorMay, "patients.therapy_orders.manage"],
+    {},
+    {
+      ...noRoadmap,
+      "GET /api/episodes/e/examinations": { body: { examinations: [] } },
+    }
+  )
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole("button", { name: "Khám mới" }))
+  const assess = screen.getByRole("button", {
+    name: "Lưu và chỉ định lượng giá",
+  })
+  await user.type(screen.getByLabelText("Chẩn đoán"), "Stroke")
+  await user.click(assess)
+  expect(screen.getByRole("alert")).toHaveTextContent("nghi đột quỵ mới")
+  expect(api.count(SAVE)).toBe(0)
+
+  await pick("Có nghi đột quỵ mới không?", "Không")
+  await user.click(assess)
+  await screen.findByRole("dialog", { name: "Chỉ định lượng giá" })
+  const sent = api.requests.find(({ route }) => route === SAVE)?.body
+  expect(sent).toMatchObject({ diagnosis: "Stroke", is_diagnosis_only: true })
+  expect(sent).not.toHaveProperty("visit_id")
+})
+
+it("treats a stroke of yesterday as fresh when nobody knows the hour", async () => {
+  const api = open(other, doctorMay)
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole("button", { name: "Khám mới" }))
+  await user.click(screen.getByRole("checkbox", { name: "Không rõ giờ" }))
+  const yesterday = addDays(clinicToday(), -1)
+  const onset = screen.getByLabelText("Thời điểm khởi phát")
+  await user.clear(onset)
+  await user.type(onset, yesterday)
+  expect(screen.getByRole("alert")).toHaveTextContent("Không rõ giờ khởi phát")
+
+  await pick(/^Giai đoạn theo thời gian/, "Hồi phục sớm")
+  expect(
+    screen.getByText(/Bác sĩ chính sẽ xác nhận trước.*vẫn xử trí như cấp cứu/)
+  ).toBeInTheDocument()
+  await pick("Có nghi đột quỵ mới không?", "Không")
+  await pick(/^Giai đoạn lâm sàng/, "Liệt cứng")
+  await user.type(screen.getByLabelText(stageReason), "Stiff")
+  const save = screen.getByRole("button", { name: "Lưu và hoàn tất lịch khám" })
+  await user.click(save)
+  expect(api.count(SAVE)).toBe(0)
+  await user.type(
+    screen.getByLabelText("Lý do ghi đè giai đoạn theo thời gian"),
+    "Scan"
+  )
+  await user.click(save)
+  await waitFor(() => expect(api.count(SAVE)).toBe(1))
+  expect(api.requests.find(({ route }) => route === SAVE)?.body).toMatchObject({
+    onset_at: new Date(`${yesterday}T00:00+07:00`).toISOString(),
+    onset_hour_unknown: true,
+    time_stage_override: "early_recovery",
+    time_stage_reason: "Scan",
+  })
+})
+
+it("lets the main doctor use the goals a covering doctor proposed", async () => {
+  const proposal = { ...goals, id: "p", status: "proposed", recorded_by: other }
+  const api = open(
+    me,
+    doctorMay,
+    {},
+    {
+      "GET /api/episodes/e/treatment-goals": {
+        body: { treatment_goals: [proposal] },
+      },
+    }
+  )
+  const user = userEvent.setup()
+  await user.click(
+    await screen.findByRole("button", { name: "Dùng đề nghị này" })
+  )
+  const wish = screen.getByLabelText(/^Mong muốn của người bệnh hoặc/)
+  expect(wish).toHaveValue("Walk to the market")
+  await user.click(screen.getByRole("button", { name: "Lưu mục tiêu" }))
+  await waitFor(() => expect(api.count(GOALS)).toBe(1))
+  expect(api.requests.find(({ route }) => route === GOALS)?.body).toMatchObject(
+    {
+      patient_wish: "Walk to the market",
+      goals: [
+        {
+          activity: "Walk 50 metres",
+          measure: "Without help",
+          review_on: "2099-03-01",
+        },
+      ],
+    }
+  )
 })
 
 it("shows the scores, and lets the main doctor score or cancel an open order", async () => {

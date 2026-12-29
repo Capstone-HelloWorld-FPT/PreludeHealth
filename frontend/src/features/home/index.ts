@@ -33,6 +33,7 @@ export {
   stageLabels,
   strokeTypeLabels,
   symptomLabels,
+  timeStageLabels,
 } from "./labels"
 export type {
   Access,
@@ -44,5 +45,6 @@ export type {
   Person,
   StrokeType,
   TherapyOrder,
+  TimeStage,
   Visit,
 } from "./types"

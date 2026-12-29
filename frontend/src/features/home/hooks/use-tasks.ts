@@ -139,6 +139,10 @@ export function useTasks(
     const { examination_id: id, proposed_at: since } = item
     tasks.push({ kind: "stage", id, since, item })
   }
+  for (const item of waiting.data?.time_stages ?? []) {
+    const { examination_id: id, proposed_at: since } = item
+    tasks.push({ kind: "time_stage", id, since, item })
+  }
   tasks.sort((a, b) => Date.parse(a.since) - Date.parse(b.since))
 
   const leaks = (breaches.data ?? [])

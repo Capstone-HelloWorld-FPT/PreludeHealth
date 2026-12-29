@@ -2,30 +2,33 @@ import { useState } from "react"
 
 import { useChange } from "../../api/home"
 import { formatMoment } from "../../clinic-time"
-import { stageLabels } from "../../labels"
-import type { WaitingStage } from "../../types"
+import { stageLabels, timeStageLabels } from "../../labels"
+import type { WaitingStage, WaitingTimeStage } from "../../types"
 import { DecisionFooter, Fact, FormError, TextField } from "./parts"
 
 export function StageDecision({
   stage,
   onDone,
 }: {
-  stage: WaitingStage
+  stage: WaitingStage | WaitingTimeStage
   onDone: () => void
 }) {
   const [reason, setReason] = useState("")
+  const isTimeStage = "time_stage" in stage
   const decide = useChange({ success: "Đã lưu quyết định của bạn.", onDone })
 
   return (
     <>
       <dl className="space-y-3">
         <Fact label="Giai đoạn đề nghị">
-          {stageLabels[stage.clinical_stage]}
+          {isTimeStage
+            ? timeStageLabels[stage.time_stage]
+            : stageLabels[stage.clinical_stage]}
         </Fact>
         <Fact label="Bác sĩ khám">
           {stage.proposed_by.full_name}, {formatMoment(stage.proposed_at)}
         </Fact>
-        {stage.reason && <Fact label="Ghi chú">{stage.reason}</Fact>}
+        {stage.reason && <Fact label="Lý do đề nghị">{stage.reason}</Fact>}
       </dl>
       <p className="text-muted-foreground">
         Khi xác nhận, hệ thống sẽ kiểm tra lại các bài tập trong lộ trình và có
@@ -45,7 +48,7 @@ export function StageDecision({
         onDecide={(confirmed) =>
           decide.mutate({
             method: "PUT",
-            path: `/api/examinations/${stage.examination_id}/clinical-stage`,
+            path: `/api/examinations/${stage.examination_id}/${isTimeStage ? "time-stage" : "clinical-stage"}`,
             body: { confirmed, reason: reason.trim() || undefined },
           })
         }

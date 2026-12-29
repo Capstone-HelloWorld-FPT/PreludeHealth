@@ -9,6 +9,7 @@ import type {
   StrokeType,
   Symptom,
   TherapyOrder,
+  TimeStage,
 } from "./types"
 
 export const statusLabels: Record<DayStatus, string> = {
@@ -32,6 +33,13 @@ export const stageLabels: Record<ClinicalStage, string> = {
   flaccid: "Liệt mềm",
   spastic: "Liệt cứng",
   integration: "Hòa nhập",
+}
+
+export const timeStageLabels: Record<TimeStage, string> = {
+  hyperacute: "Dưới 24 giờ",
+  early_recovery: "Hồi phục sớm",
+  late_recovery: "Hồi phục muộn",
+  chronic: "Mạn tính",
 }
 
 export const strokeTypeLabels: Record<StrokeType, string> = {

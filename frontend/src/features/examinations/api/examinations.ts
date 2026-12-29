@@ -8,10 +8,18 @@ import type {
   Closure,
   Person,
   StrokeType,
+  TimeStage,
   Visit,
 } from "@/features/home"
 
 export type Answer = "yes" | "no"
+
+export type Finding = {
+  factor_code: string
+  answer: string
+  body_region: string | null
+  grade: number | null
+}
 
 export type Examination = {
   id: string
@@ -22,24 +30,29 @@ export type Examination = {
   affected_side: AffectedSide | null
   onset_at: string | null
   onset_estimated: boolean
+  onset_hour_unknown: boolean
   is_new_stroke_suspected: boolean
   /** A new stroke is suspected, or it began less than a day before. */
   is_emergency: boolean
   nihss: number | null
   mrs: number | null
   barthel: number | null
-  time_stage:
-    "hyperacute" | "early_recovery" | "late_recovery" | "chronic" | null
+  fim: number | null
+  time_stage: TimeStage | null
+  time_stage_source: "auto" | "override" | null
+  time_stage_reason: string | null
+  is_time_stage_uncertain: boolean
+  time_stage_proposal: {
+    time_stage: TimeStage
+    reason: string | null
+    status: "proposed" | "confirmed" | "rejected"
+  } | null
   clinical_stage: ClinicalStage | null
   /** A covering doctor's stage waits for the main doctor. */
   clinical_stage_status: "proposed" | "confirmed" | "rejected" | null
   stage_reason: string | null
   /** What isn't here is unknown. */
-  findings: Array<{
-    factor_code: string
-    answer: string
-    body_region: string | null
-  }>
+  findings: Array<Finding>
   /** Null until the main doctor decided. */
   outpatient_fitness: {
     is_fit: boolean
@@ -50,6 +63,21 @@ export type Examination = {
     discharge_paper_date: string | null
     no_discharge_paper_reason: string | null
   } | null
+  recorded_by: Person
+  recorded_at: string
+}
+
+export type TreatmentGoals = {
+  id: string
+  version_no: number
+  status: "proposed" | "confirmed"
+  patient_wish: string
+  goals: Array<{
+    id: string
+    activity: string
+    measure: string
+    review_on: string
+  }>
   recorded_by: Person
   recorded_at: string
 }
@@ -65,6 +93,17 @@ export const examinationQueries = {
             `/api/episodes/${episodeId}/examinations`
           )
         ).examinations,
+    }),
+  goals: (episodeId: string) =>
+    queryOptions({
+      retry,
+      queryKey: [...homeKeys.all, "treatment-goals", episodeId],
+      queryFn: async () =>
+        (
+          await apiFetch<{ treatment_goals: Array<TreatmentGoals> }>(
+            `/api/episodes/${episodeId}/treatment-goals`
+          )
+        ).treatment_goals,
     }),
   /** How the treatment ended, or how somebody tried to end it. */
   closure: (episodeId: string) =>
