@@ -11,6 +11,7 @@ import { ApiError, apiFetch } from "@/features/auth"
 import type {
   Access,
   Appointment,
+  AssignedOrder,
   CallTask,
   Closure,
   DataBreach,
@@ -129,6 +130,16 @@ export const homeQueries = {
           orders: pages.flatMap((page): Array<TherapyOrder> => page.orders),
         }
       },
+    }),
+  /** The orders a therapist took, or everybody's for whoever assigns them. */
+  assignedOrders: () =>
+    queryOptions({
+      ...live,
+      queryKey: ["home", "orders", "assigned"],
+      queryFn: () =>
+        fetchAll<"orders", AssignedOrder>("orders", "/api/therapy-orders", {
+          status: "assigned",
+        }),
     }),
   candidates: (orderId: string) =>
     queryOptions({

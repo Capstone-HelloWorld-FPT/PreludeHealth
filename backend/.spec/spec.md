@@ -115,6 +115,7 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 
 ### 9.1 Quy tắc chung
 - Quyền trên một người bệnh cần **cả permission lẫn quan hệ** (bác sĩ chính, bác sĩ khám thay khi người bệnh đang ở phòng khám, KTV). Mất một trong hai là mất quyền ngay. Người chỉ cần permission (ví dụ `patients.roadmaps.view_all`) và `SUPER_ADMINS` không cần quan hệ, nhưng mỗi lần xem hồ sơ được ghi `record.viewed`. Không ai dùng quyền nhân viên trên hồ sơ của chính mình.
+- KTV chỉ được phân công lượng giá có quan hệ riêng (`assessing_therapist`): thấy chỉ định và buổi lượng giá của mình, báo được người bệnh không ổn, nhưng không mở được hồ sơ, lần khám, lộ trình, bàn giao của KTV điều trị và không gửi đề xuất.
 - Người bệnh, người đại diện và người nhà không cần permission: người bệnh phải đồng ý dùng ứng dụng, người nhà phải được mở đúng nhóm thông tin.
 - Truy cập bị từ chối được ghi `access.denied`. Quy tắc nghiệp vụ không cho phép thì trả `409` kèm `code`.
 - `POST` tạo dữ liệu nhận `client_key`: gửi lại cùng khóa trả về cùng kết quả. `PUT` lặp lại không ghi thêm nhật ký hay thông báo.
@@ -128,6 +129,7 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - Nghi đột quỵ mới hoặc khởi phát dưới 24 giờ là cấp cứu (`is_emergency`): vẫn lưu, nhưng không ghi được "đủ điều kiện ngoại trú", không duyệt được lộ trình và lộ trình đang chạy bị tạm dừng.
 - Người bệnh đang nằm viện (9.4) vẫn đặt lịch và khám được. Bác sĩ chính khám lại và ghi đủ điều kiện ngoại trú thì hết trạng thái nằm viện.
 - Lần khám mới làm bản nháp lộ trình thành `outdated` và xét lại bản đang dùng.
+- `GET /api/episodes/{id}/scores` (`treatment/scores.go`): mọi điểm Barthel và FIM, từ lần khám và từ chỉ định lượng giá. Điểm theo chỉ định không gắn với lần khám nào, nên NIHSS, mRS và giai đoạn của lần khám giữ nguyên. Điểm đổi so với lần trước thì bản nháp lộ trình thành `outdated`; Barthel giảm từ `barthel_worsening_points` thì báo bác sĩ chính xét lại.
 
 ### 9.3 Lộ trình (`treatment`)
 - Bác sĩ chính soạn bản nháp (`POST /api/episodes/{id}/roadmap-drafts`, sửa bằng `PUT /api/roadmap-versions/{id}/items`), mỗi đợt một bản nháp. `exercise-options` xếp nhóm bài theo lần khám mới nhất (9.10); chỉ dùng được bài `suitable` và `caution`. Liều do bác sĩ ghi, hệ thống không điền thay.
@@ -140,6 +142,9 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 
 ### 9.4 Nhân sự (`staffing`)
 - Bác sĩ chính chỉ định tập (`/api/therapy-orders`); người xếp KTV là lễ tân hoặc bác sĩ chính theo thiết lập `therapist_assigned_by` (danh sách chỉ định trả về trong `assigned_by`). Đổi KTV hay bác sĩ chính phải có ghi chú bàn giao trước.
+- KTV nhận được chỉ định khi có đúng chuyên môn và còn khung giờ trống trong ca. Chỉ định lượng giá nhận thêm KTV đang trong ca dù đã kín chỗ (`is_working_now`), để chấm ngay khi người bệnh đang ở phòng khám.
+- Lượng giá (`staffing/assessments.go`): `GET /api/therapy-orders/{id}/assessment` cho KTV được phân công xem chẩn đoán và chỉ định, không gì khác. `POST` lưu Barthel (0-100, bước 5) và FIM nếu có (18-126); KTV được phân công cần `patients.therapy_sessions.record`, bác sĩ chính hoặc khám thay cần `patients.visits.manage`, kể cả khi chưa có KTV. `SUPER_ADMINS` chỉ xem. Chưa có lần khám hoặc không phải chỉ định lượng giá thì trả `assessment_not_ordered`.
+- Lưu điểm khép mọi thứ trong một transaction: chỉ định `completed`, buổi đang mở thành `recorded`, buổi còn đặt bị hủy, phân công kết thúc (trừ khi KTV còn chỉ định lượng giá khác cùng chuyên môn), bác sĩ chính được báo. KTV hết quyền ngay, nên gửi lại cùng `client_key` được trả lời trước khi xét quyền (`care.Replayed`) và không kèm chẩn đoán. Điểm đã lưu không sửa được; cần chấm lại thì ra chỉ định mới.
 - Đổi bác sĩ chính cần người có `patients.doctor_changes.decide` duyệt. Người liên quan đến yêu cầu không được tự duyệt, trừ khi không còn ai khác có quyền; khi đó phải ghi lý do và nhật ký có `doctor_change.decided_by_involved`.
 - Đóng đợt điều trị (`PUT /api/episodes/{id}/closure`, bác sĩ chính, luôn kèm tóm tắt): mọi lịch còn lại bị hủy, chỉ định, đề xuất và việc gọi điện khép lại, lộ trình được lưu trữ, và người điều trị hết quyền ngay.
   - Đóng ngay: `completed`, `transferred`, `out_of_scope`, `deceased`, `patient_stopped` khi người bệnh đã ký cam kết, và `condition_changed` (mở luôn đợt mới với cùng bác sĩ). Người bệnh đã mất thì không báo hay gọi cho gia đình.
@@ -151,7 +156,7 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 
 ### 9.5 Lịch hẹn (`bookings`)
 - Lượt khám và buổi tập chiếm chỗ trong ca đã xác nhận. Người bệnh tự đổi được trong `follow_up_tolerance_days` và trước `late_change_hours`; quá giờ đó thì lễ tân làm, còn xa hơn số ngày đó thì chỉ bác sĩ chính dời. Giờ cũ luôn được giữ lại.
-- `GET /api/therapy-sessions?from&to`: lễ tân thấy mọi buổi tập, KTV chỉ thấy buổi của người bệnh mình đang phụ trách hoặc tập thay.
+- `GET /api/therapy-sessions?from&to`: lễ tân thấy mọi buổi tập, KTV chỉ thấy buổi của người bệnh mình đang phụ trách hoặc tập thay; KTV chỉ lượng giá thì chỉ thấy buổi lượng giá của mình.
 - Lễ tân đặt buổi tập (`POST /api/therapy-sessions`) vào ca của KTV đang phụ trách, không quá số buổi được chỉ định, và ghi nhận người bệnh đã đến (`/check-in`).
 - Lịch theo tuần chờ đến khi có ca; server kiểm tra mỗi giờ và báo trước `follow_up_plan_alert_days` nếu vẫn chưa có.
 - Người bệnh không đến: khi hết giờ hẹn, lễ tân ghi vắng (`/absence`), và có việc gọi điện để tìm giờ mới. Buổi vắng không tính vào số buổi được chỉ định.
@@ -196,7 +201,7 @@ Permission chưa đủ để được chọn làm bác sĩ chính hay KTV: `PUT 
 
 ### 9.11 Tập luyện (`treatment/training.go`)
 - KTV phụ trách hoặc tập thay ghi buổi tập một lần (`PUT /api/therapy-sessions/{id}/record`, `patients.therapy_sessions.record`), sau khi người bệnh đã đến. Bài không làm đủ phải có lý do.
-- Buổi có tập phải ghi huyết áp và mạch, và phải nằm trong giới hạn của phòng khám (`training_*`). Chưa đặt giới hạn thì trả `setting_missing`; ngoài giới hạn là `vitals_out_of_range`. Buổi lượng giá chỉ cần ghi chú.
+- Buổi có tập phải ghi huyết áp và mạch, và phải nằm trong giới hạn của phòng khám (`training_*`). Chưa đặt giới hạn thì trả `setting_missing`; ngoài giới hạn là `vitals_out_of_range`. Buổi lượng giá chỉ cần ghi chú, và tự thành `recorded` khi điểm của chỉ định được lưu (9.4).
 - Không ai được tập khi lộ trình tạm dừng, chưa có đồng ý điều trị hoặc đang có cảnh báo mở. Lộ trình cần xét lại chỉ nhắc bác sĩ chính, họ quyết định có tạm dừng không; bài bị khóa sau khi khám thì không tập được.
 - Nghỉ tập quá `reassess_after_absent_days` thì phải khám lại trước khi tập tiếp ở phòng khám (`absent_too_long`).
 - Buổi tập không tập được bài nào là `not_done` và không tính vào số buổi được chỉ định.

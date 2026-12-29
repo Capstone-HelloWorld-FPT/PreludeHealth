@@ -114,7 +114,7 @@ var definitions = []Definition{
 	{Node: ProposalsSend, Module: ModulePatients, Label: "Đề nghị sửa lộ trình", Description: "Gửi đề nghị cho bác sĩ chính về người bệnh đang phụ trách."},
 	{Node: ProposalsDecide, Module: ModulePatients, Label: "Quyết định đề nghị", Description: "Chấp nhận hoặc từ chối đề nghị của kỹ thuật viên về người bệnh đang phụ trách.", Sensitive: true},
 	{Node: VisitsManage, Module: ModulePatients, Label: "Quản lý lịch khám của người bệnh", Description: "Xem, đặt, đổi và hủy lịch khám của người bệnh đang phụ trách, và ghi nhận lần khám."},
-	{Node: TherapySessionsRecord, Module: ModulePatients, Label: "Ghi nhận buổi tập", Description: "Ghi nhận kết quả các buổi tập của người bệnh đang phụ trách.", Sensitive: true},
+	{Node: TherapySessionsRecord, Module: ModulePatients, Label: "Ghi nhận buổi tập", Description: "Ghi nhận kết quả các buổi tập và điểm lượng giá của người bệnh đang phụ trách.", Sensitive: true},
 	{Node: HandoversWrite, Module: ModulePatients, Label: "Viết bàn giao", Description: "Viết ghi chú bàn giao cho người tiếp nhận người bệnh đang phụ trách."},
 	{Node: DoctorChangesDecide, Module: ModulePatients, Label: "Duyệt đổi bác sĩ chính", Description: "Duyệt hoặc từ chối yêu cầu đổi bác sĩ chính, và viết bàn giao khi bác sĩ cũ đã nghỉ.", Sensitive: true},
 	{Node: ClosuresDecide, Module: ModulePatients, Label: "Duyệt đóng đợt điều trị sớm", Description: "Duyệt hoặc từ chối đóng đợt điều trị khi mất liên lạc, người bệnh tự dừng không ký cam kết, hoặc bác sĩ ngừng điều trị.", Sensitive: true},

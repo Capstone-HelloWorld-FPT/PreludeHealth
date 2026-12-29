@@ -512,3 +512,66 @@ it("needs a note to approve ending a treatment", async () => {
     note: "Agreed",
   })
 })
+
+it("offers somebody at work for an assessment, also without a free slot", async () => {
+  const order = { ...proposal, kind: "assessment", skill: "physical" }
+  open(["appointments.staff.assign"], {
+    "GET /api/therapy-orders?status=waiting&limit=100": {
+      body: {
+        assigned_by: "receptionist",
+        orders: [{ ...order, session_count: null, preferred_therapist: null }],
+        next_cursor: null,
+      },
+    },
+    "GET /api/therapy-orders/proposal/therapist-candidates": {
+      body: {
+        candidates: [
+          {
+            therapist: { id: 3, full_name: "Therapist Three" },
+            is_working_now: true,
+            next_slots: [],
+          },
+        ],
+      },
+    },
+  })
+  await userEvent.click(await screen.findByText(/Proposed Patient/))
+  expect(
+    await screen.findByRole("radio", { name: /Therapist Three/ })
+  ).toBeInTheDocument()
+  expect(screen.getByText("Đang trong ca")).toBeInTheDocument()
+  expect(screen.queryByText(/^Trống/)).toBeNull()
+})
+
+it("sends a therapist from their own assessment order to its page", async () => {
+  const assigned = (id: string, patient: string, change: object = {}) => ({
+    id,
+    patient: { id: `patient-${id}`, full_name: patient, date_of_birth: null },
+    kind: "assessment",
+    skill: "physical",
+    session_count: null,
+    preferred_therapist: null,
+    therapist: { id: account.id, full_name: account.full_name },
+    created_at: "2026-01-01T00:00:00Z",
+    ...change,
+  })
+  open(["patients.roadmaps.view", "patients.therapy_sessions.record"], {
+    "GET /api/therapy-orders?status=assigned&limit=100": {
+      body: {
+        assigned_by: "receptionist",
+        orders: [
+          assigned("mine", "My Patient"),
+          assigned("training", "Trained Patient", { kind: "therapy" }),
+          assigned("theirs", "Their Patient", {
+            therapist: { id: 3, full_name: "Therapist Three" },
+          }),
+        ],
+        next_cursor: null,
+      },
+    },
+  })
+  expect(
+    await screen.findByRole("link", { name: /Lượng giá cần làm.*My Patient/ })
+  ).toHaveAttribute("href", "/assessments/mine")
+  expect(screen.queryByText(/Trained Patient|Their Patient/)).toBeNull()
+})

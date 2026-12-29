@@ -28,6 +28,8 @@ const (
 	FieldMrs = "mrs"
 	// FieldBarthel holds the string denoting the barthel field in the database.
 	FieldBarthel = "barthel"
+	// FieldFim holds the string denoting the fim field in the database.
+	FieldFim = "fim"
 	// FieldTimeStage holds the string denoting the time_stage field in the database.
 	FieldTimeStage = "time_stage"
 	// FieldTimeStageSource holds the string denoting the time_stage_source field in the database.
@@ -104,6 +106,7 @@ var Columns = []string{
 	FieldNihss,
 	FieldMrs,
 	FieldBarthel,
+	FieldFim,
 	FieldTimeStage,
 	FieldTimeStageSource,
 	FieldOverrideReason,
@@ -264,6 +267,11 @@ func ByMrs(opts ...sql.OrderTermOption) OrderOption {
 // ByBarthel orders the results by the barthel field.
 func ByBarthel(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldBarthel, opts...).ToFunc()
+}
+
+// ByFim orders the results by the fim field.
+func ByFim(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFim, opts...).ToFunc()
 }
 
 // ByTimeStage orders the results by the time_stage field.

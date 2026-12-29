@@ -104,6 +104,20 @@ func (_c *StageAssessmentCreate) SetNillableBarthel(v *int) *StageAssessmentCrea
 	return _c
 }
 
+// SetFim sets the "fim" field.
+func (_c *StageAssessmentCreate) SetFim(v int) *StageAssessmentCreate {
+	_c.mutation.SetFim(v)
+	return _c
+}
+
+// SetNillableFim sets the "fim" field if the given value is not nil.
+func (_c *StageAssessmentCreate) SetNillableFim(v *int) *StageAssessmentCreate {
+	if v != nil {
+		_c.SetFim(*v)
+	}
+	return _c
+}
+
 // SetTimeStage sets the "time_stage" field.
 func (_c *StageAssessmentCreate) SetTimeStage(v stageassessment.TimeStage) *StageAssessmentCreate {
 	_c.mutation.SetTimeStage(v)
@@ -411,6 +425,10 @@ func (_c *StageAssessmentCreate) createSpec() (*StageAssessment, *sqlgraph.Creat
 		_spec.SetField(stageassessment.FieldBarthel, field.TypeInt, value)
 		_node.Barthel = &value
 	}
+	if value, ok := _c.mutation.Fim(); ok {
+		_spec.SetField(stageassessment.FieldFim, field.TypeInt, value)
+		_node.Fim = &value
+	}
 	if value, ok := _c.mutation.TimeStage(); ok {
 		_spec.SetField(stageassessment.FieldTimeStage, field.TypeEnum, value)
 		_node.TimeStage = &value
@@ -693,6 +711,30 @@ func (u *StageAssessmentUpsert) AddBarthel(v int) *StageAssessmentUpsert {
 // ClearBarthel clears the value of the "barthel" field.
 func (u *StageAssessmentUpsert) ClearBarthel() *StageAssessmentUpsert {
 	u.SetNull(stageassessment.FieldBarthel)
+	return u
+}
+
+// SetFim sets the "fim" field.
+func (u *StageAssessmentUpsert) SetFim(v int) *StageAssessmentUpsert {
+	u.Set(stageassessment.FieldFim, v)
+	return u
+}
+
+// UpdateFim sets the "fim" field to the value that was provided on create.
+func (u *StageAssessmentUpsert) UpdateFim() *StageAssessmentUpsert {
+	u.SetExcluded(stageassessment.FieldFim)
+	return u
+}
+
+// AddFim adds v to the "fim" field.
+func (u *StageAssessmentUpsert) AddFim(v int) *StageAssessmentUpsert {
+	u.Add(stageassessment.FieldFim, v)
+	return u
+}
+
+// ClearFim clears the value of the "fim" field.
+func (u *StageAssessmentUpsert) ClearFim() *StageAssessmentUpsert {
+	u.SetNull(stageassessment.FieldFim)
 	return u
 }
 
@@ -1031,6 +1073,34 @@ func (u *StageAssessmentUpsertOne) UpdateBarthel() *StageAssessmentUpsertOne {
 func (u *StageAssessmentUpsertOne) ClearBarthel() *StageAssessmentUpsertOne {
 	return u.Update(func(s *StageAssessmentUpsert) {
 		s.ClearBarthel()
+	})
+}
+
+// SetFim sets the "fim" field.
+func (u *StageAssessmentUpsertOne) SetFim(v int) *StageAssessmentUpsertOne {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.SetFim(v)
+	})
+}
+
+// AddFim adds v to the "fim" field.
+func (u *StageAssessmentUpsertOne) AddFim(v int) *StageAssessmentUpsertOne {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.AddFim(v)
+	})
+}
+
+// UpdateFim sets the "fim" field to the value that was provided on create.
+func (u *StageAssessmentUpsertOne) UpdateFim() *StageAssessmentUpsertOne {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.UpdateFim()
+	})
+}
+
+// ClearFim clears the value of the "fim" field.
+func (u *StageAssessmentUpsertOne) ClearFim() *StageAssessmentUpsertOne {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.ClearFim()
 	})
 }
 
@@ -1561,6 +1631,34 @@ func (u *StageAssessmentUpsertBulk) UpdateBarthel() *StageAssessmentUpsertBulk {
 func (u *StageAssessmentUpsertBulk) ClearBarthel() *StageAssessmentUpsertBulk {
 	return u.Update(func(s *StageAssessmentUpsert) {
 		s.ClearBarthel()
+	})
+}
+
+// SetFim sets the "fim" field.
+func (u *StageAssessmentUpsertBulk) SetFim(v int) *StageAssessmentUpsertBulk {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.SetFim(v)
+	})
+}
+
+// AddFim adds v to the "fim" field.
+func (u *StageAssessmentUpsertBulk) AddFim(v int) *StageAssessmentUpsertBulk {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.AddFim(v)
+	})
+}
+
+// UpdateFim sets the "fim" field to the value that was provided on create.
+func (u *StageAssessmentUpsertBulk) UpdateFim() *StageAssessmentUpsertBulk {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.UpdateFim()
+	})
+}
+
+// ClearFim clears the value of the "fim" field.
+func (u *StageAssessmentUpsertBulk) ClearFim() *StageAssessmentUpsertBulk {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.ClearFim()
 	})
 }
 

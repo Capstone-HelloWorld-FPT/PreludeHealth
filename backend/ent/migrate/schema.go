@@ -1915,6 +1915,7 @@ var (
 		{Name: "nihss", Type: field.TypeInt, Nullable: true},
 		{Name: "mrs", Type: field.TypeInt, Nullable: true},
 		{Name: "barthel", Type: field.TypeInt, Nullable: true},
+		{Name: "fim", Type: field.TypeInt, Nullable: true},
 		{Name: "time_stage", Type: field.TypeEnum, Nullable: true, Enums: []string{"hyperacute", "early_recovery", "late_recovery", "chronic"}},
 		{Name: "time_stage_source", Type: field.TypeEnum, Nullable: true, Enums: []string{"auto", "override"}},
 		{Name: "override_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
@@ -1936,31 +1937,31 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "stage_assessments_treatment_episodes_episode",
-				Columns:    []*schema.Column{StageAssessmentsColumns[11]},
+				Columns:    []*schema.Column{StageAssessmentsColumns[12]},
 				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "stage_assessments_clinical_records_clinical_record",
-				Columns:    []*schema.Column{StageAssessmentsColumns[12]},
+				Columns:    []*schema.Column{StageAssessmentsColumns[13]},
 				RefColumns: []*schema.Column{ClinicalRecordsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "stage_assessments_therapy_orders_order",
-				Columns:    []*schema.Column{StageAssessmentsColumns[13]},
+				Columns:    []*schema.Column{StageAssessmentsColumns[14]},
 				RefColumns: []*schema.Column{TherapyOrdersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "stage_assessments_accounts_confirmer",
-				Columns:    []*schema.Column{StageAssessmentsColumns[14]},
+				Columns:    []*schema.Column{StageAssessmentsColumns[15]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "stage_assessments_accounts_creator",
-				Columns:    []*schema.Column{StageAssessmentsColumns[15]},
+				Columns:    []*schema.Column{StageAssessmentsColumns[16]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -1969,12 +1970,12 @@ var (
 			{
 				Name:    "stageassessment_episode_id_recorded_at",
 				Unique:  false,
-				Columns: []*schema.Column{StageAssessmentsColumns[11], StageAssessmentsColumns[10]},
+				Columns: []*schema.Column{StageAssessmentsColumns[12], StageAssessmentsColumns[11]},
 			},
 			{
 				Name:    "stageassessment_clinical_record_id",
 				Unique:  false,
-				Columns: []*schema.Column{StageAssessmentsColumns[12]},
+				Columns: []*schema.Column{StageAssessmentsColumns[13]},
 			},
 		},
 	}

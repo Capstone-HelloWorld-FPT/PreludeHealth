@@ -1,10 +1,12 @@
 import type {
+  AffectedSide,
   CallTask,
   CloseReason,
   ClinicalStage,
   DayEntry,
   DayStatus,
   ExerciseResult,
+  StrokeType,
   Symptom,
   TherapyOrder,
 } from "./types"
@@ -30,6 +32,18 @@ export const stageLabels: Record<ClinicalStage, string> = {
   flaccid: "Liệt mềm",
   spastic: "Liệt cứng",
   integration: "Hòa nhập",
+}
+
+export const strokeTypeLabels: Record<StrokeType, string> = {
+  ischemic: "Nhồi máu não",
+  hemorrhagic: "Xuất huyết não",
+  unknown: "Chưa rõ",
+}
+
+export const sideLabels: Record<AffectedSide, string> = {
+  left: "Trái",
+  right: "Phải",
+  bilateral: "Cả hai bên",
 }
 
 export const skillLabels: Record<TherapyOrder["skill"], string> = {

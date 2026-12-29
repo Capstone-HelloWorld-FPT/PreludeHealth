@@ -24,8 +24,9 @@ import (
 const slotsShown = 5
 
 type CandidateDTO struct {
-	Therapist care.AccountRef `json:"therapist"`
-	NextSlots []SlotDTO       `json:"next_slots" doc:"The first free ones"`
+	Therapist    care.AccountRef `json:"therapist"`
+	IsWorkingNow bool            `json:"is_working_now"`
+	NextSlots    []SlotDTO       `json:"next_slots" doc:"The first free ones. May be empty for an assessment, which a therapist at work can do at once"`
 }
 
 type SlotDTO struct {
@@ -76,7 +77,24 @@ func skilledFor(order *ent.TherapyOrder, patient *ent.Patient) predicate.Therapi
 	)
 }
 
-// candidatesFor returns the therapists with the skill and a free slot in a confirmed shift.
+// availabilityFor says when the therapist could take the order: in a free slot of a confirmed shift or, to score a patient
+// who is here now, at once during their shift.
+func (f *Feature) availabilityFor(
+	ctx context.Context, db *ent.Client, order *ent.TherapyOrder, therapistID int64, limit int,
+) (isAvailable, isWorkingNow bool, slots []care.Slot, err error) {
+	slots, err = f.Shifts.NextFree(ctx, db, therapistID, f.Now(), limit)
+	if err != nil {
+		return false, false, nil, err
+	}
+	isWorkingNow, err = f.Shifts.IsWorking(ctx, db, therapistID, f.Now())
+	if err != nil {
+		return false, false, nil, err
+	}
+	canStartNow := isWorkingNow && order.Kind == therapyorder.KindAssessment
+	return len(slots) > 0 || canStartNow, isWorkingNow, slots, nil
+}
+
+// candidatesFor returns the therapists with the skill who are available for the order.
 func (f *Feature) candidatesFor(ctx context.Context, db *ent.Client, order *ent.TherapyOrder, patient *ent.Patient) ([]CandidateDTO, error) {
 	skilled, err := db.TherapistSkill.Query().Where(skilledFor(order, patient)).
 		Order(ent.Asc(therapistskill.FieldTherapistID)).WithTherapist().All(ctx)
@@ -86,14 +104,16 @@ func (f *Feature) candidatesFor(ctx context.Context, db *ent.Client, order *ent.
 	candidates := []CandidateDTO{}
 	for _, row := range skilled {
 		therapist := row.Edges.Therapist
-		slots, err := f.Shifts.NextFree(ctx, db, therapist.ID, f.Now(), slotsShown)
+		isAvailable, isWorkingNow, slots, err := f.availabilityFor(ctx, db, order, therapist.ID, slotsShown)
 		if err != nil {
 			return nil, err
 		}
-		if len(slots) == 0 {
+		if !isAvailable {
 			continue
 		}
-		candidate := CandidateDTO{Therapist: care.ToAccountRef(therapist)}
+		candidate := CandidateDTO{
+			Therapist: care.ToAccountRef(therapist), IsWorkingNow: isWorkingNow, NextSlots: []SlotDTO{},
+		}
 		for _, slot := range slots {
 			candidate.NextSlots = append(candidate.NextSlots, SlotDTO{slot.ShiftID, slot.StartsAt, slot.EndsAt, slot.Places})
 		}
@@ -115,8 +135,8 @@ func (f *Feature) requireCandidate(ctx context.Context, db *ent.Client, order *e
 	if !isSkilled {
 		return rest.Invalid("therapist_id", "Kỹ thuật viên này không thể nhận chỉ định này.")
 	}
-	slots, err := f.Shifts.NextFree(ctx, db, therapistID, f.Now(), 1)
-	if err == nil && len(slots) == 0 {
+	isAvailable, _, _, err := f.availabilityFor(ctx, db, order, therapistID, 1)
+	if err == nil && !isAvailable {
 		err = rest.Refuse("shift_not_confirmed", "Kỹ thuật viên này không có khung giờ trống trong ca làm việc đã chốt.")
 	}
 	return err
@@ -285,6 +305,25 @@ func (f *Feature) beginAssignment(
 	return f.Log(ctx, db, actor, cs, "assignment.started", "assignment", created.ID)
 }
 
+// endUnlessStillNeeded ends the assignment behind an order that just ended, and returns it. The same therapist may have
+// another order of this kind and skill for the patient; then nothing ends.
+func (f *Feature) endUnlessStillNeeded(
+	ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, order *ent.TherapyOrder, reason string,
+) (*ent.Assignment, error) {
+	isStillNeeded, err := db.TherapyOrder.Query().Where(
+		therapyorder.EpisodeIDEQ(order.EpisodeID), therapyorder.SkillEQ(order.Skill), therapyorder.KindEQ(order.Kind),
+		therapyorder.StatusEQ(therapyorder.StatusAssigned),
+	).Exist(ctx)
+	if err != nil || isStillNeeded {
+		return nil, err
+	}
+	responsible, err := care.OpenAssignment(ctx, db, order)
+	if err != nil || responsible == nil {
+		return nil, err
+	}
+	return responsible, f.endAssignment(ctx, db, actor, cs, responsible, f.Now(), reason)
+}
+
 // endAssignment takes the therapist's access away in the same transaction.
 func (f *Feature) endAssignment(
 	ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, a *ent.Assignment, at time.Time, reason string,
@@ -318,10 +357,25 @@ type handoverBody struct {
 	HandoverNote *string `json:"handover_note"`
 }
 
+// openHandover opens the note about an order to the main doctor and to the therapists who do that kind of work.
+func (f *Feature) openHandover(
+	ctx context.Context, acc *ent.Account, orderID uuid.UUID, permission rbac.Permission,
+) (care.Actor, *care.Case, *ent.TherapyOrder, error) {
+	order, err := f.DB.TherapyOrder.Get(ctx, orderID)
+	if err != nil {
+		return care.Actor{}, nil, nil, err
+	}
+	therapist := care.Therapist
+	if order.Kind == therapyorder.KindAssessment {
+		therapist = care.AssessingTherapist
+	}
+	return f.openOrder(ctx, acc, orderID,
+		care.Party{Relation: care.MainDoctor, Permission: permission}, care.Party{Relation: therapist, Permission: permission})
+}
+
 // readTherapistHandover shows what the previous therapist left, or the note being written.
 func (f *Feature) readTherapistHandover(ctx context.Context, acc *ent.Account, in *rest.ID) (*rest.Body[handoverBody], error) {
-	actor, cs, order, err := f.openOrder(ctx, acc, in.ID,
-		care.Party{Relation: care.MainDoctor, Permission: rbac.RoadmapsView}, care.Party{Relation: care.Therapist, Permission: rbac.RoadmapsView})
+	actor, cs, order, err := f.openHandover(ctx, acc, in.ID, rbac.RoadmapsView)
 	if err != nil {
 		return nil, err
 	}
@@ -337,6 +391,7 @@ func (f *Feature) readTherapistHandover(ctx context.Context, acc *ent.Account, i
 	}
 	previous, err := f.DB.Assignment.Query().Where(
 		assignment.EpisodeIDEQ(order.EpisodeID), assignment.SkillEQ(assignment.Skill(order.Skill)),
+		assignment.IsAssessmentOnlyEQ(order.Kind == therapyorder.KindAssessment),
 		assignment.EndedAtNotNil(), assignment.HandoverNoteNotNil(),
 	).Order(ent.Desc(assignment.FieldEndedAt)).First(ctx)
 	if ent.IsNotFound(err) {
@@ -350,8 +405,7 @@ func (f *Feature) readTherapistHandover(ctx context.Context, acc *ent.Account, i
 
 // writeTherapistHandover: the leaving therapist writes it, or the main doctor when they can't.
 func (f *Feature) writeTherapistHandover(ctx context.Context, acc *ent.Account, in *HandoverInput) (*struct{}, error) {
-	actor, cs, _, err := f.openOrder(ctx, acc, in.ID.ID,
-		care.Party{Relation: care.MainDoctor, Permission: rbac.HandoversWrite}, care.Party{Relation: care.Therapist, Permission: rbac.HandoversWrite})
+	actor, cs, _, err := f.openHandover(ctx, acc, in.ID.ID, rbac.HandoversWrite)
 	if err != nil {
 		return nil, err
 	}
@@ -367,7 +421,7 @@ func (f *Feature) writeTherapistHandover(ctx context.Context, acc *ent.Account, 
 		if err != nil {
 			return err
 		}
-		if actor.Is(care.Therapist) && *current.TherapistID != acc.ID {
+		if !actor.Is(care.MainDoctor) && *current.TherapistID != acc.ID {
 			return rbac.ErrForbidden
 		}
 		if current.HandoverNote != nil && *current.HandoverNote == in.Body.HandoverNote {

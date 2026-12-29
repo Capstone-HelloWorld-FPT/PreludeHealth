@@ -14,20 +14,16 @@ import {
   clinicToday,
   dayOf,
   formatTime,
+  sideLabels,
   stageLabels,
+  strokeTypeLabels,
   toInstant,
   useChange,
 } from "@/features/home"
 import type { ClinicalStage } from "@/features/home"
 
 import type { Answer, Examination } from "../api/examinations"
-import {
-  answerLabels,
-  factors,
-  regionLabels,
-  sideLabels,
-  strokeTypeLabels,
-} from "../labels"
+import { answerLabels, factors, regionLabels } from "../labels"
 
 const DAY = 24 * 60 * 60 * 1000
 const yesNo: Record<Answer, string> = { yes: "Có", no: "Không" }
@@ -44,6 +40,7 @@ export function ExaminationForm({
   last,
   onCancel,
   onDone,
+  onSavedToAssess,
 }: {
   episodeId: string
   /** The visit that saving completes. */
@@ -52,6 +49,8 @@ export function ExaminationForm({
   last?: Examination
   onCancel: () => void
   onDone: () => void | Promise<void>
+  /** Orders an assessment next, for whoever may order one. The visit stays open for the scores. */
+  onSavedToAssess?: () => void
 }) {
   const id = useId()
   const [clientKey] = useState(() => crypto.randomUUID())
@@ -86,6 +85,11 @@ export function ExaminationForm({
   const [region, setRegion] = useState<string | null>(null)
   const [fit, setFit] = useState<Answer | "later">("later")
   const save = useChange({ success: "Đã lưu lần khám.", onDone })
+  const saveToAssess = useChange({
+    success: "Đã lưu lần khám.",
+    onDone: onSavedToAssess,
+  })
+  const isPending = save.isPending || saveToAssess.isPending
 
   const isStroke = stroke === "yes"
   const onsetAt = text.onset ? toInstant(text.onset) : undefined
@@ -106,13 +110,14 @@ export function ExaminationForm({
   })
   const score = (value: string) => (value ? Number(value) : undefined)
 
-  function submit() {
-    save.mutate({
+  function submit(isToAssess: boolean) {
+    const { mutate } = isToAssess ? saveToAssess : save
+    mutate({
       method: "POST",
       path: `/api/episodes/${episodeId}/examinations`,
       body: {
         client_key: clientKey,
-        visit_id: visitId,
+        visit_id: isToAssess ? undefined : visitId,
         diagnosis: text.diagnosis,
         is_stroke: isStroke,
         ...(isStroke && {
@@ -163,7 +168,7 @@ export function ExaminationForm({
       aria-label="Lần khám mới"
       onSubmit={(event) => {
         event.preventDefault()
-        submit()
+        submit(false)
       }}
     >
       <Section title="Chẩn đoán">
@@ -364,12 +369,24 @@ export function ExaminationForm({
       )}
 
       <div className="mt-6 space-y-4 px-3">
-        <FormError error={save.error} />
-        <div className="flex justify-end gap-2">
+        <FormError error={save.error ?? saveToAssess.error} />
+        <div className="flex flex-wrap justify-end gap-2">
           <Button variant="outline" onClick={onCancel}>
             Hủy
           </Button>
-          <Button type="submit" disabled={save.isPending}>
+          {onSavedToAssess && (
+            // Not a submit button: the first one of a form is what the Enter key presses.
+            <Button
+              variant="outline"
+              disabled={isPending}
+              onClick={(event) => {
+                if (event.currentTarget.form?.reportValidity()) submit(true)
+              }}
+            >
+              Lưu và chỉ định lượng giá
+            </Button>
+          )}
+          <Button type="submit" disabled={isPending}>
             {visitId ? "Lưu và hoàn tất lịch khám" : "Lưu"}
           </Button>
         </div>

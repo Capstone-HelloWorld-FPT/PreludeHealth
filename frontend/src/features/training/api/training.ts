@@ -2,7 +2,14 @@ import { queryOptions, useMutation } from "@tanstack/react-query"
 
 import { apiError, apiFetch, authFetch } from "@/features/auth"
 import { homeKeys, retry } from "@/features/home"
-import type { ExerciseResult, Person, TherapyOrder } from "@/features/home"
+import type {
+  AffectedSide,
+  ExerciseResult,
+  Person,
+  StrokeType,
+  TherapyOrder,
+} from "@/features/home"
+import type { EpisodeOrder } from "@/features/patients"
 
 export type Citation = {
   passage_id: number
@@ -64,9 +71,36 @@ export type Result = {
   recorded_by: Person
 }
 
+export type Score = {
+  id: string
+  barthel: number
+  fim: number | null
+  /** Null for a score from an examination. */
+  order_id: string | null
+  recorded_by: Person
+  recorded_at: string
+}
+
+export type Assessment = {
+  order: EpisodeOrder & { episode_id: string }
+  /** Null until a doctor examined the patient. */
+  diagnosis: {
+    diagnosis: string
+    is_stroke: boolean
+    stroke_type: StrokeType | null
+    affected_side: AffectedSide | null
+    recorded_by: Person
+    recorded_at: string
+  } | null
+  /** Null until somebody scored the patient for this order. */
+  score: Score | null
+  may_score: boolean
+}
+
 export type SessionWork = {
   id: string
   episode_id: string
+  order_id: string
   patient: { id: string; full_name: string; date_of_birth: string | null }
   starts_at: string
   status:
@@ -145,6 +179,29 @@ export const trainingQueries = {
             `/api/episodes/${episodeId}/exercise-results`
           )
         ).results,
+    }),
+  /** Newest first. */
+  scores: (episodeId: string) =>
+    queryOptions({
+      retry,
+      queryKey: [...homeKeys.all, "scores", episodeId],
+      queryFn: async () =>
+        (
+          await apiFetch<{ scores: Array<Score> }>(
+            `/api/episodes/${episodeId}/scores`
+          )
+        ).scores,
+    }),
+  assessment: (orderId: string) =>
+    queryOptions({
+      retry,
+      queryKey: [...homeKeys.all, "assessment", orderId],
+      queryFn: async () =>
+        (
+          await apiFetch<{ assessment: Assessment }>(
+            `/api/therapy-orders/${orderId}/assessment`
+          )
+        ).assessment,
     }),
   session: (id: string) =>
     queryOptions({

@@ -102,7 +102,8 @@ type ordersBody struct {
 	NextCursor *string    `json:"next_cursor"`
 }
 
-// listOrders shows every order to whoever assigns staff; to a doctor or therapist, those of the patients they treat.
+// listOrders shows every order to whoever assigns staff; to a doctor or therapist, those of the patients they treat; to a
+// therapist who only scores a patient, the assessment orders.
 func (f *Feature) listOrders(ctx context.Context, acc *ent.Account, in *OrderListInput) (*rest.Body[ordersBody], error) {
 	query := withOrderPatient(f.DB.TherapyOrder.Query()).Order(ent.Desc(therapyorder.FieldID)).Limit(in.Limit + 1)
 	seesAll, err := f.Holds(ctx, acc, rbac.AppointmentsStaffAssign)
@@ -113,7 +114,11 @@ func (f *Feature) listOrders(ctx context.Context, acc *ent.Account, in *OrderLis
 		if err := f.RequirePermission(ctx, acc, rbac.RoadmapsView); err != nil {
 			return nil, err
 		}
-		query.Where(therapyorder.HasEpisodeWith(treatmentepisode.Or(care.TreatsAsDoctor(acc.ID), care.TreatsAsTherapist(acc.ID))))
+		isTreating := therapyorder.HasEpisodeWith(treatmentepisode.Or(care.TreatsAsDoctor(acc.ID), care.TreatsAsTherapist(acc.ID)))
+		isAssessing := therapyorder.And(
+			therapyorder.KindEQ(therapyorder.KindAssessment), therapyorder.HasEpisodeWith(care.AssessesAsTherapist(acc.ID)),
+		)
+		query.Where(therapyorder.Or(isTreating, isAssessing))
 	}
 	query.Where(therapyorder.HasEpisodeWith(treatmentepisode.HasPatientWith(care.NotOwn(acc.ID))))
 	if err := f.LogListView(ctx, acc, "therapy_orders"); err != nil {
@@ -217,7 +222,8 @@ func (f *Feature) storeOrder(ctx context.Context, db *ent.Client, actor care.Act
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if err := f.Log(ctx, db, actor, cs, "therapy_order.created", "therapy_order", order.ID); err != nil {
+	kind := map[string]any{"kind": order.Kind}
+	if err := f.LogWith(ctx, db, actor, cs, "therapy_order.created", "therapy_order", order.ID, kind); err != nil {
 		return uuid.Nil, err
 	}
 	candidates, err := f.candidatesFor(ctx, db, order, cs.Patient)
@@ -283,19 +289,8 @@ func (f *Feature) cancelOrder(ctx context.Context, acc *ent.Account, in *rest.ID
 		if err := f.Bookings.StopSessions(ctx, db, actor, cs, order.ID); err != nil || order.Status != therapyorder.StatusAssigned {
 			return err
 		}
-		// The same therapist may treat the patient for another order of this skill.
-		isStillNeeded, err := db.TherapyOrder.Query().Where(
-			therapyorder.EpisodeIDEQ(order.EpisodeID), therapyorder.SkillEQ(order.Skill), therapyorder.KindEQ(order.Kind),
-			therapyorder.StatusEQ(therapyorder.StatusAssigned),
-		).Exist(ctx)
-		if err != nil || isStillNeeded {
-			return err
-		}
-		responsible, err := care.OpenAssignment(ctx, db, order)
-		if err != nil || responsible == nil {
-			return err
-		}
-		return f.endAssignment(ctx, db, actor, cs, responsible, f.Now(), "Bác sĩ hủy chỉ định")
+		_, err = f.endUnlessStillNeeded(ctx, db, actor, cs, order, "Bác sĩ hủy chỉ định")
+		return err
 	})
 }
 

@@ -10,6 +10,7 @@ import (
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/slotwaitlistentry"
+	"preludehealth/backend/ent/treatmentepisode"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rbac"
 	"preludehealth/backend/internal/platform/rest"
@@ -142,7 +143,7 @@ func (f *Feature) offerSlot(
 	}
 	treatedBy := care.TreatsAsDoctor(staffID)
 	if kind == waitsForSession {
-		treatedBy = care.TreatsAsTherapist(staffID)
+		treatedBy = treatmentepisode.Or(care.TreatsAsTherapist(staffID), care.AssessesAsTherapist(staffID))
 	}
 	treated, err := db.TreatmentEpisode.Query().Where(treatedBy).QueryPatient().Where(patient.IDNEQ(leftBy)).IDs(ctx)
 	if err != nil {

@@ -44665,6 +44665,8 @@ type StageAssessmentMutation struct {
 	addmrs                 *int
 	barthel                *int
 	addbarthel             *int
+	fim                    *int
+	addfim                 *int
 	time_stage             *stageassessment.TimeStage
 	time_stage_source      *stageassessment.TimeStageSource
 	override_reason        *string
@@ -45134,6 +45136,76 @@ func (m *StageAssessmentMutation) ResetBarthel() {
 	m.barthel = nil
 	m.addbarthel = nil
 	delete(m.clearedFields, stageassessment.FieldBarthel)
+}
+
+// SetFim sets the "fim" field.
+func (m *StageAssessmentMutation) SetFim(i int) {
+	m.fim = &i
+	m.addfim = nil
+}
+
+// Fim returns the value of the "fim" field in the mutation.
+func (m *StageAssessmentMutation) Fim() (r int, exists bool) {
+	v := m.fim
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFim returns the old "fim" field's value of the StageAssessment entity.
+// If the StageAssessment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *StageAssessmentMutation) OldFim(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFim is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFim requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFim: %w", err)
+	}
+	return oldValue.Fim, nil
+}
+
+// AddFim adds i to the "fim" field.
+func (m *StageAssessmentMutation) AddFim(i int) {
+	if m.addfim != nil {
+		*m.addfim += i
+	} else {
+		m.addfim = &i
+	}
+}
+
+// AddedFim returns the value that was added to the "fim" field in this mutation.
+func (m *StageAssessmentMutation) AddedFim() (r int, exists bool) {
+	v := m.addfim
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearFim clears the value of the "fim" field.
+func (m *StageAssessmentMutation) ClearFim() {
+	m.fim = nil
+	m.addfim = nil
+	m.clearedFields[stageassessment.FieldFim] = struct{}{}
+}
+
+// FimCleared returns if the "fim" field was cleared in this mutation.
+func (m *StageAssessmentMutation) FimCleared() bool {
+	_, ok := m.clearedFields[stageassessment.FieldFim]
+	return ok
+}
+
+// ResetFim resets all changes to the "fim" field.
+func (m *StageAssessmentMutation) ResetFim() {
+	m.fim = nil
+	m.addfim = nil
+	delete(m.clearedFields, stageassessment.FieldFim)
 }
 
 // SetTimeStage sets the "time_stage" field.
@@ -45746,7 +45818,7 @@ func (m *StageAssessmentMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *StageAssessmentMutation) Fields() []string {
-	fields := make([]string, 0, 15)
+	fields := make([]string, 0, 16)
 	if m.episode != nil {
 		fields = append(fields, stageassessment.FieldEpisodeID)
 	}
@@ -45764,6 +45836,9 @@ func (m *StageAssessmentMutation) Fields() []string {
 	}
 	if m.barthel != nil {
 		fields = append(fields, stageassessment.FieldBarthel)
+	}
+	if m.fim != nil {
+		fields = append(fields, stageassessment.FieldFim)
 	}
 	if m.time_stage != nil {
 		fields = append(fields, stageassessment.FieldTimeStage)
@@ -45812,6 +45887,8 @@ func (m *StageAssessmentMutation) Field(name string) (ent.Value, bool) {
 		return m.Mrs()
 	case stageassessment.FieldBarthel:
 		return m.Barthel()
+	case stageassessment.FieldFim:
+		return m.Fim()
 	case stageassessment.FieldTimeStage:
 		return m.TimeStage()
 	case stageassessment.FieldTimeStageSource:
@@ -45851,6 +45928,8 @@ func (m *StageAssessmentMutation) OldField(ctx context.Context, name string) (en
 		return m.OldMrs(ctx)
 	case stageassessment.FieldBarthel:
 		return m.OldBarthel(ctx)
+	case stageassessment.FieldFim:
+		return m.OldFim(ctx)
 	case stageassessment.FieldTimeStage:
 		return m.OldTimeStage(ctx)
 	case stageassessment.FieldTimeStageSource:
@@ -45919,6 +45998,13 @@ func (m *StageAssessmentMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetBarthel(v)
+		return nil
+	case stageassessment.FieldFim:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFim(v)
 		return nil
 	case stageassessment.FieldTimeStage:
 		v, ok := value.(stageassessment.TimeStage)
@@ -46000,6 +46086,9 @@ func (m *StageAssessmentMutation) AddedFields() []string {
 	if m.addbarthel != nil {
 		fields = append(fields, stageassessment.FieldBarthel)
 	}
+	if m.addfim != nil {
+		fields = append(fields, stageassessment.FieldFim)
+	}
 	return fields
 }
 
@@ -46014,6 +46103,8 @@ func (m *StageAssessmentMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedMrs()
 	case stageassessment.FieldBarthel:
 		return m.AddedBarthel()
+	case stageassessment.FieldFim:
+		return m.AddedFim()
 	}
 	return nil, false
 }
@@ -46044,6 +46135,13 @@ func (m *StageAssessmentMutation) AddField(name string, value ent.Value) error {
 		}
 		m.AddBarthel(v)
 		return nil
+	case stageassessment.FieldFim:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddFim(v)
+		return nil
 	}
 	return fmt.Errorf("unknown StageAssessment numeric field %s", name)
 }
@@ -46066,6 +46164,9 @@ func (m *StageAssessmentMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(stageassessment.FieldBarthel) {
 		fields = append(fields, stageassessment.FieldBarthel)
+	}
+	if m.FieldCleared(stageassessment.FieldFim) {
+		fields = append(fields, stageassessment.FieldFim)
 	}
 	if m.FieldCleared(stageassessment.FieldTimeStage) {
 		fields = append(fields, stageassessment.FieldTimeStage)
@@ -46117,6 +46218,9 @@ func (m *StageAssessmentMutation) ClearField(name string) error {
 	case stageassessment.FieldBarthel:
 		m.ClearBarthel()
 		return nil
+	case stageassessment.FieldFim:
+		m.ClearFim()
+		return nil
 	case stageassessment.FieldTimeStage:
 		m.ClearTimeStage()
 		return nil
@@ -46163,6 +46267,9 @@ func (m *StageAssessmentMutation) ResetField(name string) error {
 		return nil
 	case stageassessment.FieldBarthel:
 		m.ResetBarthel()
+		return nil
+	case stageassessment.FieldFim:
+		m.ResetFim()
 		return nil
 	case stageassessment.FieldTimeStage:
 		m.ResetTimeStage()

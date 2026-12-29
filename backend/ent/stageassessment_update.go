@@ -168,6 +168,33 @@ func (_u *StageAssessmentUpdate) ClearBarthel() *StageAssessmentUpdate {
 	return _u
 }
 
+// SetFim sets the "fim" field.
+func (_u *StageAssessmentUpdate) SetFim(v int) *StageAssessmentUpdate {
+	_u.mutation.ResetFim()
+	_u.mutation.SetFim(v)
+	return _u
+}
+
+// SetNillableFim sets the "fim" field if the given value is not nil.
+func (_u *StageAssessmentUpdate) SetNillableFim(v *int) *StageAssessmentUpdate {
+	if v != nil {
+		_u.SetFim(*v)
+	}
+	return _u
+}
+
+// AddFim adds value to the "fim" field.
+func (_u *StageAssessmentUpdate) AddFim(v int) *StageAssessmentUpdate {
+	_u.mutation.AddFim(v)
+	return _u
+}
+
+// ClearFim clears the value of the "fim" field.
+func (_u *StageAssessmentUpdate) ClearFim() *StageAssessmentUpdate {
+	_u.mutation.ClearFim()
+	return _u
+}
+
 // SetTimeStage sets the "time_stage" field.
 func (_u *StageAssessmentUpdate) SetTimeStage(v stageassessment.TimeStage) *StageAssessmentUpdate {
 	_u.mutation.SetTimeStage(v)
@@ -513,6 +540,15 @@ func (_u *StageAssessmentUpdate) sqlSave(ctx context.Context) (_node int, err er
 	if _u.mutation.BarthelCleared() {
 		_spec.ClearField(stageassessment.FieldBarthel, field.TypeInt)
 	}
+	if value, ok := _u.mutation.Fim(); ok {
+		_spec.SetField(stageassessment.FieldFim, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedFim(); ok {
+		_spec.AddField(stageassessment.FieldFim, field.TypeInt, value)
+	}
+	if _u.mutation.FimCleared() {
+		_spec.ClearField(stageassessment.FieldFim, field.TypeInt)
+	}
 	if value, ok := _u.mutation.TimeStage(); ok {
 		_spec.SetField(stageassessment.FieldTimeStage, field.TypeEnum, value)
 	}
@@ -849,6 +885,33 @@ func (_u *StageAssessmentUpdateOne) AddBarthel(v int) *StageAssessmentUpdateOne 
 // ClearBarthel clears the value of the "barthel" field.
 func (_u *StageAssessmentUpdateOne) ClearBarthel() *StageAssessmentUpdateOne {
 	_u.mutation.ClearBarthel()
+	return _u
+}
+
+// SetFim sets the "fim" field.
+func (_u *StageAssessmentUpdateOne) SetFim(v int) *StageAssessmentUpdateOne {
+	_u.mutation.ResetFim()
+	_u.mutation.SetFim(v)
+	return _u
+}
+
+// SetNillableFim sets the "fim" field if the given value is not nil.
+func (_u *StageAssessmentUpdateOne) SetNillableFim(v *int) *StageAssessmentUpdateOne {
+	if v != nil {
+		_u.SetFim(*v)
+	}
+	return _u
+}
+
+// AddFim adds value to the "fim" field.
+func (_u *StageAssessmentUpdateOne) AddFim(v int) *StageAssessmentUpdateOne {
+	_u.mutation.AddFim(v)
+	return _u
+}
+
+// ClearFim clears the value of the "fim" field.
+func (_u *StageAssessmentUpdateOne) ClearFim() *StageAssessmentUpdateOne {
+	_u.mutation.ClearFim()
 	return _u
 }
 
@@ -1226,6 +1289,15 @@ func (_u *StageAssessmentUpdateOne) sqlSave(ctx context.Context) (_node *StageAs
 	}
 	if _u.mutation.BarthelCleared() {
 		_spec.ClearField(stageassessment.FieldBarthel, field.TypeInt)
+	}
+	if value, ok := _u.mutation.Fim(); ok {
+		_spec.SetField(stageassessment.FieldFim, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedFim(); ok {
+		_spec.AddField(stageassessment.FieldFim, field.TypeInt, value)
+	}
+	if _u.mutation.FimCleared() {
+		_spec.ClearField(stageassessment.FieldFim, field.TypeInt)
 	}
 	if value, ok := _u.mutation.TimeStage(); ok {
 		_spec.SetField(stageassessment.FieldTimeStage, field.TypeEnum, value)

@@ -2,7 +2,14 @@ import { queryOptions } from "@tanstack/react-query"
 
 import { apiFetch } from "@/features/auth"
 import { clinicToday, homeKeys, retry } from "@/features/home"
-import type { ClinicalStage, Closure, Person, Visit } from "@/features/home"
+import type {
+  AffectedSide,
+  ClinicalStage,
+  Closure,
+  Person,
+  StrokeType,
+  Visit,
+} from "@/features/home"
 
 export type Answer = "yes" | "no"
 
@@ -11,8 +18,8 @@ export type Examination = {
   version_no: number
   diagnosis: string
   is_stroke: boolean
-  stroke_type: "ischemic" | "hemorrhagic" | "unknown" | null
-  affected_side: "left" | "right" | "bilateral" | null
+  stroke_type: StrokeType | null
+  affected_side: AffectedSide | null
   onset_at: string | null
   onset_estimated: boolean
   is_new_stroke_suspected: boolean

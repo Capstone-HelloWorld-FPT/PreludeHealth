@@ -1,6 +1,8 @@
 import { useState } from "react"
+import { Link } from "@tanstack/react-router"
 import {
   ActivityIcon,
+  ClipboardCheckIcon,
   ClipboardListIcon,
   DoorOpenIcon,
   FileClockIcon,
@@ -29,13 +31,13 @@ import {
   stageLabels,
   symptomLabels,
 } from "../../labels"
-import type { Task } from "../../types"
+import type { DialogTask, Task } from "../../types"
 import { Group, GroupNote } from "../group"
 import { TaskDialog } from "./task-dialog"
 
 const SHOWN = 6
 
-/** What waits for the account, one line each. A line opens its form. */
+/** What waits for the account, one line each. A line opens its form or its page. */
 export function TaskList({
   tasks: { tasks, isLoading, failed, retry, hidesLogged },
   onShowLogged,
@@ -44,7 +46,7 @@ export function TaskList({
   onShowLogged: () => void
 }) {
   const [showsAll, setShowsAll] = useState(false)
-  const [open, setOpen] = useState<Task | null>(null)
+  const [open, setOpen] = useState<DialogTask | null>(null)
   // A count that leaves something out would mislead.
   const isComplete = !isLoading && !hidesLogged && failed.length === 0
   const show = (
@@ -93,7 +95,7 @@ export function TaskList({
             <TaskRow
               key={`${task.kind}-${task.id}`}
               task={task}
-              onOpen={() => setOpen(task)}
+              onOpen={setOpen}
             />
           ))}
         </ul>
@@ -125,51 +127,72 @@ export function TaskList({
   )
 }
 
-function TaskRow({ task, onOpen }: { task: Task; onOpen: () => void }) {
+const rowClass =
+  "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left text-sm outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+
+function TaskRow({
+  task,
+  onOpen,
+}: {
+  task: Task
+  onOpen: (task: DialogTask) => void
+}) {
+  return (
+    <li>
+      {task.kind === "assessment" ? (
+        <Link
+          to="/assessments/$orderId"
+          params={{ orderId: task.id }}
+          className={rowClass}
+        >
+          <TaskLine task={task} />
+        </Link>
+      ) : (
+        <button type="button" className={rowClass} onClick={() => onOpen(task)}>
+          <TaskLine task={task} />
+        </button>
+      )}
+    </li>
+  )
+}
+
+function TaskLine({ task }: { task: Task }) {
   const now = useNow()
   const { icon: Icon, title, detail } = describe(task)
   const due = task.kind === "breach" ? nextDeadline(task.item) : null
   const isLate = due !== null && Date.parse(due) < now
 
   return (
-    <li>
-      <button
-        type="button"
-        className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left text-sm outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
-        onClick={onOpen}
+    <>
+      <Icon
+        aria-hidden
+        className={cn(
+          "size-4 shrink-0 text-muted-foreground",
+          (task.kind === "breach" || task.kind === "alert") &&
+            "text-destructive"
+        )}
+      />
+      <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
+        <span className="block truncate font-medium sm:shrink-0">{title}</span>
+        <span className="block truncate text-muted-foreground">
+          {task.kind === "breach"
+            ? task.item.data_kinds
+            : task.item.patient.full_name}
+          {" · "}
+          {detail}
+        </span>
+      </span>
+      <span
+        className={cn(
+          "shrink-0 text-xs text-muted-foreground",
+          isLate && "font-medium text-destructive"
+        )}
       >
-        <Icon
-          aria-hidden
-          className={cn(
-            "size-4 shrink-0 text-muted-foreground",
-            (task.kind === "breach" || task.kind === "alert") &&
-              "text-destructive"
-          )}
-        />
-        <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
-          <span className="block truncate font-medium sm:shrink-0">
-            {title}
-          </span>
-          <span className="block truncate text-muted-foreground">
-            {task.kind === "breach"
-              ? task.item.data_kinds
-              : task.item.patient.full_name}
-            {" · "}
-            {detail}
-          </span>
-        </span>
-        <span
-          className={cn(
-            "shrink-0 text-xs text-muted-foreground",
-            isLate && "font-medium text-destructive"
-          )}
-        >
-          {due
-            ? `${isLate ? "Quá hạn" : "Hạn"} ${formatMoment(due)}`
-            : formatAge(task.since)}
-        </span>
-      </button>
-    </li>
+        {due
+          ? `${isLate ? "Quá hạn" : "Hạn"} ${formatMoment(due)}`
+          : formatAge(task.since)}
+      </span>
+    </>
   )
 }
 
@@ -198,6 +221,12 @@ function describe(task: Task): {
       return {
         icon: ClipboardListIcon,
         title: "Chỉ định chưa có kỹ thuật viên",
+        detail: skillLabels[task.item.skill],
+      }
+    case "assessment":
+      return {
+        icon: ClipboardCheckIcon,
+        title: "Lượng giá cần làm",
         detail: skillLabels[task.item.skill],
       }
     case "proposal":

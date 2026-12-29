@@ -73,7 +73,14 @@ func (cs *Case) RequireNotClosing(ctx context.Context, db *ent.Client) error {
 
 // Log records what the actor did to this patient, in the caller's transaction.
 func (c *Clinic) Log(ctx context.Context, db *ent.Client, actor Actor, cs *Case, action, entity string, id uuid.UUID) error {
-	entry := audit.By(actor.Account.ID, action)
+	return c.LogWith(ctx, db, actor, cs, action, entity, id, map[string]any{})
+}
+
+// LogWith is Log with details that say nothing about the patient, such as the kind of an order.
+func (c *Clinic) LogWith(
+	ctx context.Context, db *ent.Client, actor Actor, cs *Case, action, entity string, id uuid.UUID, details map[string]any,
+) error {
+	entry := audit.By(actor.Account.ID, action).With(details)
 	entry.ActorRole = &actor.role
 	return c.about(entry, cs, entity, id).Record(ctx, db)
 }

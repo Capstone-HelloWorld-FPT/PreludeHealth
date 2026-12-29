@@ -130,7 +130,8 @@ func (f *Feature) report(ctx context.Context, acc *ent.Account, in *ReportInput)
 		care.Party{Relation: care.Decider}, care.Party{Relation: care.Patient},
 		care.Party{Relation: care.MainDoctor, Permission: rbac.RoadmapsApprove},
 		care.Party{Relation: care.Therapist, Permission: rbac.TherapySessionsRecord},
-		care.Party{Relation: care.CoveringTherapist, Permission: rbac.TherapySessionsRecord})
+		care.Party{Relation: care.CoveringTherapist, Permission: rbac.TherapySessionsRecord},
+		care.Party{Relation: care.AssessingTherapist, Permission: rbac.TherapySessionsRecord})
 	if err != nil {
 		return nil, err
 	}

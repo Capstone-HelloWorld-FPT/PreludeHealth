@@ -53,7 +53,8 @@ type sessionsBody struct {
 	NextCursor *string      `json:"next_cursor"`
 }
 
-// listSessions shows every session to the reception; to a therapist, those with their own patients and those they cover.
+// listSessions shows every session to the reception; to a therapist, those with their own patients and those they cover. A
+// therapist who only scores a patient sees just the sessions for that.
 func (f *Feature) listSessions(ctx context.Context, acc *ent.Account, in *SessionListInput) (*rest.Body[sessionsBody], error) {
 	from, to := care.ParseDay(in.From), care.ParseDay(in.To)
 	query := f.DB.TherapySession.Query().Where(
@@ -70,8 +71,12 @@ func (f *Feature) listSessions(ctx context.Context, acc *ent.Account, in *Sessio
 		if err := f.RequirePermission(ctx, acc, rbac.RoadmapsView); err != nil {
 			return nil, err
 		}
+		isTreating := therapysession.HasEpisodeWith(care.TreatsAsTherapist(acc.ID))
+		isAssessing := therapysession.And(
+			therapysession.IsAssessmentOnlyEQ(true), therapysession.HasEpisodeWith(care.AssessesAsTherapist(acc.ID)),
+		)
 		query.Where(therapysession.Or(
-			therapysession.And(therapysession.TherapistIDEQ(acc.ID), therapysession.HasEpisodeWith(care.TreatsAsTherapist(acc.ID))),
+			therapysession.And(therapysession.TherapistIDEQ(acc.ID), therapysession.Or(isTreating, isAssessing)),
 			therapysession.CoveringTherapistIDEQ(acc.ID),
 		))
 	}
@@ -263,10 +268,46 @@ func (f *Feature) UpcomingSessions(ctx context.Context, db *ent.Client, orderIDs
 // StopSessions cancels what is still booked for an order the doctor cancelled, and tells the patient's side once.
 func (f *Feature) StopSessions(ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, orderID uuid.UUID) error {
 	sessions, err := f.UpcomingSessions(ctx, db, orderID)
-	if err != nil || len(sessions) == 0 {
+	if err != nil {
 		return err
 	}
-	note := "Bác sĩ hủy chỉ định"
+	return f.stopSessions(ctx, db, actor, cs, sessions, "Bác sĩ hủy chỉ định")
+}
+
+// FinishAssessment closes the sessions of an order that was just scored: the one the patient is here for is done, and
+// those they no longer need are cancelled. Nobody could close them later, because the therapist loses access.
+func (f *Feature) FinishAssessment(ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, orderID uuid.UUID) error {
+	ofOrder := therapysession.OrderIDEQ(orderID)
+	open, err := db.TherapySession.Query().Where(ofOrder, therapysession.StatusEQ(therapysession.StatusCheckedIn)).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, s := range open {
+		err := s.Update().SetStatus(therapysession.StatusRecorded).SetRecordedBy(actor.Account.ID).SetRecordedAt(f.Now()).Exec(ctx)
+		if err != nil {
+			return err
+		}
+		if err := f.Log(ctx, db, actor, cs, "therapy_session.recorded", "therapy_session", s.ID); err != nil {
+			return err
+		}
+	}
+
+	unneeded, err := db.TherapySession.Query().Where(
+		ofOrder, therapysession.StatusEQ(therapysession.StatusBooked), therapysession.EndsAtGT(f.Now()),
+	).Order(ent.Asc(therapysession.FieldStartsAt)).All(ctx)
+	if err != nil {
+		return err
+	}
+	return f.stopSessions(ctx, db, actor, cs, unneeded, "Đã lưu điểm lượng giá")
+}
+
+// stopSessions needs the sessions in the order they start.
+func (f *Feature) stopSessions(
+	ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, sessions []*ent.TherapySession, note string,
+) error {
+	if len(sessions) == 0 {
+		return nil
+	}
 	for _, s := range sessions {
 		if err := f.endSession(ctx, db, actor, cs, s, therapysession.CancelReasonTreatmentStopped, &note); err != nil {
 			return err

@@ -13,7 +13,9 @@ import {
   ageOf,
   formatBirthDate,
   formatMoment,
+  sideLabels,
   stageLabels,
+  strokeTypeLabels,
 } from "@/features/home"
 import type { Access } from "@/features/home"
 import { openEpisode, patientQueries } from "@/features/patients"
@@ -22,14 +24,7 @@ import { RoadmapSection } from "@/features/training"
 
 import { examinationQueries } from "../api/examinations"
 import type { Examination } from "../api/examinations"
-import {
-  answerLabels,
-  factors,
-  regionLabels,
-  sideLabels,
-  strokeTypeLabels,
-  timeStageLabels,
-} from "../labels"
+import { answerLabels, factors, regionLabels, timeStageLabels } from "../labels"
 import { Closure, EndTreatment, TreatmentState } from "./closure"
 import { ExaminationForm } from "./examination-form"
 
@@ -111,6 +106,7 @@ function Examinations({
 }) {
   const navigate = useNavigate()
   const [isExamining, setIsExamining] = useState(examines)
+  const [ordersAssessment, setOrdersAssessment] = useState(false)
   const active = openEpisode(patient)
   const episode = active ?? patient.episodes.at(0)
   const seesVisits =
@@ -162,6 +158,15 @@ function Examinations({
                 if (isMain) close()
                 else await navigate({ to: "/home" })
               }}
+              onSavedToAssess={
+                isMain &&
+                access.nodes.includes("patients.therapy_orders.manage")
+                  ? () => {
+                      setOrdersAssessment(true)
+                      close()
+                    }
+                  : undefined
+              }
             />
           )
         }
@@ -174,6 +179,7 @@ function Examinations({
               doctorId={active?.doctor?.id}
               accountId={accountId}
               nodes={access.nodes}
+              ordersAssessment={ordersAssessment}
             />
             <Group
               title="Lần khám"
@@ -181,7 +187,13 @@ function Examinations({
               actions={
                 seesVisits &&
                 (isMain || covered) && (
-                  <Button size="sm" onClick={() => setIsExamining(true)}>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setOrdersAssessment(false)
+                      setIsExamining(true)
+                    }}
+                  >
                     Khám mới
                   </Button>
                 )

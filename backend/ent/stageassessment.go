@@ -34,6 +34,8 @@ type StageAssessment struct {
 	Mrs *int `json:"mrs,omitempty"`
 	// Barthel holds the value of the "barthel" field.
 	Barthel *int `json:"barthel,omitempty"`
+	// Fim holds the value of the "fim" field.
+	Fim *int `json:"fim,omitempty"`
 	// TimeStage holds the value of the "time_stage" field.
 	TimeStage *stageassessment.TimeStage `json:"time_stage,omitempty"`
 	// TimeStageSource holds the value of the "time_stage_source" field.
@@ -137,7 +139,7 @@ func (*StageAssessment) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case stageassessment.FieldClinicalRecordID, stageassessment.FieldOrderID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case stageassessment.FieldNihss, stageassessment.FieldMrs, stageassessment.FieldBarthel, stageassessment.FieldConfirmedBy, stageassessment.FieldCreatedBy:
+		case stageassessment.FieldNihss, stageassessment.FieldMrs, stageassessment.FieldBarthel, stageassessment.FieldFim, stageassessment.FieldConfirmedBy, stageassessment.FieldCreatedBy:
 			values[i] = new(sql.NullInt64)
 		case stageassessment.FieldTimeStage, stageassessment.FieldTimeStageSource, stageassessment.FieldOverrideReason, stageassessment.FieldClinicalStage, stageassessment.FieldClinicalStageStatus, stageassessment.FieldClinicalStageNote:
 			values[i] = new(sql.NullString)
@@ -206,6 +208,13 @@ func (_m *StageAssessment) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Barthel = new(int)
 				*_m.Barthel = int(value.Int64)
+			}
+		case stageassessment.FieldFim:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field fim", values[i])
+			} else if value.Valid {
+				_m.Fim = new(int)
+				*_m.Fim = int(value.Int64)
 			}
 		case stageassessment.FieldTimeStage:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -354,6 +363,11 @@ func (_m *StageAssessment) String() string {
 	builder.WriteString(", ")
 	if v := _m.Barthel; v != nil {
 		builder.WriteString("barthel=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.Fim; v != nil {
+		builder.WriteString("fim=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

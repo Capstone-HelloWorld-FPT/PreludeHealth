@@ -33,7 +33,7 @@ func (c *Clinic) Once(
 				return uuid.Nil, err
 			}
 			if earlier.Action != action || earlier.OutcomeID == nil {
-				return uuid.Nil, rest.Refuse("client_key_reused", "Khóa yêu cầu này đã được dùng cho một thao tác khác.")
+				return uuid.Nil, ErrKeyReused()
 			}
 			return *earlier.OutcomeID, nil
 		}
@@ -44,6 +44,27 @@ func (c *Clinic) Once(
 		}
 		return id, tx.ClientRequest.Update().Where(isMine).SetOutcomeID(id).Exec(ctx)
 	})
+}
+
+func ErrKeyReused() error {
+	return rest.Refuse("client_key_reused", "Khóa yêu cầu này đã được dùng cho một thao tác khác.")
+}
+
+// Replayed returns what Once already made under this key. Ask it before refusing an action that ends the caller's own
+// access, or sending the same request again is refused although it was stored.
+func (c *Clinic) Replayed(ctx context.Context, accountID int64, key uuid.UUID, action string) (uuid.UUID, bool, error) {
+	earlier, err := c.DB.ClientRequest.Query().
+		Where(clientrequest.AccountIDEQ(accountID), clientrequest.ClientKeyEQ(key)).Only(ctx)
+	if ent.IsNotFound(err) {
+		return uuid.Nil, false, nil
+	}
+	if err != nil {
+		return uuid.Nil, false, err
+	}
+	if earlier.Action != action || earlier.OutcomeID == nil {
+		return uuid.Nil, false, ErrKeyReused()
+	}
+	return *earlier.OutcomeID, true, nil
 }
 
 // InTx runs work in a transaction.

@@ -12,10 +12,8 @@ import {
   errorMessage,
   formatBirthDate,
   resultLabels,
-  skillLabels,
   useChange,
 } from "@/features/home"
-import { patientQueries } from "@/features/patients"
 import type { Patient } from "@/features/patients"
 
 import { trainingQueries } from "../api/training"
@@ -28,9 +26,17 @@ import {
   ProposalDialog,
   ReasonDialog,
 } from "./forms"
+import { Orders, Scores } from "./orders"
 
 type Step =
-  "draft" | "approve" | "consent" | "pause" | "review" | "order" | "propose"
+  | "draft"
+  | "approve"
+  | "consent"
+  | "pause"
+  | "review"
+  | "order"
+  | "assess"
+  | "propose"
 
 /** The exercises of one patient: what the doctor planned, who trains them, and how it goes. */
 export function RoadmapSection({
@@ -39,19 +45,24 @@ export function RoadmapSection({
   doctorId,
   accountId,
   nodes,
+  ordersAssessment = false,
 }: {
   patient: Patient
   episodeId: string
   doctorId?: number
   accountId: number
   nodes: Array<string>
+  /** Opens the form for an assessment order at once. */
+  ordersAssessment?: boolean
 }) {
   const isMain = doctorId === accountId
   const decides = isMain && nodes.includes("patients.roadmaps.approve")
   const recordsConsent =
     decides || nodes.includes("patients.treatment_consents.record")
   const orders = isMain && nodes.includes("patients.therapy_orders.manage")
-  const [step, setStep] = useState<Step | null>(null)
+  const [step, setStep] = useState<Step | null>(
+    ordersAssessment ? "assess" : null
+  )
   const current = useQuery(trainingQueries.current(episodeId))
   const versions = useQuery({
     ...trainingQueries.versions(episodeId),
@@ -174,7 +185,14 @@ export function RoadmapSection({
           </Group>
           <Orders
             episodeId={episodeId}
+            mayScore={isMain && nodes.includes("patients.visits.manage")}
             onOrder={orders ? () => setStep("order") : undefined}
+          />
+          <Scores
+            episodeId={episodeId}
+            isTherapist={
+              !isMain && nodes.includes("patients.therapy_sessions.record")
+            }
           />
           <Results episodeId={episodeId} />
 
@@ -214,10 +232,11 @@ export function RoadmapSection({
               onClose={close}
             />
           )}
-          {step === "order" && (
+          {(step === "order" || step === "assess") && (
             <OrderDialog
               episodeId={episodeId}
               hasRoadmap={roadmap !== null}
+              startsWithAssessment={step === "assess"}
               onClose={close}
             />
           )}
@@ -308,69 +327,6 @@ function Running({
         <ExerciseRow key={item.id} item={item} />
       ))}
     </>
-  )
-}
-
-const orderStatus = {
-  waiting: "Chờ kỹ thuật viên",
-  assigned: "",
-  completed: "Hoàn thành",
-  cancelled: "Đã hủy",
-}
-
-function Orders({
-  episodeId,
-  onOrder,
-}: {
-  episodeId: string
-  onOrder?: () => void
-}) {
-  const orders = useQuery(patientQueries.orders(episodeId))
-  // Whoever only looks may not list orders.
-  if (orders.isError && !onOrder) return null
-  return (
-    <Group
-      title="Chỉ định tập"
-      count={orders.data?.length}
-      actions={
-        onOrder && (
-          <Button variant="outline" size="sm" onClick={onOrder}>
-            Chỉ định tập
-          </Button>
-        )
-      }
-    >
-      <Loaded query={orders}>
-        {(list) =>
-          list.length === 0 ? (
-            <EmptyState title="Chưa có chỉ định nào" />
-          ) : (
-            <ul>
-              {list.map((order) => (
-                <li
-                  key={order.id}
-                  className="flex min-h-11 flex-wrap items-center gap-x-3 px-3 py-1.5 text-sm"
-                >
-                  <span className="font-medium">
-                    {skillLabels[order.skill]}
-                    {order.kind === "assessment" && " (lượng giá)"}
-                  </span>
-                  <span className="text-muted-foreground">
-                    {[
-                      order.therapist?.full_name,
-                      order.session_count && `${order.session_count} buổi tập`,
-                      orderStatus[order.status],
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )
-        }
-      </Loaded>
-    </Group>
   )
 }
 

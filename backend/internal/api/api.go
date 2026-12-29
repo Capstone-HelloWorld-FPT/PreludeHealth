@@ -121,7 +121,7 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 	treating.Register(authed)
 	visits := &bookings.Feature{Clinic: clinic}
 	visits.Register(authed)
-	(&staffing.Feature{Clinic: clinic, Bookings: visits}).Register(authed)
+	(&staffing.Feature{Clinic: clinic, Bookings: visits, Treatment: treating}).Register(authed)
 
 	assistant := &chat.Feature{
 		Checker:  checker,
