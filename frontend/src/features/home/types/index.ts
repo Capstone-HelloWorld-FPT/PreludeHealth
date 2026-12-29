@@ -330,9 +330,46 @@ export type Task =
   | TaskOf<"time_stage", WaitingTimeStage>
   | TaskOf<"breach", DataBreach>
   | TaskOf<"closure", Closure>
+  | TaskOf<"complaint", Complaint>
 
 /** A task with a form of its own, instead of a page. */
-export type DialogTask = Exclude<Task, { kind: "assessment" }>
+export type DialogTask = Exclude<Task, { kind: "assessment" | "complaint" }>
+
+export type ComplaintCategory = "clinical" | "administrative"
+
+export type ToldVia = "app" | "phone" | "paper"
+
+export type ComplaintAction = "acknowledge" | "answer" | "reroute" | "extend"
+
+export type Complaint = {
+  id: string
+  channel: "app" | "counter" | "phone"
+  category: ComplaintCategory
+  received_on: string
+  ack_due_on: string
+  answer_due_on: string
+  extended_due_on: string | null
+  status: "received" | "acknowledged" | "answered"
+  is_overdue: boolean
+  needs_paper_answer: boolean
+  actions: Array<ComplaintAction>
+  details?: {
+    is_about_head: boolean
+    sender_name: string
+    sender_phone: string | null
+    can_tell_in_app: boolean
+    patient?: Patient
+    content: string
+    acknowledged_at: string | null
+    acknowledged_via: ToldVia | null
+    extension_reason: string | null
+    extension_told_via: ToldVia | null
+    answer: string | null
+    answered_at: string | null
+    answered_via: ToldVia | null
+    reroute_reason: string | null
+  }
+}
 
 /** One of the patient's own bookings. */
 export type Appointment = {

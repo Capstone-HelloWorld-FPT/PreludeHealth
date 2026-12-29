@@ -1,4 +1,5 @@
 import { useState } from "react"
+import type { ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 
 import { EmptyState } from "@/components/empty-state"
@@ -24,7 +25,13 @@ const kindLabels: Record<Appointment["kind"], string> = {
 }
 
 /** The patient's own bookings, for an account without any staff permission. */
-export function PatientHome({ asks }: { asks: boolean }) {
+export function PatientHome({
+  asks,
+  children,
+}: {
+  asks: boolean
+  children?: ReactNode
+}) {
   const { data, error, isPending, refetch } = useQuery(
     homeQueries.appointments()
   )
@@ -35,15 +42,20 @@ export function PatientHome({ asks }: { asks: boolean }) {
   if (isPending) return <Skeleton className="mt-8 h-9 w-full" />
 
   if (isNobody) {
-    return asks ? (
-      <AskBar />
-    ) : (
-      <div className="mt-8">
-        <EmptyState
-          title="Tài khoản của bạn chưa có nội dung nào"
-          description="Phòng khám có thể cấp quyền truy cập cho bạn."
-        />
-      </div>
+    return (
+      <>
+        {asks ? (
+          <AskBar />
+        ) : (
+          <div className="mt-8">
+            <EmptyState
+              title="Tài khoản của bạn chưa có nội dung nào"
+              description="Phòng khám có thể cấp quyền truy cập cho bạn."
+            />
+          </div>
+        )}
+        {children}
+      </>
     )
   }
 
@@ -101,6 +113,7 @@ export function PatientHome({ asks }: { asks: boolean }) {
           </ul>
         </Group>
       )}
+      {children}
     </>
   )
 }

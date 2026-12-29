@@ -3,6 +3,8 @@ import type {
   CallTask,
   CloseReason,
   ClinicalStage,
+  Complaint,
+  ComplaintCategory,
   DayEntry,
   DayStatus,
   ExerciseResult,
@@ -111,4 +113,15 @@ export const resultLabels: Record<ExerciseResult, string> = {
   done: "Đã tập",
   partial: "Tập một phần",
   not_done: "Chưa tập",
+}
+
+export const complaintCategoryLabels: Record<ComplaintCategory, string> = {
+  clinical: "Chuyên môn",
+  administrative: "Hành chính",
+}
+
+export const complaintStatusLabels: Record<Complaint["status"], string> = {
+  received: "Mới nhận",
+  acknowledged: "Đang xử lý",
+  answered: "Đã trả lời",
 }

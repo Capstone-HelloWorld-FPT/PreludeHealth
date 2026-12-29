@@ -8,6 +8,7 @@ import {
   FileClockIcon,
   HeartPulseIcon,
   MessageSquareTextIcon,
+  MessageSquareWarningIcon,
   NotebookPenIcon,
   PhoneIcon,
   ShieldAlertIcon,
@@ -20,13 +21,15 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 
-import { formatAge, formatMoment } from "../../clinic-time"
+import { formatAge, formatMoment, formatShortDay } from "../../clinic-time"
+import { complaintDue } from "../../complaint-due"
 import { useNow } from "../../hooks/use-now"
 import { nextDeadline } from "../../hooks/use-tasks"
 import type { Tasks } from "../../hooks/use-tasks"
 import {
   callLabels,
   closeReasonLabels,
+  complaintCategoryLabels,
   skillLabels,
   stageLabels,
   timeStageLabels,
@@ -108,7 +111,7 @@ export function TaskList({
       ) : hidesLogged ? (
         <EmptyState
           title="Một số việc đang được ẩn"
-          description="Gồm chỉ định tập, đề nghị, đổi bác sĩ và đóng đợt điều trị. Việc mở xem sẽ được ghi vào nhật ký."
+          description="Gồm chỉ định tập, đề nghị, đổi bác sĩ, đóng đợt điều trị và khiếu nại. Việc mở xem sẽ được ghi vào nhật ký."
           action={show}
         />
       ) : (
@@ -148,6 +151,10 @@ function TaskRow({
         >
           <TaskLine task={task} />
         </Link>
+      ) : task.kind === "complaint" ? (
+        <Link to="/complaints" className={rowClass}>
+          <TaskLine task={task} />
+        </Link>
       ) : (
         <button type="button" className={rowClass} onClick={() => onOpen(task)}>
           <TaskLine task={task} />
@@ -160,8 +167,7 @@ function TaskRow({
 function TaskLine({ task }: { task: Task }) {
   const now = useNow()
   const { icon: Icon, title, detail } = describe(task)
-  const due = task.kind === "breach" ? nextDeadline(task.item) : null
-  const isLate = due !== null && Date.parse(due) < now
+  const deadline = deadlineOf(task, now)
 
   return (
     <>
@@ -176,9 +182,7 @@ function TaskLine({ task }: { task: Task }) {
       <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
         <span className="block truncate font-medium sm:shrink-0">{title}</span>
         <span className="block truncate text-muted-foreground">
-          {task.kind === "breach"
-            ? task.item.data_kinds
-            : task.item.patient.full_name}
+          {subjectOf(task)}
           {" · "}
           {detail}
         </span>
@@ -186,15 +190,37 @@ function TaskLine({ task }: { task: Task }) {
       <span
         className={cn(
           "shrink-0 text-xs text-muted-foreground",
-          isLate && "font-medium text-destructive"
+          deadline?.isLate && "font-medium text-destructive"
         )}
       >
-        {due
-          ? `${isLate ? "Quá hạn" : "Hạn"} ${formatMoment(due)}`
+        {deadline
+          ? `${deadline.isLate ? "Quá hạn" : "Hạn"} ${deadline.when}`
           : formatAge(task.since)}
       </span>
     </>
   )
+}
+
+function subjectOf(task: Task) {
+  switch (task.kind) {
+    case "breach":
+      return task.item.data_kinds
+    case "complaint":
+      return complaintCategoryLabels[task.item.category]
+    default:
+      return task.item.patient.full_name
+  }
+}
+
+function deadlineOf(task: Task, now: number) {
+  if (task.kind === "complaint") {
+    const day = complaintDue(task.item)
+    if (!day) return null
+    return { when: formatShortDay(day), isLate: task.item.is_overdue }
+  }
+  const due = task.kind === "breach" ? nextDeadline(task.item) : null
+  if (!due) return null
+  return { when: formatMoment(due), isLate: Date.parse(due) < now }
 }
 
 function describe(task: Task): {
@@ -274,6 +300,12 @@ function describe(task: Task): {
         icon: DoorOpenIcon,
         title: "Đợt điều trị chờ đóng",
         detail: closeReasonLabels[task.item.reason],
+      }
+    case "complaint":
+      return {
+        icon: MessageSquareWarningIcon,
+        title: "Khiếu nại cần trả lời",
+        detail: `Nhận ngày ${formatShortDay(task.item.received_on)}`,
       }
     case "breach":
       return {
