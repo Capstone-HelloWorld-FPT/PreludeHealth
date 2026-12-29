@@ -290,24 +290,64 @@ it("records what the main doctor found, and never guesses the rest", async () =>
   })
 })
 
-it("warns about an emergency, and lets a covering doctor go once the visit is over", async () => {
-  const api = open(other, doctorMay)
-  const user = userEvent.setup()
-  await user.click(await screen.findByRole("button", { name: "Khám mới" }))
-  expect(screen.queryByText("Điều trị ngoại trú")).toBeNull()
-  await pick("Có nghi đột quỵ mới không?", "Có")
-  expect(screen.getByRole("alert")).toHaveTextContent("cấp cứu")
+const emergency = {
+  [SAVE]: {
+    status: 201,
+    body: { examination: { ...last, id: "y", is_emergency: true } },
+  },
+  "PUT /api/examinations/y/hospital-transfer": { status: 204 },
+}
+
+async function saveNewStroke(user: ReturnType<typeof userEvent.setup>) {
   await pick(/^Giai đoạn lâm sàng/, "Liệt cứng")
   await user.type(screen.getByLabelText(stageReason), "Stiff")
+  expect(screen.getByRole("link", { name: "Gọi 113 ngay" })).toHaveAttribute(
+    "href",
+    "tel:113"
+  )
   await user.click(
     screen.getByRole("button", { name: "Lưu và hoàn tất lịch khám" })
   )
+}
+
+it("keeps showing an emergency to a covering doctor whose visit is over", async () => {
+  const api = open(other, doctorMay, {}, emergency)
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole("button", { name: "Khám mới" }))
+  await pick("Có nghi đột quỵ mới không?", "Có")
+  await saveNewStroke(user)
+
+  const transferred = await screen.findByRole("button", {
+    name: "Đã chuyển viện",
+  })
+  expect(screen.getByRole("alert")).toHaveTextContent("Đã báo bác sĩ chính")
+  await user.click(transferred)
+  expect(await screen.findByRole("status")).toHaveTextContent("nằm viện")
+  await user.click(screen.getByRole("button", { name: "Xong" }))
   expect(await screen.findByText("Home")).toBeInTheDocument()
   // The record is closed to them now, so nothing asks for it again.
   const reads = api.requests.filter(
     ({ route }) => route === "GET /api/episodes/e/examinations"
   )
   expect(reads).toHaveLength(1)
+})
+
+it("doesn't let outpatient treatment hold up an emergency", async () => {
+  const api = open(me, doctorMay, {}, emergency)
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole("button", { name: "Khám mới" }))
+  await pick("Có an toàn để điều trị ngoại trú?", "Có")
+  await pick("Có nghi đột quỵ mới không?", "Có")
+  expect(screen.queryByText("Điều trị ngoại trú")).toBeNull()
+  await saveNewStroke(user)
+
+  await user.click(await screen.findByRole("button", { name: "Xong" }))
+  expect(
+    await screen.findByRole("button", { name: "Khám mới" })
+  ).toBeInTheDocument()
+  const sent = api.requests.find(({ route }) => route === SAVE)?.body
+  expect(sent).toMatchObject({ is_new_stroke_suspected: true })
+  expect(sent).not.toHaveProperty("outpatient_fitness")
 })
 
 it("shows a therapist the examination, without a way to change it", async () => {

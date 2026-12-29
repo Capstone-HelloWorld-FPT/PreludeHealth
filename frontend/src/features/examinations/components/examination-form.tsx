@@ -45,6 +45,7 @@ export function ExaminationForm({
   onCancel,
   onDone,
   onSavedToAssess,
+  onEmergency,
 }: {
   episodeId: string
   /** The visit that saving completes. */
@@ -55,6 +56,7 @@ export function ExaminationForm({
   onDone: () => void | Promise<void>
   /** Orders an assessment next, for whoever may order one. The visit stays open for the scores. */
   onSavedToAssess?: () => void
+  onEmergency: (examination: Examination) => void
 }) {
   const id = useId()
   const [clientKey] = useState(() => crypto.randomUUID())
@@ -91,10 +93,15 @@ export function ExaminationForm({
   const [newStroke, setNewStroke] = useState<Answer | null>(null)
   const [answers, setAnswers] = useState<Answers>({})
   const [fit, setFit] = useState<Answer | "later">("later")
-  const save = useChange({ success: "Đã lưu lần khám.", onDone })
-  const saveToAssess = useChange({
+  const save = useChange<{ examination: Examination }>({
     success: "Đã lưu lần khám.",
-    onDone: onSavedToAssess,
+    onDone: ({ examination }) =>
+      examination.is_emergency ? onEmergency(examination) : onDone(),
+  })
+  const saveToAssess = useChange<{ examination: Examination }>({
+    success: "Đã lưu lần khám.",
+    onDone: ({ examination }) =>
+      examination.is_emergency ? onEmergency(examination) : onSavedToAssess?.(),
   })
   const isPending = save.isPending || saveToAssess.isPending
   const [lacksDiagnosis, setLacksDiagnosis] = useState(false)
@@ -109,6 +116,7 @@ export function ExaminationForm({
     : onsetAt !== undefined && openedAt - Date.parse(onsetAt) < DAY
   const isFresh = isStroke && onsetAt !== undefined && mayBeFresh
   const isEmergency = newStroke === "yes" || isFresh
+  const decidesFitness = isMain && !isEmergency
 
   const field = (name: keyof typeof text) => ({
     id: `${id}-${name}`,
@@ -151,7 +159,7 @@ export function ExaminationForm({
         is_diagnosis_only: isDiagnosisOnly || undefined,
         findings: toFindings(answers),
         outpatient_fitness:
-          isMain && fit !== "later" && !isDiagnosisOnly
+          decidesFitness && fit !== "later" && !isDiagnosisOnly
             ? {
                 is_fit: fit === "yes",
                 reason: text.fitReason,
@@ -277,13 +285,17 @@ export function ExaminationForm({
         {isEmergency && (
           <Alert variant="destructive" className="my-2">
             <TriangleAlertIcon aria-hidden />
-            <AlertTitle>Xử trí cấp cứu ngay</AlertTitle>
+            <AlertTitle>
+              <a href="tel:113" className="underline">
+                Gọi 113 ngay
+              </a>
+            </AlertTitle>
             <AlertDescription>
               {isFresh &&
                 isHourUnknown &&
                 "Không rõ giờ khởi phát nên có thể chưa quá 24 giờ. "}
-              Đưa người bệnh đến bệnh viện trước, lưu hồ sơ sau. Khi lưu, lộ
-              trình sẽ tạm dừng.
+              Lưu lần khám để tạm dừng lộ trình
+              {isMain ? "" : " và báo bác sĩ chính"}.
             </AlertDescription>
           </Alert>
         )}
@@ -350,7 +362,7 @@ export function ExaminationForm({
         </div>
       </Section>
 
-      {isMain && (
+      {decidesFitness && (
         <Section title="Điều trị ngoại trú">
           <Choice
             label="Có an toàn để điều trị ngoại trú?"

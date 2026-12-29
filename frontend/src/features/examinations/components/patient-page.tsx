@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { flushSync } from "react-dom"
 import { useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 
@@ -17,10 +18,14 @@ import type { Patient } from "@/features/patients"
 import { RoadmapSection } from "@/features/training"
 
 import { examinationQueries } from "../api/examinations"
+import type { Examination } from "../api/examinations"
 import { Closure, EndTreatment, TreatmentState } from "./closure"
+import { EmergencyPanel } from "./emergency-panel"
 import { ExaminationDetails } from "./examination-details"
 import { ExaminationForm } from "./examination-form"
 import { TreatmentGoals } from "./treatment-goals"
+
+type Emergency = { examination: Examination; isMain: boolean }
 
 /** What doctors found out about one patient. `examines` starts a new examination at once. */
 export function PatientPage({
@@ -30,19 +35,44 @@ export function PatientPage({
   patientId: string
   examines: boolean
 }) {
+  const navigate = useNavigate()
+  const [emergency, setEmergency] = useState<Emergency | null>(null)
+  const [mayStillExamine, setMayStillExamine] = useState(examines)
+
+  // A covering doctor sees the patient only until the visit is over.
+  const leave = (isMain: boolean) => {
+    if (!isMain) return navigate({ to: "/home" })
+    setMayStillExamine(false)
+    setEmergency(null)
+    return navigate({
+      to: "/patients/$patientId",
+      params: { patientId },
+      replace: true,
+    })
+  }
+
   return (
     <WorkPage
       title="Người bệnh"
       needs={["patients.roadmaps.view", "patients.roadmaps.view_all"]}
     >
-      {(access, user) => (
-        <Content
-          patientId={patientId}
-          access={access}
-          accountId={user.id}
-          examines={examines}
-        />
-      )}
+      {(access, user) =>
+        emergency ? (
+          <EmergencyPanel
+            examinationId={emergency.examination.id}
+            isMain={emergency.isMain}
+            onDone={() => void leave(emergency.isMain)}
+          />
+        ) : (
+          <Content
+            patientId={patientId}
+            access={access}
+            accountId={user.id}
+            examines={mayStillExamine}
+            onEmergency={(found) => flushSync(() => setEmergency(found))}
+          />
+        )
+      }
     </WorkPage>
   )
 }
@@ -52,11 +82,13 @@ function Content({
   access,
   accountId,
   examines,
+  onEmergency,
 }: {
   patientId: string
   access: Access
   accountId: number
   examines: boolean
+  onEmergency: (found: Emergency) => void
 }) {
   const patient = useQuery(patientQueries.detail(patientId))
   return (
@@ -79,6 +111,7 @@ function Content({
               access={access}
               accountId={accountId}
               examines={examines}
+              onEmergency={onEmergency}
             />
           </>
         )}
@@ -92,11 +125,13 @@ function Examinations({
   access,
   accountId,
   examines,
+  onEmergency,
 }: {
   patient: Patient
   access: Access
   accountId: number
   examines: boolean
+  onEmergency: (found: Emergency) => void
 }) {
   const navigate = useNavigate()
   const [isExamining, setIsExamining] = useState(examines)
@@ -152,6 +187,9 @@ function Examinations({
                 if (isMain) close()
                 else await navigate({ to: "/home" })
               }}
+              onEmergency={(examination) =>
+                onEmergency({ examination, isMain })
+              }
               onSavedToAssess={
                 isMain &&
                 access.nodes.includes("patients.therapy_orders.manage")

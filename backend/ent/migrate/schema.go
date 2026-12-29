@@ -273,7 +273,7 @@ var (
 	// CallTasksColumns holds the columns for the "call_tasks" table.
 	CallTasksColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
-		{Name: "kind", Type: field.TypeEnum, Enums: []string{"choose_day", "rebook", "book_planned", "slot_free", "tell_change", "ask_why_cancelled"}},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"choose_day", "rebook", "book_planned", "slot_free", "tell_change", "ask_why_cancelled", "stop_exercising"}},
 		{Name: "result", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "outcome", Type: field.TypeEnum, Nullable: true, Enums: []string{"reached", "no_answer", "wrong_number", "wants_to_stop", "in_hospital"}},
 		{Name: "done_at", Type: field.TypeTime, Nullable: true},

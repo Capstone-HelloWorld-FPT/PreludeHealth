@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
+	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/exerciselock"
 	"preludehealth/backend/ent/guideline"
 	"preludehealth/backend/ent/guidelinechunk"
@@ -120,6 +121,10 @@ func (f *Feature) approve(ctx context.Context, actor care.Actor, cs *care.Case, 
 		if err := f.Log(ctx, db, actor, cs, "roadmap.approved", "roadmap_version", id); err != nil {
 			return err
 		}
+		about := care.About{EpisodeID: cs.Episode.ID}
+		if err := f.FinishCalls(ctx, db, about, actor.Account.ID, calltask.KindStopExercising); err != nil {
+			return err
+		}
 		return f.tellAboutApproval(ctx, db, cs)
 	})
 	if err != nil {
@@ -185,28 +190,6 @@ func (f *Feature) areSourcesInUse(ctx context.Context, db *ent.Client, items []*
 		),
 	).Count(ctx)
 	return inUse == len(passages), err
-}
-
-// requireFit returns the latest examination, if it allows outpatient treatment at all.
-func requireFit(ctx context.Context, db *ent.Client, episodeID uuid.UUID) (*ent.ClinicalRecord, error) {
-	examination, err := care.LatestExamination(ctx, db, episodeID)
-	switch {
-	case err != nil:
-		return nil, err
-	case examination == nil:
-		return nil, errNotExamined()
-	case !examination.IsStroke:
-		return nil, rest.Refuse("not_stroke", "Chẩn đoán không phải là đột quỵ.")
-	case isEmergency(examination):
-		return nil, rest.Refuse("new_stroke_suspected", "Ở lần khám gần nhất có nghi ngờ đột quỵ mới hoặc mới khởi phát chưa đầy 24 giờ.")
-	case examination.IsOutpatientFit == nil || !*examination.IsOutpatientFit:
-		return nil, rest.Refuse("not_outpatient_fit", "Chưa có bác sĩ xác nhận người bệnh đủ điều kiện điều trị ngoại trú.")
-	}
-	return examination, nil
-}
-
-func errNotExamined() error {
-	return rest.Refuse("missing_data", "Người bệnh chưa được khám.")
 }
 
 // checkItems groups every exercise again and refuses the first one that may not be approved.

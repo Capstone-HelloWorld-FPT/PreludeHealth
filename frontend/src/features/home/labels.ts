@@ -68,6 +68,8 @@ export const callLabels: Record<CallTask["kind"], string> = {
   slot_free: "Khung giờ người bệnh đang chờ đã trống.",
   tell_change: "Thông báo thay đổi lịch hẹn cho người bệnh.",
   ask_why_cancelled: "Người bệnh hủy hoặc vắng nhiều lần. Hỏi lý do.",
+  stop_exercising:
+    "Lộ trình đang tạm dừng. Báo người bệnh ngừng tập cho đến khi bác sĩ khám lại.",
 }
 
 export const symptomLabels: Record<Symptom, string> = {
