@@ -1,6 +1,7 @@
 import { useId, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 
+import { ExpiredSource } from "@/components/expired-source"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -486,6 +487,7 @@ function EntryFields({
                         {source.document_number}
                         {source.page && `, trang ${source.page}`}
                       </span>
+                      {!source.is_in_force && <ExpiredSource />}
                       <span className="line-clamp-3 text-muted-foreground">
                         {source.quote}
                       </span>

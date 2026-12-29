@@ -1,7 +1,7 @@
 import { useState } from "react"
-import { HeartPulseIcon, PhoneIcon } from "lucide-react"
+import { HeartPulseIcon } from "lucide-react"
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { CallEmergency } from "@/components/call-emergency"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -31,24 +31,6 @@ export function ReportButton({ episodeId }: { episodeId: string }) {
         <ReportDialog episodeId={episodeId} onClose={() => setIsOpen(false)} />
       )}
     </>
-  )
-}
-
-/** The application never calls anybody itself. */
-export function CallEmergency() {
-  return (
-    <Alert variant="destructive">
-      <PhoneIcon aria-hidden />
-      <AlertTitle>
-        <a href="tel:113" className="underline">
-          Gọi 113 ngay
-        </a>
-      </AlertTitle>
-      <AlertDescription>
-        Đây có thể là tình huống khẩn cấp. Bạn cũng có thể gọi 115. Đừng chờ
-        phòng khám trả lời.
-      </AlertDescription>
-    </Alert>
   )
 }
 

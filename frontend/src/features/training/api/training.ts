@@ -19,6 +19,7 @@ export type Citation = {
   heading: string
   quote: string
   page: number | null
+  is_in_force: boolean
 }
 
 export type RoadmapItem = {

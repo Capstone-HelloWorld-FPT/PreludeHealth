@@ -208,6 +208,7 @@ export type RoadmapVersionDetail = {
         heading: string
         quote: string
         page: number | null
+        is_in_force: boolean
       }>
     }>
   }
@@ -261,6 +262,7 @@ export type UnwellAlert = {
   note: string | null
   reported_by: Person
   reported_at: string
+  source: "app" | "chatbot"
   /** Only the main doctor closes it. */
   may_close: boolean
 }

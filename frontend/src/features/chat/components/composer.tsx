@@ -10,15 +10,19 @@ import {
 
 export function Composer({
   busy,
+  disabledReason,
   onSend,
   onStop,
 }: {
   busy: boolean
+  disabledReason?: string
+
   onSend: (text: string) => void
   onStop: () => void
 }) {
   const [text, setText] = useState("")
-  const ready = text.trim() !== "" && !busy
+  const isOff = disabledReason !== undefined
+  const ready = text.trim() !== "" && !busy && !isOff
 
   return (
     <form
@@ -30,10 +34,17 @@ export function Composer({
         setText("")
       }}
     >
+      {isOff && (
+        <p id="chat-off" className="pb-2 text-center text-sm">
+          {disabledReason}
+        </p>
+      )}
       <InputGroup>
         <InputGroupTextarea
           autoFocus
           aria-label="Câu hỏi"
+          aria-describedby={isOff ? "chat-off" : undefined}
+          disabled={isOff}
           placeholder="Hỏi về một tình trạng hoặc kỹ thuật tập"
           className="max-h-48"
           maxLength={4000}
