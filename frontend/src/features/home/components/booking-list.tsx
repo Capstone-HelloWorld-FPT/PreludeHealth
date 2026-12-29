@@ -1,6 +1,5 @@
 import { useId, useState } from "react"
 import {
-  CalendarIcon,
   CheckIcon,
   ChevronDownIcon,
   CircleAlertIcon,
@@ -109,9 +108,7 @@ export function BookingList({
         </div>
       ) : (
         !isError &&
-        entries.length === 0 && (
-          <EmptyState icon={CalendarIcon} title="Chưa có lịch hẹn" />
-        )
+        entries.length === 0 && <EmptyState title="Chưa có lịch hẹn" />
       )}
       {groups.map((group) => (
         <BookingGroupList

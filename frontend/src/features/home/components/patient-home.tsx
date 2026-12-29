@@ -1,6 +1,5 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { CalendarIcon, InboxIcon } from "lucide-react"
 
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
@@ -41,7 +40,6 @@ export function PatientHome({ asks }: { asks: boolean }) {
     ) : (
       <div className="mt-8">
         <EmptyState
-          icon={InboxIcon}
           title="Tài khoản của bạn chưa có nội dung nào"
           description="Phòng khám có thể cấp quyền truy cập cho bạn."
         />
@@ -89,7 +87,6 @@ export function PatientHome({ asks }: { asks: boolean }) {
           </ul>
         ) : (
           <EmptyState
-            icon={CalendarIcon}
             title="Bạn chưa có lịch hẹn sắp tới"
             description="Gọi điện cho phòng khám để đặt lịch."
           />

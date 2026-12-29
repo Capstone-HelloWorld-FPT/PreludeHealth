@@ -1,7 +1,6 @@
 import { useId, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { DumbbellIcon } from "lucide-react"
 
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
@@ -97,10 +96,7 @@ function Work({ session }: { session: SessionWork }) {
       {!session.is_assessment_only && (
         <Group title="Bài tập" count={session.exercises.length}>
           {session.exercises.length === 0 && (
-            <EmptyState
-              icon={DumbbellIcon}
-              title="Lộ trình chưa có bài tập cho chuyên môn này"
-            />
+            <EmptyState title="Lộ trình chưa có bài tập cho chuyên môn này" />
           )}
           {session.exercises.map((item) => (
             <ExerciseRow key={item.id} item={item} />

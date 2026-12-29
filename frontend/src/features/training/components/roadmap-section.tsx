@@ -1,6 +1,5 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ClipboardListIcon, DumbbellIcon, RouteIcon } from "lucide-react"
 
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
@@ -165,9 +164,7 @@ export function RoadmapSection({
                     }
                   />
                 ) : (
-                  !draft && (
-                    <EmptyState icon={RouteIcon} title="Chưa có lộ trình" />
-                  )
+                  !draft && <EmptyState title="Chưa có lộ trình" />
                 )}
                 {resume.isError && (
                   <GroupNote isAlert>{errorMessage(resume.error)}</GroupNote>
@@ -346,7 +343,7 @@ function Orders({
       <Loaded query={orders}>
         {(list) =>
           list.length === 0 ? (
-            <EmptyState icon={ClipboardListIcon} title="Chưa có chỉ định nào" />
+            <EmptyState title="Chưa có chỉ định nào" />
           ) : (
             <ul>
               {list.map((order) => (
@@ -400,10 +397,7 @@ function Results({ episodeId }: { episodeId: string }) {
       <Loaded query={results}>
         {(list) =>
           list.length === 0 ? (
-            <EmptyState
-              icon={DumbbellIcon}
-              title="Chưa có bài tập nào được ghi nhận"
-            />
+            <EmptyState title="Chưa có bài tập nào được ghi nhận" />
           ) : (
             <ul>
               {(showsAll ? list : list.slice(0, 5)).map((it) => (

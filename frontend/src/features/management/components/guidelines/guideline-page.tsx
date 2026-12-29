@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { ArrowLeftIcon, FileTextIcon } from "lucide-react"
+import { ArrowLeftIcon } from "lucide-react"
 
 import { EmptyState } from "@/components/empty-state"
 import { Badge } from "@/components/ui/badge"
@@ -83,7 +83,6 @@ export function GuidelinePage({ guidelineId }: { guidelineId: number }) {
         </>
       ) : (
         <EmptyState
-          icon={FileTextIcon}
           title="Chưa có bản nào được gửi"
           description="Hãy trích xuất và kiểm tra PDF của hướng dẫn chuyên môn này trong Prelude Studio, rồi gửi để duyệt."
         />

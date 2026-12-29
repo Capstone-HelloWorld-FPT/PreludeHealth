@@ -10,7 +10,7 @@ import type {
   RowSelectionState,
   SortingState,
 } from "@tanstack/react-table"
-import { InboxIcon, SearchIcon } from "lucide-react"
+import { SearchIcon } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 
 import { EmptyState } from "@/components/empty-state"
@@ -163,7 +163,7 @@ export function DataTable<TData extends RowData>({
           ) : (
             <TableRow>
               <TableCell colSpan={visibleColumns} className="whitespace-normal">
-                <EmptyState icon={InboxIcon} title={emptyMessage} />
+                <EmptyState title={emptyMessage} />
               </TableCell>
             </TableRow>
           )}

@@ -6,8 +6,6 @@ import {
   CircleDotIcon,
   PlusIcon,
   SearchIcon,
-  SearchXIcon,
-  UsersIcon,
 } from "lucide-react"
 
 import { EmptyState } from "@/components/empty-state"
@@ -125,7 +123,6 @@ function Patients({ access }: { access: Access }) {
       ) : (
         patients.length === 0 && (
           <EmptyState
-            icon={search.trim() ? SearchXIcon : UsersIcon}
             title={
               search.trim() ? "Không tìm thấy kết quả" : "Chưa có người bệnh"
             }

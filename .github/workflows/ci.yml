@@ -25,6 +25,7 @@ jobs:
       pull-requests: read
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
+      backend-checks: ${{ steps.filter.outputs.backend-checks }}
     steps:
       - uses: actions/checkout@v7
 
@@ -36,6 +37,14 @@ jobs:
               - backend/**
               - .github/workflows/ci.yml
               - .github/scripts/dokploy-deploy.sh
+            # Files outside the image that can still change the result of the checks.
+            backend-checks:
+              - backend/**
+              - .github/workflows/ci.yml
+              - .github/scripts/dokploy-deploy.sh
+              - go.work
+              - go.work.sum
+              - turbo.json
 
   frontend:
     name: Frontend (format, lint, typecheck, test, build)
@@ -66,6 +75,8 @@ jobs:
 
   backend:
     name: Backend (format, lint, test, build)
+    needs: [changes]
+    if: needs.changes.outputs.backend-checks == 'true'
     runs-on: ubuntu-latest
 
     # Each backend test creates its own database on this server.
@@ -96,11 +107,16 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.work
-          cache-dependency-path: backend/go.sum
+          cache: false
 
+      # setup-go's own cache is saved only when go.sum changes, so its compiled
+      # packages go stale and vet compiles them again. This one is saved by every run.
       - uses: actions/cache@v4
         with:
-          path: .turbo
+          path: |
+            .turbo
+            ~/.cache/go-build
+            ~/go/pkg/mod
           key: ${{ runner.os }}-backend-${{ github.sha }}
           restore-keys: |
             ${{ runner.os }}-backend-

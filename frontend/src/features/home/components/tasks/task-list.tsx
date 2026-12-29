@@ -1,10 +1,8 @@
 import { useState } from "react"
 import {
   ActivityIcon,
-  CircleCheckIcon,
   ClipboardListIcon,
   DoorOpenIcon,
-  EyeOffIcon,
   FileClockIcon,
   HeartPulseIcon,
   MessageSquareTextIcon,
@@ -106,17 +104,13 @@ export function TaskList({
         </div>
       ) : hidesLogged ? (
         <EmptyState
-          icon={EyeOffIcon}
           title="Một số việc đang được ẩn"
           description="Gồm chỉ định tập, đề nghị, đổi bác sĩ và đóng đợt điều trị. Việc mở xem sẽ được ghi vào nhật ký."
           action={show}
         />
       ) : (
         isComplete && (
-          <EmptyState
-            icon={CircleCheckIcon}
-            title="Hiện không có việc nào cần bạn xử lý."
-          />
+          <EmptyState title="Hiện không có việc nào cần bạn xử lý." />
         )
       )}
 
