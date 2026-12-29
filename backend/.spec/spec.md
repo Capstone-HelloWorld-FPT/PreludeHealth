@@ -123,7 +123,7 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 ### 9.2 Khám (`treatment`)
 - `GET/POST /api/episodes/{id}/examinations`: mỗi lần lưu là một phiên bản mới. Bác sĩ chính, hoặc bác sĩ khám thay trong lượt khám đó, ghi được (`patients.visits.manage`). Có `visit_id` thì lượt khám đó chuyển sang `completed`.
 - Là đột quỵ thì bắt buộc có giờ khởi phát, thể, bên liệt, giai đoạn lâm sàng và lý do chọn giai đoạn đó (`stage_reason`). Không phải đột quỵ thì không duyệt được lộ trình.
-- Câu hỏi vận động và chống chỉ định nằm trong `factors` (`treatment/findings.go`); câu không gửi là chưa rõ, không bao giờ được đoán. Ba loại: về cả người bệnh (một `yes` hoặc `no`), theo vùng cơ thể (một `no`, hoặc mỗi vùng bị một `yes`), theo từng tay chân (mỗi chi một câu trả lời, chi không gửi là chưa rõ). Chỉ `muscle_strength` trả lời `graded` kèm bậc 0-5; `heart_failure` có thể kèm độ 1-4. Mã đã dùng thì không đổi nghĩa, vì quy tắc bài tập (9.10) tra theo mã.
+- Câu hỏi vận động và chống chỉ định nằm trong `factors` (`treatment/findings.go`); câu không gửi là chưa rõ, không bao giờ được đoán. Ba loại: về cả người bệnh (một `yes` hoặc `no`), theo vùng cơ thể (một `no`, hoặc mỗi vùng bị một `yes`), theo từng tay chân (mỗi chi một câu trả lời, chi không gửi là chưa rõ; `arm_bears_weight` chỉ hỏi hai tay). Chỉ `muscle_strength` trả lời `graded` kèm bậc 0-5; `heart_failure` có thể kèm độ 1-4. Mã đã dùng thì không đổi nghĩa, vì quy tắc bài tập (9.10) tra theo mã.
 - Muốn chỉ định lượng giá ngay sau chẩn đoán thì bác sĩ chính lưu lần khám đầu với `is_diagnosis_only`: không bắt buộc các mục của đột quỵ, không hoàn tất lịch khám, và chỉ được khi đợt chưa có lần khám nào. Lần khám đầy đủ sau đó là phiên bản tiếp theo.
 - Giai đoạn thời gian tính từ giờ khởi phát, theo ngày của phòng khám: siêu cấp dưới 24 giờ, rồi hồi phục sớm, muộn (từ đúng ngày tròn 3 tháng), mạn tính (từ đúng ngày tròn 6 tháng). Không rõ giờ (`onset_hour_unknown`) mà khởi phát hôm nay hoặc hôm qua thì vẫn là siêu cấp và cấp cứu, kèm `is_time_stage_uncertain`.
 - Bác sĩ ghi đè được giai đoạn thời gian, luôn kèm lý do. Ghi đè không gỡ được cấp cứu, vì cấp cứu chỉ xét giờ khởi phát. Của bác sĩ khám thay chỉ là đề nghị (`time_stage_proposal`): `time_stage` luôn là giai đoạn đang có hiệu lực cho tới khi bác sĩ chính quyết định (`PUT /api/examinations/{id}/time-stage`).
@@ -201,7 +201,9 @@ Permission chưa đủ để được chọn làm bác sĩ chính hay KTV: `PUT 
 
 ### 9.10 Bài tập (`exercises`)
 - Sáu bài đầu tiên (quy trình 32, 34, 35, 36, 37, 42 của Quyết định 3553/QĐ-BYT) có sẵn nhưng chưa dùng được. Người có `clinic.clinical_settings.manage` xem quy tắc rồi duyệt từng bài (`PUT /api/exercises/{id}/review`).
-- Nhóm của bài do quy tắc cố định trong `exercises/rules.go` quyết định, không phải AI: `locked`, `not_yet`, `missing_data`, `caution`, `suitable`, lấy nhóm chặt nhất. Câu hỏi khám chưa trả lời là `missing_data`.
+- Nhóm của bài do quy tắc cố định trong `exercises/rules.go` quyết định, không phải AI: `locked`, `not_yet`, `missing_data`, `caution`, `suitable`, lấy nhóm chặt nhất. Mỗi điều kiện trả lời Có, Không hoặc Chưa rõ: chưa rõ điều khóa hoặc chưa tới lúc thì là `missing_data`, chưa rõ điều thận trọng thì là `caution`. Kết quả nêu lý do của nhóm, kèm mục khám, vùng và giá trị gây ra.
+- Bài không có quy tắc là `caution`, bác sĩ phải tự kiểm chống chỉ định và ghi vào ghi chú an toàn.
+- Bài 42 bị khóa khi cả hai tay không chịu được lực (`arm_bears_weight`), hoặc câu cũ `arms_bear_weight` trả lời Không.
 - Quyết định 3553 không nhắc đến gãy xương ở các bài đứng và đi, hay tụt huyết áp tư thế ở bài 32 và 42; hai mức chặn đó do nhóm phát triển thêm và cần bác sĩ xác nhận.
 
 ### 9.11 Tập luyện (`treatment/training.go`)

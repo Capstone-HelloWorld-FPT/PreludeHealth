@@ -42,14 +42,6 @@ type ExerciseDTO struct {
 	ReviewedAt *time.Time       `json:"reviewed_at"`
 }
 
-func reasonsOf(conditions []condition) []string {
-	reasons := make([]string, len(conditions))
-	for i, c := range conditions {
-		reasons[i] = c.reason
-	}
-	return reasons
-}
-
 func toDTO(t *ent.Technique) ExerciseDTO {
 	dto := ExerciseDTO{
 		ID: t.ID, Code: t.Code, Name: t.Name, Skill: string(t.Skill), Reference: t.Reference, UsualTime: t.UsualTime,
@@ -61,10 +53,7 @@ func toDTO(t *ent.Technique) ExerciseDTO {
 	}
 	if place := placeOf(t.Code); place < len(rules) {
 		r := rules[place]
-		dto.Locks, dto.TooEarly, dto.Cautions = reasonsOf(r.locks), reasonsOf(r.tooEarly), reasonsOf(r.cautions)
-		if r.notFlaccid {
-			dto.Cautions = append(dto.Cautions, "Vẫn còn ở giai đoạn liệt mềm")
-		}
+		dto.Locks, dto.TooEarly, dto.Cautions = reasonsOf(r.locks), reasonsOf(r.notYet), reasonsOf(r.cautions)
 	}
 	return dto
 }
