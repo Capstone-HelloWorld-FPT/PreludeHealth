@@ -49,13 +49,25 @@ func (body *RequestFields) check() error {
 	if isAccount == (body.PatientID != nil) {
 		return rest.Invalid("patient_id", "Chỉ chọn người bệnh khi yêu cầu về dữ liệu của người bệnh.")
 	}
-	about := datarequest.About(body.About)
-	isForAccount := about == datarequest.AboutAccount
-	isForPatient := about == datarequest.AboutAdministrative || about == datarequest.AboutClinical
-	if (isAccount && isForPatient) || (!isAccount && isForAccount) {
-		return rest.Invalid("about", "Phần dữ liệu này không thuộc đối tượng đã chọn.")
+	if !fits(datarequest.Subject(body.Subject), datarequest.About(body.About)) {
+		return errWrongPart()
 	}
 	return nil
+}
+
+func fits(subject datarequest.Subject, about datarequest.About) bool {
+	switch about {
+	case datarequest.AboutAccount:
+		return subject == datarequest.SubjectAccount
+	case datarequest.AboutFiles:
+		return true
+	default:
+		return subject == datarequest.SubjectPatient
+	}
+}
+
+func errWrongPart() error {
+	return rest.Invalid("about", "Phần dữ liệu này không thuộc đối tượng đã chọn.")
 }
 
 func (f *Feature) send(ctx context.Context, acc *ent.Account, in *SendInput) (*rest.Body[dataRequestBody], error) {

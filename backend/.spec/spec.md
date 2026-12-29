@@ -331,3 +331,5 @@ Giấy của người đại diện: `POST /api/representative-paper-files` và 
 | Còn lại | Không |
 
 - `GET /api/data-requests?status&is_overdue`, `GET /api/data-requests/{id}`: cần một trong ba permission trên hoặc `patients.roadmaps.approve`.
+- `PUT /api/data-requests/{id}/acknowledgement` (người xử lý hoặc `data_requests.manage`): ghi cách phòng khám sẽ làm (`plan`), người xử lý và cách báo người yêu cầu; gọi lại khi đang xử lý thì đổi cách làm. Người không đọc được yêu cầu chuyên môn chỉ gửi được câu mẫu, không ghi đè lời của bác sĩ. `needs_outside_party` tính lại hạn từ ngày nhận (15, 20, 30 ngày), không tính là gia hạn, chỉ làm được trước khi quá hạn (`409 overdue`) và không bỏ được.
+- `PUT /api/data-requests/{id}/handler` (người xử lý, hoặc `data_requests.manage` với yêu cầu họ đọc được): đổi phần dữ liệu (`about`) và người xử lý, bắt buộc có lý do. Phần chuyên môn chỉ do `main_doctor` xử lý, phần khác do `reception` hoặc `admin`. Lễ tân và Quản trị không chuyển được yêu cầu chuyên môn về phần khác.

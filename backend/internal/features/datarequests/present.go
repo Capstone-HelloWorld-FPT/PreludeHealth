@@ -76,6 +76,7 @@ func (f *Feature) toDTO(v viewer, filed *ent.DataRequest, doctors mainDoctors) D
 		Status:            string(filed.Status),
 		Handler:           string(filed.Handler),
 		IsOverdue:         f.isOverdue(filed),
+		Actions:           v.actionsOn(filed, doctors),
 	}
 	if v.viewOf(filed, doctors) != viewFull {
 		return dto

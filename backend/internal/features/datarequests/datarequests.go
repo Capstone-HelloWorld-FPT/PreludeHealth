@@ -25,6 +25,8 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, tag, "data-requests-receive", http.MethodPost, "/data-requests", "Record a data request taken at the desk", 201, f.receive)
 	rest.Add(grp, tag, "data-requests-list", http.MethodGet, "/data-requests", "List the data requests I may follow", 200, f.list)
 	rest.Add(grp, tag, "data-requests-show", http.MethodGet, "/data-requests/{id}", "Open a data request", 200, f.show)
+	rest.Add(grp, tag, "data-requests-acknowledge", http.MethodPut, "/data-requests/{id}/acknowledgement", "Say how a data request will be done", 204, f.acknowledge)
+	rest.Add(grp, tag, "data-requests-reassign", http.MethodPut, "/data-requests/{id}/handler", "Pass a data request to other people", 204, f.reassign)
 }
 
 type DataRequestDTO struct {
@@ -41,6 +43,7 @@ type DataRequestDTO struct {
 	Status            string    `json:"status" enum:"received,in_progress,answered"`
 	Handler           string    `json:"handler" enum:"reception,main_doctor,admin"`
 	IsOverdue         bool      `json:"is_overdue"`
+	Actions           []string  `json:"actions" enum:"acknowledge,reassign,extend,answer" doc:"What the caller may do now"`
 
 	Details *DataRequestDetailsDTO `json:"details,omitempty" doc:"Left out unless the caller may read the request"`
 }
