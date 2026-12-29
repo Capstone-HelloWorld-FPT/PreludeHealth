@@ -48,6 +48,7 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, examinations, "examinations-record", http.MethodPost, "/episodes/{id}/examinations", "Record an examination, and complete its visit", 201, f.examine)
 	rest.Add(grp, examinations, "scores-list", http.MethodGet, "/episodes/{id}/scores", "List an episode's Barthel and FIM scores", 200, f.listScores)
 	rest.Add(grp, examinations, "examinations-decide-stage", http.MethodPut, "/examinations/{id}/clinical-stage", "Confirm or reject a covering doctor's stage", 200, f.decideStage)
+	rest.Add(grp, examinations, "examinations-decide-time-stage", http.MethodPut, "/examinations/{id}/time-stage", "Confirm or reject the time stage a covering doctor set", 200, f.decideTimeStage)
 	rest.Add(grp, roadmaps, "waiting-decisions", http.MethodGet, "/me/waiting-decisions", "List the drafts and stages waiting for the main doctor", 200, f.waitingDecisions)
 
 	rest.Add(grp, proposals, "proposals-list", http.MethodGet, "/proposals", "List therapists' proposals", 200, f.listProposals)

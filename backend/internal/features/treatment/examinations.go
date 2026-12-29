@@ -60,20 +60,31 @@ type ExamineInput struct {
 		Diagnosis string     `json:"diagnosis" minLength:"1" pattern:"\\S" maxLength:"2000"`
 		IsStroke  bool       `json:"is_stroke" doc:"A stroke needs its onset, type, side and clinical stage"`
 
-		OnsetAt        *time.Time `json:"onset_at,omitempty"`
-		OnsetEstimated bool       `json:"onset_estimated,omitempty"`
-		StrokeType     *string    `json:"stroke_type,omitempty" enum:"ischemic,hemorrhagic,unknown"`
-		AffectedSide   *string    `json:"affected_side,omitempty" enum:"left,right,bilateral"`
-		ClinicalStage  *string    `json:"clinical_stage,omitempty" enum:"flaccid,spastic,integration"`
-		StageReason    string     `json:"stage_reason,omitempty" maxLength:"2000"`
+		OnsetAt           *time.Time `json:"onset_at,omitempty"`
+		OnsetHourUnknown  bool       `json:"onset_hour_unknown,omitempty" doc:"Only the day of onset_at is known"`
+		OnsetEstimated    bool       `json:"onset_estimated,omitempty"`
+		StrokeType        *string    `json:"stroke_type,omitempty" enum:"ischemic,hemorrhagic,unknown"`
+		AffectedSide      *string    `json:"affected_side,omitempty" enum:"left,right,bilateral"`
+		ClinicalStage     *string    `json:"clinical_stage,omitempty" enum:"flaccid,spastic,integration"`
+		StageReason       string     `json:"stage_reason,omitempty" maxLength:"2000" doc:"Why this clinical stage. Required for a stroke"`
+		TimeStageOverride *string    `json:"time_stage_override,omitempty" enum:"early_recovery,late_recovery,chronic" doc:"Replaces the stage counted from the onset. A covering doctor only proposes it"`
+		TimeStageReason   string     `json:"time_stage_reason,omitempty" maxLength:"2000" doc:"Required with time_stage_override"`
 
 		IsNewStrokeSuspected bool           `json:"is_new_stroke_suspected"`
 		NIHSS                *int           `json:"nihss,omitempty" minimum:"0" maximum:"42"`
 		MRS                  *int           `json:"mrs,omitempty" minimum:"0" maximum:"6"`
 		Barthel              *int           `json:"barthel,omitempty" minimum:"0" maximum:"100" multipleOf:"5"`
+		FIM                  *int           `json:"fim,omitempty" minimum:"18" maximum:"126" doc:"Only together with barthel"`
 		Findings             []FindingInput `json:"findings" doc:"What isn't listed is unknown"`
 		OutpatientFitness    *FitnessInput  `json:"outpatient_fitness,omitempty" doc:"Only the main doctor decides it"`
 	}
+}
+
+func (in *ExamineInput) onset() time.Time {
+	if in.Body.OnsetHourUnknown {
+		return care.StartOf(care.DateOf(*in.Body.OnsetAt))
+	}
+	return *in.Body.OnsetAt
 }
 
 // examine stores a new version of the examination. What a covering doctor stages only waits for the main doctor.
@@ -98,19 +109,11 @@ func (f *Feature) examine(ctx context.Context, acc *ent.Account, in *ExamineInpu
 
 func (f *Feature) checkExamination(ctx context.Context, actor care.Actor, in *ExamineInput) error {
 	body := &in.Body
-	if body.IsStroke {
-		switch {
-		case body.OnsetAt == nil:
-			return rest.Invalid("onset_at", "Hãy ghi thời điểm khởi phát đột quỵ.")
-		case body.OnsetAt.After(f.Now()):
-			return rest.Invalid("onset_at", "Thời điểm khởi phát đột quỵ không được ở trong tương lai.")
-		case body.StrokeType == nil:
-			return rest.Invalid("stroke_type", "Hãy chọn thể đột quỵ.")
-		case body.AffectedSide == nil:
-			return rest.Invalid("affected_side", "Hãy chọn bên bị ảnh hưởng.")
-		case body.ClinicalStage == nil:
-			return rest.Invalid("clinical_stage", "Hãy chọn giai đoạn lâm sàng.")
-		}
+	if err := checkStroke(in, f.Now()); err != nil {
+		return err
+	}
+	if body.FIM != nil && body.Barthel == nil {
+		return rest.Invalid("barthel", "Hãy chấm điểm Barthel cùng với FIM.")
 	}
 	for i, finding := range body.Findings {
 		if slices.ContainsFunc(body.Findings[:i], func(it FindingInput) bool { return it.FactorCode == finding.FactorCode }) {
@@ -134,7 +137,7 @@ func (f *Feature) checkExamination(ctx context.Context, actor care.Actor, in *Ex
 	if !fitness.IsFit {
 		return nil
 	}
-	if body.IsNewStrokeSuspected || body.IsStroke && isFresh(*body.OnsetAt, f.Now()) {
+	if body.IsNewStrokeSuspected || body.IsStroke && isFresh(in.onset(), body.OnsetHourUnknown, f.Now()) {
 		return rest.Invalid("outpatient_fitness.is_fit", "Đây là tình huống khẩn cấp nên chưa an toàn để điều trị ngoại trú.")
 	}
 	if strings.TrimSpace(fitness.DischargePaperIssuer) != "" && fitness.DischargePaperDate != "" {
@@ -153,8 +156,40 @@ func (f *Feature) checkExamination(ctx context.Context, actor care.Actor, in *Ex
 	return nil
 }
 
+func checkStroke(in *ExamineInput, now time.Time) error {
+	body := &in.Body
+	hasOverride := body.TimeStageOverride != nil
+	if !body.IsStroke {
+		if hasOverride {
+			return rest.Invalid("time_stage_override", "Chỉ ghi đè được khi chẩn đoán là đột quỵ.")
+		}
+		return nil
+	}
+	switch {
+	case body.OnsetAt == nil:
+		return rest.Invalid("onset_at", "Hãy ghi thời điểm khởi phát đột quỵ.")
+	case in.onset().After(now):
+		return rest.Invalid("onset_at", "Thời điểm khởi phát đột quỵ không được ở trong tương lai.")
+	case body.StrokeType == nil:
+		return rest.Invalid("stroke_type", "Hãy chọn thể đột quỵ.")
+	case body.AffectedSide == nil:
+		return rest.Invalid("affected_side", "Hãy chọn bên bị ảnh hưởng.")
+	case body.ClinicalStage == nil:
+		return rest.Invalid("clinical_stage", "Hãy chọn giai đoạn lâm sàng.")
+	case strings.TrimSpace(body.StageReason) == "":
+		return rest.Invalid("stage_reason", "Hãy ghi lý do chọn giai đoạn lâm sàng.")
+	case hasOverride && strings.TrimSpace(body.TimeStageReason) == "":
+		return rest.Invalid("time_stage_reason", "Hãy ghi lý do ghi đè giai đoạn thời gian.")
+	}
+	return nil
+}
+
 // isEmergency: a stroke that may be new, or that was less than a day old, belongs in a hospital. Only a later
 // examination changes that.
 func isEmergency(record *ent.ClinicalRecord) bool {
-	return record.IsNewStrokeSuspected || record.IsStroke && record.OnsetAt != nil && isFresh(*record.OnsetAt, record.RecordedAt)
+	if record.IsNewStrokeSuspected {
+		return true
+	}
+	hasOnset := record.IsStroke && record.OnsetAt != nil
+	return hasOnset && isFresh(*record.OnsetAt, record.OnsetHourUnknown, record.RecordedAt)
 }

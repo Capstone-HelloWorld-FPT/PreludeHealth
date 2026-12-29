@@ -34,8 +34,12 @@ func (f *Feature) storeExamination(
 		return uuid.Nil, err
 	}
 	versionNo := 1
+	var previous *ent.StageAssessment
 	if latest != nil {
 		versionNo = latest.VersionNo + 1
+		if previous, err = assessmentOf(ctx, db, latest.ID); err != nil {
+			return uuid.Nil, err
+		}
 	}
 	stageBefore, err := care.ConfirmedStage(ctx, db, cs.Episode.ID)
 	if err != nil {
@@ -45,8 +49,10 @@ func (f *Feature) storeExamination(
 	create := db.ClinicalRecord.Create().SetEpisodeID(cs.Episode.ID).SetVersionNo(versionNo).SetNillableVisitID(body.VisitID).
 		SetDiagnosis(strings.TrimSpace(body.Diagnosis)).SetIsStroke(body.IsStroke).
 		SetIsNewStrokeSuspected(body.IsNewStrokeSuspected).SetCreatedBy(actor.Account.ID).SetRecordedAt(f.Now())
+	var staging timeStaging
 	if body.IsStroke {
-		create.SetOnsetAt(*body.OnsetAt).SetOnsetEstimated(body.OnsetEstimated).
+		staging = stagingOf(in, actor, latest, previous, f.Now())
+		create.SetOnsetAt(in.onset()).SetOnsetHourUnknown(body.OnsetHourUnknown).SetOnsetEstimated(body.OnsetEstimated).
 			SetStrokeType(clinicalrecord.StrokeType(*body.StrokeType)).SetAffectedSide(clinicalrecord.AffectedSide(*body.AffectedSide))
 	}
 	if fitness := body.OutpatientFitness; fitness != nil {
@@ -70,10 +76,14 @@ func (f *Feature) storeExamination(
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if err := f.storeAssessment(ctx, db, actor, record, in); err != nil {
+	assessment, err := f.storeAssessment(ctx, db, actor, record, in, staging)
+	if err != nil {
 		return uuid.Nil, err
 	}
 	if err := f.Log(ctx, db, actor, cs, "examination.recorded", "clinical_record", record.ID); err != nil {
+		return uuid.Nil, err
+	}
+	if err := f.logAssessment(ctx, db, actor, cs, assessment); err != nil {
 		return uuid.Nil, err
 	}
 	// Only the main doctor can say so, see checkExamination.
@@ -86,11 +96,16 @@ func (f *Feature) storeExamination(
 		}
 	}
 
-	isProposed := actor.Is(care.CoveringDoctor)
-	if body.IsStroke && !isProposed && stageBefore != "" && string(stageBefore) != *body.ClinicalStage {
-		return record.ID, f.afterNewStage(ctx, db, actor, cs, record.ID)
+	isCovering := actor.Is(care.CoveringDoctor)
+	hadTimeStage := previous != nil && previous.TimeStage != nil
+	isTimeChanged := body.IsStroke && hadTimeStage && *previous.TimeStage != staging.stage
+	isClinicalChanged := body.IsStroke && !isCovering && stageBefore != "" && string(stageBefore) != *body.ClinicalStage
+	if isTimeChanged || isClinicalChanged {
+		err = f.afterNewStage(ctx, db, actor, cs, record.ID, changedStages(isTimeChanged, isClinicalChanged))
+	} else {
+		err = f.Recheck(ctx, db, cs.Episode.ID)
 	}
-	if err := f.Recheck(ctx, db, cs.Episode.ID); err != nil || !isProposed {
+	if err != nil || !isCovering {
 		return record.ID, err
 	}
 	doctor, err := care.MainDoctorID(ctx, db, cs.Episode.ID)
@@ -105,23 +120,56 @@ func (f *Feature) storeExamination(
 
 // storeAssessment keeps the scores and the stage.
 func (f *Feature) storeAssessment(
-	ctx context.Context, db *ent.Client, actor care.Actor, record *ent.ClinicalRecord, in *ExamineInput,
-) error {
+	ctx context.Context, db *ent.Client, actor care.Actor, record *ent.ClinicalRecord, in *ExamineInput, staging timeStaging,
+) (*ent.StageAssessment, error) {
 	body := &in.Body
 	create := db.StageAssessment.Create().SetEpisodeID(record.EpisodeID).SetClinicalRecordID(record.ID).
-		SetNillableNihss(body.NIHSS).SetNillableMrs(body.MRS).SetNillableBarthel(body.Barthel).
+		SetNillableNihss(body.NIHSS).SetNillableMrs(body.MRS).SetNillableBarthel(body.Barthel).SetNillableFim(body.FIM).
 		SetCreatedBy(actor.Account.ID).SetRecordedAt(record.RecordedAt)
 	if body.IsStroke {
-		create.SetTimeStage(timeStage(*body.OnsetAt, record.RecordedAt)).SetTimeStageSource(stageassessment.TimeStageSourceAuto).
+		create.SetTimeStage(staging.stage).SetTimeStageSource(stageassessment.TimeStageSourceAuto).
 			SetClinicalStage(stageassessment.ClinicalStage(*body.ClinicalStage)).
-			SetNillableClinicalStageNote(textOrNil(body.StageReason))
+			SetClinicalStageNote(strings.TrimSpace(body.StageReason))
+		if staging.overrideReason != "" {
+			create.SetTimeStageSource(stageassessment.TimeStageSourceOverride).SetOverrideReason(staging.overrideReason)
+		}
+		if staging.proposed != nil {
+			create.SetProposedTimeStage(*staging.proposed).SetProposedTimeStageReason(staging.proposedReason).
+				SetTimeStageStatus(stageassessment.TimeStageStatusProposed).SetTimeStageProposedBy(actor.Account.ID)
+		}
 		if actor.Is(care.CoveringDoctor) {
 			create.SetClinicalStageStatus(stageassessment.ClinicalStageStatusProposed)
 		} else {
 			create.SetClinicalStageStatus(stageassessment.ClinicalStageStatusConfirmed).SetConfirmedBy(actor.Account.ID)
 		}
 	}
-	return create.Exec(ctx)
+	return create.Save(ctx)
+}
+
+func (f *Feature) logAssessment(
+	ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, assessment *ent.StageAssessment,
+) error {
+	if assessment.Barthel != nil {
+		if err := f.Log(ctx, db, actor, cs, "barthel.recorded", "stage_assessment", assessment.ID); err != nil {
+			return err
+		}
+	}
+	if assessment.ClinicalStageStatus == nil {
+		return nil
+	}
+	actions := []string{"stage." + string(*assessment.ClinicalStageStatus)}
+	if isOverridden(assessment) && !actor.Is(care.CoveringDoctor) {
+		actions = append(actions, "time_stage.overridden")
+	}
+	if assessment.ProposedTimeStage != nil {
+		actions = append(actions, "time_stage.proposed")
+	}
+	for _, action := range actions {
+		if err := f.Log(ctx, db, actor, cs, action, "clinical_record", *assessment.ClinicalRecordID); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // completeVisit ends the visit that the patient is here for.

@@ -14,30 +14,42 @@ import (
 )
 
 type ExaminationDTO struct {
-	ID                   uuid.UUID       `json:"id"`
-	EpisodeID            uuid.UUID       `json:"episode_id"`
-	VisitID              *uuid.UUID      `json:"visit_id"`
-	VersionNo            int             `json:"version_no"`
-	Diagnosis            string          `json:"diagnosis"`
-	IsStroke             bool            `json:"is_stroke"`
-	StrokeType           *string         `json:"stroke_type" enum:"ischemic,hemorrhagic,unknown"`
-	AffectedSide         *string         `json:"affected_side" enum:"left,right,bilateral"`
-	OnsetAt              *time.Time      `json:"onset_at"`
-	OnsetEstimated       bool            `json:"onset_estimated"`
-	IsNewStrokeSuspected bool            `json:"is_new_stroke_suspected"`
-	IsEmergency          bool            `json:"is_emergency" doc:"A new stroke is suspected, or it began less than a day before"`
-	NIHSS                *int            `json:"nihss"`
-	MRS                  *int            `json:"mrs"`
-	Barthel              *int            `json:"barthel"`
-	TimeStage            *string         `json:"time_stage" enum:"hyperacute,early_recovery,late_recovery,chronic"`
-	TimeStageSource      *string         `json:"time_stage_source" enum:"auto,override"`
-	ClinicalStage        *string         `json:"clinical_stage" enum:"flaccid,spastic,integration"`
-	ClinicalStageStatus  *string         `json:"clinical_stage_status" enum:"proposed,confirmed,rejected"`
-	StageReason          *string         `json:"stage_reason"`
-	Findings             []FindingDTO    `json:"findings"`
-	OutpatientFitness    *FitnessDTO     `json:"outpatient_fitness" doc:"Null until a doctor decided"`
-	RecordedBy           care.AccountRef `json:"recorded_by"`
-	RecordedAt           time.Time       `json:"recorded_at"`
+	ID                   uuid.UUID             `json:"id"`
+	EpisodeID            uuid.UUID             `json:"episode_id"`
+	VisitID              *uuid.UUID            `json:"visit_id"`
+	VersionNo            int                   `json:"version_no"`
+	Diagnosis            string                `json:"diagnosis"`
+	IsStroke             bool                  `json:"is_stroke"`
+	StrokeType           *string               `json:"stroke_type" enum:"ischemic,hemorrhagic,unknown"`
+	AffectedSide         *string               `json:"affected_side" enum:"left,right,bilateral"`
+	OnsetAt              *time.Time            `json:"onset_at"`
+	OnsetHourUnknown     bool                  `json:"onset_hour_unknown" doc:"Only the day of onset_at is known"`
+	OnsetEstimated       bool                  `json:"onset_estimated"`
+	IsNewStrokeSuspected bool                  `json:"is_new_stroke_suspected"`
+	IsEmergency          bool                  `json:"is_emergency" doc:"A new stroke is suspected, or it began less than a day before"`
+	NIHSS                *int                  `json:"nihss"`
+	MRS                  *int                  `json:"mrs"`
+	Barthel              *int                  `json:"barthel"`
+	FIM                  *int                  `json:"fim"`
+	TimeStage            *string               `json:"time_stage" enum:"hyperacute,early_recovery,late_recovery,chronic"`
+	TimeStageSource      *string               `json:"time_stage_source" enum:"auto,override"`
+	TimeStageReason      *string               `json:"time_stage_reason" doc:"Why a doctor replaced the counted stage"`
+	IsTimeStageUncertain bool                  `json:"is_time_stage_uncertain" doc:"It may be less than a day ago, but nobody knows the hour"`
+	TimeStageProposal    *TimeStageProposalDTO `json:"time_stage_proposal" doc:"What a covering doctor would replace the counted stage with"`
+	ClinicalStage        *string               `json:"clinical_stage" enum:"flaccid,spastic,integration"`
+	ClinicalStageStatus  *string               `json:"clinical_stage_status" enum:"proposed,confirmed,rejected"`
+	StageReason          *string               `json:"stage_reason" doc:"Why this clinical stage"`
+	Findings             []FindingDTO          `json:"findings"`
+	OutpatientFitness    *FitnessDTO           `json:"outpatient_fitness" doc:"Null until a doctor decided"`
+	RecordedBy           care.AccountRef       `json:"recorded_by"`
+	RecordedAt           time.Time             `json:"recorded_at"`
+}
+
+type TimeStageProposalDTO struct {
+	TimeStage      string  `json:"time_stage" enum:"early_recovery,late_recovery,chronic"`
+	Reason         *string `json:"reason"`
+	Status         string  `json:"status" enum:"proposed,confirmed,rejected"`
+	DecisionReason *string `json:"decision_reason"`
 }
 
 type FindingDTO struct {
@@ -86,7 +98,7 @@ func (f *Feature) examinationDTO(ctx context.Context, record *ent.ClinicalRecord
 	dto := ExaminationDTO{
 		ID: record.ID, EpisodeID: record.EpisodeID, VisitID: record.VisitID, VersionNo: record.VersionNo,
 		Diagnosis: record.Diagnosis, IsStroke: record.IsStroke, StrokeType: (*string)(record.StrokeType),
-		AffectedSide: (*string)(record.AffectedSide), OnsetAt: record.OnsetAt, OnsetEstimated: record.OnsetEstimated,
+		AffectedSide: (*string)(record.AffectedSide), OnsetAt: record.OnsetAt, OnsetHourUnknown: record.OnsetHourUnknown, OnsetEstimated: record.OnsetEstimated,
 		IsNewStrokeSuspected: record.IsNewStrokeSuspected, IsEmergency: isEmergency(record), Findings: make([]FindingDTO, len(findings)),
 		RecordedBy: care.ToAccountRef(record.Edges.Creator), RecordedAt: record.RecordedAt,
 	}
@@ -110,11 +122,17 @@ func (f *Feature) examinationDTO(ctx context.Context, record *ent.ClinicalRecord
 		return ExaminationDTO{}, err
 	}
 	if assessment != nil {
-		dto.NIHSS, dto.MRS, dto.Barthel = assessment.Nihss, assessment.Mrs, assessment.Barthel
+		dto.NIHSS, dto.MRS, dto.Barthel, dto.FIM = assessment.Nihss, assessment.Mrs, assessment.Barthel, assessment.Fim
 		dto.TimeStage, dto.TimeStageSource = (*string)(assessment.TimeStage), (*string)(assessment.TimeStageSource)
 		dto.ClinicalStage, dto.ClinicalStageStatus = (*string)(assessment.ClinicalStage), (*string)(assessment.ClinicalStageStatus)
-		if dto.StageReason = assessment.ClinicalStageNote; dto.StageReason == nil {
-			dto.StageReason = assessment.OverrideReason
+		dto.StageReason, dto.TimeStageReason = assessment.ClinicalStageNote, assessment.OverrideReason
+		isHyperacute := assessment.TimeStage != nil && *assessment.TimeStage == stageassessment.TimeStageHyperacute
+		dto.IsTimeStageUncertain = isHyperacute && record.OnsetHourUnknown
+		if assessment.ProposedTimeStage != nil {
+			dto.TimeStageProposal = &TimeStageProposalDTO{
+				TimeStage: string(*assessment.ProposedTimeStage), Reason: assessment.ProposedTimeStageReason,
+				Status: string(*assessment.TimeStageStatus), DecisionReason: assessment.TimeStageDecisionNote,
+			}
 		}
 	}
 	return dto, nil
