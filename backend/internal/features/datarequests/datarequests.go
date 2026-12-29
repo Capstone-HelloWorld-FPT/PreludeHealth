@@ -11,10 +11,12 @@ import (
 	"preludehealth/backend/ent/datarequest"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rest"
+	"preludehealth/backend/internal/platform/storage"
 )
 
 type Feature struct {
 	*care.Clinic
+	Avatars *storage.S3
 }
 
 func (f *Feature) Register(grp *huma.Group) {
@@ -27,6 +29,8 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, tag, "data-requests-show", http.MethodGet, "/data-requests/{id}", "Open a data request", 200, f.show)
 	rest.Add(grp, tag, "data-requests-acknowledge", http.MethodPut, "/data-requests/{id}/acknowledgement", "Say how a data request will be done", 204, f.acknowledge)
 	rest.Add(grp, tag, "data-requests-reassign", http.MethodPut, "/data-requests/{id}/handler", "Pass a data request to other people", 204, f.reassign)
+	rest.Add(grp, tag, "data-requests-extend", http.MethodPut, "/data-requests/{id}/extension", "Promise a later day for a data request", 204, f.extend)
+	rest.Add(grp, tag, "data-requests-answer", http.MethodPut, "/data-requests/{id}/answer", "Answer a data request", 204, f.answer)
 }
 
 type DataRequestDTO struct {
@@ -44,6 +48,7 @@ type DataRequestDTO struct {
 	Handler           string    `json:"handler" enum:"reception,main_doctor,admin"`
 	IsOverdue         bool      `json:"is_overdue"`
 	Actions           []string  `json:"actions" enum:"acknowledge,reassign,extend,answer" doc:"What the caller may do now"`
+	ExtendableUntil   *string   `json:"extendable_until" format:"date" doc:"The last day the caller may extend to"`
 
 	Details *DataRequestDetailsDTO `json:"details,omitempty" doc:"Left out unless the caller may read the request"`
 }
@@ -65,6 +70,10 @@ type DataRequestDetailsDTO struct {
 	AnsweredAt       *time.Time       `json:"answered_at"`
 	AnsweredVia      *string          `json:"answered_via" enum:"app,phone,paper"`
 	HandlerReason    *string          `json:"handler_reason" doc:"Only for staff"`
+
+	Kept     []KeptPartDTO `json:"kept" doc:"What an erasure leaves and why"`
+	Erased   []string      `json:"erased" enum:"avatar"`
+	Erasable []string      `json:"erasable" enum:"avatar" doc:"What the caller may erase with the answer"`
 }
 
 type dataRequestBody struct {

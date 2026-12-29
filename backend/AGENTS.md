@@ -49,7 +49,7 @@ Start at `<slice>/<slice>.go`: it lists every route and the method that serves i
 | `clinicsettings` | Reading and changing the numbers in `platform/settings` |
 | `databreaches` | `databreaches.go`, `reminders.go` (the legal deadlines) |
 | `complaints` | `visibility.go` (who sees what), `responders.go` (who answers), `receive.go`, `list.go`, `handle.go` (acknowledge, reroute), `answer.go` (extend, answer), `reminders.go` |
-| `datarequests` | `requester.go` (who may ask), `visibility.go` (who sees what), `handlers.go` (who handles), `deadlines.go`, `receive.go`, `list.go`, `options.go`, `present.go`, `actions.go` (what the caller may do), `handle.go` (acknowledge, reassign) |
+| `datarequests` | `requester.go` (who may ask), `visibility.go` (who sees what), `handlers.go` (who handles), `deadlines.go`, `receive.go`, `list.go`, `options.go`, `present.go`, `actions.go` (what the caller may do), `handle.go` (acknowledge, reassign), `answer.go` (extend, answer), `erasure.go` (what an erasure keeps and removes) |
 
 `platform/care` is what the treatment slices share: `access.go` (relations), `asker.go` (who asks the assistant, and about whom), `ports.go` (parts that aren't built yet; until connected in `api.NewClinic` they answer `503`), `cases.go`, `notify.go`, `calls.go`, `once.go` (`client_key`), `deadlines.go` (working days), `pending_log.go` (writes what an emergency logged while the log was down), `limbs.go` (the body regions an exercise is done on). `internal/api/reminders.go` schedules their background work.
 

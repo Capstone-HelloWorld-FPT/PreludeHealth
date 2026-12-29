@@ -112,7 +112,7 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 	(&notifications.Feature{DB: client, Now: clinic.Now}).Register(authed)
 	(&databreaches.Feature{Clinic: clinic}).Register(authed)
 	(&complaints.Feature{Clinic: clinic}).Register(authed)
-	(&datarequests.Feature{Clinic: clinic}).Register(authed)
+	(&datarequests.Feature{Clinic: clinic, Avatars: s3}).Register(authed)
 	(&patients.Feature{Clinic: clinic}).Register(authed)
 	(&shifts.Feature{Clinic: clinic}).Register(authed)
 	(&exercises.Feature{Clinic: clinic}).Register(authed)

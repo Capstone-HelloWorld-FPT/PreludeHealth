@@ -31,7 +31,7 @@ func TestAcknowledgingTellsHowItWillBeDoneAndByWhen(t *testing.T) {
 	id := d.sent(p.account, p.asks("correct", "administrative"))
 	path := dataRequestPath(id, "/acknowledgement")
 
-	d.get(d.reception, dataRequestPath(id, "")).want(200).has("data_request.actions", 2)
+	d.get(d.reception, dataRequestPath(id, "")).want(200).has("data_request.actions", 4)
 	d.put(d.reception, path, ack("", "reception")).want(422)
 	d.put(d.reception, path, ack("Đối chiếu giấy tờ rồi sửa", "main_doctor")).want(422)
 	d.put(p.account, path, ack("Tự làm", "reception")).want(403)

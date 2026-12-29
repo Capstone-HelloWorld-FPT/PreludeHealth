@@ -10,6 +10,7 @@ import (
 	"preludehealth/backend/ent/representative"
 	"preludehealth/backend/internal/features/patients"
 	"preludehealth/backend/internal/platform/care"
+	"preludehealth/backend/internal/platform/config"
 	"preludehealth/backend/internal/platform/rbac"
 )
 
@@ -20,9 +21,9 @@ type dataDesk struct {
 	reception, admin, head person
 }
 
-func newDataDesk(t *testing.T) *dataDesk {
+func newDataDesk(t *testing.T, change ...func(*config.Config)) *dataDesk {
 	t.Helper()
-	a := newApp(t)
+	a := newApp(t, change...)
 	a.clinic.DecisionMakers = patients.DecisionMakers{Clock: a.clinic.Clock}
 	return &dataDesk{
 		app:       a,

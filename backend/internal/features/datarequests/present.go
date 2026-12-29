@@ -2,6 +2,7 @@ package datarequests
 
 import (
 	"context"
+	"slices"
 
 	"github.com/google/uuid"
 
@@ -54,8 +55,18 @@ func (f *Feature) toDTOs(ctx context.Context, v viewer, rows []*ent.DataRequest)
 	out := make([]DataRequestDTO, len(rows))
 	for i, filed := range rows {
 		out[i] = f.toDTO(v, filed, doctors)
-		if out[i].Details != nil {
-			out[i].Details.CanTellInApp = canSignIn[care.Or0(filed.RequesterAccountID)]
+		if details := out[i].Details; details != nil {
+			details.CanTellInApp = canSignIn[care.Or0(filed.RequesterAccountID)]
+			if err := f.describeErasure(ctx, v, filed, doctors, details); err != nil {
+				return nil, err
+			}
+		}
+		if slices.Contains(out[i].Actions, "extend") {
+			latest, err := latestExtensionOn(ctx, f.Clinic, f.DB, filed.Kind, filed.DueOn)
+			if err != nil {
+				return nil, err
+			}
+			out[i].ExtendableUntil = care.Day(&latest)
 		}
 	}
 	return out, nil
@@ -76,7 +87,7 @@ func (f *Feature) toDTO(v viewer, filed *ent.DataRequest, doctors mainDoctors) D
 		Status:            string(filed.Status),
 		Handler:           string(filed.Handler),
 		IsOverdue:         f.isOverdue(filed),
-		Actions:           v.actionsOn(filed, doctors),
+		Actions:           v.actionsOn(filed, doctors, filed.ExtendedDueOn == nil && !f.IsOverdue(filed.DueOn)),
 	}
 	if v.viewOf(filed, doctors) != viewFull {
 		return dto
@@ -94,6 +105,9 @@ func (f *Feature) toDTO(v viewer, filed *ent.DataRequest, doctors mainDoctors) D
 		Answer:           filed.Answer,
 		AnsweredAt:       filed.AnsweredAt,
 		AnsweredVia:      text(filed.AnsweredVia),
+		Kept:             []KeptPartDTO{},
+		Erased:           []string{},
+		Erasable:         []string{},
 	}
 	if filed.Edges.Patient != nil {
 		about := care.ToPatientRef(filed.Edges.Patient)

@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
+	"preludehealth/backend/ent/account"
 	"preludehealth/backend/internal/features/auth"
 	"preludehealth/backend/internal/platform/audit"
 	"preludehealth/backend/internal/platform/authn"
@@ -95,25 +96,41 @@ func (f *Feature) setAvatar(ctx context.Context, in *SetAvatarInput) (*Response,
 
 func (f *Feature) deleteAvatar(ctx context.Context, _ *struct{}) (*struct{}, error) {
 	p, _ := authn.FromContext(ctx)
-	oldKey := ""
-	if p.Account.AvatarPath != nil {
-		oldKey = *p.Account.AvatarPath
-	}
+	var oldKey string
 	err := db.WithTx(ctx, f.DB, func(tx *ent.Tx) error {
-		if err := tx.Account.UpdateOneID(p.Account.ID).ClearAvatarPath().Exec(ctx); err != nil {
-			return err
-		}
-		return audit.By(p.Account.ID, "profile.avatar_removed").On("account", p.Account.ID).Record(ctx, tx.Client())
+		var err error
+		oldKey, err = ClearAvatar(ctx, tx.Client(), p.Account.ID, p.Account.ID)
+		return err
 	})
 	if err != nil {
 		return nil, huma.Error500InternalServerError("Không xóa được ảnh đại diện. Hãy thử lại.")
 	}
-	if oldKey != "" && f.S3 != nil {
-		if err := f.S3.Delete(ctx, oldKey); err != nil {
-			slog.WarnContext(ctx, "avatar could not be deleted", "key", oldKey, "err", err)
-		}
-	}
+	DeleteAvatarFile(ctx, f.S3, oldKey)
 	return nil, nil
+}
+
+func ClearAvatar(ctx context.Context, client *ent.Client, actorID, accountID int64) (string, error) {
+	owner, err := client.Account.Query().Where(account.IDEQ(accountID)).ForUpdate().Only(ctx)
+	if err != nil {
+		return "", err
+	}
+	if err := client.Account.UpdateOne(owner).ClearAvatarPath().Exec(ctx); err != nil {
+		return "", err
+	}
+	oldKey := ""
+	if owner.AvatarPath != nil {
+		oldKey = *owner.AvatarPath
+	}
+	return oldKey, audit.By(actorID, "profile.avatar_removed").On("account", accountID).Record(ctx, client)
+}
+
+func DeleteAvatarFile(ctx context.Context, files *storage.S3, key string) {
+	if key == "" || files == nil {
+		return
+	}
+	if err := files.Delete(ctx, key); err != nil {
+		slog.WarnContext(ctx, "avatar could not be deleted", "key", key, "err", err)
+	}
 }
 
 // showAvatar proxies the image from the private imgproxy, with Cache-Control: private, no-store.

@@ -32,7 +32,7 @@ func (v viewer) mayReassign(filed *ent.DataRequest, doctors mainDoctors) bool {
 	return v.handles(filed, doctors) || isFollowerWhoReads
 }
 
-func (v viewer) actionsOn(filed *ent.DataRequest, doctors mainDoctors) []string {
+func (v viewer) actionsOn(filed *ent.DataRequest, doctors mainDoctors, isExtensible bool) []string {
 	actions := []string{}
 	if filed.Status == datarequest.StatusAnswered {
 		return actions
@@ -44,5 +44,12 @@ func (v viewer) actionsOn(filed *ent.DataRequest, doctors mainDoctors) []string 
 	if v.mayReassign(filed, doctors) {
 		actions = append(actions, "reassign")
 	}
+	if !v.handles(filed, doctors) {
+		return actions
+	}
+	if isExtensible {
+		actions = append(actions, "extend")
+	}
+	actions = append(actions, "answer")
 	return actions
 }
