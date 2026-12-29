@@ -111,6 +111,32 @@ func TestAnAssessorOpensOnlyTheirAssessmentSession(t *testing.T) {
 	p.put(scorer, sessionPath(assessment, "/record"), M{"results": []M{}, "note": "Ngồi vững"}).want(200).is("session.status", "recorded")
 }
 
+func TestAnAssessorOnShiftNeedsNoFreeSlot(t *testing.T) {
+	p := newApp(t).treat()
+	p.approved(p.technique("Tập ngồi"))
+	desk, busy, offDuty := p.person(deskMay...), p.therapist("physical"), p.therapist("physical")
+	// The only slot of the shift has begun, so nobody can book it.
+	p.openSlotAt(busy, p.clinic.Now().Add(-time.Minute))
+	assessment, therapy := p.order("assessment"), p.order("therapy")
+	p.check(p.hears(p.doctor, "therapy_order.waiting") == 1, "only the therapy waits for a free slot")
+
+	p.get(desk, orderPath(assessment, "/therapist-candidates")).want(200).has("candidates", 1).
+		is("candidates.0.therapist.id", busy.id).is("candidates.0.is_working_now", true).has("candidates.0.next_slots", 0)
+	p.get(desk, orderPath(therapy, "/therapist-candidates")).want(200).has("candidates", 0)
+	p.put(desk, orderPath(therapy, "/therapist"), M{"therapist_id": busy.id}).refused("shift_not_confirmed")
+	p.put(desk, orderPath(assessment, "/therapist"), M{"therapist_id": offDuty.id}).refused("shift_not_confirmed")
+	p.put(desk, orderPath(assessment, "/therapist"), M{"therapist_id": busy.id}).want(200).is("order.therapist.id", busy.id)
+}
+
+func TestAnAssessorDoesNotTakeTheSkillsPlace(t *testing.T) {
+	p := newApp(t).treat()
+	p.approved(p.technique("Tập ngồi"))
+	p.assessor("physical")
+	treating, therapy := p.therapist("physical"), p.order("therapy")
+	p.openSlot(treating, 48*hours)
+	p.put(p.person(deskMay...), orderPath(therapy, "/therapist"), M{"therapist_id": treating.id}).want(200)
+}
+
 func TestAnAssessorCanReportThatThePatientIsUnwell(t *testing.T) {
 	p := newApp(t).treat()
 	scorer, _ := p.assessor("physical")

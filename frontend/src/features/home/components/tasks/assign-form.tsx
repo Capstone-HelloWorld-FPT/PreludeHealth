@@ -20,27 +20,31 @@ export function AssignForm({
   const candidates = useQuery(homeQueries.candidates(order.id))
   const [therapistId, setTherapistId] = useState<number | null>(null)
   const assign = useChange({ success: "Đã phân công kỹ thuật viên.", onDone })
+  const isAssessment = order.kind === "assessment"
 
   return (
     <>
       <p>
         {skillLabels[order.skill]}
-        {order.kind === "assessment" && ", chỉ lượng giá"}
+        {isAssessment && ", chỉ lượng giá"}
         {order.session_count !== null && `, ${order.session_count} buổi tập`}
       </p>
       <Loaded query={candidates}>
         {(list) =>
           list.length === 0 ? (
             <p className="text-muted-foreground">
-              Không có kỹ thuật viên phù hợp còn khung giờ trống trong ca làm
-              việc đã xác nhận.
+              {isAssessment
+                ? "Không có kỹ thuật viên phù hợp đang trong ca hoặc còn khung giờ trống. Bác sĩ có thể tự chấm điểm."
+                : "Không có kỹ thuật viên phù hợp còn khung giờ trống trong ca làm việc đã xác nhận."}
             </p>
           ) : (
             <fieldset>
               <legend className="text-xs text-muted-foreground">
-                Kỹ thuật viên còn khung giờ trống
+                {isAssessment
+                  ? "Kỹ thuật viên đang trong ca hoặc còn khung giờ trống"
+                  : "Kỹ thuật viên còn khung giờ trống"}
               </legend>
-              {list.map(({ therapist, next_slots }) => (
+              {list.map(({ therapist, is_working_now, next_slots }) => (
                 <label
                   key={therapist.id}
                   className="flex cursor-pointer items-start gap-3 border-b py-3"
@@ -59,10 +63,13 @@ export function AssignForm({
                         " (ưu tiên)"}
                     </span>
                     <span className="block text-xs text-muted-foreground">
-                      Trống{" "}
-                      {next_slots
-                        .map((slot) => formatMoment(slot.starts_at))
-                        .join(" · ")}
+                      {isAssessment && is_working_now && (
+                        <span className="block">Đang trong ca</span>
+                      )}
+                      {next_slots.length > 0 &&
+                        `Trống ${next_slots
+                          .map((slot) => formatMoment(slot.starts_at))
+                          .join(" · ")}`}
                     </span>
                   </span>
                 </label>

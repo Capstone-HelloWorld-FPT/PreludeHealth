@@ -99,6 +99,8 @@ export type TherapyOrders = {
 
 export type TherapistCandidate = {
   therapist: Person
+  is_working_now: boolean
+  /** Empty for somebody who can only assess the patient right now. */
   next_slots: Array<{ shift_id: string; starts_at: string }>
 }
 

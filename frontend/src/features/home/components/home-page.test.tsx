@@ -512,3 +512,33 @@ it("needs a note to approve ending a treatment", async () => {
     note: "Agreed",
   })
 })
+
+it("offers somebody at work for an assessment, also without a free slot", async () => {
+  const order = { ...proposal, kind: "assessment", skill: "physical" }
+  open(["appointments.staff.assign"], {
+    "GET /api/therapy-orders?status=waiting&limit=100": {
+      body: {
+        assigned_by: "receptionist",
+        orders: [{ ...order, session_count: null, preferred_therapist: null }],
+        next_cursor: null,
+      },
+    },
+    "GET /api/therapy-orders/proposal/therapist-candidates": {
+      body: {
+        candidates: [
+          {
+            therapist: { id: 3, full_name: "Therapist Three" },
+            is_working_now: true,
+            next_slots: [],
+          },
+        ],
+      },
+    },
+  })
+  await userEvent.click(await screen.findByText(/Proposed Patient/))
+  expect(
+    await screen.findByRole("radio", { name: /Therapist Three/ })
+  ).toBeInTheDocument()
+  expect(screen.getByText("Đang trong ca")).toBeInTheDocument()
+  expect(screen.queryByText(/^Trống/)).toBeNull()
+})
