@@ -62,6 +62,12 @@ export function ExerciseRow({ item }: { item: RoadmapItem }) {
         {item.home_stop_when && (
           <Fact label="Dừng tập tại nhà khi">{item.home_stop_when}</Fact>
         )}
+        {item.is_doctor_added && (
+          <Fact label="Nguồn">Bác sĩ tự thêm, không kèm tài liệu</Fact>
+        )}
+        {item.is_self_checked && (
+          <Fact label="Chống chỉ định">Bác sĩ đã tự kiểm</Fact>
+        )}
         {item.citations.map((source) => (
           <Fact
             key={source.passage_id}

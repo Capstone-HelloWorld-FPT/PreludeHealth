@@ -15,7 +15,13 @@ import {
 
 import { trainingQueries } from "../api/training"
 import type { Citation, ExerciseOption, RoadmapItem } from "../api/training"
-import { OptionRow, exerciseKey, mayBeUsed } from "./exercise-options"
+import { DraftOrder } from "./draft-order"
+import {
+  OptionRow,
+  exerciseKey,
+  groupLabels,
+  mayBeUsed,
+} from "./exercise-options"
 
 const days = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
 
@@ -26,6 +32,7 @@ type Entry = {
   frequency: string
   stopSigns: string
   safetyNote: string
+  isSelfChecked: boolean
   isHome: boolean
   days: Array<number>
   times: string
@@ -44,6 +51,7 @@ const toEntry = (
   frequency: item?.frequency ?? "",
   stopSigns: item?.stop_signs ?? "",
   safetyNote: item?.safety_note ?? "",
+  isSelfChecked: item?.is_self_checked ?? false,
   isHome: item?.is_home ?? false,
   days: item?.home_days.length ? item.home_days : [1, 2, 3, 4, 5, 6, 7],
   times: String(item?.home_times_per_day ?? 2),
@@ -54,7 +62,8 @@ const toEntry = (
 
 /**
  * Chooses the exercises of a draft. `last` is what it starts from: the draft
- * itself, or the roadmap in use.
+ * itself, or the roadmap in use. What an outdated draft had goes before the
+ * roadmap in use.
  */
 export function DraftForm(props: {
   episodeId: string
@@ -65,22 +74,48 @@ export function DraftForm(props: {
   const options = useQuery(trainingQueries.options(props.episodeId))
   return (
     <Loaded query={options}>
-      {({ blocked, options: list }) =>
-        blocked || list.length === 0 ? (
-          <GroupNote
-            action={
-              <Button variant="outline" size="sm" onClick={props.onClose}>
-                Quay lại
-              </Button>
-            }
-          >
-            {blocked ??
-              "Phòng khám chưa duyệt bài tập nào. Trưởng khoa thực hiện mục này trong phần Phòng khám."}
-          </GroupNote>
-        ) : (
-          <Exercises {...props} options={list} />
+      {({ missing, options: list, carried_items: carried }) => {
+        const back = (
+          <Button variant="outline" size="sm" onClick={props.onClose}>
+            Quay lại
+          </Button>
         )
-      }
+        if (missing.length > 0) {
+          return (
+            <GroupNote action={back}>
+              Chưa soạn được lộ trình:
+              {missing.map(({ code, message }) => (
+                <span key={code} className="mt-1 block">
+                  {message}
+                </span>
+              ))}
+            </GroupNote>
+          )
+        }
+        if (list.length === 0) {
+          return (
+            <GroupNote action={back}>
+              Phòng khám chưa duyệt bài tập nào. Trưởng khoa thực hiện mục này
+              trong phần Phòng khám.
+            </GroupNote>
+          )
+        }
+        const isCarried = !props.draftId && carried.length > 0
+        return (
+          <>
+            {isCarried && (
+              <GroupNote>
+                Đã điền lại những gì bạn viết trong bản nháp trước lần khám mới.
+              </GroupNote>
+            )}
+            <Exercises
+              {...props}
+              last={isCarried ? carried : props.last}
+              options={list}
+            />
+          </>
+        )
+      }}
     </Loaded>
   )
 }
@@ -112,7 +147,10 @@ function Exercises({
       )
   )
   const [entries, setEntries] = useState(() =>
-    last.filter(mayUse).map((item) => toEntry(item, item))
+    last.filter(mayUse).map((item) => ({
+      ...toEntry(item, item),
+      isSelfChecked: draftId !== undefined && item.is_self_checked,
+    }))
   )
   const [searched, setSearched] = useState<Array<string>>([])
   const sources = useQuery({
@@ -120,6 +158,7 @@ function Exercises({
     enabled: searched.length > 0,
   })
   const save = useChange({ success: "Đã lưu bản nháp.", onDone: onClose })
+  const groups = [...new Set(options.map((option) => option.group))]
   const change = (key: string, part: Partial<Entry>) =>
     setEntries(
       entries.map((it) => (exerciseKey(it) === key ? { ...it, ...part } : it))
@@ -137,6 +176,7 @@ function Exercises({
           frequency: it.frequency,
           stop_signs: it.stopSigns,
           safety_note: it.safetyNote,
+          is_self_checked: it.isSelfChecked,
           is_home: it.isHome,
           ...(it.isHome && {
             home_days: it.days,
@@ -166,49 +206,70 @@ function Exercises({
           Hãy chọn vùng tập cho bài: {item.name}.
         </GroupNote>
       ))}
-      <ul className="divide-y">
-        {options.map((option) => {
-          const key = exerciseKey(option)
-          const techniqueId = option.technique_id
-          const entry = entries.find((it) => exerciseKey(it) === key)
-          const known =
-            last.find((it) => exerciseKey(it) === key)?.citations ?? []
-          const found =
-            sources.data?.find((it) => it.technique_id === techniqueId)
-              ?.citations ?? []
-          return (
-            <li key={key} className="py-1">
-              <OptionRow
-                option={option}
-                isChosen={entry !== undefined}
-                onChoose={(isChosen) =>
-                  setEntries(
-                    isChosen
-                      ? [...entries, toEntry(option)]
-                      : entries.filter((it) => exerciseKey(it) !== key)
-                  )
-                }
-              />
-              {entry && (
-                <EntryFields
-                  entry={entry}
-                  option={option}
-                  sources={[
-                    ...known,
-                    ...found.filter((it) =>
-                      known.every((old) => old.passage_id !== it.passage_id)
-                    ),
-                  ]}
-                  hasSearched={
-                    sources.isSuccess && searched.includes(techniqueId)
-                  }
-                  onChange={(part) => change(key, part)}
-                />
-              )}
-            </li>
-          )
-        })}
-      </ul>
+      {groups.map((group) => (
+        <details
+          key={group}
+          open={group !== "locked" && group !== "not_yet"}
+          className="mt-2"
+        >
+          <summary className="min-h-9 cursor-pointer rounded-lg px-3 py-2 text-sm font-medium outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50">
+            {groupLabels[group]}{" "}
+            <span className="text-muted-foreground tabular-nums">
+              {options.filter((option) => option.group === group).length}
+            </span>
+          </summary>
+          <ul className="divide-y">
+            {options
+              .filter((option) => option.group === group)
+              .map((option) => {
+                const key = exerciseKey(option)
+                const techniqueId = option.technique_id
+                const entry = entries.find((it) => exerciseKey(it) === key)
+                const known =
+                  last.find((it) => exerciseKey(it) === key)?.citations ?? []
+                const found =
+                  sources.data?.find((it) => it.technique_id === techniqueId)
+                    ?.citations ?? []
+                return (
+                  <li key={key} className="py-1">
+                    <OptionRow
+                      option={option}
+                      isChosen={entry !== undefined}
+                      onChoose={(isChosen) =>
+                        setEntries(
+                          isChosen
+                            ? [...entries, toEntry(option)]
+                            : entries.filter((it) => exerciseKey(it) !== key)
+                        )
+                      }
+                    />
+                    {entry && (
+                      <EntryFields
+                        entry={entry}
+                        option={option}
+                        sources={[
+                          ...known,
+                          ...found.filter((it) =>
+                            known.every(
+                              (old) => old.passage_id !== it.passage_id
+                            )
+                          ),
+                        ]}
+                        hasSearched={
+                          sources.isSuccess && searched.includes(techniqueId)
+                        }
+                        onChange={(part) => change(key, part)}
+                      />
+                    )}
+                  </li>
+                )
+              })}
+          </ul>
+        </details>
+      ))}
+      {entries.length > 0 && (
+        <DraftOrder chosen={entries} options={options} onChange={setEntries} />
+      )}
       <div className="mt-4 space-y-4 px-3">
         <FormError error={save.error ?? sources.error} />
         <div className="flex flex-wrap justify-end gap-2">
@@ -289,6 +350,15 @@ function EntryFields({
         value={entry.safetyNote}
         onChange={(safetyNote) => onChange({ safetyNote })}
       />
+      {option.needs_self_check && (
+        <label className="flex cursor-pointer items-center gap-3 px-1 text-sm sm:col-span-2">
+          <Checkbox
+            checked={entry.isSelfChecked}
+            onCheckedChange={(isSelfChecked) => onChange({ isSelfChecked })}
+          />
+          Đã tự kiểm chống chỉ định
+        </label>
+      )}
       <label className="flex cursor-pointer items-center gap-3 px-1 text-sm sm:col-span-2">
         <Checkbox
           checked={entry.isHome}

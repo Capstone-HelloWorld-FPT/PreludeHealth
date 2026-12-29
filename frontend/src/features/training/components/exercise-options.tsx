@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils"
 
 import type { ExerciseOption } from "../api/training"
 
-const groupLabels: Record<ExerciseOption["group"], string> = {
+export const groupLabels: Record<ExerciseOption["group"], string> = {
   suitable: "Phù hợp",
   caution: "Thận trọng",
   missing_data: "Thiếu dữ liệu",
@@ -41,11 +41,12 @@ export function OptionRow({
   return (
     <label
       className={cn(
-        "flex min-h-11 items-center gap-3 rounded-lg px-3 py-1.5 text-sm",
+        "flex min-h-11 items-start gap-3 rounded-lg px-3 py-1.5 text-sm",
         isAllowed ? "cursor-pointer hover:bg-muted/50" : "text-muted-foreground"
       )}
     >
       <Checkbox
+        className="mt-0.5"
         checked={isChosen}
         disabled={!isAllowed}
         onCheckedChange={onChoose}
