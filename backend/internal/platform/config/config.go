@@ -60,6 +60,8 @@ type Config struct {
 	// EmbeddingsModel makes the vectors that guidelines are searched with, of 1024 numbers each.
 	EmbeddingsModel string `env:"EMBEDDINGS_MODEL" envDefault:"google/gemini-embedding-2"`
 
+	AIApprovedProviders []string `env:"AI_APPROVED_PROVIDERS" envSeparator:","`
+
 	DemoParts          []string `env:"DEMO_PARTS" envSeparator:","`
 	DemoAgreedPurposes []string `env:"DEMO_AGREED_PURPOSES" envSeparator:","`
 }
@@ -78,9 +80,22 @@ func Load() (Config, error) {
 		cfg.S3PublicEndpoint = cfg.S3Endpoint
 	}
 	cfg.SuperAdmins = trimmed(cfg.SuperAdmins)
+	cfg.AIApprovedProviders = trimmed(cfg.AIApprovedProviders)
 	cfg.DemoParts = trimmed(cfg.DemoParts)
 	cfg.DemoAgreedPurposes = trimmed(cfg.DemoAgreedPurposes)
 	return cfg, nil
+}
+
+func (c Config) MayCallAI(model string) bool {
+	if c.AIAPIKey == "" || model == "" {
+		return false
+	}
+	return slices.Contains(c.AIApprovedProviders, ProviderOf(model))
+}
+
+func ProviderOf(model string) string {
+	provider, _, _ := strings.Cut(model, "/")
+	return provider
 }
 
 func trimmed(list []string) []string {

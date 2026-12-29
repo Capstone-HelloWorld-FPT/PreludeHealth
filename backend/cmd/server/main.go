@@ -84,18 +84,16 @@ func main() {
 		os.Exit(1)
 	}
 
-	var embedder *guidelines.Embedder
+	embedder := api.NewEmbedder(cfg)
 	var bg sync.WaitGroup
-	if cfg.AIAPIKey != "" {
-		embedder = &guidelines.Embedder{APIKey: cfg.AIAPIKey, BaseURL: cfg.AIBaseURL, Model: cfg.EmbeddingsModel}
+	if embedder != nil {
 		publisher := &guidelines.Publisher{
 			DB: entClient, Embedder: embedder, Retries: []time.Duration{10 * time.Second, time.Minute},
 		}
 		bg.Go(func() { publisher.Run(ctx) })
-		processor := &documents.Processor{
-			DB: entClient, Files: api.PrivateBucket(cfg),
-			Reader: documents.NewBatchReader(cfg.AIAPIKey, cfg.AIBaseURL, cfg.OCRModel),
-		}
+	}
+	if reader := api.NewPageReader(cfg); reader != nil {
+		processor := &documents.Processor{DB: entClient, Files: api.PrivateBucket(cfg), Reader: reader}
 		if err := processor.Schedule(scheduler); err != nil {
 			slog.Error("failed to schedule the document processor", "err", err)
 			os.Exit(1)

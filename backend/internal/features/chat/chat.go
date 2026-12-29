@@ -17,6 +17,7 @@ import (
 
 	"preludehealth/backend/internal/features/guidelines"
 	"preludehealth/backend/internal/platform/authn"
+	"preludehealth/backend/internal/platform/config"
 	"preludehealth/backend/internal/platform/ratelimit"
 	"preludehealth/backend/internal/platform/rbac"
 )
@@ -102,6 +103,8 @@ func (f *Feature) stream(ctx context.Context, w http.ResponseWriter, conversatio
 		return err
 	}
 
+	slog.InfoContext(ctx, "calling an AI model",
+		"provider", config.ProviderOf(f.Model.ModelID()), "model", f.Model.ModelID())
 	result := aisdk.StreamText(ctx, f.Model,
 		aisdk.WithSystem(instructions+"\n<current_date>"+guidelines.Today().Format("02/01/2006")+"</current_date>"),
 		aisdk.WithModelMessages(conversation...),

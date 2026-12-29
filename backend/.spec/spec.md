@@ -84,6 +84,7 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - `POST /api/chat-messages`: cần quyền `guidelines.ask`, tối đa 10 câu mỗi phút cho mỗi tài khoản và 300 KB mỗi lần gửi. Trả lời dạng stream cho `useChat` của `@ai-sdk/react`.
 - Mô hình tự tìm trong các hướng dẫn đang có hiệu lực bằng tool `searchGuidelines` và trích dẫn mã đoạn, ví dụ `[k2f9c]`. Khi kết thúc, `messageMetadata.supported` cho biết câu trả lời có dẫn nguồn và chỉ dẫn những đoạn đã tìm thấy hay không.
 - Server chỉ đọc phần chữ của người dùng và trợ lý, từ chối tin nhắn `system`, và không lưu hay ghi log hội thoại. Lỗi của nhà cung cấp không được gửi ra trình duyệt.
+- Cổng gọi AI (SRS, QC-44): một mô hình chỉ được gọi khi có `AI_API_KEY` và phần trước dấu `/` trong tên của nó (không có dấu `/` thì cả tên) nằm trong `AI_APPROVED_PROVIDERS`. Danh sách trống thì không lời gọi AI nào đi ra: chat và tìm nguồn trả `503`, hướng dẫn không được tạo vector, PDF không được đọc; mọi việc làm tay chạy như thường. Chat cần cả mô hình chat và mô hình embedding được duyệt. Mỗi lời gọi ghi log nhà cung cấp và mô hình, không ghi nội dung, và không bật công cụ tìm trên mạng.
 
 ## 6. Thư viện hướng dẫn của Bộ Y tế (`guidelines`)
 - Bảng: `guidelines`, `guideline_relations`, `guideline_files`, `guideline_revisions`, `guideline_blocks`, `guideline_block_edits`, `guideline_page_claims`. Quyền: `guidelines.view/import/edit/review/publish/archive/ask`.

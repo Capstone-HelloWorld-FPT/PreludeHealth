@@ -122,10 +122,18 @@ func newBatchModel(t *testing.T) *batchModel {
 	return m
 }
 
+func readingPagesWith(url string, kept *config.Config) func(*config.Config) {
+	return func(cfg *config.Config) {
+		cfg.AIAPIKey, cfg.AIBaseURL = "test", url
+		cfg.OCRModel, cfg.AIApprovedProviders = "test", []string{"test"}
+		*kept = *cfg
+	}
+}
+
 func TestAnUploadedPDFIsReadIntoMarkdownOnRequest(t *testing.T) {
 	model := newBatchModel(t)
 	var cfg config.Config
-	a := newApp(t, func(c *config.Config) { c.AIAPIKey, c.AIBaseURL = "test", model.URL; cfg = *c })
+	a := newApp(t, readingPagesWith(model.URL, &cfg))
 	processor := documents.Processor{
 		DB: a.db, Files: api.PrivateBucket(cfg), Reader: documents.NewBatchReader("test", model.URL, "test"),
 	}
@@ -204,7 +212,7 @@ func TestAnUploadedPDFIsReadIntoMarkdownOnRequest(t *testing.T) {
 func TestOnlyTheChosenPagesAreRead(t *testing.T) {
 	model := newBatchModel(t)
 	var cfg config.Config
-	a := newApp(t, func(c *config.Config) { c.AIAPIKey, c.AIBaseURL = "test", model.URL; cfg = *c })
+	a := newApp(t, readingPagesWith(model.URL, &cfg))
 	processor := documents.Processor{
 		DB: a.db, Files: api.PrivateBucket(cfg), Reader: documents.NewBatchReader("test", model.URL, "test"),
 	}
