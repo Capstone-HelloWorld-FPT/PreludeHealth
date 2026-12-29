@@ -719,3 +719,46 @@ it("tells a therapist to wait for the order before they score", async () => {
     await screen.findByText("Chờ bác sĩ chẩn đoán và chỉ định.")
   ).toBeInTheDocument()
 })
+
+it("asks whether the patient can decide before the examination", async () => {
+  const ASSESS = "POST /api/patients/p/capacity-assessments"
+  const patient = (isPending: boolean) => ({
+    id: "p",
+    full_name: "Some Patient",
+    date_of_birth: "1960-01-31",
+    decision_maker: {
+      kind: isPending ? "nobody" : "patient",
+      name: null,
+      is_capacity_pending: isPending,
+      may_consent_to_data: !isPending,
+    },
+    episodes: [{ id: "e", status: "admitted", closed_at: null, doctor: me }],
+  })
+  const details = { body: { patient: patient(true) } }
+  const api = open(
+    me,
+    doctorMay,
+    {},
+    {
+      "GET /api/patients/p": details,
+      [ASSESS]: { status: 201 },
+    }
+  )
+  await userEvent.click(await screen.findByRole("button", { name: "Khám mới" }))
+  expect(screen.queryByLabelText("Chẩn đoán")).toBeNull()
+  await userEvent.click(
+    screen.getByRole("button", { name: "Cấp cứu, khám ngay" })
+  )
+  expect(await screen.findByLabelText("Chẩn đoán")).toBeInTheDocument()
+  await userEvent.click(screen.getByRole("button", { name: "Hủy" }))
+
+  await userEvent.click(await screen.findByRole("button", { name: "Khám mới" }))
+  await pick("Người bệnh tự quyết được việc điều trị?", "Có")
+  await userEvent.type(screen.getByLabelText("Lý do"), "Answers well")
+  details.body.patient = patient(false)
+  await userEvent.click(screen.getByRole("button", { name: "Lưu đánh giá" }))
+  expect(await screen.findByLabelText("Chẩn đoán")).toBeInTheDocument()
+  expect(
+    api.requests.find(({ route }) => route === ASSESS)?.body
+  ).toMatchObject({ can_decide: true, reason: "Answers well" })
+})

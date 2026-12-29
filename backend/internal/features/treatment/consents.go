@@ -8,6 +8,7 @@ import (
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/account"
+	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/roadmapversion"
 	"preludehealth/backend/ent/treatmentconsent"
 	"preludehealth/backend/internal/platform/care"
@@ -92,6 +93,9 @@ func (f *Feature) storeConsent(ctx context.Context, db *ent.Client, actor care.A
 	if doctor == 0 || doctor != in.Body.ExplainedByID {
 		return uuid.Nil, rest.Invalid("explained_by_id", "Bác sĩ chính là người giải thích điều trị.")
 	}
+	if err := cs.LockPatient(ctx, db); err != nil {
+		return uuid.Nil, err
+	}
 	if err := f.checkSignature(ctx, db, actor.Account.ID, cs, in); err != nil {
 		return uuid.Nil, err
 	}
@@ -107,6 +111,11 @@ func (f *Feature) storeConsent(ctx context.Context, db *ent.Client, actor care.A
 	}
 	if err := f.Log(ctx, db, actor, cs, "treatment_consent.recorded", "treatment_consent", consent.ID); err != nil {
 		return uuid.Nil, err
+	}
+	if consent.DeciderKind == treatmentconsent.DeciderKindPatient {
+		if err := f.FinishCalls(ctx, db, care.About{PatientID: cs.Patient.ID}, actor.Account.ID, calltask.KindSignAgain); err != nil {
+			return uuid.Nil, err
+		}
 	}
 	news := care.Notice{Type: "treatment_consent.recorded", Title: "Đồng ý điều trị", Body: "Đã ghi đồng ý điều trị. Mở ứng dụng để xem."}
 	if !isAgreed(consent) {
@@ -197,6 +206,14 @@ func latestConsent(ctx context.Context, db *ent.Client, version *ent.RoadmapVers
 		return nil, nil
 	}
 	return consent, err
+}
+
+func (f *Feature) isInForce(ctx context.Context, db *ent.Client, patientID uuid.UUID, consent *ent.TreatmentConsent) (bool, error) {
+	if !isAgreed(consent) || consent.DeciderKind == treatmentconsent.DeciderKindPatient {
+		return isAgreed(consent), nil
+	}
+	maker, err := f.DecisionMakers.For(ctx, db, patientID)
+	return maker.Kind != care.PatientDecides, err
 }
 
 func isAgreed(consent *ent.TreatmentConsent) bool {

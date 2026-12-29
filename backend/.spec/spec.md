@@ -121,7 +121,7 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - `POST` tạo dữ liệu nhận `client_key`: gửi lại cùng khóa trả về cùng kết quả. `PUT` lặp lại không ghi thêm nhật ký hay thông báo.
 
 ### 9.2 Khám (`treatment`)
-- `GET/POST /api/episodes/{id}/examinations`: mỗi lần lưu là một phiên bản mới. Bác sĩ chính, hoặc bác sĩ khám thay trong lượt khám đó, ghi được (`patients.visits.manage`). Có `visit_id` thì lượt khám đó chuyển sang `completed`.
+- `GET/POST /api/episodes/{id}/examinations`: mỗi lần lưu là một phiên bản mới. Bác sĩ chính, hoặc bác sĩ khám thay trong lượt khám đó, ghi được (`patients.visits.manage`). Có `visit_id` thì lượt khám đó chuyển sang `completed`. Đang chờ đánh giá khả năng tự quyết (9.7) thì chưa ghi được (`capacity_pending`), trừ khi cấp cứu.
 - Là đột quỵ thì bắt buộc có giờ khởi phát, thể, bên liệt, giai đoạn lâm sàng và lý do chọn giai đoạn đó (`stage_reason`). Không phải đột quỵ thì không duyệt được lộ trình.
 - Câu hỏi vận động và chống chỉ định nằm trong `factors` (`treatment/findings.go`); câu không gửi là chưa rõ, không bao giờ được đoán. Ba loại: về cả người bệnh (một `yes` hoặc `no`), theo vùng cơ thể (một `no`, hoặc mỗi vùng bị một `yes`), theo từng tay chân (mỗi chi một câu trả lời, chi không gửi là chưa rõ; `arm_bears_weight` chỉ hỏi hai tay). Chỉ `muscle_strength` trả lời `graded` kèm bậc 0-5; `heart_failure` có thể kèm độ 1-4. Mã đã dùng thì không đổi nghĩa, vì quy tắc bài tập (9.10) tra theo mã.
 - Muốn chỉ định lượng giá ngay sau chẩn đoán thì bác sĩ chính lưu lần khám đầu với `is_diagnosis_only`: không bắt buộc các mục của đột quỵ, không hoàn tất lịch khám, và chỉ được khi đợt chưa có lần khám nào. Lần khám đầy đủ sau đó là phiên bản tiếp theo.
@@ -181,7 +181,13 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 ### 9.7 Người bệnh (`patients`)
 - `GET/POST /api/patients`, `GET/PUT /api/patients/{id}`: thông tin hành chính, cần `patients.view/create/update`. Người đang điều trị (có `patients.roadmaps.view`) chỉ thấy người bệnh của mình. Trùng họ tên, ngày sinh và số điện thoại thì từ chối (`patient_exists`).
 - Lễ tân ghi việc đồng ý dùng ứng dụng (`app_agreed_at`) và có thể nối với tài khoản đã xác thực email. Chưa đồng ý hoặc chưa có tài khoản thì mọi thông báo thành việc gọi điện.
-- Người quyết định: người đại diện đang có hiệu lực, nếu không thì người nhà ký tạm (`contact_name`, bắt buộc khi dưới 18 tuổi), nếu không thì chính người bệnh.
+- Ai quyết định việc điều trị (`patients/decision_maker.go`, trả ở `decision_maker` của một người bệnh): xét theo tuổi, kết quả đánh giá và giấy tờ.
+  - Dưới 18 tuổi: người đại diện theo pháp luật hoặc của tổ chức, rồi người nhà ký tạm (`contact_name`), rồi phòng khám. Người tự nguyện giúp (`contact_kind=volunteer`) chỉ để liên lạc.
+  - Người lớn: tự quyết, trừ khi có quyết định của tòa hoặc giám hộ, hoặc bác sĩ đã đánh giá là không tự quyết được.
+  - Đang chờ đánh giá (`is_capacity_pending`): lễ tân gắn cờ, có người nhà ký tạm mà chưa đánh giá lần nào, hoặc hồ sơ lập khi chưa đủ 18 mà chưa đánh giá từ sinh nhật 18. Giấy tờ của trẻ hết giá trị khi đủ 18.
+  - Chỉ người bệnh tự quyết và người đại diện theo pháp luật có giấy tờ (không tính giấy ủy quyền) quyết được về dữ liệu (`may_consent_to_data`).
+- Lễ tân chỉ gắn cờ (`PUT /api/patients/{id}/capacity-flag`). Bác sĩ chính, hoặc bác sĩ khám thay trong lượt đó, đánh giá (`POST .../capacity-assessments`): mỗi lần một dòng mới, kèm lý do. Tự quyết được thì người đại diện hết vai trò và lễ tân mời ký lại (`sign_again`); không thì lễ tân tìm người đại diện (`find_representative`).
+- `patients.remind_turned_18` chạy mỗi giờ: gắn cờ và báo một lần cho người vừa đủ 18.
 - `POST /api/patients/{id}/episodes` (`appointments.staff.assign`): mở đợt điều trị với bác sĩ chính còn chỗ. Mỗi người bệnh có một đợt đang điều trị (`episode_open`), vì quyền tính theo người bệnh. `GET /api/doctors`: số người bệnh hiện có, số tối đa và có đang trong ca không.
 
 ### 9.8 Ca làm (`shifts`)

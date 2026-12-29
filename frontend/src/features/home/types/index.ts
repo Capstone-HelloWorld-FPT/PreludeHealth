@@ -79,6 +79,8 @@ export type CallTask = {
     | "tell_change"
     | "ask_why_cancelled"
     | "stop_exercising"
+    | "sign_again"
+    | "find_representative"
   visit_id: string | null
   created_at: string
 }

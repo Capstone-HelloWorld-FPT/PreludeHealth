@@ -267,7 +267,11 @@ func (f *Feature) current(ctx context.Context, acc *ent.Account, in *rest.ID) (*
 	if err != nil {
 		return nil, err
 	}
-	return rest.OK(currentBody{&dto, isAgreed(consent)})
+	isInForce, err := f.isInForce(ctx, f.DB, cs.Patient.ID, consent)
+	if err != nil {
+		return nil, err
+	}
+	return rest.OK(currentBody{&dto, isInForce})
 }
 
 var versionReaders = []care.Party{

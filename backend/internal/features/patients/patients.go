@@ -31,6 +31,9 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, tag, "patients-register", http.MethodPost, "/patients", "Register a patient", 201, f.register)
 	rest.Add(grp, tag, "patients-get", http.MethodGet, "/patients/{id}", "Show a patient's details", 200, f.get)
 	rest.Add(grp, tag, "patients-update", http.MethodPut, "/patients/{id}", "Correct a patient's details", 200, f.update)
+	rest.Add(grp, tag, "capacity-flag", http.MethodPut, "/patients/{id}/capacity-flag", "Ask a doctor whether the patient can decide", 200, f.flagCapacity)
+	rest.Add(grp, tag, "capacity-assessments-record", http.MethodPost, "/patients/{id}/capacity-assessments", "Record whether the patient can decide", 201, f.assessCapacity)
+	rest.Add(grp, tag, "capacity-assessments-list", http.MethodGet, "/patients/{id}/capacity-assessments", "List the assessments of whether the patient can decide", 200, f.listCapacityAssessments)
 	rest.Add(grp, tag, "episodes-open", http.MethodPost, "/patients/{id}/episodes", "Start treatment with a main doctor", 201, f.openEpisode)
 	rest.Add(grp, tag, "doctors-list", http.MethodGet, "/doctors", "List doctors and how many patients they have", 200, f.listDoctors)
 }
@@ -140,8 +143,20 @@ func (f *Feature) list(ctx context.Context, acc *ent.Account, in *ListInput) (*r
 	return rest.OK(patientsBody{out, next})
 }
 
+type DecisionMakerDTO struct {
+	Kind              string  `json:"kind" enum:"patient,representative,temporary_signer,clinic,nobody" doc:"nobody until a doctor has assessed the patient"`
+	Name              *string `json:"name" doc:"Nothing for the clinic and nobody"`
+	IsCapacityPending bool    `json:"is_capacity_pending" doc:"Whether a doctor has to assess the patient before examining them"`
+	MayConsentToData  bool    `json:"may_consent_to_data" doc:"Whether they decide about the use of the patient's data as well"`
+}
+
+type PatientDetailDTO struct {
+	PatientDTO
+	DecisionMaker DecisionMakerDTO `json:"decision_maker" doc:"Who decides about the treatment now"`
+}
+
 type patientBody struct {
-	Patient PatientDTO `json:"patient"`
+	Patient PatientDetailDTO `json:"patient"`
 }
 
 func (f *Feature) get(ctx context.Context, acc *ent.Account, in *rest.ID) (*rest.Body[patientBody], error) {
@@ -169,5 +184,25 @@ func (f *Feature) show(ctx context.Context, id uuid.UUID) (*rest.Body[patientBod
 	if err != nil {
 		return nil, err
 	}
-	return rest.OK(patientBody{toDTO(p)})
+	maker, err := f.DecisionMakers.For(ctx, f.DB, id)
+	if err != nil {
+		return nil, err
+	}
+	dto := DecisionMakerDTO{
+		Kind: string(maker.Kind), IsCapacityPending: maker.IsCapacityPending, MayConsentToData: maker.MayConsentToData,
+	}
+	switch maker.Kind {
+	case care.PatientDecides:
+		name := care.PatientName(p)
+		dto.Name = &name
+	case care.TemporarySignerDecides:
+		dto.Name = p.ContactName
+	case care.RepresentativeDecides:
+		named, err := f.DB.Representative.Get(ctx, maker.RepresentativeID)
+		if err != nil {
+			return nil, err
+		}
+		dto.Name = &named.FullName
+	}
+	return rest.OK(patientBody{PatientDetailDTO{toDTO(p), dto}})
 }

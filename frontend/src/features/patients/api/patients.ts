@@ -10,6 +10,22 @@ import type { Person, TherapyOrder } from "@/features/home"
 
 export type Sex = "male" | "female" | "intersex"
 
+/** Who decides about the treatment now. */
+export type DecisionMaker = {
+  kind: "patient" | "representative" | "temporary_signer" | "clinic" | "nobody"
+  name: string | null
+  is_capacity_pending: boolean
+  may_consent_to_data: boolean
+}
+
+export type CapacityAssessment = {
+  id: string
+  can_decide: boolean
+  reason: string
+  assessed_by: Person
+  assessed_at: string
+}
+
 export type Patient = {
   id: string
   full_name: string
@@ -25,6 +41,7 @@ export type Patient = {
   /** Whether they agreed to use the application. */
   uses_app: boolean
   has_account: boolean
+  decision_maker?: DecisionMaker
   /** Newest first. */
   episodes: Array<{
     id: string
@@ -85,6 +102,18 @@ export const patientQueries = {
       queryKey: [...homeKeys.all, "patient", id],
       queryFn: async () =>
         (await apiFetch<{ patient: Patient }>(`/api/patients/${id}`)).patient,
+    }),
+  /** Newest first. */
+  assessments: (id: string) =>
+    queryOptions({
+      retry,
+      queryKey: [...homeKeys.all, "patient", id, "capacity-assessments"],
+      queryFn: async () =>
+        (
+          await apiFetch<{ capacity_assessments: Array<CapacityAssessment> }>(
+            `/api/patients/${id}/capacity-assessments`
+          )
+        ).capacity_assessments,
     }),
   doctors: () =>
     queryOptions({

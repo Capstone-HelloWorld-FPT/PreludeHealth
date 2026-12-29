@@ -11,6 +11,7 @@ import (
 	"preludehealth/backend/ent/clinicalrecord"
 	"preludehealth/backend/ent/doctor"
 	"preludehealth/backend/ent/episodeclosure"
+	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/roadmapversion"
 	"preludehealth/backend/ent/stageassessment"
 	"preludehealth/backend/ent/treatmentepisode"
@@ -39,6 +40,15 @@ func (cs *Case) Lock(ctx context.Context, db *ent.Client) error {
 		return err
 	}
 	cs.Episode = episode
+	return nil
+}
+
+func (cs *Case) LockPatient(ctx context.Context, db *ent.Client) error {
+	person, err := db.Patient.Query().Where(patient.IDEQ(cs.Patient.ID)).ForUpdate().Only(ctx)
+	if err != nil {
+		return err
+	}
+	cs.Patient = person
 	return nil
 }
 

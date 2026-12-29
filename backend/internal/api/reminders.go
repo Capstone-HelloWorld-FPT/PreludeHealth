@@ -8,6 +8,7 @@ import (
 	"preludehealth/backend/internal/features/bookings"
 	"preludehealth/backend/internal/features/complaints"
 	"preludehealth/backend/internal/features/databreaches"
+	"preludehealth/backend/internal/features/patients"
 	"preludehealth/backend/internal/features/staffing"
 	"preludehealth/backend/internal/features/treatment"
 	"preludehealth/backend/internal/platform/care"
@@ -28,6 +29,7 @@ func ScheduleReminders(scheduler gocron.Scheduler, clinic *care.Clinic) error {
 		{"therapy_orders.remind", "0 * * * *", (&staffing.Feature{Clinic: clinic}).RemindWaiting},
 		{"audit.write_pending", "* * * * *", clinic.WritePendingLog},
 		{"visits.check_planned", "0 * * * *", (&bookings.Feature{Clinic: clinic}).CheckPlanned},
+		{"patients.remind_turned_18", "0 * * * *", (&patients.Feature{Clinic: clinic}).RemindTurned18},
 		{"complaints.remind", "0 * * * *", (&complaints.Feature{Clinic: clinic}).Remind},
 	} {
 		if _, err := scheduler.NewJob(gocron.CronJob(job.cron, false), gocron.NewTask(job.run), gocron.WithName(job.name)); err != nil {

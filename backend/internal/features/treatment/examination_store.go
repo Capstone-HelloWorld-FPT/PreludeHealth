@@ -27,6 +27,11 @@ func (f *Feature) storeExamination(
 	if err := cs.RequireOpen(); err != nil {
 		return uuid.Nil, err
 	}
+	if !in.isEmergency(f.Now()) {
+		if err := f.requireAssessed(ctx, db, cs); err != nil {
+			return uuid.Nil, err
+		}
+	}
 	body := &in.Body
 	if body.VisitID != nil {
 		if err := f.completeVisit(ctx, db, actor, cs, *body.VisitID); err != nil {
@@ -126,6 +131,20 @@ func (f *Feature) storeExamination(
 		Type: "examination.covered", Title: "Bác sĩ khám thay đã khám xong",
 		Body: "Một người bệnh của bạn đã được khám. Mở ứng dụng để xem.",
 	}, doctor)
+}
+
+func (f *Feature) requireAssessed(ctx context.Context, db *ent.Client, cs *care.Case) error {
+	if err := cs.LockPatient(ctx, db); err != nil {
+		return err
+	}
+	maker, err := f.DecisionMakers.For(ctx, db, cs.Patient.ID)
+	if err != nil {
+		return err
+	}
+	if maker.IsCapacityPending {
+		return rest.Refuse("capacity_pending", "Hãy đánh giá khả năng tự quyết của người bệnh trước khi ghi lần khám.")
+	}
+	return nil
 }
 
 // storeAssessment keeps the scores and the stage.
