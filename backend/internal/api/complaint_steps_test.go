@@ -1,14 +1,17 @@
 package api_test
 
 import (
+	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/complaint"
+	"preludehealth/backend/internal/features/complaints"
 	"preludehealth/backend/internal/platform/rbac"
 )
 
@@ -162,4 +165,58 @@ func TestAnAnswerThatCannotBeLoggedChangesNothing(t *testing.T) {
 	d.put(d.head, complaintPath(id, "/answer"), answered("Trả lời", "phone")).want(500)
 	filed := d.complaint(id)
 	d.check(filed.Status == complaint.StatusReceived && filed.Answer == nil, "the answer was stored without its log")
+}
+
+func (d *complaintsDesk) remindTwice(days int) {
+	d.Helper()
+	d.ahead = time.Duration(days) * 24 * hours
+	job := &complaints.Feature{Clinic: d.clinic}
+	d.noError(job.Remind(ctx))
+	d.noError(job.Remind(ctx))
+}
+
+func TestALateComplaintIsRemindedOnTheDayAndAfterIt(t *testing.T) {
+	d := newComplaintsDesk(t)
+	id := d.recorded("clinical", false)
+	heard := func(days, want int) {
+		d.Helper()
+		d.remindTwice(days)
+		for _, who := range []person{d.head, d.admin} {
+			if got := d.hears(who, "complaint.deadline"); got != want {
+				d.Fatalf("day %d: %d reminders, want %d", days, got, want)
+			}
+		}
+	}
+
+	heard(2, 0)
+	heard(3, 1)
+	heard(4, 2)
+	heard(5, 2)
+	heard(7, 3)
+	heard(8, 4)
+	heard(9, 4)
+
+	d.ahead = 9 * 24 * hours
+	d.put(d.head, complaintPath(id, "/extension"), M{
+		"reason": "Cần xem lại hồ sơ", "new_due_on": d.dayIn(11), "told_via": "phone",
+	}).want(204)
+	heard(20, 5)
+	heard(21, 6)
+	d.check(d.hears(d.reception, "complaint.deadline") == 0, "the reception was reminded of a clinical one")
+
+	for _, notice := range d.db.Notification.Query().AllX(ctx) {
+		d.check(!strings.Contains(notice.Title+notice.Body, complaintContent), "a notice quotes the complaint")
+	}
+}
+
+func TestTheReceptionIsRemindedToAcknowledgeAnAdministrativeComplaint(t *testing.T) {
+	d := newComplaintsDesk(t)
+	d.recorded("administrative", false)
+	d.recorded("administrative", true)
+
+	d.remindTwice(4)
+	d.check(d.hears(d.reception, "complaint.deadline") == 1, "not reminded of exactly the one it can read")
+	d.check(d.hears(d.second, "complaint.deadline") == 1, "the second approver wasn't reminded")
+	d.check(d.hears(d.head, "complaint.deadline") == 0, "the Trưởng khoa was reminded of a complaint about them")
+	d.check(d.hears(d.admin, "complaint.deadline") == 2, "whoever follows complaints wasn't reminded of each")
 }

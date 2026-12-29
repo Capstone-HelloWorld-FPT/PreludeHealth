@@ -6,6 +6,7 @@ import (
 	"github.com/go-co-op/gocron/v2"
 
 	"preludehealth/backend/internal/features/bookings"
+	"preludehealth/backend/internal/features/complaints"
 	"preludehealth/backend/internal/features/databreaches"
 	"preludehealth/backend/internal/features/staffing"
 	"preludehealth/backend/internal/features/treatment"
@@ -26,6 +27,7 @@ func ScheduleReminders(scheduler gocron.Scheduler, clinic *care.Clinic) error {
 		{"alerts.escalate", "*/5 * * * *", (&treatment.Feature{Clinic: clinic}).Escalate},
 		{"therapy_orders.remind", "0 * * * *", (&staffing.Feature{Clinic: clinic}).RemindWaiting},
 		{"visits.check_planned", "0 * * * *", (&bookings.Feature{Clinic: clinic}).CheckPlanned},
+		{"complaints.remind", "0 * * * *", (&complaints.Feature{Clinic: clinic}).Remind},
 	} {
 		if _, err := scheduler.NewJob(gocron.CronJob(job.cron, false), gocron.NewTask(job.run), gocron.WithName(job.name)); err != nil {
 			return err
