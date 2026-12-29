@@ -6,7 +6,6 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
-	"preludehealth/backend/ent/technique"
 	"preludehealth/backend/internal/platform/care"
 )
 
@@ -24,18 +23,42 @@ func (Fits) For(ctx context.Context, db *ent.Client, examinationID uuid.UUID) (m
 	if err != nil {
 		return nil, err
 	}
-	inUse, err := db.Technique.Query().Where(technique.IsActiveEQ(true)).All(ctx)
+	techniques, err := db.Technique.Query().All(ctx)
 	if err != nil {
 		return nil, err
 	}
+	idOf := map[string]uuid.UUID{}
+	for _, t := range techniques {
+		idOf[t.Code] = t.ID
+	}
 
-	fits := make(map[uuid.UUID]care.ExerciseFit, len(inUse))
-	for _, t := range inUse {
-		if place := placeOf(t.Code); place < len(rules) {
-			fits[t.ID] = rules[place].fit(examined)
-		} else {
-			fits[t.ID] = fitWithoutRule()
+	fits := map[uuid.UUID]care.ExerciseFit{}
+	for _, t := range techniques {
+		if !t.IsActive {
+			continue
 		}
+		r, hasRule := ruleOf(t.Code)
+		if !hasRule {
+			fits[t.ID] = fitWithoutRule()
+			continue
+		}
+		var before []uuid.UUID
+		for _, code := range r.after {
+			if id, isOffered := idOf[code]; isOffered {
+				before = append(before, id)
+			}
+		}
+		fits[t.ID] = onEveryLimb(r.fit(examined), func(fit care.ExerciseFit) care.ExerciseFit {
+			fit.After = before
+			return fit
+		})
 	}
 	return fits, nil
+}
+
+func onEveryLimb(fit care.ExerciseFit, change func(care.ExerciseFit) care.ExerciseFit) care.ExerciseFit {
+	for limb, at := range fit.Regions {
+		fit.Regions[limb] = change(at)
+	}
+	return change(fit)
 }

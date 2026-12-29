@@ -7,56 +7,70 @@ import (
 	"preludehealth/backend/internal/platform/care"
 )
 
-// rule says when an exercise fits. A lock rules it out, notYet means the patient isn't there yet, and a caution needs
-// the doctor's note.
+// rule is a row of the guideline's table of contraindications. A lock rules the exercise out, notYet means the patient
+// isn't there yet, and a caution needs the doctor's note.
 type rule struct {
-	code                    string
+	code, name              string
+	page                    int
+	version                 int
+	limbs                   []string
+	after                   []string
 	locks, notYet, cautions []condition
+	notStated               []string
 }
 
-var (
-	fracture        = answered("unhealed_fracture", "yes", "Có gãy xương chưa liền")
-	pressureDrops   = answered("orthostatic_hypotension", "yes", "Huyết áp tụt khi đứng")
-	weakArms        = armsBearNoWeight("Cả hai tay không chịu được lực")
-	cannotSit       = answered("can_sit", "no", "Chưa tự ngồi được")
-	losesBalance    = answered("keeps_balance", "no", "Chưa giữ được thăng bằng")
-	unstableHeart   = answered("unstable_heart_disease", "yes", "Bệnh tim mạch chưa ổn định")
-	followsNoOrders = answered("follows_commands", "no", "Chưa làm theo được yêu cầu")
-	flaccid         = inFlaccidStage("Vẫn còn ở giai đoạn liệt mềm")
-)
-
-// rules follow Bộ Y tế's decision 3553/QĐ-BYT, in the order the exercises build on each other. It doesn't mention
-// fractures for the standing ones, or a drop in blood pressure for the walking ones (32 and 42): those two are ours. A clinician still has to approve each exercise.
-var rules = []rule{
-	{code: "34", locks: []condition{fracture}, cautions: []condition{followsNoOrders}},
-	{code: "35", locks: []condition{fracture}, cautions: []condition{followsNoOrders}},
-	{code: "36", locks: []condition{pressureDrops}, cautions: []condition{losesBalance, followsNoOrders, fracture}},
-	{code: "37", locks: []condition{pressureDrops}, cautions: []condition{followsNoOrders, fracture}},
-	{code: "32", notYet: []condition{cannotSit, losesBalance, unstableHeart, pressureDrops}, cautions: []condition{fracture, flaccid}},
-	{code: "42", locks: []condition{weakArms}, notYet: []condition{pressureDrops}, cautions: []condition{losesBalance, followsNoOrders, fracture}},
+func ruleOf(code string) (rule, bool) {
+	if place := placeOf(code); place < len(catalogue) {
+		return catalogue[place], true
+	}
+	return rule{}, false
 }
 
 // placeOf puts exercises without a rule last.
 func placeOf(code string) int {
-	i := slices.IndexFunc(rules, func(r rule) bool { return r.code == code })
+	i := slices.IndexFunc(catalogue, func(r rule) bool { return r.code == code })
 	if i < 0 {
-		return len(rules)
+		return len(catalogue)
 	}
 	return i
 }
 
 func (r rule) fit(examined state) care.ExerciseFit {
+	if len(r.limbs) == 0 {
+		return r.fitOn(examined, "")
+	}
+
+	onEach := map[string]care.ExerciseFit{}
+	var causes []care.FitCause
+	for _, limb := range r.limbs {
+		onEach[limb] = r.fitOn(examined, limb)
+		for _, cause := range onEach[limb].Causes {
+			if !slices.Contains(causes, cause) {
+				causes = append(causes, cause)
+			}
+		}
+	}
+
+	strictest := grouped(causes)
+	strictest.NotStated, strictest.Regions = r.notStated, onEach
+	return strictest
+}
+
+func (r rule) fitOn(examined state, limb string) care.ExerciseFit {
 	var causes []care.FitCause
 	for _, c := range r.locks {
-		causes = append(causes, c.causes(examined, care.CauseLock, care.CauseMissing)...)
+		causes = append(causes, c.causes(examined, limb, care.CauseLock, care.CauseMissing)...)
 	}
 	for _, c := range r.notYet {
-		causes = append(causes, c.causes(examined, care.CauseNotYet, care.CauseMissing)...)
+		causes = append(causes, c.causes(examined, limb, care.CauseNotYet, care.CauseMissing)...)
 	}
 	for _, c := range r.cautions {
-		causes = append(causes, c.causes(examined, care.CauseCaution, care.CauseCaution)...)
+		causes = append(causes, c.causes(examined, limb, care.CauseCaution, care.CauseCaution)...)
 	}
-	return grouped(causes)
+
+	fit := grouped(causes)
+	fit.NotStated = r.notStated
+	return fit
 }
 
 func fitWithoutRule() care.ExerciseFit {

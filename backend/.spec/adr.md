@@ -62,6 +62,6 @@
 - **Hệ quả**: Bỏ hộp thư SMS và hàng đợi nhật ký của các PR Rust. Nhật ký không ghi được thì thay đổi cũng bị hủy.
 
 ## ADR-15: Quy tắc cố định chọn bài tập, AI chỉ tìm nguồn
-- **Quyết định**: `exercises/rules.go` xếp nhóm bài từ kết quả khám; mức khẩn cấp của cảnh báo cũng là danh sách cố định. AI chỉ tìm đoạn hướng dẫn cho tên bài tập. Bác sĩ chính ghi liều và duyệt.
+- **Quyết định**: `exercises/catalogue.go` xếp nhóm bài từ kết quả khám; mức khẩn cấp của cảnh báo cũng là danh sách cố định. AI chỉ tìm đoạn hướng dẫn cho tên bài tập. Bác sĩ chính ghi liều và duyệt.
 - **Lý do**: Người bệnh có thể ngã hoặc đột quỵ lại. Quy tắc cố định đọc được, kiểm thử được và luôn cho cùng một kết quả; dữ liệu người bệnh không rời khỏi server.
 - **Hệ quả**: Thêm bài tập là thêm quy tắc trong code, rồi phòng khám phải duyệt bài đó.

@@ -37,9 +37,24 @@ func (a *app) useExercises() map[string]uuid.UUID {
 }
 
 func answers(changes M) []M {
-	all := M{
-		"can_sit": "yes", "keeps_balance": "yes", "can_stand": "yes", "follows_commands": "yes", "arms_bear_weight": "yes",
-		"orthostatic_hypotension": "no", "unstable_heart_disease": "no", "unhealed_fracture": "no",
+	all := M{}
+	for _, factor := range []string{
+		"can_sit", "keeps_sitting_balance", "keeps_balance", "can_stand", "follows_commands", "cooperates",
+		"arms_bear_weight", "extends_wrist_and_fingers", "controls_movement", "holds_posture",
+	} {
+		all[factor] = "yes"
+	}
+	for _, factor := range []string{
+		"cognitive_impairment", "headache_or_dizziness", "acute_illness_phase", "orthostatic_hypotension",
+		"acute_myocardial_infarction", "unstable_angina", "heart_failure", "hypertensive_crisis", "unstable_heart_disease",
+		"shock", "bleeding_risk", "acute_respiratory_failure", "severe_internal_disease", "spinal_deformity",
+		"spinal_instability", "disc_herniation", "severe_osteoporosis", "pseudohypertrophic_atrophy",
+		"nasopharyngeal_cancer", "electrode_allergy",
+		"unhealed_fracture", "recent_injury", "unhealed_injury", "joint_dislocation", "joint_inflammation", "open_wound",
+		"pressure_ulcer", "recent_surgery", "movement_may_harm", "bony_joint_block", "acute_movement_pain", "hematoma",
+		"edema", "protective_contracture",
+	} {
+		all[factor] = "no"
 	}
 	out := []M{}
 	for factor, answer := range all {
@@ -47,6 +62,21 @@ func answers(changes M) []M {
 			answer = changed
 		}
 		out = append(out, M{"factor_code": factor, "answer": answer})
+	}
+
+	for _, limb := range []string{"left_arm", "right_arm", "left_leg", "right_leg"} {
+		isLeg := strings.HasSuffix(limb, "leg")
+		spasticity := "no"
+		if isLeg {
+			spasticity = "yes"
+		}
+		out = append(out,
+			M{"factor_code": "muscle_strength", "answer": "graded", "body_region": limb, "grade": 5},
+			M{"factor_code": "spasticity", "answer": spasticity, "body_region": limb},
+			M{"factor_code": "reduced_sensation", "answer": "no", "body_region": limb})
+		if !isLeg {
+			out = append(out, M{"factor_code": "arm_bears_weight", "answer": "yes", "body_region": limb})
+		}
 	}
 	return out
 }

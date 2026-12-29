@@ -10,25 +10,18 @@ import (
 )
 
 type state struct {
-	findings      map[string][]*ent.ClinicalFinding
+	examination   *ent.ClinicalRecord
+	isHyperacute  bool
 	clinicalStage stageassessment.ClinicalStage
+	findings      map[string][]*ent.ClinicalFinding
 }
 
-func newState(findings []*ent.ClinicalFinding, clinicalStage stageassessment.ClinicalStage) state {
-	byFactor := map[string][]*ent.ClinicalFinding{}
+func byFactor(findings []*ent.ClinicalFinding) map[string][]*ent.ClinicalFinding {
+	grouped := map[string][]*ent.ClinicalFinding{}
 	for _, finding := range findings {
-		byFactor[finding.FactorCode] = append(byFactor[finding.FactorCode], finding)
+		grouped[finding.FactorCode] = append(grouped[finding.FactorCode], finding)
 	}
-	return state{findings: byFactor, clinicalStage: clinicalStage}
-}
-
-func (s state) answer(factor, region string) string {
-	for _, finding := range s.findings[factor] {
-		if care.Or0(finding.BodyRegion) == region {
-			return finding.Value
-		}
-	}
-	return ""
+	return grouped
 }
 
 func readState(ctx context.Context, db *ent.Client, examination *ent.ClinicalRecord) (state, error) {
@@ -36,9 +29,18 @@ func readState(ctx context.Context, db *ent.Client, examination *ent.ClinicalRec
 	if err != nil {
 		return state{}, err
 	}
+	isHyperacute, err := db.StageAssessment.Query().Where(
+		stageassessment.ClinicalRecordIDEQ(examination.ID),
+		stageassessment.TimeStageEQ(stageassessment.TimeStageHyperacute),
+	).Exist(ctx)
+	if err != nil {
+		return state{}, err
+	}
 	clinicalStage, err := care.ConfirmedStage(ctx, db, examination.EpisodeID)
 	if err != nil {
 		return state{}, err
 	}
-	return newState(findings, clinicalStage), nil
+	return state{
+		examination: examination, isHyperacute: isHyperacute, clinicalStage: clinicalStage, findings: byFactor(findings),
+	}, nil
 }

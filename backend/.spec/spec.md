@@ -201,10 +201,13 @@ Permission chưa đủ để được chọn làm bác sĩ chính hay KTV: `PUT 
 
 ### 9.10 Bài tập (`exercises`)
 - Sáu bài đầu tiên (quy trình 32, 34, 35, 36, 37, 42 của Quyết định 3553/QĐ-BYT) có sẵn nhưng chưa dùng được. Người có `clinic.clinical_settings.manage` xem quy tắc rồi duyệt từng bài (`PUT /api/exercises/{id}/review`).
-- Nhóm của bài do quy tắc cố định trong `exercises/rules.go` quyết định, không phải AI: `locked`, `not_yet`, `missing_data`, `caution`, `suitable`, lấy nhóm chặt nhất. Mỗi điều kiện trả lời Có, Không hoặc Chưa rõ: chưa rõ điều khóa hoặc chưa tới lúc thì là `missing_data`, chưa rõ điều thận trọng thì là `caution`. Kết quả nêu lý do của nhóm, kèm mục khám, vùng và giá trị gây ra.
+- Nhóm của bài do bảng quy tắc cố định trong `exercises/catalogue.go` (28 kỹ thuật, theo bảng chống chỉ định của SRS) quyết định, không phải AI: `locked`, `not_yet`, `missing_data`, `caution`, `suitable`, lấy nhóm chặt nhất. Mỗi điều kiện trả lời Có, Không hoặc Chưa rõ: chưa rõ điều khóa hoặc chưa tới lúc thì là `missing_data`, chưa rõ điều thận trọng thì là `caution`. Kết quả nêu lý do của nhóm, kèm mục khám, vùng và giá trị gây ra.
 - Bài không có quy tắc là `caution`, bác sĩ phải tự kiểm chống chỉ định và ghi vào ghi chú an toàn.
 - Bài 42 bị khóa khi cả hai tay không chịu được lực (`arm_bears_weight`), hoặc câu cũ `arms_bear_weight` trả lời Không.
-- Quyết định 3553 không nhắc đến gãy xương ở các bài đứng và đi, hay tụt huyết áp tư thế ở bài 32 và 42; hai mức chặn đó do nhóm phát triển thêm và cần bác sĩ xác nhận.
+- Chống chỉ định của một vùng chỉ tính cho bài tập vùng đó. Bài 49, 50, 51, 53, 54, 202 xét riêng từng tay chân, bài 77 từng chân (`Regions` trong `care.ExerciseFit`); nhóm chung là nhóm chặt nhất. Gãy xương ghi theo vùng cũ: `arm`, `leg` tính cho cả hai bên, `trunk` hoặc không ghi vùng coi như có thể là cột sống, xương chậu.
+- Không hỏi mà tính: 2 tuần đầu (ngày của lần khám, giờ Việt Nam), cấp cứu (lý do như ở 9.2, ghi đè giai đoạn không gỡ được), liệt mềm (giai đoạn lâm sàng đã xác nhận), liệt hai tay và cơ yếu (cơ lực). "Đang giai đoạn cấp" do bác sĩ trả lời.
+- Ô bảng ghi "Tài liệu không ghi" được trả về trong `NotStated`; bài vẫn có thể `suitable`, nhưng không được gọi là an toàn.
+- Cách đọc chặt hơn hoặc suy ra của nhóm, Trưởng khoa cần xem khi duyệt: thứ tự "phải có trước"; bài 45 "quá yếu" chỉ xét đứng và thăng bằng; bài 50 khóa cả khi chấn thương chưa bình phục vì không có mục khám riêng cho bong gân; bài 51 "chưa tự làm được động tác" là cơ lực dưới bậc 3; bài 53 thận trọng cả khi bệnh tim chưa ổn định hoặc chấn thương mới.
 
 ### 9.11 Tập luyện (`treatment/training.go`)
 - KTV phụ trách hoặc tập thay ghi buổi tập một lần (`PUT /api/therapy-sessions/{id}/record`, `patients.therapy_sessions.record`), sau khi người bệnh đã đến. Bài không làm đủ phải có lý do.

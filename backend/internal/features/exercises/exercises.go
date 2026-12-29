@@ -51,8 +51,7 @@ func toDTO(t *ent.Technique) ExerciseDTO {
 		ref := care.ToAccountRef(t.Edges.Reviewer)
 		dto.ReviewedBy = &ref
 	}
-	if place := placeOf(t.Code); place < len(rules) {
-		r := rules[place]
+	if r, hasRule := ruleOf(t.Code); hasRule {
 		dto.Locks, dto.TooEarly, dto.Cautions = reasonsOf(r.locks), reasonsOf(r.notYet), reasonsOf(r.cautions)
 	}
 	return dto
