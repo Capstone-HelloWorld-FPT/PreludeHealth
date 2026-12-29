@@ -120,8 +120,9 @@ func (f *Feature) checkAdvanceWish(ctx context.Context, db *ent.Client, accountI
 }
 
 func isSameDecision(latest *ent.TreatmentConsent, deciderID int64, in *ClinicConsentInput, reason string) bool {
-	return latest != nil && care.Or0(latest.DeciderAccountID) == deciderID && string(latest.Decision) == in.Body.Decision &&
-		care.Or0(latest.Reason) == reason && care.Or0(latest.EvidenceFileID) == care.Or0(in.Body.AdvanceWishFileID)
+	isAboutThisVersion := latest != nil && latest.RoadmapVersionID == in.ID.ID
+	return isAboutThisVersion && care.Or0(latest.DeciderAccountID) == deciderID &&
+		string(latest.Decision) == in.Body.Decision && care.Or0(latest.Reason) == reason && care.Or0(latest.EvidenceFileID) == care.Or0(in.Body.AdvanceWishFileID)
 }
 
 func (f *Feature) isWaitingForClinic(
@@ -131,8 +132,9 @@ func (f *Feature) isWaitingForClinic(
 	if err != nil {
 		return false, err
 	}
-	isAnswered := isAgreed(consent) || consent != nil && consent.DeciderKind == treatmentconsent.DeciderKindClinic
-	if isAnswered {
+	hasClinicAnswered := consent != nil && consent.DeciderKind == treatmentconsent.DeciderKindClinic &&
+		consent.RoadmapVersionID == version.ID
+	if isAgreed(consent) || hasClinicAnswered {
 		return false, nil
 	}
 	maker, err := f.DecisionMakers.For(ctx, db, patientID)

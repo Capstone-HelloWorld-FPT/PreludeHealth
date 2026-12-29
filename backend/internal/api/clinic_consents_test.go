@@ -60,6 +60,25 @@ func TestTheHeadDecidesForSomebodyWhoHasNobody(t *testing.T) {
 	p.get(head, waiting).want(200).has("waiting_clinic_consents", 0)
 }
 
+func TestARefusedRoadmapIsAskedAboutAgainOnceItWasRewritten(t *testing.T) {
+	p := deciding(t)
+	head := p.person(headMay...)
+	p.assess(p.doctor, false).want(201)
+	sit := p.technique("Tập ngồi")
+	refused := p.approved(sit)
+	p.put(head, clinicConsentPath(refused), headSays("refused")).want(200)
+	p.get(head, "/api/waiting-clinic-consents").want(200).has("waiting_clinic_consents", 0)
+
+	rewritten := p.approved(sit)
+	p.check(p.hears(head, "treatment_consent.clinic_decision_needed") == 2, "the head wasn't asked about the new version")
+	p.get(head, "/api/waiting-clinic-consents").want(200).has("waiting_clinic_consents", 1).
+		is("waiting_clinic_consents.0.roadmap_version_id", rewritten)
+
+	p.put(head, clinicConsentPath(rewritten), headSays("refused")).want(200).
+		is("treatment_consent.roadmap_version_id", rewritten)
+	p.get(head, "/api/waiting-clinic-consents").want(200).has("waiting_clinic_consents", 0)
+}
+
 func TestNobodyDecidesAboutThemselves(t *testing.T) {
 	p, head, version := adultWithNobodyAndAnApprovedRoadmap(t)
 	p.patient.Update().SetAccountID(head.id).ExecX(ctx)
