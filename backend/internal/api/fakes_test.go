@@ -21,6 +21,7 @@ type fakes struct {
 	Fits            map[uuid.UUID]care.ExerciseFit
 	UsableFiles     []uuid.UUID
 	Purposes        map[uuid.UUID][]care.Purpose
+	Links           map[int64][]care.CaregiverLink
 }
 
 func (f *fakes) ports() care.Ports {
@@ -39,8 +40,35 @@ type (
 	fakeFiles          struct{ *fakes }
 )
 
-func (f fakeCaregivers) WhoMaySee(_ context.Context, _ *ent.Client, _ uuid.UUID, group care.Group) ([]int64, error) {
-	return f.CaregiverGroups[group], nil
+func (f fakeCaregivers) WhoMaySee(_ context.Context, _ *ent.Client, id uuid.UUID, group care.Group) ([]int64, error) {
+	seeing := slices.Clone(f.CaregiverGroups[group])
+	for accountID, links := range f.Links {
+		if slices.ContainsFunc(links, func(link care.CaregiverLink) bool { return link.PatientID == id && link.Opens(group) }) {
+			seeing = append(seeing, accountID)
+		}
+	}
+	return seeing, nil
+}
+
+func (f fakeCaregivers) LinksOf(_ context.Context, _ *ent.Client, accountID int64) ([]care.CaregiverLink, error) {
+	return f.Links[accountID], nil
+}
+
+func (f fakeCaregivers) LinkedTo(_ context.Context, _ *ent.Client, id uuid.UUID) ([]int64, error) {
+	var linked []int64
+	for accountID, links := range f.Links {
+		if slices.ContainsFunc(links, func(link care.CaregiverLink) bool { return link.PatientID == id }) {
+			linked = append(linked, accountID)
+		}
+	}
+	return linked, nil
+}
+
+func (f *fakes) link(accountID int64, patientID uuid.UUID, groups ...care.Group) {
+	if f.Links == nil {
+		f.Links = make(map[int64][]care.CaregiverLink)
+	}
+	f.Links[accountID] = append(f.Links[accountID], care.CaregiverLink{PatientID: patientID, Groups: groups})
 }
 
 func (f fakeConsents) UsesApp(_ context.Context, _ *ent.Client, id uuid.UUID) (bool, error) {

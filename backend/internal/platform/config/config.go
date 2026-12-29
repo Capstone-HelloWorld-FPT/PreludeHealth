@@ -15,7 +15,9 @@ const DemoDaysOff = "days_off"
 
 const DemoConsents = "consents"
 
-var demoParts = []string{DemoDaysOff, DemoConsents}
+const DemoCaregivers = "caregivers"
+
+var demoParts = []string{DemoDaysOff, DemoConsents, DemoCaregivers}
 
 type Config struct {
 	AppName     string   `env:"APP_NAME" envDefault:"PreludeHealth"`
@@ -64,6 +66,7 @@ type Config struct {
 
 	DemoParts          []string `env:"DEMO_PARTS" envSeparator:","`
 	DemoAgreedPurposes []string `env:"DEMO_AGREED_PURPOSES" envSeparator:","`
+	DemoCaregiverLinks []string `env:"DEMO_CAREGIVER_LINKS" envSeparator:","`
 }
 
 func Load() (Config, error) {
@@ -83,6 +86,7 @@ func Load() (Config, error) {
 	cfg.AIApprovedProviders = trimmed(cfg.AIApprovedProviders)
 	cfg.DemoParts = trimmed(cfg.DemoParts)
 	cfg.DemoAgreedPurposes = trimmed(cfg.DemoAgreedPurposes)
+	cfg.DemoCaregiverLinks = trimmed(cfg.DemoCaregiverLinks)
 	return cfg, nil
 }
 

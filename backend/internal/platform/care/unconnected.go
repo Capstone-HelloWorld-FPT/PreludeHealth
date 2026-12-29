@@ -32,6 +32,14 @@ func (noCaregivers) WhoMaySee(context.Context, *ent.Client, uuid.UUID, Group) ([
 	return nil, rest.NotConnected("người nhà")
 }
 
+func (noCaregivers) LinksOf(context.Context, *ent.Client, int64) ([]CaregiverLink, error) {
+	return nil, rest.NotConnected("người nhà")
+}
+
+func (noCaregivers) LinkedTo(context.Context, *ent.Client, uuid.UUID) ([]int64, error) {
+	return nil, rest.NotConnected("người nhà")
+}
+
 func (noConsents) UsesApp(context.Context, *ent.Client, uuid.UUID) (bool, error) {
 	return false, rest.NotConnected("đồng ý của người bệnh")
 }
