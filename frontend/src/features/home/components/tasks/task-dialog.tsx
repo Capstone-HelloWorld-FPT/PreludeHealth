@@ -11,6 +11,7 @@ import type { DialogTask } from "../../types"
 import { AlertForm } from "./alert-form"
 import { BreachForm } from "./breach-form"
 import { CallForm } from "./call-form"
+import { ClinicConsentForm } from "./clinic-consent-form"
 import { ClosureDecision } from "./closure-decision"
 import { ChangeDecision, HandoverForm } from "./doctor-change-forms"
 import { DraftDecision } from "./draft-decision"
@@ -26,6 +27,7 @@ const titles: Record<DialogTask["kind"], string> = {
   handover: "Viết bàn giao",
   doctor_change: "Đổi bác sĩ chính",
   draft: "Duyệt lộ trình",
+  clinic_consent: "Quyết việc điều trị",
   stage: "Xác nhận giai đoạn lâm sàng",
   time_stage: "Xác nhận giai đoạn theo thời gian",
   breach: "Theo dõi vụ lộ dữ liệu",
@@ -78,6 +80,8 @@ function TaskForm({ task, onDone }: { task: DialogTask; onDone: () => void }) {
       return <ChangeDecision change={task.item} onDone={onDone} />
     case "draft":
       return <DraftDecision draft={task.item} onDone={onDone} />
+    case "clinic_consent":
+      return <ClinicConsentForm consent={task.item} onDone={onDone} />
     case "stage":
     case "time_stage":
       return <StageDecision stage={task.item} onDone={onDone} />

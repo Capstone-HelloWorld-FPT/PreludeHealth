@@ -32,6 +32,8 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, roadmaps, "roadmap-versions-resume", http.MethodDelete, "/roadmap-versions/{id}/pause", "Resume a paused roadmap", 200, f.resume)
 	rest.Add(grp, roadmaps, "roadmap-versions-review", http.MethodPut, "/roadmap-versions/{id}/review", "Keep the roadmap as it is after looking again", 200, f.review)
 	rest.Add(grp, roadmaps, "treatment-consents-record", http.MethodPost, "/roadmap-versions/{id}/treatment-consents", "Record what the patient decided", 201, f.recordConsent)
+	rest.Add(grp, roadmaps, "clinic-consent-decide", http.MethodPut, "/roadmap-versions/{id}/clinic-consent", "Decide for a patient who can't and has nobody", 200, f.decideForClinic)
+	rest.Add(grp, roadmaps, "waiting-clinic-consents", http.MethodGet, "/waiting-clinic-consents", "List the roadmaps the clinic has to decide about", 200, f.waitingClinicConsents)
 	rest.Add(grp, roadmaps, "exercise-options", http.MethodGet, "/episodes/{id}/exercise-options", "Group the exercises for a new roadmap", 200, f.options)
 	rest.Add(grp, roadmaps, "exercise-sources", http.MethodGet, "/episodes/{id}/exercise-sources", "Find guideline passages about exercises", 200, f.sources)
 	rest.Add(grp, roadmaps, "roadmap-drafts-create", http.MethodPost, "/episodes/{id}/roadmap-drafts", "Draft a roadmap", 201, f.createDraft)

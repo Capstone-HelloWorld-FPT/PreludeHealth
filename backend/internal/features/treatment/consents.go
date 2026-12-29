@@ -7,7 +7,6 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
-	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/roadmapversion"
 	"preludehealth/backend/ent/treatmentconsent"
@@ -23,7 +22,7 @@ type ConsentDTO struct {
 	DecidedByKind    string          `json:"decided_by_kind" enum:"patient,representative,temporary_signer,clinic"`
 	DecidedByName    string          `json:"decided_by_name"`
 	Decision         string          `json:"decision" enum:"agreed,refused,withdrawn"`
-	Method           string          `json:"method" enum:"paper,tablet,otp"`
+	Method           string          `json:"method" enum:"paper,tablet,otp,in_app"`
 	Reason           *string         `json:"reason"`
 	DecidedAt        time.Time       `json:"decided_at"`
 }
@@ -51,7 +50,6 @@ type ConsentInput struct {
 		Method         string     `json:"method" enum:"paper,tablet,otp"`
 		OTP            string     `json:"otp,omitempty" doc:"The code sent to the signer, for otp"`
 		EvidenceFileID *uuid.UUID `json:"evidence_file_id,omitempty" doc:"The signed paper or signature, for paper and tablet"`
-		DecidedByID    int64      `json:"decided_by_id,omitempty" doc:"Who decides for the clinic, when the patient can't and has nobody. Needs patients.treatment_consents.decide"`
 		Reason         *string    `json:"reason,omitempty" nullable:"true"`
 	}
 }
@@ -68,6 +66,10 @@ func (f *Feature) recordConsent(ctx context.Context, acc *ent.Account, in *Conse
 	if err != nil {
 		return nil, err
 	}
+	return f.showConsent(ctx, id)
+}
+
+func (f *Feature) showConsent(ctx context.Context, id uuid.UUID) (*rest.Body[consentBody], error) {
 	consent, err := f.DB.TreatmentConsent.Query().Where(treatmentconsent.IDEQ(id)).WithExplainer().Only(ctx)
 	if err != nil {
 		return nil, err
@@ -83,8 +85,8 @@ func (f *Feature) storeConsent(ctx context.Context, db *ent.Client, actor care.A
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if version.Status != roadmapversion.StatusApproved {
-		return uuid.Nil, rest.Refuse("roadmap_not_approved", "Chỉ có thể đồng ý điều trị với lộ trình đã duyệt.")
+	if err := requireApproved(version); err != nil {
+		return uuid.Nil, err
 	}
 	doctor, err := care.MainDoctorID(ctx, db, cs.Episode.ID)
 	if err != nil {
@@ -96,32 +98,42 @@ func (f *Feature) storeConsent(ctx context.Context, db *ent.Client, actor care.A
 	if err := cs.LockPatient(ctx, db); err != nil {
 		return uuid.Nil, err
 	}
+	maker, err := f.signerOf(ctx, db, cs.Patient.ID)
+	if err != nil {
+		return uuid.Nil, err
+	}
 	if err := f.checkSignature(ctx, db, actor.Account.ID, cs, in); err != nil {
 		return uuid.Nil, err
 	}
 	create := db.TreatmentConsent.Create().SetEpisodeID(cs.Episode.ID).SetRoadmapVersionID(version.ID).SetExplainedBy(doctor).
 		SetDecision(treatmentconsent.Decision(in.Body.Decision)).SetMethod(treatmentconsent.Method(in.Body.Method)).
 		SetNillableEvidenceFileID(in.Body.EvidenceFileID).SetNillableReason(in.Body.Reason).SetDecidedAt(f.Now())
-	if err := f.setDecider(ctx, db, cs, in.Body.DecidedByID, create); err != nil {
+	if err := setDecider(ctx, db, cs, maker, create); err != nil {
 		return uuid.Nil, err
 	}
 	consent, err := create.Save(ctx)
 	if err != nil {
 		return uuid.Nil, err
 	}
+	return consent.ID, f.recordDecision(ctx, db, actor, cs, consent)
+}
+
+func (f *Feature) recordDecision(
+	ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, consent *ent.TreatmentConsent,
+) error {
 	if err := f.Log(ctx, db, actor, cs, "treatment_consent.recorded", "treatment_consent", consent.ID); err != nil {
-		return uuid.Nil, err
+		return err
 	}
 	if consent.DeciderKind == treatmentconsent.DeciderKindPatient {
 		if err := f.FinishCalls(ctx, db, care.About{PatientID: cs.Patient.ID}, actor.Account.ID, calltask.KindSignAgain); err != nil {
-			return uuid.Nil, err
+			return err
 		}
 	}
 	news := care.Notice{Type: "treatment_consent.recorded", Title: "Đồng ý điều trị", Body: "Đã ghi đồng ý điều trị. Mở ứng dụng để xem."}
 	if !isAgreed(consent) {
 		news.Body = "Người bệnh chưa đồng ý điều trị, không bắt đầu buổi tập. Mở ứng dụng để xem."
 	}
-	return consent.ID, f.tellStaff(ctx, db, cs, news)
+	return f.tellStaff(ctx, db, cs, news)
 }
 
 // checkSignature: somebody present signs on paper or a tablet, which leaves a file; somebody away sends back a code.
@@ -148,15 +160,35 @@ func (f *Feature) checkSignature(ctx context.Context, db *ent.Client, accountID 
 	return nil
 }
 
-// setDecider stores who decided by name, as it was at the time.
-func (f *Feature) setDecider(ctx context.Context, db *ent.Client, cs *care.Case, decidedByID int64, create *ent.TreatmentConsentCreate) error {
-	maker, err := f.DecisionMakers.For(ctx, db, cs.Patient.ID)
+func (f *Feature) signerOf(ctx context.Context, db *ent.Client, patientID uuid.UUID) (care.DecisionMaker, error) {
+	maker, err := f.DecisionMakers.For(ctx, db, patientID)
 	if err != nil {
-		return err
+		return maker, err
 	}
-	if maker.Kind == care.NobodyDecidesYet {
-		return rest.Refuse("capacity_pending", "Bác sĩ cần đánh giá khả năng tự quyết của người bệnh trước.")
+	switch maker.Kind {
+	case care.NobodyDecidesYet:
+		return maker, refuseUnassessed()
+	case care.ClinicDecides:
+		return maker, rest.Refuse("needs_clinic_decision", "Việc này cần Trưởng khoa tự quyết trong ứng dụng.")
 	}
+	return maker, nil
+}
+
+func refuseUnassessed() error {
+	return rest.Refuse("capacity_pending", "Bác sĩ cần đánh giá khả năng tự quyết của người bệnh trước.")
+}
+
+func requireApproved(version *ent.RoadmapVersion) error {
+	if version.Status == roadmapversion.StatusApproved {
+		return nil
+	}
+	return rest.Refuse("roadmap_not_approved", "Chỉ có thể đồng ý điều trị với lộ trình đã duyệt.")
+}
+
+// setDecider stores who decided by name, as it was at the time.
+func setDecider(
+	ctx context.Context, db *ent.Client, cs *care.Case, maker care.DecisionMaker, create *ent.TreatmentConsentCreate,
+) error {
 	create.SetDeciderKind(treatmentconsent.DeciderKind(maker.Kind))
 	switch maker.Kind {
 	case care.RepresentativeDecides:
@@ -171,22 +203,6 @@ func (f *Feature) setDecider(ctx context.Context, db *ent.Client, cs *care.Case,
 			name = *cs.Patient.ContactName
 		}
 		create.SetDeciderName(name)
-	case care.ClinicDecides:
-		decider, err := db.Account.Query().Where(account.IDEQ(decidedByID), account.StatusEQ(account.StatusActive)).Only(ctx)
-		if err != nil && !ent.IsNotFound(err) {
-			return err
-		}
-		mayDecide := false
-		// Nobody decides for the clinic about themselves.
-		if err == nil && decidedByID != care.Or0(cs.Patient.AccountID) {
-			if mayDecide, err = f.Checker.In(db).Can(ctx, decider, rbac.TreatmentConsentsDecide, rbac.Global()); err != nil {
-				return err
-			}
-		}
-		if !mayDecide {
-			return rest.Invalid("decided_by_id", "Hãy chọn người có quyền quyết định thay cho người bệnh không thể tự quyết.")
-		}
-		create.SetDeciderAccountID(decider.ID).SetDeciderName(care.AccountName(decider))
 	default:
 		create.SetDeciderName(care.PatientName(cs.Patient))
 	}

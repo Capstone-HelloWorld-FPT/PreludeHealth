@@ -11,6 +11,7 @@ import {
   MessageSquareWarningIcon,
   NotebookPenIcon,
   PhoneIcon,
+  ScaleIcon,
   ShieldAlertIcon,
   UserRoundCogIcon,
 } from "lucide-react"
@@ -111,7 +112,7 @@ export function TaskList({
       ) : hidesLogged ? (
         <EmptyState
           title="Một số việc đang được ẩn"
-          description="Gồm chỉ định tập, đề nghị, đổi bác sĩ, đóng đợt điều trị và khiếu nại. Việc mở xem sẽ được ghi vào nhật ký."
+          description="Gồm chỉ định tập, đề nghị, đổi bác sĩ, đóng đợt điều trị, khiếu nại và việc quyết thay người bệnh. Việc mở xem sẽ được ghi vào nhật ký."
           action={show}
         />
       ) : (
@@ -282,6 +283,12 @@ function describe(task: Task): {
         icon: FileClockIcon,
         title: "Lộ trình chờ duyệt",
         detail: `Phiên bản ${task.item.version_no}`,
+      }
+    case "clinic_consent":
+      return {
+        icon: ScaleIcon,
+        title: "Cần quyết việc điều trị",
+        detail: `Lộ trình phiên bản ${task.item.version_no}`,
       }
     case "stage":
       return {

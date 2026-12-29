@@ -56,6 +56,7 @@ export function useTasks(
     changes: decidesChanges || writesHandovers,
     waiting: may("patients.roadmaps.approve"),
     closures: may("patients.closures.decide"),
+    clinicConsents: may("patients.treatment_consents.decide"),
     complaints: may(
       "complaints.clinical.answer",
       "complaints.head.answer",
@@ -97,6 +98,10 @@ export function useTasks(
   const closures = useQuery({
     ...homeQueries.closures(),
     ...loggedOptions(maySee.closures),
+  })
+  const clinicConsents = useQuery({
+    ...homeQueries.waitingClinicConsents(),
+    ...loggedOptions(maySee.clinicConsents),
   })
   const complaints = useQuery({
     ...homeQueries.openComplaints(),
@@ -152,6 +157,10 @@ export function useTasks(
     const { examination_id: id, proposed_at: since } = item
     tasks.push({ kind: "time_stage", id, since, item })
   }
+  for (const item of clinicConsents.data ?? []) {
+    const { roadmap_version_id: id, approved_at: since } = item
+    tasks.push({ kind: "clinic_consent", id, since, item })
+  }
   for (const item of complaints.data ?? []) {
     if (!item.actions.includes("answer")) continue
     const since = item.received_on
@@ -188,6 +197,7 @@ export function useTasks(
     ["yêu cầu đóng đợt điều trị", closures],
     ["lộ trình và giai đoạn", waiting],
     ["khiếu nại", complaints],
+    ["việc điều trị cần quyết", clinicConsents],
   ]
   const failed = lists.filter(([, query]) => query.isError)
 
@@ -207,6 +217,7 @@ export function useTasks(
         maySee.proposals ||
         maySee.changes ||
         maySee.closures ||
+        maySee.clinicConsents ||
         maySee.complaints),
   }
 }

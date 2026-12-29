@@ -6,7 +6,7 @@ import {
 } from "@tanstack/react-router"
 import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { expect, it } from "vitest"
+import { expect, it, vi } from "vitest"
 
 import { clinicToday } from "@/features/home"
 import { stubApi } from "@/test/api"
@@ -213,9 +213,12 @@ it("offers the papers that fit the representative, and keeps the one before", as
     },
     "GET /api/patients/a/representatives": {
       body: {
-        representatives: [{ id: "r", full_name: "Old One", ended_at: null }],
+        representatives: [
+          { id: "r", full_name: "Old One", has_papers: true, ended_at: null },
+        ],
       },
     },
+    "GET /api/representatives/r/identity": { status: 404 },
     "POST /api/representative-paper-files": {
       status: 201,
       body: { file_id: "paper" },
@@ -232,6 +235,11 @@ it("offers the papers that fit the representative, and keeps the one before", as
   expect(await dialog.findByText("Người đại diện: Old One")).toBeInTheDocument()
   await user.click(dialog.getByRole("button", { name: "Người đại diện" }))
   expect(await dialog.findByText(/Old One vẫn là/)).toBeInTheDocument()
+  vi.spyOn(window, "open").mockReturnValue(null)
+  await user.click(dialog.getByRole("button", { name: "Xem giấy tờ tùy thân" }))
+  await waitFor(() =>
+    expect(api.count("GET /api/representatives/r/identity")).toBe(1)
+  )
 
   const paper = dialog.getByLabelText("Giấy tờ chứng minh")
   expect(within(paper).getAllByRole("option")).toHaveLength(1)

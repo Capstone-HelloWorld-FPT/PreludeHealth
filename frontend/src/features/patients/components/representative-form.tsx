@@ -15,6 +15,7 @@ import {
   clinicToday,
   useChange,
 } from "@/features/home"
+import { openFile } from "@/lib/open-file"
 
 import { patientQueries, useUploadPapers } from "../api/patients"
 import type {
@@ -197,6 +198,30 @@ function Fields({
           {current.full_name} vẫn là người đại diện cho đến khi lưu xong người
           mới.
         </GroupNote>
+      )}
+      {current?.has_papers && (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              void openFile(`/api/representatives/${current.id}/paper`)
+            }
+          >
+            Xem giấy tờ chứng minh
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              void openFile(`/api/representatives/${current.id}/identity`)
+            }
+          >
+            Xem giấy tờ tùy thân
+          </Button>
+        </div>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
         <Labelled label="Loại đại diện" htmlFor={`${id}-kind`}>

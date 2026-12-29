@@ -43,6 +43,8 @@ func (f *Feature) Register(mux *http.ServeMux, authenticator *authn.Authenticato
 	mux.HandleFunc("POST /api/representative-paper-files", authenticator.Handler(storeRepresentativePaper))
 	storeIdentityPaper := f.store(upload.KindIdentityPaper, rbac.PatientsUpdate)
 	mux.HandleFunc("POST /api/identity-paper-files", authenticator.Handler(storeIdentityPaper))
+	storeAdvanceWish := f.store(upload.KindAdvanceWish, rbac.TreatmentConsentsDecide)
+	mux.HandleFunc("POST /api/advance-wish-files", authenticator.Handler(storeAdvanceWish))
 	showPaper := f.showRepresentativeFile(func(r *ent.Representative) *uuid.UUID { return r.PaperFileID })
 	mux.HandleFunc("GET /api/representatives/{id}/paper", authenticator.Handler(showPaper))
 	showIdentity := f.showRepresentativeFile(func(r *ent.Representative) *uuid.UUID { return r.IdentityFileID })

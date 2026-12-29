@@ -148,6 +148,7 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - Chỉ bác sĩ chính duyệt bản nháp (`/api/roadmap-versions/{id}/decision`). Từ chối duyệt khi thiếu liều, bài không phù hợp, bài thận trọng thiếu ghi chú an toàn, nguồn trích dẫn hết hiệu lực hoặc nghi đột quỵ mới. Mỗi đợt có một bản đang dùng; bản cũ được lưu trữ.
 - Lần khám mới xét lại các bài: bài không còn phù hợp bị khóa đến khi duyệt bản mới, và cấp cứu (9.2) thì lộ trình tạm dừng đến khi bác sĩ chính khám lại. Tạm dừng vì lý do gì cũng báo phía người bệnh; ứng dụng không báo được thì lễ tân gọi điện (`stop_exercising`), và cuộc gọi khép lại khi mở lại hoặc duyệt bản mới.
 - Đồng ý điều trị: bản ghi mới nhất có giá trị. Bản mới chỉ phải hỏi lại khi thêm kỹ thuật hoặc thêm rủi ro.
+- Khi phòng khám quyết (9.7), chỉ người có `patients.treatment_consents.decide` tự quyết trong ứng dụng (`PUT /api/roadmap-versions/{id}/clinic-consent`, `method=in_app`): bắt buộc lý do, người gọi được lưu làm người quyết, kèm được bản chụp nguyện vọng đã ghi trước, và không ai quyết cho chính mình. Ghi tại quầy hoặc bằng mã thì bị từ chối (`needs_clinic_decision`). Duyệt lộ trình thì báo người có quyền này; `GET /api/waiting-clinic-consents` liệt kê các bản đang chờ.
 - `GET /api/me/waiting-decisions` (`patients.roadmaps.approve`): bản nháp lộ trình, giai đoạn lâm sàng và giai đoạn thời gian do bác sĩ khám thay đề nghị, đang chờ chính bác sĩ chính quyết định.
 - KTV đề xuất đổi giai đoạn hoặc đổi bài; bác sĩ chính quyết định. Nhận đề xuất đổi bài chỉ tạo bản nháp.
 
@@ -243,6 +244,8 @@ Permission chưa đủ để được chọn làm bác sĩ chính hay KTV: `PUT 
 `POST /api/treatment-consent-files` nhận thẳng file (PDF, JPEG, PNG, tối đa 10 MB; loại đọc từ nội dung), lưu trong bucket riêng tư. Chỉ người tải lên dùng được file cho một lần đồng ý. Người xem được lộ trình tải lại qua `GET /api/treatment-consents/{id}/file`.
 
 Ảnh giấy ra viện dùng cùng cách: `POST /api/discharge-paper-files` (`patients.visits.manage`), rồi gắn vào lần khám bằng `outpatient_fitness.discharge_paper_file_id`. Các lần khám sau của cùng người bệnh dùng lại được; file của người khác thì không. `GET /api/examinations/{id}/discharge-paper` chỉ dành cho bác sĩ chính, bác sĩ khám thay và người có `patients.roadmaps.view_all`; KTV không mở được.
+
+Nguyện vọng điều trị người bệnh đã ghi trước: `POST /api/advance-wish-files` (`patients.treatment_consents.decide`), gắn vào quyết định của phòng khám và xem lại như file đồng ý điều trị.
 
 Giấy của người đại diện: `POST /api/representative-paper-files` và `/api/identity-paper-files`, xem lại ở `GET /api/representatives/{id}/paper` và `/identity`. Chỉ người có `patients.update`; mỗi lần xem đều ghi nhật ký.
 

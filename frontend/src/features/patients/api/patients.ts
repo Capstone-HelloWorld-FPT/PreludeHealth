@@ -44,6 +44,7 @@ export type Representative = {
   kind: RepresentativeKind | null
   paper_kind: PaperKind | null
   full_name: string
+  has_papers: boolean
   ended_at: string | null
 }
 

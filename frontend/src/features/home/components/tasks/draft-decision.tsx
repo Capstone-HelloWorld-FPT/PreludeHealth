@@ -73,7 +73,7 @@ export function DraftDecision({
   )
 }
 
-function Exercise({
+export function Exercise({
   item,
   change,
 }: {

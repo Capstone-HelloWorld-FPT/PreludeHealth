@@ -1,5 +1,5 @@
 export { patientQueries, openEpisode } from "./api/patients"
-export type { EpisodeOrder, Patient } from "./api/patients"
+export type { DecisionMaker, EpisodeOrder, Patient } from "./api/patients"
 export { CapacityForm, CapacityHistory } from "./components/capacity-form"
 export { deciderOf } from "./decider"
 export { PatientsPage } from "./components/patients-page"
