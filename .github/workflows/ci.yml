@@ -107,11 +107,16 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.work
-          cache-dependency-path: backend/go.sum
+          cache: false
 
+      # setup-go's own cache is saved only when go.sum changes, so its compiled
+      # packages go stale and vet compiles them again. This one is saved by every run.
       - uses: actions/cache@v4
         with:
-          path: .turbo
+          path: |
+            .turbo
+            ~/.cache/go-build
+            ~/go/pkg/mod
           key: ${{ runner.os }}-backend-${{ github.sha }}
           restore-keys: |
             ${{ runner.os }}-backend-
