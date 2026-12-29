@@ -58,6 +58,7 @@ import (
 	"preludehealth/backend/ent/therapysession"
 	"preludehealth/backend/ent/treatmentconsent"
 	"preludehealth/backend/ent/treatmentepisode"
+	"preludehealth/backend/ent/treatmentgoals"
 	"preludehealth/backend/ent/upload"
 	"preludehealth/backend/ent/verificationcode"
 	"preludehealth/backend/ent/visit"
@@ -170,6 +171,8 @@ type Client struct {
 	TreatmentConsent *TreatmentConsentClient
 	// TreatmentEpisode is the client for interacting with the TreatmentEpisode builders.
 	TreatmentEpisode *TreatmentEpisodeClient
+	// TreatmentGoals is the client for interacting with the TreatmentGoals builders.
+	TreatmentGoals *TreatmentGoalsClient
 	// Upload is the client for interacting with the Upload builders.
 	Upload *UploadClient
 	// VerificationCode is the client for interacting with the VerificationCode builders.
@@ -234,6 +237,7 @@ func (c *Client) init() {
 	c.TherapySession = NewTherapySessionClient(c.config)
 	c.TreatmentConsent = NewTreatmentConsentClient(c.config)
 	c.TreatmentEpisode = NewTreatmentEpisodeClient(c.config)
+	c.TreatmentGoals = NewTreatmentGoalsClient(c.config)
 	c.Upload = NewUploadClient(c.config)
 	c.VerificationCode = NewVerificationCodeClient(c.config)
 	c.Visit = NewVisitClient(c.config)
@@ -376,6 +380,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		TherapySession:      NewTherapySessionClient(cfg),
 		TreatmentConsent:    NewTreatmentConsentClient(cfg),
 		TreatmentEpisode:    NewTreatmentEpisodeClient(cfg),
+		TreatmentGoals:      NewTreatmentGoalsClient(cfg),
 		Upload:              NewUploadClient(cfg),
 		VerificationCode:    NewVerificationCodeClient(cfg),
 		Visit:               NewVisitClient(cfg),
@@ -445,6 +450,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		TherapySession:      NewTherapySessionClient(cfg),
 		TreatmentConsent:    NewTreatmentConsentClient(cfg),
 		TreatmentEpisode:    NewTreatmentEpisodeClient(cfg),
+		TreatmentGoals:      NewTreatmentGoalsClient(cfg),
 		Upload:              NewUploadClient(cfg),
 		VerificationCode:    NewVerificationCodeClient(cfg),
 		Visit:               NewVisitClient(cfg),
@@ -487,7 +493,8 @@ func (c *Client) Use(hooks ...Hook) {
 		c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role, c.RoleParent,
 		c.Shift, c.SlotWaitlistEntry, c.StageAssessment, c.StudioAuthorization,
 		c.Technique, c.TherapistSkill, c.TherapyOrder, c.TherapySession,
-		c.TreatmentConsent, c.TreatmentEpisode, c.Upload, c.VerificationCode, c.Visit,
+		c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals, c.Upload,
+		c.VerificationCode, c.Visit,
 	} {
 		n.Use(hooks...)
 	}
@@ -507,7 +514,8 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role, c.RoleParent,
 		c.Shift, c.SlotWaitlistEntry, c.StageAssessment, c.StudioAuthorization,
 		c.Technique, c.TherapistSkill, c.TherapyOrder, c.TherapySession,
-		c.TreatmentConsent, c.TreatmentEpisode, c.Upload, c.VerificationCode, c.Visit,
+		c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals, c.Upload,
+		c.VerificationCode, c.Visit,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -610,6 +618,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.TreatmentConsent.mutate(ctx, m)
 	case *TreatmentEpisodeMutation:
 		return c.TreatmentEpisode.mutate(ctx, m)
+	case *TreatmentGoalsMutation:
+		return c.TreatmentGoals.mutate(ctx, m)
 	case *UploadMutation:
 		return c.Upload.mutate(ctx, m)
 	case *VerificationCodeMutation:
@@ -7820,6 +7830,38 @@ func (c *StageAssessmentClient) QueryConfirmer(_m *StageAssessment) *AccountQuer
 	return query
 }
 
+// QueryTimeStageProposer queries the time_stage_proposer edge of a StageAssessment.
+func (c *StageAssessmentClient) QueryTimeStageProposer(_m *StageAssessment) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(stageassessment.Table, stageassessment.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, stageassessment.TimeStageProposerTable, stageassessment.TimeStageProposerColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTimeStageDecider queries the time_stage_decider edge of a StageAssessment.
+func (c *StageAssessmentClient) QueryTimeStageDecider(_m *StageAssessment) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(stageassessment.Table, stageassessment.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, stageassessment.TimeStageDeciderTable, stageassessment.TimeStageDeciderColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryCreator queries the creator edge of a StageAssessment.
 func (c *StageAssessmentClient) QueryCreator(_m *StageAssessment) *AccountQuery {
 	query := (&AccountClient{config: c.config}).Query()
@@ -9208,6 +9250,171 @@ func (c *TreatmentEpisodeClient) mutate(ctx context.Context, m *TreatmentEpisode
 	}
 }
 
+// TreatmentGoalsClient is a client for the TreatmentGoals schema.
+type TreatmentGoalsClient struct {
+	config
+}
+
+// NewTreatmentGoalsClient returns a client for the TreatmentGoals from the given config.
+func NewTreatmentGoalsClient(c config) *TreatmentGoalsClient {
+	return &TreatmentGoalsClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `treatmentgoals.Hooks(f(g(h())))`.
+func (c *TreatmentGoalsClient) Use(hooks ...Hook) {
+	c.hooks.TreatmentGoals = append(c.hooks.TreatmentGoals, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `treatmentgoals.Intercept(f(g(h())))`.
+func (c *TreatmentGoalsClient) Intercept(interceptors ...Interceptor) {
+	c.inters.TreatmentGoals = append(c.inters.TreatmentGoals, interceptors...)
+}
+
+// Create returns a builder for creating a TreatmentGoals entity.
+func (c *TreatmentGoalsClient) Create() *TreatmentGoalsCreate {
+	mutation := newTreatmentGoalsMutation(c.config, OpCreate)
+	return &TreatmentGoalsCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of TreatmentGoals entities.
+func (c *TreatmentGoalsClient) CreateBulk(builders ...*TreatmentGoalsCreate) *TreatmentGoalsCreateBulk {
+	return &TreatmentGoalsCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TreatmentGoalsClient) MapCreateBulk(slice any, setFunc func(*TreatmentGoalsCreate, int)) *TreatmentGoalsCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TreatmentGoalsCreateBulk{err: fmt.Errorf("calling to TreatmentGoalsClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TreatmentGoalsCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TreatmentGoalsCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for TreatmentGoals.
+func (c *TreatmentGoalsClient) Update() *TreatmentGoalsUpdate {
+	mutation := newTreatmentGoalsMutation(c.config, OpUpdate)
+	return &TreatmentGoalsUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TreatmentGoalsClient) UpdateOne(_m *TreatmentGoals) *TreatmentGoalsUpdateOne {
+	mutation := newTreatmentGoalsMutation(c.config, OpUpdateOne, withTreatmentGoals(_m))
+	return &TreatmentGoalsUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TreatmentGoalsClient) UpdateOneID(id uuid.UUID) *TreatmentGoalsUpdateOne {
+	mutation := newTreatmentGoalsMutation(c.config, OpUpdateOne, withTreatmentGoalsID(id))
+	return &TreatmentGoalsUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for TreatmentGoals.
+func (c *TreatmentGoalsClient) Delete() *TreatmentGoalsDelete {
+	mutation := newTreatmentGoalsMutation(c.config, OpDelete)
+	return &TreatmentGoalsDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TreatmentGoalsClient) DeleteOne(_m *TreatmentGoals) *TreatmentGoalsDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TreatmentGoalsClient) DeleteOneID(id uuid.UUID) *TreatmentGoalsDeleteOne {
+	builder := c.Delete().Where(treatmentgoals.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TreatmentGoalsDeleteOne{builder}
+}
+
+// Query returns a query builder for TreatmentGoals.
+func (c *TreatmentGoalsClient) Query() *TreatmentGoalsQuery {
+	return &TreatmentGoalsQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTreatmentGoals},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a TreatmentGoals entity by its id.
+func (c *TreatmentGoalsClient) Get(ctx context.Context, id uuid.UUID) (*TreatmentGoals, error) {
+	return c.Query().Where(treatmentgoals.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TreatmentGoalsClient) GetX(ctx context.Context, id uuid.UUID) *TreatmentGoals {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEpisode queries the episode edge of a TreatmentGoals.
+func (c *TreatmentGoalsClient) QueryEpisode(_m *TreatmentGoals) *TreatmentEpisodeQuery {
+	query := (&TreatmentEpisodeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(treatmentgoals.Table, treatmentgoals.FieldID, id),
+			sqlgraph.To(treatmentepisode.Table, treatmentepisode.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, treatmentgoals.EpisodeTable, treatmentgoals.EpisodeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCreator queries the creator edge of a TreatmentGoals.
+func (c *TreatmentGoalsClient) QueryCreator(_m *TreatmentGoals) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(treatmentgoals.Table, treatmentgoals.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, treatmentgoals.CreatorTable, treatmentgoals.CreatorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *TreatmentGoalsClient) Hooks() []Hook {
+	return c.hooks.TreatmentGoals
+}
+
+// Interceptors returns the client interceptors.
+func (c *TreatmentGoalsClient) Interceptors() []Interceptor {
+	return c.inters.TreatmentGoals
+}
+
+func (c *TreatmentGoalsClient) mutate(ctx context.Context, m *TreatmentGoalsMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TreatmentGoalsCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TreatmentGoalsUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TreatmentGoalsUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TreatmentGoalsDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown TreatmentGoals mutation op: %q", m.Op())
+	}
+}
+
 // UploadClient is a client for the Upload schema.
 type UploadClient struct {
 	config
@@ -9795,7 +10002,7 @@ type (
 		RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent, Shift,
 		SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
 		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
-		TreatmentEpisode, Upload, VerificationCode, Visit []ent.Hook
+		TreatmentEpisode, TreatmentGoals, Upload, VerificationCode, Visit []ent.Hook
 	}
 	inters struct {
 		AccessLog, Account, AccountRole, Alert, Assignment, CallTask, ClientRequest,
@@ -9807,7 +10014,8 @@ type (
 		RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent, Shift,
 		SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
 		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
-		TreatmentEpisode, Upload, VerificationCode, Visit []ent.Interceptor
+		TreatmentEpisode, TreatmentGoals, Upload, VerificationCode,
+		Visit []ent.Interceptor
 	}
 )
 

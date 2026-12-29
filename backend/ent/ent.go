@@ -53,6 +53,7 @@ import (
 	"preludehealth/backend/ent/therapysession"
 	"preludehealth/backend/ent/treatmentconsent"
 	"preludehealth/backend/ent/treatmentepisode"
+	"preludehealth/backend/ent/treatmentgoals"
 	"preludehealth/backend/ent/upload"
 	"preludehealth/backend/ent/verificationcode"
 	"preludehealth/backend/ent/visit"
@@ -169,6 +170,7 @@ func checkColumn(t, c string) error {
 			therapysession.Table:      therapysession.ValidColumn,
 			treatmentconsent.Table:    treatmentconsent.ValidColumn,
 			treatmentepisode.Table:    treatmentepisode.ValidColumn,
+			treatmentgoals.Table:      treatmentgoals.ValidColumn,
 			upload.Table:              upload.ValidColumn,
 			verificationcode.Table:    verificationcode.ValidColumn,
 			visit.Table:               visit.ValidColumn,

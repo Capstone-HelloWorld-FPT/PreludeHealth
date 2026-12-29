@@ -129,6 +129,20 @@ func (_c *ClinicalRecordCreate) SetNillableOnsetEstimated(v *bool) *ClinicalReco
 	return _c
 }
 
+// SetOnsetHourUnknown sets the "onset_hour_unknown" field.
+func (_c *ClinicalRecordCreate) SetOnsetHourUnknown(v bool) *ClinicalRecordCreate {
+	_c.mutation.SetOnsetHourUnknown(v)
+	return _c
+}
+
+// SetNillableOnsetHourUnknown sets the "onset_hour_unknown" field if the given value is not nil.
+func (_c *ClinicalRecordCreate) SetNillableOnsetHourUnknown(v *bool) *ClinicalRecordCreate {
+	if v != nil {
+		_c.SetOnsetHourUnknown(*v)
+	}
+	return _c
+}
+
 // SetIsNewStrokeSuspected sets the "is_new_stroke_suspected" field.
 func (_c *ClinicalRecordCreate) SetIsNewStrokeSuspected(v bool) *ClinicalRecordCreate {
 	_c.mutation.SetIsNewStrokeSuspected(v)
@@ -351,6 +365,10 @@ func (_c *ClinicalRecordCreate) defaults() {
 		v := clinicalrecord.DefaultOnsetEstimated
 		_c.mutation.SetOnsetEstimated(v)
 	}
+	if _, ok := _c.mutation.OnsetHourUnknown(); !ok {
+		v := clinicalrecord.DefaultOnsetHourUnknown
+		_c.mutation.SetOnsetHourUnknown(v)
+	}
 	if _, ok := _c.mutation.IsNewStrokeSuspected(); !ok {
 		v := clinicalrecord.DefaultIsNewStrokeSuspected
 		_c.mutation.SetIsNewStrokeSuspected(v)
@@ -404,6 +422,9 @@ func (_c *ClinicalRecordCreate) check() error {
 	}
 	if _, ok := _c.mutation.OnsetEstimated(); !ok {
 		return &ValidationError{Name: "onset_estimated", err: errors.New(`ent: missing required field "ClinicalRecord.onset_estimated"`)}
+	}
+	if _, ok := _c.mutation.OnsetHourUnknown(); !ok {
+		return &ValidationError{Name: "onset_hour_unknown", err: errors.New(`ent: missing required field "ClinicalRecord.onset_hour_unknown"`)}
 	}
 	if _, ok := _c.mutation.IsNewStrokeSuspected(); !ok {
 		return &ValidationError{Name: "is_new_stroke_suspected", err: errors.New(`ent: missing required field "ClinicalRecord.is_new_stroke_suspected"`)}
@@ -489,6 +510,10 @@ func (_c *ClinicalRecordCreate) createSpec() (*ClinicalRecord, *sqlgraph.CreateS
 	if value, ok := _c.mutation.OnsetEstimated(); ok {
 		_spec.SetField(clinicalrecord.FieldOnsetEstimated, field.TypeBool, value)
 		_node.OnsetEstimated = value
+	}
+	if value, ok := _c.mutation.OnsetHourUnknown(); ok {
+		_spec.SetField(clinicalrecord.FieldOnsetHourUnknown, field.TypeBool, value)
+		_node.OnsetHourUnknown = value
 	}
 	if value, ok := _c.mutation.IsNewStrokeSuspected(); ok {
 		_spec.SetField(clinicalrecord.FieldIsNewStrokeSuspected, field.TypeBool, value)
@@ -772,6 +797,18 @@ func (u *ClinicalRecordUpsert) SetOnsetEstimated(v bool) *ClinicalRecordUpsert {
 // UpdateOnsetEstimated sets the "onset_estimated" field to the value that was provided on create.
 func (u *ClinicalRecordUpsert) UpdateOnsetEstimated() *ClinicalRecordUpsert {
 	u.SetExcluded(clinicalrecord.FieldOnsetEstimated)
+	return u
+}
+
+// SetOnsetHourUnknown sets the "onset_hour_unknown" field.
+func (u *ClinicalRecordUpsert) SetOnsetHourUnknown(v bool) *ClinicalRecordUpsert {
+	u.Set(clinicalrecord.FieldOnsetHourUnknown, v)
+	return u
+}
+
+// UpdateOnsetHourUnknown sets the "onset_hour_unknown" field to the value that was provided on create.
+func (u *ClinicalRecordUpsert) UpdateOnsetHourUnknown() *ClinicalRecordUpsert {
+	u.SetExcluded(clinicalrecord.FieldOnsetHourUnknown)
 	return u
 }
 
@@ -1167,6 +1204,20 @@ func (u *ClinicalRecordUpsertOne) SetOnsetEstimated(v bool) *ClinicalRecordUpser
 func (u *ClinicalRecordUpsertOne) UpdateOnsetEstimated() *ClinicalRecordUpsertOne {
 	return u.Update(func(s *ClinicalRecordUpsert) {
 		s.UpdateOnsetEstimated()
+	})
+}
+
+// SetOnsetHourUnknown sets the "onset_hour_unknown" field.
+func (u *ClinicalRecordUpsertOne) SetOnsetHourUnknown(v bool) *ClinicalRecordUpsertOne {
+	return u.Update(func(s *ClinicalRecordUpsert) {
+		s.SetOnsetHourUnknown(v)
+	})
+}
+
+// UpdateOnsetHourUnknown sets the "onset_hour_unknown" field to the value that was provided on create.
+func (u *ClinicalRecordUpsertOne) UpdateOnsetHourUnknown() *ClinicalRecordUpsertOne {
+	return u.Update(func(s *ClinicalRecordUpsert) {
+		s.UpdateOnsetHourUnknown()
 	})
 }
 
@@ -1760,6 +1811,20 @@ func (u *ClinicalRecordUpsertBulk) SetOnsetEstimated(v bool) *ClinicalRecordUpse
 func (u *ClinicalRecordUpsertBulk) UpdateOnsetEstimated() *ClinicalRecordUpsertBulk {
 	return u.Update(func(s *ClinicalRecordUpsert) {
 		s.UpdateOnsetEstimated()
+	})
+}
+
+// SetOnsetHourUnknown sets the "onset_hour_unknown" field.
+func (u *ClinicalRecordUpsertBulk) SetOnsetHourUnknown(v bool) *ClinicalRecordUpsertBulk {
+	return u.Update(func(s *ClinicalRecordUpsert) {
+		s.SetOnsetHourUnknown(v)
+	})
+}
+
+// UpdateOnsetHourUnknown sets the "onset_hour_unknown" field to the value that was provided on create.
+func (u *ClinicalRecordUpsertBulk) UpdateOnsetHourUnknown() *ClinicalRecordUpsertBulk {
+	return u.Update(func(s *ClinicalRecordUpsert) {
+		s.UpdateOnsetHourUnknown()
 	})
 }
 

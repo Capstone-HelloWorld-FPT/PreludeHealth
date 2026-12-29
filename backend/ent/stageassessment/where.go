@@ -96,6 +96,26 @@ func OverrideReason(v string) predicate.StageAssessment {
 	return predicate.StageAssessment(sql.FieldEQ(FieldOverrideReason, v))
 }
 
+// ProposedTimeStageReason applies equality check predicate on the "proposed_time_stage_reason" field. It's identical to ProposedTimeStageReasonEQ.
+func ProposedTimeStageReason(v string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldEQ(FieldProposedTimeStageReason, v))
+}
+
+// TimeStageProposedBy applies equality check predicate on the "time_stage_proposed_by" field. It's identical to TimeStageProposedByEQ.
+func TimeStageProposedBy(v int64) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldEQ(FieldTimeStageProposedBy, v))
+}
+
+// TimeStageDecidedBy applies equality check predicate on the "time_stage_decided_by" field. It's identical to TimeStageDecidedByEQ.
+func TimeStageDecidedBy(v int64) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldEQ(FieldTimeStageDecidedBy, v))
+}
+
+// TimeStageDecisionNote applies equality check predicate on the "time_stage_decision_note" field. It's identical to TimeStageDecisionNoteEQ.
+func TimeStageDecisionNote(v string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldEQ(FieldTimeStageDecisionNote, v))
+}
+
 // ClinicalStageNote applies equality check predicate on the "clinical_stage_note" field. It's identical to ClinicalStageNoteEQ.
 func ClinicalStageNote(v string) predicate.StageAssessment {
 	return predicate.StageAssessment(sql.FieldEQ(FieldClinicalStageNote, v))
@@ -531,6 +551,276 @@ func OverrideReasonContainsFold(v string) predicate.StageAssessment {
 	return predicate.StageAssessment(sql.FieldContainsFold(FieldOverrideReason, v))
 }
 
+// ProposedTimeStageEQ applies the EQ predicate on the "proposed_time_stage" field.
+func ProposedTimeStageEQ(v ProposedTimeStage) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldEQ(FieldProposedTimeStage, v))
+}
+
+// ProposedTimeStageNEQ applies the NEQ predicate on the "proposed_time_stage" field.
+func ProposedTimeStageNEQ(v ProposedTimeStage) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldNEQ(FieldProposedTimeStage, v))
+}
+
+// ProposedTimeStageIn applies the In predicate on the "proposed_time_stage" field.
+func ProposedTimeStageIn(vs ...ProposedTimeStage) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldIn(FieldProposedTimeStage, vs...))
+}
+
+// ProposedTimeStageNotIn applies the NotIn predicate on the "proposed_time_stage" field.
+func ProposedTimeStageNotIn(vs ...ProposedTimeStage) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldNotIn(FieldProposedTimeStage, vs...))
+}
+
+// ProposedTimeStageIsNil applies the IsNil predicate on the "proposed_time_stage" field.
+func ProposedTimeStageIsNil() predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldIsNull(FieldProposedTimeStage))
+}
+
+// ProposedTimeStageNotNil applies the NotNil predicate on the "proposed_time_stage" field.
+func ProposedTimeStageNotNil() predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldNotNull(FieldProposedTimeStage))
+}
+
+// ProposedTimeStageReasonEQ applies the EQ predicate on the "proposed_time_stage_reason" field.
+func ProposedTimeStageReasonEQ(v string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldEQ(FieldProposedTimeStageReason, v))
+}
+
+// ProposedTimeStageReasonNEQ applies the NEQ predicate on the "proposed_time_stage_reason" field.
+func ProposedTimeStageReasonNEQ(v string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldNEQ(FieldProposedTimeStageReason, v))
+}
+
+// ProposedTimeStageReasonIn applies the In predicate on the "proposed_time_stage_reason" field.
+func ProposedTimeStageReasonIn(vs ...string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldIn(FieldProposedTimeStageReason, vs...))
+}
+
+// ProposedTimeStageReasonNotIn applies the NotIn predicate on the "proposed_time_stage_reason" field.
+func ProposedTimeStageReasonNotIn(vs ...string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldNotIn(FieldProposedTimeStageReason, vs...))
+}
+
+// ProposedTimeStageReasonGT applies the GT predicate on the "proposed_time_stage_reason" field.
+func ProposedTimeStageReasonGT(v string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldGT(FieldProposedTimeStageReason, v))
+}
+
+// ProposedTimeStageReasonGTE applies the GTE predicate on the "proposed_time_stage_reason" field.
+func ProposedTimeStageReasonGTE(v string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldGTE(FieldProposedTimeStageReason, v))
+}
+
+// ProposedTimeStageReasonLT applies the LT predicate on the "proposed_time_stage_reason" field.
+func ProposedTimeStageReasonLT(v string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldLT(FieldProposedTimeStageReason, v))
+}
+
+// ProposedTimeStageReasonLTE applies the LTE predicate on the "proposed_time_stage_reason" field.
+func ProposedTimeStageReasonLTE(v string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldLTE(FieldProposedTimeStageReason, v))
+}
+
+// ProposedTimeStageReasonContains applies the Contains predicate on the "proposed_time_stage_reason" field.
+func ProposedTimeStageReasonContains(v string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldContains(FieldProposedTimeStageReason, v))
+}
+
+// ProposedTimeStageReasonHasPrefix applies the HasPrefix predicate on the "proposed_time_stage_reason" field.
+func ProposedTimeStageReasonHasPrefix(v string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldHasPrefix(FieldProposedTimeStageReason, v))
+}
+
+// ProposedTimeStageReasonHasSuffix applies the HasSuffix predicate on the "proposed_time_stage_reason" field.
+func ProposedTimeStageReasonHasSuffix(v string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldHasSuffix(FieldProposedTimeStageReason, v))
+}
+
+// ProposedTimeStageReasonIsNil applies the IsNil predicate on the "proposed_time_stage_reason" field.
+func ProposedTimeStageReasonIsNil() predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldIsNull(FieldProposedTimeStageReason))
+}
+
+// ProposedTimeStageReasonNotNil applies the NotNil predicate on the "proposed_time_stage_reason" field.
+func ProposedTimeStageReasonNotNil() predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldNotNull(FieldProposedTimeStageReason))
+}
+
+// ProposedTimeStageReasonEqualFold applies the EqualFold predicate on the "proposed_time_stage_reason" field.
+func ProposedTimeStageReasonEqualFold(v string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldEqualFold(FieldProposedTimeStageReason, v))
+}
+
+// ProposedTimeStageReasonContainsFold applies the ContainsFold predicate on the "proposed_time_stage_reason" field.
+func ProposedTimeStageReasonContainsFold(v string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldContainsFold(FieldProposedTimeStageReason, v))
+}
+
+// TimeStageStatusEQ applies the EQ predicate on the "time_stage_status" field.
+func TimeStageStatusEQ(v TimeStageStatus) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldEQ(FieldTimeStageStatus, v))
+}
+
+// TimeStageStatusNEQ applies the NEQ predicate on the "time_stage_status" field.
+func TimeStageStatusNEQ(v TimeStageStatus) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldNEQ(FieldTimeStageStatus, v))
+}
+
+// TimeStageStatusIn applies the In predicate on the "time_stage_status" field.
+func TimeStageStatusIn(vs ...TimeStageStatus) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldIn(FieldTimeStageStatus, vs...))
+}
+
+// TimeStageStatusNotIn applies the NotIn predicate on the "time_stage_status" field.
+func TimeStageStatusNotIn(vs ...TimeStageStatus) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldNotIn(FieldTimeStageStatus, vs...))
+}
+
+// TimeStageStatusIsNil applies the IsNil predicate on the "time_stage_status" field.
+func TimeStageStatusIsNil() predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldIsNull(FieldTimeStageStatus))
+}
+
+// TimeStageStatusNotNil applies the NotNil predicate on the "time_stage_status" field.
+func TimeStageStatusNotNil() predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldNotNull(FieldTimeStageStatus))
+}
+
+// TimeStageProposedByEQ applies the EQ predicate on the "time_stage_proposed_by" field.
+func TimeStageProposedByEQ(v int64) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldEQ(FieldTimeStageProposedBy, v))
+}
+
+// TimeStageProposedByNEQ applies the NEQ predicate on the "time_stage_proposed_by" field.
+func TimeStageProposedByNEQ(v int64) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldNEQ(FieldTimeStageProposedBy, v))
+}
+
+// TimeStageProposedByIn applies the In predicate on the "time_stage_proposed_by" field.
+func TimeStageProposedByIn(vs ...int64) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldIn(FieldTimeStageProposedBy, vs...))
+}
+
+// TimeStageProposedByNotIn applies the NotIn predicate on the "time_stage_proposed_by" field.
+func TimeStageProposedByNotIn(vs ...int64) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldNotIn(FieldTimeStageProposedBy, vs...))
+}
+
+// TimeStageProposedByIsNil applies the IsNil predicate on the "time_stage_proposed_by" field.
+func TimeStageProposedByIsNil() predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldIsNull(FieldTimeStageProposedBy))
+}
+
+// TimeStageProposedByNotNil applies the NotNil predicate on the "time_stage_proposed_by" field.
+func TimeStageProposedByNotNil() predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldNotNull(FieldTimeStageProposedBy))
+}
+
+// TimeStageDecidedByEQ applies the EQ predicate on the "time_stage_decided_by" field.
+func TimeStageDecidedByEQ(v int64) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldEQ(FieldTimeStageDecidedBy, v))
+}
+
+// TimeStageDecidedByNEQ applies the NEQ predicate on the "time_stage_decided_by" field.
+func TimeStageDecidedByNEQ(v int64) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldNEQ(FieldTimeStageDecidedBy, v))
+}
+
+// TimeStageDecidedByIn applies the In predicate on the "time_stage_decided_by" field.
+func TimeStageDecidedByIn(vs ...int64) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldIn(FieldTimeStageDecidedBy, vs...))
+}
+
+// TimeStageDecidedByNotIn applies the NotIn predicate on the "time_stage_decided_by" field.
+func TimeStageDecidedByNotIn(vs ...int64) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldNotIn(FieldTimeStageDecidedBy, vs...))
+}
+
+// TimeStageDecidedByIsNil applies the IsNil predicate on the "time_stage_decided_by" field.
+func TimeStageDecidedByIsNil() predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldIsNull(FieldTimeStageDecidedBy))
+}
+
+// TimeStageDecidedByNotNil applies the NotNil predicate on the "time_stage_decided_by" field.
+func TimeStageDecidedByNotNil() predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldNotNull(FieldTimeStageDecidedBy))
+}
+
+// TimeStageDecisionNoteEQ applies the EQ predicate on the "time_stage_decision_note" field.
+func TimeStageDecisionNoteEQ(v string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldEQ(FieldTimeStageDecisionNote, v))
+}
+
+// TimeStageDecisionNoteNEQ applies the NEQ predicate on the "time_stage_decision_note" field.
+func TimeStageDecisionNoteNEQ(v string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldNEQ(FieldTimeStageDecisionNote, v))
+}
+
+// TimeStageDecisionNoteIn applies the In predicate on the "time_stage_decision_note" field.
+func TimeStageDecisionNoteIn(vs ...string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldIn(FieldTimeStageDecisionNote, vs...))
+}
+
+// TimeStageDecisionNoteNotIn applies the NotIn predicate on the "time_stage_decision_note" field.
+func TimeStageDecisionNoteNotIn(vs ...string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldNotIn(FieldTimeStageDecisionNote, vs...))
+}
+
+// TimeStageDecisionNoteGT applies the GT predicate on the "time_stage_decision_note" field.
+func TimeStageDecisionNoteGT(v string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldGT(FieldTimeStageDecisionNote, v))
+}
+
+// TimeStageDecisionNoteGTE applies the GTE predicate on the "time_stage_decision_note" field.
+func TimeStageDecisionNoteGTE(v string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldGTE(FieldTimeStageDecisionNote, v))
+}
+
+// TimeStageDecisionNoteLT applies the LT predicate on the "time_stage_decision_note" field.
+func TimeStageDecisionNoteLT(v string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldLT(FieldTimeStageDecisionNote, v))
+}
+
+// TimeStageDecisionNoteLTE applies the LTE predicate on the "time_stage_decision_note" field.
+func TimeStageDecisionNoteLTE(v string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldLTE(FieldTimeStageDecisionNote, v))
+}
+
+// TimeStageDecisionNoteContains applies the Contains predicate on the "time_stage_decision_note" field.
+func TimeStageDecisionNoteContains(v string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldContains(FieldTimeStageDecisionNote, v))
+}
+
+// TimeStageDecisionNoteHasPrefix applies the HasPrefix predicate on the "time_stage_decision_note" field.
+func TimeStageDecisionNoteHasPrefix(v string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldHasPrefix(FieldTimeStageDecisionNote, v))
+}
+
+// TimeStageDecisionNoteHasSuffix applies the HasSuffix predicate on the "time_stage_decision_note" field.
+func TimeStageDecisionNoteHasSuffix(v string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldHasSuffix(FieldTimeStageDecisionNote, v))
+}
+
+// TimeStageDecisionNoteIsNil applies the IsNil predicate on the "time_stage_decision_note" field.
+func TimeStageDecisionNoteIsNil() predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldIsNull(FieldTimeStageDecisionNote))
+}
+
+// TimeStageDecisionNoteNotNil applies the NotNil predicate on the "time_stage_decision_note" field.
+func TimeStageDecisionNoteNotNil() predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldNotNull(FieldTimeStageDecisionNote))
+}
+
+// TimeStageDecisionNoteEqualFold applies the EqualFold predicate on the "time_stage_decision_note" field.
+func TimeStageDecisionNoteEqualFold(v string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldEqualFold(FieldTimeStageDecisionNote, v))
+}
+
+// TimeStageDecisionNoteContainsFold applies the ContainsFold predicate on the "time_stage_decision_note" field.
+func TimeStageDecisionNoteContainsFold(v string) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldContainsFold(FieldTimeStageDecisionNote, v))
+}
+
 // ClinicalStageEQ applies the EQ predicate on the "clinical_stage" field.
 func ClinicalStageEQ(v ClinicalStage) predicate.StageAssessment {
 	return predicate.StageAssessment(sql.FieldEQ(FieldClinicalStage, v))
@@ -840,6 +1130,52 @@ func HasConfirmer() predicate.StageAssessment {
 func HasConfirmerWith(preds ...predicate.Account) predicate.StageAssessment {
 	return predicate.StageAssessment(func(s *sql.Selector) {
 		step := newConfirmerStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasTimeStageProposer applies the HasEdge predicate on the "time_stage_proposer" edge.
+func HasTimeStageProposer() predicate.StageAssessment {
+	return predicate.StageAssessment(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, TimeStageProposerTable, TimeStageProposerColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasTimeStageProposerWith applies the HasEdge predicate on the "time_stage_proposer" edge with a given conditions (other predicates).
+func HasTimeStageProposerWith(preds ...predicate.Account) predicate.StageAssessment {
+	return predicate.StageAssessment(func(s *sql.Selector) {
+		step := newTimeStageProposerStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasTimeStageDecider applies the HasEdge predicate on the "time_stage_decider" edge.
+func HasTimeStageDecider() predicate.StageAssessment {
+	return predicate.StageAssessment(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, TimeStageDeciderTable, TimeStageDeciderColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasTimeStageDeciderWith applies the HasEdge predicate on the "time_stage_decider" edge with a given conditions (other predicates).
+func HasTimeStageDeciderWith(preds ...predicate.Account) predicate.StageAssessment {
+	return predicate.StageAssessment(func(s *sql.Selector) {
+		step := newTimeStageDeciderStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

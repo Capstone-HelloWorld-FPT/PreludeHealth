@@ -34,6 +34,8 @@ const (
 	FieldOnsetAt = "onset_at"
 	// FieldOnsetEstimated holds the string denoting the onset_estimated field in the database.
 	FieldOnsetEstimated = "onset_estimated"
+	// FieldOnsetHourUnknown holds the string denoting the onset_hour_unknown field in the database.
+	FieldOnsetHourUnknown = "onset_hour_unknown"
 	// FieldIsNewStrokeSuspected holds the string denoting the is_new_stroke_suspected field in the database.
 	FieldIsNewStrokeSuspected = "is_new_stroke_suspected"
 	// FieldMedicalHistory holds the string denoting the medical_history field in the database.
@@ -101,6 +103,7 @@ var Columns = []string{
 	FieldAffectedSide,
 	FieldOnsetAt,
 	FieldOnsetEstimated,
+	FieldOnsetHourUnknown,
 	FieldIsNewStrokeSuspected,
 	FieldMedicalHistory,
 	FieldIsOutpatientFit,
@@ -132,6 +135,8 @@ var (
 	DefaultIsStroke bool
 	// DefaultOnsetEstimated holds the default value on creation for the "onset_estimated" field.
 	DefaultOnsetEstimated bool
+	// DefaultOnsetHourUnknown holds the default value on creation for the "onset_hour_unknown" field.
+	DefaultOnsetHourUnknown bool
 	// DefaultIsNewStrokeSuspected holds the default value on creation for the "is_new_stroke_suspected" field.
 	DefaultIsNewStrokeSuspected bool
 	// DefaultComorbidities holds the default value on creation for the "comorbidities" field.
@@ -243,6 +248,11 @@ func ByOnsetAt(opts ...sql.OrderTermOption) OrderOption {
 // ByOnsetEstimated orders the results by the onset_estimated field.
 func ByOnsetEstimated(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldOnsetEstimated, opts...).ToFunc()
+}
+
+// ByOnsetHourUnknown orders the results by the onset_hour_unknown field.
+func ByOnsetHourUnknown(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOnsetHourUnknown, opts...).ToFunc()
 }
 
 // ByIsNewStrokeSuspected orders the results by the is_new_stroke_suspected field.

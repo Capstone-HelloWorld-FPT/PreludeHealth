@@ -1,0 +1,162 @@
+package treatment
+
+import (
+	"context"
+	"strings"
+
+	"github.com/google/uuid"
+
+	"preludehealth/backend/ent"
+	"preludehealth/backend/ent/clinicalrecord"
+	"preludehealth/backend/ent/stageassessment"
+	"preludehealth/backend/ent/visit"
+	"preludehealth/backend/internal/platform/care"
+	"preludehealth/backend/internal/platform/rest"
+)
+
+func (f *Feature) storeExamination(
+	ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, in *ExamineInput,
+) (uuid.UUID, error) {
+	if err := cs.Lock(ctx, db); err != nil {
+		return uuid.Nil, err
+	}
+	if err := cs.RequireOpen(); err != nil {
+		return uuid.Nil, err
+	}
+	body := &in.Body
+	if body.VisitID != nil {
+		if err := f.completeVisit(ctx, db, actor, cs, *body.VisitID); err != nil {
+			return uuid.Nil, err
+		}
+	}
+	latest, err := care.LatestExamination(ctx, db, cs.Episode.ID)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	versionNo := 1
+	if latest != nil {
+		versionNo = latest.VersionNo + 1
+	}
+	stageBefore, err := care.ConfirmedStage(ctx, db, cs.Episode.ID)
+	if err != nil {
+		return uuid.Nil, err
+	}
+
+	create := db.ClinicalRecord.Create().SetEpisodeID(cs.Episode.ID).SetVersionNo(versionNo).SetNillableVisitID(body.VisitID).
+		SetDiagnosis(strings.TrimSpace(body.Diagnosis)).SetIsStroke(body.IsStroke).
+		SetIsNewStrokeSuspected(body.IsNewStrokeSuspected).SetCreatedBy(actor.Account.ID).SetRecordedAt(f.Now())
+	if body.IsStroke {
+		create.SetOnsetAt(*body.OnsetAt).SetOnsetEstimated(body.OnsetEstimated).
+			SetStrokeType(clinicalrecord.StrokeType(*body.StrokeType)).SetAffectedSide(clinicalrecord.AffectedSide(*body.AffectedSide))
+	}
+	if fitness := body.OutpatientFitness; fitness != nil {
+		create.SetIsOutpatientFit(fitness.IsFit).SetOutpatientFitReason(strings.TrimSpace(fitness.Reason)).
+			SetComorbidities(withoutBlanks(fitness.Comorbidities)).SetCurrentMedicines(withoutBlanks(fitness.CurrentMedicines)).
+			SetNillableDischargePaperIssuer(textOrNil(fitness.DischargePaperIssuer)).
+			SetNillableDischargePaperMissingReason(textOrNil(fitness.NoDischargePaperReason))
+		if fitness.DischargePaperDate != "" {
+			create.SetDischargePaperDate(care.ParseDay(fitness.DischargePaperDate))
+		}
+	}
+	record, err := create.Save(ctx)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	err = db.ClinicalFinding.MapCreateBulk(body.Findings, func(create *ent.ClinicalFindingCreate, i int) {
+		it := body.Findings[i]
+		create.SetClinicalRecordID(record.ID).SetFactorCode(it.FactorCode).SetValue(it.Answer).
+			SetNillableBodyRegion(it.BodyRegion).SetExaminedOn(f.Today())
+	}).Exec(ctx)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if err := f.storeAssessment(ctx, db, actor, record, in); err != nil {
+		return uuid.Nil, err
+	}
+	if err := f.Log(ctx, db, actor, cs, "examination.recorded", "clinical_record", record.ID); err != nil {
+		return uuid.Nil, err
+	}
+	// Only the main doctor can say so, see checkExamination.
+	if cs.Episode.HospitalizedAt != nil && body.OutpatientFitness != nil && body.OutpatientFitness.IsFit {
+		if err := db.TreatmentEpisode.UpdateOneID(cs.Episode.ID).ClearHospitalizedAt().Exec(ctx); err != nil {
+			return uuid.Nil, err
+		}
+		if err := f.Log(ctx, db, actor, cs, "episode.hospital_stay_ended", "episode", cs.Episode.ID); err != nil {
+			return uuid.Nil, err
+		}
+	}
+
+	isProposed := actor.Is(care.CoveringDoctor)
+	if body.IsStroke && !isProposed && stageBefore != "" && string(stageBefore) != *body.ClinicalStage {
+		return record.ID, f.afterNewStage(ctx, db, actor, cs, record.ID)
+	}
+	if err := f.Recheck(ctx, db, cs.Episode.ID); err != nil || !isProposed {
+		return record.ID, err
+	}
+	doctor, err := care.MainDoctorID(ctx, db, cs.Episode.ID)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return record.ID, f.Tell(ctx, db, care.Notice{
+		Type: "examination.covered", Title: "Bác sĩ khám thay đã khám xong",
+		Body: "Một người bệnh của bạn đã được khám. Mở ứng dụng để xem.",
+	}, doctor)
+}
+
+// storeAssessment keeps the scores and the stage.
+func (f *Feature) storeAssessment(
+	ctx context.Context, db *ent.Client, actor care.Actor, record *ent.ClinicalRecord, in *ExamineInput,
+) error {
+	body := &in.Body
+	create := db.StageAssessment.Create().SetEpisodeID(record.EpisodeID).SetClinicalRecordID(record.ID).
+		SetNillableNihss(body.NIHSS).SetNillableMrs(body.MRS).SetNillableBarthel(body.Barthel).
+		SetCreatedBy(actor.Account.ID).SetRecordedAt(record.RecordedAt)
+	if body.IsStroke {
+		create.SetTimeStage(timeStage(*body.OnsetAt, record.RecordedAt)).SetTimeStageSource(stageassessment.TimeStageSourceAuto).
+			SetClinicalStage(stageassessment.ClinicalStage(*body.ClinicalStage)).
+			SetNillableClinicalStageNote(textOrNil(body.StageReason))
+		if actor.Is(care.CoveringDoctor) {
+			create.SetClinicalStageStatus(stageassessment.ClinicalStageStatusProposed)
+		} else {
+			create.SetClinicalStageStatus(stageassessment.ClinicalStageStatusConfirmed).SetConfirmedBy(actor.Account.ID)
+		}
+	}
+	return create.Exec(ctx)
+}
+
+// completeVisit ends the visit that the patient is here for.
+func (f *Feature) completeVisit(ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, id uuid.UUID) error {
+	v, err := db.Visit.Query().Where(visit.IDEQ(id)).ForUpdate().Only(ctx)
+	if err != nil && !ent.IsNotFound(err) {
+		return err
+	}
+	// A first visit may have been booked before the episode was opened.
+	isOfEpisode := err == nil && v.PatientID == cs.Patient.ID && (v.EpisodeID == nil || *v.EpisodeID == cs.Episode.ID)
+	if !isOfEpisode || actor.Is(care.CoveringDoctor) && care.Or0(v.CoveringDoctorID) != actor.Account.ID {
+		return rest.Invalid("visit_id", "Hãy chọn lịch khám của người bệnh này.")
+	}
+	if v.Status != visit.StatusCheckedIn {
+		return rest.Refuse("wrong_state", "Người bệnh chưa được tiếp nhận vào lịch khám này.")
+	}
+	if err := v.Update().SetStatus(visit.StatusCompleted).SetEpisodeID(cs.Episode.ID).Exec(ctx); err != nil {
+		return err
+	}
+	return f.Log(ctx, db, actor, cs, "visit.completed", "visit", id)
+}
+
+func textOrNil(text string) *string {
+	if text = strings.TrimSpace(text); text == "" {
+		return nil
+	}
+	return &text
+}
+
+func withoutBlanks(lines []string) []string {
+	kept := []string{}
+	for _, line := range lines {
+		if line = strings.TrimSpace(line); line != "" {
+			kept = append(kept, line)
+		}
+	}
+	return kept
+}

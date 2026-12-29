@@ -108,6 +108,8 @@ type Tx struct {
 	TreatmentConsent *TreatmentConsentClient
 	// TreatmentEpisode is the client for interacting with the TreatmentEpisode builders.
 	TreatmentEpisode *TreatmentEpisodeClient
+	// TreatmentGoals is the client for interacting with the TreatmentGoals builders.
+	TreatmentGoals *TreatmentGoalsClient
 	// Upload is the client for interacting with the Upload builders.
 	Upload *UploadClient
 	// VerificationCode is the client for interacting with the VerificationCode builders.
@@ -292,6 +294,7 @@ func (tx *Tx) init() {
 	tx.TherapySession = NewTherapySessionClient(tx.config)
 	tx.TreatmentConsent = NewTreatmentConsentClient(tx.config)
 	tx.TreatmentEpisode = NewTreatmentEpisodeClient(tx.config)
+	tx.TreatmentGoals = NewTreatmentGoalsClient(tx.config)
 	tx.Upload = NewUploadClient(tx.config)
 	tx.VerificationCode = NewVerificationCodeClient(tx.config)
 	tx.Visit = NewVisitClient(tx.config)

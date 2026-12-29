@@ -56,6 +56,7 @@ import (
 	"preludehealth/backend/ent/therapysession"
 	"preludehealth/backend/ent/treatmentconsent"
 	"preludehealth/backend/ent/treatmentepisode"
+	"preludehealth/backend/ent/treatmentgoals"
 	"preludehealth/backend/ent/upload"
 	"preludehealth/backend/ent/verificationcode"
 	"preludehealth/backend/ent/visit"
@@ -124,6 +125,7 @@ const (
 	TypeTherapySession      = "TherapySession"
 	TypeTreatmentConsent    = "TreatmentConsent"
 	TypeTreatmentEpisode    = "TreatmentEpisode"
+	TypeTreatmentGoals      = "TreatmentGoals"
 	TypeUpload              = "Upload"
 	TypeVerificationCode    = "VerificationCode"
 	TypeVisit               = "Visit"
@@ -9429,6 +9431,7 @@ type ClinicalRecordMutation struct {
 	affected_side                  *clinicalrecord.AffectedSide
 	onset_at                       *time.Time
 	onset_estimated                *bool
+	onset_hour_unknown             *bool
 	is_new_stroke_suspected        *bool
 	medical_history                *string
 	is_outpatient_fit              *bool
@@ -9952,6 +9955,42 @@ func (m *ClinicalRecordMutation) OldOnsetEstimated(ctx context.Context) (v bool,
 // ResetOnsetEstimated resets all changes to the "onset_estimated" field.
 func (m *ClinicalRecordMutation) ResetOnsetEstimated() {
 	m.onset_estimated = nil
+}
+
+// SetOnsetHourUnknown sets the "onset_hour_unknown" field.
+func (m *ClinicalRecordMutation) SetOnsetHourUnknown(b bool) {
+	m.onset_hour_unknown = &b
+}
+
+// OnsetHourUnknown returns the value of the "onset_hour_unknown" field in the mutation.
+func (m *ClinicalRecordMutation) OnsetHourUnknown() (r bool, exists bool) {
+	v := m.onset_hour_unknown
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOnsetHourUnknown returns the old "onset_hour_unknown" field's value of the ClinicalRecord entity.
+// If the ClinicalRecord object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ClinicalRecordMutation) OldOnsetHourUnknown(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOnsetHourUnknown is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOnsetHourUnknown requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOnsetHourUnknown: %w", err)
+	}
+	return oldValue.OnsetHourUnknown, nil
+}
+
+// ResetOnsetHourUnknown resets all changes to the "onset_hour_unknown" field.
+func (m *ClinicalRecordMutation) ResetOnsetHourUnknown() {
+	m.onset_hour_unknown = nil
 }
 
 // SetIsNewStrokeSuspected sets the "is_new_stroke_suspected" field.
@@ -10635,7 +10674,7 @@ func (m *ClinicalRecordMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ClinicalRecordMutation) Fields() []string {
-	fields := make([]string, 0, 21)
+	fields := make([]string, 0, 22)
 	if m.episode != nil {
 		fields = append(fields, clinicalrecord.FieldEpisodeID)
 	}
@@ -10662,6 +10701,9 @@ func (m *ClinicalRecordMutation) Fields() []string {
 	}
 	if m.onset_estimated != nil {
 		fields = append(fields, clinicalrecord.FieldOnsetEstimated)
+	}
+	if m.onset_hour_unknown != nil {
+		fields = append(fields, clinicalrecord.FieldOnsetHourUnknown)
 	}
 	if m.is_new_stroke_suspected != nil {
 		fields = append(fields, clinicalrecord.FieldIsNewStrokeSuspected)
@@ -10725,6 +10767,8 @@ func (m *ClinicalRecordMutation) Field(name string) (ent.Value, bool) {
 		return m.OnsetAt()
 	case clinicalrecord.FieldOnsetEstimated:
 		return m.OnsetEstimated()
+	case clinicalrecord.FieldOnsetHourUnknown:
+		return m.OnsetHourUnknown()
 	case clinicalrecord.FieldIsNewStrokeSuspected:
 		return m.IsNewStrokeSuspected()
 	case clinicalrecord.FieldMedicalHistory:
@@ -10776,6 +10820,8 @@ func (m *ClinicalRecordMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldOnsetAt(ctx)
 	case clinicalrecord.FieldOnsetEstimated:
 		return m.OldOnsetEstimated(ctx)
+	case clinicalrecord.FieldOnsetHourUnknown:
+		return m.OldOnsetHourUnknown(ctx)
 	case clinicalrecord.FieldIsNewStrokeSuspected:
 		return m.OldIsNewStrokeSuspected(ctx)
 	case clinicalrecord.FieldMedicalHistory:
@@ -10871,6 +10917,13 @@ func (m *ClinicalRecordMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetOnsetEstimated(v)
+		return nil
+	case clinicalrecord.FieldOnsetHourUnknown:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOnsetHourUnknown(v)
 		return nil
 	case clinicalrecord.FieldIsNewStrokeSuspected:
 		v, ok := value.(bool)
@@ -11115,6 +11168,9 @@ func (m *ClinicalRecordMutation) ResetField(name string) error {
 		return nil
 	case clinicalrecord.FieldOnsetEstimated:
 		m.ResetOnsetEstimated()
+		return nil
+	case clinicalrecord.FieldOnsetHourUnknown:
+		m.ResetOnsetHourUnknown()
 		return nil
 	case clinicalrecord.FieldIsNewStrokeSuspected:
 		m.ResetIsNewStrokeSuspected()
@@ -43098,38 +43154,46 @@ func (m *SlotWaitlistEntryMutation) ResetEdge(name string) error {
 // StageAssessmentMutation represents an operation that mutates the StageAssessment nodes in the graph.
 type StageAssessmentMutation struct {
 	config
-	op                     Op
-	typ                    string
-	id                     *uuid.UUID
-	nihss                  *int
-	addnihss               *int
-	mrs                    *int
-	addmrs                 *int
-	barthel                *int
-	addbarthel             *int
-	fim                    *int
-	addfim                 *int
-	time_stage             *stageassessment.TimeStage
-	time_stage_source      *stageassessment.TimeStageSource
-	override_reason        *string
-	clinical_stage         *stageassessment.ClinicalStage
-	clinical_stage_status  *stageassessment.ClinicalStageStatus
-	clinical_stage_note    *string
-	recorded_at            *time.Time
-	clearedFields          map[string]struct{}
-	episode                *uuid.UUID
-	clearedepisode         bool
-	clinical_record        *uuid.UUID
-	clearedclinical_record bool
-	_order                 *uuid.UUID
-	cleared_order          bool
-	confirmer              *int64
-	clearedconfirmer       bool
-	creator                *int64
-	clearedcreator         bool
-	done                   bool
-	oldValue               func(context.Context) (*StageAssessment, error)
-	predicates             []predicate.StageAssessment
+	op                         Op
+	typ                        string
+	id                         *uuid.UUID
+	nihss                      *int
+	addnihss                   *int
+	mrs                        *int
+	addmrs                     *int
+	barthel                    *int
+	addbarthel                 *int
+	fim                        *int
+	addfim                     *int
+	time_stage                 *stageassessment.TimeStage
+	time_stage_source          *stageassessment.TimeStageSource
+	override_reason            *string
+	proposed_time_stage        *stageassessment.ProposedTimeStage
+	proposed_time_stage_reason *string
+	time_stage_status          *stageassessment.TimeStageStatus
+	time_stage_decision_note   *string
+	clinical_stage             *stageassessment.ClinicalStage
+	clinical_stage_status      *stageassessment.ClinicalStageStatus
+	clinical_stage_note        *string
+	recorded_at                *time.Time
+	clearedFields              map[string]struct{}
+	episode                    *uuid.UUID
+	clearedepisode             bool
+	clinical_record            *uuid.UUID
+	clearedclinical_record     bool
+	_order                     *uuid.UUID
+	cleared_order              bool
+	confirmer                  *int64
+	clearedconfirmer           bool
+	time_stage_proposer        *int64
+	clearedtime_stage_proposer bool
+	time_stage_decider         *int64
+	clearedtime_stage_decider  bool
+	creator                    *int64
+	clearedcreator             bool
+	done                       bool
+	oldValue                   func(context.Context) (*StageAssessment, error)
+	predicates                 []predicate.StageAssessment
 }
 
 var _ ent.Mutation = (*StageAssessmentMutation)(nil)
@@ -43797,6 +43861,300 @@ func (m *StageAssessmentMutation) ResetOverrideReason() {
 	delete(m.clearedFields, stageassessment.FieldOverrideReason)
 }
 
+// SetProposedTimeStage sets the "proposed_time_stage" field.
+func (m *StageAssessmentMutation) SetProposedTimeStage(sts stageassessment.ProposedTimeStage) {
+	m.proposed_time_stage = &sts
+}
+
+// ProposedTimeStage returns the value of the "proposed_time_stage" field in the mutation.
+func (m *StageAssessmentMutation) ProposedTimeStage() (r stageassessment.ProposedTimeStage, exists bool) {
+	v := m.proposed_time_stage
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProposedTimeStage returns the old "proposed_time_stage" field's value of the StageAssessment entity.
+// If the StageAssessment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *StageAssessmentMutation) OldProposedTimeStage(ctx context.Context) (v *stageassessment.ProposedTimeStage, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProposedTimeStage is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProposedTimeStage requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProposedTimeStage: %w", err)
+	}
+	return oldValue.ProposedTimeStage, nil
+}
+
+// ClearProposedTimeStage clears the value of the "proposed_time_stage" field.
+func (m *StageAssessmentMutation) ClearProposedTimeStage() {
+	m.proposed_time_stage = nil
+	m.clearedFields[stageassessment.FieldProposedTimeStage] = struct{}{}
+}
+
+// ProposedTimeStageCleared returns if the "proposed_time_stage" field was cleared in this mutation.
+func (m *StageAssessmentMutation) ProposedTimeStageCleared() bool {
+	_, ok := m.clearedFields[stageassessment.FieldProposedTimeStage]
+	return ok
+}
+
+// ResetProposedTimeStage resets all changes to the "proposed_time_stage" field.
+func (m *StageAssessmentMutation) ResetProposedTimeStage() {
+	m.proposed_time_stage = nil
+	delete(m.clearedFields, stageassessment.FieldProposedTimeStage)
+}
+
+// SetProposedTimeStageReason sets the "proposed_time_stage_reason" field.
+func (m *StageAssessmentMutation) SetProposedTimeStageReason(s string) {
+	m.proposed_time_stage_reason = &s
+}
+
+// ProposedTimeStageReason returns the value of the "proposed_time_stage_reason" field in the mutation.
+func (m *StageAssessmentMutation) ProposedTimeStageReason() (r string, exists bool) {
+	v := m.proposed_time_stage_reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProposedTimeStageReason returns the old "proposed_time_stage_reason" field's value of the StageAssessment entity.
+// If the StageAssessment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *StageAssessmentMutation) OldProposedTimeStageReason(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProposedTimeStageReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProposedTimeStageReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProposedTimeStageReason: %w", err)
+	}
+	return oldValue.ProposedTimeStageReason, nil
+}
+
+// ClearProposedTimeStageReason clears the value of the "proposed_time_stage_reason" field.
+func (m *StageAssessmentMutation) ClearProposedTimeStageReason() {
+	m.proposed_time_stage_reason = nil
+	m.clearedFields[stageassessment.FieldProposedTimeStageReason] = struct{}{}
+}
+
+// ProposedTimeStageReasonCleared returns if the "proposed_time_stage_reason" field was cleared in this mutation.
+func (m *StageAssessmentMutation) ProposedTimeStageReasonCleared() bool {
+	_, ok := m.clearedFields[stageassessment.FieldProposedTimeStageReason]
+	return ok
+}
+
+// ResetProposedTimeStageReason resets all changes to the "proposed_time_stage_reason" field.
+func (m *StageAssessmentMutation) ResetProposedTimeStageReason() {
+	m.proposed_time_stage_reason = nil
+	delete(m.clearedFields, stageassessment.FieldProposedTimeStageReason)
+}
+
+// SetTimeStageStatus sets the "time_stage_status" field.
+func (m *StageAssessmentMutation) SetTimeStageStatus(sss stageassessment.TimeStageStatus) {
+	m.time_stage_status = &sss
+}
+
+// TimeStageStatus returns the value of the "time_stage_status" field in the mutation.
+func (m *StageAssessmentMutation) TimeStageStatus() (r stageassessment.TimeStageStatus, exists bool) {
+	v := m.time_stage_status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTimeStageStatus returns the old "time_stage_status" field's value of the StageAssessment entity.
+// If the StageAssessment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *StageAssessmentMutation) OldTimeStageStatus(ctx context.Context) (v *stageassessment.TimeStageStatus, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTimeStageStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTimeStageStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTimeStageStatus: %w", err)
+	}
+	return oldValue.TimeStageStatus, nil
+}
+
+// ClearTimeStageStatus clears the value of the "time_stage_status" field.
+func (m *StageAssessmentMutation) ClearTimeStageStatus() {
+	m.time_stage_status = nil
+	m.clearedFields[stageassessment.FieldTimeStageStatus] = struct{}{}
+}
+
+// TimeStageStatusCleared returns if the "time_stage_status" field was cleared in this mutation.
+func (m *StageAssessmentMutation) TimeStageStatusCleared() bool {
+	_, ok := m.clearedFields[stageassessment.FieldTimeStageStatus]
+	return ok
+}
+
+// ResetTimeStageStatus resets all changes to the "time_stage_status" field.
+func (m *StageAssessmentMutation) ResetTimeStageStatus() {
+	m.time_stage_status = nil
+	delete(m.clearedFields, stageassessment.FieldTimeStageStatus)
+}
+
+// SetTimeStageProposedBy sets the "time_stage_proposed_by" field.
+func (m *StageAssessmentMutation) SetTimeStageProposedBy(i int64) {
+	m.time_stage_proposer = &i
+}
+
+// TimeStageProposedBy returns the value of the "time_stage_proposed_by" field in the mutation.
+func (m *StageAssessmentMutation) TimeStageProposedBy() (r int64, exists bool) {
+	v := m.time_stage_proposer
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTimeStageProposedBy returns the old "time_stage_proposed_by" field's value of the StageAssessment entity.
+// If the StageAssessment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *StageAssessmentMutation) OldTimeStageProposedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTimeStageProposedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTimeStageProposedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTimeStageProposedBy: %w", err)
+	}
+	return oldValue.TimeStageProposedBy, nil
+}
+
+// ClearTimeStageProposedBy clears the value of the "time_stage_proposed_by" field.
+func (m *StageAssessmentMutation) ClearTimeStageProposedBy() {
+	m.time_stage_proposer = nil
+	m.clearedFields[stageassessment.FieldTimeStageProposedBy] = struct{}{}
+}
+
+// TimeStageProposedByCleared returns if the "time_stage_proposed_by" field was cleared in this mutation.
+func (m *StageAssessmentMutation) TimeStageProposedByCleared() bool {
+	_, ok := m.clearedFields[stageassessment.FieldTimeStageProposedBy]
+	return ok
+}
+
+// ResetTimeStageProposedBy resets all changes to the "time_stage_proposed_by" field.
+func (m *StageAssessmentMutation) ResetTimeStageProposedBy() {
+	m.time_stage_proposer = nil
+	delete(m.clearedFields, stageassessment.FieldTimeStageProposedBy)
+}
+
+// SetTimeStageDecidedBy sets the "time_stage_decided_by" field.
+func (m *StageAssessmentMutation) SetTimeStageDecidedBy(i int64) {
+	m.time_stage_decider = &i
+}
+
+// TimeStageDecidedBy returns the value of the "time_stage_decided_by" field in the mutation.
+func (m *StageAssessmentMutation) TimeStageDecidedBy() (r int64, exists bool) {
+	v := m.time_stage_decider
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTimeStageDecidedBy returns the old "time_stage_decided_by" field's value of the StageAssessment entity.
+// If the StageAssessment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *StageAssessmentMutation) OldTimeStageDecidedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTimeStageDecidedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTimeStageDecidedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTimeStageDecidedBy: %w", err)
+	}
+	return oldValue.TimeStageDecidedBy, nil
+}
+
+// ClearTimeStageDecidedBy clears the value of the "time_stage_decided_by" field.
+func (m *StageAssessmentMutation) ClearTimeStageDecidedBy() {
+	m.time_stage_decider = nil
+	m.clearedFields[stageassessment.FieldTimeStageDecidedBy] = struct{}{}
+}
+
+// TimeStageDecidedByCleared returns if the "time_stage_decided_by" field was cleared in this mutation.
+func (m *StageAssessmentMutation) TimeStageDecidedByCleared() bool {
+	_, ok := m.clearedFields[stageassessment.FieldTimeStageDecidedBy]
+	return ok
+}
+
+// ResetTimeStageDecidedBy resets all changes to the "time_stage_decided_by" field.
+func (m *StageAssessmentMutation) ResetTimeStageDecidedBy() {
+	m.time_stage_decider = nil
+	delete(m.clearedFields, stageassessment.FieldTimeStageDecidedBy)
+}
+
+// SetTimeStageDecisionNote sets the "time_stage_decision_note" field.
+func (m *StageAssessmentMutation) SetTimeStageDecisionNote(s string) {
+	m.time_stage_decision_note = &s
+}
+
+// TimeStageDecisionNote returns the value of the "time_stage_decision_note" field in the mutation.
+func (m *StageAssessmentMutation) TimeStageDecisionNote() (r string, exists bool) {
+	v := m.time_stage_decision_note
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTimeStageDecisionNote returns the old "time_stage_decision_note" field's value of the StageAssessment entity.
+// If the StageAssessment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *StageAssessmentMutation) OldTimeStageDecisionNote(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTimeStageDecisionNote is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTimeStageDecisionNote requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTimeStageDecisionNote: %w", err)
+	}
+	return oldValue.TimeStageDecisionNote, nil
+}
+
+// ClearTimeStageDecisionNote clears the value of the "time_stage_decision_note" field.
+func (m *StageAssessmentMutation) ClearTimeStageDecisionNote() {
+	m.time_stage_decision_note = nil
+	m.clearedFields[stageassessment.FieldTimeStageDecisionNote] = struct{}{}
+}
+
+// TimeStageDecisionNoteCleared returns if the "time_stage_decision_note" field was cleared in this mutation.
+func (m *StageAssessmentMutation) TimeStageDecisionNoteCleared() bool {
+	_, ok := m.clearedFields[stageassessment.FieldTimeStageDecisionNote]
+	return ok
+}
+
+// ResetTimeStageDecisionNote resets all changes to the "time_stage_decision_note" field.
+func (m *StageAssessmentMutation) ResetTimeStageDecisionNote() {
+	m.time_stage_decision_note = nil
+	delete(m.clearedFields, stageassessment.FieldTimeStageDecisionNote)
+}
+
 // SetClinicalStage sets the "clinical_stage" field.
 func (m *StageAssessmentMutation) SetClinicalStage(ss stageassessment.ClinicalStage) {
 	m.clinical_stage = &ss
@@ -44186,6 +44544,86 @@ func (m *StageAssessmentMutation) ResetConfirmer() {
 	m.clearedconfirmer = false
 }
 
+// SetTimeStageProposerID sets the "time_stage_proposer" edge to the Account entity by id.
+func (m *StageAssessmentMutation) SetTimeStageProposerID(id int64) {
+	m.time_stage_proposer = &id
+}
+
+// ClearTimeStageProposer clears the "time_stage_proposer" edge to the Account entity.
+func (m *StageAssessmentMutation) ClearTimeStageProposer() {
+	m.clearedtime_stage_proposer = true
+	m.clearedFields[stageassessment.FieldTimeStageProposedBy] = struct{}{}
+}
+
+// TimeStageProposerCleared reports if the "time_stage_proposer" edge to the Account entity was cleared.
+func (m *StageAssessmentMutation) TimeStageProposerCleared() bool {
+	return m.TimeStageProposedByCleared() || m.clearedtime_stage_proposer
+}
+
+// TimeStageProposerID returns the "time_stage_proposer" edge ID in the mutation.
+func (m *StageAssessmentMutation) TimeStageProposerID() (id int64, exists bool) {
+	if m.time_stage_proposer != nil {
+		return *m.time_stage_proposer, true
+	}
+	return
+}
+
+// TimeStageProposerIDs returns the "time_stage_proposer" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// TimeStageProposerID instead. It exists only for internal usage by the builders.
+func (m *StageAssessmentMutation) TimeStageProposerIDs() (ids []int64) {
+	if id := m.time_stage_proposer; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetTimeStageProposer resets all changes to the "time_stage_proposer" edge.
+func (m *StageAssessmentMutation) ResetTimeStageProposer() {
+	m.time_stage_proposer = nil
+	m.clearedtime_stage_proposer = false
+}
+
+// SetTimeStageDeciderID sets the "time_stage_decider" edge to the Account entity by id.
+func (m *StageAssessmentMutation) SetTimeStageDeciderID(id int64) {
+	m.time_stage_decider = &id
+}
+
+// ClearTimeStageDecider clears the "time_stage_decider" edge to the Account entity.
+func (m *StageAssessmentMutation) ClearTimeStageDecider() {
+	m.clearedtime_stage_decider = true
+	m.clearedFields[stageassessment.FieldTimeStageDecidedBy] = struct{}{}
+}
+
+// TimeStageDeciderCleared reports if the "time_stage_decider" edge to the Account entity was cleared.
+func (m *StageAssessmentMutation) TimeStageDeciderCleared() bool {
+	return m.TimeStageDecidedByCleared() || m.clearedtime_stage_decider
+}
+
+// TimeStageDeciderID returns the "time_stage_decider" edge ID in the mutation.
+func (m *StageAssessmentMutation) TimeStageDeciderID() (id int64, exists bool) {
+	if m.time_stage_decider != nil {
+		return *m.time_stage_decider, true
+	}
+	return
+}
+
+// TimeStageDeciderIDs returns the "time_stage_decider" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// TimeStageDeciderID instead. It exists only for internal usage by the builders.
+func (m *StageAssessmentMutation) TimeStageDeciderIDs() (ids []int64) {
+	if id := m.time_stage_decider; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetTimeStageDecider resets all changes to the "time_stage_decider" edge.
+func (m *StageAssessmentMutation) ResetTimeStageDecider() {
+	m.time_stage_decider = nil
+	m.clearedtime_stage_decider = false
+}
+
 // SetCreatorID sets the "creator" edge to the Account entity by id.
 func (m *StageAssessmentMutation) SetCreatorID(id int64) {
 	m.creator = &id
@@ -44260,7 +44698,7 @@ func (m *StageAssessmentMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *StageAssessmentMutation) Fields() []string {
-	fields := make([]string, 0, 16)
+	fields := make([]string, 0, 22)
 	if m.episode != nil {
 		fields = append(fields, stageassessment.FieldEpisodeID)
 	}
@@ -44290,6 +44728,24 @@ func (m *StageAssessmentMutation) Fields() []string {
 	}
 	if m.override_reason != nil {
 		fields = append(fields, stageassessment.FieldOverrideReason)
+	}
+	if m.proposed_time_stage != nil {
+		fields = append(fields, stageassessment.FieldProposedTimeStage)
+	}
+	if m.proposed_time_stage_reason != nil {
+		fields = append(fields, stageassessment.FieldProposedTimeStageReason)
+	}
+	if m.time_stage_status != nil {
+		fields = append(fields, stageassessment.FieldTimeStageStatus)
+	}
+	if m.time_stage_proposer != nil {
+		fields = append(fields, stageassessment.FieldTimeStageProposedBy)
+	}
+	if m.time_stage_decider != nil {
+		fields = append(fields, stageassessment.FieldTimeStageDecidedBy)
+	}
+	if m.time_stage_decision_note != nil {
+		fields = append(fields, stageassessment.FieldTimeStageDecisionNote)
 	}
 	if m.clinical_stage != nil {
 		fields = append(fields, stageassessment.FieldClinicalStage)
@@ -44337,6 +44793,18 @@ func (m *StageAssessmentMutation) Field(name string) (ent.Value, bool) {
 		return m.TimeStageSource()
 	case stageassessment.FieldOverrideReason:
 		return m.OverrideReason()
+	case stageassessment.FieldProposedTimeStage:
+		return m.ProposedTimeStage()
+	case stageassessment.FieldProposedTimeStageReason:
+		return m.ProposedTimeStageReason()
+	case stageassessment.FieldTimeStageStatus:
+		return m.TimeStageStatus()
+	case stageassessment.FieldTimeStageProposedBy:
+		return m.TimeStageProposedBy()
+	case stageassessment.FieldTimeStageDecidedBy:
+		return m.TimeStageDecidedBy()
+	case stageassessment.FieldTimeStageDecisionNote:
+		return m.TimeStageDecisionNote()
 	case stageassessment.FieldClinicalStage:
 		return m.ClinicalStage()
 	case stageassessment.FieldClinicalStageStatus:
@@ -44378,6 +44846,18 @@ func (m *StageAssessmentMutation) OldField(ctx context.Context, name string) (en
 		return m.OldTimeStageSource(ctx)
 	case stageassessment.FieldOverrideReason:
 		return m.OldOverrideReason(ctx)
+	case stageassessment.FieldProposedTimeStage:
+		return m.OldProposedTimeStage(ctx)
+	case stageassessment.FieldProposedTimeStageReason:
+		return m.OldProposedTimeStageReason(ctx)
+	case stageassessment.FieldTimeStageStatus:
+		return m.OldTimeStageStatus(ctx)
+	case stageassessment.FieldTimeStageProposedBy:
+		return m.OldTimeStageProposedBy(ctx)
+	case stageassessment.FieldTimeStageDecidedBy:
+		return m.OldTimeStageDecidedBy(ctx)
+	case stageassessment.FieldTimeStageDecisionNote:
+		return m.OldTimeStageDecisionNote(ctx)
 	case stageassessment.FieldClinicalStage:
 		return m.OldClinicalStage(ctx)
 	case stageassessment.FieldClinicalStageStatus:
@@ -44468,6 +44948,48 @@ func (m *StageAssessmentMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetOverrideReason(v)
+		return nil
+	case stageassessment.FieldProposedTimeStage:
+		v, ok := value.(stageassessment.ProposedTimeStage)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProposedTimeStage(v)
+		return nil
+	case stageassessment.FieldProposedTimeStageReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProposedTimeStageReason(v)
+		return nil
+	case stageassessment.FieldTimeStageStatus:
+		v, ok := value.(stageassessment.TimeStageStatus)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTimeStageStatus(v)
+		return nil
+	case stageassessment.FieldTimeStageProposedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTimeStageProposedBy(v)
+		return nil
+	case stageassessment.FieldTimeStageDecidedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTimeStageDecidedBy(v)
+		return nil
+	case stageassessment.FieldTimeStageDecisionNote:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTimeStageDecisionNote(v)
 		return nil
 	case stageassessment.FieldClinicalStage:
 		v, ok := value.(stageassessment.ClinicalStage)
@@ -44619,6 +45141,24 @@ func (m *StageAssessmentMutation) ClearedFields() []string {
 	if m.FieldCleared(stageassessment.FieldOverrideReason) {
 		fields = append(fields, stageassessment.FieldOverrideReason)
 	}
+	if m.FieldCleared(stageassessment.FieldProposedTimeStage) {
+		fields = append(fields, stageassessment.FieldProposedTimeStage)
+	}
+	if m.FieldCleared(stageassessment.FieldProposedTimeStageReason) {
+		fields = append(fields, stageassessment.FieldProposedTimeStageReason)
+	}
+	if m.FieldCleared(stageassessment.FieldTimeStageStatus) {
+		fields = append(fields, stageassessment.FieldTimeStageStatus)
+	}
+	if m.FieldCleared(stageassessment.FieldTimeStageProposedBy) {
+		fields = append(fields, stageassessment.FieldTimeStageProposedBy)
+	}
+	if m.FieldCleared(stageassessment.FieldTimeStageDecidedBy) {
+		fields = append(fields, stageassessment.FieldTimeStageDecidedBy)
+	}
+	if m.FieldCleared(stageassessment.FieldTimeStageDecisionNote) {
+		fields = append(fields, stageassessment.FieldTimeStageDecisionNote)
+	}
 	if m.FieldCleared(stageassessment.FieldClinicalStage) {
 		fields = append(fields, stageassessment.FieldClinicalStage)
 	}
@@ -44672,6 +45212,24 @@ func (m *StageAssessmentMutation) ClearField(name string) error {
 	case stageassessment.FieldOverrideReason:
 		m.ClearOverrideReason()
 		return nil
+	case stageassessment.FieldProposedTimeStage:
+		m.ClearProposedTimeStage()
+		return nil
+	case stageassessment.FieldProposedTimeStageReason:
+		m.ClearProposedTimeStageReason()
+		return nil
+	case stageassessment.FieldTimeStageStatus:
+		m.ClearTimeStageStatus()
+		return nil
+	case stageassessment.FieldTimeStageProposedBy:
+		m.ClearTimeStageProposedBy()
+		return nil
+	case stageassessment.FieldTimeStageDecidedBy:
+		m.ClearTimeStageDecidedBy()
+		return nil
+	case stageassessment.FieldTimeStageDecisionNote:
+		m.ClearTimeStageDecisionNote()
+		return nil
 	case stageassessment.FieldClinicalStage:
 		m.ClearClinicalStage()
 		return nil
@@ -44722,6 +45280,24 @@ func (m *StageAssessmentMutation) ResetField(name string) error {
 	case stageassessment.FieldOverrideReason:
 		m.ResetOverrideReason()
 		return nil
+	case stageassessment.FieldProposedTimeStage:
+		m.ResetProposedTimeStage()
+		return nil
+	case stageassessment.FieldProposedTimeStageReason:
+		m.ResetProposedTimeStageReason()
+		return nil
+	case stageassessment.FieldTimeStageStatus:
+		m.ResetTimeStageStatus()
+		return nil
+	case stageassessment.FieldTimeStageProposedBy:
+		m.ResetTimeStageProposedBy()
+		return nil
+	case stageassessment.FieldTimeStageDecidedBy:
+		m.ResetTimeStageDecidedBy()
+		return nil
+	case stageassessment.FieldTimeStageDecisionNote:
+		m.ResetTimeStageDecisionNote()
+		return nil
 	case stageassessment.FieldClinicalStage:
 		m.ResetClinicalStage()
 		return nil
@@ -44746,7 +45322,7 @@ func (m *StageAssessmentMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *StageAssessmentMutation) AddedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 7)
 	if m.episode != nil {
 		edges = append(edges, stageassessment.EdgeEpisode)
 	}
@@ -44758,6 +45334,12 @@ func (m *StageAssessmentMutation) AddedEdges() []string {
 	}
 	if m.confirmer != nil {
 		edges = append(edges, stageassessment.EdgeConfirmer)
+	}
+	if m.time_stage_proposer != nil {
+		edges = append(edges, stageassessment.EdgeTimeStageProposer)
+	}
+	if m.time_stage_decider != nil {
+		edges = append(edges, stageassessment.EdgeTimeStageDecider)
 	}
 	if m.creator != nil {
 		edges = append(edges, stageassessment.EdgeCreator)
@@ -44785,6 +45367,14 @@ func (m *StageAssessmentMutation) AddedIDs(name string) []ent.Value {
 		if id := m.confirmer; id != nil {
 			return []ent.Value{*id}
 		}
+	case stageassessment.EdgeTimeStageProposer:
+		if id := m.time_stage_proposer; id != nil {
+			return []ent.Value{*id}
+		}
+	case stageassessment.EdgeTimeStageDecider:
+		if id := m.time_stage_decider; id != nil {
+			return []ent.Value{*id}
+		}
 	case stageassessment.EdgeCreator:
 		if id := m.creator; id != nil {
 			return []ent.Value{*id}
@@ -44795,7 +45385,7 @@ func (m *StageAssessmentMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *StageAssessmentMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 7)
 	return edges
 }
 
@@ -44807,7 +45397,7 @@ func (m *StageAssessmentMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *StageAssessmentMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 5)
+	edges := make([]string, 0, 7)
 	if m.clearedepisode {
 		edges = append(edges, stageassessment.EdgeEpisode)
 	}
@@ -44819,6 +45409,12 @@ func (m *StageAssessmentMutation) ClearedEdges() []string {
 	}
 	if m.clearedconfirmer {
 		edges = append(edges, stageassessment.EdgeConfirmer)
+	}
+	if m.clearedtime_stage_proposer {
+		edges = append(edges, stageassessment.EdgeTimeStageProposer)
+	}
+	if m.clearedtime_stage_decider {
+		edges = append(edges, stageassessment.EdgeTimeStageDecider)
 	}
 	if m.clearedcreator {
 		edges = append(edges, stageassessment.EdgeCreator)
@@ -44838,6 +45434,10 @@ func (m *StageAssessmentMutation) EdgeCleared(name string) bool {
 		return m.cleared_order
 	case stageassessment.EdgeConfirmer:
 		return m.clearedconfirmer
+	case stageassessment.EdgeTimeStageProposer:
+		return m.clearedtime_stage_proposer
+	case stageassessment.EdgeTimeStageDecider:
+		return m.clearedtime_stage_decider
 	case stageassessment.EdgeCreator:
 		return m.clearedcreator
 	}
@@ -44859,6 +45459,12 @@ func (m *StageAssessmentMutation) ClearEdge(name string) error {
 		return nil
 	case stageassessment.EdgeConfirmer:
 		m.ClearConfirmer()
+		return nil
+	case stageassessment.EdgeTimeStageProposer:
+		m.ClearTimeStageProposer()
+		return nil
+	case stageassessment.EdgeTimeStageDecider:
+		m.ClearTimeStageDecider()
 		return nil
 	case stageassessment.EdgeCreator:
 		m.ClearCreator()
@@ -44882,6 +45488,12 @@ func (m *StageAssessmentMutation) ResetEdge(name string) error {
 		return nil
 	case stageassessment.EdgeConfirmer:
 		m.ResetConfirmer()
+		return nil
+	case stageassessment.EdgeTimeStageProposer:
+		m.ResetTimeStageProposer()
+		return nil
+	case stageassessment.EdgeTimeStageDecider:
+		m.ResetTimeStageDecider()
 		return nil
 	case stageassessment.EdgeCreator:
 		m.ResetCreator()
@@ -52506,6 +53118,827 @@ func (m *TreatmentEpisodeMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown TreatmentEpisode edge %s", name)
+}
+
+// TreatmentGoalsMutation represents an operation that mutates the TreatmentGoals nodes in the graph.
+type TreatmentGoalsMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	version_no     *int
+	addversion_no  *int
+	status         *treatmentgoals.Status
+	patient_wish   *string
+	goals          *[]schema.TreatmentGoal
+	appendgoals    []schema.TreatmentGoal
+	recorded_at    *time.Time
+	clearedFields  map[string]struct{}
+	episode        *uuid.UUID
+	clearedepisode bool
+	creator        *int64
+	clearedcreator bool
+	done           bool
+	oldValue       func(context.Context) (*TreatmentGoals, error)
+	predicates     []predicate.TreatmentGoals
+}
+
+var _ ent.Mutation = (*TreatmentGoalsMutation)(nil)
+
+// treatmentgoalsOption allows management of the mutation configuration using functional options.
+type treatmentgoalsOption func(*TreatmentGoalsMutation)
+
+// newTreatmentGoalsMutation creates new mutation for the TreatmentGoals entity.
+func newTreatmentGoalsMutation(c config, op Op, opts ...treatmentgoalsOption) *TreatmentGoalsMutation {
+	m := &TreatmentGoalsMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeTreatmentGoals,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withTreatmentGoalsID sets the ID field of the mutation.
+func withTreatmentGoalsID(id uuid.UUID) treatmentgoalsOption {
+	return func(m *TreatmentGoalsMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *TreatmentGoals
+		)
+		m.oldValue = func(ctx context.Context) (*TreatmentGoals, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().TreatmentGoals.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withTreatmentGoals sets the old TreatmentGoals of the mutation.
+func withTreatmentGoals(node *TreatmentGoals) treatmentgoalsOption {
+	return func(m *TreatmentGoalsMutation) {
+		m.oldValue = func(context.Context) (*TreatmentGoals, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m TreatmentGoalsMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m TreatmentGoalsMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of TreatmentGoals entities.
+func (m *TreatmentGoalsMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *TreatmentGoalsMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *TreatmentGoalsMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().TreatmentGoals.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetEpisodeID sets the "episode_id" field.
+func (m *TreatmentGoalsMutation) SetEpisodeID(u uuid.UUID) {
+	m.episode = &u
+}
+
+// EpisodeID returns the value of the "episode_id" field in the mutation.
+func (m *TreatmentGoalsMutation) EpisodeID() (r uuid.UUID, exists bool) {
+	v := m.episode
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEpisodeID returns the old "episode_id" field's value of the TreatmentGoals entity.
+// If the TreatmentGoals object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TreatmentGoalsMutation) OldEpisodeID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEpisodeID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEpisodeID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEpisodeID: %w", err)
+	}
+	return oldValue.EpisodeID, nil
+}
+
+// ResetEpisodeID resets all changes to the "episode_id" field.
+func (m *TreatmentGoalsMutation) ResetEpisodeID() {
+	m.episode = nil
+}
+
+// SetVersionNo sets the "version_no" field.
+func (m *TreatmentGoalsMutation) SetVersionNo(i int) {
+	m.version_no = &i
+	m.addversion_no = nil
+}
+
+// VersionNo returns the value of the "version_no" field in the mutation.
+func (m *TreatmentGoalsMutation) VersionNo() (r int, exists bool) {
+	v := m.version_no
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVersionNo returns the old "version_no" field's value of the TreatmentGoals entity.
+// If the TreatmentGoals object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TreatmentGoalsMutation) OldVersionNo(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVersionNo is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVersionNo requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVersionNo: %w", err)
+	}
+	return oldValue.VersionNo, nil
+}
+
+// AddVersionNo adds i to the "version_no" field.
+func (m *TreatmentGoalsMutation) AddVersionNo(i int) {
+	if m.addversion_no != nil {
+		*m.addversion_no += i
+	} else {
+		m.addversion_no = &i
+	}
+}
+
+// AddedVersionNo returns the value that was added to the "version_no" field in this mutation.
+func (m *TreatmentGoalsMutation) AddedVersionNo() (r int, exists bool) {
+	v := m.addversion_no
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetVersionNo resets all changes to the "version_no" field.
+func (m *TreatmentGoalsMutation) ResetVersionNo() {
+	m.version_no = nil
+	m.addversion_no = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *TreatmentGoalsMutation) SetStatus(t treatmentgoals.Status) {
+	m.status = &t
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *TreatmentGoalsMutation) Status() (r treatmentgoals.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the TreatmentGoals entity.
+// If the TreatmentGoals object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TreatmentGoalsMutation) OldStatus(ctx context.Context) (v treatmentgoals.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *TreatmentGoalsMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetPatientWish sets the "patient_wish" field.
+func (m *TreatmentGoalsMutation) SetPatientWish(s string) {
+	m.patient_wish = &s
+}
+
+// PatientWish returns the value of the "patient_wish" field in the mutation.
+func (m *TreatmentGoalsMutation) PatientWish() (r string, exists bool) {
+	v := m.patient_wish
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPatientWish returns the old "patient_wish" field's value of the TreatmentGoals entity.
+// If the TreatmentGoals object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TreatmentGoalsMutation) OldPatientWish(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPatientWish is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPatientWish requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPatientWish: %w", err)
+	}
+	return oldValue.PatientWish, nil
+}
+
+// ResetPatientWish resets all changes to the "patient_wish" field.
+func (m *TreatmentGoalsMutation) ResetPatientWish() {
+	m.patient_wish = nil
+}
+
+// SetGoals sets the "goals" field.
+func (m *TreatmentGoalsMutation) SetGoals(sg []schema.TreatmentGoal) {
+	m.goals = &sg
+	m.appendgoals = nil
+}
+
+// Goals returns the value of the "goals" field in the mutation.
+func (m *TreatmentGoalsMutation) Goals() (r []schema.TreatmentGoal, exists bool) {
+	v := m.goals
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGoals returns the old "goals" field's value of the TreatmentGoals entity.
+// If the TreatmentGoals object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TreatmentGoalsMutation) OldGoals(ctx context.Context) (v []schema.TreatmentGoal, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGoals is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGoals requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGoals: %w", err)
+	}
+	return oldValue.Goals, nil
+}
+
+// AppendGoals adds sg to the "goals" field.
+func (m *TreatmentGoalsMutation) AppendGoals(sg []schema.TreatmentGoal) {
+	m.appendgoals = append(m.appendgoals, sg...)
+}
+
+// AppendedGoals returns the list of values that were appended to the "goals" field in this mutation.
+func (m *TreatmentGoalsMutation) AppendedGoals() ([]schema.TreatmentGoal, bool) {
+	if len(m.appendgoals) == 0 {
+		return nil, false
+	}
+	return m.appendgoals, true
+}
+
+// ResetGoals resets all changes to the "goals" field.
+func (m *TreatmentGoalsMutation) ResetGoals() {
+	m.goals = nil
+	m.appendgoals = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *TreatmentGoalsMutation) SetCreatedBy(i int64) {
+	m.creator = &i
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *TreatmentGoalsMutation) CreatedBy() (r int64, exists bool) {
+	v := m.creator
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the TreatmentGoals entity.
+// If the TreatmentGoals object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TreatmentGoalsMutation) OldCreatedBy(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *TreatmentGoalsMutation) ResetCreatedBy() {
+	m.creator = nil
+}
+
+// SetRecordedAt sets the "recorded_at" field.
+func (m *TreatmentGoalsMutation) SetRecordedAt(t time.Time) {
+	m.recorded_at = &t
+}
+
+// RecordedAt returns the value of the "recorded_at" field in the mutation.
+func (m *TreatmentGoalsMutation) RecordedAt() (r time.Time, exists bool) {
+	v := m.recorded_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRecordedAt returns the old "recorded_at" field's value of the TreatmentGoals entity.
+// If the TreatmentGoals object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TreatmentGoalsMutation) OldRecordedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRecordedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRecordedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRecordedAt: %w", err)
+	}
+	return oldValue.RecordedAt, nil
+}
+
+// ResetRecordedAt resets all changes to the "recorded_at" field.
+func (m *TreatmentGoalsMutation) ResetRecordedAt() {
+	m.recorded_at = nil
+}
+
+// ClearEpisode clears the "episode" edge to the TreatmentEpisode entity.
+func (m *TreatmentGoalsMutation) ClearEpisode() {
+	m.clearedepisode = true
+	m.clearedFields[treatmentgoals.FieldEpisodeID] = struct{}{}
+}
+
+// EpisodeCleared reports if the "episode" edge to the TreatmentEpisode entity was cleared.
+func (m *TreatmentGoalsMutation) EpisodeCleared() bool {
+	return m.clearedepisode
+}
+
+// EpisodeIDs returns the "episode" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EpisodeID instead. It exists only for internal usage by the builders.
+func (m *TreatmentGoalsMutation) EpisodeIDs() (ids []uuid.UUID) {
+	if id := m.episode; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEpisode resets all changes to the "episode" edge.
+func (m *TreatmentGoalsMutation) ResetEpisode() {
+	m.episode = nil
+	m.clearedepisode = false
+}
+
+// SetCreatorID sets the "creator" edge to the Account entity by id.
+func (m *TreatmentGoalsMutation) SetCreatorID(id int64) {
+	m.creator = &id
+}
+
+// ClearCreator clears the "creator" edge to the Account entity.
+func (m *TreatmentGoalsMutation) ClearCreator() {
+	m.clearedcreator = true
+	m.clearedFields[treatmentgoals.FieldCreatedBy] = struct{}{}
+}
+
+// CreatorCleared reports if the "creator" edge to the Account entity was cleared.
+func (m *TreatmentGoalsMutation) CreatorCleared() bool {
+	return m.clearedcreator
+}
+
+// CreatorID returns the "creator" edge ID in the mutation.
+func (m *TreatmentGoalsMutation) CreatorID() (id int64, exists bool) {
+	if m.creator != nil {
+		return *m.creator, true
+	}
+	return
+}
+
+// CreatorIDs returns the "creator" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CreatorID instead. It exists only for internal usage by the builders.
+func (m *TreatmentGoalsMutation) CreatorIDs() (ids []int64) {
+	if id := m.creator; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCreator resets all changes to the "creator" edge.
+func (m *TreatmentGoalsMutation) ResetCreator() {
+	m.creator = nil
+	m.clearedcreator = false
+}
+
+// Where appends a list predicates to the TreatmentGoalsMutation builder.
+func (m *TreatmentGoalsMutation) Where(ps ...predicate.TreatmentGoals) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the TreatmentGoalsMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *TreatmentGoalsMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.TreatmentGoals, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *TreatmentGoalsMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *TreatmentGoalsMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (TreatmentGoals).
+func (m *TreatmentGoalsMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *TreatmentGoalsMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.episode != nil {
+		fields = append(fields, treatmentgoals.FieldEpisodeID)
+	}
+	if m.version_no != nil {
+		fields = append(fields, treatmentgoals.FieldVersionNo)
+	}
+	if m.status != nil {
+		fields = append(fields, treatmentgoals.FieldStatus)
+	}
+	if m.patient_wish != nil {
+		fields = append(fields, treatmentgoals.FieldPatientWish)
+	}
+	if m.goals != nil {
+		fields = append(fields, treatmentgoals.FieldGoals)
+	}
+	if m.creator != nil {
+		fields = append(fields, treatmentgoals.FieldCreatedBy)
+	}
+	if m.recorded_at != nil {
+		fields = append(fields, treatmentgoals.FieldRecordedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *TreatmentGoalsMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case treatmentgoals.FieldEpisodeID:
+		return m.EpisodeID()
+	case treatmentgoals.FieldVersionNo:
+		return m.VersionNo()
+	case treatmentgoals.FieldStatus:
+		return m.Status()
+	case treatmentgoals.FieldPatientWish:
+		return m.PatientWish()
+	case treatmentgoals.FieldGoals:
+		return m.Goals()
+	case treatmentgoals.FieldCreatedBy:
+		return m.CreatedBy()
+	case treatmentgoals.FieldRecordedAt:
+		return m.RecordedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *TreatmentGoalsMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case treatmentgoals.FieldEpisodeID:
+		return m.OldEpisodeID(ctx)
+	case treatmentgoals.FieldVersionNo:
+		return m.OldVersionNo(ctx)
+	case treatmentgoals.FieldStatus:
+		return m.OldStatus(ctx)
+	case treatmentgoals.FieldPatientWish:
+		return m.OldPatientWish(ctx)
+	case treatmentgoals.FieldGoals:
+		return m.OldGoals(ctx)
+	case treatmentgoals.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case treatmentgoals.FieldRecordedAt:
+		return m.OldRecordedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown TreatmentGoals field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TreatmentGoalsMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case treatmentgoals.FieldEpisodeID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEpisodeID(v)
+		return nil
+	case treatmentgoals.FieldVersionNo:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVersionNo(v)
+		return nil
+	case treatmentgoals.FieldStatus:
+		v, ok := value.(treatmentgoals.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case treatmentgoals.FieldPatientWish:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPatientWish(v)
+		return nil
+	case treatmentgoals.FieldGoals:
+		v, ok := value.([]schema.TreatmentGoal)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGoals(v)
+		return nil
+	case treatmentgoals.FieldCreatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case treatmentgoals.FieldRecordedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRecordedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown TreatmentGoals field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *TreatmentGoalsMutation) AddedFields() []string {
+	var fields []string
+	if m.addversion_no != nil {
+		fields = append(fields, treatmentgoals.FieldVersionNo)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *TreatmentGoalsMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case treatmentgoals.FieldVersionNo:
+		return m.AddedVersionNo()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TreatmentGoalsMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case treatmentgoals.FieldVersionNo:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddVersionNo(v)
+		return nil
+	}
+	return fmt.Errorf("unknown TreatmentGoals numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *TreatmentGoalsMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *TreatmentGoalsMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *TreatmentGoalsMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown TreatmentGoals nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *TreatmentGoalsMutation) ResetField(name string) error {
+	switch name {
+	case treatmentgoals.FieldEpisodeID:
+		m.ResetEpisodeID()
+		return nil
+	case treatmentgoals.FieldVersionNo:
+		m.ResetVersionNo()
+		return nil
+	case treatmentgoals.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case treatmentgoals.FieldPatientWish:
+		m.ResetPatientWish()
+		return nil
+	case treatmentgoals.FieldGoals:
+		m.ResetGoals()
+		return nil
+	case treatmentgoals.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case treatmentgoals.FieldRecordedAt:
+		m.ResetRecordedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown TreatmentGoals field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *TreatmentGoalsMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.episode != nil {
+		edges = append(edges, treatmentgoals.EdgeEpisode)
+	}
+	if m.creator != nil {
+		edges = append(edges, treatmentgoals.EdgeCreator)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *TreatmentGoalsMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case treatmentgoals.EdgeEpisode:
+		if id := m.episode; id != nil {
+			return []ent.Value{*id}
+		}
+	case treatmentgoals.EdgeCreator:
+		if id := m.creator; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *TreatmentGoalsMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *TreatmentGoalsMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *TreatmentGoalsMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedepisode {
+		edges = append(edges, treatmentgoals.EdgeEpisode)
+	}
+	if m.clearedcreator {
+		edges = append(edges, treatmentgoals.EdgeCreator)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *TreatmentGoalsMutation) EdgeCleared(name string) bool {
+	switch name {
+	case treatmentgoals.EdgeEpisode:
+		return m.clearedepisode
+	case treatmentgoals.EdgeCreator:
+		return m.clearedcreator
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *TreatmentGoalsMutation) ClearEdge(name string) error {
+	switch name {
+	case treatmentgoals.EdgeEpisode:
+		m.ClearEpisode()
+		return nil
+	case treatmentgoals.EdgeCreator:
+		m.ClearCreator()
+		return nil
+	}
+	return fmt.Errorf("unknown TreatmentGoals unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *TreatmentGoalsMutation) ResetEdge(name string) error {
+	switch name {
+	case treatmentgoals.EdgeEpisode:
+		m.ResetEpisode()
+		return nil
+	case treatmentgoals.EdgeCreator:
+		m.ResetCreator()
+		return nil
+	}
+	return fmt.Errorf("unknown TreatmentGoals edge %s", name)
 }
 
 // UploadMutation represents an operation that mutates the Upload nodes in the graph.

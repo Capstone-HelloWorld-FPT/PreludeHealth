@@ -572,6 +572,18 @@ func (f TreatmentEpisodeFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.V
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TreatmentEpisodeMutation", m)
 }
 
+// The TreatmentGoalsFunc type is an adapter to allow the use of ordinary
+// function as TreatmentGoals mutator.
+type TreatmentGoalsFunc func(context.Context, *ent.TreatmentGoalsMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f TreatmentGoalsFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.TreatmentGoalsMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TreatmentGoalsMutation", m)
+}
+
 // The UploadFunc type is an adapter to allow the use of ordinary
 // function as Upload mutator.
 type UploadFunc func(context.Context, *ent.UploadMutation) (ent.Value, error)

@@ -463,6 +463,7 @@ var (
 		{Name: "affected_side", Type: field.TypeEnum, Nullable: true, Enums: []string{"left", "right", "bilateral"}},
 		{Name: "onset_at", Type: field.TypeTime, Nullable: true},
 		{Name: "onset_estimated", Type: field.TypeBool, Default: false},
+		{Name: "onset_hour_unknown", Type: field.TypeBool, Default: false},
 		{Name: "is_new_stroke_suspected", Type: field.TypeBool, Default: false},
 		{Name: "medical_history", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "is_outpatient_fit", Type: field.TypeBool, Nullable: true},
@@ -486,19 +487,19 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "clinical_records_treatment_episodes_episode",
-				Columns:    []*schema.Column{ClinicalRecordsColumns[19]},
+				Columns:    []*schema.Column{ClinicalRecordsColumns[20]},
 				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "clinical_records_visits_visit",
-				Columns:    []*schema.Column{ClinicalRecordsColumns[20]},
+				Columns:    []*schema.Column{ClinicalRecordsColumns[21]},
 				RefColumns: []*schema.Column{VisitsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "clinical_records_accounts_creator",
-				Columns:    []*schema.Column{ClinicalRecordsColumns[21]},
+				Columns:    []*schema.Column{ClinicalRecordsColumns[22]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -507,7 +508,7 @@ var (
 			{
 				Name:    "clinicalrecord_episode_id_version_no",
 				Unique:  true,
-				Columns: []*schema.Column{ClinicalRecordsColumns[19], ClinicalRecordsColumns[1]},
+				Columns: []*schema.Column{ClinicalRecordsColumns[20], ClinicalRecordsColumns[1]},
 			},
 		},
 	}
@@ -1844,6 +1845,10 @@ var (
 		{Name: "time_stage", Type: field.TypeEnum, Nullable: true, Enums: []string{"hyperacute", "early_recovery", "late_recovery", "chronic"}},
 		{Name: "time_stage_source", Type: field.TypeEnum, Nullable: true, Enums: []string{"auto", "override"}},
 		{Name: "override_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "proposed_time_stage", Type: field.TypeEnum, Nullable: true, Enums: []string{"early_recovery", "late_recovery", "chronic"}},
+		{Name: "proposed_time_stage_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "time_stage_status", Type: field.TypeEnum, Nullable: true, Enums: []string{"proposed", "confirmed", "rejected"}},
+		{Name: "time_stage_decision_note", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "clinical_stage", Type: field.TypeEnum, Nullable: true, Enums: []string{"flaccid", "spastic", "integration"}},
 		{Name: "clinical_stage_status", Type: field.TypeEnum, Nullable: true, Enums: []string{"proposed", "confirmed", "rejected"}},
 		{Name: "clinical_stage_note", Type: field.TypeString, Nullable: true, Size: 2147483647},
@@ -1852,6 +1857,8 @@ var (
 		{Name: "clinical_record_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "order_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "confirmed_by", Type: field.TypeInt64, Nullable: true},
+		{Name: "time_stage_proposed_by", Type: field.TypeInt64, Nullable: true},
+		{Name: "time_stage_decided_by", Type: field.TypeInt64, Nullable: true},
 		{Name: "created_by", Type: field.TypeInt64},
 	}
 	// StageAssessmentsTable holds the schema information for the "stage_assessments" table.
@@ -1862,31 +1869,43 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "stage_assessments_treatment_episodes_episode",
-				Columns:    []*schema.Column{StageAssessmentsColumns[12]},
+				Columns:    []*schema.Column{StageAssessmentsColumns[16]},
 				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "stage_assessments_clinical_records_clinical_record",
-				Columns:    []*schema.Column{StageAssessmentsColumns[13]},
+				Columns:    []*schema.Column{StageAssessmentsColumns[17]},
 				RefColumns: []*schema.Column{ClinicalRecordsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "stage_assessments_therapy_orders_order",
-				Columns:    []*schema.Column{StageAssessmentsColumns[14]},
+				Columns:    []*schema.Column{StageAssessmentsColumns[18]},
 				RefColumns: []*schema.Column{TherapyOrdersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "stage_assessments_accounts_confirmer",
-				Columns:    []*schema.Column{StageAssessmentsColumns[15]},
+				Columns:    []*schema.Column{StageAssessmentsColumns[19]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "stage_assessments_accounts_time_stage_proposer",
+				Columns:    []*schema.Column{StageAssessmentsColumns[20]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "stage_assessments_accounts_time_stage_decider",
+				Columns:    []*schema.Column{StageAssessmentsColumns[21]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "stage_assessments_accounts_creator",
-				Columns:    []*schema.Column{StageAssessmentsColumns[16]},
+				Columns:    []*schema.Column{StageAssessmentsColumns[22]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -1895,12 +1914,12 @@ var (
 			{
 				Name:    "stageassessment_episode_id_recorded_at",
 				Unique:  false,
-				Columns: []*schema.Column{StageAssessmentsColumns[12], StageAssessmentsColumns[11]},
+				Columns: []*schema.Column{StageAssessmentsColumns[16], StageAssessmentsColumns[15]},
 			},
 			{
 				Name:    "stageassessment_clinical_record_id",
 				Unique:  false,
-				Columns: []*schema.Column{StageAssessmentsColumns[13]},
+				Columns: []*schema.Column{StageAssessmentsColumns[17]},
 			},
 		},
 	}
@@ -2239,6 +2258,44 @@ var (
 			},
 		},
 	}
+	// TreatmentGoalsColumns holds the columns for the "treatment_goals" table.
+	TreatmentGoalsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "version_no", Type: field.TypeInt},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"proposed", "confirmed"}},
+		{Name: "patient_wish", Type: field.TypeString, Size: 2147483647},
+		{Name: "goals", Type: field.TypeJSON},
+		{Name: "recorded_at", Type: field.TypeTime},
+		{Name: "episode_id", Type: field.TypeUUID},
+		{Name: "created_by", Type: field.TypeInt64},
+	}
+	// TreatmentGoalsTable holds the schema information for the "treatment_goals" table.
+	TreatmentGoalsTable = &schema.Table{
+		Name:       "treatment_goals",
+		Columns:    TreatmentGoalsColumns,
+		PrimaryKey: []*schema.Column{TreatmentGoalsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "treatment_goals_treatment_episodes_episode",
+				Columns:    []*schema.Column{TreatmentGoalsColumns[6]},
+				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "treatment_goals_accounts_creator",
+				Columns:    []*schema.Column{TreatmentGoalsColumns[7]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "treatmentgoals_episode_id_version_no",
+				Unique:  true,
+				Columns: []*schema.Column{TreatmentGoalsColumns[6], TreatmentGoalsColumns[1]},
+			},
+		},
+	}
 	// UploadsColumns holds the columns for the "uploads" table.
 	UploadsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -2447,6 +2504,7 @@ var (
 		TherapySessionsTable,
 		TreatmentConsentsTable,
 		TreatmentEpisodesTable,
+		TreatmentGoalsTable,
 		UploadsTable,
 		VerificationCodesTable,
 		VisitsTable,
@@ -2592,6 +2650,8 @@ func init() {
 	StageAssessmentsTable.ForeignKeys[2].RefTable = TherapyOrdersTable
 	StageAssessmentsTable.ForeignKeys[3].RefTable = AccountsTable
 	StageAssessmentsTable.ForeignKeys[4].RefTable = AccountsTable
+	StageAssessmentsTable.ForeignKeys[5].RefTable = AccountsTable
+	StageAssessmentsTable.ForeignKeys[6].RefTable = AccountsTable
 	StudioAuthorizationsTable.ForeignKeys[0].RefTable = AccountsTable
 	TechniquesTable.ForeignKeys[0].RefTable = GuidelineChunksTable
 	TechniquesTable.ForeignKeys[1].RefTable = AccountsTable
@@ -2615,6 +2675,8 @@ func init() {
 	TreatmentConsentsTable.ForeignKeys[3].RefTable = RepresentativesTable
 	TreatmentConsentsTable.ForeignKeys[4].RefTable = AccountsTable
 	TreatmentEpisodesTable.ForeignKeys[0].RefTable = PatientsTable
+	TreatmentGoalsTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
+	TreatmentGoalsTable.ForeignKeys[1].RefTable = AccountsTable
 	UploadsTable.ForeignKeys[0].RefTable = AccountsTable
 	VerificationCodesTable.ForeignKeys[0].RefTable = AccountsTable
 	VisitsTable.ForeignKeys[0].RefTable = PatientsTable

@@ -147,6 +147,9 @@ type TreatmentConsent func(*sql.Selector)
 // TreatmentEpisode is the predicate function for treatmentepisode builders.
 type TreatmentEpisode func(*sql.Selector)
 
+// TreatmentGoals is the predicate function for treatmentgoals builders.
+type TreatmentGoals func(*sql.Selector)
+
 // Upload is the predicate function for upload builders.
 type Upload func(*sql.Selector)
 

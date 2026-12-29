@@ -36,6 +36,18 @@ const (
 	FieldTimeStageSource = "time_stage_source"
 	// FieldOverrideReason holds the string denoting the override_reason field in the database.
 	FieldOverrideReason = "override_reason"
+	// FieldProposedTimeStage holds the string denoting the proposed_time_stage field in the database.
+	FieldProposedTimeStage = "proposed_time_stage"
+	// FieldProposedTimeStageReason holds the string denoting the proposed_time_stage_reason field in the database.
+	FieldProposedTimeStageReason = "proposed_time_stage_reason"
+	// FieldTimeStageStatus holds the string denoting the time_stage_status field in the database.
+	FieldTimeStageStatus = "time_stage_status"
+	// FieldTimeStageProposedBy holds the string denoting the time_stage_proposed_by field in the database.
+	FieldTimeStageProposedBy = "time_stage_proposed_by"
+	// FieldTimeStageDecidedBy holds the string denoting the time_stage_decided_by field in the database.
+	FieldTimeStageDecidedBy = "time_stage_decided_by"
+	// FieldTimeStageDecisionNote holds the string denoting the time_stage_decision_note field in the database.
+	FieldTimeStageDecisionNote = "time_stage_decision_note"
 	// FieldClinicalStage holds the string denoting the clinical_stage field in the database.
 	FieldClinicalStage = "clinical_stage"
 	// FieldClinicalStageStatus holds the string denoting the clinical_stage_status field in the database.
@@ -56,6 +68,10 @@ const (
 	EdgeOrder = "order"
 	// EdgeConfirmer holds the string denoting the confirmer edge name in mutations.
 	EdgeConfirmer = "confirmer"
+	// EdgeTimeStageProposer holds the string denoting the time_stage_proposer edge name in mutations.
+	EdgeTimeStageProposer = "time_stage_proposer"
+	// EdgeTimeStageDecider holds the string denoting the time_stage_decider edge name in mutations.
+	EdgeTimeStageDecider = "time_stage_decider"
 	// EdgeCreator holds the string denoting the creator edge name in mutations.
 	EdgeCreator = "creator"
 	// Table holds the table name of the stageassessment in the database.
@@ -88,6 +104,20 @@ const (
 	ConfirmerInverseTable = "accounts"
 	// ConfirmerColumn is the table column denoting the confirmer relation/edge.
 	ConfirmerColumn = "confirmed_by"
+	// TimeStageProposerTable is the table that holds the time_stage_proposer relation/edge.
+	TimeStageProposerTable = "stage_assessments"
+	// TimeStageProposerInverseTable is the table name for the Account entity.
+	// It exists in this package in order to avoid circular dependency with the "account" package.
+	TimeStageProposerInverseTable = "accounts"
+	// TimeStageProposerColumn is the table column denoting the time_stage_proposer relation/edge.
+	TimeStageProposerColumn = "time_stage_proposed_by"
+	// TimeStageDeciderTable is the table that holds the time_stage_decider relation/edge.
+	TimeStageDeciderTable = "stage_assessments"
+	// TimeStageDeciderInverseTable is the table name for the Account entity.
+	// It exists in this package in order to avoid circular dependency with the "account" package.
+	TimeStageDeciderInverseTable = "accounts"
+	// TimeStageDeciderColumn is the table column denoting the time_stage_decider relation/edge.
+	TimeStageDeciderColumn = "time_stage_decided_by"
 	// CreatorTable is the table that holds the creator relation/edge.
 	CreatorTable = "stage_assessments"
 	// CreatorInverseTable is the table name for the Account entity.
@@ -110,6 +140,12 @@ var Columns = []string{
 	FieldTimeStage,
 	FieldTimeStageSource,
 	FieldOverrideReason,
+	FieldProposedTimeStage,
+	FieldProposedTimeStageReason,
+	FieldTimeStageStatus,
+	FieldTimeStageProposedBy,
+	FieldTimeStageDecidedBy,
+	FieldTimeStageDecisionNote,
 	FieldClinicalStage,
 	FieldClinicalStageStatus,
 	FieldClinicalStageNote,
@@ -180,6 +216,54 @@ func TimeStageSourceValidator(tss TimeStageSource) error {
 		return nil
 	default:
 		return fmt.Errorf("stageassessment: invalid enum value for time_stage_source field: %q", tss)
+	}
+}
+
+// ProposedTimeStage defines the type for the "proposed_time_stage" enum field.
+type ProposedTimeStage string
+
+// ProposedTimeStage values.
+const (
+	ProposedTimeStageEarlyRecovery ProposedTimeStage = "early_recovery"
+	ProposedTimeStageLateRecovery  ProposedTimeStage = "late_recovery"
+	ProposedTimeStageChronic       ProposedTimeStage = "chronic"
+)
+
+func (pts ProposedTimeStage) String() string {
+	return string(pts)
+}
+
+// ProposedTimeStageValidator is a validator for the "proposed_time_stage" field enum values. It is called by the builders before save.
+func ProposedTimeStageValidator(pts ProposedTimeStage) error {
+	switch pts {
+	case ProposedTimeStageEarlyRecovery, ProposedTimeStageLateRecovery, ProposedTimeStageChronic:
+		return nil
+	default:
+		return fmt.Errorf("stageassessment: invalid enum value for proposed_time_stage field: %q", pts)
+	}
+}
+
+// TimeStageStatus defines the type for the "time_stage_status" enum field.
+type TimeStageStatus string
+
+// TimeStageStatus values.
+const (
+	TimeStageStatusProposed  TimeStageStatus = "proposed"
+	TimeStageStatusConfirmed TimeStageStatus = "confirmed"
+	TimeStageStatusRejected  TimeStageStatus = "rejected"
+)
+
+func (tss TimeStageStatus) String() string {
+	return string(tss)
+}
+
+// TimeStageStatusValidator is a validator for the "time_stage_status" field enum values. It is called by the builders before save.
+func TimeStageStatusValidator(tss TimeStageStatus) error {
+	switch tss {
+	case TimeStageStatusProposed, TimeStageStatusConfirmed, TimeStageStatusRejected:
+		return nil
+	default:
+		return fmt.Errorf("stageassessment: invalid enum value for time_stage_status field: %q", tss)
 	}
 }
 
@@ -289,6 +373,36 @@ func ByOverrideReason(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldOverrideReason, opts...).ToFunc()
 }
 
+// ByProposedTimeStage orders the results by the proposed_time_stage field.
+func ByProposedTimeStage(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldProposedTimeStage, opts...).ToFunc()
+}
+
+// ByProposedTimeStageReason orders the results by the proposed_time_stage_reason field.
+func ByProposedTimeStageReason(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldProposedTimeStageReason, opts...).ToFunc()
+}
+
+// ByTimeStageStatus orders the results by the time_stage_status field.
+func ByTimeStageStatus(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTimeStageStatus, opts...).ToFunc()
+}
+
+// ByTimeStageProposedBy orders the results by the time_stage_proposed_by field.
+func ByTimeStageProposedBy(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTimeStageProposedBy, opts...).ToFunc()
+}
+
+// ByTimeStageDecidedBy orders the results by the time_stage_decided_by field.
+func ByTimeStageDecidedBy(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTimeStageDecidedBy, opts...).ToFunc()
+}
+
+// ByTimeStageDecisionNote orders the results by the time_stage_decision_note field.
+func ByTimeStageDecisionNote(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTimeStageDecisionNote, opts...).ToFunc()
+}
+
 // ByClinicalStage orders the results by the clinical_stage field.
 func ByClinicalStage(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldClinicalStage, opts...).ToFunc()
@@ -347,6 +461,20 @@ func ByConfirmerField(field string, opts ...sql.OrderTermOption) OrderOption {
 	}
 }
 
+// ByTimeStageProposerField orders the results by time_stage_proposer field.
+func ByTimeStageProposerField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newTimeStageProposerStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByTimeStageDeciderField orders the results by time_stage_decider field.
+func ByTimeStageDeciderField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newTimeStageDeciderStep(), sql.OrderByField(field, opts...))
+	}
+}
+
 // ByCreatorField orders the results by creator field.
 func ByCreatorField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -379,6 +507,20 @@ func newConfirmerStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ConfirmerInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, false, ConfirmerTable, ConfirmerColumn),
+	)
+}
+func newTimeStageProposerStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(TimeStageProposerInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, TimeStageProposerTable, TimeStageProposerColumn),
+	)
+}
+func newTimeStageDeciderStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(TimeStageDeciderInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, TimeStageDeciderTable, TimeStageDeciderColumn),
 	)
 }
 func newCreatorStep() *sqlgraph.Step {

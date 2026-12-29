@@ -1,4 +1,4 @@
-h1:DSnE4LTvEPfKWXZ+Ts9fnHeHijqpX6YztE6kg4RpwN4=
+h1:49jQiLB0TO/z2YV6hAhW5A/ZZt6UPdWwlCU0AH1FMvw=
 20261228095104_create_tables.sql h1:pBZWKATmoWpqKFLfaiM1xbs0DCtgyL2Z0Mt9WYlIL+I=
 20261228095206_protect_access_logs.sql h1:ICWA4ypO2PI2ImdmZ0tb3Xdz2ERytZNrTtczz1VAXGU=
 20261228104213_create_guidelines.sql h1:MH8g0UZIRMuTyixUb7AjjiSg1TvddjRylWd/flQRYnA=
@@ -15,3 +15,4 @@ h1:DSnE4LTvEPfKWXZ+Ts9fnHeHijqpX6YztE6kg4RpwN4=
 20261228190332_training_and_alerts.sql h1:ykDvvzsBGLqYI1mat6qbKf2qxoCK9xyGean23P6EvXg=
 20261228200804_close_episodes.sql h1:wLN4xTyHqNMiroNC6IAFnjsfsKsq5Q/wbbwvHCver1E=
 20261229120353_add_fim_to_stage_assessments.sql h1:nARNHybmA5BetitzDQVrRchh43rLK4GHW1v9NbUwNHE=
+20261229123535_examination_onset_and_goals.sql h1:Nubkob/RcpqS04VX0nnCdPNEaDTTEhJLC0U0XhCY0eo=

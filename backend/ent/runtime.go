@@ -50,6 +50,7 @@ import (
 	"preludehealth/backend/ent/therapysession"
 	"preludehealth/backend/ent/treatmentconsent"
 	"preludehealth/backend/ent/treatmentepisode"
+	"preludehealth/backend/ent/treatmentgoals"
 	"preludehealth/backend/ent/upload"
 	"preludehealth/backend/ent/verificationcode"
 	"preludehealth/backend/ent/visit"
@@ -310,20 +311,24 @@ func init() {
 	clinicalrecordDescOnsetEstimated := clinicalrecordFields[9].Descriptor()
 	// clinicalrecord.DefaultOnsetEstimated holds the default value on creation for the onset_estimated field.
 	clinicalrecord.DefaultOnsetEstimated = clinicalrecordDescOnsetEstimated.Default.(bool)
+	// clinicalrecordDescOnsetHourUnknown is the schema descriptor for onset_hour_unknown field.
+	clinicalrecordDescOnsetHourUnknown := clinicalrecordFields[10].Descriptor()
+	// clinicalrecord.DefaultOnsetHourUnknown holds the default value on creation for the onset_hour_unknown field.
+	clinicalrecord.DefaultOnsetHourUnknown = clinicalrecordDescOnsetHourUnknown.Default.(bool)
 	// clinicalrecordDescIsNewStrokeSuspected is the schema descriptor for is_new_stroke_suspected field.
-	clinicalrecordDescIsNewStrokeSuspected := clinicalrecordFields[10].Descriptor()
+	clinicalrecordDescIsNewStrokeSuspected := clinicalrecordFields[11].Descriptor()
 	// clinicalrecord.DefaultIsNewStrokeSuspected holds the default value on creation for the is_new_stroke_suspected field.
 	clinicalrecord.DefaultIsNewStrokeSuspected = clinicalrecordDescIsNewStrokeSuspected.Default.(bool)
 	// clinicalrecordDescComorbidities is the schema descriptor for comorbidities field.
-	clinicalrecordDescComorbidities := clinicalrecordFields[14].Descriptor()
+	clinicalrecordDescComorbidities := clinicalrecordFields[15].Descriptor()
 	// clinicalrecord.DefaultComorbidities holds the default value on creation for the comorbidities field.
 	clinicalrecord.DefaultComorbidities = clinicalrecordDescComorbidities.Default.([]string)
 	// clinicalrecordDescCurrentMedicines is the schema descriptor for current_medicines field.
-	clinicalrecordDescCurrentMedicines := clinicalrecordFields[15].Descriptor()
+	clinicalrecordDescCurrentMedicines := clinicalrecordFields[16].Descriptor()
 	// clinicalrecord.DefaultCurrentMedicines holds the default value on creation for the current_medicines field.
 	clinicalrecord.DefaultCurrentMedicines = clinicalrecordDescCurrentMedicines.Default.([]string)
 	// clinicalrecordDescRecordedAt is the schema descriptor for recorded_at field.
-	clinicalrecordDescRecordedAt := clinicalrecordFields[21].Descriptor()
+	clinicalrecordDescRecordedAt := clinicalrecordFields[22].Descriptor()
 	// clinicalrecord.DefaultRecordedAt holds the default value on creation for the recorded_at field.
 	clinicalrecord.DefaultRecordedAt = clinicalrecordDescRecordedAt.Default.(func() time.Time)
 	// clinicalrecordDescID is the schema descriptor for id field.
@@ -1003,7 +1008,7 @@ func init() {
 	stageassessmentFields := schema.StageAssessment{}.Fields()
 	_ = stageassessmentFields
 	// stageassessmentDescRecordedAt is the schema descriptor for recorded_at field.
-	stageassessmentDescRecordedAt := stageassessmentFields[16].Descriptor()
+	stageassessmentDescRecordedAt := stageassessmentFields[22].Descriptor()
 	// stageassessment.DefaultRecordedAt holds the default value on creation for the recorded_at field.
 	stageassessment.DefaultRecordedAt = stageassessmentDescRecordedAt.Default.(func() time.Time)
 	// stageassessmentDescID is the schema descriptor for id field.
@@ -1112,6 +1117,20 @@ func init() {
 	treatmentepisodeDescID := treatmentepisodeFields[0].Descriptor()
 	// treatmentepisode.DefaultID holds the default value on creation for the id field.
 	treatmentepisode.DefaultID = treatmentepisodeDescID.Default.(func() uuid.UUID)
+	treatmentgoalsFields := schema.TreatmentGoals{}.Fields()
+	_ = treatmentgoalsFields
+	// treatmentgoalsDescVersionNo is the schema descriptor for version_no field.
+	treatmentgoalsDescVersionNo := treatmentgoalsFields[2].Descriptor()
+	// treatmentgoals.VersionNoValidator is a validator for the "version_no" field. It is called by the builders before save.
+	treatmentgoals.VersionNoValidator = treatmentgoalsDescVersionNo.Validators[0].(func(int) error)
+	// treatmentgoalsDescRecordedAt is the schema descriptor for recorded_at field.
+	treatmentgoalsDescRecordedAt := treatmentgoalsFields[7].Descriptor()
+	// treatmentgoals.DefaultRecordedAt holds the default value on creation for the recorded_at field.
+	treatmentgoals.DefaultRecordedAt = treatmentgoalsDescRecordedAt.Default.(func() time.Time)
+	// treatmentgoalsDescID is the schema descriptor for id field.
+	treatmentgoalsDescID := treatmentgoalsFields[0].Descriptor()
+	// treatmentgoals.DefaultID holds the default value on creation for the id field.
+	treatmentgoals.DefaultID = treatmentgoalsDescID.Default.(func() uuid.UUID)
 	uploadFields := schema.Upload{}.Fields()
 	_ = uploadFields
 	// uploadDescContentType is the schema descriptor for content_type field.
