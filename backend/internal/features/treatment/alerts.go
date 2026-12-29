@@ -50,6 +50,7 @@ type AlertDTO struct {
 	Note         *string         `json:"note"`
 	ReportedBy   care.AccountRef `json:"reported_by"`
 	ReportedAt   time.Time       `json:"reported_at" doc:"The last time somebody reported it"`
+	Source       string          `json:"source" enum:"app,chatbot" doc:"Where the last report came from"`
 	IsFalseAlarm bool            `json:"is_false_alarm"`
 	Outcome      *string         `json:"outcome"`
 	ClosedAt     *time.Time      `json:"closed_at"`
@@ -61,7 +62,7 @@ func toAlertDTO(a *ent.Alert, patient *ent.Patient) AlertDTO {
 	return AlertDTO{
 		ID: a.ID, EpisodeID: a.EpisodeID, Patient: care.ToPatientRef(patient), Phone: patient.Phone, Level: string(a.Level),
 		Symptoms: a.Symptoms, Note: a.Note, ReportedBy: care.ToAccountRef(a.Edges.Reporter), ReportedAt: a.ReportedAt,
-		IsFalseAlarm: a.IsFalseAlarm, Outcome: a.Outcome, ClosedAt: a.ClosedAt,
+		Source: string(a.Source), IsFalseAlarm: a.IsFalseAlarm, Outcome: a.Outcome, ClosedAt: a.ClosedAt,
 	}
 }
 
@@ -124,6 +125,12 @@ type ReportInput struct {
 	}
 }
 
+type alertReport struct {
+	Symptoms []string
+	Note     string
+	Source   alert.Source
+}
+
 // report stops every exercise at once. Whoever reports again about the same patient adds to the open alert.
 func (f *Feature) report(ctx context.Context, acc *ent.Account, in *ReportInput) (*rest.Body[alertBody], error) {
 	actor, cs, err := f.openEpisode(ctx, acc, in.ID.ID,
@@ -139,7 +146,8 @@ func (f *Feature) report(ctx context.Context, acc *ent.Account, in *ReportInput)
 		if err := cs.Lock(ctx, db); err != nil {
 			return uuid.Nil, err
 		}
-		stored, err := f.storeAlert(ctx, db, acc.ID, cs, in)
+		said := alertReport{Symptoms: in.Body.Symptoms, Note: in.Body.Note, Source: alert.SourceApp}
+		stored, err := f.storeAlert(ctx, db, acc.ID, cs, said)
 		if err != nil {
 			return uuid.Nil, err
 		}
@@ -154,23 +162,23 @@ func (f *Feature) report(ctx context.Context, acc *ent.Account, in *ReportInput)
 	return f.showAlert(ctx, id, cs)
 }
 
-func (f *Feature) storeAlert(ctx context.Context, db *ent.Client, accountID int64, cs *care.Case, in *ReportInput) (*ent.Alert, error) {
-	symptoms := slices.Compact(slices.Sorted(slices.Values(in.Body.Symptoms)))
-	note := textOrNil(in.Body.Note)
+func (f *Feature) storeAlert(ctx context.Context, db *ent.Client, accountID int64, cs *care.Case, said alertReport) (*ent.Alert, error) {
+	symptoms := slices.Compact(slices.Sorted(slices.Values(said.Symptoms)))
+	note := textOrNil(said.Note)
 	open, err := openAlert(ctx, db, cs.Episode.ID)
 	if err != nil {
 		return nil, err
 	}
 	if open == nil {
 		return db.Alert.Create().SetEpisodeID(cs.Episode.ID).SetLevel(levelOf(symptoms)).SetSymptoms(symptoms).SetNillableNote(note).
-			SetReportedBy(accountID).SetReportedAt(f.Now()).SetCreatedAt(f.Now()).Save(ctx)
+			SetReportedBy(accountID).SetReportedAt(f.Now()).SetCreatedAt(f.Now()).SetSource(said.Source).Save(ctx)
 	}
 	symptoms = slices.Compact(slices.Sorted(slices.Values(append(symptoms, open.Symptoms...))))
 	if open.Note != nil && note != nil {
 		*note = *open.Note + "\n" + *note
 	}
 	update := open.Update().SetLevel(levelOf(symptoms)).SetSymptoms(symptoms).SetNillableNote(note).
-		SetReportedBy(accountID).SetReportedAt(f.Now())
+		SetReportedBy(accountID).SetReportedAt(f.Now()).SetSource(said.Source)
 	if levelOf(symptoms) != open.Level {
 		update.ClearEscalatedAt()
 	}

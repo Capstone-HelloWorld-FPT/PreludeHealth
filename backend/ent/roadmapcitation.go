@@ -8,6 +8,7 @@ import (
 	"preludehealth/backend/ent/roadmapcitation"
 	"preludehealth/backend/ent/roadmapitem"
 	"strings"
+	"time"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
@@ -27,6 +28,8 @@ type RoadmapCitation struct {
 	Quote string `json:"quote,omitempty"`
 	// Page holds the value of the "page" field.
 	Page *int `json:"page,omitempty"`
+	// InactiveSince holds the value of the "inactive_since" field.
+	InactiveSince *time.Time `json:"inactive_since,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the RoadmapCitationQuery when eager-loading is set.
 	Edges        RoadmapCitationEdges `json:"edges"`
@@ -75,6 +78,8 @@ func (*RoadmapCitation) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullInt64)
 		case roadmapcitation.FieldQuote:
 			values[i] = new(sql.NullString)
+		case roadmapcitation.FieldInactiveSince:
+			values[i] = new(sql.NullTime)
 		case roadmapcitation.FieldID, roadmapcitation.FieldRoadmapItemID:
 			values[i] = new(uuid.UUID)
 		default:
@@ -122,6 +127,13 @@ func (_m *RoadmapCitation) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Page = new(int)
 				*_m.Page = int(value.Int64)
+			}
+		case roadmapcitation.FieldInactiveSince:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field inactive_since", values[i])
+			} else if value.Valid {
+				_m.InactiveSince = new(time.Time)
+				*_m.InactiveSince = value.Time
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -181,6 +193,11 @@ func (_m *RoadmapCitation) String() string {
 	if v := _m.Page; v != nil {
 		builder.WriteString("page=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.InactiveSince; v != nil {
+		builder.WriteString("inactive_since=")
+		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteByte(')')
 	return builder.String()

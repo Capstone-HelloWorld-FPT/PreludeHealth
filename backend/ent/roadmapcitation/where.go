@@ -4,6 +4,7 @@ package roadmapcitation
 
 import (
 	"preludehealth/backend/ent/predicate"
+	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -73,6 +74,11 @@ func Quote(v string) predicate.RoadmapCitation {
 // Page applies equality check predicate on the "page" field. It's identical to PageEQ.
 func Page(v int) predicate.RoadmapCitation {
 	return predicate.RoadmapCitation(sql.FieldEQ(FieldPage, v))
+}
+
+// InactiveSince applies equality check predicate on the "inactive_since" field. It's identical to InactiveSinceEQ.
+func InactiveSince(v time.Time) predicate.RoadmapCitation {
+	return predicate.RoadmapCitation(sql.FieldEQ(FieldInactiveSince, v))
 }
 
 // RoadmapItemIDEQ applies the EQ predicate on the "roadmap_item_id" field.
@@ -228,6 +234,56 @@ func PageIsNil() predicate.RoadmapCitation {
 // PageNotNil applies the NotNil predicate on the "page" field.
 func PageNotNil() predicate.RoadmapCitation {
 	return predicate.RoadmapCitation(sql.FieldNotNull(FieldPage))
+}
+
+// InactiveSinceEQ applies the EQ predicate on the "inactive_since" field.
+func InactiveSinceEQ(v time.Time) predicate.RoadmapCitation {
+	return predicate.RoadmapCitation(sql.FieldEQ(FieldInactiveSince, v))
+}
+
+// InactiveSinceNEQ applies the NEQ predicate on the "inactive_since" field.
+func InactiveSinceNEQ(v time.Time) predicate.RoadmapCitation {
+	return predicate.RoadmapCitation(sql.FieldNEQ(FieldInactiveSince, v))
+}
+
+// InactiveSinceIn applies the In predicate on the "inactive_since" field.
+func InactiveSinceIn(vs ...time.Time) predicate.RoadmapCitation {
+	return predicate.RoadmapCitation(sql.FieldIn(FieldInactiveSince, vs...))
+}
+
+// InactiveSinceNotIn applies the NotIn predicate on the "inactive_since" field.
+func InactiveSinceNotIn(vs ...time.Time) predicate.RoadmapCitation {
+	return predicate.RoadmapCitation(sql.FieldNotIn(FieldInactiveSince, vs...))
+}
+
+// InactiveSinceGT applies the GT predicate on the "inactive_since" field.
+func InactiveSinceGT(v time.Time) predicate.RoadmapCitation {
+	return predicate.RoadmapCitation(sql.FieldGT(FieldInactiveSince, v))
+}
+
+// InactiveSinceGTE applies the GTE predicate on the "inactive_since" field.
+func InactiveSinceGTE(v time.Time) predicate.RoadmapCitation {
+	return predicate.RoadmapCitation(sql.FieldGTE(FieldInactiveSince, v))
+}
+
+// InactiveSinceLT applies the LT predicate on the "inactive_since" field.
+func InactiveSinceLT(v time.Time) predicate.RoadmapCitation {
+	return predicate.RoadmapCitation(sql.FieldLT(FieldInactiveSince, v))
+}
+
+// InactiveSinceLTE applies the LTE predicate on the "inactive_since" field.
+func InactiveSinceLTE(v time.Time) predicate.RoadmapCitation {
+	return predicate.RoadmapCitation(sql.FieldLTE(FieldInactiveSince, v))
+}
+
+// InactiveSinceIsNil applies the IsNil predicate on the "inactive_since" field.
+func InactiveSinceIsNil() predicate.RoadmapCitation {
+	return predicate.RoadmapCitation(sql.FieldIsNull(FieldInactiveSince))
+}
+
+// InactiveSinceNotNil applies the NotNil predicate on the "inactive_since" field.
+func InactiveSinceNotNil() predicate.RoadmapCitation {
+	return predicate.RoadmapCitation(sql.FieldNotNull(FieldInactiveSince))
 }
 
 // HasRoadmapItem applies the HasEdge predicate on the "roadmap_item" edge.

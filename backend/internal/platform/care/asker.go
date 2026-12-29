@@ -169,3 +169,7 @@ func (c *Clinic) hasAgreed(ctx context.Context, patientID uuid.UUID, purpose Pur
 	}
 	return agreed
 }
+
+func (a Asker) Actor(about AskedAbout) Actor {
+	return Actor{Account: a.Account, Party: Party{Relation: about.Relation}, role: string(about.Relation)}
+}

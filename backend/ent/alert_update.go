@@ -214,6 +214,20 @@ func (_u *AlertUpdate) ClearClosedAt() *AlertUpdate {
 	return _u
 }
 
+// SetSource sets the "source" field.
+func (_u *AlertUpdate) SetSource(v alert.Source) *AlertUpdate {
+	_u.mutation.SetSource(v)
+	return _u
+}
+
+// SetNillableSource sets the "source" field if the given value is not nil.
+func (_u *AlertUpdate) SetNillableSource(v *alert.Source) *AlertUpdate {
+	if v != nil {
+		_u.SetSource(*v)
+	}
+	return _u
+}
+
 // SetEpisode sets the "episode" edge to the TreatmentEpisode entity.
 func (_u *AlertUpdate) SetEpisode(v *TreatmentEpisode) *AlertUpdate {
 	return _u.SetEpisodeID(v.ID)
@@ -306,6 +320,11 @@ func (_u *AlertUpdate) check() error {
 			return &ValidationError{Name: "level", err: fmt.Errorf(`ent: validator failed for field "Alert.level": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Source(); ok {
+		if err := alert.SourceValidator(v); err != nil {
+			return &ValidationError{Name: "source", err: fmt.Errorf(`ent: validator failed for field "Alert.source": %w`, err)}
+		}
+	}
 	if _u.mutation.EpisodeCleared() && len(_u.mutation.EpisodeIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Alert.episode"`)
 	}
@@ -367,6 +386,9 @@ func (_u *AlertUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.ClosedAtCleared() {
 		_spec.ClearField(alert.FieldClosedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.Source(); ok {
+		_spec.SetField(alert.FieldSource, field.TypeEnum, value)
 	}
 	if _u.mutation.EpisodeCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -657,6 +679,20 @@ func (_u *AlertUpdateOne) ClearClosedAt() *AlertUpdateOne {
 	return _u
 }
 
+// SetSource sets the "source" field.
+func (_u *AlertUpdateOne) SetSource(v alert.Source) *AlertUpdateOne {
+	_u.mutation.SetSource(v)
+	return _u
+}
+
+// SetNillableSource sets the "source" field if the given value is not nil.
+func (_u *AlertUpdateOne) SetNillableSource(v *alert.Source) *AlertUpdateOne {
+	if v != nil {
+		_u.SetSource(*v)
+	}
+	return _u
+}
+
 // SetEpisode sets the "episode" edge to the TreatmentEpisode entity.
 func (_u *AlertUpdateOne) SetEpisode(v *TreatmentEpisode) *AlertUpdateOne {
 	return _u.SetEpisodeID(v.ID)
@@ -762,6 +798,11 @@ func (_u *AlertUpdateOne) check() error {
 			return &ValidationError{Name: "level", err: fmt.Errorf(`ent: validator failed for field "Alert.level": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Source(); ok {
+		if err := alert.SourceValidator(v); err != nil {
+			return &ValidationError{Name: "source", err: fmt.Errorf(`ent: validator failed for field "Alert.source": %w`, err)}
+		}
+	}
 	if _u.mutation.EpisodeCleared() && len(_u.mutation.EpisodeIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Alert.episode"`)
 	}
@@ -840,6 +881,9 @@ func (_u *AlertUpdateOne) sqlSave(ctx context.Context) (_node *Alert, err error)
 	}
 	if _u.mutation.ClosedAtCleared() {
 		_spec.ClearField(alert.FieldClosedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.Source(); ok {
+		_spec.SetField(alert.FieldSource, field.TypeEnum, value)
 	}
 	if _u.mutation.EpisodeCleared() {
 		edge := &sqlgraph.EdgeSpec{

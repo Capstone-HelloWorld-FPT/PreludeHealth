@@ -137,6 +137,7 @@ var (
 		{Name: "is_false_alarm", Type: field.TypeBool, Default: false},
 		{Name: "outcome", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "closed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "source", Type: field.TypeEnum, Enums: []string{"app", "chatbot"}, Default: "app"},
 		{Name: "episode_id", Type: field.TypeUUID},
 		{Name: "reported_by", Type: field.TypeInt64},
 		{Name: "closed_by", Type: field.TypeInt64, Nullable: true},
@@ -149,19 +150,19 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "alerts_treatment_episodes_episode",
-				Columns:    []*schema.Column{AlertsColumns[10]},
+				Columns:    []*schema.Column{AlertsColumns[11]},
 				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "alerts_accounts_reporter",
-				Columns:    []*schema.Column{AlertsColumns[11]},
+				Columns:    []*schema.Column{AlertsColumns[12]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "alerts_accounts_closer",
-				Columns:    []*schema.Column{AlertsColumns[12]},
+				Columns:    []*schema.Column{AlertsColumns[13]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -170,7 +171,7 @@ var (
 			{
 				Name:    "alerts_one_open",
 				Unique:  true,
-				Columns: []*schema.Column{AlertsColumns[10]},
+				Columns: []*schema.Column{AlertsColumns[11]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "(closed_at IS NULL)",
 				},
@@ -1735,6 +1736,7 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "quote", Type: field.TypeString, Size: 2147483647},
 		{Name: "page", Type: field.TypeInt, Nullable: true},
+		{Name: "inactive_since", Type: field.TypeTime, Nullable: true},
 		{Name: "roadmap_item_id", Type: field.TypeUUID},
 		{Name: "guideline_chunk_id", Type: field.TypeInt64},
 	}
@@ -1746,13 +1748,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "roadmap_citations_roadmap_items_roadmap_item",
-				Columns:    []*schema.Column{RoadmapCitationsColumns[3]},
+				Columns:    []*schema.Column{RoadmapCitationsColumns[4]},
 				RefColumns: []*schema.Column{RoadmapItemsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "roadmap_citations_guideline_chunks_passage",
-				Columns:    []*schema.Column{RoadmapCitationsColumns[4]},
+				Columns:    []*schema.Column{RoadmapCitationsColumns[5]},
 				RefColumns: []*schema.Column{GuidelineChunksColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -1761,7 +1763,7 @@ var (
 			{
 				Name:    "roadmapcitation_roadmap_item_id",
 				Unique:  false,
-				Columns: []*schema.Column{RoadmapCitationsColumns[3]},
+				Columns: []*schema.Column{RoadmapCitationsColumns[4]},
 			},
 		},
 	}

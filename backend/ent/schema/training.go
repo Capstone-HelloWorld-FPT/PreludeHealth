@@ -66,6 +66,7 @@ func (Alert) Fields() []ent.Field {
 		field.Text("outcome").Optional().Nillable(),
 		field.Int64("closed_by").Optional().Nillable(),
 		field.Time("closed_at").Optional().Nillable(),
+		field.Enum("source").Values("app", "chatbot").Default("app"),
 	}
 }
 

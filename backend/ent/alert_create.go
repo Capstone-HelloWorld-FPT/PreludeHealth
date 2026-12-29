@@ -154,6 +154,20 @@ func (_c *AlertCreate) SetNillableClosedAt(v *time.Time) *AlertCreate {
 	return _c
 }
 
+// SetSource sets the "source" field.
+func (_c *AlertCreate) SetSource(v alert.Source) *AlertCreate {
+	_c.mutation.SetSource(v)
+	return _c
+}
+
+// SetNillableSource sets the "source" field if the given value is not nil.
+func (_c *AlertCreate) SetNillableSource(v *alert.Source) *AlertCreate {
+	if v != nil {
+		_c.SetSource(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *AlertCreate) SetID(v uuid.UUID) *AlertCreate {
 	_c.mutation.SetID(v)
@@ -246,6 +260,10 @@ func (_c *AlertCreate) defaults() {
 		v := alert.DefaultIsFalseAlarm
 		_c.mutation.SetIsFalseAlarm(v)
 	}
+	if _, ok := _c.mutation.Source(); !ok {
+		v := alert.DefaultSource
+		_c.mutation.SetSource(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := alert.DefaultID()
 		_c.mutation.SetID(v)
@@ -279,6 +297,14 @@ func (_c *AlertCreate) check() error {
 	}
 	if _, ok := _c.mutation.IsFalseAlarm(); !ok {
 		return &ValidationError{Name: "is_false_alarm", err: errors.New(`ent: missing required field "Alert.is_false_alarm"`)}
+	}
+	if _, ok := _c.mutation.Source(); !ok {
+		return &ValidationError{Name: "source", err: errors.New(`ent: missing required field "Alert.source"`)}
+	}
+	if v, ok := _c.mutation.Source(); ok {
+		if err := alert.SourceValidator(v); err != nil {
+			return &ValidationError{Name: "source", err: fmt.Errorf(`ent: validator failed for field "Alert.source": %w`, err)}
+		}
 	}
 	if len(_c.mutation.EpisodeIDs()) == 0 {
 		return &ValidationError{Name: "episode", err: errors.New(`ent: missing required edge "Alert.episode"`)}
@@ -357,6 +383,10 @@ func (_c *AlertCreate) createSpec() (*Alert, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.ClosedAt(); ok {
 		_spec.SetField(alert.FieldClosedAt, field.TypeTime, value)
 		_node.ClosedAt = &value
+	}
+	if value, ok := _c.mutation.Source(); ok {
+		_spec.SetField(alert.FieldSource, field.TypeEnum, value)
+		_node.Source = value
 	}
 	if nodes := _c.mutation.EpisodeIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -623,6 +653,18 @@ func (u *AlertUpsert) ClearClosedAt() *AlertUpsert {
 	return u
 }
 
+// SetSource sets the "source" field.
+func (u *AlertUpsert) SetSource(v alert.Source) *AlertUpsert {
+	u.Set(alert.FieldSource, v)
+	return u
+}
+
+// UpdateSource sets the "source" field to the value that was provided on create.
+func (u *AlertUpsert) UpdateSource() *AlertUpsert {
+	u.SetExcluded(alert.FieldSource)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -860,6 +902,20 @@ func (u *AlertUpsertOne) UpdateClosedAt() *AlertUpsertOne {
 func (u *AlertUpsertOne) ClearClosedAt() *AlertUpsertOne {
 	return u.Update(func(s *AlertUpsert) {
 		s.ClearClosedAt()
+	})
+}
+
+// SetSource sets the "source" field.
+func (u *AlertUpsertOne) SetSource(v alert.Source) *AlertUpsertOne {
+	return u.Update(func(s *AlertUpsert) {
+		s.SetSource(v)
+	})
+}
+
+// UpdateSource sets the "source" field to the value that was provided on create.
+func (u *AlertUpsertOne) UpdateSource() *AlertUpsertOne {
+	return u.Update(func(s *AlertUpsert) {
+		s.UpdateSource()
 	})
 }
 
@@ -1267,6 +1323,20 @@ func (u *AlertUpsertBulk) UpdateClosedAt() *AlertUpsertBulk {
 func (u *AlertUpsertBulk) ClearClosedAt() *AlertUpsertBulk {
 	return u.Update(func(s *AlertUpsert) {
 		s.ClearClosedAt()
+	})
+}
+
+// SetSource sets the "source" field.
+func (u *AlertUpsertBulk) SetSource(v alert.Source) *AlertUpsertBulk {
+	return u.Update(func(s *AlertUpsert) {
+		s.SetSource(v)
+	})
+}
+
+// UpdateSource sets the "source" field to the value that was provided on create.
+func (u *AlertUpsertBulk) UpdateSource() *AlertUpsertBulk {
+	return u.Update(func(s *AlertUpsert) {
+		s.UpdateSource()
 	})
 }
 

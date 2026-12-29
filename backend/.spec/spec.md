@@ -248,6 +248,9 @@ Permission chưa đủ để được chọn làm bác sĩ chính hay KTV: `PUT 
 - Mức do danh sách cố định quyết định: méo miệng, yếu, nói khó, đau ngực hoặc khó thở, ngất hoặc co giật, sặc rồi khó thở, ngã nghi gãy xương, lú lẫn đột ngột là `urgent`; còn lại là `attention`. Giao diện hiện số cấp cứu 113 khi khẩn cấp.
 - Chỉ bác sĩ chính đóng cảnh báo và cho tập lại, kèm kết quả. Cảnh báo khẩn cấp phải khám lại trước (`not_examined`), trừ khi là báo nhầm.
 - Cảnh báo quá `alert_urgent_result_minutes` hoặc `alert_caution_accept_minutes` mà chưa đóng thì báo một lần cho người có `patients.roadmaps.view_all`.
+- Cảnh báo ghi nguồn (`source`: `app`, `chatbot`) của lần báo mới nhất.
+- Phần AI nhận ra dấu hiệu cấp cứu thì gọi `POST /api/chat/emergency-signs` (`treatment/chat_alerts.go`, BR-67-05, 67-17) với mã triệu chứng khẩn cấp; câu trả lời luôn có `call_113`, và giao diện phải hiện 113 trước khi gọi. Nhân viên hỏi trong lúc làm việc: không tạo gì. Người bệnh, người quyết định thay, người nhà đang liên kết (không cần nhóm hay đồng ý nào): tạo cảnh báo `urgent` cho đợt đang điều trị; liên kết nhiều người bệnh thì chọn trước, chọn người không liên kết thì `403` và ghi nhật ký; không có đợt thì `no_episode`. Cùng `client_key` thì không báo thêm. Nhật ký lỗi không chặn cảnh báo (QC-25).
+- Cảnh báo từ chatbot còn báo cho những người nhà khác đang liên kết "Có báo cấp cứu", không có triệu chứng, tên hay thông tin lâm sàng (BR-70-10). Cảnh báo từ nút "Thấy không ổn" chưa báo người nhà.
 
 ### 9.13 File làm bằng chứng (`uploads`)
 `POST /api/treatment-consent-files` nhận thẳng file (PDF, JPEG, PNG, tối đa 10 MB; loại đọc từ nội dung), lưu trong bucket riêng tư. Chỉ người tải lên dùng được file cho một lần đồng ý. Người xem được lộ trình tải lại qua `GET /api/treatment-consents/{id}/file`.

@@ -10,6 +10,7 @@ import (
 	"preludehealth/backend/ent/predicate"
 	"preludehealth/backend/ent/roadmapcitation"
 	"preludehealth/backend/ent/roadmapitem"
+	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -96,6 +97,26 @@ func (_u *RoadmapCitationUpdate) AddPage(v int) *RoadmapCitationUpdate {
 // ClearPage clears the value of the "page" field.
 func (_u *RoadmapCitationUpdate) ClearPage() *RoadmapCitationUpdate {
 	_u.mutation.ClearPage()
+	return _u
+}
+
+// SetInactiveSince sets the "inactive_since" field.
+func (_u *RoadmapCitationUpdate) SetInactiveSince(v time.Time) *RoadmapCitationUpdate {
+	_u.mutation.SetInactiveSince(v)
+	return _u
+}
+
+// SetNillableInactiveSince sets the "inactive_since" field if the given value is not nil.
+func (_u *RoadmapCitationUpdate) SetNillableInactiveSince(v *time.Time) *RoadmapCitationUpdate {
+	if v != nil {
+		_u.SetInactiveSince(*v)
+	}
+	return _u
+}
+
+// ClearInactiveSince clears the value of the "inactive_since" field.
+func (_u *RoadmapCitationUpdate) ClearInactiveSince() *RoadmapCitationUpdate {
+	_u.mutation.ClearInactiveSince()
 	return _u
 }
 
@@ -193,6 +214,12 @@ func (_u *RoadmapCitationUpdate) sqlSave(ctx context.Context) (_node int, err er
 	}
 	if _u.mutation.PageCleared() {
 		_spec.ClearField(roadmapcitation.FieldPage, field.TypeInt)
+	}
+	if value, ok := _u.mutation.InactiveSince(); ok {
+		_spec.SetField(roadmapcitation.FieldInactiveSince, field.TypeTime, value)
+	}
+	if _u.mutation.InactiveSinceCleared() {
+		_spec.ClearField(roadmapcitation.FieldInactiveSince, field.TypeTime)
 	}
 	if _u.mutation.RoadmapItemCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -341,6 +368,26 @@ func (_u *RoadmapCitationUpdateOne) ClearPage() *RoadmapCitationUpdateOne {
 	return _u
 }
 
+// SetInactiveSince sets the "inactive_since" field.
+func (_u *RoadmapCitationUpdateOne) SetInactiveSince(v time.Time) *RoadmapCitationUpdateOne {
+	_u.mutation.SetInactiveSince(v)
+	return _u
+}
+
+// SetNillableInactiveSince sets the "inactive_since" field if the given value is not nil.
+func (_u *RoadmapCitationUpdateOne) SetNillableInactiveSince(v *time.Time) *RoadmapCitationUpdateOne {
+	if v != nil {
+		_u.SetInactiveSince(*v)
+	}
+	return _u
+}
+
+// ClearInactiveSince clears the value of the "inactive_since" field.
+func (_u *RoadmapCitationUpdateOne) ClearInactiveSince() *RoadmapCitationUpdateOne {
+	_u.mutation.ClearInactiveSince()
+	return _u
+}
+
 // SetRoadmapItem sets the "roadmap_item" edge to the RoadmapItem entity.
 func (_u *RoadmapCitationUpdateOne) SetRoadmapItem(v *RoadmapItem) *RoadmapCitationUpdateOne {
 	return _u.SetRoadmapItemID(v.ID)
@@ -465,6 +512,12 @@ func (_u *RoadmapCitationUpdateOne) sqlSave(ctx context.Context) (_node *Roadmap
 	}
 	if _u.mutation.PageCleared() {
 		_spec.ClearField(roadmapcitation.FieldPage, field.TypeInt)
+	}
+	if value, ok := _u.mutation.InactiveSince(); ok {
+		_spec.SetField(roadmapcitation.FieldInactiveSince, field.TypeTime, value)
+	}
+	if _u.mutation.InactiveSinceCleared() {
+		_spec.ClearField(roadmapcitation.FieldInactiveSince, field.TypeTime)
 	}
 	if _u.mutation.RoadmapItemCleared() {
 		edge := &sqlgraph.EdgeSpec{
