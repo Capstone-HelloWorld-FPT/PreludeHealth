@@ -303,3 +303,31 @@ Giấy của người đại diện: `POST /api/representative-paper-files` và 
 - `PUT /api/complaints/{id}/acknowledgement` (người thấy toàn bộ, trừ người gửi), `routing`, `extension`, `answer` (người trả lời). Chuyển loại cần lý do và giữ nguyên hạn. Gia hạn phải sau hạn hiện tại, có lý do, báo người gửi và giữ lại hạn đầu. Đơn đã trả lời thì `409 already_answered`; người có `complaints.head.answer` mà không đủ điều kiện nhận `409 needs_second_approver`.
 - Không ai đủ điều kiện trả lời đơn về Trưởng khoa (`needs_paper_answer`): `complaints.manage` ghi đã báo và ghi đã gửi thư, không nhập nội dung; `SUPER_ADMINS` mở đơn để soạn thư.
 - Nhắc (`complaints.remind`, mỗi giờ): mỗi hạn tối đa hai lần, một lần vào ngày hạn và một lần khi đã qua. Thông báo không chứa nội dung đơn.
+
+## 13. Yêu cầu về dữ liệu (`datarequests`)
+- Sáu loại (`kind`): xem, sửa, cung cấp, hạn chế, phản đối, xóa. Dữ liệu của người bệnh (`subject=patient`) hoặc của tài khoản (`subject=account`), phần hành chính, chuyên môn, tài khoản hoặc tệp (`about`).
+- Hai hạn tính từ ngày nhận theo lịch nghỉ luật định (9.5): phản hồi trong 2 ngày làm việc; làm xong trong 10 ngày (xem, sửa, cung cấp), 15 ngày (hạn chế, phản đối) hoặc 20 ngày (xóa).
+- Người xử lý mặc định: hành chính là lễ tân (`data_requests.receive`), tài khoản và tệp là `data_requests.manage`, chuyên môn là bác sĩ chính (`patients.roadmaps.approve`); không có bác sĩ chính thì người có `data_requests.clinical.answer`. Người yêu cầu và người bệnh trong yêu cầu không xử lý yêu cầu đó.
+- Ai được yêu cầu về dữ liệu người bệnh (`datarequests/requester.go`); ai cũng được yêu cầu về tài khoản của mình:
+
+| Người gửi | Được |
+|---|---|
+| Người bệnh đang tự quyết, hoặc người lớn còn chờ đánh giá | Có |
+| Người bệnh dưới 18, đã được đánh giá không tự quyết được, hoặc có người đại diện theo quyết định của tòa hay quyết định giám hộ | Không |
+| Người đại diện được quyết về dữ liệu (giấy khai sinh của trẻ, quyết định giám hộ, quyết định của tòa) | Có |
+| Người ký tạm, người đại diện do người bệnh hoặc gia đình chọn, theo ủy quyền, của tổ chức, người nhà được chia sẻ | Không |
+
+- `GET /api/me/data-requests/options` cho biết được yêu cầu về người bệnh nào; `POST`, `GET /api/me/data-requests`: server tự xác định người gửi từ tài khoản, không cần đồng ý dùng ứng dụng. Sai người thì `409 not_entitled` và được ghi nhật ký.
+- Tại quầy, `POST /api/data-requests` (`data_requests.receive`): lễ tân chọn người bệnh hoặc người đại diện đang hiệu lực và phải xác nhận đã kiểm giấy tờ. Yêu cầu về tài khoản chỉ ghi thay khi tài khoản đã bị khóa (`account_email`). Không ai tự ghi yêu cầu của mình.
+- Ai thấy gì (`datarequests/visibility.go`, xét từ trên xuống):
+
+| Người xem | Thấy |
+|---|---|
+| Người gửi | Toàn bộ, trừ lý do giao việc |
+| Người bệnh trong yêu cầu mà không phải người gửi | Không |
+| `SUPER_ADMINS` | Toàn bộ, mỗi lần mở được ghi |
+| `data_requests.receive`, `data_requests.manage` | Phần không phải chuyên môn: toàn bộ. Phần chuyên môn: kênh, loại, hạn, trạng thái, người xử lý |
+| Bác sĩ chính của người bệnh, `data_requests.clinical.answer` | Phần chuyên môn: toàn bộ |
+| Còn lại | Không |
+
+- `GET /api/data-requests?status&is_overdue`, `GET /api/data-requests/{id}`: cần một trong ba permission trên hoặc `patients.roadmaps.approve`.
