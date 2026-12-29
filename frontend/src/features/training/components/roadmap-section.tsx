@@ -188,7 +188,12 @@ export function RoadmapSection({
             mayScore={isMain && nodes.includes("patients.visits.manage")}
             onOrder={orders ? () => setStep("order") : undefined}
           />
-          <Scores episodeId={episodeId} isMain={isMain} />
+          <Scores
+            episodeId={episodeId}
+            isTherapist={
+              !isMain && nodes.includes("patients.therapy_sessions.record")
+            }
+          />
           <Results episodeId={episodeId} />
 
           {step === "approve" && draft && (

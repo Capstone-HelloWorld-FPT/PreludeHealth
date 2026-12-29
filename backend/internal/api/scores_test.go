@@ -116,13 +116,28 @@ func TestTheDoctorScoresWhenNobodyCan(t *testing.T) {
 	p.check(p.hears(scorer, "assessment.ended") == 1, "the therapist still waits for the patient")
 }
 
+func TestACoveringDoctorScoresWhileThePatientIsHere(t *testing.T) {
+	p := treatWithNumbers(t)
+	covering, order := p.app.doctor(), p.order("assessment")
+	url := orderPath(order, "/assessment")
+	p.post(covering, url, newScore(40)).want(403)
+	slot := p.openSlot(p.doctor, hours)
+	covered := p.db.Visit.UpdateOneID(p.book(slot)).SetCoveringDoctorID(covering.id).SetStatus("checked_in").SaveX(ctx)
+	p.post(covering, url, newScore(40)).want(201).is("assessment.score.recorded_by.id", covering.id)
+	p.check(p.hears(p.doctor, "assessment.scored") == 1, "the main doctor wasn't told")
+	p.check(p.db.Visit.GetX(ctx, covered.ID).Status == "checked_in", "scoring ended the visit")
+}
+
 func TestSendingAScoreAgainAnswersTheSame(t *testing.T) {
 	p := newApp(t).treat()
 	scorer, order := p.assessor("physical")
 	body := newScore(55)
 	first := p.post(scorer, orderPath(order, "/assessment"), body).want(201)
+	// What the doctor finds after the therapist's part ended is none of their business.
+	p.post(p.doctor, p.path("/examinations"), p.examination(M{"diagnosis": "Chẩn đoán mới"})).want(201)
 	again := p.post(scorer, orderPath(order, "/assessment"), body).want(201)
 	p.check(first.Body.String() == again.Body.String(), "sending it again answered something else")
+	again.is("assessment.diagnosis", nil)
 	p.wantClosed(order)
 	p.check(p.logged("access.denied") == 0, "sending it again was logged as an attempt")
 	p.post(scorer, orderPath(p.order("assessment"), "/assessment"), body).refused("client_key_reused")

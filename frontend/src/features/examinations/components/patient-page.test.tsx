@@ -290,9 +290,10 @@ it("saves the diagnosis and orders an assessment while the visit stays open", as
   await user.click(await screen.findByRole("button", { name: "Khám mới" }))
   await pick("Có nghi đột quỵ mới không?", "Không")
   await pick(/^Giai đoạn/, "Liệt cứng")
-  await user.click(
-    screen.getByRole("button", { name: "Lưu và chỉ định lượng giá" })
-  )
+  const assess = screen.getByRole("button", {
+    name: "Lưu và chỉ định lượng giá",
+  })
+  await user.click(assess)
 
   const dialog = await screen.findByRole("dialog", {
     name: "Chỉ định lượng giá",
@@ -306,6 +307,25 @@ it("saves the diagnosis and orders an assessment while the visit stays open", as
   expect(sent(SAVE)).not.toHaveProperty("visit_id")
   expect(sent(ORDER)).toMatchObject({ kind: "assessment", skill: "physical" })
   expect(sent(ORDER)).not.toHaveProperty("session_count")
+})
+
+it("completes the visit when the Enter key saves the examination", async () => {
+  const api = open(me, [...doctorMay, "patients.therapy_orders.manage"])
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole("button", { name: "Khám mới" }))
+  await user.click(
+    screen.getByRole("button", { name: "Lưu và chỉ định lượng giá" })
+  )
+  // Something required is still missing.
+  expect(api.count(SAVE)).toBe(0)
+
+  await pick("Có nghi đột quỵ mới không?", "Không")
+  await pick(/^Giai đoạn/, "Liệt cứng")
+  await user.type(screen.getByLabelText("Chẩn đoán"), "{Enter}")
+  await waitFor(() => expect(api.count(SAVE)).toBe(1))
+  expect(api.requests.find(({ route }) => route === SAVE)?.body).toMatchObject({
+    visit_id: "v",
+  })
 })
 
 it("shows the scores, and lets the main doctor score or cancel an open order", async () => {
@@ -355,7 +375,12 @@ it("shows the scores, and lets the main doctor score or cancel an open order", a
 })
 
 it("tells a therapist to wait for the order before they score", async () => {
-  open(other, ["patients.roadmaps.view"], {}, noRoadmap)
+  open(
+    other,
+    ["patients.roadmaps.view", "patients.therapy_sessions.record"],
+    {},
+    noRoadmap
+  )
   expect(
     await screen.findByText("Chờ bác sĩ chẩn đoán và chỉ định.")
   ).toBeInTheDocument()

@@ -149,16 +149,16 @@ function CancelDialog({
 /** Every Barthel and FIM, whoever measured it. */
 export function Scores({
   episodeId,
-  isMain,
+  isTherapist,
 }: {
   episodeId: string
-  isMain: boolean
+  isTherapist: boolean
 }) {
   const scores = useQuery(trainingQueries.scores(episodeId))
   const orders = useQuery(patientQueries.orders(episodeId))
   // A therapist may measure only once the doctor ordered it.
   const waitsForOrder =
-    !isMain && orders.data && !orders.data.some(isOpenAssessment)
+    isTherapist && orders.data && !orders.data.some(isOpenAssessment)
 
   return (
     <Group title="Điểm lượng giá" count={scores.data?.length}>

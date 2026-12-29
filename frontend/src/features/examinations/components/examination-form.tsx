@@ -26,7 +26,6 @@ import type { Answer, Examination } from "../api/examinations"
 import { answerLabels, factors, regionLabels } from "../labels"
 
 const DAY = 24 * 60 * 60 * 1000
-const ASSESS = "assess"
 const yesNo: Record<Answer, string> = { yes: "Có", no: "Không" }
 const yesNoUnknown = { ...yesNo, unknown: "Chưa rõ" }
 
@@ -169,8 +168,7 @@ export function ExaminationForm({
       aria-label="Lần khám mới"
       onSubmit={(event) => {
         event.preventDefault()
-        const { submitter } = event.nativeEvent
-        submit(submitter?.getAttribute("value") === ASSESS)
+        submit(false)
       }}
     >
       <Section title="Chẩn đoán">
@@ -377,11 +375,13 @@ export function ExaminationForm({
             Hủy
           </Button>
           {onSavedToAssess && (
+            // Not a submit button: the first one of a form is what the Enter key presses.
             <Button
-              type="submit"
               variant="outline"
-              value={ASSESS}
               disabled={isPending}
+              onClick={(event) => {
+                if (event.currentTarget.form?.reportValidity()) submit(true)
+              }}
             >
               Lưu và chỉ định lượng giá
             </Button>

@@ -19,7 +19,7 @@ import (
 // AssessmentDTO is all that a therapist who only scores the patient learns about them.
 type AssessmentDTO struct {
 	Order     OrderDTO            `json:"order"`
-	Diagnosis *DiagnosisDTO       `json:"diagnosis" doc:"Null until a doctor examined the patient"`
+	Diagnosis *DiagnosisDTO       `json:"diagnosis" doc:"Null until a doctor examined the patient, and in the answer to a new score"`
 	Score     *treatment.ScoreDTO `json:"score" doc:"Null until somebody scored the patient for this order"`
 	MayScore  bool                `json:"may_score"`
 }
@@ -70,10 +70,35 @@ func (f *Feature) showAssessment(ctx context.Context, acc *ent.Account, in *rest
 	if err := f.LogView(ctx, actor, cs, "therapy_order", order.ID); err != nil {
 		return nil, err
 	}
-	return f.assessmentOf(ctx, acc, cs, order.ID)
+	assessment, err := f.assessmentOf(ctx, acc, cs, order.ID)
+	if err != nil {
+		return nil, err
+	}
+	assessment.Diagnosis, err = f.diagnosisOf(ctx, order.EpisodeID)
+	if err != nil {
+		return nil, err
+	}
+	return rest.OK(assessmentBody{*assessment})
 }
 
-func (f *Feature) assessmentOf(ctx context.Context, acc *ent.Account, cs *care.Case, orderID uuid.UUID) (*rest.Body[assessmentBody], error) {
+func (f *Feature) diagnosisOf(ctx context.Context, episodeID uuid.UUID) (*DiagnosisDTO, error) {
+	examination, err := care.LatestExamination(ctx, f.DB, episodeID)
+	if err != nil || examination == nil {
+		return nil, err
+	}
+	doctor, err := examination.QueryCreator().Only(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &DiagnosisDTO{
+		Diagnosis: examination.Diagnosis, IsStroke: examination.IsStroke,
+		StrokeType: (*string)(examination.StrokeType), AffectedSide: (*string)(examination.AffectedSide),
+		RecordedBy: care.ToAccountRef(doctor), RecordedAt: examination.RecordedAt,
+	}, nil
+}
+
+// assessmentOf leaves the diagnosis out: it also answers a therapist whose access ended with the score.
+func (f *Feature) assessmentOf(ctx context.Context, acc *ent.Account, cs *care.Case, orderID uuid.UUID) (*AssessmentDTO, error) {
 	order, err := withOrderPatient(f.DB.TherapyOrder.Query().Where(therapyorder.IDEQ(orderID))).Only(ctx)
 	if err != nil {
 		return nil, err
@@ -82,23 +107,7 @@ func (f *Feature) assessmentOf(ctx context.Context, acc *ent.Account, cs *care.C
 	if err != nil {
 		return nil, err
 	}
-	out := AssessmentDTO{Order: orders[0]}
-
-	examination, err := care.LatestExamination(ctx, f.DB, order.EpisodeID)
-	if err != nil {
-		return nil, err
-	}
-	if examination != nil {
-		doctor, err := examination.QueryCreator().Only(ctx)
-		if err != nil {
-			return nil, err
-		}
-		out.Diagnosis = &DiagnosisDTO{
-			Diagnosis: examination.Diagnosis, IsStroke: examination.IsStroke,
-			StrokeType: (*string)(examination.StrokeType), AffectedSide: (*string)(examination.AffectedSide),
-			RecordedBy: care.ToAccountRef(doctor), RecordedAt: examination.RecordedAt,
-		}
-	}
+	out := &AssessmentDTO{Order: orders[0]}
 
 	score, err := f.DB.StageAssessment.Query().Where(stageassessment.OrderIDEQ(orderID), stageassessment.BarthelNotNil()).
 		Order(ent.Desc(stageassessment.FieldRecordedAt, stageassessment.FieldID)).WithCreator().First(ctx)
@@ -115,7 +124,7 @@ func (f *Feature) assessmentOf(ctx context.Context, acc *ent.Account, cs *care.C
 	if refusal != nil && !isRefusal(refusal) {
 		return nil, refusal
 	}
-	return rest.OK(assessmentBody{out})
+	return out, nil
 }
 
 // isRefusal tells a rule that says no from a failure.
@@ -224,7 +233,11 @@ func (f *Feature) scoreAssessment(ctx context.Context, acc *ent.Account, in *Sco
 	if !isOfOrder {
 		return nil, care.ErrKeyReused()
 	}
-	return f.assessmentOf(ctx, acc, cs, order.ID)
+	assessment, err := f.assessmentOf(ctx, acc, cs, order.ID)
+	if err != nil {
+		return nil, err
+	}
+	return rest.OK(assessmentBody{*assessment})
 }
 
 func (f *Feature) storeAssessmentScore(
