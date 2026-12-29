@@ -118,7 +118,7 @@ func (f *Feature) storeProposalDecision(ctx context.Context, db *ent.Client, act
 			if err != nil {
 				return err
 			}
-			draftID, err := f.draftFrom(ctx, db, actor, sent, accepted)
+			draftID, err := f.draftFrom(ctx, db, actor, cs, sent, accepted)
 			if err != nil {
 				return err
 			}
@@ -169,7 +169,12 @@ func (in *ProposalDecisionInput) acceptedAmong(proposed []schema.RoadmapChange) 
 
 // draftFrom copies the running version with the accepted changes. The doctor completes and approves it like any other
 // draft: a new exercise has no dose yet, and a changed one keeps the old dose until the doctor writes another.
-func (f *Feature) draftFrom(ctx context.Context, db *ent.Client, actor care.Actor, sent *ent.Proposal, changes []schema.RoadmapChange) (uuid.UUID, error) {
+func (f *Feature) draftFrom(
+	ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, sent *ent.Proposal, changes []schema.RoadmapChange,
+) (uuid.UUID, error) {
+	if err := mayDraft(ctx, db, cs); err != nil {
+		return uuid.Nil, err
+	}
 	if err := requireNoDraft(ctx, db, sent.EpisodeID); err != nil {
 		return uuid.Nil, err
 	}
@@ -185,9 +190,6 @@ func (f *Feature) draftFrom(ctx context.Context, db *ent.Client, actor care.Acto
 	examination, err := care.LatestExamination(ctx, db, sent.EpisodeID)
 	if err != nil {
 		return uuid.Nil, err
-	}
-	if examination == nil {
-		return uuid.Nil, errNotExamined()
 	}
 	draft, err := db.RoadmapVersion.Create().SetEpisodeID(sent.EpisodeID).SetVersionNo(latest.VersionNo + 1).
 		SetClinicalRecordID(examination.ID).SetBasedOnVersionID(running.ID).SetCreatedBy(actor.Account.ID).SetCreatedAt(f.Now()).

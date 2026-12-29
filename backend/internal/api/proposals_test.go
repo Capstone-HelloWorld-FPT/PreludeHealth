@@ -25,12 +25,17 @@ func newChange(changes ...M) M {
 // sendRoadmapChange proposes to drop one of two exercises, from a new therapist of the patient.
 func (t *treated) sendRoadmapChange() string {
 	t.Helper()
+	t.scoredWhenExamined()
 	sit, stand := t.technique("Tập ngồi"), t.technique("Tập đứng")
 	t.approved(sit, stand)
 	physio := t.therapist("physical")
 	t.assign(physio, "physical")
 	return t.post(physio, t.path("/proposals"), newChange(M{"action": "remove", "technique_id": sit})).
 		want(201).get("proposal.id").(string)
+}
+
+func (t *treated) scoredWhenExamined() {
+	t.db.StageAssessment.Update().Where(stageassessment.EpisodeIDEQ(t.episode)).SetBarthel(60).ExecX(ctx)
 }
 
 func (t *treated) score() uuid.UUID {
@@ -92,6 +97,7 @@ func TestAcceptingARoadmapChangeOnlyMakesADraft(t *testing.T) {
 	p := newApp(t).treat()
 	sit, stand, walk, jump := p.technique("Tập ngồi"), p.technique("Tập đứng"), p.technique("Tập đi"), p.technique("Tập nhảy")
 	running := p.approved(sit, stand)
+	p.scoredWhenExamined()
 	p.group(care.FitNotYet, jump)
 	physio, url := p.therapist("physical"), p.path("/proposals")
 	p.assign(physio, "physical")

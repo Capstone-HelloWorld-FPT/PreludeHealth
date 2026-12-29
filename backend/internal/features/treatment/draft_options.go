@@ -3,7 +3,6 @@ package treatment
 import (
 	"cmp"
 	"context"
-	"errors"
 	"slices"
 	"strings"
 
@@ -39,7 +38,8 @@ type CauseDTO struct {
 }
 
 type optionsBody struct {
-	Blocked *string     `json:"blocked" doc:"Why no roadmap may be drafted now, or null"`
+	Blocked *string     `json:"blocked" doc:"Why no roadmap may be drafted now, or null: everything in missing"`
+	Missing []DraftGap  `json:"missing" doc:"What to settle before drafting"`
 	Options []OptionDTO `json:"options" doc:"Every exercise in use, those that suit the patient first"`
 }
 
@@ -54,12 +54,14 @@ func (f *Feature) options(ctx context.Context, acc *ent.Account, in *rest.ID) (*
 	if err := f.LogView(ctx, actor, cs, "treatment_episode", in.ID); err != nil {
 		return nil, err
 	}
-	out := optionsBody{Options: []OptionDTO{}}
-	err = mayDraft(ctx, f.DB, cs)
-	if refusal, ok := errors.AsType[*rest.Refusal](err); ok {
-		out.Blocked = &refusal.Detail
-	} else if err != nil {
+	missing, err := missingForDraft(ctx, f.DB, cs)
+	if err != nil {
 		return nil, err
+	}
+	out := optionsBody{Missing: missing, Options: []OptionDTO{}}
+	if len(missing) > 0 {
+		blocked := messageOf(missing)
+		out.Blocked = &blocked
 	}
 	examination, err := care.LatestExamination(ctx, f.DB, in.ID)
 	if err != nil {
