@@ -126,6 +126,7 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 	(&staffing.Feature{Clinic: clinic, Bookings: visits, Treatment: treating}).Register(authed)
 
 	assistant := &chat.Feature{
+		Clinic:   clinic,
 		Checker:  checker,
 		Limiter:  limiter,
 		Searcher: searcher,
@@ -135,6 +136,7 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 			anthropic.WithRequestOptions(option.WithBaseURL(cfg.AIBaseURL)))
 	}
 	assistant.Register(mux, authenticator)
+	assistant.RegisterAPI(authed)
 
 	return mux, humaAPI
 }

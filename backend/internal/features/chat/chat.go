@@ -17,6 +17,7 @@ import (
 
 	"preludehealth/backend/internal/features/guidelines"
 	"preludehealth/backend/internal/platform/authn"
+	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/config"
 	"preludehealth/backend/internal/platform/ratelimit"
 	"preludehealth/backend/internal/platform/rbac"
@@ -34,6 +35,7 @@ const (
 )
 
 type Feature struct {
+	Clinic   *care.Clinic
 	Checker  *rbac.Checker
 	Limiter  *ratelimit.Limiter
 	Searcher *guidelines.Searcher
@@ -67,9 +69,20 @@ func (f *Feature) answer(w http.ResponseWriter, r *http.Request) {
 	}
 	var body struct {
 		Messages []aisdk.UIMessage `json:"messages"`
+		As       care.Audience     `json:"as"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBytes)).Decode(&body); err != nil {
 		authn.WriteProblem(w, http.StatusUnprocessableEntity, "Không đọc được cuộc trò chuyện hoặc nội dung quá dài.")
+		return
+	}
+	asker, err := f.Clinic.AskerOf(ctx, p.Account, body.As)
+	if err != nil {
+		slog.ErrorContext(ctx, "who is asking the assistant could not be told", "err", err)
+		authn.WriteProblem(w, http.StatusInternalServerError, "Đã xảy ra lỗi. Hãy thử lại.")
+		return
+	}
+	if !f.Clinic.MayAskGenerally(ctx, asker) {
+		authn.WriteProblem(w, http.StatusForbidden, "Bạn chưa đồng ý dùng hỏi đáp AI. Hãy bật ở phần đồng ý dữ liệu.")
 		return
 	}
 	conversation, ok := conversationOf(body.Messages)

@@ -82,6 +82,13 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 
 ## 5. Trợ lý AI (`chat`)
 - `POST /api/chat-messages`: cần quyền `guidelines.ask`, tối đa 10 câu mỗi phút cho mỗi tài khoản và 300 KB mỗi lần gửi. Trả lời dạng stream cho `useChat` của `@ai-sdk/react`.
+- Ai được hỏi (SRS, BR-67-09, BR-67-10), xét bằng `care.Clinic.AskerOf` và `MayAskGenerally`:
+  - Người gọi nói đang hỏi với tư cách nào bằng `as` (`work` hoặc `personal`, BR-107-13). Không nói thì là `personal` khi tài khoản là người bệnh, người quyết định thay hoặc người nhà đang liên kết và không có quyền nào khác `guidelines.ask`. Người như vậy không chọn `work` được, nên không né được việc xét đồng ý.
+  - Nhân viên chỉ cần quyền. Người bệnh, người quyết định thay phải dùng ứng dụng và đồng ý mục đích hỏi đáp AI, kể cả câu hỏi chung; không thì `403`. Người nhà hỏi chung không cần đồng ý nào.
+  - Hỏi về một người bệnh: người nhà cần người bệnh đồng ý hỏi đáp AI và chia sẻ, và đã mở nhóm `ask_ai`.
+  - Không hỏi được vì lỗi (`Agrees` báo lỗi) thì coi là chưa đồng ý.
+  - Tạm khác SRS: người bệnh và người nhà vẫn cần `guidelines.ask`, vì đoạn văn chưa có mức Cơ bản, Chuyên sâu (BR-67-13), mở ra là họ đọc được phần chuyên sâu. Bỏ điều kiện này khi lọc được mức.
+- `GET /api/chat/availability?as=` cho mọi tài khoản đã đăng nhập: `may_ask`, lý do (`not_allowed`, `ai_off`, `not_agreed`) và những người bệnh mà tài khoản hỏi về được hay chưa (`not_agreed`, `not_shared`).
 - Mô hình tự tìm trong các hướng dẫn đang có hiệu lực bằng tool `searchGuidelines` và trích dẫn mã đoạn, ví dụ `[k2f9c]`. Khi kết thúc, `messageMetadata.supported` cho biết câu trả lời có dẫn nguồn và chỉ dẫn những đoạn đã tìm thấy hay không.
 - Server chỉ đọc phần chữ của người dùng và trợ lý, từ chối tin nhắn `system`, và không lưu hay ghi log hội thoại. Lỗi của nhà cung cấp không được gửi ra trình duyệt.
 - Cổng gọi AI (SRS, QC-44): một mô hình chỉ được gọi khi có `AI_API_KEY` và phần trước dấu `/` trong tên của nó (không có dấu `/` thì cả tên) nằm trong `AI_APPROVED_PROVIDERS`. Danh sách trống thì không lời gọi AI nào đi ra: chat và tìm nguồn trả `503`, hướng dẫn không được tạo vector, PDF không được đọc; mọi việc làm tay chạy như thường. Chat cần cả mô hình chat và mô hình embedding được duyệt. Mỗi lời gọi ghi log nhà cung cấp và mô hình, không ghi nội dung, và không bật công cụ tìm trên mạng.
