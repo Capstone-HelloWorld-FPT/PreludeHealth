@@ -7,8 +7,13 @@ import (
 	"preludehealth/backend/internal/platform/config"
 )
 
-var parts = map[string]func(*care.Ports){
-	config.DemoDaysOff: func(ports *care.Ports) { ports.DaysOff = DaysOff{} },
+var parts = map[string]func(config.Config, *care.Ports){
+	config.DemoDaysOff: func(_ config.Config, ports *care.Ports) { ports.DaysOff = DaysOff{} },
+	config.DemoConsents: func(cfg config.Config, ports *care.Ports) {
+		ports.Consents = Consents{
+			Consents: ports.Consents, DecisionMakers: ports.DecisionMakers, Agreed: cfg.DemoAgreedPurposes,
+		}
+	},
 }
 
 func Connect(cfg config.Config, ports *care.Ports) {
@@ -17,7 +22,7 @@ func Connect(cfg config.Config, ports *care.Ports) {
 	}
 	for _, name := range cfg.DemoParts {
 		if connect, isKnown := parts[name]; isKnown {
-			connect(ports)
+			connect(cfg, ports)
 			slog.Warn("a demo part with made-up data is connected", "part", name)
 		}
 	}

@@ -40,7 +40,18 @@ type Consents interface {
 	UsesApp(ctx context.Context, db *ent.Client, patientID uuid.UUID) (bool, error)
 	// UseSigningCode uses up the code sent to the signer's own phone, and returns whether it was right.
 	UseSigningCode(ctx context.Context, db *ent.Client, patientID uuid.UUID, code string) (bool, error)
+	Agrees(ctx context.Context, db *ent.Client, patientID uuid.UUID, purpose Purpose) (bool, error)
 }
+
+type Purpose string
+
+const (
+	UseAppPurpose        Purpose = "app"
+	ChatPurpose          Purpose = "chat"
+	SharingPurpose       Purpose = "sharing"
+	AISuggestionsPurpose Purpose = "ai_suggestions"
+	VideoPurpose         Purpose = "video"
+)
 
 type DecisionMakerKind string
 

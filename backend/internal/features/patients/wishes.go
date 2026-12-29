@@ -22,6 +22,13 @@ func (Consents) UseSigningCode(context.Context, *ent.Client, uuid.UUID, string) 
 	return false, rest.NotConnected("mã ký xác nhận")
 }
 
+func (c Consents) Agrees(ctx context.Context, db *ent.Client, patientID uuid.UUID, purpose care.Purpose) (bool, error) {
+	if purpose != care.UseAppPurpose {
+		return false, rest.NotConnected("đồng ý từng mục đích")
+	}
+	return c.UsesApp(ctx, db, patientID)
+}
+
 // Caregivers is care.Caregivers. A patient can't open their record to anybody yet, so nobody sees it.
 type Caregivers struct{}
 

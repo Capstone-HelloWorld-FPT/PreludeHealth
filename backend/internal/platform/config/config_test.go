@@ -6,7 +6,7 @@ import (
 )
 
 func TestDemoPartsOnlyRunOnADevelopersComputer(t *testing.T) {
-	valid := Config{JWTSecret: strings.Repeat("s", 32), AppEnv: "local", DemoParts: []string{DemoDaysOff}}
+	valid := Config{JWTSecret: strings.Repeat("s", 32), AppEnv: "local", DemoParts: []string{DemoDaysOff, DemoConsents}}
 	if err := valid.Validate(); err != nil {
 		t.Fatal(err)
 	}

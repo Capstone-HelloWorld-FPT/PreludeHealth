@@ -40,6 +40,10 @@ func (noConsents) UseSigningCode(context.Context, *ent.Client, uuid.UUID, string
 	return false, rest.NotConnected("mã ký xác nhận")
 }
 
+func (noConsents) Agrees(context.Context, *ent.Client, uuid.UUID, Purpose) (bool, error) {
+	return false, rest.NotConnected("đồng ý từng mục đích")
+}
+
 func (noDecisionMakers) For(context.Context, *ent.Client, uuid.UUID) (DecisionMaker, error) {
 	return DecisionMaker{}, rest.NotConnected("người đại diện quyết định")
 }

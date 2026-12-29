@@ -11,9 +11,12 @@ import (
 	"github.com/joho/godotenv"
 )
 
-const DemoDaysOff = "days_off"
+const (
+	DemoDaysOff  = "days_off"
+	DemoConsents = "consents"
+)
 
-var demoParts = []string{DemoDaysOff}
+var demoParts = []string{DemoDaysOff, DemoConsents}
 
 type Config struct {
 	AppName     string   `env:"APP_NAME" envDefault:"PreludeHealth"`
@@ -58,7 +61,8 @@ type Config struct {
 	// EmbeddingsModel makes the vectors that guidelines are searched with, of 1024 numbers each.
 	EmbeddingsModel string `env:"EMBEDDINGS_MODEL" envDefault:"google/gemini-embedding-2"`
 
-	DemoParts []string `env:"DEMO_PARTS" envSeparator:","`
+	DemoParts          []string `env:"DEMO_PARTS" envSeparator:","`
+	DemoAgreedPurposes []string `env:"DEMO_AGREED_PURPOSES" envSeparator:","`
 }
 
 func Load() (Config, error) {
@@ -76,6 +80,7 @@ func Load() (Config, error) {
 	}
 	cfg.SuperAdmins = trimmed(cfg.SuperAdmins)
 	cfg.DemoParts = trimmed(cfg.DemoParts)
+	cfg.DemoAgreedPurposes = trimmed(cfg.DemoAgreedPurposes)
 	return cfg, nil
 }
 
