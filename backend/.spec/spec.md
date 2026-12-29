@@ -323,6 +323,7 @@ Giấy của người đại diện: `POST /api/representative-paper-files` và 
 
 | Người xem | Thấy |
 |---|---|
+| Người gửi là người đại diện đã hết vai trò | Kênh, loại, hạn, trạng thái, người xử lý |
 | Người gửi | Toàn bộ, trừ lý do giao việc |
 | Người bệnh trong yêu cầu mà không phải người gửi | Không |
 | `SUPER_ADMINS` | Toàn bộ, mỗi lần mở được ghi |

@@ -58,6 +58,11 @@ func (v viewer) isRequester(filed *ent.DataRequest) bool {
 	return care.Or0(filed.RequesterAccountID) == v.account.ID
 }
 
+func hasRepresentativeLeft(filed *ent.DataRequest) bool {
+	named := filed.Edges.Representative
+	return named != nil && named.EndedAt != nil
+}
+
 func (v viewer) isSubject(filed *ent.DataRequest) bool {
 	return isSubjectOf(v.account.ID, filed)
 }
@@ -66,6 +71,8 @@ func (v viewer) viewOf(filed *ent.DataRequest, doctors mainDoctors) view {
 	isClinical := filed.About == datarequest.AboutClinical
 	followsEvery := v.mayReceive || v.mayManage
 	switch {
+	case v.isRequester(filed) && hasRepresentativeLeft(filed):
+		return viewReduced
 	case v.isRequester(filed):
 		return viewFull
 	case v.isSubject(filed):
@@ -107,7 +114,8 @@ func (v viewer) visible() predicate.DataRequest {
 }
 
 func load(ctx context.Context, db *ent.Client, matching predicate.DataRequest) (*ent.DataRequest, error) {
-	return db.DataRequest.Query().Where(matching).WithPatient(namedPatient).WithAccount().Only(ctx)
+	return db.DataRequest.Query().Where(matching).WithPatient(namedPatient).WithAccount().WithRepresentative().
+		Only(ctx)
 }
 
 func namedPatient(query *ent.PatientQuery) {

@@ -66,7 +66,7 @@ func (f *Feature) overdue() predicate.DataRequest {
 func (f *Feature) page(
 	ctx context.Context, v viewer, asked rest.Page, filters ...predicate.DataRequest,
 ) (*rest.Body[dataRequestsBody], error) {
-	query := f.DB.DataRequest.Query().Where(filters...).WithPatient(namedPatient).WithAccount().
+	query := f.DB.DataRequest.Query().Where(filters...).WithPatient(namedPatient).WithAccount().WithRepresentative().
 		Order(ent.Desc(datarequest.FieldID)).Limit(asked.Limit + 1)
 	if cursor, ok := asked.After(); ok {
 		query.Where(datarequest.IDLT(cursor))

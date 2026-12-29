@@ -7,6 +7,7 @@ import (
 	"sync"
 	"testing"
 
+	"preludehealth/backend/ent/representative"
 	"preludehealth/backend/internal/api"
 	"preludehealth/backend/internal/platform/config"
 	"preludehealth/backend/internal/platform/rbac"
@@ -215,4 +216,18 @@ func TestRemovingYourOwnAvatarStillWorks(t *testing.T) {
 	d.delete(owner, "/api/profile/avatar").want(204)
 	d.check(d.avatarOf(owner) == "" && !d.isStored(cfg, key), "the picture is still there")
 	d.check(d.logged("profile.avatar_removed") == 1, "not logged once")
+}
+
+func TestARepresentativeWhoseRoleEndedReadsNoAnswerAnyMore(t *testing.T) {
+	d := newDataDesk(t)
+	p := d.deciding()
+	guardian := p.represents(representative.KindLegal, representative.PaperKindCourtDecision)
+	id := d.sent(guardian, p.asks("access", "clinical"))
+	d.put(p.doctor, dataRequestPath(id, "/answer"), answeredAs("done")).want(204)
+	d.get(guardian, "/api/me/data-requests").want(200).
+		is("data_requests.0.details.answer", answeredAs("done")["answer"])
+
+	d.db.Representative.Update().SetEndedAt(d.clinic.Now()).ExecX(ctx)
+
+	d.get(guardian, "/api/me/data-requests").want(200).is("data_requests.0.details", nil)
 }
