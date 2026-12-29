@@ -25,6 +25,7 @@ jobs:
       pull-requests: read
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
+      backend-checks: ${{ steps.filter.outputs.backend-checks }}
     steps:
       - uses: actions/checkout@v7
 
@@ -36,6 +37,14 @@ jobs:
               - backend/**
               - .github/workflows/ci.yml
               - .github/scripts/dokploy-deploy.sh
+            # Files outside the image that can still change the result of the checks.
+            backend-checks:
+              - backend/**
+              - .github/workflows/ci.yml
+              - .github/scripts/dokploy-deploy.sh
+              - go.work
+              - go.work.sum
+              - turbo.json
 
   frontend:
     name: Frontend (format, lint, typecheck, test, build)
@@ -66,6 +75,8 @@ jobs:
 
   backend:
     name: Backend (format, lint, test, build)
+    needs: [changes]
+    if: needs.changes.outputs.backend-checks == 'true'
     runs-on: ubuntu-latest
 
     # Each backend test creates its own database on this server.

@@ -1,6 +1,5 @@
 import { useId, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ClipboardListIcon } from "lucide-react"
 
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
@@ -35,7 +34,6 @@ export function TherapyForm({
         const assigned = list.filter((order) => order.status === "assigned")
         return assigned.length === 0 ? (
           <EmptyState
-            icon={ClipboardListIcon}
             title="Chưa có chỉ định tập nào được giao kỹ thuật viên"
             description="Bác sĩ chính ra chỉ định, sau đó sẽ có người phân công kỹ thuật viên."
           />

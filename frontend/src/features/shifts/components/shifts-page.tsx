@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { PlusIcon, UsersIcon } from "lucide-react"
+import { PlusIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { EmptyState } from "@/components/empty-state"
@@ -86,10 +86,7 @@ function WeekOfShifts({ isManager }: { isManager: boolean }) {
       ) : !data ? (
         <Skeleton className="mt-3 h-40 w-full" />
       ) : data.staff.length === 0 ? (
-        <EmptyState
-          icon={UsersIcon}
-          title="Phòng khám chưa có bác sĩ hoặc kỹ thuật viên nào"
-        />
+        <EmptyState title="Phòng khám chưa có bác sĩ hoặc kỹ thuật viên nào" />
       ) : (
         <div className="mt-2 overflow-x-auto">
           <table className="w-full table-fixed text-sm">

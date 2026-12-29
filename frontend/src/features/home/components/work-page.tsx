@@ -1,5 +1,4 @@
 import type { ReactNode } from "react"
-import { LockIcon } from "lucide-react"
 
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
@@ -64,10 +63,7 @@ function Page({
         ) : (
           <div className="mt-8">
             {access ? (
-              <EmptyState
-                icon={LockIcon}
-                title="Tài khoản của bạn không có quyền mở trang này."
-              />
+              <EmptyState title="Tài khoản của bạn không có quyền mở trang này." />
             ) : isError ? (
               <GroupNote
                 isAlert

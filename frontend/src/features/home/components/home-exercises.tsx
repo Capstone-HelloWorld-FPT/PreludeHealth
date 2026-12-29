@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { CheckIcon, DumbbellIcon } from "lucide-react"
+import { CheckIcon } from "lucide-react"
 
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
@@ -63,9 +63,9 @@ export function HomeExercises() {
       actions={<ReportButton episodeId={data.episode_id} />}
     >
       {data.state !== "active" ? (
-        <EmptyState icon={DumbbellIcon} {...notes[data.state]} />
+        <EmptyState {...notes[data.state]} />
       ) : today.length === 0 ? (
-        <EmptyState icon={DumbbellIcon} title="Hôm nay không có bài tập" />
+        <EmptyState title="Hôm nay không có bài tập" />
       ) : (
         <ul className="divide-y">
           {today.map((exercise) => (

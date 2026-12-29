@@ -1,11 +1,7 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import {
-  ClipboardListIcon,
-  StethoscopeIcon,
-  TriangleAlertIcon,
-} from "lucide-react"
+import { TriangleAlertIcon } from "lucide-react"
 
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
@@ -128,8 +124,7 @@ function Examinations({
     enabled: seesVisits,
   })
 
-  if (!episode)
-    return <EmptyState icon={ClipboardListIcon} title="Chưa có đợt điều trị" />
+  if (!episode) return <EmptyState title="Chưa có đợt điều trị" />
 
   // Reloading the page must not open the form again.
   const close = () => {
@@ -192,12 +187,7 @@ function Examinations({
                 )
               }
             >
-              {list.length === 0 && (
-                <EmptyState
-                  icon={StethoscopeIcon}
-                  title="Chưa có lần khám nào"
-                />
-              )}
+              {list.length === 0 && <EmptyState title="Chưa có lần khám nào" />}
               {list.map((examination, i) => (
                 <ExaminationDetails
                   key={examination.id}

@@ -1,5 +1,4 @@
 import { useState } from "react"
-import { CompassIcon } from "lucide-react"
 
 import { EmptyState } from "@/components/empty-state"
 
@@ -53,10 +52,7 @@ function StaffHome({
       {asks && <AskBar />}
       {!asks && !tasks.hasLists && !hasDay && (
         <div className="mt-8">
-          <EmptyState
-            icon={CompassIcon}
-            title="Chọn một mục ở thanh điều hướng phía trên"
-          />
+          <EmptyState title="Chọn một mục ở thanh điều hướng phía trên" />
         </div>
       )}
       {/* The reception checks people in all day long. */}

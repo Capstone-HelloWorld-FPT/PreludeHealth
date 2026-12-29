@@ -77,7 +77,7 @@ export function NotificationsMenu({
           </DropdownMenuItem>
         ))}
         {data?.notifications.length === 0 && !isError && (
-          <EmptyState icon={BellIcon} title="Chưa có thông báo nào" />
+          <EmptyState title="Chưa có thông báo nào" />
         )}
         {(isError || !data) && (
           <p className="px-3 py-6 text-center text-sm text-muted-foreground">
