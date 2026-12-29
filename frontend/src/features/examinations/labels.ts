@@ -1,19 +1,5 @@
 import type { Examination } from "./api/examinations"
 
-export const strokeTypeLabels: Record<
-  NonNullable<Examination["stroke_type"]>,
-  string
-> = {
-  ischemic: "Nhồi máu não",
-  hemorrhagic: "Xuất huyết não",
-  unknown: "Chưa rõ",
-}
-
-export const sideLabels: Record<
-  NonNullable<Examination["affected_side"]>,
-  string
-> = { left: "Trái", right: "Phải", bilateral: "Cả hai bên" }
-
 export const timeStageLabels: Record<
   NonNullable<Examination["time_stage"]>,
   string

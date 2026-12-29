@@ -59,13 +59,18 @@ function Session({
             <div className="flex flex-wrap items-center gap-3 px-3">
               <div className="mr-auto">
                 <h2 className="text-xl font-semibold">
-                  <Link
-                    to="/patients/$patientId"
-                    params={{ patientId: session.patient.id }}
-                    className="hover:underline"
-                  >
-                    {session.patient.full_name}
-                  </Link>
+                  {/* A therapist who only assesses the patient may not open their record. */}
+                  {session.is_assessment_only ? (
+                    session.patient.full_name
+                  ) : (
+                    <Link
+                      to="/patients/$patientId"
+                      params={{ patientId: session.patient.id }}
+                      className="hover:underline"
+                    >
+                      {session.patient.full_name}
+                    </Link>
+                  )}
                 </h2>
                 <p className="text-sm text-muted-foreground">
                   {formatMoment(session.starts_at)}
@@ -102,6 +107,28 @@ function Work({ session }: { session: SessionWork }) {
             <ExerciseRow key={item.id} item={item} />
           ))}
         </Group>
+      )}
+      {session.is_assessment_only && session.may_record && (
+        <div className="mt-4">
+          <GroupNote
+            action={
+              <Button
+                size="sm"
+                nativeButton={false}
+                render={
+                  <Link
+                    to="/assessments/$orderId"
+                    params={{ orderId: session.order_id }}
+                  />
+                }
+              >
+                Chấm điểm
+              </Button>
+            }
+          >
+            Lưu điểm lượng giá sẽ hoàn tất buổi này.
+          </GroupNote>
+        </div>
       )}
       {session.may_record ? (
         <RecordForm session={session} />

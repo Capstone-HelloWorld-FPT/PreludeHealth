@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/dialog"
 
 import { formatBirthDate } from "../../clinic-time"
-import type { Task } from "../../types"
+import type { DialogTask } from "../../types"
 import { AlertForm } from "./alert-form"
 import { BreachForm } from "./breach-form"
 import { CallForm } from "./call-form"
@@ -18,7 +18,7 @@ import { AssignForm } from "./assign-form"
 import { ProposalDecision } from "./proposal-decision"
 import { StageDecision } from "./stage-decision"
 
-const titles: Record<Task["kind"], string> = {
+const titles: Record<DialogTask["kind"], string> = {
   alert: "Người bệnh thấy không ổn",
   call: "Cuộc gọi cần thực hiện",
   order: "Phân công kỹ thuật viên",
@@ -35,7 +35,7 @@ export function TaskDialog({
   task,
   onClose,
 }: {
-  task: Task
+  task: DialogTask
   onClose: () => void
 }) {
   return (
@@ -61,7 +61,7 @@ export function TaskDialog({
   )
 }
 
-function TaskForm({ task, onDone }: { task: Task; onDone: () => void }) {
+function TaskForm({ task, onDone }: { task: DialogTask; onDone: () => void }) {
   switch (task.kind) {
     case "alert":
       return <AlertForm alert={task.item} onDone={onDone} />

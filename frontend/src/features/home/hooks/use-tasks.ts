@@ -50,6 +50,8 @@ export function useTasks(
     orders:
       mayAssignStaff ||
       (may("patients.therapy_orders.manage") && may("patients.roadmaps.view")),
+    assessments:
+      may("patients.therapy_sessions.record") && may("patients.roadmaps.view"),
     proposals: may("patients.proposals.decide"),
     changes: decidesChanges || writesHandovers,
     waiting: may("patients.roadmaps.approve"),
@@ -75,6 +77,10 @@ export function useTasks(
     ...homeQueries.orders(),
     ...loggedOptions(maySee.orders),
   })
+  const assigned = useQuery({
+    ...homeQueries.assignedOrders(),
+    ...loggedOptions(maySee.assessments),
+  })
   const proposals = useQuery({
     ...homeQueries.proposals(),
     ...loggedOptions(maySee.proposals),
@@ -99,6 +105,15 @@ export function useTasks(
       : mayAssignStaff
   for (const item of (assigns && orders.data?.orders) || []) {
     tasks.push({ kind: "order", id: item.id, since: item.created_at, item })
+  }
+  for (const item of assigned.data ?? []) {
+    if (item.kind !== "assessment" || item.therapist?.id !== accountId) continue
+    tasks.push({
+      kind: "assessment",
+      id: item.id,
+      since: item.created_at,
+      item,
+    })
   }
   for (const item of proposals.data ?? []) {
     // A therapist's own proposals wait for somebody else.
@@ -149,6 +164,7 @@ export function useTasks(
     ["vụ lộ dữ liệu", breaches],
     ["cuộc gọi cần thực hiện", calls],
     ["chỉ định tập", orders],
+    ["lượng giá cần làm", assigned],
     ["đề nghị", proposals],
     ["yêu cầu đổi bác sĩ", changes],
     ["yêu cầu đóng đợt điều trị", closures],
@@ -167,7 +183,11 @@ export function useTasks(
     hidesLogged:
       access.isSuperAdmin &&
       !showsLogged &&
-      (maySee.orders || maySee.proposals || maySee.changes || maySee.closures),
+      (maySee.orders ||
+        maySee.assessments ||
+        maySee.proposals ||
+        maySee.changes ||
+        maySee.closures),
   }
 }
 

@@ -30,7 +30,7 @@ import type { RoadmapItem } from "../api/training"
 
 type Skill = keyof typeof skillLabels
 
-function FormDialog({
+export function FormDialog({
   title,
   description,
   submit,
@@ -47,7 +47,7 @@ function FormDialog({
   isDisabled: boolean
   onSubmit: () => void
   onClose: () => void
-  children: ReactNode
+  children?: ReactNode
 }) {
   return (
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
@@ -180,28 +180,33 @@ export function ConsentDialog({
 export function OrderDialog({
   episodeId,
   hasRoadmap,
+  startsWithAssessment,
   onClose,
 }: {
   episodeId: string
   hasRoadmap: boolean
+  startsWithAssessment: boolean
   onClose: () => void
 }) {
   const id = useId()
   const [clientKey] = useState(() => crypto.randomUUID())
   const [kind, setKind] = useState<"therapy" | "assessment">(
-    hasRoadmap ? "therapy" : "assessment"
+    hasRoadmap && !startsWithAssessment ? "therapy" : "assessment"
   )
+  const isTherapy = kind === "therapy"
   const [skill, setSkill] = useState<Skill>("physical")
   const [count, setCount] = useState("10")
   const save = useChange({ success: "Đã ra chỉ định.", onDone: onClose })
 
   return (
     <FormDialog
-      title="Chỉ định tập"
+      title={isTherapy ? "Chỉ định tập" : "Chỉ định lượng giá"}
       description={
-        hasRoadmap
+        isTherapy
           ? "Sau đó sẽ có người phân công kỹ thuật viên và đặt buổi tập."
-          : "Khi chưa có lộ trình được duyệt, kỹ thuật viên chỉ có thể lượng giá."
+          : hasRoadmap
+            ? "Sau đó sẽ có người phân công kỹ thuật viên chấm điểm."
+            : "Khi chưa có lộ trình được duyệt, kỹ thuật viên chỉ có thể lượng giá."
       }
       submit="Chỉ định"
       error={save.error}
@@ -214,7 +219,7 @@ export function OrderDialog({
             client_key: clientKey,
             kind,
             skill,
-            session_count: Number(count),
+            session_count: isTherapy ? Number(count) : undefined,
           },
         })
       }
@@ -245,17 +250,19 @@ export function OrderDialog({
             )}
           </NativeSelect>
         </Labelled>
-        <Labelled label="Số buổi tập" htmlFor={`${id}-count`}>
-          <Input
-            id={`${id}-count`}
-            type="number"
-            required
-            min={1}
-            max={100}
-            value={count}
-            onChange={(event) => setCount(event.target.value)}
-          />
-        </Labelled>
+        {isTherapy && (
+          <Labelled label="Số buổi tập" htmlFor={`${id}-count`}>
+            <Input
+              id={`${id}-count`}
+              type="number"
+              required
+              min={1}
+              max={100}
+              value={count}
+              onChange={(event) => setCount(event.target.value)}
+            />
+          </Labelled>
+        )}
       </div>
     </FormDialog>
   )

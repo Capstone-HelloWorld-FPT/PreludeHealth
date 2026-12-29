@@ -5,7 +5,7 @@ import {
   createRoute,
   createRouter,
 } from "@tanstack/react-router"
-import { screen, within } from "@testing-library/react"
+import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { expect, it } from "vitest"
 
@@ -19,6 +19,24 @@ const me = { id: 7, full_name: "Test User" }
 const other = { id: 8, full_name: "Main Doctor" }
 const CLOSE = "PUT /api/episodes/e/closure"
 const SAVE = "POST /api/episodes/e/examinations"
+const ORDER = "POST /api/episodes/e/therapy-orders"
+const ORDERS = "GET /api/therapy-orders?episode_id=e&limit=100"
+
+const noRoadmap = {
+  "GET /api/episodes/e/roadmap": {
+    body: { roadmap: null, is_treatment_agreed: false },
+  },
+  "GET /api/episodes/e/exercise-results": { body: { results: [] } },
+}
+
+const assessment = {
+  id: "o",
+  kind: "assessment",
+  skill: "physical",
+  session_count: null,
+  status: "assigned",
+  therapist: { id: 9, full_name: "Therapist Nine" },
+}
 
 const last = {
   id: "x",
@@ -60,7 +78,8 @@ const closure = {
 function open(
   mainDoctor: typeof me,
   permissions: Array<string>,
-  state: { is_closing?: boolean; hospitalized_at?: string } = {}
+  state: { is_closing?: boolean; hospitalized_at?: string } = {},
+  replies: Parameters<typeof stubApi>[0] = {}
 ) {
   const today = clinicToday()
   const api = stubApi({
@@ -126,6 +145,9 @@ function open(
     },
     [CLOSE]: { body: { closure } },
     [SAVE]: { status: 201, body: { examination: last } },
+    "GET /api/episodes/e/scores": { body: { scores: [] } },
+    [ORDERS]: { body: { orders: [] } },
+    ...replies,
   })
   const root = createRootRoute()
   const router = createRouter({
@@ -255,4 +277,86 @@ it("shows what holds the treatment up", async () => {
   expect(
     screen.queryByRole("button", { name: "Người bệnh đang nằm viện" })
   ).toBeNull()
+})
+
+it("saves the diagnosis and orders an assessment while the visit stays open", async () => {
+  const api = open(
+    me,
+    [...doctorMay, "patients.therapy_orders.manage"],
+    {},
+    { ...noRoadmap, [ORDER]: { status: 201, body: { order: assessment } } }
+  )
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole("button", { name: "Khám mới" }))
+  await pick("Có nghi đột quỵ mới không?", "Không")
+  await pick(/^Giai đoạn/, "Liệt cứng")
+  await user.click(
+    screen.getByRole("button", { name: "Lưu và chỉ định lượng giá" })
+  )
+
+  const dialog = await screen.findByRole("dialog", {
+    name: "Chỉ định lượng giá",
+  })
+  expect(within(dialog).queryByLabelText("Số buổi tập")).toBeNull()
+  await user.click(within(dialog).getByRole("button", { name: "Chỉ định" }))
+
+  await waitFor(() => expect(api.count(ORDER)).toBe(1))
+  const sent = (route: string) =>
+    api.requests.find((request) => request.route === route)?.body
+  expect(sent(SAVE)).not.toHaveProperty("visit_id")
+  expect(sent(ORDER)).toMatchObject({ kind: "assessment", skill: "physical" })
+  expect(sent(ORDER)).not.toHaveProperty("session_count")
+})
+
+it("shows the scores, and lets the main doctor score or cancel an open order", async () => {
+  open(
+    me,
+    [...doctorMay, "patients.therapy_orders.manage"],
+    {},
+    {
+      ...noRoadmap,
+      [ORDERS]: {
+        body: {
+          orders: [
+            assessment,
+            { ...assessment, id: "old", status: "completed" },
+          ],
+        },
+      },
+      "GET /api/episodes/e/scores": {
+        body: {
+          scores: [
+            {
+              id: "score",
+              barthel: 65,
+              fim: 90,
+              order_id: "old",
+              recorded_by: { id: 9, full_name: "Therapist Nine" },
+              recorded_at: "2026-02-01T20:00:00Z",
+            },
+          ],
+        },
+      },
+    }
+  )
+  expect(await screen.findByText("Barthel 65 · FIM 90")).toBeInTheDocument()
+  expect(
+    screen.getByText("Người thực hiện: Therapist Nine")
+  ).toBeInTheDocument()
+  // Late in the evening elsewhere is already the next day at the clinic.
+  expect(screen.getByText("02/02/2026")).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "Tự chấm" })).toHaveAttribute(
+    "href",
+    "/assessments/o"
+  )
+  expect(screen.getAllByRole("button", { name: "Hủy chỉ định" })).toHaveLength(
+    1
+  )
+})
+
+it("tells a therapist to wait for the order before they score", async () => {
+  open(other, ["patients.roadmaps.view"], {}, noRoadmap)
+  expect(
+    await screen.findByText("Chờ bác sĩ chẩn đoán và chỉ định.")
+  ).toBeInTheDocument()
 })

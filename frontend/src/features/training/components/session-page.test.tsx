@@ -37,6 +37,7 @@ const item = (id: string, name: string) => ({
 const session = {
   id: "s",
   episode_id: "e",
+  order_id: "o",
   patient: { id: "p", full_name: "Some Patient", date_of_birth: null },
   starts_at: "2026-01-01T01:00:00Z",
   status: "checked_in",
@@ -127,4 +128,12 @@ it("says why nobody may exercise", async () => {
   expect(
     screen.queryByRole("button", { name: "Lưu và hoàn tất" })
   ).not.toBeInTheDocument()
+})
+
+it("leads from an assessment session to its scores, not to the record", async () => {
+  open({ is_assessment_only: true, exercises: [] })
+  expect(
+    await screen.findByRole("button", { name: "Chấm điểm" })
+  ).toHaveAttribute("href", "/assessments/o")
+  expect(screen.queryByRole("link", { name: "Some Patient" })).toBeNull()
 })

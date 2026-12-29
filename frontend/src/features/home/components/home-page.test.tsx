@@ -542,3 +542,36 @@ it("offers somebody at work for an assessment, also without a free slot", async 
   expect(screen.getByText("Đang trong ca")).toBeInTheDocument()
   expect(screen.queryByText(/^Trống/)).toBeNull()
 })
+
+it("sends a therapist from their own assessment order to its page", async () => {
+  const assigned = (id: string, patient: string, change: object = {}) => ({
+    id,
+    patient: { id: `patient-${id}`, full_name: patient, date_of_birth: null },
+    kind: "assessment",
+    skill: "physical",
+    session_count: null,
+    preferred_therapist: null,
+    therapist: { id: account.id, full_name: account.full_name },
+    created_at: "2026-01-01T00:00:00Z",
+    ...change,
+  })
+  open(["patients.roadmaps.view", "patients.therapy_sessions.record"], {
+    "GET /api/therapy-orders?status=assigned&limit=100": {
+      body: {
+        assigned_by: "receptionist",
+        orders: [
+          assigned("mine", "My Patient"),
+          assigned("training", "Trained Patient", { kind: "therapy" }),
+          assigned("theirs", "Their Patient", {
+            therapist: { id: 3, full_name: "Therapist Three" },
+          }),
+        ],
+        next_cursor: null,
+      },
+    },
+  })
+  expect(
+    await screen.findByRole("link", { name: /Lượng giá cần làm.*My Patient/ })
+  ).toHaveAttribute("href", "/assessments/mine")
+  expect(screen.queryByText(/Trained Patient|Their Patient/)).toBeNull()
+})

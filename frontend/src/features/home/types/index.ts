@@ -106,6 +106,10 @@ export type TherapistCandidate = {
 
 export type ClinicalStage = "flaccid" | "spastic" | "integration"
 
+export type StrokeType = "ischemic" | "hemorrhagic" | "unknown"
+
+export type AffectedSide = "left" | "right" | "bilateral"
+
 export type Proposal = {
   id: string
   patient: Patient
@@ -301,11 +305,15 @@ export type Closure = {
   closed_at: string | null
 }
 
+/** An assessment this account has to do itself. */
+export type AssignedOrder = TherapyOrder & { therapist: Person | null }
+
 /** Something that waits for this account. */
 export type Task =
   | TaskOf<"alert", UnwellAlert>
   | TaskOf<"call", CallTask>
   | TaskOf<"order", TherapyOrder>
+  | TaskOf<"assessment", AssignedOrder>
   | TaskOf<"proposal", Proposal>
   | TaskOf<"handover", DoctorChange>
   | TaskOf<"doctor_change", DoctorChange>
@@ -313,6 +321,9 @@ export type Task =
   | TaskOf<"stage", WaitingStage>
   | TaskOf<"breach", DataBreach>
   | TaskOf<"closure", Closure>
+
+/** A task with a form of its own, instead of a page. */
+export type DialogTask = Exclude<Task, { kind: "assessment" }>
 
 /** One of the patient's own bookings. */
 export type Appointment = {

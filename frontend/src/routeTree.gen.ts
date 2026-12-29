@@ -19,6 +19,7 @@ import { Route as PatientsRouteImport } from './routes/patients'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ShiftsRouteImport } from './routes/shifts'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
+import { Route as AssessmentsOrderIdRouteImport } from './routes/assessments.$orderId'
 import { Route as ManagementIndexRouteImport } from './routes/management/index'
 import { Route as ManagementAuditLogsRouteImport } from './routes/management/audit-logs'
 import { Route as ManagementPermissionsRouteImport } from './routes/management/permissions'
@@ -80,6 +81,11 @@ const ShiftsRoute = ShiftsRouteImport.update({
 const VerifyEmailRoute = VerifyEmailRouteImport.update({
   id: '/verify-email',
   path: '/verify-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AssessmentsOrderIdRoute = AssessmentsOrderIdRouteImport.update({
+  id: '/assessments/$orderId',
+  path: '/assessments/$orderId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ManagementIndexRoute = ManagementIndexRouteImport.update({
@@ -158,6 +164,7 @@ export interface FileRoutesByFullPath {
   '/register': typeof RegisterRoute
   '/shifts': typeof ShiftsRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/assessments/$orderId': typeof AssessmentsOrderIdRoute
   '/management/audit-logs': typeof ManagementAuditLogsRoute
   '/management/permissions': typeof ManagementPermissionsRoute
   '/management/roles': typeof ManagementRolesRoute
@@ -181,6 +188,7 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterRoute
   '/shifts': typeof ShiftsRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/assessments/$orderId': typeof AssessmentsOrderIdRoute
   '/management/audit-logs': typeof ManagementAuditLogsRoute
   '/management/permissions': typeof ManagementPermissionsRoute
   '/management/roles': typeof ManagementRolesRoute
@@ -206,6 +214,7 @@ export interface FileRoutesById {
   '/register': typeof RegisterRoute
   '/shifts': typeof ShiftsRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/assessments/$orderId': typeof AssessmentsOrderIdRoute
   '/management/audit-logs': typeof ManagementAuditLogsRoute
   '/management/permissions': typeof ManagementPermissionsRoute
   '/management/roles': typeof ManagementRolesRoute
@@ -232,6 +241,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/shifts'
     | '/verify-email'
+    | '/assessments/$orderId'
     | '/management/audit-logs'
     | '/management/permissions'
     | '/management/roles'
@@ -255,6 +265,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/shifts'
     | '/verify-email'
+    | '/assessments/$orderId'
     | '/management/audit-logs'
     | '/management/permissions'
     | '/management/roles'
@@ -279,6 +290,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/shifts'
     | '/verify-email'
+    | '/assessments/$orderId'
     | '/management/audit-logs'
     | '/management/permissions'
     | '/management/roles'
@@ -304,6 +316,7 @@ export interface RootRouteChildren {
   RegisterRoute: typeof RegisterRoute
   ShiftsRoute: typeof ShiftsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
+  AssessmentsOrderIdRoute: typeof AssessmentsOrderIdRoute
   PatientsPatientIdRoute: typeof PatientsPatientIdRoute
   SessionsSessionIdRoute: typeof SessionsSessionIdRoute
   StudioAuthorizeRoute: typeof StudioAuthorizeRoute
@@ -379,6 +392,13 @@ declare module '@tanstack/react-router' {
       path: '/verify-email'
       fullPath: '/verify-email'
       preLoaderRoute: typeof VerifyEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/assessments/$orderId': {
+      id: '/assessments/$orderId'
+      path: '/assessments/$orderId'
+      fullPath: '/assessments/$orderId'
+      preLoaderRoute: typeof AssessmentsOrderIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/management/': {
@@ -508,6 +528,7 @@ const rootRouteChildren: RootRouteChildren = {
   RegisterRoute: RegisterRoute,
   ShiftsRoute: ShiftsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
+  AssessmentsOrderIdRoute: AssessmentsOrderIdRoute,
   PatientsPatientIdRoute: PatientsPatientIdRoute,
   SessionsSessionIdRoute: SessionsSessionIdRoute,
   StudioAuthorizeRoute: StudioAuthorizeRoute,

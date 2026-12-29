@@ -28,17 +28,21 @@ export {
   closeReasonLabels,
   kindLabels,
   resultLabels,
+  sideLabels,
   skillLabels,
   stageLabels,
+  strokeTypeLabels,
   symptomLabels,
 } from "./labels"
 export type {
   Access,
+  AffectedSide,
   ClinicalStage,
   CloseReason,
   Closure,
   ExerciseResult,
   Person,
+  StrokeType,
   TherapyOrder,
   Visit,
 } from "./types"
