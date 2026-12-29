@@ -320,6 +320,18 @@ func (f GuidelineRevisionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GuidelineRevisionMutation", m)
 }
 
+// The HeadDelegationFunc type is an adapter to allow the use of ordinary
+// function as HeadDelegation mutator.
+type HeadDelegationFunc func(context.Context, *ent.HeadDelegationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f HeadDelegationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.HeadDelegationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.HeadDelegationMutation", m)
+}
+
 // The NotificationFunc type is an adapter to allow the use of ordinary
 // function as Notification mutator.
 type NotificationFunc func(context.Context, *ent.NotificationMutation) (ent.Value, error)

@@ -16,6 +16,10 @@ const (
 	FieldAccountID = "account_id"
 	// FieldMaxPatients holds the string denoting the max_patients field in the database.
 	FieldMaxPatients = "max_patients"
+	// FieldPractisingSince holds the string denoting the practising_since field in the database.
+	FieldPractisingSince = "practising_since"
+	// FieldLicenseExpiresOn holds the string denoting the license_expires_on field in the database.
+	FieldLicenseExpiresOn = "license_expires_on"
 	// EdgeAccount holds the string denoting the account edge name in mutations.
 	EdgeAccount = "account"
 	// Table holds the table name of the doctor in the database.
@@ -34,6 +38,8 @@ var Columns = []string{
 	FieldID,
 	FieldAccountID,
 	FieldMaxPatients,
+	FieldPractisingSince,
+	FieldLicenseExpiresOn,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -69,6 +75,16 @@ func ByAccountID(opts ...sql.OrderTermOption) OrderOption {
 // ByMaxPatients orders the results by the max_patients field.
 func ByMaxPatients(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldMaxPatients, opts...).ToFunc()
+}
+
+// ByPractisingSince orders the results by the practising_since field.
+func ByPractisingSince(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPractisingSince, opts...).ToFunc()
+}
+
+// ByLicenseExpiresOn orders the results by the license_expires_on field.
+func ByLicenseExpiresOn(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLicenseExpiresOn, opts...).ToFunc()
 }
 
 // ByAccountField orders the results by account field.

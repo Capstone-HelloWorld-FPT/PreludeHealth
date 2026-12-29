@@ -112,6 +112,7 @@ var (
 	headRole = demoRole{"demo-head", "Trưởng khoa (mẫu)", []rbac.Permission{
 		rbac.PatientsView, rbac.RoadmapsViewAll, rbac.DoctorChangesDecide, rbac.ClosuresDecide, rbac.TreatmentConsentsDecide, rbac.ClinicShiftsManage,
 		rbac.AppointmentsCoversAssign, rbac.ClinicClinicalSettingsManage, rbac.DataBreachesConclude, rbac.GuidelinesAsk,
+		rbac.HeadDelegationsManage,
 	}}
 )
 
@@ -153,7 +154,8 @@ func (s *seeder) people() error {
 			return err
 		}
 		if who.maxPatients > 0 {
-			err = s.db.Doctor.Create().SetAccountID(id).SetMaxPatients(who.maxPatients).Exec(s.ctx)
+			err = s.db.Doctor.Create().SetAccountID(id).SetMaxPatients(who.maxPatients).
+				SetPractisingSince(time.Date(2015, 1, 1, 0, 0, 0, 0, time.UTC)).Exec(s.ctx)
 		} else if who.skill != "" {
 			err = s.db.TherapistSkill.Create().SetTherapistID(id).SetSkill(skillOf(who.skill)).Exec(s.ctx)
 		}

@@ -10,6 +10,7 @@ import (
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/accesslog"
+	"preludehealth/backend/internal/platform/rbac"
 )
 
 // Entry never holds the values that changed, only the names of the fields.
@@ -61,7 +62,12 @@ func (e Entry) With(meta map[string]any) Entry {
 }
 
 func (e Entry) Record(ctx context.Context, client *ent.Client) error {
+	var actingFor *int64
+	if e.AccountID != nil && e.Result == accesslog.ResultAllowed {
+		actingFor = rbac.ActingFor(ctx, *e.AccountID)
+	}
 	return client.AccessLog.Create().
+		SetNillableActingForID(actingFor).
 		SetNillableAccountID(e.AccountID).
 		SetNillableActorRole(e.ActorRole).
 		SetAction(e.Action).
