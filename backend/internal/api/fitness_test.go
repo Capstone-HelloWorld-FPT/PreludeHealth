@@ -4,13 +4,16 @@ import (
 	"maps"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
+	"preludehealth/backend/ent/accesslog"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/therapysession"
 	"preludehealth/backend/ent/treatmentepisode"
 	"preludehealth/backend/internal/platform/care"
+	"preludehealth/backend/internal/platform/rbac"
 )
 
 var suspected = M{"is_new_stroke_suspected": true}
@@ -243,4 +246,45 @@ func TestTheClinicMayInsistOnThePhotoOfTheDischargePaper(t *testing.T) {
 	record(noPhoto).want(422)
 	record(withPaper(file, nil)).want(201)
 	record(M{"outpatient_fitness": fitness(M{"is_fit": false})}).want(201)
+}
+
+func TestAnEmergencyDoesntWaitForTheLog(t *testing.T) {
+	a := newApp(t)
+	p, covering := a.treat(), a.doctor()
+	reader := a.person(rbac.AuditLogsView)
+	version := p.approved(a.technique("Tập ngồi"))
+	path := p.path("/examinations")
+	a.breakLog()
+
+	a.post(p.doctor, path, p.examination(nil)).want(500)
+	body := p.examination(M{
+		"is_new_stroke_suspected": true, "visit_id": p.arrived(&covering), "clinical_stage": "integration",
+		"time_stage_override": "chronic", "time_stage_reason": "Có đợt trước", "barthel": 40,
+	})
+	a.post(covering, path, body).want(201).is("examination.is_emergency", true)
+	a.check(a.db.RoadmapVersion.GetX(ctx, version).PausedAt != nil, "the roadmap still runs")
+	a.check(a.hears(p.doctor, "examination.emergency") == 1, "the main doctor wasn't told")
+	a.delete(p.doctor, "/api/roadmap-versions/"+version.String()+"/pause").want(409)
+
+	happenedAt := a.clinic.Now()
+	for range 2 {
+		p.ahead += time.Minute
+		a.check(a.clinic.WritePendingLog(ctx) != nil, "the log can't work yet")
+	}
+	a.check(a.hears(reader, "audit_log.down") == 1, "whoever reads the log should be told once")
+
+	_, err := a.sql.ExecContext(ctx, "ALTER TABLE access_logs DROP CONSTRAINT log_is_down")
+	a.noError(err)
+	p.ahead += time.Hour
+	a.noError(a.clinic.WritePendingLog(ctx))
+	a.noError(a.clinic.WritePendingLog(ctx))
+	for _, action := range []string{
+		"visit.completed", "examination.recorded", "examination.emergency_found", "barthel.recorded", "stage.proposed",
+		"time_stage.proposed", "roadmap.paused",
+	} {
+		entry := a.db.AccessLog.Query().Where(accesslog.ActionEQ(action)).OnlyX(ctx)
+		a.check(!entry.OccurredAt.After(happenedAt), action+" lost the moment it happened")
+	}
+	a.check(a.db.PendingLogEntry.Query().CountX(ctx) == 0, "something still waits")
+	a.check(a.hears(reader, "audit_log.down") == 1, "they were told again although the log works")
 }

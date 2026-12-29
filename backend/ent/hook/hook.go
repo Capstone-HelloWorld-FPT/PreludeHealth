@@ -344,6 +344,18 @@ func (f PatientFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, err
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PatientMutation", m)
 }
 
+// The PendingLogEntryFunc type is an adapter to allow the use of ordinary
+// function as PendingLogEntry mutator.
+type PendingLogEntryFunc func(context.Context, *ent.PendingLogEntryMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f PendingLogEntryFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.PendingLogEntryMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PendingLogEntryMutation", m)
+}
+
 // The PermissionNodeFunc type is an adapter to allow the use of ordinary
 // function as PermissionNode mutator.
 type PermissionNodeFunc func(context.Context, *ent.PermissionNodeMutation) (ent.Value, error)

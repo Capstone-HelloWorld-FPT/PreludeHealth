@@ -10,6 +10,7 @@ import (
 	"preludehealth/backend/ent/clinicalrecord"
 	"preludehealth/backend/ent/stageassessment"
 	"preludehealth/backend/ent/visit"
+	"preludehealth/backend/internal/platform/audit"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rest"
 )
@@ -17,6 +18,9 @@ import (
 func (f *Feature) storeExamination(
 	ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, in *ExamineInput,
 ) (uuid.UUID, error) {
+	if in.isEmergency(f.Now()) {
+		ctx = audit.MayWait(ctx)
+	}
 	if err := cs.Lock(ctx, db); err != nil {
 		return uuid.Nil, err
 	}

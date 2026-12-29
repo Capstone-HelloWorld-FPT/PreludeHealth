@@ -61,6 +61,13 @@ func (e Entry) With(meta map[string]any) Entry {
 }
 
 func (e Entry) Record(ctx context.Context, client *ent.Client) error {
+	if mayWait(ctx) {
+		return e.writeOrQueue(ctx, client)
+	}
+	return e.write(ctx, client)
+}
+
+func (e Entry) write(ctx context.Context, client *ent.Client) error {
 	return client.AccessLog.Create().
 		SetNillableAccountID(e.AccountID).
 		SetNillableActorRole(e.ActorRole).

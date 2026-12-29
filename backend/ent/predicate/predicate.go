@@ -90,6 +90,9 @@ type Notification func(*sql.Selector)
 // Patient is the predicate function for patient builders.
 type Patient func(*sql.Selector)
 
+// PendingLogEntry is the predicate function for pendinglogentry builders.
+type PendingLogEntry func(*sql.Selector)
+
 // PermissionNode is the predicate function for permissionnode builders.
 type PermissionNode func(*sql.Selector)
 

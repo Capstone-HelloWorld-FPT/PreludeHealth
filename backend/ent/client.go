@@ -39,6 +39,7 @@ import (
 	"preludehealth/backend/ent/guidelinerevision"
 	"preludehealth/backend/ent/notification"
 	"preludehealth/backend/ent/patient"
+	"preludehealth/backend/ent/pendinglogentry"
 	"preludehealth/backend/ent/permissionnode"
 	"preludehealth/backend/ent/proposal"
 	"preludehealth/backend/ent/refreshtoken"
@@ -133,6 +134,8 @@ type Client struct {
 	Notification *NotificationClient
 	// Patient is the client for interacting with the Patient builders.
 	Patient *PatientClient
+	// PendingLogEntry is the client for interacting with the PendingLogEntry builders.
+	PendingLogEntry *PendingLogEntryClient
 	// PermissionNode is the client for interacting with the PermissionNode builders.
 	PermissionNode *PermissionNodeClient
 	// Proposal is the client for interacting with the Proposal builders.
@@ -218,6 +221,7 @@ func (c *Client) init() {
 	c.GuidelineRevision = NewGuidelineRevisionClient(c.config)
 	c.Notification = NewNotificationClient(c.config)
 	c.Patient = NewPatientClient(c.config)
+	c.PendingLogEntry = NewPendingLogEntryClient(c.config)
 	c.PermissionNode = NewPermissionNodeClient(c.config)
 	c.Proposal = NewProposalClient(c.config)
 	c.RefreshToken = NewRefreshTokenClient(c.config)
@@ -361,6 +365,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		GuidelineRevision:   NewGuidelineRevisionClient(cfg),
 		Notification:        NewNotificationClient(cfg),
 		Patient:             NewPatientClient(cfg),
+		PendingLogEntry:     NewPendingLogEntryClient(cfg),
 		PermissionNode:      NewPermissionNodeClient(cfg),
 		Proposal:            NewProposalClient(cfg),
 		RefreshToken:        NewRefreshTokenClient(cfg),
@@ -431,6 +436,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		GuidelineRevision:   NewGuidelineRevisionClient(cfg),
 		Notification:        NewNotificationClient(cfg),
 		Patient:             NewPatientClient(cfg),
+		PendingLogEntry:     NewPendingLogEntryClient(cfg),
 		PermissionNode:      NewPermissionNodeClient(cfg),
 		Proposal:            NewProposalClient(cfg),
 		RefreshToken:        NewRefreshTokenClient(cfg),
@@ -489,12 +495,12 @@ func (c *Client) Use(hooks ...Hook) {
 		c.EpisodeClosure, c.ExerciseLock, c.ExerciseResult, c.Guideline,
 		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
 		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision, c.Notification,
-		c.Patient, c.PermissionNode, c.Proposal, c.RefreshToken, c.Representative,
-		c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role, c.RoleParent,
-		c.Shift, c.SlotWaitlistEntry, c.StageAssessment, c.StudioAuthorization,
-		c.Technique, c.TherapistSkill, c.TherapyOrder, c.TherapySession,
-		c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals, c.Upload,
-		c.VerificationCode, c.Visit,
+		c.Patient, c.PendingLogEntry, c.PermissionNode, c.Proposal, c.RefreshToken,
+		c.Representative, c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role,
+		c.RoleParent, c.Shift, c.SlotWaitlistEntry, c.StageAssessment,
+		c.StudioAuthorization, c.Technique, c.TherapistSkill, c.TherapyOrder,
+		c.TherapySession, c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals,
+		c.Upload, c.VerificationCode, c.Visit,
 	} {
 		n.Use(hooks...)
 	}
@@ -510,12 +516,12 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.EpisodeClosure, c.ExerciseLock, c.ExerciseResult, c.Guideline,
 		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
 		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision, c.Notification,
-		c.Patient, c.PermissionNode, c.Proposal, c.RefreshToken, c.Representative,
-		c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role, c.RoleParent,
-		c.Shift, c.SlotWaitlistEntry, c.StageAssessment, c.StudioAuthorization,
-		c.Technique, c.TherapistSkill, c.TherapyOrder, c.TherapySession,
-		c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals, c.Upload,
-		c.VerificationCode, c.Visit,
+		c.Patient, c.PendingLogEntry, c.PermissionNode, c.Proposal, c.RefreshToken,
+		c.Representative, c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role,
+		c.RoleParent, c.Shift, c.SlotWaitlistEntry, c.StageAssessment,
+		c.StudioAuthorization, c.Technique, c.TherapistSkill, c.TherapyOrder,
+		c.TherapySession, c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals,
+		c.Upload, c.VerificationCode, c.Visit,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -580,6 +586,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Notification.mutate(ctx, m)
 	case *PatientMutation:
 		return c.Patient.mutate(ctx, m)
+	case *PendingLogEntryMutation:
+		return c.PendingLogEntry.mutate(ctx, m)
 	case *PermissionNodeMutation:
 		return c.PermissionNode.mutate(ctx, m)
 	case *ProposalMutation:
@@ -5667,6 +5675,139 @@ func (c *PatientClient) mutate(ctx context.Context, m *PatientMutation) (Value, 
 	}
 }
 
+// PendingLogEntryClient is a client for the PendingLogEntry schema.
+type PendingLogEntryClient struct {
+	config
+}
+
+// NewPendingLogEntryClient returns a client for the PendingLogEntry from the given config.
+func NewPendingLogEntryClient(c config) *PendingLogEntryClient {
+	return &PendingLogEntryClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `pendinglogentry.Hooks(f(g(h())))`.
+func (c *PendingLogEntryClient) Use(hooks ...Hook) {
+	c.hooks.PendingLogEntry = append(c.hooks.PendingLogEntry, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `pendinglogentry.Intercept(f(g(h())))`.
+func (c *PendingLogEntryClient) Intercept(interceptors ...Interceptor) {
+	c.inters.PendingLogEntry = append(c.inters.PendingLogEntry, interceptors...)
+}
+
+// Create returns a builder for creating a PendingLogEntry entity.
+func (c *PendingLogEntryClient) Create() *PendingLogEntryCreate {
+	mutation := newPendingLogEntryMutation(c.config, OpCreate)
+	return &PendingLogEntryCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of PendingLogEntry entities.
+func (c *PendingLogEntryClient) CreateBulk(builders ...*PendingLogEntryCreate) *PendingLogEntryCreateBulk {
+	return &PendingLogEntryCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *PendingLogEntryClient) MapCreateBulk(slice any, setFunc func(*PendingLogEntryCreate, int)) *PendingLogEntryCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &PendingLogEntryCreateBulk{err: fmt.Errorf("calling to PendingLogEntryClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*PendingLogEntryCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &PendingLogEntryCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for PendingLogEntry.
+func (c *PendingLogEntryClient) Update() *PendingLogEntryUpdate {
+	mutation := newPendingLogEntryMutation(c.config, OpUpdate)
+	return &PendingLogEntryUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *PendingLogEntryClient) UpdateOne(_m *PendingLogEntry) *PendingLogEntryUpdateOne {
+	mutation := newPendingLogEntryMutation(c.config, OpUpdateOne, withPendingLogEntry(_m))
+	return &PendingLogEntryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *PendingLogEntryClient) UpdateOneID(id int) *PendingLogEntryUpdateOne {
+	mutation := newPendingLogEntryMutation(c.config, OpUpdateOne, withPendingLogEntryID(id))
+	return &PendingLogEntryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for PendingLogEntry.
+func (c *PendingLogEntryClient) Delete() *PendingLogEntryDelete {
+	mutation := newPendingLogEntryMutation(c.config, OpDelete)
+	return &PendingLogEntryDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *PendingLogEntryClient) DeleteOne(_m *PendingLogEntry) *PendingLogEntryDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *PendingLogEntryClient) DeleteOneID(id int) *PendingLogEntryDeleteOne {
+	builder := c.Delete().Where(pendinglogentry.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &PendingLogEntryDeleteOne{builder}
+}
+
+// Query returns a query builder for PendingLogEntry.
+func (c *PendingLogEntryClient) Query() *PendingLogEntryQuery {
+	return &PendingLogEntryQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypePendingLogEntry},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a PendingLogEntry entity by its id.
+func (c *PendingLogEntryClient) Get(ctx context.Context, id int) (*PendingLogEntry, error) {
+	return c.Query().Where(pendinglogentry.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *PendingLogEntryClient) GetX(ctx context.Context, id int) *PendingLogEntry {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *PendingLogEntryClient) Hooks() []Hook {
+	return c.hooks.PendingLogEntry
+}
+
+// Interceptors returns the client interceptors.
+func (c *PendingLogEntryClient) Interceptors() []Interceptor {
+	return c.inters.PendingLogEntry
+}
+
+func (c *PendingLogEntryClient) mutate(ctx context.Context, m *PendingLogEntryMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&PendingLogEntryCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&PendingLogEntryUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&PendingLogEntryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&PendingLogEntryDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown PendingLogEntry mutation op: %q", m.Op())
+	}
+}
+
 // PermissionNodeClient is a client for the PermissionNode schema.
 type PermissionNodeClient struct {
 	config
@@ -9998,9 +10139,9 @@ type (
 		DoctorChange, Document, DocumentPage, EpisodeClosure, ExerciseLock,
 		ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
 		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
-		Notification, Patient, PermissionNode, Proposal, RefreshToken, Representative,
-		RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent, Shift,
-		SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
+		Notification, Patient, PendingLogEntry, PermissionNode, Proposal, RefreshToken,
+		Representative, RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent,
+		Shift, SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
 		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
 		TreatmentEpisode, TreatmentGoals, Upload, VerificationCode, Visit []ent.Hook
 	}
@@ -10010,9 +10151,9 @@ type (
 		DoctorChange, Document, DocumentPage, EpisodeClosure, ExerciseLock,
 		ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
 		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
-		Notification, Patient, PermissionNode, Proposal, RefreshToken, Representative,
-		RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent, Shift,
-		SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
+		Notification, Patient, PendingLogEntry, PermissionNode, Proposal, RefreshToken,
+		Representative, RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent,
+		Shift, SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
 		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
 		TreatmentEpisode, TreatmentGoals, Upload, VerificationCode,
 		Visit []ent.Interceptor

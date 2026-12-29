@@ -1328,6 +1328,27 @@ var (
 			},
 		},
 	}
+	// PendingLogEntriesColumns holds the columns for the "pending_log_entries" table.
+	PendingLogEntriesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "account_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "actor_role", Type: field.TypeString, Nullable: true, Size: 30},
+		{Name: "patient_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "episode_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "action", Type: field.TypeString, Size: 128},
+		{Name: "result", Type: field.TypeString, Size: 20},
+		{Name: "entity_type", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "entity_id", Type: field.TypeString, Nullable: true, Size: 128},
+		{Name: "metadata", Type: field.TypeJSON},
+		{Name: "occurred_at", Type: field.TypeTime},
+		{Name: "is_reported", Type: field.TypeBool, Default: false},
+	}
+	// PendingLogEntriesTable holds the schema information for the "pending_log_entries" table.
+	PendingLogEntriesTable = &schema.Table{
+		Name:       "pending_log_entries",
+		Columns:    PendingLogEntriesColumns,
+		PrimaryKey: []*schema.Column{PendingLogEntriesColumns[0]},
+	}
 	// PermissionNodesColumns holds the columns for the "permission_nodes" table.
 	PermissionNodesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -2485,6 +2506,7 @@ var (
 		GuidelineRevisionsTable,
 		NotificationsTable,
 		PatientsTable,
+		PendingLogEntriesTable,
 		PermissionNodesTable,
 		ProposalsTable,
 		RefreshTokensTable,

@@ -48,7 +48,7 @@ Start at `<slice>/<slice>.go`: it lists every route and the method that serves i
 | `clinicsettings` | Reading and changing the numbers in `platform/settings` |
 | `databreaches` | `databreaches.go`, `reminders.go` (the legal deadlines) |
 
-`platform/care` is what the treatment slices share: `access.go` (relations), `ports.go` (parts that aren't built yet; until connected in `api.NewClinic` they answer `503`), `cases.go`, `notify.go`, `calls.go`, `once.go` (`client_key`). `internal/api/reminders.go` schedules their background work.
+`platform/care` is what the treatment slices share: `access.go` (relations), `ports.go` (parts that aren't built yet; until connected in `api.NewClinic` they answer `503`), `cases.go`, `notify.go`, `calls.go`, `once.go` (`client_key`), `pending_log.go` (writes what an emergency logged while the log was down). `internal/api/reminders.go` schedules their background work.
 
 `features/auth` is the endpoints; `platform/authn` is tokens, passwords and the middleware that reads the caller (`authn.FromContext`).
 

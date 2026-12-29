@@ -24,8 +24,7 @@ type FitnessInput struct {
 }
 
 func (f *Feature) checkFitness(ctx context.Context, actor care.Actor, in *ExamineInput) error {
-	body := &in.Body
-	fitness := body.OutpatientFitness
+	fitness := in.Body.OutpatientFitness
 	if fitness == nil {
 		return nil
 	}
@@ -38,8 +37,7 @@ func (f *Feature) checkFitness(ctx context.Context, actor care.Actor, in *Examin
 	if !isAnswered(fitness.CurrentMedicines) {
 		return rest.Invalid("outpatient_fitness.current_medicines", "Hãy ghi thuốc đang dùng hoặc chọn Không có.")
 	}
-	isEmergencyNow := body.IsNewStrokeSuspected || body.IsStroke && isFresh(in.onset(), body.OnsetHourUnknown, f.Now())
-	if fitness.IsFit && isEmergencyNow {
+	if fitness.IsFit && in.isEmergency(f.Now()) {
 		return rest.Invalid("outpatient_fitness.is_fit", "Đây là tình huống khẩn cấp nên chưa an toàn để điều trị ngoại trú.")
 	}
 	return f.checkDischargePaper(ctx, fitness)

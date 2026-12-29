@@ -2,6 +2,7 @@ package treatment
 
 import (
 	"context"
+	"time"
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/internal/platform/care"
@@ -16,6 +17,15 @@ func isEmergency(record *ent.ClinicalRecord) bool {
 	}
 	hasOnset := record.IsStroke && record.OnsetAt != nil
 	return hasOnset && isFresh(*record.OnsetAt, record.OnsetHourUnknown, record.RecordedAt)
+}
+
+func (in *ExamineInput) isEmergency(now time.Time) bool {
+	body := &in.Body
+	if body.IsNewStrokeSuspected {
+		return true
+	}
+	hasOnset := body.IsStroke && body.OnsetAt != nil
+	return hasOnset && isFresh(in.onset(), body.OnsetHourUnknown, now)
 }
 
 func (f *Feature) announceEmergency(

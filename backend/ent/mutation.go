@@ -35,6 +35,7 @@ import (
 	"preludehealth/backend/ent/guidelinerevision"
 	"preludehealth/backend/ent/notification"
 	"preludehealth/backend/ent/patient"
+	"preludehealth/backend/ent/pendinglogentry"
 	"preludehealth/backend/ent/permissionnode"
 	"preludehealth/backend/ent/predicate"
 	"preludehealth/backend/ent/proposal"
@@ -106,6 +107,7 @@ const (
 	TypeGuidelineRevision   = "GuidelineRevision"
 	TypeNotification        = "Notification"
 	TypePatient             = "Patient"
+	TypePendingLogEntry     = "PendingLogEntry"
 	TypePermissionNode      = "PermissionNode"
 	TypeProposal            = "Proposal"
 	TypeRefreshToken        = "RefreshToken"
@@ -31333,6 +31335,1026 @@ func (m *PatientMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown Patient edge %s", name)
+}
+
+// PendingLogEntryMutation represents an operation that mutates the PendingLogEntry nodes in the graph.
+type PendingLogEntryMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *int
+	account_id    *int64
+	addaccount_id *int64
+	actor_role    *string
+	patient_id    *uuid.UUID
+	episode_id    *uuid.UUID
+	action        *string
+	result        *string
+	entity_type   *string
+	entity_id     *string
+	metadata      *map[string]interface{}
+	occurred_at   *time.Time
+	is_reported   *bool
+	clearedFields map[string]struct{}
+	done          bool
+	oldValue      func(context.Context) (*PendingLogEntry, error)
+	predicates    []predicate.PendingLogEntry
+}
+
+var _ ent.Mutation = (*PendingLogEntryMutation)(nil)
+
+// pendinglogentryOption allows management of the mutation configuration using functional options.
+type pendinglogentryOption func(*PendingLogEntryMutation)
+
+// newPendingLogEntryMutation creates new mutation for the PendingLogEntry entity.
+func newPendingLogEntryMutation(c config, op Op, opts ...pendinglogentryOption) *PendingLogEntryMutation {
+	m := &PendingLogEntryMutation{
+		config:        c,
+		op:            op,
+		typ:           TypePendingLogEntry,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withPendingLogEntryID sets the ID field of the mutation.
+func withPendingLogEntryID(id int) pendinglogentryOption {
+	return func(m *PendingLogEntryMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *PendingLogEntry
+		)
+		m.oldValue = func(ctx context.Context) (*PendingLogEntry, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().PendingLogEntry.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withPendingLogEntry sets the old PendingLogEntry of the mutation.
+func withPendingLogEntry(node *PendingLogEntry) pendinglogentryOption {
+	return func(m *PendingLogEntryMutation) {
+		m.oldValue = func(context.Context) (*PendingLogEntry, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m PendingLogEntryMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m PendingLogEntryMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *PendingLogEntryMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *PendingLogEntryMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().PendingLogEntry.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetAccountID sets the "account_id" field.
+func (m *PendingLogEntryMutation) SetAccountID(i int64) {
+	m.account_id = &i
+	m.addaccount_id = nil
+}
+
+// AccountID returns the value of the "account_id" field in the mutation.
+func (m *PendingLogEntryMutation) AccountID() (r int64, exists bool) {
+	v := m.account_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAccountID returns the old "account_id" field's value of the PendingLogEntry entity.
+// If the PendingLogEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PendingLogEntryMutation) OldAccountID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAccountID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAccountID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAccountID: %w", err)
+	}
+	return oldValue.AccountID, nil
+}
+
+// AddAccountID adds i to the "account_id" field.
+func (m *PendingLogEntryMutation) AddAccountID(i int64) {
+	if m.addaccount_id != nil {
+		*m.addaccount_id += i
+	} else {
+		m.addaccount_id = &i
+	}
+}
+
+// AddedAccountID returns the value that was added to the "account_id" field in this mutation.
+func (m *PendingLogEntryMutation) AddedAccountID() (r int64, exists bool) {
+	v := m.addaccount_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearAccountID clears the value of the "account_id" field.
+func (m *PendingLogEntryMutation) ClearAccountID() {
+	m.account_id = nil
+	m.addaccount_id = nil
+	m.clearedFields[pendinglogentry.FieldAccountID] = struct{}{}
+}
+
+// AccountIDCleared returns if the "account_id" field was cleared in this mutation.
+func (m *PendingLogEntryMutation) AccountIDCleared() bool {
+	_, ok := m.clearedFields[pendinglogentry.FieldAccountID]
+	return ok
+}
+
+// ResetAccountID resets all changes to the "account_id" field.
+func (m *PendingLogEntryMutation) ResetAccountID() {
+	m.account_id = nil
+	m.addaccount_id = nil
+	delete(m.clearedFields, pendinglogentry.FieldAccountID)
+}
+
+// SetActorRole sets the "actor_role" field.
+func (m *PendingLogEntryMutation) SetActorRole(s string) {
+	m.actor_role = &s
+}
+
+// ActorRole returns the value of the "actor_role" field in the mutation.
+func (m *PendingLogEntryMutation) ActorRole() (r string, exists bool) {
+	v := m.actor_role
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldActorRole returns the old "actor_role" field's value of the PendingLogEntry entity.
+// If the PendingLogEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PendingLogEntryMutation) OldActorRole(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldActorRole is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldActorRole requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldActorRole: %w", err)
+	}
+	return oldValue.ActorRole, nil
+}
+
+// ClearActorRole clears the value of the "actor_role" field.
+func (m *PendingLogEntryMutation) ClearActorRole() {
+	m.actor_role = nil
+	m.clearedFields[pendinglogentry.FieldActorRole] = struct{}{}
+}
+
+// ActorRoleCleared returns if the "actor_role" field was cleared in this mutation.
+func (m *PendingLogEntryMutation) ActorRoleCleared() bool {
+	_, ok := m.clearedFields[pendinglogentry.FieldActorRole]
+	return ok
+}
+
+// ResetActorRole resets all changes to the "actor_role" field.
+func (m *PendingLogEntryMutation) ResetActorRole() {
+	m.actor_role = nil
+	delete(m.clearedFields, pendinglogentry.FieldActorRole)
+}
+
+// SetPatientID sets the "patient_id" field.
+func (m *PendingLogEntryMutation) SetPatientID(u uuid.UUID) {
+	m.patient_id = &u
+}
+
+// PatientID returns the value of the "patient_id" field in the mutation.
+func (m *PendingLogEntryMutation) PatientID() (r uuid.UUID, exists bool) {
+	v := m.patient_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPatientID returns the old "patient_id" field's value of the PendingLogEntry entity.
+// If the PendingLogEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PendingLogEntryMutation) OldPatientID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPatientID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPatientID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPatientID: %w", err)
+	}
+	return oldValue.PatientID, nil
+}
+
+// ClearPatientID clears the value of the "patient_id" field.
+func (m *PendingLogEntryMutation) ClearPatientID() {
+	m.patient_id = nil
+	m.clearedFields[pendinglogentry.FieldPatientID] = struct{}{}
+}
+
+// PatientIDCleared returns if the "patient_id" field was cleared in this mutation.
+func (m *PendingLogEntryMutation) PatientIDCleared() bool {
+	_, ok := m.clearedFields[pendinglogentry.FieldPatientID]
+	return ok
+}
+
+// ResetPatientID resets all changes to the "patient_id" field.
+func (m *PendingLogEntryMutation) ResetPatientID() {
+	m.patient_id = nil
+	delete(m.clearedFields, pendinglogentry.FieldPatientID)
+}
+
+// SetEpisodeID sets the "episode_id" field.
+func (m *PendingLogEntryMutation) SetEpisodeID(u uuid.UUID) {
+	m.episode_id = &u
+}
+
+// EpisodeID returns the value of the "episode_id" field in the mutation.
+func (m *PendingLogEntryMutation) EpisodeID() (r uuid.UUID, exists bool) {
+	v := m.episode_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEpisodeID returns the old "episode_id" field's value of the PendingLogEntry entity.
+// If the PendingLogEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PendingLogEntryMutation) OldEpisodeID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEpisodeID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEpisodeID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEpisodeID: %w", err)
+	}
+	return oldValue.EpisodeID, nil
+}
+
+// ClearEpisodeID clears the value of the "episode_id" field.
+func (m *PendingLogEntryMutation) ClearEpisodeID() {
+	m.episode_id = nil
+	m.clearedFields[pendinglogentry.FieldEpisodeID] = struct{}{}
+}
+
+// EpisodeIDCleared returns if the "episode_id" field was cleared in this mutation.
+func (m *PendingLogEntryMutation) EpisodeIDCleared() bool {
+	_, ok := m.clearedFields[pendinglogentry.FieldEpisodeID]
+	return ok
+}
+
+// ResetEpisodeID resets all changes to the "episode_id" field.
+func (m *PendingLogEntryMutation) ResetEpisodeID() {
+	m.episode_id = nil
+	delete(m.clearedFields, pendinglogentry.FieldEpisodeID)
+}
+
+// SetAction sets the "action" field.
+func (m *PendingLogEntryMutation) SetAction(s string) {
+	m.action = &s
+}
+
+// Action returns the value of the "action" field in the mutation.
+func (m *PendingLogEntryMutation) Action() (r string, exists bool) {
+	v := m.action
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAction returns the old "action" field's value of the PendingLogEntry entity.
+// If the PendingLogEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PendingLogEntryMutation) OldAction(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAction is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAction requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAction: %w", err)
+	}
+	return oldValue.Action, nil
+}
+
+// ResetAction resets all changes to the "action" field.
+func (m *PendingLogEntryMutation) ResetAction() {
+	m.action = nil
+}
+
+// SetResult sets the "result" field.
+func (m *PendingLogEntryMutation) SetResult(s string) {
+	m.result = &s
+}
+
+// Result returns the value of the "result" field in the mutation.
+func (m *PendingLogEntryMutation) Result() (r string, exists bool) {
+	v := m.result
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResult returns the old "result" field's value of the PendingLogEntry entity.
+// If the PendingLogEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PendingLogEntryMutation) OldResult(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResult is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResult requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResult: %w", err)
+	}
+	return oldValue.Result, nil
+}
+
+// ResetResult resets all changes to the "result" field.
+func (m *PendingLogEntryMutation) ResetResult() {
+	m.result = nil
+}
+
+// SetEntityType sets the "entity_type" field.
+func (m *PendingLogEntryMutation) SetEntityType(s string) {
+	m.entity_type = &s
+}
+
+// EntityType returns the value of the "entity_type" field in the mutation.
+func (m *PendingLogEntryMutation) EntityType() (r string, exists bool) {
+	v := m.entity_type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEntityType returns the old "entity_type" field's value of the PendingLogEntry entity.
+// If the PendingLogEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PendingLogEntryMutation) OldEntityType(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEntityType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEntityType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEntityType: %w", err)
+	}
+	return oldValue.EntityType, nil
+}
+
+// ClearEntityType clears the value of the "entity_type" field.
+func (m *PendingLogEntryMutation) ClearEntityType() {
+	m.entity_type = nil
+	m.clearedFields[pendinglogentry.FieldEntityType] = struct{}{}
+}
+
+// EntityTypeCleared returns if the "entity_type" field was cleared in this mutation.
+func (m *PendingLogEntryMutation) EntityTypeCleared() bool {
+	_, ok := m.clearedFields[pendinglogentry.FieldEntityType]
+	return ok
+}
+
+// ResetEntityType resets all changes to the "entity_type" field.
+func (m *PendingLogEntryMutation) ResetEntityType() {
+	m.entity_type = nil
+	delete(m.clearedFields, pendinglogentry.FieldEntityType)
+}
+
+// SetEntityID sets the "entity_id" field.
+func (m *PendingLogEntryMutation) SetEntityID(s string) {
+	m.entity_id = &s
+}
+
+// EntityID returns the value of the "entity_id" field in the mutation.
+func (m *PendingLogEntryMutation) EntityID() (r string, exists bool) {
+	v := m.entity_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEntityID returns the old "entity_id" field's value of the PendingLogEntry entity.
+// If the PendingLogEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PendingLogEntryMutation) OldEntityID(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEntityID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEntityID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEntityID: %w", err)
+	}
+	return oldValue.EntityID, nil
+}
+
+// ClearEntityID clears the value of the "entity_id" field.
+func (m *PendingLogEntryMutation) ClearEntityID() {
+	m.entity_id = nil
+	m.clearedFields[pendinglogentry.FieldEntityID] = struct{}{}
+}
+
+// EntityIDCleared returns if the "entity_id" field was cleared in this mutation.
+func (m *PendingLogEntryMutation) EntityIDCleared() bool {
+	_, ok := m.clearedFields[pendinglogentry.FieldEntityID]
+	return ok
+}
+
+// ResetEntityID resets all changes to the "entity_id" field.
+func (m *PendingLogEntryMutation) ResetEntityID() {
+	m.entity_id = nil
+	delete(m.clearedFields, pendinglogentry.FieldEntityID)
+}
+
+// SetMetadata sets the "metadata" field.
+func (m *PendingLogEntryMutation) SetMetadata(value map[string]interface{}) {
+	m.metadata = &value
+}
+
+// Metadata returns the value of the "metadata" field in the mutation.
+func (m *PendingLogEntryMutation) Metadata() (r map[string]interface{}, exists bool) {
+	v := m.metadata
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMetadata returns the old "metadata" field's value of the PendingLogEntry entity.
+// If the PendingLogEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PendingLogEntryMutation) OldMetadata(ctx context.Context) (v map[string]interface{}, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMetadata is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMetadata requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMetadata: %w", err)
+	}
+	return oldValue.Metadata, nil
+}
+
+// ResetMetadata resets all changes to the "metadata" field.
+func (m *PendingLogEntryMutation) ResetMetadata() {
+	m.metadata = nil
+}
+
+// SetOccurredAt sets the "occurred_at" field.
+func (m *PendingLogEntryMutation) SetOccurredAt(t time.Time) {
+	m.occurred_at = &t
+}
+
+// OccurredAt returns the value of the "occurred_at" field in the mutation.
+func (m *PendingLogEntryMutation) OccurredAt() (r time.Time, exists bool) {
+	v := m.occurred_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOccurredAt returns the old "occurred_at" field's value of the PendingLogEntry entity.
+// If the PendingLogEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PendingLogEntryMutation) OldOccurredAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOccurredAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOccurredAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOccurredAt: %w", err)
+	}
+	return oldValue.OccurredAt, nil
+}
+
+// ResetOccurredAt resets all changes to the "occurred_at" field.
+func (m *PendingLogEntryMutation) ResetOccurredAt() {
+	m.occurred_at = nil
+}
+
+// SetIsReported sets the "is_reported" field.
+func (m *PendingLogEntryMutation) SetIsReported(b bool) {
+	m.is_reported = &b
+}
+
+// IsReported returns the value of the "is_reported" field in the mutation.
+func (m *PendingLogEntryMutation) IsReported() (r bool, exists bool) {
+	v := m.is_reported
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIsReported returns the old "is_reported" field's value of the PendingLogEntry entity.
+// If the PendingLogEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PendingLogEntryMutation) OldIsReported(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIsReported is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIsReported requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIsReported: %w", err)
+	}
+	return oldValue.IsReported, nil
+}
+
+// ResetIsReported resets all changes to the "is_reported" field.
+func (m *PendingLogEntryMutation) ResetIsReported() {
+	m.is_reported = nil
+}
+
+// Where appends a list predicates to the PendingLogEntryMutation builder.
+func (m *PendingLogEntryMutation) Where(ps ...predicate.PendingLogEntry) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the PendingLogEntryMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *PendingLogEntryMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.PendingLogEntry, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *PendingLogEntryMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *PendingLogEntryMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (PendingLogEntry).
+func (m *PendingLogEntryMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *PendingLogEntryMutation) Fields() []string {
+	fields := make([]string, 0, 11)
+	if m.account_id != nil {
+		fields = append(fields, pendinglogentry.FieldAccountID)
+	}
+	if m.actor_role != nil {
+		fields = append(fields, pendinglogentry.FieldActorRole)
+	}
+	if m.patient_id != nil {
+		fields = append(fields, pendinglogentry.FieldPatientID)
+	}
+	if m.episode_id != nil {
+		fields = append(fields, pendinglogentry.FieldEpisodeID)
+	}
+	if m.action != nil {
+		fields = append(fields, pendinglogentry.FieldAction)
+	}
+	if m.result != nil {
+		fields = append(fields, pendinglogentry.FieldResult)
+	}
+	if m.entity_type != nil {
+		fields = append(fields, pendinglogentry.FieldEntityType)
+	}
+	if m.entity_id != nil {
+		fields = append(fields, pendinglogentry.FieldEntityID)
+	}
+	if m.metadata != nil {
+		fields = append(fields, pendinglogentry.FieldMetadata)
+	}
+	if m.occurred_at != nil {
+		fields = append(fields, pendinglogentry.FieldOccurredAt)
+	}
+	if m.is_reported != nil {
+		fields = append(fields, pendinglogentry.FieldIsReported)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *PendingLogEntryMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case pendinglogentry.FieldAccountID:
+		return m.AccountID()
+	case pendinglogentry.FieldActorRole:
+		return m.ActorRole()
+	case pendinglogentry.FieldPatientID:
+		return m.PatientID()
+	case pendinglogentry.FieldEpisodeID:
+		return m.EpisodeID()
+	case pendinglogentry.FieldAction:
+		return m.Action()
+	case pendinglogentry.FieldResult:
+		return m.Result()
+	case pendinglogentry.FieldEntityType:
+		return m.EntityType()
+	case pendinglogentry.FieldEntityID:
+		return m.EntityID()
+	case pendinglogentry.FieldMetadata:
+		return m.Metadata()
+	case pendinglogentry.FieldOccurredAt:
+		return m.OccurredAt()
+	case pendinglogentry.FieldIsReported:
+		return m.IsReported()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *PendingLogEntryMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case pendinglogentry.FieldAccountID:
+		return m.OldAccountID(ctx)
+	case pendinglogentry.FieldActorRole:
+		return m.OldActorRole(ctx)
+	case pendinglogentry.FieldPatientID:
+		return m.OldPatientID(ctx)
+	case pendinglogentry.FieldEpisodeID:
+		return m.OldEpisodeID(ctx)
+	case pendinglogentry.FieldAction:
+		return m.OldAction(ctx)
+	case pendinglogentry.FieldResult:
+		return m.OldResult(ctx)
+	case pendinglogentry.FieldEntityType:
+		return m.OldEntityType(ctx)
+	case pendinglogentry.FieldEntityID:
+		return m.OldEntityID(ctx)
+	case pendinglogentry.FieldMetadata:
+		return m.OldMetadata(ctx)
+	case pendinglogentry.FieldOccurredAt:
+		return m.OldOccurredAt(ctx)
+	case pendinglogentry.FieldIsReported:
+		return m.OldIsReported(ctx)
+	}
+	return nil, fmt.Errorf("unknown PendingLogEntry field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *PendingLogEntryMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case pendinglogentry.FieldAccountID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAccountID(v)
+		return nil
+	case pendinglogentry.FieldActorRole:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetActorRole(v)
+		return nil
+	case pendinglogentry.FieldPatientID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPatientID(v)
+		return nil
+	case pendinglogentry.FieldEpisodeID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEpisodeID(v)
+		return nil
+	case pendinglogentry.FieldAction:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAction(v)
+		return nil
+	case pendinglogentry.FieldResult:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResult(v)
+		return nil
+	case pendinglogentry.FieldEntityType:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEntityType(v)
+		return nil
+	case pendinglogentry.FieldEntityID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEntityID(v)
+		return nil
+	case pendinglogentry.FieldMetadata:
+		v, ok := value.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMetadata(v)
+		return nil
+	case pendinglogentry.FieldOccurredAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOccurredAt(v)
+		return nil
+	case pendinglogentry.FieldIsReported:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIsReported(v)
+		return nil
+	}
+	return fmt.Errorf("unknown PendingLogEntry field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *PendingLogEntryMutation) AddedFields() []string {
+	var fields []string
+	if m.addaccount_id != nil {
+		fields = append(fields, pendinglogentry.FieldAccountID)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *PendingLogEntryMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case pendinglogentry.FieldAccountID:
+		return m.AddedAccountID()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *PendingLogEntryMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case pendinglogentry.FieldAccountID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAccountID(v)
+		return nil
+	}
+	return fmt.Errorf("unknown PendingLogEntry numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *PendingLogEntryMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(pendinglogentry.FieldAccountID) {
+		fields = append(fields, pendinglogentry.FieldAccountID)
+	}
+	if m.FieldCleared(pendinglogentry.FieldActorRole) {
+		fields = append(fields, pendinglogentry.FieldActorRole)
+	}
+	if m.FieldCleared(pendinglogentry.FieldPatientID) {
+		fields = append(fields, pendinglogentry.FieldPatientID)
+	}
+	if m.FieldCleared(pendinglogentry.FieldEpisodeID) {
+		fields = append(fields, pendinglogentry.FieldEpisodeID)
+	}
+	if m.FieldCleared(pendinglogentry.FieldEntityType) {
+		fields = append(fields, pendinglogentry.FieldEntityType)
+	}
+	if m.FieldCleared(pendinglogentry.FieldEntityID) {
+		fields = append(fields, pendinglogentry.FieldEntityID)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *PendingLogEntryMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *PendingLogEntryMutation) ClearField(name string) error {
+	switch name {
+	case pendinglogentry.FieldAccountID:
+		m.ClearAccountID()
+		return nil
+	case pendinglogentry.FieldActorRole:
+		m.ClearActorRole()
+		return nil
+	case pendinglogentry.FieldPatientID:
+		m.ClearPatientID()
+		return nil
+	case pendinglogentry.FieldEpisodeID:
+		m.ClearEpisodeID()
+		return nil
+	case pendinglogentry.FieldEntityType:
+		m.ClearEntityType()
+		return nil
+	case pendinglogentry.FieldEntityID:
+		m.ClearEntityID()
+		return nil
+	}
+	return fmt.Errorf("unknown PendingLogEntry nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *PendingLogEntryMutation) ResetField(name string) error {
+	switch name {
+	case pendinglogentry.FieldAccountID:
+		m.ResetAccountID()
+		return nil
+	case pendinglogentry.FieldActorRole:
+		m.ResetActorRole()
+		return nil
+	case pendinglogentry.FieldPatientID:
+		m.ResetPatientID()
+		return nil
+	case pendinglogentry.FieldEpisodeID:
+		m.ResetEpisodeID()
+		return nil
+	case pendinglogentry.FieldAction:
+		m.ResetAction()
+		return nil
+	case pendinglogentry.FieldResult:
+		m.ResetResult()
+		return nil
+	case pendinglogentry.FieldEntityType:
+		m.ResetEntityType()
+		return nil
+	case pendinglogentry.FieldEntityID:
+		m.ResetEntityID()
+		return nil
+	case pendinglogentry.FieldMetadata:
+		m.ResetMetadata()
+		return nil
+	case pendinglogentry.FieldOccurredAt:
+		m.ResetOccurredAt()
+		return nil
+	case pendinglogentry.FieldIsReported:
+		m.ResetIsReported()
+		return nil
+	}
+	return fmt.Errorf("unknown PendingLogEntry field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *PendingLogEntryMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *PendingLogEntryMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *PendingLogEntryMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *PendingLogEntryMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *PendingLogEntryMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *PendingLogEntryMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *PendingLogEntryMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown PendingLogEntry unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *PendingLogEntryMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown PendingLogEntry edge %s", name)
 }
 
 // PermissionNodeMutation represents an operation that mutates the PermissionNode nodes in the graph.
