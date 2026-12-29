@@ -4,21 +4,23 @@ import (
 	"context"
 	"strings"
 
+	"github.com/google/uuid"
+
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/clinicalrecord"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rest"
-	"preludehealth/backend/internal/platform/settings"
 )
 
 type FitnessInput struct {
-	IsFit                  bool     `json:"is_fit"`
-	Reason                 string   `json:"reason" minLength:"1" pattern:"\\S" maxLength:"2000"`
-	Comorbidities          []string `json:"comorbidities" maxItems:"50" doc:"Empty when there are none"`
-	CurrentMedicines       []string `json:"current_medicines" maxItems:"50" doc:"Empty when there are none"`
-	DischargePaperIssuer   string   `json:"discharge_paper_issuer,omitempty" maxLength:"200"`
-	DischargePaperDate     string   `json:"discharge_paper_date,omitempty" format:"date"`
-	NoDischargePaperReason string   `json:"no_discharge_paper_reason,omitempty" maxLength:"500"`
+	IsFit                  bool       `json:"is_fit"`
+	Reason                 string     `json:"reason" minLength:"1" pattern:"\\S" maxLength:"2000"`
+	Comorbidities          []string   `json:"comorbidities" maxItems:"50" doc:"Empty when there are none"`
+	CurrentMedicines       []string   `json:"current_medicines" maxItems:"50" doc:"Empty when there are none"`
+	DischargePaperFileID   *uuid.UUID `json:"discharge_paper_file_id,omitempty" doc:"From /api/discharge-paper-files, or from an earlier examination of the same patient. Needs the issuer and the date"`
+	DischargePaperIssuer   string     `json:"discharge_paper_issuer,omitempty" maxLength:"200"`
+	DischargePaperDate     string     `json:"discharge_paper_date,omitempty" format:"date"`
+	NoDischargePaperReason string     `json:"no_discharge_paper_reason,omitempty" maxLength:"500"`
 }
 
 func (f *Feature) checkFitness(ctx context.Context, actor care.Actor, in *ExamineInput) error {
@@ -36,29 +38,11 @@ func (f *Feature) checkFitness(ctx context.Context, actor care.Actor, in *Examin
 	if !isAnswered(fitness.CurrentMedicines) {
 		return rest.Invalid("outpatient_fitness.current_medicines", "Hãy ghi thuốc đang dùng hoặc chọn Không có.")
 	}
-	if fitness.DischargePaperDate != "" && care.ParseDay(fitness.DischargePaperDate).After(f.Today()) {
-		return rest.Invalid("outpatient_fitness.discharge_paper_date", "Ngày này chưa đến.")
-	}
-	if !fitness.IsFit {
-		return nil
-	}
-	if body.IsNewStrokeSuspected || body.IsStroke && isFresh(in.onset(), body.OnsetHourUnknown, f.Now()) {
+	isEmergencyNow := body.IsNewStrokeSuspected || body.IsStroke && isFresh(in.onset(), body.OnsetHourUnknown, f.Now())
+	if fitness.IsFit && isEmergencyNow {
 		return rest.Invalid("outpatient_fitness.is_fit", "Đây là tình huống khẩn cấp nên chưa an toàn để điều trị ngoại trú.")
 	}
-	if strings.TrimSpace(fitness.DischargePaperIssuer) != "" && fitness.DischargePaperDate != "" {
-		return nil
-	}
-	isRequired, err := settings.Allows(ctx, f.DB, "discharge_paper_required")
-	if err != nil {
-		return err
-	}
-	if isRequired {
-		return rest.Invalid("outpatient_fitness.discharge_paper_issuer", "Phòng khám yêu cầu giấy ra viện: hãy ghi nơi cấp và ngày cấp.")
-	}
-	if strings.TrimSpace(fitness.NoDischargePaperReason) == "" {
-		return rest.Invalid("outpatient_fitness.no_discharge_paper_reason", "Hãy ghi lý do chưa có giấy ra viện.")
-	}
-	return nil
+	return f.checkDischargePaper(ctx, fitness)
 }
 
 func isAnswered(lines []string) bool {
@@ -71,6 +55,7 @@ func isAnswered(lines []string) bool {
 func setFitness(create *ent.ClinicalRecordCreate, fitness *FitnessInput) {
 	create.SetIsOutpatientFit(fitness.IsFit).SetOutpatientFitReason(strings.TrimSpace(fitness.Reason)).
 		SetComorbidities(withoutBlanks(fitness.Comorbidities)).SetCurrentMedicines(withoutBlanks(fitness.CurrentMedicines)).
+		SetNillableDischargePaperFileID(fitness.DischargePaperFileID).
 		SetNillableDischargePaperIssuer(textOrNil(fitness.DischargePaperIssuer)).
 		SetNillableDischargePaperMissingReason(textOrNil(fitness.NoDischargePaperReason))
 	if fitness.DischargePaperDate != "" {

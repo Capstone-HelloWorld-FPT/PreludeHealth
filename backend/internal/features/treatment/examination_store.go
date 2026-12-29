@@ -63,6 +63,11 @@ func (f *Feature) storeExamination(
 		create.SetOnsetAt(in.onset()).SetOnsetHourUnknown(body.OnsetHourUnknown).SetOnsetEstimated(body.OnsetEstimated)
 	}
 	if body.OutpatientFitness != nil {
+		if paperID := body.OutpatientFitness.DischargePaperFileID; paperID != nil {
+			if err := f.checkDischargePaperFile(ctx, db, actor, cs, *paperID); err != nil {
+				return uuid.Nil, err
+			}
+		}
 		setFitness(create, body.OutpatientFitness)
 	}
 	record, err := create.Save(ctx)

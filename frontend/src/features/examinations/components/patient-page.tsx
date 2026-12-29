@@ -253,6 +253,11 @@ function Examinations({
                   key={examination.id}
                   examination={examination}
                   isLatest={i === 0}
+                  mayOpenPaper={
+                    isMain ||
+                    covered !== undefined ||
+                    access.nodes.includes("patients.roadmaps.view_all")
+                  }
                 />
               ))}
             </Group>

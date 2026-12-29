@@ -16,6 +16,8 @@ export type FitnessDraft = {
   issuer: string
   paperDate: string
   noPaper: string
+  paperFileId: string | null
+  paperFile: File | null
 }
 
 export function newFitness(last?: Fitness, inForce?: Fitness): FitnessDraft {
@@ -29,6 +31,8 @@ export function newFitness(last?: Fitness, inForce?: Fitness): FitnessDraft {
     issuer: inForce?.discharge_paper_issuer ?? "",
     paperDate: inForce?.discharge_paper_date ?? "",
     noPaper: inForce?.no_discharge_paper_reason ?? "",
+    paperFileId: inForce?.discharge_paper_file_id ?? null,
+    paperFile: null,
   }
 }
 
@@ -42,6 +46,7 @@ export function toFitnessInput(draft: FitnessDraft) {
       ? []
       : draft.comorbidities.split("\n"),
     current_medicines: draft.takesNoMedicine ? [] : draft.medicines.split("\n"),
+    discharge_paper_file_id: (issuer && draft.paperFileId) || undefined,
     discharge_paper_issuer: issuer || undefined,
     discharge_paper_date: (issuer && draft.paperDate) || undefined,
     no_discharge_paper_reason: issuer ? undefined : draft.noPaper || undefined,
@@ -108,14 +113,36 @@ export function FitnessFields({
             <Input {...field("issuer")} maxLength={200} />
           </Labelled>
           {value.issuer ? (
-            <Labelled label="Ngày cấp" htmlFor={`${id}-paperDate`}>
-              <Input
-                {...field("paperDate")}
-                type="date"
-                required
-                max={clinicToday()}
-              />
-            </Labelled>
+            <>
+              <Labelled label="Ngày cấp" htmlFor={`${id}-paperDate`}>
+                <Input
+                  {...field("paperDate")}
+                  type="date"
+                  required
+                  max={clinicToday()}
+                />
+              </Labelled>
+              <div className="space-y-2 sm:col-span-2">
+                <Labelled
+                  label="Ảnh hoặc bản quét giấy ra viện"
+                  htmlFor={`${id}-paperFile`}
+                >
+                  <Input
+                    id={`${id}-paperFile`}
+                    type="file"
+                    accept="application/pdf,image/jpeg,image/png"
+                    onChange={(event) =>
+                      set({ paperFile: event.target.files?.[0] ?? null })
+                    }
+                  />
+                </Labelled>
+                {value.paperFileId && !value.paperFile && (
+                  <p className="text-sm text-muted-foreground">
+                    Đang dùng ảnh đã lưu. Chọn tệp khác để thay.
+                  </p>
+                )}
+              </div>
+            </>
           ) : (
             <Labelled
               label="Lý do không có giấy ra viện"

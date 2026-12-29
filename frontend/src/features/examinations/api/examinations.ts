@@ -1,6 +1,6 @@
-import { queryOptions } from "@tanstack/react-query"
+import { queryOptions, useMutation } from "@tanstack/react-query"
 
-import { apiFetch } from "@/features/auth"
+import { apiError, apiFetch, authFetch } from "@/features/auth"
 import { clinicToday, homeKeys, retry } from "@/features/home"
 import type {
   AffectedSide,
@@ -26,6 +26,7 @@ export type Fitness = {
   reason: string
   comorbidities: Array<string>
   current_medicines: Array<string>
+  discharge_paper_file_id: string | null
   discharge_paper_issuer: string | null
   discharge_paper_date: string | null
   no_discharge_paper_reason: string | null
@@ -138,3 +139,15 @@ export const examinationQueries = {
       },
     }),
 }
+
+export const useUploadDischargePaper = () =>
+  useMutation({
+    mutationFn: async (file: File) => {
+      const response = await authFetch("/api/discharge-paper-files", {
+        method: "POST",
+        body: file,
+      })
+      if (!response.ok) throw await apiError(response)
+      return ((await response.json()) as { file_id: string }).file_id
+    },
+  })

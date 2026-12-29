@@ -1,6 +1,8 @@
 package api_test
 
 import (
+	"maps"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -179,4 +181,66 @@ func TestNoIllnessAndNoMedicineIsAnAnswer(t *testing.T) {
 		record(M{field: []string{" "}}).want(422)
 		record(M{field: []string{}}).want(201)
 	}
+}
+
+const paperFiles = "/api/discharge-paper-files"
+
+func withPaper(file uuid.UUID, change M) M {
+	paper := M{"discharge_paper_issuer": "Bệnh viện A", "discharge_paper_date": "2020-01-31", "discharge_paper_file_id": file}
+	maps.Copy(paper, change)
+	return M{"outpatient_fitness": fitness(paper)}
+}
+
+func TestADischargePaperIsAFileOfItsOwn(t *testing.T) {
+	a := newClinicApp(t)
+	p := a.treat()
+	a.attach(p.account, paperFiles, "%PDF-1.7 paper").want(403)
+	a.attach(p.doctor, paperFiles, "just words").want(422)
+	a.attach(p.doctor, paperFiles, "%PDF-"+strings.Repeat("x", 10<<20)).want(413)
+
+	file := a.attach(p.doctor, paperFiles, "%PDF-1.7 paper").want(201).id("file_id")
+	other := a.treat()
+	record := func(who *treated, change M) response {
+		return a.post(who.doctor, who.path("/examinations"), who.examination(change))
+	}
+	record(other, withPaper(file, nil)).want(422)
+	record(p, withPaper(file, M{"discharge_paper_issuer": ""})).want(422)
+	consent := a.uploadConsent(p.doctor, "%PDF-1.7 signed").want(201).id("file_id")
+	record(p, withPaper(consent, nil)).want(422)
+
+	first := record(p, withPaper(file, nil)).want(201).is("examination.outpatient_fitness.discharge_paper_file_id", file).id("examination.id")
+	record(p, withPaper(file, nil)).want(201)
+	sameDoctor := a.treatBy(p.doctor)
+	record(sameDoctor, withPaper(file, nil)).want(422)
+
+	path := "/api/examinations/" + first.String() + "/discharge-paper"
+	shown := a.get(p.doctor, path).want(200)
+	isPrivate := shown.Header().Get("Cache-Control") == "private, no-store"
+	a.check(shown.Body.String() == "%PDF-1.7 paper" && isPrivate, "the paper isn't what the doctor attached")
+	physio := a.therapist("physical")
+	p.assign(physio, "physical")
+	for _, who := range []person{physio, a.doctor(), p.account} {
+		a.get(who, path).want(403)
+	}
+	views := a.logged("record.viewed")
+	a.get(a.person(headMay...), path).want(200)
+	a.check(a.logged("record.viewed") == views+1, "nobody knows that the head looked at it")
+
+	without := record(p, M{"outpatient_fitness": fitness(nil)}).want(201).id("examination.id")
+	a.get(p.doctor, "/api/examinations/"+without.String()+"/discharge-paper").want(404)
+}
+
+func TestTheClinicMayInsistOnThePhotoOfTheDischargePaper(t *testing.T) {
+	a := newApp(t)
+	p := a.treat()
+	a.set("discharge_paper_required", "true")
+	file := uuid.New()
+	a.fakes.UsableFiles = []uuid.UUID{file}
+	record := func(change M) response { return a.post(p.doctor, p.path("/examinations"), p.examination(change)) }
+
+	noPhoto := withPaper(file, nil)
+	delete(noPhoto["outpatient_fitness"].(M), "discharge_paper_file_id")
+	record(noPhoto).want(422)
+	record(withPaper(file, nil)).want(201)
+	record(M{"outpatient_fitness": fitness(M{"is_fit": false})}).want(201)
 }

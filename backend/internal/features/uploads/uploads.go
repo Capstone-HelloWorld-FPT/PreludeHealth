@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
+	"preludehealth/backend/ent/clinicalrecord"
 	"preludehealth/backend/ent/treatmentconsent"
 	"preludehealth/backend/ent/upload"
 	"preludehealth/backend/internal/platform/audit"
@@ -31,8 +32,12 @@ type Feature struct {
 }
 
 func (f *Feature) Register(mux *http.ServeMux, authenticator *authn.Authenticator) {
-	mux.HandleFunc("POST /api/treatment-consent-files", authenticator.Handler(f.store))
-	mux.HandleFunc("GET /api/treatment-consents/{id}/file", authenticator.Handler(f.show))
+	storeConsent := f.store(upload.KindTreatmentConsent, rbac.TreatmentConsentsRecord, rbac.RoadmapsApprove)
+	mux.HandleFunc("POST /api/treatment-consent-files", authenticator.Handler(storeConsent))
+	mux.HandleFunc("GET /api/treatment-consents/{id}/file", authenticator.Handler(f.showConsent))
+	storeDischargePaper := f.store(upload.KindDischargePaper, rbac.VisitsManage)
+	mux.HandleFunc("POST /api/discharge-paper-files", authenticator.Handler(storeDischargePaper))
+	mux.HandleFunc("GET /api/examinations/{id}/discharge-paper", authenticator.Handler(f.showDischargePaper))
 }
 
 // Files is care.Files on the uploads table.
@@ -41,8 +46,8 @@ type Files struct{}
 var _ care.Files = Files{}
 
 func (Files) IsUsable(ctx context.Context, db *ent.Client, id uuid.UUID, kind string, accountID int64) (bool, error) {
-	// Two decisions with the same file wait for each other here.
-	_, err := db.Upload.Query().
+	// Two entries with the same file wait for each other here.
+	file, err := db.Upload.Query().
 		Where(upload.IDEQ(id), upload.KindEQ(upload.Kind(kind)), upload.UploadedByEQ(accountID)).ForUpdate().Only(ctx)
 	if ent.IsNotFound(err) {
 		return false, nil
@@ -50,59 +55,66 @@ func (Files) IsUsable(ctx context.Context, db *ent.Client, id uuid.UUID, kind st
 	if err != nil {
 		return false, err
 	}
-	// One signature proves one decision.
-	isUsed, err := db.TreatmentConsent.Query().Where(treatmentconsent.EvidenceFileIDEQ(id)).Exist(ctx)
+	isUsed := false
+	if file.Kind == upload.KindDischargePaper {
+		isUsed, err = db.ClinicalRecord.Query().Where(clinicalrecord.DischargePaperFileIDEQ(id)).Exist(ctx)
+	} else {
+		// One signature proves one decision.
+		isUsed, err = db.TreatmentConsent.Query().Where(treatmentconsent.EvidenceFileIDEQ(id)).Exist(ctx)
+	}
 	return !isUsed, err
 }
 
 func keyOf(id uuid.UUID) string { return "uploads/" + id.String() }
 
 // store takes the file itself as the body, and reads its type from the content.
-func (f *Feature) store(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	p, _ := authn.FromContext(ctx)
-	if err := f.RequirePermission(ctx, p.Account, rbac.TreatmentConsentsRecord, rbac.RoadmapsApprove); err != nil {
-		fail(w, r, err)
-		return
-	}
-	content, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBytes))
-	if _, isTooLarge := errors.AsType[*http.MaxBytesError](err); isTooLarge {
-		authn.WriteProblem(w, http.StatusRequestEntityTooLarge, "Tệp lớn hơn 10 MB.")
-		return
-	}
-	if err != nil {
-		authn.WriteProblem(w, http.StatusBadRequest, "Không đọc được tệp tải lên.")
-		return
-	}
-	kind := http.DetectContentType(content)
-	if kind != "application/pdf" && kind != "image/jpeg" && kind != "image/png" {
-		authn.WriteProblem(w, http.StatusUnprocessableEntity, "Hãy đính kèm tệp PDF, JPEG hoặc PNG.")
-		return
-	}
-	id := uuid.Must(uuid.NewV7())
-	if err := f.Bucket.Put(ctx, keyOf(id), kind, bytes.NewReader(content), int64(len(content))); err != nil {
-		fail(w, r, err)
-		return
-	}
-	err = f.InTx(ctx, func(db *ent.Client) error {
-		err := db.Upload.Create().SetID(id).SetKind(upload.KindTreatmentConsent).SetContentType(kind).
-			SetSizeBytes(int64(len(content))).SetUploadedBy(p.Account.ID).SetCreatedAt(f.Now()).Exec(ctx)
-		if err != nil {
-			return err
+func (f *Feature) store(kind upload.Kind, anyOf ...rbac.Permission) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
+		p, _ := authn.FromContext(ctx)
+		if err := f.RequirePermission(ctx, p.Account, anyOf...); err != nil {
+			fail(w, r, err)
+			return
 		}
-		return audit.By(p.Account.ID, "upload.stored").On("upload", id).Record(ctx, db)
-	})
-	if err != nil {
-		fail(w, r, err)
-		return
+		content, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBytes))
+		if _, isTooLarge := errors.AsType[*http.MaxBytesError](err); isTooLarge {
+			authn.WriteProblem(w, http.StatusRequestEntityTooLarge, "Tệp lớn hơn 10 MB.")
+			return
+		}
+		if err != nil {
+			authn.WriteProblem(w, http.StatusBadRequest, "Không đọc được tệp tải lên.")
+			return
+		}
+		contentType := http.DetectContentType(content)
+		if contentType != "application/pdf" && contentType != "image/jpeg" && contentType != "image/png" {
+			authn.WriteProblem(w, http.StatusUnprocessableEntity, "Hãy đính kèm tệp PDF, JPEG hoặc PNG.")
+			return
+		}
+		id := uuid.Must(uuid.NewV7())
+		if err := f.Bucket.Put(ctx, keyOf(id), contentType, bytes.NewReader(content), int64(len(content))); err != nil {
+			fail(w, r, err)
+			return
+		}
+		err = f.InTx(ctx, func(db *ent.Client) error {
+			err := db.Upload.Create().SetID(id).SetKind(kind).SetContentType(contentType).
+				SetSizeBytes(int64(len(content))).SetUploadedBy(p.Account.ID).SetCreatedAt(f.Now()).Exec(ctx)
+			if err != nil {
+				return err
+			}
+			return audit.By(p.Account.ID, "upload.stored").On("upload", id).Record(ctx, db)
+		})
+		if err != nil {
+			fail(w, r, err)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
+		_ = json.NewEncoder(w).Encode(map[string]uuid.UUID{"file_id": id})
 	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
-	_ = json.NewEncoder(w).Encode(map[string]uuid.UUID{"file_id": id})
 }
 
-// show sends the signature behind a consent to those who may see the roadmap.
-func (f *Feature) show(w http.ResponseWriter, r *http.Request) {
+// showConsent sends the signature behind a consent to those who may see the roadmap.
+func (f *Feature) showConsent(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	p, _ := authn.FromContext(ctx)
 	id, err := uuid.Parse(r.PathValue("id"))
@@ -130,11 +142,16 @@ func (f *Feature) show(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
-	if consent.EvidenceFileID == nil {
+	f.send(w, r, consent.EvidenceFileID)
+}
+
+func (f *Feature) send(w http.ResponseWriter, r *http.Request, fileID *uuid.UUID) {
+	ctx := r.Context()
+	if fileID == nil {
 		authn.WriteProblem(w, http.StatusNotFound, "Không tìm thấy.")
 		return
 	}
-	file, err := f.DB.Upload.Get(ctx, *consent.EvidenceFileID)
+	file, err := f.DB.Upload.Get(ctx, *fileID)
 	if err != nil {
 		fail(w, r, err)
 		return
@@ -152,7 +169,7 @@ func (f *Feature) show(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
 	}
 	if _, err := io.Copy(w, content); err != nil {
-		slog.WarnContext(ctx, "consent file was not sent whole", "consent_id", id, "err", err)
+		slog.WarnContext(ctx, "file was not sent whole", "upload_id", file.ID, "err", err)
 	}
 }
 

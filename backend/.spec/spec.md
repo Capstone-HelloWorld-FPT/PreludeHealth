@@ -130,7 +130,7 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - Giai đoạn lâm sàng do bác sĩ chính ghi là `confirmed`, bác sĩ khám thay ghi chỉ là `proposed` (`PUT /api/examinations/{id}/clinical-stage`).
 - Giai đoạn đang có hiệu lực đổi thì lộ trình đang dùng thành cần xem lại, báo bác sĩ chính và KTV. Giai đoạn mới chỉ được đề nghị thì không đổi gì.
 - Mục tiêu điều trị (`GET/POST /api/episodes/{id}/treatment-goals`, `treatment/goals.go`): mỗi lần lưu là một phiên bản của cả bộ, gồm mong muốn của người bệnh và 1-10 mục tiêu, mỗi mục có việc cần làm được, cách đo và ngày xem lại. Bản `confirmed` mới nhất có giá trị. Bác sĩ khám thay chỉ đề nghị, và phải làm trước khi lưu lần khám vì lưu xong thì hết quyền. Đặt mục tiêu không đụng tới lộ trình.
-- Chỉ bác sĩ chính quyết định đủ điều kiện ngoại trú, kèm bệnh nền và thuốc đang dùng (danh sách rỗng nghĩa là không có, `null` hoặc toàn dòng trống bị từ chối). Quyết định còn hiệu lực qua các lần khám sau bỏ trống mục này, tới khi có cấp cứu hoặc nằm viện (`fitness_in_force`, `treatment/fitness.go`). Kết luận chưa đủ điều kiện thì lộ trình đang chạy tạm dừng, còn đợt điều trị vẫn mở tới khi nơi khác nhận người bệnh. Thiếu giấy ra viện thì phải ghi lý do, hoặc bị từ chối khi `discharge_paper_required` bật.
+- Chỉ bác sĩ chính quyết định đủ điều kiện ngoại trú, kèm bệnh nền và thuốc đang dùng (danh sách rỗng nghĩa là không có, `null` hoặc toàn dòng trống bị từ chối). Quyết định còn hiệu lực qua các lần khám sau bỏ trống mục này, tới khi có cấp cứu hoặc nằm viện (`fitness_in_force`, `treatment/fitness.go`). Kết luận chưa đủ điều kiện thì lộ trình đang chạy tạm dừng, còn đợt điều trị vẫn mở tới khi nơi khác nhận người bệnh. Thiếu giấy ra viện thì phải ghi lý do, hoặc bị từ chối khi `discharge_paper_required` bật: khi đó cần nơi cấp, ngày cấp và ảnh chụp (9.13).
 - Nghi đột quỵ mới hoặc khởi phát dưới 24 giờ là cấp cứu (`is_emergency`): vẫn lưu, nhưng không ghi được "đủ điều kiện ngoại trú", không duyệt được lộ trình và lộ trình đang chạy bị tạm dừng. Bác sĩ chính được báo gọi 113 dù ai khám và dù chưa có lộ trình (`treatment/emergencies.go`, nhật ký `examination.emergency_found`).
 - Chuyển viện xong thì người đã ghi lần khám cấp cứu, kể cả bác sĩ khám thay đã hết quyền xem hồ sơ, hoặc bác sĩ chính ghi lại (`PUT /api/examinations/{id}/hospital-transfer`): đợt điều trị thành đang nằm viện (9.4). Chỉ được với lần khám mới nhất. Không tự gắn lúc lưu, vì người bệnh có thể từ chối chuyển viện.
 - Người bệnh đang nằm viện (9.4) vẫn đặt lịch và khám được. Bác sĩ chính khám lại và ghi đủ điều kiện ngoại trú thì hết trạng thái nằm viện.
@@ -221,6 +221,8 @@ Permission chưa đủ để được chọn làm bác sĩ chính hay KTV: `PUT 
 
 ### 9.13 File làm bằng chứng (`uploads`)
 `POST /api/treatment-consent-files` nhận thẳng file (PDF, JPEG, PNG, tối đa 10 MB; loại đọc từ nội dung), lưu trong bucket riêng tư. Chỉ người tải lên dùng được file cho một lần đồng ý. Người xem được lộ trình tải lại qua `GET /api/treatment-consents/{id}/file`.
+
+Ảnh giấy ra viện dùng cùng cách: `POST /api/discharge-paper-files` (`patients.visits.manage`), rồi gắn vào lần khám bằng `outpatient_fitness.discharge_paper_file_id`. Các lần khám sau của cùng người bệnh dùng lại được; file của người khác thì không. `GET /api/examinations/{id}/discharge-paper` chỉ dành cho bác sĩ chính, bác sĩ khám thay và người có `patients.roadmaps.view_all`; KTV không mở được.
 
 ## 10. Thông báo (`notifications`)
 - `GET /api/me/notifications`, `PUT /api/me/notifications/{id}/read`: thông báo trong ứng dụng của chính tài khoản. Không gửi SMS.

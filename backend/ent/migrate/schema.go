@@ -2299,7 +2299,7 @@ var (
 	// UploadsColumns holds the columns for the "uploads" table.
 	UploadsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
-		{Name: "kind", Type: field.TypeEnum, Enums: []string{"treatment_consent"}},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"treatment_consent", "discharge_paper"}},
 		{Name: "content_type", Type: field.TypeString, Size: 50},
 		{Name: "size_bytes", Type: field.TypeInt64},
 		{Name: "created_at", Type: field.TypeTime},

@@ -23,13 +23,17 @@ import {
 } from "@/features/home"
 import type { ClinicalStage } from "@/features/home"
 
+import { useUploadDischargePaper } from "../api/examinations"
 import type { Answer, Examination, Fitness } from "../api/examinations"
 import { toFindings } from "../findings"
 import type { Answers } from "../findings"
 import { FindingFields } from "./finding-fields"
 import { FitnessFields, newFitness, toFitnessInput } from "./fitness-fields"
+import type { FitnessDraft } from "./fitness-fields"
 import { TimeStageFields } from "./time-stage-fields"
 import type { TimeStageOverride } from "./time-stage-fields"
+
+type SaveOptions = { isToAssess?: boolean; isDiagnosisOnly?: boolean }
 
 const DAY = 24 * 60 * 60 * 1000
 const yesNo: Record<Answer, string> = { yes: "Có", no: "Không" }
@@ -103,7 +107,8 @@ export function ExaminationForm({
     onDone: ({ examination }) =>
       examination.is_emergency ? onEmergency(examination) : onSavedToAssess?.(),
   })
-  const isPending = save.isPending || saveToAssess.isPending
+  const upload = useUploadDischargePaper()
+  const isPending = upload.isPending || save.isPending || saveToAssess.isPending
   const [lacksDiagnosis, setLacksDiagnosis] = useState(false)
 
   const isStroke = stroke === "yes"
@@ -130,7 +135,29 @@ export function ExaminationForm({
   })
   const score = (value: string) => (value ? Number(value) : undefined)
 
-  function submit({ isToAssess = false, isDiagnosisOnly = false } = {}) {
+  function submit(options: SaveOptions = {}) {
+    const isPaperNeeded =
+      decidesFitness &&
+      !options.isDiagnosisOnly &&
+      fitness.decision !== "later" &&
+      fitness.issuer !== ""
+    if (!fitness.paperFile || !isPaperNeeded) {
+      store(fitness, options)
+      return
+    }
+    upload.mutate(fitness.paperFile, {
+      onSuccess: (paperFileId) => {
+        const uploaded = { ...fitness, paperFileId, paperFile: null }
+        setFitness(uploaded)
+        store(uploaded, options)
+      },
+    })
+  }
+
+  function store(
+    decided: FitnessDraft,
+    { isToAssess = false, isDiagnosisOnly = false }: SaveOptions
+  ) {
     const { mutate } = isToAssess ? saveToAssess : save
     mutate({
       method: "POST",
@@ -160,7 +187,7 @@ export function ExaminationForm({
         findings: toFindings(answers),
         outpatient_fitness:
           decidesFitness && !isDiagnosisOnly
-            ? toFitnessInput(fitness)
+            ? toFitnessInput(decided)
             : undefined,
       },
     })
@@ -358,7 +385,7 @@ export function ExaminationForm({
       )}
 
       <div className="mt-6 space-y-4 px-3">
-        <FormError error={save.error ?? saveToAssess.error} />
+        <FormError error={upload.error ?? save.error ?? saveToAssess.error} />
         {lacksDiagnosis && (
           <p role="alert" className="text-sm text-destructive">
             Hãy nhập chẩn đoán và trả lời có nghi đột quỵ mới không, rồi chỉ

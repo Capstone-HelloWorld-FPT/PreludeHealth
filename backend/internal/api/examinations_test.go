@@ -98,7 +98,8 @@ func TestAnExaminationMustBeComplete(t *testing.T) {
 	}
 	a.set("discharge_paper_required", "true")
 	record(M{"outpatient_fitness": fitness(nil)}).want(422)
-	record(M{"outpatient_fitness": fitness(M{"discharge_paper_issuer": "Bệnh viện A", "discharge_paper_date": "2020-01-31"})}).want(201)
+	described := M{"discharge_paper_issuer": "Bệnh viện A", "discharge_paper_date": "2020-01-31"}
+	record(M{"outpatient_fitness": fitness(described)}).want(422)
 
 	// Without a stroke there's nothing to stage, and nothing to treat.
 	record(M{"is_stroke": false}).want(201).is("examination.clinical_stage", nil).is("examination.onset_at", nil)

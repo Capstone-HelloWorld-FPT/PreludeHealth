@@ -300,32 +300,110 @@ it("records what the main doctor found, and never guesses the rest", async () =>
   })
 })
 
+const fitness = {
+  is_fit: true,
+  reason: "Stable",
+  comorbidities: ["Hypertension"],
+  current_medicines: ["Aspirin"],
+  discharge_paper_file_id: "f",
+  discharge_paper_issuer: "City Hospital",
+  discharge_paper_date: "2026-01-20",
+  no_discharge_paper_reason: null,
+  decided_by: me,
+  decided_at: "2026-02-01T01:00:00Z",
+}
+const decided = {
+  "GET /api/episodes/e/examinations": {
+    body: {
+      examinations: [
+        { ...last, id: "z", version_no: 2 },
+        { ...last, outpatient_fitness: fitness },
+      ],
+      fitness_in_force: fitness,
+    },
+  },
+}
+
 it("shows the decision about outpatient treatment that still counts", async () => {
-  const fitness = {
-    is_fit: true,
-    reason: "Stable",
-    comorbidities: ["Hypertension"],
-    current_medicines: [],
-    discharge_paper_issuer: null,
-    discharge_paper_date: null,
-    no_discharge_paper_reason: "Lost",
-    decided_by: me,
-    decided_at: "2026-02-01T01:00:00Z",
-  }
-  open(
-    other,
-    ["patients.roadmaps.view"],
-    {},
-    {
-      "GET /api/episodes/e/examinations": {
-        body: { examinations: [last], fitness_in_force: fitness },
-      },
-    }
-  )
+  open(other, ["patients.roadmaps.view"], {}, decided)
   expect(
     await screen.findByText(/^Đủ điều kiện điều trị ngoại trú: Stable/)
   ).toHaveTextContent("Test User")
   expect(screen.getByText("Không ghi ở lần này")).toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: "Xem giấy ra viện" })).toBeNull()
+})
+
+it("uploads the photo of a new discharge paper before it saves", async () => {
+  const UPLOAD = "POST /api/discharge-paper-files"
+  const api = open(
+    me,
+    doctorMay,
+    {},
+    {
+      ...decided,
+      [UPLOAD]: { status: 201, body: { file_id: "new" } },
+    }
+  )
+  const user = userEvent.setup()
+  expect(
+    await screen.findByRole("button", { name: "Xem giấy ra viện" })
+  ).toBeInTheDocument()
+  await user.click(screen.getByRole("button", { name: "Khám mới" }))
+  await pick("Có nghi đột quỵ mới không?", "Không")
+  await pick(/^Giai đoạn lâm sàng/, "Liệt cứng")
+  await user.type(screen.getByLabelText(stageReason), "Stiff")
+  await pick("Có an toàn để điều trị ngoại trú?", "Có")
+  await user.type(screen.getByLabelText("Lý do"), "Stable")
+  expect(screen.getByText(/^Đang dùng ảnh đã lưu/)).toBeInTheDocument()
+  await user.upload(
+    screen.getByLabelText("Ảnh hoặc bản quét giấy ra viện"),
+    new File(["paper"], "paper.png", { type: "image/png" })
+  )
+  await user.click(
+    screen.getByRole("button", { name: "Lưu và hoàn tất lịch khám" })
+  )
+  await waitFor(() => expect(api.count(SAVE)).toBe(1))
+  expect(api.count(UPLOAD)).toBe(1)
+  expect(api.requests.find(({ route }) => route === SAVE)?.body).toMatchObject({
+    outpatient_fitness: {
+      discharge_paper_file_id: "new",
+      discharge_paper_issuer: "City Hospital",
+      comorbidities: ["Hypertension"],
+      current_medicines: ["Aspirin"],
+    },
+  })
+})
+
+it("keeps the form when the photo can't be uploaded", async () => {
+  const api = open(
+    me,
+    doctorMay,
+    {},
+    {
+      ...decided,
+      "POST /api/discharge-paper-files": {
+        status: 413,
+        body: { title: "Too large", status: 413, detail: "Tệp lớn hơn 10 MB." },
+      },
+    }
+  )
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole("button", { name: "Khám mới" }))
+  await pick("Có nghi đột quỵ mới không?", "Không")
+  await pick(/^Giai đoạn lâm sàng/, "Liệt cứng")
+  await user.type(screen.getByLabelText(stageReason), "Stiff")
+  await pick("Có an toàn để điều trị ngoại trú?", "Có")
+  await user.type(screen.getByLabelText("Lý do"), "Stable")
+  await user.upload(
+    screen.getByLabelText("Ảnh hoặc bản quét giấy ra viện"),
+    new File(["paper"], "paper.png", { type: "image/png" })
+  )
+  await user.click(
+    screen.getByRole("button", { name: "Lưu và hoàn tất lịch khám" })
+  )
+  expect(await screen.findByText("Tệp lớn hơn 10 MB.")).toBeInTheDocument()
+  expect(screen.getByLabelText("Lý do")).toHaveValue("Stable")
+  expect(api.count(SAVE)).toBe(0)
 })
 
 const emergency = {
