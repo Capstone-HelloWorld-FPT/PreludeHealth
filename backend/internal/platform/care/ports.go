@@ -14,6 +14,7 @@ import (
 type Ports struct {
 	Caregivers     Caregivers
 	Consents       Consents
+	DaysOff        DaysOff
 	DecisionMakers DecisionMakers
 	ExerciseFits   ExerciseFits
 	Files          Files
@@ -106,4 +107,15 @@ type Shifts interface {
 	HasShiftInWeek(ctx context.Context, db *ent.Client, accountID int64, monday time.Time) (bool, error)
 	// NextFree returns this person's first free slots after now, earliest first.
 	NextFree(ctx context.Context, db *ent.Client, accountID int64, now time.Time, limit int) ([]Slot, error)
+}
+
+type DeadlineKind string
+
+const (
+	LegalDeadline  DeadlineKind = "legal"
+	ClinicDeadline DeadlineKind = "clinic"
+)
+
+type DaysOff interface {
+	Between(ctx context.Context, db *ent.Client, kind DeadlineKind, from, to time.Time) ([]time.Time, error)
 }

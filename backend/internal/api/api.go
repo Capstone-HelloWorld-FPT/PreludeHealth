@@ -11,6 +11,7 @@ import (
 	"github.com/grafana/ai-sdk/providers/anthropic"
 
 	"preludehealth/backend/ent"
+	"preludehealth/backend/internal/demo"
 	"preludehealth/backend/internal/features/accounts"
 	"preludehealth/backend/internal/features/auditlogs"
 	"preludehealth/backend/internal/features/auth"
@@ -142,6 +143,8 @@ func NewClinic(cfg config.Config, client *ent.Client) *care.Clinic {
 	ports.Shifts = shifts.Calendar{}
 	ports.Consents, ports.DecisionMakers, ports.Caregivers = patients.Consents{}, patients.DecisionMakers{}, patients.Caregivers{}
 	ports.ExerciseFits, ports.Files = exercises.Fits{}, uploads.Files{}
+	ports.DaysOff = care.WeeklyDaysOff{}
+	demo.Connect(cfg, &ports)
 	return &care.Clinic{
 		DB: client, Checker: &rbac.Checker{DB: client, SuperAdmins: cfg.SuperAdmins}, Clock: time.Now, Ports: ports,
 	}

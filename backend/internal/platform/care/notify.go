@@ -74,20 +74,13 @@ func (c *Clinic) RemindersDue(ctx context.Context, since time.Time) (int, error)
 	}
 	due := 0
 	for reminder := 1; reminder <= 2; reminder++ {
-		if c.Today().After(afterWorkingDays(DateOf(since), days*reminder)) {
+		deadline, err := c.AfterWorkingDays(ctx, c.DB, ClinicDeadline, DateOf(since), days*reminder)
+		if err != nil {
+			return 0, err
+		}
+		if c.IsOverdue(deadline) {
 			due = reminder
 		}
 	}
 	return due, nil
-}
-
-// afterWorkingDays counts from Monday to Friday. It doesn't know holidays, so a reminder may come early after one.
-func afterWorkingDays(from time.Time, days int) time.Time {
-	for days > 0 {
-		from = from.AddDate(0, 0, 1)
-		if day := from.Weekday(); day != time.Saturday && day != time.Sunday {
-			days--
-		}
-	}
-	return from
 }
