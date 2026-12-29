@@ -1,6 +1,8 @@
 import { useId, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
+import { ClipboardListIcon } from "lucide-react"
 
+import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import { DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -32,10 +34,11 @@ export function TherapyForm({
       {(list) => {
         const assigned = list.filter((order) => order.status === "assigned")
         return assigned.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Chưa có chỉ định tập nào được giao kỹ thuật viên. Bác sĩ chính ra
-            chỉ định, sau đó sẽ có người phân công kỹ thuật viên.
-          </p>
+          <EmptyState
+            icon={ClipboardListIcon}
+            title="Chưa có chỉ định tập nào được giao kỹ thuật viên"
+            description="Bác sĩ chính ra chỉ định, sau đó sẽ có người phân công kỹ thuật viên."
+          />
         ) : (
           <SessionForm orders={assigned} onDone={onDone} />
         )

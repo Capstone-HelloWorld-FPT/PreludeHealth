@@ -6,8 +6,11 @@ import {
   CircleDotIcon,
   PlusIcon,
   SearchIcon,
+  SearchXIcon,
+  UsersIcon,
 } from "lucide-react"
 
+import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import {
   InputGroup,
@@ -121,9 +124,12 @@ function Patients({ access }: { access: Access }) {
         </div>
       ) : (
         patients.length === 0 && (
-          <GroupNote>
-            {search.trim() ? "Không tìm thấy kết quả" : "Chưa có người bệnh"}
-          </GroupNote>
+          <EmptyState
+            icon={search.trim() ? SearchXIcon : UsersIcon}
+            title={
+              search.trim() ? "Không tìm thấy kết quả" : "Chưa có người bệnh"
+            }
+          />
         )
       )}
 

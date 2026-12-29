@@ -1,8 +1,10 @@
 import { useState } from "react"
 import {
   ActivityIcon,
+  CircleCheckIcon,
   ClipboardListIcon,
   DoorOpenIcon,
+  EyeOffIcon,
   FileClockIcon,
   HeartPulseIcon,
   MessageSquareTextIcon,
@@ -13,6 +15,7 @@ import {
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 
+import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
@@ -46,6 +49,11 @@ export function TaskList({
   const [open, setOpen] = useState<Task | null>(null)
   // A count that leaves something out would mislead.
   const isComplete = !isLoading && !hidesLogged && failed.length === 0
+  const show = (
+    <Button variant="outline" size="sm" onClick={onShowLogged}>
+      Hiển thị
+    </Button>
+  )
 
   return (
     <Group
@@ -75,16 +83,10 @@ export function TaskList({
           Không tải được {failed.join(", ")}. Có thể có việc đang chờ ở đó.
         </GroupNote>
       )}
-      {hidesLogged && (
-        <GroupNote
-          action={
-            <Button variant="outline" size="sm" onClick={onShowLogged}>
-              Hiển thị
-            </Button>
-          }
-        >
-          Chỉ định tập, đề nghị, yêu cầu đổi bác sĩ và yêu cầu đóng đợt điều trị
-          đang được ẩn. Việc mở danh sách sẽ được ghi vào nhật ký hoạt động.
+      {/* Next to tasks it is only a line, so that they stay the focus. */}
+      {hidesLogged && tasks.length > 0 && (
+        <GroupNote action={show}>
+          Một số việc đang được ẩn. Việc mở xem sẽ được ghi vào nhật ký.
         </GroupNote>
       )}
       {tasks.length > 0 ? (
@@ -102,9 +104,19 @@ export function TaskList({
           <Skeleton className="h-6 w-2/3" />
           <Skeleton className="h-6 w-1/2" />
         </div>
+      ) : hidesLogged ? (
+        <EmptyState
+          icon={EyeOffIcon}
+          title="Một số việc đang được ẩn"
+          description="Gồm chỉ định tập, đề nghị, đổi bác sĩ và đóng đợt điều trị. Việc mở xem sẽ được ghi vào nhật ký."
+          action={show}
+        />
       ) : (
         isComplete && (
-          <GroupNote>Hiện không có việc nào cần bạn xử lý.</GroupNote>
+          <EmptyState
+            icon={CircleCheckIcon}
+            title="Hiện không có việc nào cần bạn xử lý."
+          />
         )
       )}
 
