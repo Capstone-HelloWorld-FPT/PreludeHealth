@@ -145,6 +145,9 @@ func (f *Feature) setDecider(ctx context.Context, db *ent.Client, cs *care.Case,
 	if err != nil {
 		return err
 	}
+	if maker.Kind == care.NobodyDecidesYet {
+		return rest.Refuse("capacity_pending", "Bác sĩ cần đánh giá khả năng tự quyết của người bệnh trước.")
+	}
 	create.SetDeciderKind(treatmentconsent.DeciderKind(maker.Kind))
 	switch maker.Kind {
 	case care.RepresentativeDecides:

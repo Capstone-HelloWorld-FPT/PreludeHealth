@@ -9,6 +9,7 @@ import (
 	"preludehealth/backend/ent/alert"
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/calltask"
+	"preludehealth/backend/ent/capacityassessment"
 	"preludehealth/backend/ent/clientrequest"
 	"preludehealth/backend/ent/clinicalfinding"
 	"preludehealth/backend/ent/clinicalrecord"
@@ -257,6 +258,16 @@ func init() {
 	calltaskDescID := calltaskFields[0].Descriptor()
 	// calltask.DefaultID holds the default value on creation for the id field.
 	calltask.DefaultID = calltaskDescID.Default.(func() uuid.UUID)
+	capacityassessmentFields := schema.CapacityAssessment{}.Fields()
+	_ = capacityassessmentFields
+	// capacityassessmentDescReason is the schema descriptor for reason field.
+	capacityassessmentDescReason := capacityassessmentFields[3].Descriptor()
+	// capacityassessment.ReasonValidator is a validator for the "reason" field. It is called by the builders before save.
+	capacityassessment.ReasonValidator = capacityassessmentDescReason.Validators[0].(func(string) error)
+	// capacityassessmentDescID is the schema descriptor for id field.
+	capacityassessmentDescID := capacityassessmentFields[0].Descriptor()
+	// capacityassessment.DefaultID holds the default value on creation for the id field.
+	capacityassessment.DefaultID = capacityassessmentDescID.Default.(func() uuid.UUID)
 	clientrequestFields := schema.ClientRequest{}.Fields()
 	_ = clientrequestFields
 	// clientrequestDescAction is the schema descriptor for action field.
@@ -786,7 +797,7 @@ func init() {
 	// patient.ContactNameValidator is a validator for the "contact_name" field. It is called by the builders before save.
 	patient.ContactNameValidator = patientDescContactName.Validators[0].(func(string) error)
 	// patientDescCreatedAt is the schema descriptor for created_at field.
-	patientDescCreatedAt := patientFields[11].Descriptor()
+	patientDescCreatedAt := patientFields[15].Descriptor()
 	// patient.DefaultCreatedAt holds the default value on creation for the created_at field.
 	patient.DefaultCreatedAt = patientDescCreatedAt.Default.(func() time.Time)
 	// patientDescID is the schema descriptor for id field.
@@ -933,8 +944,20 @@ func init() {
 	representativeDescFullName := representativeFields[3].Descriptor()
 	// representative.FullNameValidator is a validator for the "full_name" field. It is called by the builders before save.
 	representative.FullNameValidator = representativeDescFullName.Validators[0].(func(string) error)
+	// representativeDescRelationship is the schema descriptor for relationship field.
+	representativeDescRelationship := representativeFields[6].Descriptor()
+	// representative.RelationshipValidator is a validator for the "relationship" field. It is called by the builders before save.
+	representative.RelationshipValidator = representativeDescRelationship.Validators[0].(func(string) error)
+	// representativeDescOrganizationName is the schema descriptor for organization_name field.
+	representativeDescOrganizationName := representativeFields[7].Descriptor()
+	// representative.OrganizationNameValidator is a validator for the "organization_name" field. It is called by the builders before save.
+	representative.OrganizationNameValidator = representativeDescOrganizationName.Validators[0].(func(string) error)
+	// representativeDescPhone is the schema descriptor for phone field.
+	representativeDescPhone := representativeFields[9].Descriptor()
+	// representative.PhoneValidator is a validator for the "phone" field. It is called by the builders before save.
+	representative.PhoneValidator = representativeDescPhone.Validators[0].(func(string) error)
 	// representativeDescCreatedAt is the schema descriptor for created_at field.
-	representativeDescCreatedAt := representativeFields[5].Descriptor()
+	representativeDescCreatedAt := representativeFields[16].Descriptor()
 	// representative.DefaultCreatedAt holds the default value on creation for the created_at field.
 	representative.DefaultCreatedAt = representativeDescCreatedAt.Default.(func() time.Time)
 	// representativeDescID is the schema descriptor for id field.

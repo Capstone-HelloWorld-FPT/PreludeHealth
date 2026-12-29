@@ -143,7 +143,8 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 func NewClinic(cfg config.Config, client *ent.Client) *care.Clinic {
 	ports := care.Unconnected()
 	ports.Shifts = shifts.Calendar{}
-	ports.Consents, ports.DecisionMakers, ports.Caregivers = patients.Consents{}, patients.DecisionMakers{}, patients.Caregivers{}
+	ports.Consents, ports.Caregivers = patients.Consents{}, patients.Caregivers{}
+	ports.DecisionMakers = patients.DecisionMakers{Clock: time.Now}
 	ports.ExerciseFits, ports.Files = exercises.Fits{}, uploads.Files{}
 	ports.DaysOff = care.WeeklyDaysOff{}
 	demo.Connect(cfg, &ports)

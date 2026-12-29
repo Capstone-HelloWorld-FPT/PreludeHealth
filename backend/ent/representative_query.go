@@ -10,6 +10,7 @@ import (
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/predicate"
 	"preludehealth/backend/ent/representative"
+	"preludehealth/backend/ent/upload"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect"
@@ -22,13 +23,17 @@ import (
 // RepresentativeQuery is the builder for querying Representative entities.
 type RepresentativeQuery struct {
 	config
-	ctx         *QueryContext
-	order       []representative.OrderOption
-	inters      []Interceptor
-	predicates  []predicate.Representative
-	withPatient *PatientQuery
-	withAccount *AccountQuery
-	modifiers   []func(*sql.Selector)
+	ctx              *QueryContext
+	order            []representative.OrderOption
+	inters           []Interceptor
+	predicates       []predicate.Representative
+	withPatient      *PatientQuery
+	withAccount      *AccountQuery
+	withPaperFile    *UploadQuery
+	withIdentityFile *UploadQuery
+	withCreator      *AccountQuery
+	withEnder        *AccountQuery
+	modifiers        []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -102,6 +107,94 @@ func (_q *RepresentativeQuery) QueryAccount() *AccountQuery {
 			sqlgraph.From(representative.Table, representative.FieldID, selector),
 			sqlgraph.To(account.Table, account.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, representative.AccountTable, representative.AccountColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryPaperFile chains the current query on the "paper_file" edge.
+func (_q *RepresentativeQuery) QueryPaperFile() *UploadQuery {
+	query := (&UploadClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(representative.Table, representative.FieldID, selector),
+			sqlgraph.To(upload.Table, upload.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, representative.PaperFileTable, representative.PaperFileColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryIdentityFile chains the current query on the "identity_file" edge.
+func (_q *RepresentativeQuery) QueryIdentityFile() *UploadQuery {
+	query := (&UploadClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(representative.Table, representative.FieldID, selector),
+			sqlgraph.To(upload.Table, upload.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, representative.IdentityFileTable, representative.IdentityFileColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryCreator chains the current query on the "creator" edge.
+func (_q *RepresentativeQuery) QueryCreator() *AccountQuery {
+	query := (&AccountClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(representative.Table, representative.FieldID, selector),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, representative.CreatorTable, representative.CreatorColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryEnder chains the current query on the "ender" edge.
+func (_q *RepresentativeQuery) QueryEnder() *AccountQuery {
+	query := (&AccountClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(representative.Table, representative.FieldID, selector),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, representative.EnderTable, representative.EnderColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -296,13 +389,17 @@ func (_q *RepresentativeQuery) Clone() *RepresentativeQuery {
 		return nil
 	}
 	return &RepresentativeQuery{
-		config:      _q.config,
-		ctx:         _q.ctx.Clone(),
-		order:       append([]representative.OrderOption{}, _q.order...),
-		inters:      append([]Interceptor{}, _q.inters...),
-		predicates:  append([]predicate.Representative{}, _q.predicates...),
-		withPatient: _q.withPatient.Clone(),
-		withAccount: _q.withAccount.Clone(),
+		config:           _q.config,
+		ctx:              _q.ctx.Clone(),
+		order:            append([]representative.OrderOption{}, _q.order...),
+		inters:           append([]Interceptor{}, _q.inters...),
+		predicates:       append([]predicate.Representative{}, _q.predicates...),
+		withPatient:      _q.withPatient.Clone(),
+		withAccount:      _q.withAccount.Clone(),
+		withPaperFile:    _q.withPaperFile.Clone(),
+		withIdentityFile: _q.withIdentityFile.Clone(),
+		withCreator:      _q.withCreator.Clone(),
+		withEnder:        _q.withEnder.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -328,6 +425,50 @@ func (_q *RepresentativeQuery) WithAccount(opts ...func(*AccountQuery)) *Represe
 		opt(query)
 	}
 	_q.withAccount = query
+	return _q
+}
+
+// WithPaperFile tells the query-builder to eager-load the nodes that are connected to
+// the "paper_file" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *RepresentativeQuery) WithPaperFile(opts ...func(*UploadQuery)) *RepresentativeQuery {
+	query := (&UploadClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withPaperFile = query
+	return _q
+}
+
+// WithIdentityFile tells the query-builder to eager-load the nodes that are connected to
+// the "identity_file" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *RepresentativeQuery) WithIdentityFile(opts ...func(*UploadQuery)) *RepresentativeQuery {
+	query := (&UploadClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withIdentityFile = query
+	return _q
+}
+
+// WithCreator tells the query-builder to eager-load the nodes that are connected to
+// the "creator" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *RepresentativeQuery) WithCreator(opts ...func(*AccountQuery)) *RepresentativeQuery {
+	query := (&AccountClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCreator = query
+	return _q
+}
+
+// WithEnder tells the query-builder to eager-load the nodes that are connected to
+// the "ender" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *RepresentativeQuery) WithEnder(opts ...func(*AccountQuery)) *RepresentativeQuery {
+	query := (&AccountClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withEnder = query
 	return _q
 }
 
@@ -409,9 +550,13 @@ func (_q *RepresentativeQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	var (
 		nodes       = []*Representative{}
 		_spec       = _q.querySpec()
-		loadedTypes = [2]bool{
+		loadedTypes = [6]bool{
 			_q.withPatient != nil,
 			_q.withAccount != nil,
+			_q.withPaperFile != nil,
+			_q.withIdentityFile != nil,
+			_q.withCreator != nil,
+			_q.withEnder != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -444,6 +589,30 @@ func (_q *RepresentativeQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	if query := _q.withAccount; query != nil {
 		if err := _q.loadAccount(ctx, query, nodes, nil,
 			func(n *Representative, e *Account) { n.Edges.Account = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withPaperFile; query != nil {
+		if err := _q.loadPaperFile(ctx, query, nodes, nil,
+			func(n *Representative, e *Upload) { n.Edges.PaperFile = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withIdentityFile; query != nil {
+		if err := _q.loadIdentityFile(ctx, query, nodes, nil,
+			func(n *Representative, e *Upload) { n.Edges.IdentityFile = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withCreator; query != nil {
+		if err := _q.loadCreator(ctx, query, nodes, nil,
+			func(n *Representative, e *Account) { n.Edges.Creator = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withEnder; query != nil {
+		if err := _q.loadEnder(ctx, query, nodes, nil,
+			func(n *Representative, e *Account) { n.Edges.Ender = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -511,6 +680,134 @@ func (_q *RepresentativeQuery) loadAccount(ctx context.Context, query *AccountQu
 	}
 	return nil
 }
+func (_q *RepresentativeQuery) loadPaperFile(ctx context.Context, query *UploadQuery, nodes []*Representative, init func(*Representative), assign func(*Representative, *Upload)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*Representative)
+	for i := range nodes {
+		if nodes[i].PaperFileID == nil {
+			continue
+		}
+		fk := *nodes[i].PaperFileID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(upload.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "paper_file_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *RepresentativeQuery) loadIdentityFile(ctx context.Context, query *UploadQuery, nodes []*Representative, init func(*Representative), assign func(*Representative, *Upload)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*Representative)
+	for i := range nodes {
+		if nodes[i].IdentityFileID == nil {
+			continue
+		}
+		fk := *nodes[i].IdentityFileID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(upload.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "identity_file_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *RepresentativeQuery) loadCreator(ctx context.Context, query *AccountQuery, nodes []*Representative, init func(*Representative), assign func(*Representative, *Account)) error {
+	ids := make([]int64, 0, len(nodes))
+	nodeids := make(map[int64][]*Representative)
+	for i := range nodes {
+		if nodes[i].CreatedBy == nil {
+			continue
+		}
+		fk := *nodes[i].CreatedBy
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(account.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "created_by" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *RepresentativeQuery) loadEnder(ctx context.Context, query *AccountQuery, nodes []*Representative, init func(*Representative), assign func(*Representative, *Account)) error {
+	ids := make([]int64, 0, len(nodes))
+	nodeids := make(map[int64][]*Representative)
+	for i := range nodes {
+		if nodes[i].EndedBy == nil {
+			continue
+		}
+		fk := *nodes[i].EndedBy
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(account.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "ended_by" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 
 func (_q *RepresentativeQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -545,6 +842,18 @@ func (_q *RepresentativeQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withAccount != nil {
 			_spec.Node.AddColumnOnce(representative.FieldAccountID)
+		}
+		if _q.withPaperFile != nil {
+			_spec.Node.AddColumnOnce(representative.FieldPaperFileID)
+		}
+		if _q.withIdentityFile != nil {
+			_spec.Node.AddColumnOnce(representative.FieldIdentityFileID)
+		}
+		if _q.withCreator != nil {
+			_spec.Node.AddColumnOnce(representative.FieldCreatedBy)
+		}
+		if _q.withEnder != nil {
+			_spec.Node.AddColumnOnce(representative.FieldEndedBy)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

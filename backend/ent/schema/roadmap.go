@@ -228,7 +228,7 @@ func (TreatmentConsent) Fields() []ent.Field {
 		field.Int64("decider_account_id").Optional().Nillable(),
 		field.Enum("decision").Values("agreed", "refused", "withdrawn"),
 		field.Text("reason").Optional().Nillable(),
-		field.Enum("method").Values("paper", "tablet", "otp"),
+		field.Enum("method").Values("paper", "tablet", "otp", "in_app"),
 		// The files themselves aren't stored yet, so nothing checks this ID.
 		field.UUID("evidence_file_id", uuidType).Optional().Nillable(),
 		field.Time("decided_at"),

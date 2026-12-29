@@ -199,6 +199,86 @@ func (_u *PatientUpdate) ClearContactName() *PatientUpdate {
 	return _u
 }
 
+// SetContactKind sets the "contact_kind" field.
+func (_u *PatientUpdate) SetContactKind(v patient.ContactKind) *PatientUpdate {
+	_u.mutation.SetContactKind(v)
+	return _u
+}
+
+// SetNillableContactKind sets the "contact_kind" field if the given value is not nil.
+func (_u *PatientUpdate) SetNillableContactKind(v *patient.ContactKind) *PatientUpdate {
+	if v != nil {
+		_u.SetContactKind(*v)
+	}
+	return _u
+}
+
+// ClearContactKind clears the value of the "contact_kind" field.
+func (_u *PatientUpdate) ClearContactKind() *PatientUpdate {
+	_u.mutation.ClearContactKind()
+	return _u
+}
+
+// SetCapacityFlaggedAt sets the "capacity_flagged_at" field.
+func (_u *PatientUpdate) SetCapacityFlaggedAt(v time.Time) *PatientUpdate {
+	_u.mutation.SetCapacityFlaggedAt(v)
+	return _u
+}
+
+// SetNillableCapacityFlaggedAt sets the "capacity_flagged_at" field if the given value is not nil.
+func (_u *PatientUpdate) SetNillableCapacityFlaggedAt(v *time.Time) *PatientUpdate {
+	if v != nil {
+		_u.SetCapacityFlaggedAt(*v)
+	}
+	return _u
+}
+
+// ClearCapacityFlaggedAt clears the value of the "capacity_flagged_at" field.
+func (_u *PatientUpdate) ClearCapacityFlaggedAt() *PatientUpdate {
+	_u.mutation.ClearCapacityFlaggedAt()
+	return _u
+}
+
+// SetCapacityFlaggedBy sets the "capacity_flagged_by" field.
+func (_u *PatientUpdate) SetCapacityFlaggedBy(v int64) *PatientUpdate {
+	_u.mutation.SetCapacityFlaggedBy(v)
+	return _u
+}
+
+// SetNillableCapacityFlaggedBy sets the "capacity_flagged_by" field if the given value is not nil.
+func (_u *PatientUpdate) SetNillableCapacityFlaggedBy(v *int64) *PatientUpdate {
+	if v != nil {
+		_u.SetCapacityFlaggedBy(*v)
+	}
+	return _u
+}
+
+// ClearCapacityFlaggedBy clears the value of the "capacity_flagged_by" field.
+func (_u *PatientUpdate) ClearCapacityFlaggedBy() *PatientUpdate {
+	_u.mutation.ClearCapacityFlaggedBy()
+	return _u
+}
+
+// SetCapacityFlagSource sets the "capacity_flag_source" field.
+func (_u *PatientUpdate) SetCapacityFlagSource(v patient.CapacityFlagSource) *PatientUpdate {
+	_u.mutation.SetCapacityFlagSource(v)
+	return _u
+}
+
+// SetNillableCapacityFlagSource sets the "capacity_flag_source" field if the given value is not nil.
+func (_u *PatientUpdate) SetNillableCapacityFlagSource(v *patient.CapacityFlagSource) *PatientUpdate {
+	if v != nil {
+		_u.SetCapacityFlagSource(*v)
+	}
+	return _u
+}
+
+// ClearCapacityFlagSource clears the value of the "capacity_flag_source" field.
+func (_u *PatientUpdate) ClearCapacityFlagSource() *PatientUpdate {
+	_u.mutation.ClearCapacityFlagSource()
+	return _u
+}
+
 // SetCreatedBy sets the "created_by" field.
 func (_u *PatientUpdate) SetCreatedBy(v int64) *PatientUpdate {
 	_u.mutation.SetCreatedBy(v)
@@ -227,6 +307,25 @@ func (_u *PatientUpdate) SetCreatorID(id int64) *PatientUpdate {
 // SetCreator sets the "creator" edge to the Account entity.
 func (_u *PatientUpdate) SetCreator(v *Account) *PatientUpdate {
 	return _u.SetCreatorID(v.ID)
+}
+
+// SetCapacityFlaggerID sets the "capacity_flagger" edge to the Account entity by ID.
+func (_u *PatientUpdate) SetCapacityFlaggerID(id int64) *PatientUpdate {
+	_u.mutation.SetCapacityFlaggerID(id)
+	return _u
+}
+
+// SetNillableCapacityFlaggerID sets the "capacity_flagger" edge to the Account entity by ID if the given value is not nil.
+func (_u *PatientUpdate) SetNillableCapacityFlaggerID(id *int64) *PatientUpdate {
+	if id != nil {
+		_u = _u.SetCapacityFlaggerID(*id)
+	}
+	return _u
+}
+
+// SetCapacityFlagger sets the "capacity_flagger" edge to the Account entity.
+func (_u *PatientUpdate) SetCapacityFlagger(v *Account) *PatientUpdate {
+	return _u.SetCapacityFlaggerID(v.ID)
 }
 
 // AddEpisodeIDs adds the "episodes" edge to the TreatmentEpisode entity by IDs.
@@ -258,6 +357,12 @@ func (_u *PatientUpdate) ClearAccount() *PatientUpdate {
 // ClearCreator clears the "creator" edge to the Account entity.
 func (_u *PatientUpdate) ClearCreator() *PatientUpdate {
 	_u.mutation.ClearCreator()
+	return _u
+}
+
+// ClearCapacityFlagger clears the "capacity_flagger" edge to the Account entity.
+func (_u *PatientUpdate) ClearCapacityFlagger() *PatientUpdate {
+	_u.mutation.ClearCapacityFlagger()
 	return _u
 }
 
@@ -341,6 +446,16 @@ func (_u *PatientUpdate) check() error {
 			return &ValidationError{Name: "contact_name", err: fmt.Errorf(`ent: validator failed for field "Patient.contact_name": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ContactKind(); ok {
+		if err := patient.ContactKindValidator(v); err != nil {
+			return &ValidationError{Name: "contact_kind", err: fmt.Errorf(`ent: validator failed for field "Patient.contact_kind": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.CapacityFlagSource(); ok {
+		if err := patient.CapacityFlagSourceValidator(v); err != nil {
+			return &ValidationError{Name: "capacity_flag_source", err: fmt.Errorf(`ent: validator failed for field "Patient.capacity_flag_source": %w`, err)}
+		}
+	}
 	if _u.mutation.CreatorCleared() && len(_u.mutation.CreatorIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Patient.creator"`)
 	}
@@ -401,6 +516,24 @@ func (_u *PatientUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.ContactNameCleared() {
 		_spec.ClearField(patient.FieldContactName, field.TypeString)
 	}
+	if value, ok := _u.mutation.ContactKind(); ok {
+		_spec.SetField(patient.FieldContactKind, field.TypeEnum, value)
+	}
+	if _u.mutation.ContactKindCleared() {
+		_spec.ClearField(patient.FieldContactKind, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.CapacityFlaggedAt(); ok {
+		_spec.SetField(patient.FieldCapacityFlaggedAt, field.TypeTime, value)
+	}
+	if _u.mutation.CapacityFlaggedAtCleared() {
+		_spec.ClearField(patient.FieldCapacityFlaggedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.CapacityFlagSource(); ok {
+		_spec.SetField(patient.FieldCapacityFlagSource, field.TypeEnum, value)
+	}
+	if _u.mutation.CapacityFlagSourceCleared() {
+		_spec.ClearField(patient.FieldCapacityFlagSource, field.TypeEnum)
+	}
 	if _u.mutation.AccountCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -449,6 +582,35 @@ func (_u *PatientUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Inverse: false,
 			Table:   patient.CreatorTable,
 			Columns: []string{patient.CreatorColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CapacityFlaggerCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   patient.CapacityFlaggerTable,
+			Columns: []string{patient.CapacityFlaggerColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CapacityFlaggerIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   patient.CapacityFlaggerTable,
+			Columns: []string{patient.CapacityFlaggerColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
@@ -692,6 +854,86 @@ func (_u *PatientUpdateOne) ClearContactName() *PatientUpdateOne {
 	return _u
 }
 
+// SetContactKind sets the "contact_kind" field.
+func (_u *PatientUpdateOne) SetContactKind(v patient.ContactKind) *PatientUpdateOne {
+	_u.mutation.SetContactKind(v)
+	return _u
+}
+
+// SetNillableContactKind sets the "contact_kind" field if the given value is not nil.
+func (_u *PatientUpdateOne) SetNillableContactKind(v *patient.ContactKind) *PatientUpdateOne {
+	if v != nil {
+		_u.SetContactKind(*v)
+	}
+	return _u
+}
+
+// ClearContactKind clears the value of the "contact_kind" field.
+func (_u *PatientUpdateOne) ClearContactKind() *PatientUpdateOne {
+	_u.mutation.ClearContactKind()
+	return _u
+}
+
+// SetCapacityFlaggedAt sets the "capacity_flagged_at" field.
+func (_u *PatientUpdateOne) SetCapacityFlaggedAt(v time.Time) *PatientUpdateOne {
+	_u.mutation.SetCapacityFlaggedAt(v)
+	return _u
+}
+
+// SetNillableCapacityFlaggedAt sets the "capacity_flagged_at" field if the given value is not nil.
+func (_u *PatientUpdateOne) SetNillableCapacityFlaggedAt(v *time.Time) *PatientUpdateOne {
+	if v != nil {
+		_u.SetCapacityFlaggedAt(*v)
+	}
+	return _u
+}
+
+// ClearCapacityFlaggedAt clears the value of the "capacity_flagged_at" field.
+func (_u *PatientUpdateOne) ClearCapacityFlaggedAt() *PatientUpdateOne {
+	_u.mutation.ClearCapacityFlaggedAt()
+	return _u
+}
+
+// SetCapacityFlaggedBy sets the "capacity_flagged_by" field.
+func (_u *PatientUpdateOne) SetCapacityFlaggedBy(v int64) *PatientUpdateOne {
+	_u.mutation.SetCapacityFlaggedBy(v)
+	return _u
+}
+
+// SetNillableCapacityFlaggedBy sets the "capacity_flagged_by" field if the given value is not nil.
+func (_u *PatientUpdateOne) SetNillableCapacityFlaggedBy(v *int64) *PatientUpdateOne {
+	if v != nil {
+		_u.SetCapacityFlaggedBy(*v)
+	}
+	return _u
+}
+
+// ClearCapacityFlaggedBy clears the value of the "capacity_flagged_by" field.
+func (_u *PatientUpdateOne) ClearCapacityFlaggedBy() *PatientUpdateOne {
+	_u.mutation.ClearCapacityFlaggedBy()
+	return _u
+}
+
+// SetCapacityFlagSource sets the "capacity_flag_source" field.
+func (_u *PatientUpdateOne) SetCapacityFlagSource(v patient.CapacityFlagSource) *PatientUpdateOne {
+	_u.mutation.SetCapacityFlagSource(v)
+	return _u
+}
+
+// SetNillableCapacityFlagSource sets the "capacity_flag_source" field if the given value is not nil.
+func (_u *PatientUpdateOne) SetNillableCapacityFlagSource(v *patient.CapacityFlagSource) *PatientUpdateOne {
+	if v != nil {
+		_u.SetCapacityFlagSource(*v)
+	}
+	return _u
+}
+
+// ClearCapacityFlagSource clears the value of the "capacity_flag_source" field.
+func (_u *PatientUpdateOne) ClearCapacityFlagSource() *PatientUpdateOne {
+	_u.mutation.ClearCapacityFlagSource()
+	return _u
+}
+
 // SetCreatedBy sets the "created_by" field.
 func (_u *PatientUpdateOne) SetCreatedBy(v int64) *PatientUpdateOne {
 	_u.mutation.SetCreatedBy(v)
@@ -720,6 +962,25 @@ func (_u *PatientUpdateOne) SetCreatorID(id int64) *PatientUpdateOne {
 // SetCreator sets the "creator" edge to the Account entity.
 func (_u *PatientUpdateOne) SetCreator(v *Account) *PatientUpdateOne {
 	return _u.SetCreatorID(v.ID)
+}
+
+// SetCapacityFlaggerID sets the "capacity_flagger" edge to the Account entity by ID.
+func (_u *PatientUpdateOne) SetCapacityFlaggerID(id int64) *PatientUpdateOne {
+	_u.mutation.SetCapacityFlaggerID(id)
+	return _u
+}
+
+// SetNillableCapacityFlaggerID sets the "capacity_flagger" edge to the Account entity by ID if the given value is not nil.
+func (_u *PatientUpdateOne) SetNillableCapacityFlaggerID(id *int64) *PatientUpdateOne {
+	if id != nil {
+		_u = _u.SetCapacityFlaggerID(*id)
+	}
+	return _u
+}
+
+// SetCapacityFlagger sets the "capacity_flagger" edge to the Account entity.
+func (_u *PatientUpdateOne) SetCapacityFlagger(v *Account) *PatientUpdateOne {
+	return _u.SetCapacityFlaggerID(v.ID)
 }
 
 // AddEpisodeIDs adds the "episodes" edge to the TreatmentEpisode entity by IDs.
@@ -751,6 +1012,12 @@ func (_u *PatientUpdateOne) ClearAccount() *PatientUpdateOne {
 // ClearCreator clears the "creator" edge to the Account entity.
 func (_u *PatientUpdateOne) ClearCreator() *PatientUpdateOne {
 	_u.mutation.ClearCreator()
+	return _u
+}
+
+// ClearCapacityFlagger clears the "capacity_flagger" edge to the Account entity.
+func (_u *PatientUpdateOne) ClearCapacityFlagger() *PatientUpdateOne {
+	_u.mutation.ClearCapacityFlagger()
 	return _u
 }
 
@@ -847,6 +1114,16 @@ func (_u *PatientUpdateOne) check() error {
 			return &ValidationError{Name: "contact_name", err: fmt.Errorf(`ent: validator failed for field "Patient.contact_name": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ContactKind(); ok {
+		if err := patient.ContactKindValidator(v); err != nil {
+			return &ValidationError{Name: "contact_kind", err: fmt.Errorf(`ent: validator failed for field "Patient.contact_kind": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.CapacityFlagSource(); ok {
+		if err := patient.CapacityFlagSourceValidator(v); err != nil {
+			return &ValidationError{Name: "capacity_flag_source", err: fmt.Errorf(`ent: validator failed for field "Patient.capacity_flag_source": %w`, err)}
+		}
+	}
 	if _u.mutation.CreatorCleared() && len(_u.mutation.CreatorIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Patient.creator"`)
 	}
@@ -924,6 +1201,24 @@ func (_u *PatientUpdateOne) sqlSave(ctx context.Context) (_node *Patient, err er
 	if _u.mutation.ContactNameCleared() {
 		_spec.ClearField(patient.FieldContactName, field.TypeString)
 	}
+	if value, ok := _u.mutation.ContactKind(); ok {
+		_spec.SetField(patient.FieldContactKind, field.TypeEnum, value)
+	}
+	if _u.mutation.ContactKindCleared() {
+		_spec.ClearField(patient.FieldContactKind, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.CapacityFlaggedAt(); ok {
+		_spec.SetField(patient.FieldCapacityFlaggedAt, field.TypeTime, value)
+	}
+	if _u.mutation.CapacityFlaggedAtCleared() {
+		_spec.ClearField(patient.FieldCapacityFlaggedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.CapacityFlagSource(); ok {
+		_spec.SetField(patient.FieldCapacityFlagSource, field.TypeEnum, value)
+	}
+	if _u.mutation.CapacityFlagSourceCleared() {
+		_spec.ClearField(patient.FieldCapacityFlagSource, field.TypeEnum)
+	}
 	if _u.mutation.AccountCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -972,6 +1267,35 @@ func (_u *PatientUpdateOne) sqlSave(ctx context.Context) (_node *Patient, err er
 			Inverse: false,
 			Table:   patient.CreatorTable,
 			Columns: []string{patient.CreatorColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CapacityFlaggerCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   patient.CapacityFlaggerTable,
+			Columns: []string{patient.CapacityFlaggerColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CapacityFlaggerIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   patient.CapacityFlaggerTable,
+			Columns: []string{patient.CapacityFlaggerColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),

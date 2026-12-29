@@ -34,6 +34,14 @@ const (
 	FieldAppAgreedAt = "app_agreed_at"
 	// FieldContactName holds the string denoting the contact_name field in the database.
 	FieldContactName = "contact_name"
+	// FieldContactKind holds the string denoting the contact_kind field in the database.
+	FieldContactKind = "contact_kind"
+	// FieldCapacityFlaggedAt holds the string denoting the capacity_flagged_at field in the database.
+	FieldCapacityFlaggedAt = "capacity_flagged_at"
+	// FieldCapacityFlaggedBy holds the string denoting the capacity_flagged_by field in the database.
+	FieldCapacityFlaggedBy = "capacity_flagged_by"
+	// FieldCapacityFlagSource holds the string denoting the capacity_flag_source field in the database.
+	FieldCapacityFlagSource = "capacity_flag_source"
 	// FieldCreatedBy holds the string denoting the created_by field in the database.
 	FieldCreatedBy = "created_by"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
@@ -42,6 +50,8 @@ const (
 	EdgeAccount = "account"
 	// EdgeCreator holds the string denoting the creator edge name in mutations.
 	EdgeCreator = "creator"
+	// EdgeCapacityFlagger holds the string denoting the capacity_flagger edge name in mutations.
+	EdgeCapacityFlagger = "capacity_flagger"
 	// EdgeEpisodes holds the string denoting the episodes edge name in mutations.
 	EdgeEpisodes = "episodes"
 	// Table holds the table name of the patient in the database.
@@ -60,6 +70,13 @@ const (
 	CreatorInverseTable = "accounts"
 	// CreatorColumn is the table column denoting the creator relation/edge.
 	CreatorColumn = "created_by"
+	// CapacityFlaggerTable is the table that holds the capacity_flagger relation/edge.
+	CapacityFlaggerTable = "patients"
+	// CapacityFlaggerInverseTable is the table name for the Account entity.
+	// It exists in this package in order to avoid circular dependency with the "account" package.
+	CapacityFlaggerInverseTable = "accounts"
+	// CapacityFlaggerColumn is the table column denoting the capacity_flagger relation/edge.
+	CapacityFlaggerColumn = "capacity_flagged_by"
 	// EpisodesTable is the table that holds the episodes relation/edge.
 	EpisodesTable = "treatment_episodes"
 	// EpisodesInverseTable is the table name for the TreatmentEpisode entity.
@@ -81,6 +98,10 @@ var Columns = []string{
 	FieldPhone,
 	FieldAppAgreedAt,
 	FieldContactName,
+	FieldContactKind,
+	FieldCapacityFlaggedAt,
+	FieldCapacityFlaggedBy,
+	FieldCapacityFlagSource,
 	FieldCreatedBy,
 	FieldCreatedAt,
 }
@@ -133,6 +154,52 @@ func BiologicalSexValidator(bs BiologicalSex) error {
 		return nil
 	default:
 		return fmt.Errorf("patient: invalid enum value for biological_sex field: %q", bs)
+	}
+}
+
+// ContactKind defines the type for the "contact_kind" enum field.
+type ContactKind string
+
+// ContactKind values.
+const (
+	ContactKindRelative  ContactKind = "relative"
+	ContactKindVolunteer ContactKind = "volunteer"
+)
+
+func (ck ContactKind) String() string {
+	return string(ck)
+}
+
+// ContactKindValidator is a validator for the "contact_kind" field enum values. It is called by the builders before save.
+func ContactKindValidator(ck ContactKind) error {
+	switch ck {
+	case ContactKindRelative, ContactKindVolunteer:
+		return nil
+	default:
+		return fmt.Errorf("patient: invalid enum value for contact_kind field: %q", ck)
+	}
+}
+
+// CapacityFlagSource defines the type for the "capacity_flag_source" enum field.
+type CapacityFlagSource string
+
+// CapacityFlagSource values.
+const (
+	CapacityFlagSourceReception CapacityFlagSource = "reception"
+	CapacityFlagSourceTurned18  CapacityFlagSource = "turned_18"
+)
+
+func (cfs CapacityFlagSource) String() string {
+	return string(cfs)
+}
+
+// CapacityFlagSourceValidator is a validator for the "capacity_flag_source" field enum values. It is called by the builders before save.
+func CapacityFlagSourceValidator(cfs CapacityFlagSource) error {
+	switch cfs {
+	case CapacityFlagSourceReception, CapacityFlagSourceTurned18:
+		return nil
+	default:
+		return fmt.Errorf("patient: invalid enum value for capacity_flag_source field: %q", cfs)
 	}
 }
 
@@ -189,6 +256,26 @@ func ByContactName(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldContactName, opts...).ToFunc()
 }
 
+// ByContactKind orders the results by the contact_kind field.
+func ByContactKind(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldContactKind, opts...).ToFunc()
+}
+
+// ByCapacityFlaggedAt orders the results by the capacity_flagged_at field.
+func ByCapacityFlaggedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCapacityFlaggedAt, opts...).ToFunc()
+}
+
+// ByCapacityFlaggedBy orders the results by the capacity_flagged_by field.
+func ByCapacityFlaggedBy(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCapacityFlaggedBy, opts...).ToFunc()
+}
+
+// ByCapacityFlagSource orders the results by the capacity_flag_source field.
+func ByCapacityFlagSource(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCapacityFlagSource, opts...).ToFunc()
+}
+
 // ByCreatedBy orders the results by the created_by field.
 func ByCreatedBy(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCreatedBy, opts...).ToFunc()
@@ -210,6 +297,13 @@ func ByAccountField(field string, opts ...sql.OrderTermOption) OrderOption {
 func ByCreatorField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newCreatorStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByCapacityFlaggerField orders the results by capacity_flagger field.
+func ByCapacityFlaggerField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCapacityFlaggerStep(), sql.OrderByField(field, opts...))
 	}
 }
 
@@ -238,6 +332,13 @@ func newCreatorStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(CreatorInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, false, CreatorTable, CreatorColumn),
+	)
+}
+func newCapacityFlaggerStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CapacityFlaggerInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, CapacityFlaggerTable, CapacityFlaggerColumn),
 	)
 }
 func newEpisodesStep() *sqlgraph.Step {

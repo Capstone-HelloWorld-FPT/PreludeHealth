@@ -71,9 +71,49 @@ func FullName(v string) predicate.Representative {
 	return predicate.Representative(sql.FieldEQ(FieldFullName, v))
 }
 
+// Relationship applies equality check predicate on the "relationship" field. It's identical to RelationshipEQ.
+func Relationship(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldEQ(FieldRelationship, v))
+}
+
+// OrganizationName applies equality check predicate on the "organization_name" field. It's identical to OrganizationNameEQ.
+func OrganizationName(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldEQ(FieldOrganizationName, v))
+}
+
+// DateOfBirth applies equality check predicate on the "date_of_birth" field. It's identical to DateOfBirthEQ.
+func DateOfBirth(v time.Time) predicate.Representative {
+	return predicate.Representative(sql.FieldEQ(FieldDateOfBirth, v))
+}
+
+// Phone applies equality check predicate on the "phone" field. It's identical to PhoneEQ.
+func Phone(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldEQ(FieldPhone, v))
+}
+
+// PaperFileID applies equality check predicate on the "paper_file_id" field. It's identical to PaperFileIDEQ.
+func PaperFileID(v uuid.UUID) predicate.Representative {
+	return predicate.Representative(sql.FieldEQ(FieldPaperFileID, v))
+}
+
+// IdentityFileID applies equality check predicate on the "identity_file_id" field. It's identical to IdentityFileIDEQ.
+func IdentityFileID(v uuid.UUID) predicate.Representative {
+	return predicate.Representative(sql.FieldEQ(FieldIdentityFileID, v))
+}
+
+// CreatedBy applies equality check predicate on the "created_by" field. It's identical to CreatedByEQ.
+func CreatedBy(v int64) predicate.Representative {
+	return predicate.Representative(sql.FieldEQ(FieldCreatedBy, v))
+}
+
 // EndedAt applies equality check predicate on the "ended_at" field. It's identical to EndedAtEQ.
 func EndedAt(v time.Time) predicate.Representative {
 	return predicate.Representative(sql.FieldEQ(FieldEndedAt, v))
+}
+
+// EndedBy applies equality check predicate on the "ended_by" field. It's identical to EndedByEQ.
+func EndedBy(v int64) predicate.Representative {
+	return predicate.Representative(sql.FieldEQ(FieldEndedBy, v))
 }
 
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
@@ -196,6 +236,431 @@ func FullNameContainsFold(v string) predicate.Representative {
 	return predicate.Representative(sql.FieldContainsFold(FieldFullName, v))
 }
 
+// KindEQ applies the EQ predicate on the "kind" field.
+func KindEQ(v Kind) predicate.Representative {
+	return predicate.Representative(sql.FieldEQ(FieldKind, v))
+}
+
+// KindNEQ applies the NEQ predicate on the "kind" field.
+func KindNEQ(v Kind) predicate.Representative {
+	return predicate.Representative(sql.FieldNEQ(FieldKind, v))
+}
+
+// KindIn applies the In predicate on the "kind" field.
+func KindIn(vs ...Kind) predicate.Representative {
+	return predicate.Representative(sql.FieldIn(FieldKind, vs...))
+}
+
+// KindNotIn applies the NotIn predicate on the "kind" field.
+func KindNotIn(vs ...Kind) predicate.Representative {
+	return predicate.Representative(sql.FieldNotIn(FieldKind, vs...))
+}
+
+// KindIsNil applies the IsNil predicate on the "kind" field.
+func KindIsNil() predicate.Representative {
+	return predicate.Representative(sql.FieldIsNull(FieldKind))
+}
+
+// KindNotNil applies the NotNil predicate on the "kind" field.
+func KindNotNil() predicate.Representative {
+	return predicate.Representative(sql.FieldNotNull(FieldKind))
+}
+
+// PaperKindEQ applies the EQ predicate on the "paper_kind" field.
+func PaperKindEQ(v PaperKind) predicate.Representative {
+	return predicate.Representative(sql.FieldEQ(FieldPaperKind, v))
+}
+
+// PaperKindNEQ applies the NEQ predicate on the "paper_kind" field.
+func PaperKindNEQ(v PaperKind) predicate.Representative {
+	return predicate.Representative(sql.FieldNEQ(FieldPaperKind, v))
+}
+
+// PaperKindIn applies the In predicate on the "paper_kind" field.
+func PaperKindIn(vs ...PaperKind) predicate.Representative {
+	return predicate.Representative(sql.FieldIn(FieldPaperKind, vs...))
+}
+
+// PaperKindNotIn applies the NotIn predicate on the "paper_kind" field.
+func PaperKindNotIn(vs ...PaperKind) predicate.Representative {
+	return predicate.Representative(sql.FieldNotIn(FieldPaperKind, vs...))
+}
+
+// PaperKindIsNil applies the IsNil predicate on the "paper_kind" field.
+func PaperKindIsNil() predicate.Representative {
+	return predicate.Representative(sql.FieldIsNull(FieldPaperKind))
+}
+
+// PaperKindNotNil applies the NotNil predicate on the "paper_kind" field.
+func PaperKindNotNil() predicate.Representative {
+	return predicate.Representative(sql.FieldNotNull(FieldPaperKind))
+}
+
+// RelationshipEQ applies the EQ predicate on the "relationship" field.
+func RelationshipEQ(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldEQ(FieldRelationship, v))
+}
+
+// RelationshipNEQ applies the NEQ predicate on the "relationship" field.
+func RelationshipNEQ(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldNEQ(FieldRelationship, v))
+}
+
+// RelationshipIn applies the In predicate on the "relationship" field.
+func RelationshipIn(vs ...string) predicate.Representative {
+	return predicate.Representative(sql.FieldIn(FieldRelationship, vs...))
+}
+
+// RelationshipNotIn applies the NotIn predicate on the "relationship" field.
+func RelationshipNotIn(vs ...string) predicate.Representative {
+	return predicate.Representative(sql.FieldNotIn(FieldRelationship, vs...))
+}
+
+// RelationshipGT applies the GT predicate on the "relationship" field.
+func RelationshipGT(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldGT(FieldRelationship, v))
+}
+
+// RelationshipGTE applies the GTE predicate on the "relationship" field.
+func RelationshipGTE(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldGTE(FieldRelationship, v))
+}
+
+// RelationshipLT applies the LT predicate on the "relationship" field.
+func RelationshipLT(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldLT(FieldRelationship, v))
+}
+
+// RelationshipLTE applies the LTE predicate on the "relationship" field.
+func RelationshipLTE(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldLTE(FieldRelationship, v))
+}
+
+// RelationshipContains applies the Contains predicate on the "relationship" field.
+func RelationshipContains(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldContains(FieldRelationship, v))
+}
+
+// RelationshipHasPrefix applies the HasPrefix predicate on the "relationship" field.
+func RelationshipHasPrefix(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldHasPrefix(FieldRelationship, v))
+}
+
+// RelationshipHasSuffix applies the HasSuffix predicate on the "relationship" field.
+func RelationshipHasSuffix(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldHasSuffix(FieldRelationship, v))
+}
+
+// RelationshipIsNil applies the IsNil predicate on the "relationship" field.
+func RelationshipIsNil() predicate.Representative {
+	return predicate.Representative(sql.FieldIsNull(FieldRelationship))
+}
+
+// RelationshipNotNil applies the NotNil predicate on the "relationship" field.
+func RelationshipNotNil() predicate.Representative {
+	return predicate.Representative(sql.FieldNotNull(FieldRelationship))
+}
+
+// RelationshipEqualFold applies the EqualFold predicate on the "relationship" field.
+func RelationshipEqualFold(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldEqualFold(FieldRelationship, v))
+}
+
+// RelationshipContainsFold applies the ContainsFold predicate on the "relationship" field.
+func RelationshipContainsFold(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldContainsFold(FieldRelationship, v))
+}
+
+// OrganizationNameEQ applies the EQ predicate on the "organization_name" field.
+func OrganizationNameEQ(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldEQ(FieldOrganizationName, v))
+}
+
+// OrganizationNameNEQ applies the NEQ predicate on the "organization_name" field.
+func OrganizationNameNEQ(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldNEQ(FieldOrganizationName, v))
+}
+
+// OrganizationNameIn applies the In predicate on the "organization_name" field.
+func OrganizationNameIn(vs ...string) predicate.Representative {
+	return predicate.Representative(sql.FieldIn(FieldOrganizationName, vs...))
+}
+
+// OrganizationNameNotIn applies the NotIn predicate on the "organization_name" field.
+func OrganizationNameNotIn(vs ...string) predicate.Representative {
+	return predicate.Representative(sql.FieldNotIn(FieldOrganizationName, vs...))
+}
+
+// OrganizationNameGT applies the GT predicate on the "organization_name" field.
+func OrganizationNameGT(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldGT(FieldOrganizationName, v))
+}
+
+// OrganizationNameGTE applies the GTE predicate on the "organization_name" field.
+func OrganizationNameGTE(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldGTE(FieldOrganizationName, v))
+}
+
+// OrganizationNameLT applies the LT predicate on the "organization_name" field.
+func OrganizationNameLT(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldLT(FieldOrganizationName, v))
+}
+
+// OrganizationNameLTE applies the LTE predicate on the "organization_name" field.
+func OrganizationNameLTE(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldLTE(FieldOrganizationName, v))
+}
+
+// OrganizationNameContains applies the Contains predicate on the "organization_name" field.
+func OrganizationNameContains(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldContains(FieldOrganizationName, v))
+}
+
+// OrganizationNameHasPrefix applies the HasPrefix predicate on the "organization_name" field.
+func OrganizationNameHasPrefix(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldHasPrefix(FieldOrganizationName, v))
+}
+
+// OrganizationNameHasSuffix applies the HasSuffix predicate on the "organization_name" field.
+func OrganizationNameHasSuffix(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldHasSuffix(FieldOrganizationName, v))
+}
+
+// OrganizationNameIsNil applies the IsNil predicate on the "organization_name" field.
+func OrganizationNameIsNil() predicate.Representative {
+	return predicate.Representative(sql.FieldIsNull(FieldOrganizationName))
+}
+
+// OrganizationNameNotNil applies the NotNil predicate on the "organization_name" field.
+func OrganizationNameNotNil() predicate.Representative {
+	return predicate.Representative(sql.FieldNotNull(FieldOrganizationName))
+}
+
+// OrganizationNameEqualFold applies the EqualFold predicate on the "organization_name" field.
+func OrganizationNameEqualFold(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldEqualFold(FieldOrganizationName, v))
+}
+
+// OrganizationNameContainsFold applies the ContainsFold predicate on the "organization_name" field.
+func OrganizationNameContainsFold(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldContainsFold(FieldOrganizationName, v))
+}
+
+// DateOfBirthEQ applies the EQ predicate on the "date_of_birth" field.
+func DateOfBirthEQ(v time.Time) predicate.Representative {
+	return predicate.Representative(sql.FieldEQ(FieldDateOfBirth, v))
+}
+
+// DateOfBirthNEQ applies the NEQ predicate on the "date_of_birth" field.
+func DateOfBirthNEQ(v time.Time) predicate.Representative {
+	return predicate.Representative(sql.FieldNEQ(FieldDateOfBirth, v))
+}
+
+// DateOfBirthIn applies the In predicate on the "date_of_birth" field.
+func DateOfBirthIn(vs ...time.Time) predicate.Representative {
+	return predicate.Representative(sql.FieldIn(FieldDateOfBirth, vs...))
+}
+
+// DateOfBirthNotIn applies the NotIn predicate on the "date_of_birth" field.
+func DateOfBirthNotIn(vs ...time.Time) predicate.Representative {
+	return predicate.Representative(sql.FieldNotIn(FieldDateOfBirth, vs...))
+}
+
+// DateOfBirthGT applies the GT predicate on the "date_of_birth" field.
+func DateOfBirthGT(v time.Time) predicate.Representative {
+	return predicate.Representative(sql.FieldGT(FieldDateOfBirth, v))
+}
+
+// DateOfBirthGTE applies the GTE predicate on the "date_of_birth" field.
+func DateOfBirthGTE(v time.Time) predicate.Representative {
+	return predicate.Representative(sql.FieldGTE(FieldDateOfBirth, v))
+}
+
+// DateOfBirthLT applies the LT predicate on the "date_of_birth" field.
+func DateOfBirthLT(v time.Time) predicate.Representative {
+	return predicate.Representative(sql.FieldLT(FieldDateOfBirth, v))
+}
+
+// DateOfBirthLTE applies the LTE predicate on the "date_of_birth" field.
+func DateOfBirthLTE(v time.Time) predicate.Representative {
+	return predicate.Representative(sql.FieldLTE(FieldDateOfBirth, v))
+}
+
+// DateOfBirthIsNil applies the IsNil predicate on the "date_of_birth" field.
+func DateOfBirthIsNil() predicate.Representative {
+	return predicate.Representative(sql.FieldIsNull(FieldDateOfBirth))
+}
+
+// DateOfBirthNotNil applies the NotNil predicate on the "date_of_birth" field.
+func DateOfBirthNotNil() predicate.Representative {
+	return predicate.Representative(sql.FieldNotNull(FieldDateOfBirth))
+}
+
+// PhoneEQ applies the EQ predicate on the "phone" field.
+func PhoneEQ(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldEQ(FieldPhone, v))
+}
+
+// PhoneNEQ applies the NEQ predicate on the "phone" field.
+func PhoneNEQ(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldNEQ(FieldPhone, v))
+}
+
+// PhoneIn applies the In predicate on the "phone" field.
+func PhoneIn(vs ...string) predicate.Representative {
+	return predicate.Representative(sql.FieldIn(FieldPhone, vs...))
+}
+
+// PhoneNotIn applies the NotIn predicate on the "phone" field.
+func PhoneNotIn(vs ...string) predicate.Representative {
+	return predicate.Representative(sql.FieldNotIn(FieldPhone, vs...))
+}
+
+// PhoneGT applies the GT predicate on the "phone" field.
+func PhoneGT(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldGT(FieldPhone, v))
+}
+
+// PhoneGTE applies the GTE predicate on the "phone" field.
+func PhoneGTE(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldGTE(FieldPhone, v))
+}
+
+// PhoneLT applies the LT predicate on the "phone" field.
+func PhoneLT(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldLT(FieldPhone, v))
+}
+
+// PhoneLTE applies the LTE predicate on the "phone" field.
+func PhoneLTE(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldLTE(FieldPhone, v))
+}
+
+// PhoneContains applies the Contains predicate on the "phone" field.
+func PhoneContains(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldContains(FieldPhone, v))
+}
+
+// PhoneHasPrefix applies the HasPrefix predicate on the "phone" field.
+func PhoneHasPrefix(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldHasPrefix(FieldPhone, v))
+}
+
+// PhoneHasSuffix applies the HasSuffix predicate on the "phone" field.
+func PhoneHasSuffix(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldHasSuffix(FieldPhone, v))
+}
+
+// PhoneIsNil applies the IsNil predicate on the "phone" field.
+func PhoneIsNil() predicate.Representative {
+	return predicate.Representative(sql.FieldIsNull(FieldPhone))
+}
+
+// PhoneNotNil applies the NotNil predicate on the "phone" field.
+func PhoneNotNil() predicate.Representative {
+	return predicate.Representative(sql.FieldNotNull(FieldPhone))
+}
+
+// PhoneEqualFold applies the EqualFold predicate on the "phone" field.
+func PhoneEqualFold(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldEqualFold(FieldPhone, v))
+}
+
+// PhoneContainsFold applies the ContainsFold predicate on the "phone" field.
+func PhoneContainsFold(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldContainsFold(FieldPhone, v))
+}
+
+// PaperFileIDEQ applies the EQ predicate on the "paper_file_id" field.
+func PaperFileIDEQ(v uuid.UUID) predicate.Representative {
+	return predicate.Representative(sql.FieldEQ(FieldPaperFileID, v))
+}
+
+// PaperFileIDNEQ applies the NEQ predicate on the "paper_file_id" field.
+func PaperFileIDNEQ(v uuid.UUID) predicate.Representative {
+	return predicate.Representative(sql.FieldNEQ(FieldPaperFileID, v))
+}
+
+// PaperFileIDIn applies the In predicate on the "paper_file_id" field.
+func PaperFileIDIn(vs ...uuid.UUID) predicate.Representative {
+	return predicate.Representative(sql.FieldIn(FieldPaperFileID, vs...))
+}
+
+// PaperFileIDNotIn applies the NotIn predicate on the "paper_file_id" field.
+func PaperFileIDNotIn(vs ...uuid.UUID) predicate.Representative {
+	return predicate.Representative(sql.FieldNotIn(FieldPaperFileID, vs...))
+}
+
+// PaperFileIDIsNil applies the IsNil predicate on the "paper_file_id" field.
+func PaperFileIDIsNil() predicate.Representative {
+	return predicate.Representative(sql.FieldIsNull(FieldPaperFileID))
+}
+
+// PaperFileIDNotNil applies the NotNil predicate on the "paper_file_id" field.
+func PaperFileIDNotNil() predicate.Representative {
+	return predicate.Representative(sql.FieldNotNull(FieldPaperFileID))
+}
+
+// IdentityFileIDEQ applies the EQ predicate on the "identity_file_id" field.
+func IdentityFileIDEQ(v uuid.UUID) predicate.Representative {
+	return predicate.Representative(sql.FieldEQ(FieldIdentityFileID, v))
+}
+
+// IdentityFileIDNEQ applies the NEQ predicate on the "identity_file_id" field.
+func IdentityFileIDNEQ(v uuid.UUID) predicate.Representative {
+	return predicate.Representative(sql.FieldNEQ(FieldIdentityFileID, v))
+}
+
+// IdentityFileIDIn applies the In predicate on the "identity_file_id" field.
+func IdentityFileIDIn(vs ...uuid.UUID) predicate.Representative {
+	return predicate.Representative(sql.FieldIn(FieldIdentityFileID, vs...))
+}
+
+// IdentityFileIDNotIn applies the NotIn predicate on the "identity_file_id" field.
+func IdentityFileIDNotIn(vs ...uuid.UUID) predicate.Representative {
+	return predicate.Representative(sql.FieldNotIn(FieldIdentityFileID, vs...))
+}
+
+// IdentityFileIDIsNil applies the IsNil predicate on the "identity_file_id" field.
+func IdentityFileIDIsNil() predicate.Representative {
+	return predicate.Representative(sql.FieldIsNull(FieldIdentityFileID))
+}
+
+// IdentityFileIDNotNil applies the NotNil predicate on the "identity_file_id" field.
+func IdentityFileIDNotNil() predicate.Representative {
+	return predicate.Representative(sql.FieldNotNull(FieldIdentityFileID))
+}
+
+// CreatedByEQ applies the EQ predicate on the "created_by" field.
+func CreatedByEQ(v int64) predicate.Representative {
+	return predicate.Representative(sql.FieldEQ(FieldCreatedBy, v))
+}
+
+// CreatedByNEQ applies the NEQ predicate on the "created_by" field.
+func CreatedByNEQ(v int64) predicate.Representative {
+	return predicate.Representative(sql.FieldNEQ(FieldCreatedBy, v))
+}
+
+// CreatedByIn applies the In predicate on the "created_by" field.
+func CreatedByIn(vs ...int64) predicate.Representative {
+	return predicate.Representative(sql.FieldIn(FieldCreatedBy, vs...))
+}
+
+// CreatedByNotIn applies the NotIn predicate on the "created_by" field.
+func CreatedByNotIn(vs ...int64) predicate.Representative {
+	return predicate.Representative(sql.FieldNotIn(FieldCreatedBy, vs...))
+}
+
+// CreatedByIsNil applies the IsNil predicate on the "created_by" field.
+func CreatedByIsNil() predicate.Representative {
+	return predicate.Representative(sql.FieldIsNull(FieldCreatedBy))
+}
+
+// CreatedByNotNil applies the NotNil predicate on the "created_by" field.
+func CreatedByNotNil() predicate.Representative {
+	return predicate.Representative(sql.FieldNotNull(FieldCreatedBy))
+}
+
 // EndedAtEQ applies the EQ predicate on the "ended_at" field.
 func EndedAtEQ(v time.Time) predicate.Representative {
 	return predicate.Representative(sql.FieldEQ(FieldEndedAt, v))
@@ -244,6 +709,66 @@ func EndedAtIsNil() predicate.Representative {
 // EndedAtNotNil applies the NotNil predicate on the "ended_at" field.
 func EndedAtNotNil() predicate.Representative {
 	return predicate.Representative(sql.FieldNotNull(FieldEndedAt))
+}
+
+// EndedByEQ applies the EQ predicate on the "ended_by" field.
+func EndedByEQ(v int64) predicate.Representative {
+	return predicate.Representative(sql.FieldEQ(FieldEndedBy, v))
+}
+
+// EndedByNEQ applies the NEQ predicate on the "ended_by" field.
+func EndedByNEQ(v int64) predicate.Representative {
+	return predicate.Representative(sql.FieldNEQ(FieldEndedBy, v))
+}
+
+// EndedByIn applies the In predicate on the "ended_by" field.
+func EndedByIn(vs ...int64) predicate.Representative {
+	return predicate.Representative(sql.FieldIn(FieldEndedBy, vs...))
+}
+
+// EndedByNotIn applies the NotIn predicate on the "ended_by" field.
+func EndedByNotIn(vs ...int64) predicate.Representative {
+	return predicate.Representative(sql.FieldNotIn(FieldEndedBy, vs...))
+}
+
+// EndedByIsNil applies the IsNil predicate on the "ended_by" field.
+func EndedByIsNil() predicate.Representative {
+	return predicate.Representative(sql.FieldIsNull(FieldEndedBy))
+}
+
+// EndedByNotNil applies the NotNil predicate on the "ended_by" field.
+func EndedByNotNil() predicate.Representative {
+	return predicate.Representative(sql.FieldNotNull(FieldEndedBy))
+}
+
+// EndReasonEQ applies the EQ predicate on the "end_reason" field.
+func EndReasonEQ(v EndReason) predicate.Representative {
+	return predicate.Representative(sql.FieldEQ(FieldEndReason, v))
+}
+
+// EndReasonNEQ applies the NEQ predicate on the "end_reason" field.
+func EndReasonNEQ(v EndReason) predicate.Representative {
+	return predicate.Representative(sql.FieldNEQ(FieldEndReason, v))
+}
+
+// EndReasonIn applies the In predicate on the "end_reason" field.
+func EndReasonIn(vs ...EndReason) predicate.Representative {
+	return predicate.Representative(sql.FieldIn(FieldEndReason, vs...))
+}
+
+// EndReasonNotIn applies the NotIn predicate on the "end_reason" field.
+func EndReasonNotIn(vs ...EndReason) predicate.Representative {
+	return predicate.Representative(sql.FieldNotIn(FieldEndReason, vs...))
+}
+
+// EndReasonIsNil applies the IsNil predicate on the "end_reason" field.
+func EndReasonIsNil() predicate.Representative {
+	return predicate.Representative(sql.FieldIsNull(FieldEndReason))
+}
+
+// EndReasonNotNil applies the NotNil predicate on the "end_reason" field.
+func EndReasonNotNil() predicate.Representative {
+	return predicate.Representative(sql.FieldNotNull(FieldEndReason))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -324,6 +849,98 @@ func HasAccount() predicate.Representative {
 func HasAccountWith(preds ...predicate.Account) predicate.Representative {
 	return predicate.Representative(func(s *sql.Selector) {
 		step := newAccountStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasPaperFile applies the HasEdge predicate on the "paper_file" edge.
+func HasPaperFile() predicate.Representative {
+	return predicate.Representative(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, PaperFileTable, PaperFileColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasPaperFileWith applies the HasEdge predicate on the "paper_file" edge with a given conditions (other predicates).
+func HasPaperFileWith(preds ...predicate.Upload) predicate.Representative {
+	return predicate.Representative(func(s *sql.Selector) {
+		step := newPaperFileStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasIdentityFile applies the HasEdge predicate on the "identity_file" edge.
+func HasIdentityFile() predicate.Representative {
+	return predicate.Representative(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, IdentityFileTable, IdentityFileColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasIdentityFileWith applies the HasEdge predicate on the "identity_file" edge with a given conditions (other predicates).
+func HasIdentityFileWith(preds ...predicate.Upload) predicate.Representative {
+	return predicate.Representative(func(s *sql.Selector) {
+		step := newIdentityFileStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasCreator applies the HasEdge predicate on the "creator" edge.
+func HasCreator() predicate.Representative {
+	return predicate.Representative(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, CreatorTable, CreatorColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCreatorWith applies the HasEdge predicate on the "creator" edge with a given conditions (other predicates).
+func HasCreatorWith(preds ...predicate.Account) predicate.Representative {
+	return predicate.Representative(func(s *sql.Selector) {
+		step := newCreatorStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasEnder applies the HasEdge predicate on the "ender" edge.
+func HasEnder() predicate.Representative {
+	return predicate.Representative(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, EnderTable, EnderColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasEnderWith applies the HasEdge predicate on the "ender" edge with a given conditions (other predicates).
+func HasEnderWith(preds ...predicate.Account) predicate.Representative {
+	return predicate.Representative(func(s *sql.Selector) {
+		step := newEnderStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

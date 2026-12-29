@@ -122,13 +122,15 @@ type Kind string
 
 // Kind values.
 const (
-	KindChooseDay       Kind = "choose_day"
-	KindRebook          Kind = "rebook"
-	KindBookPlanned     Kind = "book_planned"
-	KindSlotFree        Kind = "slot_free"
-	KindTellChange      Kind = "tell_change"
-	KindAskWhyCancelled Kind = "ask_why_cancelled"
-	KindStopExercising  Kind = "stop_exercising"
+	KindChooseDay          Kind = "choose_day"
+	KindRebook             Kind = "rebook"
+	KindBookPlanned        Kind = "book_planned"
+	KindSlotFree           Kind = "slot_free"
+	KindTellChange         Kind = "tell_change"
+	KindAskWhyCancelled    Kind = "ask_why_cancelled"
+	KindStopExercising     Kind = "stop_exercising"
+	KindSignAgain          Kind = "sign_again"
+	KindFindRepresentative Kind = "find_representative"
 )
 
 func (k Kind) String() string {
@@ -138,7 +140,7 @@ func (k Kind) String() string {
 // KindValidator is a validator for the "kind" field enum values. It is called by the builders before save.
 func KindValidator(k Kind) error {
 	switch k {
-	case KindChooseDay, KindRebook, KindBookPlanned, KindSlotFree, KindTellChange, KindAskWhyCancelled, KindStopExercising:
+	case KindChooseDay, KindRebook, KindBookPlanned, KindSlotFree, KindTellChange, KindAskWhyCancelled, KindStopExercising, KindSignAgain, KindFindRepresentative:
 		return nil
 	default:
 		return fmt.Errorf("calltask: invalid enum value for kind field: %q", k)

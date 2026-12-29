@@ -80,6 +80,18 @@ func (f CallTaskFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, er
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CallTaskMutation", m)
 }
 
+// The CapacityAssessmentFunc type is an adapter to allow the use of ordinary
+// function as CapacityAssessment mutator.
+type CapacityAssessmentFunc func(context.Context, *ent.CapacityAssessmentMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CapacityAssessmentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CapacityAssessmentMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CapacityAssessmentMutation", m)
+}
+
 // The ClientRequestFunc type is an adapter to allow the use of ordinary
 // function as ClientRequest mutator.
 type ClientRequestFunc func(context.Context, *ent.ClientRequestMutation) (ent.Value, error)

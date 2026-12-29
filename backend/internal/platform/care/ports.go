@@ -50,12 +50,15 @@ const (
 	// TemporarySignerDecides: a relative signs until a doctor has assessed whether the patient can decide.
 	TemporarySignerDecides DecisionMakerKind = "temporary_signer"
 	// ClinicDecides: the patient can't decide and has no representative.
-	ClinicDecides DecisionMakerKind = "clinic"
+	ClinicDecides    DecisionMakerKind = "clinic"
+	NobodyDecidesYet DecisionMakerKind = "nobody"
 )
 
 type DecisionMaker struct {
-	Kind             DecisionMakerKind
-	RepresentativeID uuid.UUID
+	Kind              DecisionMakerKind
+	RepresentativeID  uuid.UUID
+	IsCapacityPending bool
+	MayConsentToData  bool
 }
 
 type DecisionMakers interface {

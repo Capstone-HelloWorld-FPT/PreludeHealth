@@ -9,6 +9,7 @@ import (
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/representative"
+	"preludehealth/backend/ent/upload"
 	"time"
 
 	"entgo.io/ent/dialect"
@@ -52,6 +53,132 @@ func (_c *RepresentativeCreate) SetFullName(v string) *RepresentativeCreate {
 	return _c
 }
 
+// SetKind sets the "kind" field.
+func (_c *RepresentativeCreate) SetKind(v representative.Kind) *RepresentativeCreate {
+	_c.mutation.SetKind(v)
+	return _c
+}
+
+// SetNillableKind sets the "kind" field if the given value is not nil.
+func (_c *RepresentativeCreate) SetNillableKind(v *representative.Kind) *RepresentativeCreate {
+	if v != nil {
+		_c.SetKind(*v)
+	}
+	return _c
+}
+
+// SetPaperKind sets the "paper_kind" field.
+func (_c *RepresentativeCreate) SetPaperKind(v representative.PaperKind) *RepresentativeCreate {
+	_c.mutation.SetPaperKind(v)
+	return _c
+}
+
+// SetNillablePaperKind sets the "paper_kind" field if the given value is not nil.
+func (_c *RepresentativeCreate) SetNillablePaperKind(v *representative.PaperKind) *RepresentativeCreate {
+	if v != nil {
+		_c.SetPaperKind(*v)
+	}
+	return _c
+}
+
+// SetRelationship sets the "relationship" field.
+func (_c *RepresentativeCreate) SetRelationship(v string) *RepresentativeCreate {
+	_c.mutation.SetRelationship(v)
+	return _c
+}
+
+// SetNillableRelationship sets the "relationship" field if the given value is not nil.
+func (_c *RepresentativeCreate) SetNillableRelationship(v *string) *RepresentativeCreate {
+	if v != nil {
+		_c.SetRelationship(*v)
+	}
+	return _c
+}
+
+// SetOrganizationName sets the "organization_name" field.
+func (_c *RepresentativeCreate) SetOrganizationName(v string) *RepresentativeCreate {
+	_c.mutation.SetOrganizationName(v)
+	return _c
+}
+
+// SetNillableOrganizationName sets the "organization_name" field if the given value is not nil.
+func (_c *RepresentativeCreate) SetNillableOrganizationName(v *string) *RepresentativeCreate {
+	if v != nil {
+		_c.SetOrganizationName(*v)
+	}
+	return _c
+}
+
+// SetDateOfBirth sets the "date_of_birth" field.
+func (_c *RepresentativeCreate) SetDateOfBirth(v time.Time) *RepresentativeCreate {
+	_c.mutation.SetDateOfBirth(v)
+	return _c
+}
+
+// SetNillableDateOfBirth sets the "date_of_birth" field if the given value is not nil.
+func (_c *RepresentativeCreate) SetNillableDateOfBirth(v *time.Time) *RepresentativeCreate {
+	if v != nil {
+		_c.SetDateOfBirth(*v)
+	}
+	return _c
+}
+
+// SetPhone sets the "phone" field.
+func (_c *RepresentativeCreate) SetPhone(v string) *RepresentativeCreate {
+	_c.mutation.SetPhone(v)
+	return _c
+}
+
+// SetNillablePhone sets the "phone" field if the given value is not nil.
+func (_c *RepresentativeCreate) SetNillablePhone(v *string) *RepresentativeCreate {
+	if v != nil {
+		_c.SetPhone(*v)
+	}
+	return _c
+}
+
+// SetPaperFileID sets the "paper_file_id" field.
+func (_c *RepresentativeCreate) SetPaperFileID(v uuid.UUID) *RepresentativeCreate {
+	_c.mutation.SetPaperFileID(v)
+	return _c
+}
+
+// SetNillablePaperFileID sets the "paper_file_id" field if the given value is not nil.
+func (_c *RepresentativeCreate) SetNillablePaperFileID(v *uuid.UUID) *RepresentativeCreate {
+	if v != nil {
+		_c.SetPaperFileID(*v)
+	}
+	return _c
+}
+
+// SetIdentityFileID sets the "identity_file_id" field.
+func (_c *RepresentativeCreate) SetIdentityFileID(v uuid.UUID) *RepresentativeCreate {
+	_c.mutation.SetIdentityFileID(v)
+	return _c
+}
+
+// SetNillableIdentityFileID sets the "identity_file_id" field if the given value is not nil.
+func (_c *RepresentativeCreate) SetNillableIdentityFileID(v *uuid.UUID) *RepresentativeCreate {
+	if v != nil {
+		_c.SetIdentityFileID(*v)
+	}
+	return _c
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_c *RepresentativeCreate) SetCreatedBy(v int64) *RepresentativeCreate {
+	_c.mutation.SetCreatedBy(v)
+	return _c
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_c *RepresentativeCreate) SetNillableCreatedBy(v *int64) *RepresentativeCreate {
+	if v != nil {
+		_c.SetCreatedBy(*v)
+	}
+	return _c
+}
+
 // SetEndedAt sets the "ended_at" field.
 func (_c *RepresentativeCreate) SetEndedAt(v time.Time) *RepresentativeCreate {
 	_c.mutation.SetEndedAt(v)
@@ -62,6 +189,34 @@ func (_c *RepresentativeCreate) SetEndedAt(v time.Time) *RepresentativeCreate {
 func (_c *RepresentativeCreate) SetNillableEndedAt(v *time.Time) *RepresentativeCreate {
 	if v != nil {
 		_c.SetEndedAt(*v)
+	}
+	return _c
+}
+
+// SetEndedBy sets the "ended_by" field.
+func (_c *RepresentativeCreate) SetEndedBy(v int64) *RepresentativeCreate {
+	_c.mutation.SetEndedBy(v)
+	return _c
+}
+
+// SetNillableEndedBy sets the "ended_by" field if the given value is not nil.
+func (_c *RepresentativeCreate) SetNillableEndedBy(v *int64) *RepresentativeCreate {
+	if v != nil {
+		_c.SetEndedBy(*v)
+	}
+	return _c
+}
+
+// SetEndReason sets the "end_reason" field.
+func (_c *RepresentativeCreate) SetEndReason(v representative.EndReason) *RepresentativeCreate {
+	_c.mutation.SetEndReason(v)
+	return _c
+}
+
+// SetNillableEndReason sets the "end_reason" field if the given value is not nil.
+func (_c *RepresentativeCreate) SetNillableEndReason(v *representative.EndReason) *RepresentativeCreate {
+	if v != nil {
+		_c.SetEndReason(*v)
 	}
 	return _c
 }
@@ -102,6 +257,54 @@ func (_c *RepresentativeCreate) SetPatient(v *Patient) *RepresentativeCreate {
 // SetAccount sets the "account" edge to the Account entity.
 func (_c *RepresentativeCreate) SetAccount(v *Account) *RepresentativeCreate {
 	return _c.SetAccountID(v.ID)
+}
+
+// SetPaperFile sets the "paper_file" edge to the Upload entity.
+func (_c *RepresentativeCreate) SetPaperFile(v *Upload) *RepresentativeCreate {
+	return _c.SetPaperFileID(v.ID)
+}
+
+// SetIdentityFile sets the "identity_file" edge to the Upload entity.
+func (_c *RepresentativeCreate) SetIdentityFile(v *Upload) *RepresentativeCreate {
+	return _c.SetIdentityFileID(v.ID)
+}
+
+// SetCreatorID sets the "creator" edge to the Account entity by ID.
+func (_c *RepresentativeCreate) SetCreatorID(id int64) *RepresentativeCreate {
+	_c.mutation.SetCreatorID(id)
+	return _c
+}
+
+// SetNillableCreatorID sets the "creator" edge to the Account entity by ID if the given value is not nil.
+func (_c *RepresentativeCreate) SetNillableCreatorID(id *int64) *RepresentativeCreate {
+	if id != nil {
+		_c = _c.SetCreatorID(*id)
+	}
+	return _c
+}
+
+// SetCreator sets the "creator" edge to the Account entity.
+func (_c *RepresentativeCreate) SetCreator(v *Account) *RepresentativeCreate {
+	return _c.SetCreatorID(v.ID)
+}
+
+// SetEnderID sets the "ender" edge to the Account entity by ID.
+func (_c *RepresentativeCreate) SetEnderID(id int64) *RepresentativeCreate {
+	_c.mutation.SetEnderID(id)
+	return _c
+}
+
+// SetNillableEnderID sets the "ender" edge to the Account entity by ID if the given value is not nil.
+func (_c *RepresentativeCreate) SetNillableEnderID(id *int64) *RepresentativeCreate {
+	if id != nil {
+		_c = _c.SetEnderID(*id)
+	}
+	return _c
+}
+
+// SetEnder sets the "ender" edge to the Account entity.
+func (_c *RepresentativeCreate) SetEnder(v *Account) *RepresentativeCreate {
+	return _c.SetEnderID(v.ID)
 }
 
 // Mutation returns the RepresentativeMutation object of the builder.
@@ -162,6 +365,36 @@ func (_c *RepresentativeCreate) check() error {
 			return &ValidationError{Name: "full_name", err: fmt.Errorf(`ent: validator failed for field "Representative.full_name": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.Kind(); ok {
+		if err := representative.KindValidator(v); err != nil {
+			return &ValidationError{Name: "kind", err: fmt.Errorf(`ent: validator failed for field "Representative.kind": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.PaperKind(); ok {
+		if err := representative.PaperKindValidator(v); err != nil {
+			return &ValidationError{Name: "paper_kind", err: fmt.Errorf(`ent: validator failed for field "Representative.paper_kind": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.Relationship(); ok {
+		if err := representative.RelationshipValidator(v); err != nil {
+			return &ValidationError{Name: "relationship", err: fmt.Errorf(`ent: validator failed for field "Representative.relationship": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.OrganizationName(); ok {
+		if err := representative.OrganizationNameValidator(v); err != nil {
+			return &ValidationError{Name: "organization_name", err: fmt.Errorf(`ent: validator failed for field "Representative.organization_name": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.Phone(); ok {
+		if err := representative.PhoneValidator(v); err != nil {
+			return &ValidationError{Name: "phone", err: fmt.Errorf(`ent: validator failed for field "Representative.phone": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.EndReason(); ok {
+		if err := representative.EndReasonValidator(v); err != nil {
+			return &ValidationError{Name: "end_reason", err: fmt.Errorf(`ent: validator failed for field "Representative.end_reason": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "Representative.created_at"`)}
 	}
@@ -208,9 +441,37 @@ func (_c *RepresentativeCreate) createSpec() (*Representative, *sqlgraph.CreateS
 		_spec.SetField(representative.FieldFullName, field.TypeString, value)
 		_node.FullName = value
 	}
+	if value, ok := _c.mutation.Kind(); ok {
+		_spec.SetField(representative.FieldKind, field.TypeEnum, value)
+		_node.Kind = &value
+	}
+	if value, ok := _c.mutation.PaperKind(); ok {
+		_spec.SetField(representative.FieldPaperKind, field.TypeEnum, value)
+		_node.PaperKind = &value
+	}
+	if value, ok := _c.mutation.Relationship(); ok {
+		_spec.SetField(representative.FieldRelationship, field.TypeString, value)
+		_node.Relationship = &value
+	}
+	if value, ok := _c.mutation.OrganizationName(); ok {
+		_spec.SetField(representative.FieldOrganizationName, field.TypeString, value)
+		_node.OrganizationName = &value
+	}
+	if value, ok := _c.mutation.DateOfBirth(); ok {
+		_spec.SetField(representative.FieldDateOfBirth, field.TypeTime, value)
+		_node.DateOfBirth = &value
+	}
+	if value, ok := _c.mutation.Phone(); ok {
+		_spec.SetField(representative.FieldPhone, field.TypeString, value)
+		_node.Phone = &value
+	}
 	if value, ok := _c.mutation.EndedAt(); ok {
 		_spec.SetField(representative.FieldEndedAt, field.TypeTime, value)
 		_node.EndedAt = &value
+	}
+	if value, ok := _c.mutation.EndReason(); ok {
+		_spec.SetField(representative.FieldEndReason, field.TypeEnum, value)
+		_node.EndReason = &value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(representative.FieldCreatedAt, field.TypeTime, value)
@@ -248,6 +509,74 @@ func (_c *RepresentativeCreate) createSpec() (*Representative, *sqlgraph.CreateS
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.AccountID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.PaperFileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   representative.PaperFileTable,
+			Columns: []string{representative.PaperFileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(upload.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.PaperFileID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.IdentityFileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   representative.IdentityFileTable,
+			Columns: []string{representative.IdentityFileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(upload.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.IdentityFileID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.CreatorIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   representative.CreatorTable,
+			Columns: []string{representative.CreatorColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.CreatedBy = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.EnderIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   representative.EnderTable,
+			Columns: []string{representative.EnderColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.EndedBy = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
@@ -344,6 +673,168 @@ func (u *RepresentativeUpsert) UpdateFullName() *RepresentativeUpsert {
 	return u
 }
 
+// SetKind sets the "kind" field.
+func (u *RepresentativeUpsert) SetKind(v representative.Kind) *RepresentativeUpsert {
+	u.Set(representative.FieldKind, v)
+	return u
+}
+
+// UpdateKind sets the "kind" field to the value that was provided on create.
+func (u *RepresentativeUpsert) UpdateKind() *RepresentativeUpsert {
+	u.SetExcluded(representative.FieldKind)
+	return u
+}
+
+// ClearKind clears the value of the "kind" field.
+func (u *RepresentativeUpsert) ClearKind() *RepresentativeUpsert {
+	u.SetNull(representative.FieldKind)
+	return u
+}
+
+// SetPaperKind sets the "paper_kind" field.
+func (u *RepresentativeUpsert) SetPaperKind(v representative.PaperKind) *RepresentativeUpsert {
+	u.Set(representative.FieldPaperKind, v)
+	return u
+}
+
+// UpdatePaperKind sets the "paper_kind" field to the value that was provided on create.
+func (u *RepresentativeUpsert) UpdatePaperKind() *RepresentativeUpsert {
+	u.SetExcluded(representative.FieldPaperKind)
+	return u
+}
+
+// ClearPaperKind clears the value of the "paper_kind" field.
+func (u *RepresentativeUpsert) ClearPaperKind() *RepresentativeUpsert {
+	u.SetNull(representative.FieldPaperKind)
+	return u
+}
+
+// SetRelationship sets the "relationship" field.
+func (u *RepresentativeUpsert) SetRelationship(v string) *RepresentativeUpsert {
+	u.Set(representative.FieldRelationship, v)
+	return u
+}
+
+// UpdateRelationship sets the "relationship" field to the value that was provided on create.
+func (u *RepresentativeUpsert) UpdateRelationship() *RepresentativeUpsert {
+	u.SetExcluded(representative.FieldRelationship)
+	return u
+}
+
+// ClearRelationship clears the value of the "relationship" field.
+func (u *RepresentativeUpsert) ClearRelationship() *RepresentativeUpsert {
+	u.SetNull(representative.FieldRelationship)
+	return u
+}
+
+// SetOrganizationName sets the "organization_name" field.
+func (u *RepresentativeUpsert) SetOrganizationName(v string) *RepresentativeUpsert {
+	u.Set(representative.FieldOrganizationName, v)
+	return u
+}
+
+// UpdateOrganizationName sets the "organization_name" field to the value that was provided on create.
+func (u *RepresentativeUpsert) UpdateOrganizationName() *RepresentativeUpsert {
+	u.SetExcluded(representative.FieldOrganizationName)
+	return u
+}
+
+// ClearOrganizationName clears the value of the "organization_name" field.
+func (u *RepresentativeUpsert) ClearOrganizationName() *RepresentativeUpsert {
+	u.SetNull(representative.FieldOrganizationName)
+	return u
+}
+
+// SetDateOfBirth sets the "date_of_birth" field.
+func (u *RepresentativeUpsert) SetDateOfBirth(v time.Time) *RepresentativeUpsert {
+	u.Set(representative.FieldDateOfBirth, v)
+	return u
+}
+
+// UpdateDateOfBirth sets the "date_of_birth" field to the value that was provided on create.
+func (u *RepresentativeUpsert) UpdateDateOfBirth() *RepresentativeUpsert {
+	u.SetExcluded(representative.FieldDateOfBirth)
+	return u
+}
+
+// ClearDateOfBirth clears the value of the "date_of_birth" field.
+func (u *RepresentativeUpsert) ClearDateOfBirth() *RepresentativeUpsert {
+	u.SetNull(representative.FieldDateOfBirth)
+	return u
+}
+
+// SetPhone sets the "phone" field.
+func (u *RepresentativeUpsert) SetPhone(v string) *RepresentativeUpsert {
+	u.Set(representative.FieldPhone, v)
+	return u
+}
+
+// UpdatePhone sets the "phone" field to the value that was provided on create.
+func (u *RepresentativeUpsert) UpdatePhone() *RepresentativeUpsert {
+	u.SetExcluded(representative.FieldPhone)
+	return u
+}
+
+// ClearPhone clears the value of the "phone" field.
+func (u *RepresentativeUpsert) ClearPhone() *RepresentativeUpsert {
+	u.SetNull(representative.FieldPhone)
+	return u
+}
+
+// SetPaperFileID sets the "paper_file_id" field.
+func (u *RepresentativeUpsert) SetPaperFileID(v uuid.UUID) *RepresentativeUpsert {
+	u.Set(representative.FieldPaperFileID, v)
+	return u
+}
+
+// UpdatePaperFileID sets the "paper_file_id" field to the value that was provided on create.
+func (u *RepresentativeUpsert) UpdatePaperFileID() *RepresentativeUpsert {
+	u.SetExcluded(representative.FieldPaperFileID)
+	return u
+}
+
+// ClearPaperFileID clears the value of the "paper_file_id" field.
+func (u *RepresentativeUpsert) ClearPaperFileID() *RepresentativeUpsert {
+	u.SetNull(representative.FieldPaperFileID)
+	return u
+}
+
+// SetIdentityFileID sets the "identity_file_id" field.
+func (u *RepresentativeUpsert) SetIdentityFileID(v uuid.UUID) *RepresentativeUpsert {
+	u.Set(representative.FieldIdentityFileID, v)
+	return u
+}
+
+// UpdateIdentityFileID sets the "identity_file_id" field to the value that was provided on create.
+func (u *RepresentativeUpsert) UpdateIdentityFileID() *RepresentativeUpsert {
+	u.SetExcluded(representative.FieldIdentityFileID)
+	return u
+}
+
+// ClearIdentityFileID clears the value of the "identity_file_id" field.
+func (u *RepresentativeUpsert) ClearIdentityFileID() *RepresentativeUpsert {
+	u.SetNull(representative.FieldIdentityFileID)
+	return u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (u *RepresentativeUpsert) SetCreatedBy(v int64) *RepresentativeUpsert {
+	u.Set(representative.FieldCreatedBy, v)
+	return u
+}
+
+// UpdateCreatedBy sets the "created_by" field to the value that was provided on create.
+func (u *RepresentativeUpsert) UpdateCreatedBy() *RepresentativeUpsert {
+	u.SetExcluded(representative.FieldCreatedBy)
+	return u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (u *RepresentativeUpsert) ClearCreatedBy() *RepresentativeUpsert {
+	u.SetNull(representative.FieldCreatedBy)
+	return u
+}
+
 // SetEndedAt sets the "ended_at" field.
 func (u *RepresentativeUpsert) SetEndedAt(v time.Time) *RepresentativeUpsert {
 	u.Set(representative.FieldEndedAt, v)
@@ -359,6 +850,42 @@ func (u *RepresentativeUpsert) UpdateEndedAt() *RepresentativeUpsert {
 // ClearEndedAt clears the value of the "ended_at" field.
 func (u *RepresentativeUpsert) ClearEndedAt() *RepresentativeUpsert {
 	u.SetNull(representative.FieldEndedAt)
+	return u
+}
+
+// SetEndedBy sets the "ended_by" field.
+func (u *RepresentativeUpsert) SetEndedBy(v int64) *RepresentativeUpsert {
+	u.Set(representative.FieldEndedBy, v)
+	return u
+}
+
+// UpdateEndedBy sets the "ended_by" field to the value that was provided on create.
+func (u *RepresentativeUpsert) UpdateEndedBy() *RepresentativeUpsert {
+	u.SetExcluded(representative.FieldEndedBy)
+	return u
+}
+
+// ClearEndedBy clears the value of the "ended_by" field.
+func (u *RepresentativeUpsert) ClearEndedBy() *RepresentativeUpsert {
+	u.SetNull(representative.FieldEndedBy)
+	return u
+}
+
+// SetEndReason sets the "end_reason" field.
+func (u *RepresentativeUpsert) SetEndReason(v representative.EndReason) *RepresentativeUpsert {
+	u.Set(representative.FieldEndReason, v)
+	return u
+}
+
+// UpdateEndReason sets the "end_reason" field to the value that was provided on create.
+func (u *RepresentativeUpsert) UpdateEndReason() *RepresentativeUpsert {
+	u.SetExcluded(representative.FieldEndReason)
+	return u
+}
+
+// ClearEndReason clears the value of the "end_reason" field.
+func (u *RepresentativeUpsert) ClearEndReason() *RepresentativeUpsert {
+	u.SetNull(representative.FieldEndReason)
 	return u
 }
 
@@ -462,6 +989,195 @@ func (u *RepresentativeUpsertOne) UpdateFullName() *RepresentativeUpsertOne {
 	})
 }
 
+// SetKind sets the "kind" field.
+func (u *RepresentativeUpsertOne) SetKind(v representative.Kind) *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.SetKind(v)
+	})
+}
+
+// UpdateKind sets the "kind" field to the value that was provided on create.
+func (u *RepresentativeUpsertOne) UpdateKind() *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.UpdateKind()
+	})
+}
+
+// ClearKind clears the value of the "kind" field.
+func (u *RepresentativeUpsertOne) ClearKind() *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.ClearKind()
+	})
+}
+
+// SetPaperKind sets the "paper_kind" field.
+func (u *RepresentativeUpsertOne) SetPaperKind(v representative.PaperKind) *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.SetPaperKind(v)
+	})
+}
+
+// UpdatePaperKind sets the "paper_kind" field to the value that was provided on create.
+func (u *RepresentativeUpsertOne) UpdatePaperKind() *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.UpdatePaperKind()
+	})
+}
+
+// ClearPaperKind clears the value of the "paper_kind" field.
+func (u *RepresentativeUpsertOne) ClearPaperKind() *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.ClearPaperKind()
+	})
+}
+
+// SetRelationship sets the "relationship" field.
+func (u *RepresentativeUpsertOne) SetRelationship(v string) *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.SetRelationship(v)
+	})
+}
+
+// UpdateRelationship sets the "relationship" field to the value that was provided on create.
+func (u *RepresentativeUpsertOne) UpdateRelationship() *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.UpdateRelationship()
+	})
+}
+
+// ClearRelationship clears the value of the "relationship" field.
+func (u *RepresentativeUpsertOne) ClearRelationship() *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.ClearRelationship()
+	})
+}
+
+// SetOrganizationName sets the "organization_name" field.
+func (u *RepresentativeUpsertOne) SetOrganizationName(v string) *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.SetOrganizationName(v)
+	})
+}
+
+// UpdateOrganizationName sets the "organization_name" field to the value that was provided on create.
+func (u *RepresentativeUpsertOne) UpdateOrganizationName() *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.UpdateOrganizationName()
+	})
+}
+
+// ClearOrganizationName clears the value of the "organization_name" field.
+func (u *RepresentativeUpsertOne) ClearOrganizationName() *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.ClearOrganizationName()
+	})
+}
+
+// SetDateOfBirth sets the "date_of_birth" field.
+func (u *RepresentativeUpsertOne) SetDateOfBirth(v time.Time) *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.SetDateOfBirth(v)
+	})
+}
+
+// UpdateDateOfBirth sets the "date_of_birth" field to the value that was provided on create.
+func (u *RepresentativeUpsertOne) UpdateDateOfBirth() *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.UpdateDateOfBirth()
+	})
+}
+
+// ClearDateOfBirth clears the value of the "date_of_birth" field.
+func (u *RepresentativeUpsertOne) ClearDateOfBirth() *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.ClearDateOfBirth()
+	})
+}
+
+// SetPhone sets the "phone" field.
+func (u *RepresentativeUpsertOne) SetPhone(v string) *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.SetPhone(v)
+	})
+}
+
+// UpdatePhone sets the "phone" field to the value that was provided on create.
+func (u *RepresentativeUpsertOne) UpdatePhone() *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.UpdatePhone()
+	})
+}
+
+// ClearPhone clears the value of the "phone" field.
+func (u *RepresentativeUpsertOne) ClearPhone() *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.ClearPhone()
+	})
+}
+
+// SetPaperFileID sets the "paper_file_id" field.
+func (u *RepresentativeUpsertOne) SetPaperFileID(v uuid.UUID) *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.SetPaperFileID(v)
+	})
+}
+
+// UpdatePaperFileID sets the "paper_file_id" field to the value that was provided on create.
+func (u *RepresentativeUpsertOne) UpdatePaperFileID() *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.UpdatePaperFileID()
+	})
+}
+
+// ClearPaperFileID clears the value of the "paper_file_id" field.
+func (u *RepresentativeUpsertOne) ClearPaperFileID() *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.ClearPaperFileID()
+	})
+}
+
+// SetIdentityFileID sets the "identity_file_id" field.
+func (u *RepresentativeUpsertOne) SetIdentityFileID(v uuid.UUID) *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.SetIdentityFileID(v)
+	})
+}
+
+// UpdateIdentityFileID sets the "identity_file_id" field to the value that was provided on create.
+func (u *RepresentativeUpsertOne) UpdateIdentityFileID() *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.UpdateIdentityFileID()
+	})
+}
+
+// ClearIdentityFileID clears the value of the "identity_file_id" field.
+func (u *RepresentativeUpsertOne) ClearIdentityFileID() *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.ClearIdentityFileID()
+	})
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (u *RepresentativeUpsertOne) SetCreatedBy(v int64) *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.SetCreatedBy(v)
+	})
+}
+
+// UpdateCreatedBy sets the "created_by" field to the value that was provided on create.
+func (u *RepresentativeUpsertOne) UpdateCreatedBy() *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.UpdateCreatedBy()
+	})
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (u *RepresentativeUpsertOne) ClearCreatedBy() *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.ClearCreatedBy()
+	})
+}
+
 // SetEndedAt sets the "ended_at" field.
 func (u *RepresentativeUpsertOne) SetEndedAt(v time.Time) *RepresentativeUpsertOne {
 	return u.Update(func(s *RepresentativeUpsert) {
@@ -480,6 +1196,48 @@ func (u *RepresentativeUpsertOne) UpdateEndedAt() *RepresentativeUpsertOne {
 func (u *RepresentativeUpsertOne) ClearEndedAt() *RepresentativeUpsertOne {
 	return u.Update(func(s *RepresentativeUpsert) {
 		s.ClearEndedAt()
+	})
+}
+
+// SetEndedBy sets the "ended_by" field.
+func (u *RepresentativeUpsertOne) SetEndedBy(v int64) *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.SetEndedBy(v)
+	})
+}
+
+// UpdateEndedBy sets the "ended_by" field to the value that was provided on create.
+func (u *RepresentativeUpsertOne) UpdateEndedBy() *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.UpdateEndedBy()
+	})
+}
+
+// ClearEndedBy clears the value of the "ended_by" field.
+func (u *RepresentativeUpsertOne) ClearEndedBy() *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.ClearEndedBy()
+	})
+}
+
+// SetEndReason sets the "end_reason" field.
+func (u *RepresentativeUpsertOne) SetEndReason(v representative.EndReason) *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.SetEndReason(v)
+	})
+}
+
+// UpdateEndReason sets the "end_reason" field to the value that was provided on create.
+func (u *RepresentativeUpsertOne) UpdateEndReason() *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.UpdateEndReason()
+	})
+}
+
+// ClearEndReason clears the value of the "end_reason" field.
+func (u *RepresentativeUpsertOne) ClearEndReason() *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.ClearEndReason()
 	})
 }
 
@@ -750,6 +1508,195 @@ func (u *RepresentativeUpsertBulk) UpdateFullName() *RepresentativeUpsertBulk {
 	})
 }
 
+// SetKind sets the "kind" field.
+func (u *RepresentativeUpsertBulk) SetKind(v representative.Kind) *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.SetKind(v)
+	})
+}
+
+// UpdateKind sets the "kind" field to the value that was provided on create.
+func (u *RepresentativeUpsertBulk) UpdateKind() *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.UpdateKind()
+	})
+}
+
+// ClearKind clears the value of the "kind" field.
+func (u *RepresentativeUpsertBulk) ClearKind() *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.ClearKind()
+	})
+}
+
+// SetPaperKind sets the "paper_kind" field.
+func (u *RepresentativeUpsertBulk) SetPaperKind(v representative.PaperKind) *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.SetPaperKind(v)
+	})
+}
+
+// UpdatePaperKind sets the "paper_kind" field to the value that was provided on create.
+func (u *RepresentativeUpsertBulk) UpdatePaperKind() *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.UpdatePaperKind()
+	})
+}
+
+// ClearPaperKind clears the value of the "paper_kind" field.
+func (u *RepresentativeUpsertBulk) ClearPaperKind() *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.ClearPaperKind()
+	})
+}
+
+// SetRelationship sets the "relationship" field.
+func (u *RepresentativeUpsertBulk) SetRelationship(v string) *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.SetRelationship(v)
+	})
+}
+
+// UpdateRelationship sets the "relationship" field to the value that was provided on create.
+func (u *RepresentativeUpsertBulk) UpdateRelationship() *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.UpdateRelationship()
+	})
+}
+
+// ClearRelationship clears the value of the "relationship" field.
+func (u *RepresentativeUpsertBulk) ClearRelationship() *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.ClearRelationship()
+	})
+}
+
+// SetOrganizationName sets the "organization_name" field.
+func (u *RepresentativeUpsertBulk) SetOrganizationName(v string) *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.SetOrganizationName(v)
+	})
+}
+
+// UpdateOrganizationName sets the "organization_name" field to the value that was provided on create.
+func (u *RepresentativeUpsertBulk) UpdateOrganizationName() *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.UpdateOrganizationName()
+	})
+}
+
+// ClearOrganizationName clears the value of the "organization_name" field.
+func (u *RepresentativeUpsertBulk) ClearOrganizationName() *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.ClearOrganizationName()
+	})
+}
+
+// SetDateOfBirth sets the "date_of_birth" field.
+func (u *RepresentativeUpsertBulk) SetDateOfBirth(v time.Time) *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.SetDateOfBirth(v)
+	})
+}
+
+// UpdateDateOfBirth sets the "date_of_birth" field to the value that was provided on create.
+func (u *RepresentativeUpsertBulk) UpdateDateOfBirth() *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.UpdateDateOfBirth()
+	})
+}
+
+// ClearDateOfBirth clears the value of the "date_of_birth" field.
+func (u *RepresentativeUpsertBulk) ClearDateOfBirth() *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.ClearDateOfBirth()
+	})
+}
+
+// SetPhone sets the "phone" field.
+func (u *RepresentativeUpsertBulk) SetPhone(v string) *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.SetPhone(v)
+	})
+}
+
+// UpdatePhone sets the "phone" field to the value that was provided on create.
+func (u *RepresentativeUpsertBulk) UpdatePhone() *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.UpdatePhone()
+	})
+}
+
+// ClearPhone clears the value of the "phone" field.
+func (u *RepresentativeUpsertBulk) ClearPhone() *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.ClearPhone()
+	})
+}
+
+// SetPaperFileID sets the "paper_file_id" field.
+func (u *RepresentativeUpsertBulk) SetPaperFileID(v uuid.UUID) *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.SetPaperFileID(v)
+	})
+}
+
+// UpdatePaperFileID sets the "paper_file_id" field to the value that was provided on create.
+func (u *RepresentativeUpsertBulk) UpdatePaperFileID() *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.UpdatePaperFileID()
+	})
+}
+
+// ClearPaperFileID clears the value of the "paper_file_id" field.
+func (u *RepresentativeUpsertBulk) ClearPaperFileID() *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.ClearPaperFileID()
+	})
+}
+
+// SetIdentityFileID sets the "identity_file_id" field.
+func (u *RepresentativeUpsertBulk) SetIdentityFileID(v uuid.UUID) *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.SetIdentityFileID(v)
+	})
+}
+
+// UpdateIdentityFileID sets the "identity_file_id" field to the value that was provided on create.
+func (u *RepresentativeUpsertBulk) UpdateIdentityFileID() *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.UpdateIdentityFileID()
+	})
+}
+
+// ClearIdentityFileID clears the value of the "identity_file_id" field.
+func (u *RepresentativeUpsertBulk) ClearIdentityFileID() *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.ClearIdentityFileID()
+	})
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (u *RepresentativeUpsertBulk) SetCreatedBy(v int64) *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.SetCreatedBy(v)
+	})
+}
+
+// UpdateCreatedBy sets the "created_by" field to the value that was provided on create.
+func (u *RepresentativeUpsertBulk) UpdateCreatedBy() *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.UpdateCreatedBy()
+	})
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (u *RepresentativeUpsertBulk) ClearCreatedBy() *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.ClearCreatedBy()
+	})
+}
+
 // SetEndedAt sets the "ended_at" field.
 func (u *RepresentativeUpsertBulk) SetEndedAt(v time.Time) *RepresentativeUpsertBulk {
 	return u.Update(func(s *RepresentativeUpsert) {
@@ -768,6 +1715,48 @@ func (u *RepresentativeUpsertBulk) UpdateEndedAt() *RepresentativeUpsertBulk {
 func (u *RepresentativeUpsertBulk) ClearEndedAt() *RepresentativeUpsertBulk {
 	return u.Update(func(s *RepresentativeUpsert) {
 		s.ClearEndedAt()
+	})
+}
+
+// SetEndedBy sets the "ended_by" field.
+func (u *RepresentativeUpsertBulk) SetEndedBy(v int64) *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.SetEndedBy(v)
+	})
+}
+
+// UpdateEndedBy sets the "ended_by" field to the value that was provided on create.
+func (u *RepresentativeUpsertBulk) UpdateEndedBy() *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.UpdateEndedBy()
+	})
+}
+
+// ClearEndedBy clears the value of the "ended_by" field.
+func (u *RepresentativeUpsertBulk) ClearEndedBy() *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.ClearEndedBy()
+	})
+}
+
+// SetEndReason sets the "end_reason" field.
+func (u *RepresentativeUpsertBulk) SetEndReason(v representative.EndReason) *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.SetEndReason(v)
+	})
+}
+
+// UpdateEndReason sets the "end_reason" field to the value that was provided on create.
+func (u *RepresentativeUpsertBulk) UpdateEndReason() *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.UpdateEndReason()
+	})
+}
+
+// ClearEndReason clears the value of the "end_reason" field.
+func (u *RepresentativeUpsertBulk) ClearEndReason() *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.ClearEndReason()
 	})
 }
 

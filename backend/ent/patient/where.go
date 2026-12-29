@@ -96,6 +96,16 @@ func ContactName(v string) predicate.Patient {
 	return predicate.Patient(sql.FieldEQ(FieldContactName, v))
 }
 
+// CapacityFlaggedAt applies equality check predicate on the "capacity_flagged_at" field. It's identical to CapacityFlaggedAtEQ.
+func CapacityFlaggedAt(v time.Time) predicate.Patient {
+	return predicate.Patient(sql.FieldEQ(FieldCapacityFlaggedAt, v))
+}
+
+// CapacityFlaggedBy applies equality check predicate on the "capacity_flagged_by" field. It's identical to CapacityFlaggedByEQ.
+func CapacityFlaggedBy(v int64) predicate.Patient {
+	return predicate.Patient(sql.FieldEQ(FieldCapacityFlaggedBy, v))
+}
+
 // CreatedBy applies equality check predicate on the "created_by" field. It's identical to CreatedByEQ.
 func CreatedBy(v int64) predicate.Patient {
 	return predicate.Patient(sql.FieldEQ(FieldCreatedBy, v))
@@ -621,6 +631,146 @@ func ContactNameContainsFold(v string) predicate.Patient {
 	return predicate.Patient(sql.FieldContainsFold(FieldContactName, v))
 }
 
+// ContactKindEQ applies the EQ predicate on the "contact_kind" field.
+func ContactKindEQ(v ContactKind) predicate.Patient {
+	return predicate.Patient(sql.FieldEQ(FieldContactKind, v))
+}
+
+// ContactKindNEQ applies the NEQ predicate on the "contact_kind" field.
+func ContactKindNEQ(v ContactKind) predicate.Patient {
+	return predicate.Patient(sql.FieldNEQ(FieldContactKind, v))
+}
+
+// ContactKindIn applies the In predicate on the "contact_kind" field.
+func ContactKindIn(vs ...ContactKind) predicate.Patient {
+	return predicate.Patient(sql.FieldIn(FieldContactKind, vs...))
+}
+
+// ContactKindNotIn applies the NotIn predicate on the "contact_kind" field.
+func ContactKindNotIn(vs ...ContactKind) predicate.Patient {
+	return predicate.Patient(sql.FieldNotIn(FieldContactKind, vs...))
+}
+
+// ContactKindIsNil applies the IsNil predicate on the "contact_kind" field.
+func ContactKindIsNil() predicate.Patient {
+	return predicate.Patient(sql.FieldIsNull(FieldContactKind))
+}
+
+// ContactKindNotNil applies the NotNil predicate on the "contact_kind" field.
+func ContactKindNotNil() predicate.Patient {
+	return predicate.Patient(sql.FieldNotNull(FieldContactKind))
+}
+
+// CapacityFlaggedAtEQ applies the EQ predicate on the "capacity_flagged_at" field.
+func CapacityFlaggedAtEQ(v time.Time) predicate.Patient {
+	return predicate.Patient(sql.FieldEQ(FieldCapacityFlaggedAt, v))
+}
+
+// CapacityFlaggedAtNEQ applies the NEQ predicate on the "capacity_flagged_at" field.
+func CapacityFlaggedAtNEQ(v time.Time) predicate.Patient {
+	return predicate.Patient(sql.FieldNEQ(FieldCapacityFlaggedAt, v))
+}
+
+// CapacityFlaggedAtIn applies the In predicate on the "capacity_flagged_at" field.
+func CapacityFlaggedAtIn(vs ...time.Time) predicate.Patient {
+	return predicate.Patient(sql.FieldIn(FieldCapacityFlaggedAt, vs...))
+}
+
+// CapacityFlaggedAtNotIn applies the NotIn predicate on the "capacity_flagged_at" field.
+func CapacityFlaggedAtNotIn(vs ...time.Time) predicate.Patient {
+	return predicate.Patient(sql.FieldNotIn(FieldCapacityFlaggedAt, vs...))
+}
+
+// CapacityFlaggedAtGT applies the GT predicate on the "capacity_flagged_at" field.
+func CapacityFlaggedAtGT(v time.Time) predicate.Patient {
+	return predicate.Patient(sql.FieldGT(FieldCapacityFlaggedAt, v))
+}
+
+// CapacityFlaggedAtGTE applies the GTE predicate on the "capacity_flagged_at" field.
+func CapacityFlaggedAtGTE(v time.Time) predicate.Patient {
+	return predicate.Patient(sql.FieldGTE(FieldCapacityFlaggedAt, v))
+}
+
+// CapacityFlaggedAtLT applies the LT predicate on the "capacity_flagged_at" field.
+func CapacityFlaggedAtLT(v time.Time) predicate.Patient {
+	return predicate.Patient(sql.FieldLT(FieldCapacityFlaggedAt, v))
+}
+
+// CapacityFlaggedAtLTE applies the LTE predicate on the "capacity_flagged_at" field.
+func CapacityFlaggedAtLTE(v time.Time) predicate.Patient {
+	return predicate.Patient(sql.FieldLTE(FieldCapacityFlaggedAt, v))
+}
+
+// CapacityFlaggedAtIsNil applies the IsNil predicate on the "capacity_flagged_at" field.
+func CapacityFlaggedAtIsNil() predicate.Patient {
+	return predicate.Patient(sql.FieldIsNull(FieldCapacityFlaggedAt))
+}
+
+// CapacityFlaggedAtNotNil applies the NotNil predicate on the "capacity_flagged_at" field.
+func CapacityFlaggedAtNotNil() predicate.Patient {
+	return predicate.Patient(sql.FieldNotNull(FieldCapacityFlaggedAt))
+}
+
+// CapacityFlaggedByEQ applies the EQ predicate on the "capacity_flagged_by" field.
+func CapacityFlaggedByEQ(v int64) predicate.Patient {
+	return predicate.Patient(sql.FieldEQ(FieldCapacityFlaggedBy, v))
+}
+
+// CapacityFlaggedByNEQ applies the NEQ predicate on the "capacity_flagged_by" field.
+func CapacityFlaggedByNEQ(v int64) predicate.Patient {
+	return predicate.Patient(sql.FieldNEQ(FieldCapacityFlaggedBy, v))
+}
+
+// CapacityFlaggedByIn applies the In predicate on the "capacity_flagged_by" field.
+func CapacityFlaggedByIn(vs ...int64) predicate.Patient {
+	return predicate.Patient(sql.FieldIn(FieldCapacityFlaggedBy, vs...))
+}
+
+// CapacityFlaggedByNotIn applies the NotIn predicate on the "capacity_flagged_by" field.
+func CapacityFlaggedByNotIn(vs ...int64) predicate.Patient {
+	return predicate.Patient(sql.FieldNotIn(FieldCapacityFlaggedBy, vs...))
+}
+
+// CapacityFlaggedByIsNil applies the IsNil predicate on the "capacity_flagged_by" field.
+func CapacityFlaggedByIsNil() predicate.Patient {
+	return predicate.Patient(sql.FieldIsNull(FieldCapacityFlaggedBy))
+}
+
+// CapacityFlaggedByNotNil applies the NotNil predicate on the "capacity_flagged_by" field.
+func CapacityFlaggedByNotNil() predicate.Patient {
+	return predicate.Patient(sql.FieldNotNull(FieldCapacityFlaggedBy))
+}
+
+// CapacityFlagSourceEQ applies the EQ predicate on the "capacity_flag_source" field.
+func CapacityFlagSourceEQ(v CapacityFlagSource) predicate.Patient {
+	return predicate.Patient(sql.FieldEQ(FieldCapacityFlagSource, v))
+}
+
+// CapacityFlagSourceNEQ applies the NEQ predicate on the "capacity_flag_source" field.
+func CapacityFlagSourceNEQ(v CapacityFlagSource) predicate.Patient {
+	return predicate.Patient(sql.FieldNEQ(FieldCapacityFlagSource, v))
+}
+
+// CapacityFlagSourceIn applies the In predicate on the "capacity_flag_source" field.
+func CapacityFlagSourceIn(vs ...CapacityFlagSource) predicate.Patient {
+	return predicate.Patient(sql.FieldIn(FieldCapacityFlagSource, vs...))
+}
+
+// CapacityFlagSourceNotIn applies the NotIn predicate on the "capacity_flag_source" field.
+func CapacityFlagSourceNotIn(vs ...CapacityFlagSource) predicate.Patient {
+	return predicate.Patient(sql.FieldNotIn(FieldCapacityFlagSource, vs...))
+}
+
+// CapacityFlagSourceIsNil applies the IsNil predicate on the "capacity_flag_source" field.
+func CapacityFlagSourceIsNil() predicate.Patient {
+	return predicate.Patient(sql.FieldIsNull(FieldCapacityFlagSource))
+}
+
+// CapacityFlagSourceNotNil applies the NotNil predicate on the "capacity_flag_source" field.
+func CapacityFlagSourceNotNil() predicate.Patient {
+	return predicate.Patient(sql.FieldNotNull(FieldCapacityFlagSource))
+}
+
 // CreatedByEQ applies the EQ predicate on the "created_by" field.
 func CreatedByEQ(v int64) predicate.Patient {
 	return predicate.Patient(sql.FieldEQ(FieldCreatedBy, v))
@@ -719,6 +869,29 @@ func HasCreator() predicate.Patient {
 func HasCreatorWith(preds ...predicate.Account) predicate.Patient {
 	return predicate.Patient(func(s *sql.Selector) {
 		step := newCreatorStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasCapacityFlagger applies the HasEdge predicate on the "capacity_flagger" edge.
+func HasCapacityFlagger() predicate.Patient {
+	return predicate.Patient(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, CapacityFlaggerTable, CapacityFlaggerColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCapacityFlaggerWith applies the HasEdge predicate on the "capacity_flagger" edge with a given conditions (other predicates).
+func HasCapacityFlaggerWith(preds ...predicate.Account) predicate.Patient {
+	return predicate.Patient(func(s *sql.Selector) {
+		step := newCapacityFlaggerStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

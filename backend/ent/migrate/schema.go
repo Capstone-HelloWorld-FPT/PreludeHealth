@@ -273,7 +273,7 @@ var (
 	// CallTasksColumns holds the columns for the "call_tasks" table.
 	CallTasksColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
-		{Name: "kind", Type: field.TypeEnum, Enums: []string{"choose_day", "rebook", "book_planned", "slot_free", "tell_change", "ask_why_cancelled", "stop_exercising"}},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"choose_day", "rebook", "book_planned", "slot_free", "tell_change", "ask_why_cancelled", "stop_exercising", "sign_again", "find_representative"}},
 		{Name: "result", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "outcome", Type: field.TypeEnum, Nullable: true, Enums: []string{"reached", "no_answer", "wrong_number", "wants_to_stop", "in_hospital"}},
 		{Name: "done_at", Type: field.TypeTime, Nullable: true},
@@ -358,6 +358,49 @@ var (
 				Annotation: &entsql.IndexAnnotation{
 					Where: "((done_at IS NULL) AND (therapy_session_id IS NOT NULL))",
 				},
+			},
+		},
+	}
+	// CapacityAssessmentsColumns holds the columns for the "capacity_assessments" table.
+	CapacityAssessmentsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "can_decide", Type: field.TypeBool},
+		{Name: "reason", Type: field.TypeString, Size: 1000},
+		{Name: "assessed_at", Type: field.TypeTime},
+		{Name: "patient_id", Type: field.TypeUUID},
+		{Name: "assessed_by", Type: field.TypeInt64},
+		{Name: "visit_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// CapacityAssessmentsTable holds the schema information for the "capacity_assessments" table.
+	CapacityAssessmentsTable = &schema.Table{
+		Name:       "capacity_assessments",
+		Columns:    CapacityAssessmentsColumns,
+		PrimaryKey: []*schema.Column{CapacityAssessmentsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "capacity_assessments_patients_patient",
+				Columns:    []*schema.Column{CapacityAssessmentsColumns[4]},
+				RefColumns: []*schema.Column{PatientsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "capacity_assessments_accounts_assessor",
+				Columns:    []*schema.Column{CapacityAssessmentsColumns[5]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "capacity_assessments_visits_visit",
+				Columns:    []*schema.Column{CapacityAssessmentsColumns[6]},
+				RefColumns: []*schema.Column{VisitsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "capacityassessment_patient_id_assessed_at",
+				Unique:  false,
+				Columns: []*schema.Column{CapacityAssessmentsColumns[4], CapacityAssessmentsColumns[3]},
 			},
 		},
 	}
@@ -1398,9 +1441,13 @@ var (
 		{Name: "phone", Type: field.TypeString, Nullable: true, Size: 20},
 		{Name: "app_agreed_at", Type: field.TypeTime, Nullable: true},
 		{Name: "contact_name", Type: field.TypeString, Nullable: true, Size: 200},
+		{Name: "contact_kind", Type: field.TypeEnum, Nullable: true, Enums: []string{"relative", "volunteer"}},
+		{Name: "capacity_flagged_at", Type: field.TypeTime, Nullable: true},
+		{Name: "capacity_flag_source", Type: field.TypeEnum, Nullable: true, Enums: []string{"reception", "turned_18"}},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "account_id", Type: field.TypeInt64, Nullable: true},
 		{Name: "created_by", Type: field.TypeInt64},
+		{Name: "capacity_flagged_by", Type: field.TypeInt64, Nullable: true},
 	}
 	// PatientsTable holds the schema information for the "patients" table.
 	PatientsTable = &schema.Table{
@@ -1410,13 +1457,19 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "patients_accounts_account",
-				Columns:    []*schema.Column{PatientsColumns[10]},
+				Columns:    []*schema.Column{PatientsColumns[13]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "patients_accounts_creator",
-				Columns:    []*schema.Column{PatientsColumns[11]},
+				Columns:    []*schema.Column{PatientsColumns[14]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "patients_accounts_capacity_flagger",
+				Columns:    []*schema.Column{PatientsColumns[15]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -1601,10 +1654,21 @@ var (
 	RepresentativesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "full_name", Type: field.TypeString, Size: 200},
+		{Name: "kind", Type: field.TypeEnum, Nullable: true, Enums: []string{"patient_chosen", "family_chosen", "legal", "organization"}},
+		{Name: "paper_kind", Type: field.TypeEnum, Nullable: true, Enums: []string{"patient_letter", "family_letter", "power_of_attorney", "birth_certificate", "guardianship_decision", "court_decision", "organization_letter"}},
+		{Name: "relationship", Type: field.TypeString, Nullable: true, Size: 100},
+		{Name: "organization_name", Type: field.TypeString, Nullable: true, Size: 200},
+		{Name: "date_of_birth", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "phone", Type: field.TypeString, Nullable: true, Size: 20},
 		{Name: "ended_at", Type: field.TypeTime, Nullable: true},
+		{Name: "end_reason", Type: field.TypeEnum, Nullable: true, Enums: []string{"replaced", "patient_decides", "stopped"}},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "patient_id", Type: field.TypeUUID},
 		{Name: "account_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "paper_file_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "identity_file_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "created_by", Type: field.TypeInt64, Nullable: true},
+		{Name: "ended_by", Type: field.TypeInt64, Nullable: true},
 	}
 	// RepresentativesTable holds the schema information for the "representatives" table.
 	RepresentativesTable = &schema.Table{
@@ -1614,13 +1678,37 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "representatives_patients_patient",
-				Columns:    []*schema.Column{RepresentativesColumns[4]},
+				Columns:    []*schema.Column{RepresentativesColumns[11]},
 				RefColumns: []*schema.Column{PatientsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "representatives_accounts_account",
-				Columns:    []*schema.Column{RepresentativesColumns[5]},
+				Columns:    []*schema.Column{RepresentativesColumns[12]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "representatives_uploads_paper_file",
+				Columns:    []*schema.Column{RepresentativesColumns[13]},
+				RefColumns: []*schema.Column{UploadsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "representatives_uploads_identity_file",
+				Columns:    []*schema.Column{RepresentativesColumns[14]},
+				RefColumns: []*schema.Column{UploadsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "representatives_accounts_creator",
+				Columns:    []*schema.Column{RepresentativesColumns[15]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "representatives_accounts_ender",
+				Columns:    []*schema.Column{RepresentativesColumns[16]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -1629,7 +1717,15 @@ var (
 			{
 				Name:    "representative_patient_id",
 				Unique:  false,
-				Columns: []*schema.Column{RepresentativesColumns[4]},
+				Columns: []*schema.Column{RepresentativesColumns[11]},
+			},
+			{
+				Name:    "representatives_one_active",
+				Unique:  true,
+				Columns: []*schema.Column{RepresentativesColumns[11]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "(ended_at IS NULL)",
+				},
 			},
 		},
 	}
@@ -2293,7 +2389,7 @@ var (
 		{Name: "decider_name", Type: field.TypeString},
 		{Name: "decision", Type: field.TypeEnum, Enums: []string{"agreed", "refused", "withdrawn"}},
 		{Name: "reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
-		{Name: "method", Type: field.TypeEnum, Enums: []string{"paper", "tablet", "otp"}},
+		{Name: "method", Type: field.TypeEnum, Enums: []string{"paper", "tablet", "otp", "in_app"}},
 		{Name: "evidence_file_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "decided_at", Type: field.TypeTime},
 		{Name: "episode_id", Type: field.TypeUUID},
@@ -2419,7 +2515,7 @@ var (
 	// UploadsColumns holds the columns for the "uploads" table.
 	UploadsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
-		{Name: "kind", Type: field.TypeEnum, Enums: []string{"treatment_consent", "discharge_paper"}},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"treatment_consent", "discharge_paper", "representative_paper", "identity_paper", "advance_wish"}},
 		{Name: "content_type", Type: field.TypeString, Size: 50},
 		{Name: "size_bytes", Type: field.TypeInt64},
 		{Name: "created_at", Type: field.TypeTime},
@@ -2583,6 +2679,7 @@ var (
 		AlertsTable,
 		AssignmentsTable,
 		CallTasksTable,
+		CapacityAssessmentsTable,
 		ClientRequestsTable,
 		ClinicSettingsTable,
 		ClinicalFindingsTable,
@@ -2655,6 +2752,9 @@ func init() {
 	CallTasksTable.ForeignKeys[2].RefTable = VisitsTable
 	CallTasksTable.ForeignKeys[3].RefTable = TherapySessionsTable
 	CallTasksTable.ForeignKeys[4].RefTable = AccountsTable
+	CapacityAssessmentsTable.ForeignKeys[0].RefTable = PatientsTable
+	CapacityAssessmentsTable.ForeignKeys[1].RefTable = AccountsTable
+	CapacityAssessmentsTable.ForeignKeys[2].RefTable = VisitsTable
 	ClientRequestsTable.ForeignKeys[0].RefTable = AccountsTable
 	ClinicSettingsTable.ForeignKeys[0].RefTable = AccountsTable
 	ClinicalFindingsTable.ForeignKeys[0].RefTable = ClinicalRecordsTable
@@ -2745,6 +2845,7 @@ func init() {
 	NotificationsTable.ForeignKeys[0].RefTable = AccountsTable
 	PatientsTable.ForeignKeys[0].RefTable = AccountsTable
 	PatientsTable.ForeignKeys[1].RefTable = AccountsTable
+	PatientsTable.ForeignKeys[2].RefTable = AccountsTable
 	ProposalsTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
 	ProposalsTable.ForeignKeys[1].RefTable = AccountsTable
 	ProposalsTable.ForeignKeys[2].RefTable = AccountsTable
@@ -2756,6 +2857,10 @@ func init() {
 	RefreshTokensTable.ForeignKeys[0].RefTable = AccountsTable
 	RepresentativesTable.ForeignKeys[0].RefTable = PatientsTable
 	RepresentativesTable.ForeignKeys[1].RefTable = AccountsTable
+	RepresentativesTable.ForeignKeys[2].RefTable = UploadsTable
+	RepresentativesTable.ForeignKeys[3].RefTable = UploadsTable
+	RepresentativesTable.ForeignKeys[4].RefTable = AccountsTable
+	RepresentativesTable.ForeignKeys[5].RefTable = AccountsTable
 	RoadmapCitationsTable.ForeignKeys[0].RefTable = RoadmapItemsTable
 	RoadmapCitationsTable.ForeignKeys[1].RefTable = GuidelineChunksTable
 	RoadmapItemsTable.ForeignKeys[0].RefTable = RoadmapVersionsTable

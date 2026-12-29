@@ -37,6 +37,14 @@ type Patient struct {
 	AppAgreedAt *time.Time `json:"app_agreed_at,omitempty"`
 	// ContactName holds the value of the "contact_name" field.
 	ContactName *string `json:"contact_name,omitempty"`
+	// ContactKind holds the value of the "contact_kind" field.
+	ContactKind *patient.ContactKind `json:"contact_kind,omitempty"`
+	// CapacityFlaggedAt holds the value of the "capacity_flagged_at" field.
+	CapacityFlaggedAt *time.Time `json:"capacity_flagged_at,omitempty"`
+	// CapacityFlaggedBy holds the value of the "capacity_flagged_by" field.
+	CapacityFlaggedBy *int64 `json:"capacity_flagged_by,omitempty"`
+	// CapacityFlagSource holds the value of the "capacity_flag_source" field.
+	CapacityFlagSource *patient.CapacityFlagSource `json:"capacity_flag_source,omitempty"`
 	// CreatedBy holds the value of the "created_by" field.
 	CreatedBy int64 `json:"created_by,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
@@ -53,11 +61,13 @@ type PatientEdges struct {
 	Account *Account `json:"account,omitempty"`
 	// Creator holds the value of the creator edge.
 	Creator *Account `json:"creator,omitempty"`
+	// CapacityFlagger holds the value of the capacity_flagger edge.
+	CapacityFlagger *Account `json:"capacity_flagger,omitempty"`
 	// Episodes holds the value of the episodes edge.
 	Episodes []*TreatmentEpisode `json:"episodes,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [3]bool
+	loadedTypes [4]bool
 }
 
 // AccountOrErr returns the Account value or an error if the edge
@@ -82,10 +92,21 @@ func (e PatientEdges) CreatorOrErr() (*Account, error) {
 	return nil, &NotLoadedError{edge: "creator"}
 }
 
+// CapacityFlaggerOrErr returns the CapacityFlagger value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e PatientEdges) CapacityFlaggerOrErr() (*Account, error) {
+	if e.CapacityFlagger != nil {
+		return e.CapacityFlagger, nil
+	} else if e.loadedTypes[2] {
+		return nil, &NotFoundError{label: account.Label}
+	}
+	return nil, &NotLoadedError{edge: "capacity_flagger"}
+}
+
 // EpisodesOrErr returns the Episodes value or an error if the edge
 // was not loaded in eager-loading.
 func (e PatientEdges) EpisodesOrErr() ([]*TreatmentEpisode, error) {
-	if e.loadedTypes[2] {
+	if e.loadedTypes[3] {
 		return e.Episodes, nil
 	}
 	return nil, &NotLoadedError{edge: "episodes"}
@@ -96,11 +117,11 @@ func (*Patient) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case patient.FieldAccountID, patient.FieldCreatedBy:
+		case patient.FieldAccountID, patient.FieldCapacityFlaggedBy, patient.FieldCreatedBy:
 			values[i] = new(sql.NullInt64)
-		case patient.FieldFirstName, patient.FieldMiddleName, patient.FieldLastName, patient.FieldBiologicalSex, patient.FieldPhone, patient.FieldContactName:
+		case patient.FieldFirstName, patient.FieldMiddleName, patient.FieldLastName, patient.FieldBiologicalSex, patient.FieldPhone, patient.FieldContactName, patient.FieldContactKind, patient.FieldCapacityFlagSource:
 			values[i] = new(sql.NullString)
-		case patient.FieldDateOfBirth, patient.FieldAppAgreedAt, patient.FieldCreatedAt:
+		case patient.FieldDateOfBirth, patient.FieldAppAgreedAt, patient.FieldCapacityFlaggedAt, patient.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
 		case patient.FieldID:
 			values[i] = new(uuid.UUID)
@@ -186,6 +207,34 @@ func (_m *Patient) assignValues(columns []string, values []any) error {
 				_m.ContactName = new(string)
 				*_m.ContactName = value.String
 			}
+		case patient.FieldContactKind:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field contact_kind", values[i])
+			} else if value.Valid {
+				_m.ContactKind = new(patient.ContactKind)
+				*_m.ContactKind = patient.ContactKind(value.String)
+			}
+		case patient.FieldCapacityFlaggedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field capacity_flagged_at", values[i])
+			} else if value.Valid {
+				_m.CapacityFlaggedAt = new(time.Time)
+				*_m.CapacityFlaggedAt = value.Time
+			}
+		case patient.FieldCapacityFlaggedBy:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field capacity_flagged_by", values[i])
+			} else if value.Valid {
+				_m.CapacityFlaggedBy = new(int64)
+				*_m.CapacityFlaggedBy = value.Int64
+			}
+		case patient.FieldCapacityFlagSource:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field capacity_flag_source", values[i])
+			} else if value.Valid {
+				_m.CapacityFlagSource = new(patient.CapacityFlagSource)
+				*_m.CapacityFlagSource = patient.CapacityFlagSource(value.String)
+			}
 		case patient.FieldCreatedBy:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field created_by", values[i])
@@ -219,6 +268,11 @@ func (_m *Patient) QueryAccount() *AccountQuery {
 // QueryCreator queries the "creator" edge of the Patient entity.
 func (_m *Patient) QueryCreator() *AccountQuery {
 	return NewPatientClient(_m.config).QueryCreator(_m)
+}
+
+// QueryCapacityFlagger queries the "capacity_flagger" edge of the Patient entity.
+func (_m *Patient) QueryCapacityFlagger() *AccountQuery {
+	return NewPatientClient(_m.config).QueryCapacityFlagger(_m)
 }
 
 // QueryEpisodes queries the "episodes" edge of the Patient entity.
@@ -288,6 +342,26 @@ func (_m *Patient) String() string {
 	if v := _m.ContactName; v != nil {
 		builder.WriteString("contact_name=")
 		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.ContactKind; v != nil {
+		builder.WriteString("contact_kind=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.CapacityFlaggedAt; v != nil {
+		builder.WriteString("capacity_flagged_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.CapacityFlaggedBy; v != nil {
+		builder.WriteString("capacity_flagged_by=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.CapacityFlagSource; v != nil {
+		builder.WriteString("capacity_flag_source=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
 	builder.WriteString("created_by=")

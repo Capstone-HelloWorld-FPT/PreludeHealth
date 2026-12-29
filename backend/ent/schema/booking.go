@@ -177,9 +177,12 @@ func (CallTask) Fields() []ent.Field {
 		field.UUID("therapy_session_id", uuidType).Optional().Nillable(),
 		// choose_day: keep the day with another doctor, or move. rebook: the person in charge doesn't work then any more.
 		// book_planned: a planned week now has a shift. slot_free: for somebody on the waiting list. tell_change: a change
-		// they can't see in the application. ask_why_cancelled: they keep cancelling.
-		field.Enum("kind").
-			Values("choose_day", "rebook", "book_planned", "slot_free", "tell_change", "ask_why_cancelled", "stop_exercising"),
+		// they can't see in the application. ask_why_cancelled: they keep cancelling. sign_again: the patient decides for
+		// themselves now. find_representative: somebody has to decide for them.
+		field.Enum("kind").Values(
+			"choose_day", "rebook", "book_planned", "slot_free", "tell_change", "ask_why_cancelled", "stop_exercising",
+			"sign_again", "find_representative",
+		),
 		field.Text("result").Optional().Nillable(),
 		// Nothing, when the system closed it. Nobody was reached by no_answer and wrong_number.
 		field.Enum("outcome").Values("reached", "no_answer", "wrong_number", "wants_to_stop", "in_hospital").Optional().Nillable(),

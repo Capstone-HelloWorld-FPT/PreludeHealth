@@ -92,7 +92,8 @@ type Upload struct {
 func (Upload) Fields() []ent.Field {
 	return []ent.Field{
 		recordID(),
-		field.Enum("kind").Values("treatment_consent", "discharge_paper"),
+		field.Enum("kind").
+			Values("treatment_consent", "discharge_paper", "representative_paper", "identity_paper", "advance_wish"),
 		field.String("content_type").MaxLen(50),
 		field.Int64("size_bytes").Positive(),
 		field.Int64("uploaded_by"),
