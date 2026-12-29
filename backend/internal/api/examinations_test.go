@@ -1,13 +1,16 @@
 package api_test
 
 import (
+	"maps"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent/clinicalfinding"
+	"preludehealth/backend/ent/clinicalrecord"
 	"preludehealth/backend/ent/roadmapversion"
+	"preludehealth/backend/ent/stageassessment"
 	"preludehealth/backend/ent/visit"
 	"preludehealth/backend/internal/platform/care"
 )
@@ -121,6 +124,35 @@ func TestFindingsNameTheirRegion(t *testing.T) {
 		grades[*strength.BodyRegion] = *strength.Grade
 	}
 	a.check(grades["left_arm"] == 2 && grades["right_arm"] == 5, "the arms lost their own grades")
+}
+
+func TestADiagnosisAloneAllowsAnAssessmentOrder(t *testing.T) {
+	a := newApp(t)
+	p := a.treat()
+	path := p.path("/examinations")
+	onlyDiagnosis := func(change M) M {
+		body := M{"client_key": uuid.New(), "diagnosis": "Nhồi máu não", "is_stroke": true, "is_new_stroke_suspected": false,
+			"findings": []M{}, "is_diagnosis_only": true}
+		maps.Copy(body, change)
+		return body
+	}
+	a.post(p.doctor, path, onlyDiagnosis(nil)).refused("wrong_state")
+
+	a.db.StageAssessment.Delete().Where(stageassessment.EpisodeIDEQ(p.episode)).ExecX(ctx)
+	a.db.ClinicalRecord.Delete().Where(clinicalrecord.EpisodeIDEQ(p.episode)).ExecX(ctx)
+	order := M{"client_key": uuid.New(), "kind": "assessment", "skill": "physical"}
+	a.post(p.doctor, p.path("/therapy-orders"), order).want(409)
+	covering := a.doctor()
+	a.post(covering, path, onlyDiagnosis(M{"visit_id": p.arrived(&covering)})).want(422)
+	a.post(p.doctor, path, onlyDiagnosis(M{"visit_id": p.arrived(nil)})).want(422)
+	a.post(p.doctor, path, onlyDiagnosis(M{"clinical_stage": "spastic"})).want(422)
+	a.post(p.doctor, path, onlyDiagnosis(M{"is_diagnosis_only": false})).want(422)
+
+	a.post(p.doctor, path, onlyDiagnosis(M{"affected_side": "left"})).want(201).is("examination.version_no", 1).
+		is("examination.affected_side", "left").is("examination.time_stage", nil).is("examination.clinical_stage", nil)
+	a.post(p.doctor, p.path("/therapy-orders"), order).want(201)
+	a.post(p.doctor, p.path("/roadmap-drafts"), p.newDraft(everyDay(a.technique("Tập ngồi")))).want(409)
+	a.post(p.doctor, path, p.examination(nil)).want(201).is("examination.version_no", 2)
 }
 
 func TestAnEmergencyPausesTheRoadmap(t *testing.T) {

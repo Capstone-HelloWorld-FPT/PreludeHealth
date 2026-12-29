@@ -69,6 +69,8 @@ type ExamineInput struct {
 		TimeStageOverride *string    `json:"time_stage_override,omitempty" enum:"early_recovery,late_recovery,chronic" doc:"Replaces the stage counted from the onset. A covering doctor only proposes it"`
 		TimeStageReason   string     `json:"time_stage_reason,omitempty" maxLength:"2000" doc:"Required with time_stage_override"`
 
+		IsDiagnosisOnly bool `json:"is_diagnosis_only,omitempty" doc:"The first examination has only begun, and an assessment is ordered already. Only the main doctor may leave out what a stroke needs"`
+
 		IsNewStrokeSuspected bool           `json:"is_new_stroke_suspected"`
 		NIHSS                *int           `json:"nihss,omitempty" minimum:"0" maximum:"42"`
 		MRS                  *int           `json:"mrs,omitempty" minimum:"0" maximum:"6"`
@@ -109,6 +111,9 @@ func (f *Feature) examine(ctx context.Context, acc *ent.Account, in *ExamineInpu
 func (f *Feature) checkExamination(ctx context.Context, actor care.Actor, in *ExamineInput) error {
 	body := &in.Body
 	if err := checkStroke(in, f.Now()); err != nil {
+		return err
+	}
+	if err := checkDiagnosisOnly(in, actor); err != nil {
 		return err
 	}
 	if body.FIM != nil && body.Barthel == nil {
@@ -153,9 +158,25 @@ func (f *Feature) checkExamination(ctx context.Context, actor care.Actor, in *Ex
 	return nil
 }
 
+func checkDiagnosisOnly(in *ExamineInput, actor care.Actor) error {
+	body := &in.Body
+	if !body.IsDiagnosisOnly {
+		return nil
+	}
+	if actor.Is(care.CoveringDoctor) {
+		return rest.Invalid("is_diagnosis_only", "Chỉ bác sĩ chính lưu riêng phần chẩn đoán được.")
+	}
+	if body.VisitID != nil || body.OutpatientFitness != nil {
+		return rest.Invalid("is_diagnosis_only", "Hãy khám xong trước khi hoàn tất lịch khám hoặc quyết định điều trị ngoại trú.")
+	}
+	return nil
+}
+
 func checkStroke(in *ExamineInput, now time.Time) error {
 	body := &in.Body
 	hasOverride := body.TimeStageOverride != nil
+	mayLeaveOut := body.IsDiagnosisOnly
+	hasClinicalStage := body.ClinicalStage != nil
 	if !body.IsStroke {
 		if hasOverride {
 			return rest.Invalid("time_stage_override", "Chỉ ghi đè được khi chẩn đoán là đột quỵ.")
@@ -163,17 +184,17 @@ func checkStroke(in *ExamineInput, now time.Time) error {
 		return nil
 	}
 	switch {
-	case body.OnsetAt == nil:
+	case body.OnsetAt == nil && (!mayLeaveOut || hasOverride):
 		return rest.Invalid("onset_at", "Hãy ghi thời điểm khởi phát đột quỵ.")
-	case in.onset().After(now):
+	case body.OnsetAt != nil && in.onset().After(now):
 		return rest.Invalid("onset_at", "Thời điểm khởi phát đột quỵ không được ở trong tương lai.")
-	case body.StrokeType == nil:
+	case body.StrokeType == nil && !mayLeaveOut:
 		return rest.Invalid("stroke_type", "Hãy chọn thể đột quỵ.")
-	case body.AffectedSide == nil:
+	case body.AffectedSide == nil && !mayLeaveOut:
 		return rest.Invalid("affected_side", "Hãy chọn bên bị ảnh hưởng.")
-	case body.ClinicalStage == nil:
+	case !hasClinicalStage && !mayLeaveOut:
 		return rest.Invalid("clinical_stage", "Hãy chọn giai đoạn lâm sàng.")
-	case strings.TrimSpace(body.StageReason) == "":
+	case hasClinicalStage && strings.TrimSpace(body.StageReason) == "":
 		return rest.Invalid("stage_reason", "Hãy ghi lý do chọn giai đoạn lâm sàng.")
 	case hasOverride && strings.TrimSpace(body.TimeStageReason) == "":
 		return rest.Invalid("time_stage_reason", "Hãy ghi lý do ghi đè giai đoạn thời gian.")
