@@ -45,6 +45,9 @@ type Complaint func(*sql.Selector)
 // DataBreach is the predicate function for databreach builders.
 type DataBreach func(*sql.Selector)
 
+// DataRequest is the predicate function for datarequest builders.
+type DataRequest func(*sql.Selector)
+
 // Doctor is the predicate function for doctor builders.
 type Doctor func(*sql.Selector)
 

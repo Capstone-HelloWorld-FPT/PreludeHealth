@@ -214,9 +214,9 @@ Phòng khám tự tạo role; code không biết tên role nào.
 |---|---|
 | Bác sĩ | `patients.roadmaps.view`, `patients.roadmaps.approve`, `patients.therapy_orders.manage`, `patients.proposals.decide`, `patients.visits.manage`, `patients.handovers.write`, `data_breaches.report`, `guidelines.ask` |
 | KTV | `patients.roadmaps.view`, `patients.proposals.send`, `patients.therapy_sessions.record`, `patients.handovers.write`, `data_breaches.report`, `guidelines.ask` |
-| Lễ tân | `patients.view`, `patients.create`, `patients.update`, `appointments.manage`, `appointments.staff.assign`, `patients.treatment_consents.record`, `data_breaches.report`, `complaints.receive` |
-| Trưởng khoa | `patients.view`, `patients.roadmaps.view_all`, `patients.doctor_changes.decide`, `patients.closures.decide`, `patients.treatment_consents.decide`, `appointments.covers.assign`, `clinic.shifts.manage`, `clinic.clinical_settings.manage`, `data_breaches.conclude`, `complaints.clinical.answer`, `guidelines.ask` |
-| Quản trị | `clinic.settings.manage`, `accounts.view`, `accounts.update`, `accounts.roles.manage`, `roles.view`, `audit_logs.view`, `data_breaches.report`, `data_breaches.manage`, `complaints.manage` |
+| Lễ tân | `patients.view`, `patients.create`, `patients.update`, `appointments.manage`, `appointments.staff.assign`, `patients.treatment_consents.record`, `data_breaches.report`, `complaints.receive`, `data_requests.receive` |
+| Trưởng khoa | `patients.view`, `patients.roadmaps.view_all`, `patients.doctor_changes.decide`, `patients.closures.decide`, `patients.treatment_consents.decide`, `appointments.covers.assign`, `clinic.shifts.manage`, `clinic.clinical_settings.manage`, `data_breaches.conclude`, `complaints.clinical.answer`, `data_requests.clinical.answer`, `guidelines.ask` |
+| Quản trị | `clinic.settings.manage`, `accounts.view`, `accounts.update`, `accounts.roles.manage`, `roles.view`, `audit_logs.view`, `data_breaches.report`, `data_breaches.manage`, `complaints.manage`, `data_requests.manage` |
 | Người duyệt thứ hai (khiếu nại về Trưởng khoa) | `complaints.head.answer`, và không có `complaints.clinical.answer` |
 | Người quản lý thư viện | `guidelines.view`, `guidelines.import`, `guidelines.edit`, `guidelines.review`, `guidelines.publish`, `guidelines.archive` |
 

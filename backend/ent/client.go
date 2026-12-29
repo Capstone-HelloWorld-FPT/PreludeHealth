@@ -24,6 +24,7 @@ import (
 	"preludehealth/backend/ent/clinicsetting"
 	"preludehealth/backend/ent/complaint"
 	"preludehealth/backend/ent/databreach"
+	"preludehealth/backend/ent/datarequest"
 	"preludehealth/backend/ent/doctor"
 	"preludehealth/backend/ent/doctorchange"
 	"preludehealth/backend/ent/document"
@@ -106,6 +107,8 @@ type Client struct {
 	Complaint *ComplaintClient
 	// DataBreach is the client for interacting with the DataBreach builders.
 	DataBreach *DataBreachClient
+	// DataRequest is the client for interacting with the DataRequest builders.
+	DataRequest *DataRequestClient
 	// Doctor is the client for interacting with the Doctor builders.
 	Doctor *DoctorClient
 	// DoctorChange is the client for interacting with the DoctorChange builders.
@@ -212,6 +215,7 @@ func (c *Client) init() {
 	c.ClinicalRecord = NewClinicalRecordClient(c.config)
 	c.Complaint = NewComplaintClient(c.config)
 	c.DataBreach = NewDataBreachClient(c.config)
+	c.DataRequest = NewDataRequestClient(c.config)
 	c.Doctor = NewDoctorClient(c.config)
 	c.DoctorChange = NewDoctorChangeClient(c.config)
 	c.Document = NewDocumentClient(c.config)
@@ -358,6 +362,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		ClinicalRecord:      NewClinicalRecordClient(cfg),
 		Complaint:           NewComplaintClient(cfg),
 		DataBreach:          NewDataBreachClient(cfg),
+		DataRequest:         NewDataRequestClient(cfg),
 		Doctor:              NewDoctorClient(cfg),
 		DoctorChange:        NewDoctorChangeClient(cfg),
 		Document:            NewDocumentClient(cfg),
@@ -431,6 +436,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		ClinicalRecord:      NewClinicalRecordClient(cfg),
 		Complaint:           NewComplaintClient(cfg),
 		DataBreach:          NewDataBreachClient(cfg),
+		DataRequest:         NewDataRequestClient(cfg),
 		Doctor:              NewDoctorClient(cfg),
 		DoctorChange:        NewDoctorChangeClient(cfg),
 		Document:            NewDocumentClient(cfg),
@@ -503,10 +509,10 @@ func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.CallTask,
 		c.CapacityAssessment, c.ClientRequest, c.ClinicSetting, c.ClinicalFinding,
-		c.ClinicalRecord, c.Complaint, c.DataBreach, c.Doctor, c.DoctorChange,
-		c.Document, c.DocumentPage, c.EpisodeClosure, c.ExerciseLock, c.ExerciseResult,
-		c.Guideline, c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk,
-		c.GuidelineFile, c.GuidelinePageClaim, c.GuidelineRelation,
+		c.ClinicalRecord, c.Complaint, c.DataBreach, c.DataRequest, c.Doctor,
+		c.DoctorChange, c.Document, c.DocumentPage, c.EpisodeClosure, c.ExerciseLock,
+		c.ExerciseResult, c.Guideline, c.GuidelineBlock, c.GuidelineBlockEdit,
+		c.GuidelineChunk, c.GuidelineFile, c.GuidelinePageClaim, c.GuidelineRelation,
 		c.GuidelineRevision, c.Notification, c.Patient, c.PendingLogEntry,
 		c.PermissionNode, c.Proposal, c.RefreshToken, c.Representative,
 		c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role, c.RoleParent,
@@ -525,10 +531,10 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.CallTask,
 		c.CapacityAssessment, c.ClientRequest, c.ClinicSetting, c.ClinicalFinding,
-		c.ClinicalRecord, c.Complaint, c.DataBreach, c.Doctor, c.DoctorChange,
-		c.Document, c.DocumentPage, c.EpisodeClosure, c.ExerciseLock, c.ExerciseResult,
-		c.Guideline, c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk,
-		c.GuidelineFile, c.GuidelinePageClaim, c.GuidelineRelation,
+		c.ClinicalRecord, c.Complaint, c.DataBreach, c.DataRequest, c.Doctor,
+		c.DoctorChange, c.Document, c.DocumentPage, c.EpisodeClosure, c.ExerciseLock,
+		c.ExerciseResult, c.Guideline, c.GuidelineBlock, c.GuidelineBlockEdit,
+		c.GuidelineChunk, c.GuidelineFile, c.GuidelinePageClaim, c.GuidelineRelation,
 		c.GuidelineRevision, c.Notification, c.Patient, c.PendingLogEntry,
 		c.PermissionNode, c.Proposal, c.RefreshToken, c.Representative,
 		c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role, c.RoleParent,
@@ -570,6 +576,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Complaint.mutate(ctx, m)
 	case *DataBreachMutation:
 		return c.DataBreach.mutate(ctx, m)
+	case *DataRequestMutation:
+		return c.DataRequest.mutate(ctx, m)
 	case *DoctorMutation:
 		return c.Doctor.mutate(ctx, m)
 	case *DoctorChangeMutation:
@@ -2991,6 +2999,267 @@ func (c *DataBreachClient) mutate(ctx context.Context, m *DataBreachMutation) (V
 		return (&DataBreachDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown DataBreach mutation op: %q", m.Op())
+	}
+}
+
+// DataRequestClient is a client for the DataRequest schema.
+type DataRequestClient struct {
+	config
+}
+
+// NewDataRequestClient returns a client for the DataRequest from the given config.
+func NewDataRequestClient(c config) *DataRequestClient {
+	return &DataRequestClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `datarequest.Hooks(f(g(h())))`.
+func (c *DataRequestClient) Use(hooks ...Hook) {
+	c.hooks.DataRequest = append(c.hooks.DataRequest, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `datarequest.Intercept(f(g(h())))`.
+func (c *DataRequestClient) Intercept(interceptors ...Interceptor) {
+	c.inters.DataRequest = append(c.inters.DataRequest, interceptors...)
+}
+
+// Create returns a builder for creating a DataRequest entity.
+func (c *DataRequestClient) Create() *DataRequestCreate {
+	mutation := newDataRequestMutation(c.config, OpCreate)
+	return &DataRequestCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of DataRequest entities.
+func (c *DataRequestClient) CreateBulk(builders ...*DataRequestCreate) *DataRequestCreateBulk {
+	return &DataRequestCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *DataRequestClient) MapCreateBulk(slice any, setFunc func(*DataRequestCreate, int)) *DataRequestCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &DataRequestCreateBulk{err: fmt.Errorf("calling to DataRequestClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*DataRequestCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &DataRequestCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for DataRequest.
+func (c *DataRequestClient) Update() *DataRequestUpdate {
+	mutation := newDataRequestMutation(c.config, OpUpdate)
+	return &DataRequestUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *DataRequestClient) UpdateOne(_m *DataRequest) *DataRequestUpdateOne {
+	mutation := newDataRequestMutation(c.config, OpUpdateOne, withDataRequest(_m))
+	return &DataRequestUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *DataRequestClient) UpdateOneID(id uuid.UUID) *DataRequestUpdateOne {
+	mutation := newDataRequestMutation(c.config, OpUpdateOne, withDataRequestID(id))
+	return &DataRequestUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for DataRequest.
+func (c *DataRequestClient) Delete() *DataRequestDelete {
+	mutation := newDataRequestMutation(c.config, OpDelete)
+	return &DataRequestDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *DataRequestClient) DeleteOne(_m *DataRequest) *DataRequestDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *DataRequestClient) DeleteOneID(id uuid.UUID) *DataRequestDeleteOne {
+	builder := c.Delete().Where(datarequest.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &DataRequestDeleteOne{builder}
+}
+
+// Query returns a query builder for DataRequest.
+func (c *DataRequestClient) Query() *DataRequestQuery {
+	return &DataRequestQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeDataRequest},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a DataRequest entity by its id.
+func (c *DataRequestClient) Get(ctx context.Context, id uuid.UUID) (*DataRequest, error) {
+	return c.Query().Where(datarequest.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *DataRequestClient) GetX(ctx context.Context, id uuid.UUID) *DataRequest {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryPatient queries the patient edge of a DataRequest.
+func (c *DataRequestClient) QueryPatient(_m *DataRequest) *PatientQuery {
+	query := (&PatientClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(datarequest.Table, datarequest.FieldID, id),
+			sqlgraph.To(patient.Table, patient.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, datarequest.PatientTable, datarequest.PatientColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAccount queries the account edge of a DataRequest.
+func (c *DataRequestClient) QueryAccount(_m *DataRequest) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(datarequest.Table, datarequest.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, datarequest.AccountTable, datarequest.AccountColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRequester queries the requester edge of a DataRequest.
+func (c *DataRequestClient) QueryRequester(_m *DataRequest) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(datarequest.Table, datarequest.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, datarequest.RequesterTable, datarequest.RequesterColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRepresentative queries the representative edge of a DataRequest.
+func (c *DataRequestClient) QueryRepresentative(_m *DataRequest) *RepresentativeQuery {
+	query := (&RepresentativeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(datarequest.Table, datarequest.FieldID, id),
+			sqlgraph.To(representative.Table, representative.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, datarequest.RepresentativeTable, datarequest.RepresentativeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryHandlerChanger queries the handler_changer edge of a DataRequest.
+func (c *DataRequestClient) QueryHandlerChanger(_m *DataRequest) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(datarequest.Table, datarequest.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, datarequest.HandlerChangerTable, datarequest.HandlerChangerColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAcknowledger queries the acknowledger edge of a DataRequest.
+func (c *DataRequestClient) QueryAcknowledger(_m *DataRequest) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(datarequest.Table, datarequest.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, datarequest.AcknowledgerTable, datarequest.AcknowledgerColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAnswerer queries the answerer edge of a DataRequest.
+func (c *DataRequestClient) QueryAnswerer(_m *DataRequest) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(datarequest.Table, datarequest.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, datarequest.AnswererTable, datarequest.AnswererColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCreator queries the creator edge of a DataRequest.
+func (c *DataRequestClient) QueryCreator(_m *DataRequest) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(datarequest.Table, datarequest.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, datarequest.CreatorTable, datarequest.CreatorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *DataRequestClient) Hooks() []Hook {
+	return c.hooks.DataRequest
+}
+
+// Interceptors returns the client interceptors.
+func (c *DataRequestClient) Interceptors() []Interceptor {
+	return c.inters.DataRequest
+}
+
+func (c *DataRequestClient) mutate(ctx context.Context, m *DataRequestMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&DataRequestCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&DataRequestUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&DataRequestUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&DataRequestDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown DataRequest mutation op: %q", m.Op())
 	}
 }
 
@@ -10644,9 +10913,9 @@ type (
 	hooks struct {
 		AccessLog, Account, AccountRole, Alert, Assignment, CallTask,
 		CapacityAssessment, ClientRequest, ClinicSetting, ClinicalFinding,
-		ClinicalRecord, Complaint, DataBreach, Doctor, DoctorChange, Document,
-		DocumentPage, EpisodeClosure, ExerciseLock, ExerciseResult, Guideline,
-		GuidelineBlock, GuidelineBlockEdit, GuidelineChunk, GuidelineFile,
+		ClinicalRecord, Complaint, DataBreach, DataRequest, Doctor, DoctorChange,
+		Document, DocumentPage, EpisodeClosure, ExerciseLock, ExerciseResult,
+		Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk, GuidelineFile,
 		GuidelinePageClaim, GuidelineRelation, GuidelineRevision, Notification,
 		Patient, PendingLogEntry, PermissionNode, Proposal, RefreshToken,
 		Representative, RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent,
@@ -10657,9 +10926,9 @@ type (
 	inters struct {
 		AccessLog, Account, AccountRole, Alert, Assignment, CallTask,
 		CapacityAssessment, ClientRequest, ClinicSetting, ClinicalFinding,
-		ClinicalRecord, Complaint, DataBreach, Doctor, DoctorChange, Document,
-		DocumentPage, EpisodeClosure, ExerciseLock, ExerciseResult, Guideline,
-		GuidelineBlock, GuidelineBlockEdit, GuidelineChunk, GuidelineFile,
+		ClinicalRecord, Complaint, DataBreach, DataRequest, Doctor, DoctorChange,
+		Document, DocumentPage, EpisodeClosure, ExerciseLock, ExerciseResult,
+		Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk, GuidelineFile,
 		GuidelinePageClaim, GuidelineRelation, GuidelineRevision, Notification,
 		Patient, PendingLogEntry, PermissionNode, Proposal, RefreshToken,
 		Representative, RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent,

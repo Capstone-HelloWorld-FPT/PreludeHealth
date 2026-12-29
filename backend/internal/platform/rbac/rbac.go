@@ -23,6 +23,7 @@ const (
 	ModuleDataBreaches Module = "data_breaches"
 	ModuleAuditLogs    Module = "audit_logs"
 	ModuleComplaints   Module = "complaints"
+	ModuleDataRequests Module = "data_requests"
 )
 
 type Permission string
@@ -78,6 +79,10 @@ const (
 	ComplaintsManage         Permission = "complaints.manage"
 	ComplaintsClinicalAnswer Permission = "complaints.clinical.answer"
 	ComplaintsHeadAnswer     Permission = "complaints.head.answer"
+
+	DataRequestsReceive        Permission = "data_requests.receive"
+	DataRequestsManage         Permission = "data_requests.manage"
+	DataRequestsClinicalAnswer Permission = "data_requests.clinical.answer"
 )
 
 type Pattern string
@@ -142,6 +147,9 @@ var definitions = []Definition{
 	{Node: ComplaintsManage, Module: ModuleComplaints, Label: "Theo dõi khiếu nại", Description: "Theo dõi hạn của mọi khiếu nại và trả lời khiếu nại hành chính.", Sensitive: true},
 	{Node: ComplaintsClinicalAnswer, Module: ModuleComplaints, Label: "Trả lời khiếu nại chuyên môn", Description: "Dành cho Trưởng khoa: đọc và trả lời khiếu nại chuyên môn. Người có quyền này không thấy khiếu nại về Trưởng khoa.", Sensitive: true},
 	{Node: ComplaintsHeadAnswer, Module: ModuleComplaints, Label: "Trả lời khiếu nại về Trưởng khoa", Description: "Dành cho người duyệt thứ hai: đọc và trả lời khiếu nại về Trưởng khoa.", Sensitive: true},
+	{Node: DataRequestsReceive, Module: ModuleDataRequests, Label: "Nhận yêu cầu về dữ liệu", Description: "Kiểm giấy tờ, ghi yêu cầu nhận tại quầy và xử lý phần hành chính."},
+	{Node: DataRequestsManage, Module: ModuleDataRequests, Label: "Theo dõi yêu cầu về dữ liệu", Description: "Theo dõi hạn của mọi yêu cầu, xử lý phần tài khoản và xóa tệp. Không đọc được phần chuyên môn.", Sensitive: true},
+	{Node: DataRequestsClinicalAnswer, Module: ModuleDataRequests, Label: "Trả lời yêu cầu dữ liệu chuyên môn", Description: "Dành cho Trưởng khoa: đọc và trả lời yêu cầu chuyên môn của người bệnh không có bác sĩ chính.", Sensitive: true},
 }
 
 var modules = []struct {
@@ -157,6 +165,7 @@ var modules = []struct {
 	{ModuleDataBreaches, "Lộ dữ liệu"},
 	{ModuleAuditLogs, "Nhật ký hoạt động"},
 	{ModuleComplaints, "Khiếu nại"},
+	{ModuleDataRequests, "Yêu cầu về dữ liệu"},
 }
 
 func All() []Permission {

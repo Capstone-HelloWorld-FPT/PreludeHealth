@@ -20,6 +20,7 @@ import (
 	"preludehealth/backend/ent/clinicsetting"
 	"preludehealth/backend/ent/complaint"
 	"preludehealth/backend/ent/databreach"
+	"preludehealth/backend/ent/datarequest"
 	"preludehealth/backend/ent/doctor"
 	"preludehealth/backend/ent/doctorchange"
 	"preludehealth/backend/ent/document"
@@ -94,6 +95,7 @@ const (
 	TypeClinicalRecord      = "ClinicalRecord"
 	TypeComplaint           = "Complaint"
 	TypeDataBreach          = "DataBreach"
+	TypeDataRequest         = "DataRequest"
 	TypeDoctor              = "Doctor"
 	TypeDoctorChange        = "DoctorChange"
 	TypeDocument            = "Document"
@@ -16440,6 +16442,3336 @@ func (m *DataBreachMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown DataBreach edge %s", name)
+}
+
+// DataRequestMutation represents an operation that mutates the DataRequest nodes in the graph.
+type DataRequestMutation struct {
+	config
+	op                       Op
+	typ                      string
+	id                       *uuid.UUID
+	subject                  *datarequest.Subject
+	requester_kind           *datarequest.RequesterKind
+	requester_name           *string
+	channel                  *datarequest.Channel
+	is_identity_checked      *bool
+	kind                     *datarequest.Kind
+	about                    *datarequest.About
+	details                  *string
+	received_on              *time.Time
+	ack_due_on               *time.Time
+	due_on                   *time.Time
+	needs_outside_party      *bool
+	extended_due_on          *time.Time
+	extension_reason         *string
+	extension_told_via       *datarequest.ExtensionToldVia
+	status                   *datarequest.Status
+	handler                  *datarequest.Handler
+	handler_reason           *string
+	handler_changed_at       *time.Time
+	plan                     *string
+	acknowledged_at          *time.Time
+	acknowledged_via         *datarequest.AcknowledgedVia
+	outcome                  *datarequest.Outcome
+	answer                   *string
+	kept                     *jsontext.Value
+	appendkept               jsontext.Value
+	erased                   *[]string
+	appenderased             []string
+	answered_at              *time.Time
+	answered_via             *datarequest.AnsweredVia
+	ack_reminders_sent       *int
+	addack_reminders_sent    *int
+	answer_reminders_sent    *int
+	addanswer_reminders_sent *int
+	created_at               *time.Time
+	clearedFields            map[string]struct{}
+	patient                  *uuid.UUID
+	clearedpatient           bool
+	account                  *int64
+	clearedaccount           bool
+	requester                *int64
+	clearedrequester         bool
+	representative           *uuid.UUID
+	clearedrepresentative    bool
+	handler_changer          *int64
+	clearedhandler_changer   bool
+	acknowledger             *int64
+	clearedacknowledger      bool
+	answerer                 *int64
+	clearedanswerer          bool
+	creator                  *int64
+	clearedcreator           bool
+	done                     bool
+	oldValue                 func(context.Context) (*DataRequest, error)
+	predicates               []predicate.DataRequest
+}
+
+var _ ent.Mutation = (*DataRequestMutation)(nil)
+
+// datarequestOption allows management of the mutation configuration using functional options.
+type datarequestOption func(*DataRequestMutation)
+
+// newDataRequestMutation creates new mutation for the DataRequest entity.
+func newDataRequestMutation(c config, op Op, opts ...datarequestOption) *DataRequestMutation {
+	m := &DataRequestMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeDataRequest,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withDataRequestID sets the ID field of the mutation.
+func withDataRequestID(id uuid.UUID) datarequestOption {
+	return func(m *DataRequestMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *DataRequest
+		)
+		m.oldValue = func(ctx context.Context) (*DataRequest, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().DataRequest.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withDataRequest sets the old DataRequest of the mutation.
+func withDataRequest(node *DataRequest) datarequestOption {
+	return func(m *DataRequestMutation) {
+		m.oldValue = func(context.Context) (*DataRequest, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m DataRequestMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m DataRequestMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of DataRequest entities.
+func (m *DataRequestMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *DataRequestMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *DataRequestMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().DataRequest.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetSubject sets the "subject" field.
+func (m *DataRequestMutation) SetSubject(d datarequest.Subject) {
+	m.subject = &d
+}
+
+// Subject returns the value of the "subject" field in the mutation.
+func (m *DataRequestMutation) Subject() (r datarequest.Subject, exists bool) {
+	v := m.subject
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSubject returns the old "subject" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldSubject(ctx context.Context) (v datarequest.Subject, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSubject is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSubject requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSubject: %w", err)
+	}
+	return oldValue.Subject, nil
+}
+
+// ResetSubject resets all changes to the "subject" field.
+func (m *DataRequestMutation) ResetSubject() {
+	m.subject = nil
+}
+
+// SetPatientID sets the "patient_id" field.
+func (m *DataRequestMutation) SetPatientID(u uuid.UUID) {
+	m.patient = &u
+}
+
+// PatientID returns the value of the "patient_id" field in the mutation.
+func (m *DataRequestMutation) PatientID() (r uuid.UUID, exists bool) {
+	v := m.patient
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPatientID returns the old "patient_id" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldPatientID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPatientID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPatientID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPatientID: %w", err)
+	}
+	return oldValue.PatientID, nil
+}
+
+// ClearPatientID clears the value of the "patient_id" field.
+func (m *DataRequestMutation) ClearPatientID() {
+	m.patient = nil
+	m.clearedFields[datarequest.FieldPatientID] = struct{}{}
+}
+
+// PatientIDCleared returns if the "patient_id" field was cleared in this mutation.
+func (m *DataRequestMutation) PatientIDCleared() bool {
+	_, ok := m.clearedFields[datarequest.FieldPatientID]
+	return ok
+}
+
+// ResetPatientID resets all changes to the "patient_id" field.
+func (m *DataRequestMutation) ResetPatientID() {
+	m.patient = nil
+	delete(m.clearedFields, datarequest.FieldPatientID)
+}
+
+// SetAccountID sets the "account_id" field.
+func (m *DataRequestMutation) SetAccountID(i int64) {
+	m.account = &i
+}
+
+// AccountID returns the value of the "account_id" field in the mutation.
+func (m *DataRequestMutation) AccountID() (r int64, exists bool) {
+	v := m.account
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAccountID returns the old "account_id" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldAccountID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAccountID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAccountID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAccountID: %w", err)
+	}
+	return oldValue.AccountID, nil
+}
+
+// ClearAccountID clears the value of the "account_id" field.
+func (m *DataRequestMutation) ClearAccountID() {
+	m.account = nil
+	m.clearedFields[datarequest.FieldAccountID] = struct{}{}
+}
+
+// AccountIDCleared returns if the "account_id" field was cleared in this mutation.
+func (m *DataRequestMutation) AccountIDCleared() bool {
+	_, ok := m.clearedFields[datarequest.FieldAccountID]
+	return ok
+}
+
+// ResetAccountID resets all changes to the "account_id" field.
+func (m *DataRequestMutation) ResetAccountID() {
+	m.account = nil
+	delete(m.clearedFields, datarequest.FieldAccountID)
+}
+
+// SetRequesterKind sets the "requester_kind" field.
+func (m *DataRequestMutation) SetRequesterKind(dk datarequest.RequesterKind) {
+	m.requester_kind = &dk
+}
+
+// RequesterKind returns the value of the "requester_kind" field in the mutation.
+func (m *DataRequestMutation) RequesterKind() (r datarequest.RequesterKind, exists bool) {
+	v := m.requester_kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequesterKind returns the old "requester_kind" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldRequesterKind(ctx context.Context) (v datarequest.RequesterKind, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequesterKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequesterKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequesterKind: %w", err)
+	}
+	return oldValue.RequesterKind, nil
+}
+
+// ResetRequesterKind resets all changes to the "requester_kind" field.
+func (m *DataRequestMutation) ResetRequesterKind() {
+	m.requester_kind = nil
+}
+
+// SetRequesterName sets the "requester_name" field.
+func (m *DataRequestMutation) SetRequesterName(s string) {
+	m.requester_name = &s
+}
+
+// RequesterName returns the value of the "requester_name" field in the mutation.
+func (m *DataRequestMutation) RequesterName() (r string, exists bool) {
+	v := m.requester_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequesterName returns the old "requester_name" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldRequesterName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequesterName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequesterName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequesterName: %w", err)
+	}
+	return oldValue.RequesterName, nil
+}
+
+// ResetRequesterName resets all changes to the "requester_name" field.
+func (m *DataRequestMutation) ResetRequesterName() {
+	m.requester_name = nil
+}
+
+// SetRequesterAccountID sets the "requester_account_id" field.
+func (m *DataRequestMutation) SetRequesterAccountID(i int64) {
+	m.requester = &i
+}
+
+// RequesterAccountID returns the value of the "requester_account_id" field in the mutation.
+func (m *DataRequestMutation) RequesterAccountID() (r int64, exists bool) {
+	v := m.requester
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequesterAccountID returns the old "requester_account_id" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldRequesterAccountID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequesterAccountID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequesterAccountID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequesterAccountID: %w", err)
+	}
+	return oldValue.RequesterAccountID, nil
+}
+
+// ClearRequesterAccountID clears the value of the "requester_account_id" field.
+func (m *DataRequestMutation) ClearRequesterAccountID() {
+	m.requester = nil
+	m.clearedFields[datarequest.FieldRequesterAccountID] = struct{}{}
+}
+
+// RequesterAccountIDCleared returns if the "requester_account_id" field was cleared in this mutation.
+func (m *DataRequestMutation) RequesterAccountIDCleared() bool {
+	_, ok := m.clearedFields[datarequest.FieldRequesterAccountID]
+	return ok
+}
+
+// ResetRequesterAccountID resets all changes to the "requester_account_id" field.
+func (m *DataRequestMutation) ResetRequesterAccountID() {
+	m.requester = nil
+	delete(m.clearedFields, datarequest.FieldRequesterAccountID)
+}
+
+// SetRepresentativeID sets the "representative_id" field.
+func (m *DataRequestMutation) SetRepresentativeID(u uuid.UUID) {
+	m.representative = &u
+}
+
+// RepresentativeID returns the value of the "representative_id" field in the mutation.
+func (m *DataRequestMutation) RepresentativeID() (r uuid.UUID, exists bool) {
+	v := m.representative
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRepresentativeID returns the old "representative_id" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldRepresentativeID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRepresentativeID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRepresentativeID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRepresentativeID: %w", err)
+	}
+	return oldValue.RepresentativeID, nil
+}
+
+// ClearRepresentativeID clears the value of the "representative_id" field.
+func (m *DataRequestMutation) ClearRepresentativeID() {
+	m.representative = nil
+	m.clearedFields[datarequest.FieldRepresentativeID] = struct{}{}
+}
+
+// RepresentativeIDCleared returns if the "representative_id" field was cleared in this mutation.
+func (m *DataRequestMutation) RepresentativeIDCleared() bool {
+	_, ok := m.clearedFields[datarequest.FieldRepresentativeID]
+	return ok
+}
+
+// ResetRepresentativeID resets all changes to the "representative_id" field.
+func (m *DataRequestMutation) ResetRepresentativeID() {
+	m.representative = nil
+	delete(m.clearedFields, datarequest.FieldRepresentativeID)
+}
+
+// SetChannel sets the "channel" field.
+func (m *DataRequestMutation) SetChannel(d datarequest.Channel) {
+	m.channel = &d
+}
+
+// Channel returns the value of the "channel" field in the mutation.
+func (m *DataRequestMutation) Channel() (r datarequest.Channel, exists bool) {
+	v := m.channel
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChannel returns the old "channel" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldChannel(ctx context.Context) (v datarequest.Channel, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChannel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChannel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChannel: %w", err)
+	}
+	return oldValue.Channel, nil
+}
+
+// ResetChannel resets all changes to the "channel" field.
+func (m *DataRequestMutation) ResetChannel() {
+	m.channel = nil
+}
+
+// SetIsIdentityChecked sets the "is_identity_checked" field.
+func (m *DataRequestMutation) SetIsIdentityChecked(b bool) {
+	m.is_identity_checked = &b
+}
+
+// IsIdentityChecked returns the value of the "is_identity_checked" field in the mutation.
+func (m *DataRequestMutation) IsIdentityChecked() (r bool, exists bool) {
+	v := m.is_identity_checked
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIsIdentityChecked returns the old "is_identity_checked" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldIsIdentityChecked(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIsIdentityChecked is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIsIdentityChecked requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIsIdentityChecked: %w", err)
+	}
+	return oldValue.IsIdentityChecked, nil
+}
+
+// ResetIsIdentityChecked resets all changes to the "is_identity_checked" field.
+func (m *DataRequestMutation) ResetIsIdentityChecked() {
+	m.is_identity_checked = nil
+}
+
+// SetKind sets the "kind" field.
+func (m *DataRequestMutation) SetKind(d datarequest.Kind) {
+	m.kind = &d
+}
+
+// Kind returns the value of the "kind" field in the mutation.
+func (m *DataRequestMutation) Kind() (r datarequest.Kind, exists bool) {
+	v := m.kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKind returns the old "kind" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldKind(ctx context.Context) (v datarequest.Kind, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKind: %w", err)
+	}
+	return oldValue.Kind, nil
+}
+
+// ResetKind resets all changes to the "kind" field.
+func (m *DataRequestMutation) ResetKind() {
+	m.kind = nil
+}
+
+// SetAbout sets the "about" field.
+func (m *DataRequestMutation) SetAbout(d datarequest.About) {
+	m.about = &d
+}
+
+// About returns the value of the "about" field in the mutation.
+func (m *DataRequestMutation) About() (r datarequest.About, exists bool) {
+	v := m.about
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAbout returns the old "about" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldAbout(ctx context.Context) (v datarequest.About, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAbout is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAbout requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAbout: %w", err)
+	}
+	return oldValue.About, nil
+}
+
+// ResetAbout resets all changes to the "about" field.
+func (m *DataRequestMutation) ResetAbout() {
+	m.about = nil
+}
+
+// SetDetails sets the "details" field.
+func (m *DataRequestMutation) SetDetails(s string) {
+	m.details = &s
+}
+
+// Details returns the value of the "details" field in the mutation.
+func (m *DataRequestMutation) Details() (r string, exists bool) {
+	v := m.details
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDetails returns the old "details" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldDetails(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDetails is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDetails requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDetails: %w", err)
+	}
+	return oldValue.Details, nil
+}
+
+// ResetDetails resets all changes to the "details" field.
+func (m *DataRequestMutation) ResetDetails() {
+	m.details = nil
+}
+
+// SetReceivedOn sets the "received_on" field.
+func (m *DataRequestMutation) SetReceivedOn(t time.Time) {
+	m.received_on = &t
+}
+
+// ReceivedOn returns the value of the "received_on" field in the mutation.
+func (m *DataRequestMutation) ReceivedOn() (r time.Time, exists bool) {
+	v := m.received_on
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReceivedOn returns the old "received_on" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldReceivedOn(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReceivedOn is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReceivedOn requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReceivedOn: %w", err)
+	}
+	return oldValue.ReceivedOn, nil
+}
+
+// ResetReceivedOn resets all changes to the "received_on" field.
+func (m *DataRequestMutation) ResetReceivedOn() {
+	m.received_on = nil
+}
+
+// SetAckDueOn sets the "ack_due_on" field.
+func (m *DataRequestMutation) SetAckDueOn(t time.Time) {
+	m.ack_due_on = &t
+}
+
+// AckDueOn returns the value of the "ack_due_on" field in the mutation.
+func (m *DataRequestMutation) AckDueOn() (r time.Time, exists bool) {
+	v := m.ack_due_on
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAckDueOn returns the old "ack_due_on" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldAckDueOn(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAckDueOn is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAckDueOn requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAckDueOn: %w", err)
+	}
+	return oldValue.AckDueOn, nil
+}
+
+// ResetAckDueOn resets all changes to the "ack_due_on" field.
+func (m *DataRequestMutation) ResetAckDueOn() {
+	m.ack_due_on = nil
+}
+
+// SetDueOn sets the "due_on" field.
+func (m *DataRequestMutation) SetDueOn(t time.Time) {
+	m.due_on = &t
+}
+
+// DueOn returns the value of the "due_on" field in the mutation.
+func (m *DataRequestMutation) DueOn() (r time.Time, exists bool) {
+	v := m.due_on
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDueOn returns the old "due_on" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldDueOn(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDueOn is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDueOn requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDueOn: %w", err)
+	}
+	return oldValue.DueOn, nil
+}
+
+// ResetDueOn resets all changes to the "due_on" field.
+func (m *DataRequestMutation) ResetDueOn() {
+	m.due_on = nil
+}
+
+// SetNeedsOutsideParty sets the "needs_outside_party" field.
+func (m *DataRequestMutation) SetNeedsOutsideParty(b bool) {
+	m.needs_outside_party = &b
+}
+
+// NeedsOutsideParty returns the value of the "needs_outside_party" field in the mutation.
+func (m *DataRequestMutation) NeedsOutsideParty() (r bool, exists bool) {
+	v := m.needs_outside_party
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNeedsOutsideParty returns the old "needs_outside_party" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldNeedsOutsideParty(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNeedsOutsideParty is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNeedsOutsideParty requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNeedsOutsideParty: %w", err)
+	}
+	return oldValue.NeedsOutsideParty, nil
+}
+
+// ResetNeedsOutsideParty resets all changes to the "needs_outside_party" field.
+func (m *DataRequestMutation) ResetNeedsOutsideParty() {
+	m.needs_outside_party = nil
+}
+
+// SetExtendedDueOn sets the "extended_due_on" field.
+func (m *DataRequestMutation) SetExtendedDueOn(t time.Time) {
+	m.extended_due_on = &t
+}
+
+// ExtendedDueOn returns the value of the "extended_due_on" field in the mutation.
+func (m *DataRequestMutation) ExtendedDueOn() (r time.Time, exists bool) {
+	v := m.extended_due_on
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExtendedDueOn returns the old "extended_due_on" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldExtendedDueOn(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExtendedDueOn is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExtendedDueOn requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExtendedDueOn: %w", err)
+	}
+	return oldValue.ExtendedDueOn, nil
+}
+
+// ClearExtendedDueOn clears the value of the "extended_due_on" field.
+func (m *DataRequestMutation) ClearExtendedDueOn() {
+	m.extended_due_on = nil
+	m.clearedFields[datarequest.FieldExtendedDueOn] = struct{}{}
+}
+
+// ExtendedDueOnCleared returns if the "extended_due_on" field was cleared in this mutation.
+func (m *DataRequestMutation) ExtendedDueOnCleared() bool {
+	_, ok := m.clearedFields[datarequest.FieldExtendedDueOn]
+	return ok
+}
+
+// ResetExtendedDueOn resets all changes to the "extended_due_on" field.
+func (m *DataRequestMutation) ResetExtendedDueOn() {
+	m.extended_due_on = nil
+	delete(m.clearedFields, datarequest.FieldExtendedDueOn)
+}
+
+// SetExtensionReason sets the "extension_reason" field.
+func (m *DataRequestMutation) SetExtensionReason(s string) {
+	m.extension_reason = &s
+}
+
+// ExtensionReason returns the value of the "extension_reason" field in the mutation.
+func (m *DataRequestMutation) ExtensionReason() (r string, exists bool) {
+	v := m.extension_reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExtensionReason returns the old "extension_reason" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldExtensionReason(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExtensionReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExtensionReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExtensionReason: %w", err)
+	}
+	return oldValue.ExtensionReason, nil
+}
+
+// ClearExtensionReason clears the value of the "extension_reason" field.
+func (m *DataRequestMutation) ClearExtensionReason() {
+	m.extension_reason = nil
+	m.clearedFields[datarequest.FieldExtensionReason] = struct{}{}
+}
+
+// ExtensionReasonCleared returns if the "extension_reason" field was cleared in this mutation.
+func (m *DataRequestMutation) ExtensionReasonCleared() bool {
+	_, ok := m.clearedFields[datarequest.FieldExtensionReason]
+	return ok
+}
+
+// ResetExtensionReason resets all changes to the "extension_reason" field.
+func (m *DataRequestMutation) ResetExtensionReason() {
+	m.extension_reason = nil
+	delete(m.clearedFields, datarequest.FieldExtensionReason)
+}
+
+// SetExtensionToldVia sets the "extension_told_via" field.
+func (m *DataRequestMutation) SetExtensionToldVia(dtv datarequest.ExtensionToldVia) {
+	m.extension_told_via = &dtv
+}
+
+// ExtensionToldVia returns the value of the "extension_told_via" field in the mutation.
+func (m *DataRequestMutation) ExtensionToldVia() (r datarequest.ExtensionToldVia, exists bool) {
+	v := m.extension_told_via
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExtensionToldVia returns the old "extension_told_via" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldExtensionToldVia(ctx context.Context) (v *datarequest.ExtensionToldVia, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExtensionToldVia is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExtensionToldVia requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExtensionToldVia: %w", err)
+	}
+	return oldValue.ExtensionToldVia, nil
+}
+
+// ClearExtensionToldVia clears the value of the "extension_told_via" field.
+func (m *DataRequestMutation) ClearExtensionToldVia() {
+	m.extension_told_via = nil
+	m.clearedFields[datarequest.FieldExtensionToldVia] = struct{}{}
+}
+
+// ExtensionToldViaCleared returns if the "extension_told_via" field was cleared in this mutation.
+func (m *DataRequestMutation) ExtensionToldViaCleared() bool {
+	_, ok := m.clearedFields[datarequest.FieldExtensionToldVia]
+	return ok
+}
+
+// ResetExtensionToldVia resets all changes to the "extension_told_via" field.
+func (m *DataRequestMutation) ResetExtensionToldVia() {
+	m.extension_told_via = nil
+	delete(m.clearedFields, datarequest.FieldExtensionToldVia)
+}
+
+// SetStatus sets the "status" field.
+func (m *DataRequestMutation) SetStatus(d datarequest.Status) {
+	m.status = &d
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *DataRequestMutation) Status() (r datarequest.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldStatus(ctx context.Context) (v datarequest.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *DataRequestMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetHandler sets the "handler" field.
+func (m *DataRequestMutation) SetHandler(d datarequest.Handler) {
+	m.handler = &d
+}
+
+// Handler returns the value of the "handler" field in the mutation.
+func (m *DataRequestMutation) Handler() (r datarequest.Handler, exists bool) {
+	v := m.handler
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHandler returns the old "handler" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldHandler(ctx context.Context) (v datarequest.Handler, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHandler is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHandler requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHandler: %w", err)
+	}
+	return oldValue.Handler, nil
+}
+
+// ResetHandler resets all changes to the "handler" field.
+func (m *DataRequestMutation) ResetHandler() {
+	m.handler = nil
+}
+
+// SetHandlerReason sets the "handler_reason" field.
+func (m *DataRequestMutation) SetHandlerReason(s string) {
+	m.handler_reason = &s
+}
+
+// HandlerReason returns the value of the "handler_reason" field in the mutation.
+func (m *DataRequestMutation) HandlerReason() (r string, exists bool) {
+	v := m.handler_reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHandlerReason returns the old "handler_reason" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldHandlerReason(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHandlerReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHandlerReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHandlerReason: %w", err)
+	}
+	return oldValue.HandlerReason, nil
+}
+
+// ClearHandlerReason clears the value of the "handler_reason" field.
+func (m *DataRequestMutation) ClearHandlerReason() {
+	m.handler_reason = nil
+	m.clearedFields[datarequest.FieldHandlerReason] = struct{}{}
+}
+
+// HandlerReasonCleared returns if the "handler_reason" field was cleared in this mutation.
+func (m *DataRequestMutation) HandlerReasonCleared() bool {
+	_, ok := m.clearedFields[datarequest.FieldHandlerReason]
+	return ok
+}
+
+// ResetHandlerReason resets all changes to the "handler_reason" field.
+func (m *DataRequestMutation) ResetHandlerReason() {
+	m.handler_reason = nil
+	delete(m.clearedFields, datarequest.FieldHandlerReason)
+}
+
+// SetHandlerChangedBy sets the "handler_changed_by" field.
+func (m *DataRequestMutation) SetHandlerChangedBy(i int64) {
+	m.handler_changer = &i
+}
+
+// HandlerChangedBy returns the value of the "handler_changed_by" field in the mutation.
+func (m *DataRequestMutation) HandlerChangedBy() (r int64, exists bool) {
+	v := m.handler_changer
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHandlerChangedBy returns the old "handler_changed_by" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldHandlerChangedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHandlerChangedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHandlerChangedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHandlerChangedBy: %w", err)
+	}
+	return oldValue.HandlerChangedBy, nil
+}
+
+// ClearHandlerChangedBy clears the value of the "handler_changed_by" field.
+func (m *DataRequestMutation) ClearHandlerChangedBy() {
+	m.handler_changer = nil
+	m.clearedFields[datarequest.FieldHandlerChangedBy] = struct{}{}
+}
+
+// HandlerChangedByCleared returns if the "handler_changed_by" field was cleared in this mutation.
+func (m *DataRequestMutation) HandlerChangedByCleared() bool {
+	_, ok := m.clearedFields[datarequest.FieldHandlerChangedBy]
+	return ok
+}
+
+// ResetHandlerChangedBy resets all changes to the "handler_changed_by" field.
+func (m *DataRequestMutation) ResetHandlerChangedBy() {
+	m.handler_changer = nil
+	delete(m.clearedFields, datarequest.FieldHandlerChangedBy)
+}
+
+// SetHandlerChangedAt sets the "handler_changed_at" field.
+func (m *DataRequestMutation) SetHandlerChangedAt(t time.Time) {
+	m.handler_changed_at = &t
+}
+
+// HandlerChangedAt returns the value of the "handler_changed_at" field in the mutation.
+func (m *DataRequestMutation) HandlerChangedAt() (r time.Time, exists bool) {
+	v := m.handler_changed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHandlerChangedAt returns the old "handler_changed_at" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldHandlerChangedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHandlerChangedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHandlerChangedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHandlerChangedAt: %w", err)
+	}
+	return oldValue.HandlerChangedAt, nil
+}
+
+// ClearHandlerChangedAt clears the value of the "handler_changed_at" field.
+func (m *DataRequestMutation) ClearHandlerChangedAt() {
+	m.handler_changed_at = nil
+	m.clearedFields[datarequest.FieldHandlerChangedAt] = struct{}{}
+}
+
+// HandlerChangedAtCleared returns if the "handler_changed_at" field was cleared in this mutation.
+func (m *DataRequestMutation) HandlerChangedAtCleared() bool {
+	_, ok := m.clearedFields[datarequest.FieldHandlerChangedAt]
+	return ok
+}
+
+// ResetHandlerChangedAt resets all changes to the "handler_changed_at" field.
+func (m *DataRequestMutation) ResetHandlerChangedAt() {
+	m.handler_changed_at = nil
+	delete(m.clearedFields, datarequest.FieldHandlerChangedAt)
+}
+
+// SetPlan sets the "plan" field.
+func (m *DataRequestMutation) SetPlan(s string) {
+	m.plan = &s
+}
+
+// Plan returns the value of the "plan" field in the mutation.
+func (m *DataRequestMutation) Plan() (r string, exists bool) {
+	v := m.plan
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPlan returns the old "plan" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldPlan(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPlan is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPlan requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPlan: %w", err)
+	}
+	return oldValue.Plan, nil
+}
+
+// ClearPlan clears the value of the "plan" field.
+func (m *DataRequestMutation) ClearPlan() {
+	m.plan = nil
+	m.clearedFields[datarequest.FieldPlan] = struct{}{}
+}
+
+// PlanCleared returns if the "plan" field was cleared in this mutation.
+func (m *DataRequestMutation) PlanCleared() bool {
+	_, ok := m.clearedFields[datarequest.FieldPlan]
+	return ok
+}
+
+// ResetPlan resets all changes to the "plan" field.
+func (m *DataRequestMutation) ResetPlan() {
+	m.plan = nil
+	delete(m.clearedFields, datarequest.FieldPlan)
+}
+
+// SetAcknowledgedAt sets the "acknowledged_at" field.
+func (m *DataRequestMutation) SetAcknowledgedAt(t time.Time) {
+	m.acknowledged_at = &t
+}
+
+// AcknowledgedAt returns the value of the "acknowledged_at" field in the mutation.
+func (m *DataRequestMutation) AcknowledgedAt() (r time.Time, exists bool) {
+	v := m.acknowledged_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAcknowledgedAt returns the old "acknowledged_at" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldAcknowledgedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAcknowledgedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAcknowledgedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAcknowledgedAt: %w", err)
+	}
+	return oldValue.AcknowledgedAt, nil
+}
+
+// ClearAcknowledgedAt clears the value of the "acknowledged_at" field.
+func (m *DataRequestMutation) ClearAcknowledgedAt() {
+	m.acknowledged_at = nil
+	m.clearedFields[datarequest.FieldAcknowledgedAt] = struct{}{}
+}
+
+// AcknowledgedAtCleared returns if the "acknowledged_at" field was cleared in this mutation.
+func (m *DataRequestMutation) AcknowledgedAtCleared() bool {
+	_, ok := m.clearedFields[datarequest.FieldAcknowledgedAt]
+	return ok
+}
+
+// ResetAcknowledgedAt resets all changes to the "acknowledged_at" field.
+func (m *DataRequestMutation) ResetAcknowledgedAt() {
+	m.acknowledged_at = nil
+	delete(m.clearedFields, datarequest.FieldAcknowledgedAt)
+}
+
+// SetAcknowledgedBy sets the "acknowledged_by" field.
+func (m *DataRequestMutation) SetAcknowledgedBy(i int64) {
+	m.acknowledger = &i
+}
+
+// AcknowledgedBy returns the value of the "acknowledged_by" field in the mutation.
+func (m *DataRequestMutation) AcknowledgedBy() (r int64, exists bool) {
+	v := m.acknowledger
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAcknowledgedBy returns the old "acknowledged_by" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldAcknowledgedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAcknowledgedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAcknowledgedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAcknowledgedBy: %w", err)
+	}
+	return oldValue.AcknowledgedBy, nil
+}
+
+// ClearAcknowledgedBy clears the value of the "acknowledged_by" field.
+func (m *DataRequestMutation) ClearAcknowledgedBy() {
+	m.acknowledger = nil
+	m.clearedFields[datarequest.FieldAcknowledgedBy] = struct{}{}
+}
+
+// AcknowledgedByCleared returns if the "acknowledged_by" field was cleared in this mutation.
+func (m *DataRequestMutation) AcknowledgedByCleared() bool {
+	_, ok := m.clearedFields[datarequest.FieldAcknowledgedBy]
+	return ok
+}
+
+// ResetAcknowledgedBy resets all changes to the "acknowledged_by" field.
+func (m *DataRequestMutation) ResetAcknowledgedBy() {
+	m.acknowledger = nil
+	delete(m.clearedFields, datarequest.FieldAcknowledgedBy)
+}
+
+// SetAcknowledgedVia sets the "acknowledged_via" field.
+func (m *DataRequestMutation) SetAcknowledgedVia(dv datarequest.AcknowledgedVia) {
+	m.acknowledged_via = &dv
+}
+
+// AcknowledgedVia returns the value of the "acknowledged_via" field in the mutation.
+func (m *DataRequestMutation) AcknowledgedVia() (r datarequest.AcknowledgedVia, exists bool) {
+	v := m.acknowledged_via
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAcknowledgedVia returns the old "acknowledged_via" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldAcknowledgedVia(ctx context.Context) (v *datarequest.AcknowledgedVia, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAcknowledgedVia is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAcknowledgedVia requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAcknowledgedVia: %w", err)
+	}
+	return oldValue.AcknowledgedVia, nil
+}
+
+// ClearAcknowledgedVia clears the value of the "acknowledged_via" field.
+func (m *DataRequestMutation) ClearAcknowledgedVia() {
+	m.acknowledged_via = nil
+	m.clearedFields[datarequest.FieldAcknowledgedVia] = struct{}{}
+}
+
+// AcknowledgedViaCleared returns if the "acknowledged_via" field was cleared in this mutation.
+func (m *DataRequestMutation) AcknowledgedViaCleared() bool {
+	_, ok := m.clearedFields[datarequest.FieldAcknowledgedVia]
+	return ok
+}
+
+// ResetAcknowledgedVia resets all changes to the "acknowledged_via" field.
+func (m *DataRequestMutation) ResetAcknowledgedVia() {
+	m.acknowledged_via = nil
+	delete(m.clearedFields, datarequest.FieldAcknowledgedVia)
+}
+
+// SetOutcome sets the "outcome" field.
+func (m *DataRequestMutation) SetOutcome(d datarequest.Outcome) {
+	m.outcome = &d
+}
+
+// Outcome returns the value of the "outcome" field in the mutation.
+func (m *DataRequestMutation) Outcome() (r datarequest.Outcome, exists bool) {
+	v := m.outcome
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOutcome returns the old "outcome" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldOutcome(ctx context.Context) (v *datarequest.Outcome, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOutcome is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOutcome requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOutcome: %w", err)
+	}
+	return oldValue.Outcome, nil
+}
+
+// ClearOutcome clears the value of the "outcome" field.
+func (m *DataRequestMutation) ClearOutcome() {
+	m.outcome = nil
+	m.clearedFields[datarequest.FieldOutcome] = struct{}{}
+}
+
+// OutcomeCleared returns if the "outcome" field was cleared in this mutation.
+func (m *DataRequestMutation) OutcomeCleared() bool {
+	_, ok := m.clearedFields[datarequest.FieldOutcome]
+	return ok
+}
+
+// ResetOutcome resets all changes to the "outcome" field.
+func (m *DataRequestMutation) ResetOutcome() {
+	m.outcome = nil
+	delete(m.clearedFields, datarequest.FieldOutcome)
+}
+
+// SetAnswer sets the "answer" field.
+func (m *DataRequestMutation) SetAnswer(s string) {
+	m.answer = &s
+}
+
+// Answer returns the value of the "answer" field in the mutation.
+func (m *DataRequestMutation) Answer() (r string, exists bool) {
+	v := m.answer
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAnswer returns the old "answer" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldAnswer(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAnswer is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAnswer requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAnswer: %w", err)
+	}
+	return oldValue.Answer, nil
+}
+
+// ClearAnswer clears the value of the "answer" field.
+func (m *DataRequestMutation) ClearAnswer() {
+	m.answer = nil
+	m.clearedFields[datarequest.FieldAnswer] = struct{}{}
+}
+
+// AnswerCleared returns if the "answer" field was cleared in this mutation.
+func (m *DataRequestMutation) AnswerCleared() bool {
+	_, ok := m.clearedFields[datarequest.FieldAnswer]
+	return ok
+}
+
+// ResetAnswer resets all changes to the "answer" field.
+func (m *DataRequestMutation) ResetAnswer() {
+	m.answer = nil
+	delete(m.clearedFields, datarequest.FieldAnswer)
+}
+
+// SetKept sets the "kept" field.
+func (m *DataRequestMutation) SetKept(j jsontext.Value) {
+	m.kept = &j
+	m.appendkept = nil
+}
+
+// Kept returns the value of the "kept" field in the mutation.
+func (m *DataRequestMutation) Kept() (r jsontext.Value, exists bool) {
+	v := m.kept
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKept returns the old "kept" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldKept(ctx context.Context) (v jsontext.Value, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKept is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKept requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKept: %w", err)
+	}
+	return oldValue.Kept, nil
+}
+
+// AppendKept adds j to the "kept" field.
+func (m *DataRequestMutation) AppendKept(j jsontext.Value) {
+	m.appendkept = append(m.appendkept, j...)
+}
+
+// AppendedKept returns the list of values that were appended to the "kept" field in this mutation.
+func (m *DataRequestMutation) AppendedKept() (jsontext.Value, bool) {
+	if len(m.appendkept) == 0 {
+		return nil, false
+	}
+	return m.appendkept, true
+}
+
+// ClearKept clears the value of the "kept" field.
+func (m *DataRequestMutation) ClearKept() {
+	m.kept = nil
+	m.appendkept = nil
+	m.clearedFields[datarequest.FieldKept] = struct{}{}
+}
+
+// KeptCleared returns if the "kept" field was cleared in this mutation.
+func (m *DataRequestMutation) KeptCleared() bool {
+	_, ok := m.clearedFields[datarequest.FieldKept]
+	return ok
+}
+
+// ResetKept resets all changes to the "kept" field.
+func (m *DataRequestMutation) ResetKept() {
+	m.kept = nil
+	m.appendkept = nil
+	delete(m.clearedFields, datarequest.FieldKept)
+}
+
+// SetErased sets the "erased" field.
+func (m *DataRequestMutation) SetErased(s []string) {
+	m.erased = &s
+	m.appenderased = nil
+}
+
+// Erased returns the value of the "erased" field in the mutation.
+func (m *DataRequestMutation) Erased() (r []string, exists bool) {
+	v := m.erased
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldErased returns the old "erased" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldErased(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldErased is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldErased requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldErased: %w", err)
+	}
+	return oldValue.Erased, nil
+}
+
+// AppendErased adds s to the "erased" field.
+func (m *DataRequestMutation) AppendErased(s []string) {
+	m.appenderased = append(m.appenderased, s...)
+}
+
+// AppendedErased returns the list of values that were appended to the "erased" field in this mutation.
+func (m *DataRequestMutation) AppendedErased() ([]string, bool) {
+	if len(m.appenderased) == 0 {
+		return nil, false
+	}
+	return m.appenderased, true
+}
+
+// ClearErased clears the value of the "erased" field.
+func (m *DataRequestMutation) ClearErased() {
+	m.erased = nil
+	m.appenderased = nil
+	m.clearedFields[datarequest.FieldErased] = struct{}{}
+}
+
+// ErasedCleared returns if the "erased" field was cleared in this mutation.
+func (m *DataRequestMutation) ErasedCleared() bool {
+	_, ok := m.clearedFields[datarequest.FieldErased]
+	return ok
+}
+
+// ResetErased resets all changes to the "erased" field.
+func (m *DataRequestMutation) ResetErased() {
+	m.erased = nil
+	m.appenderased = nil
+	delete(m.clearedFields, datarequest.FieldErased)
+}
+
+// SetAnsweredAt sets the "answered_at" field.
+func (m *DataRequestMutation) SetAnsweredAt(t time.Time) {
+	m.answered_at = &t
+}
+
+// AnsweredAt returns the value of the "answered_at" field in the mutation.
+func (m *DataRequestMutation) AnsweredAt() (r time.Time, exists bool) {
+	v := m.answered_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAnsweredAt returns the old "answered_at" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldAnsweredAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAnsweredAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAnsweredAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAnsweredAt: %w", err)
+	}
+	return oldValue.AnsweredAt, nil
+}
+
+// ClearAnsweredAt clears the value of the "answered_at" field.
+func (m *DataRequestMutation) ClearAnsweredAt() {
+	m.answered_at = nil
+	m.clearedFields[datarequest.FieldAnsweredAt] = struct{}{}
+}
+
+// AnsweredAtCleared returns if the "answered_at" field was cleared in this mutation.
+func (m *DataRequestMutation) AnsweredAtCleared() bool {
+	_, ok := m.clearedFields[datarequest.FieldAnsweredAt]
+	return ok
+}
+
+// ResetAnsweredAt resets all changes to the "answered_at" field.
+func (m *DataRequestMutation) ResetAnsweredAt() {
+	m.answered_at = nil
+	delete(m.clearedFields, datarequest.FieldAnsweredAt)
+}
+
+// SetAnsweredBy sets the "answered_by" field.
+func (m *DataRequestMutation) SetAnsweredBy(i int64) {
+	m.answerer = &i
+}
+
+// AnsweredBy returns the value of the "answered_by" field in the mutation.
+func (m *DataRequestMutation) AnsweredBy() (r int64, exists bool) {
+	v := m.answerer
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAnsweredBy returns the old "answered_by" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldAnsweredBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAnsweredBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAnsweredBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAnsweredBy: %w", err)
+	}
+	return oldValue.AnsweredBy, nil
+}
+
+// ClearAnsweredBy clears the value of the "answered_by" field.
+func (m *DataRequestMutation) ClearAnsweredBy() {
+	m.answerer = nil
+	m.clearedFields[datarequest.FieldAnsweredBy] = struct{}{}
+}
+
+// AnsweredByCleared returns if the "answered_by" field was cleared in this mutation.
+func (m *DataRequestMutation) AnsweredByCleared() bool {
+	_, ok := m.clearedFields[datarequest.FieldAnsweredBy]
+	return ok
+}
+
+// ResetAnsweredBy resets all changes to the "answered_by" field.
+func (m *DataRequestMutation) ResetAnsweredBy() {
+	m.answerer = nil
+	delete(m.clearedFields, datarequest.FieldAnsweredBy)
+}
+
+// SetAnsweredVia sets the "answered_via" field.
+func (m *DataRequestMutation) SetAnsweredVia(dv datarequest.AnsweredVia) {
+	m.answered_via = &dv
+}
+
+// AnsweredVia returns the value of the "answered_via" field in the mutation.
+func (m *DataRequestMutation) AnsweredVia() (r datarequest.AnsweredVia, exists bool) {
+	v := m.answered_via
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAnsweredVia returns the old "answered_via" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldAnsweredVia(ctx context.Context) (v *datarequest.AnsweredVia, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAnsweredVia is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAnsweredVia requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAnsweredVia: %w", err)
+	}
+	return oldValue.AnsweredVia, nil
+}
+
+// ClearAnsweredVia clears the value of the "answered_via" field.
+func (m *DataRequestMutation) ClearAnsweredVia() {
+	m.answered_via = nil
+	m.clearedFields[datarequest.FieldAnsweredVia] = struct{}{}
+}
+
+// AnsweredViaCleared returns if the "answered_via" field was cleared in this mutation.
+func (m *DataRequestMutation) AnsweredViaCleared() bool {
+	_, ok := m.clearedFields[datarequest.FieldAnsweredVia]
+	return ok
+}
+
+// ResetAnsweredVia resets all changes to the "answered_via" field.
+func (m *DataRequestMutation) ResetAnsweredVia() {
+	m.answered_via = nil
+	delete(m.clearedFields, datarequest.FieldAnsweredVia)
+}
+
+// SetAckRemindersSent sets the "ack_reminders_sent" field.
+func (m *DataRequestMutation) SetAckRemindersSent(i int) {
+	m.ack_reminders_sent = &i
+	m.addack_reminders_sent = nil
+}
+
+// AckRemindersSent returns the value of the "ack_reminders_sent" field in the mutation.
+func (m *DataRequestMutation) AckRemindersSent() (r int, exists bool) {
+	v := m.ack_reminders_sent
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAckRemindersSent returns the old "ack_reminders_sent" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldAckRemindersSent(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAckRemindersSent is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAckRemindersSent requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAckRemindersSent: %w", err)
+	}
+	return oldValue.AckRemindersSent, nil
+}
+
+// AddAckRemindersSent adds i to the "ack_reminders_sent" field.
+func (m *DataRequestMutation) AddAckRemindersSent(i int) {
+	if m.addack_reminders_sent != nil {
+		*m.addack_reminders_sent += i
+	} else {
+		m.addack_reminders_sent = &i
+	}
+}
+
+// AddedAckRemindersSent returns the value that was added to the "ack_reminders_sent" field in this mutation.
+func (m *DataRequestMutation) AddedAckRemindersSent() (r int, exists bool) {
+	v := m.addack_reminders_sent
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetAckRemindersSent resets all changes to the "ack_reminders_sent" field.
+func (m *DataRequestMutation) ResetAckRemindersSent() {
+	m.ack_reminders_sent = nil
+	m.addack_reminders_sent = nil
+}
+
+// SetAnswerRemindersSent sets the "answer_reminders_sent" field.
+func (m *DataRequestMutation) SetAnswerRemindersSent(i int) {
+	m.answer_reminders_sent = &i
+	m.addanswer_reminders_sent = nil
+}
+
+// AnswerRemindersSent returns the value of the "answer_reminders_sent" field in the mutation.
+func (m *DataRequestMutation) AnswerRemindersSent() (r int, exists bool) {
+	v := m.answer_reminders_sent
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAnswerRemindersSent returns the old "answer_reminders_sent" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldAnswerRemindersSent(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAnswerRemindersSent is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAnswerRemindersSent requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAnswerRemindersSent: %w", err)
+	}
+	return oldValue.AnswerRemindersSent, nil
+}
+
+// AddAnswerRemindersSent adds i to the "answer_reminders_sent" field.
+func (m *DataRequestMutation) AddAnswerRemindersSent(i int) {
+	if m.addanswer_reminders_sent != nil {
+		*m.addanswer_reminders_sent += i
+	} else {
+		m.addanswer_reminders_sent = &i
+	}
+}
+
+// AddedAnswerRemindersSent returns the value that was added to the "answer_reminders_sent" field in this mutation.
+func (m *DataRequestMutation) AddedAnswerRemindersSent() (r int, exists bool) {
+	v := m.addanswer_reminders_sent
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetAnswerRemindersSent resets all changes to the "answer_reminders_sent" field.
+func (m *DataRequestMutation) ResetAnswerRemindersSent() {
+	m.answer_reminders_sent = nil
+	m.addanswer_reminders_sent = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *DataRequestMutation) SetCreatedBy(i int64) {
+	m.creator = &i
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *DataRequestMutation) CreatedBy() (r int64, exists bool) {
+	v := m.creator
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldCreatedBy(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *DataRequestMutation) ResetCreatedBy() {
+	m.creator = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *DataRequestMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *DataRequestMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *DataRequestMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// ClearPatient clears the "patient" edge to the Patient entity.
+func (m *DataRequestMutation) ClearPatient() {
+	m.clearedpatient = true
+	m.clearedFields[datarequest.FieldPatientID] = struct{}{}
+}
+
+// PatientCleared reports if the "patient" edge to the Patient entity was cleared.
+func (m *DataRequestMutation) PatientCleared() bool {
+	return m.PatientIDCleared() || m.clearedpatient
+}
+
+// PatientIDs returns the "patient" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// PatientID instead. It exists only for internal usage by the builders.
+func (m *DataRequestMutation) PatientIDs() (ids []uuid.UUID) {
+	if id := m.patient; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetPatient resets all changes to the "patient" edge.
+func (m *DataRequestMutation) ResetPatient() {
+	m.patient = nil
+	m.clearedpatient = false
+}
+
+// ClearAccount clears the "account" edge to the Account entity.
+func (m *DataRequestMutation) ClearAccount() {
+	m.clearedaccount = true
+	m.clearedFields[datarequest.FieldAccountID] = struct{}{}
+}
+
+// AccountCleared reports if the "account" edge to the Account entity was cleared.
+func (m *DataRequestMutation) AccountCleared() bool {
+	return m.AccountIDCleared() || m.clearedaccount
+}
+
+// AccountIDs returns the "account" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// AccountID instead. It exists only for internal usage by the builders.
+func (m *DataRequestMutation) AccountIDs() (ids []int64) {
+	if id := m.account; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetAccount resets all changes to the "account" edge.
+func (m *DataRequestMutation) ResetAccount() {
+	m.account = nil
+	m.clearedaccount = false
+}
+
+// SetRequesterID sets the "requester" edge to the Account entity by id.
+func (m *DataRequestMutation) SetRequesterID(id int64) {
+	m.requester = &id
+}
+
+// ClearRequester clears the "requester" edge to the Account entity.
+func (m *DataRequestMutation) ClearRequester() {
+	m.clearedrequester = true
+	m.clearedFields[datarequest.FieldRequesterAccountID] = struct{}{}
+}
+
+// RequesterCleared reports if the "requester" edge to the Account entity was cleared.
+func (m *DataRequestMutation) RequesterCleared() bool {
+	return m.RequesterAccountIDCleared() || m.clearedrequester
+}
+
+// RequesterID returns the "requester" edge ID in the mutation.
+func (m *DataRequestMutation) RequesterID() (id int64, exists bool) {
+	if m.requester != nil {
+		return *m.requester, true
+	}
+	return
+}
+
+// RequesterIDs returns the "requester" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// RequesterID instead. It exists only for internal usage by the builders.
+func (m *DataRequestMutation) RequesterIDs() (ids []int64) {
+	if id := m.requester; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetRequester resets all changes to the "requester" edge.
+func (m *DataRequestMutation) ResetRequester() {
+	m.requester = nil
+	m.clearedrequester = false
+}
+
+// ClearRepresentative clears the "representative" edge to the Representative entity.
+func (m *DataRequestMutation) ClearRepresentative() {
+	m.clearedrepresentative = true
+	m.clearedFields[datarequest.FieldRepresentativeID] = struct{}{}
+}
+
+// RepresentativeCleared reports if the "representative" edge to the Representative entity was cleared.
+func (m *DataRequestMutation) RepresentativeCleared() bool {
+	return m.RepresentativeIDCleared() || m.clearedrepresentative
+}
+
+// RepresentativeIDs returns the "representative" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// RepresentativeID instead. It exists only for internal usage by the builders.
+func (m *DataRequestMutation) RepresentativeIDs() (ids []uuid.UUID) {
+	if id := m.representative; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetRepresentative resets all changes to the "representative" edge.
+func (m *DataRequestMutation) ResetRepresentative() {
+	m.representative = nil
+	m.clearedrepresentative = false
+}
+
+// SetHandlerChangerID sets the "handler_changer" edge to the Account entity by id.
+func (m *DataRequestMutation) SetHandlerChangerID(id int64) {
+	m.handler_changer = &id
+}
+
+// ClearHandlerChanger clears the "handler_changer" edge to the Account entity.
+func (m *DataRequestMutation) ClearHandlerChanger() {
+	m.clearedhandler_changer = true
+	m.clearedFields[datarequest.FieldHandlerChangedBy] = struct{}{}
+}
+
+// HandlerChangerCleared reports if the "handler_changer" edge to the Account entity was cleared.
+func (m *DataRequestMutation) HandlerChangerCleared() bool {
+	return m.HandlerChangedByCleared() || m.clearedhandler_changer
+}
+
+// HandlerChangerID returns the "handler_changer" edge ID in the mutation.
+func (m *DataRequestMutation) HandlerChangerID() (id int64, exists bool) {
+	if m.handler_changer != nil {
+		return *m.handler_changer, true
+	}
+	return
+}
+
+// HandlerChangerIDs returns the "handler_changer" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// HandlerChangerID instead. It exists only for internal usage by the builders.
+func (m *DataRequestMutation) HandlerChangerIDs() (ids []int64) {
+	if id := m.handler_changer; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetHandlerChanger resets all changes to the "handler_changer" edge.
+func (m *DataRequestMutation) ResetHandlerChanger() {
+	m.handler_changer = nil
+	m.clearedhandler_changer = false
+}
+
+// SetAcknowledgerID sets the "acknowledger" edge to the Account entity by id.
+func (m *DataRequestMutation) SetAcknowledgerID(id int64) {
+	m.acknowledger = &id
+}
+
+// ClearAcknowledger clears the "acknowledger" edge to the Account entity.
+func (m *DataRequestMutation) ClearAcknowledger() {
+	m.clearedacknowledger = true
+	m.clearedFields[datarequest.FieldAcknowledgedBy] = struct{}{}
+}
+
+// AcknowledgerCleared reports if the "acknowledger" edge to the Account entity was cleared.
+func (m *DataRequestMutation) AcknowledgerCleared() bool {
+	return m.AcknowledgedByCleared() || m.clearedacknowledger
+}
+
+// AcknowledgerID returns the "acknowledger" edge ID in the mutation.
+func (m *DataRequestMutation) AcknowledgerID() (id int64, exists bool) {
+	if m.acknowledger != nil {
+		return *m.acknowledger, true
+	}
+	return
+}
+
+// AcknowledgerIDs returns the "acknowledger" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// AcknowledgerID instead. It exists only for internal usage by the builders.
+func (m *DataRequestMutation) AcknowledgerIDs() (ids []int64) {
+	if id := m.acknowledger; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetAcknowledger resets all changes to the "acknowledger" edge.
+func (m *DataRequestMutation) ResetAcknowledger() {
+	m.acknowledger = nil
+	m.clearedacknowledger = false
+}
+
+// SetAnswererID sets the "answerer" edge to the Account entity by id.
+func (m *DataRequestMutation) SetAnswererID(id int64) {
+	m.answerer = &id
+}
+
+// ClearAnswerer clears the "answerer" edge to the Account entity.
+func (m *DataRequestMutation) ClearAnswerer() {
+	m.clearedanswerer = true
+	m.clearedFields[datarequest.FieldAnsweredBy] = struct{}{}
+}
+
+// AnswererCleared reports if the "answerer" edge to the Account entity was cleared.
+func (m *DataRequestMutation) AnswererCleared() bool {
+	return m.AnsweredByCleared() || m.clearedanswerer
+}
+
+// AnswererID returns the "answerer" edge ID in the mutation.
+func (m *DataRequestMutation) AnswererID() (id int64, exists bool) {
+	if m.answerer != nil {
+		return *m.answerer, true
+	}
+	return
+}
+
+// AnswererIDs returns the "answerer" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// AnswererID instead. It exists only for internal usage by the builders.
+func (m *DataRequestMutation) AnswererIDs() (ids []int64) {
+	if id := m.answerer; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetAnswerer resets all changes to the "answerer" edge.
+func (m *DataRequestMutation) ResetAnswerer() {
+	m.answerer = nil
+	m.clearedanswerer = false
+}
+
+// SetCreatorID sets the "creator" edge to the Account entity by id.
+func (m *DataRequestMutation) SetCreatorID(id int64) {
+	m.creator = &id
+}
+
+// ClearCreator clears the "creator" edge to the Account entity.
+func (m *DataRequestMutation) ClearCreator() {
+	m.clearedcreator = true
+	m.clearedFields[datarequest.FieldCreatedBy] = struct{}{}
+}
+
+// CreatorCleared reports if the "creator" edge to the Account entity was cleared.
+func (m *DataRequestMutation) CreatorCleared() bool {
+	return m.clearedcreator
+}
+
+// CreatorID returns the "creator" edge ID in the mutation.
+func (m *DataRequestMutation) CreatorID() (id int64, exists bool) {
+	if m.creator != nil {
+		return *m.creator, true
+	}
+	return
+}
+
+// CreatorIDs returns the "creator" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CreatorID instead. It exists only for internal usage by the builders.
+func (m *DataRequestMutation) CreatorIDs() (ids []int64) {
+	if id := m.creator; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCreator resets all changes to the "creator" edge.
+func (m *DataRequestMutation) ResetCreator() {
+	m.creator = nil
+	m.clearedcreator = false
+}
+
+// Where appends a list predicates to the DataRequestMutation builder.
+func (m *DataRequestMutation) Where(ps ...predicate.DataRequest) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the DataRequestMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *DataRequestMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.DataRequest, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *DataRequestMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *DataRequestMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (DataRequest).
+func (m *DataRequestMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *DataRequestMutation) Fields() []string {
+	fields := make([]string, 0, 39)
+	if m.subject != nil {
+		fields = append(fields, datarequest.FieldSubject)
+	}
+	if m.patient != nil {
+		fields = append(fields, datarequest.FieldPatientID)
+	}
+	if m.account != nil {
+		fields = append(fields, datarequest.FieldAccountID)
+	}
+	if m.requester_kind != nil {
+		fields = append(fields, datarequest.FieldRequesterKind)
+	}
+	if m.requester_name != nil {
+		fields = append(fields, datarequest.FieldRequesterName)
+	}
+	if m.requester != nil {
+		fields = append(fields, datarequest.FieldRequesterAccountID)
+	}
+	if m.representative != nil {
+		fields = append(fields, datarequest.FieldRepresentativeID)
+	}
+	if m.channel != nil {
+		fields = append(fields, datarequest.FieldChannel)
+	}
+	if m.is_identity_checked != nil {
+		fields = append(fields, datarequest.FieldIsIdentityChecked)
+	}
+	if m.kind != nil {
+		fields = append(fields, datarequest.FieldKind)
+	}
+	if m.about != nil {
+		fields = append(fields, datarequest.FieldAbout)
+	}
+	if m.details != nil {
+		fields = append(fields, datarequest.FieldDetails)
+	}
+	if m.received_on != nil {
+		fields = append(fields, datarequest.FieldReceivedOn)
+	}
+	if m.ack_due_on != nil {
+		fields = append(fields, datarequest.FieldAckDueOn)
+	}
+	if m.due_on != nil {
+		fields = append(fields, datarequest.FieldDueOn)
+	}
+	if m.needs_outside_party != nil {
+		fields = append(fields, datarequest.FieldNeedsOutsideParty)
+	}
+	if m.extended_due_on != nil {
+		fields = append(fields, datarequest.FieldExtendedDueOn)
+	}
+	if m.extension_reason != nil {
+		fields = append(fields, datarequest.FieldExtensionReason)
+	}
+	if m.extension_told_via != nil {
+		fields = append(fields, datarequest.FieldExtensionToldVia)
+	}
+	if m.status != nil {
+		fields = append(fields, datarequest.FieldStatus)
+	}
+	if m.handler != nil {
+		fields = append(fields, datarequest.FieldHandler)
+	}
+	if m.handler_reason != nil {
+		fields = append(fields, datarequest.FieldHandlerReason)
+	}
+	if m.handler_changer != nil {
+		fields = append(fields, datarequest.FieldHandlerChangedBy)
+	}
+	if m.handler_changed_at != nil {
+		fields = append(fields, datarequest.FieldHandlerChangedAt)
+	}
+	if m.plan != nil {
+		fields = append(fields, datarequest.FieldPlan)
+	}
+	if m.acknowledged_at != nil {
+		fields = append(fields, datarequest.FieldAcknowledgedAt)
+	}
+	if m.acknowledger != nil {
+		fields = append(fields, datarequest.FieldAcknowledgedBy)
+	}
+	if m.acknowledged_via != nil {
+		fields = append(fields, datarequest.FieldAcknowledgedVia)
+	}
+	if m.outcome != nil {
+		fields = append(fields, datarequest.FieldOutcome)
+	}
+	if m.answer != nil {
+		fields = append(fields, datarequest.FieldAnswer)
+	}
+	if m.kept != nil {
+		fields = append(fields, datarequest.FieldKept)
+	}
+	if m.erased != nil {
+		fields = append(fields, datarequest.FieldErased)
+	}
+	if m.answered_at != nil {
+		fields = append(fields, datarequest.FieldAnsweredAt)
+	}
+	if m.answerer != nil {
+		fields = append(fields, datarequest.FieldAnsweredBy)
+	}
+	if m.answered_via != nil {
+		fields = append(fields, datarequest.FieldAnsweredVia)
+	}
+	if m.ack_reminders_sent != nil {
+		fields = append(fields, datarequest.FieldAckRemindersSent)
+	}
+	if m.answer_reminders_sent != nil {
+		fields = append(fields, datarequest.FieldAnswerRemindersSent)
+	}
+	if m.creator != nil {
+		fields = append(fields, datarequest.FieldCreatedBy)
+	}
+	if m.created_at != nil {
+		fields = append(fields, datarequest.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *DataRequestMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case datarequest.FieldSubject:
+		return m.Subject()
+	case datarequest.FieldPatientID:
+		return m.PatientID()
+	case datarequest.FieldAccountID:
+		return m.AccountID()
+	case datarequest.FieldRequesterKind:
+		return m.RequesterKind()
+	case datarequest.FieldRequesterName:
+		return m.RequesterName()
+	case datarequest.FieldRequesterAccountID:
+		return m.RequesterAccountID()
+	case datarequest.FieldRepresentativeID:
+		return m.RepresentativeID()
+	case datarequest.FieldChannel:
+		return m.Channel()
+	case datarequest.FieldIsIdentityChecked:
+		return m.IsIdentityChecked()
+	case datarequest.FieldKind:
+		return m.Kind()
+	case datarequest.FieldAbout:
+		return m.About()
+	case datarequest.FieldDetails:
+		return m.Details()
+	case datarequest.FieldReceivedOn:
+		return m.ReceivedOn()
+	case datarequest.FieldAckDueOn:
+		return m.AckDueOn()
+	case datarequest.FieldDueOn:
+		return m.DueOn()
+	case datarequest.FieldNeedsOutsideParty:
+		return m.NeedsOutsideParty()
+	case datarequest.FieldExtendedDueOn:
+		return m.ExtendedDueOn()
+	case datarequest.FieldExtensionReason:
+		return m.ExtensionReason()
+	case datarequest.FieldExtensionToldVia:
+		return m.ExtensionToldVia()
+	case datarequest.FieldStatus:
+		return m.Status()
+	case datarequest.FieldHandler:
+		return m.Handler()
+	case datarequest.FieldHandlerReason:
+		return m.HandlerReason()
+	case datarequest.FieldHandlerChangedBy:
+		return m.HandlerChangedBy()
+	case datarequest.FieldHandlerChangedAt:
+		return m.HandlerChangedAt()
+	case datarequest.FieldPlan:
+		return m.Plan()
+	case datarequest.FieldAcknowledgedAt:
+		return m.AcknowledgedAt()
+	case datarequest.FieldAcknowledgedBy:
+		return m.AcknowledgedBy()
+	case datarequest.FieldAcknowledgedVia:
+		return m.AcknowledgedVia()
+	case datarequest.FieldOutcome:
+		return m.Outcome()
+	case datarequest.FieldAnswer:
+		return m.Answer()
+	case datarequest.FieldKept:
+		return m.Kept()
+	case datarequest.FieldErased:
+		return m.Erased()
+	case datarequest.FieldAnsweredAt:
+		return m.AnsweredAt()
+	case datarequest.FieldAnsweredBy:
+		return m.AnsweredBy()
+	case datarequest.FieldAnsweredVia:
+		return m.AnsweredVia()
+	case datarequest.FieldAckRemindersSent:
+		return m.AckRemindersSent()
+	case datarequest.FieldAnswerRemindersSent:
+		return m.AnswerRemindersSent()
+	case datarequest.FieldCreatedBy:
+		return m.CreatedBy()
+	case datarequest.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *DataRequestMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case datarequest.FieldSubject:
+		return m.OldSubject(ctx)
+	case datarequest.FieldPatientID:
+		return m.OldPatientID(ctx)
+	case datarequest.FieldAccountID:
+		return m.OldAccountID(ctx)
+	case datarequest.FieldRequesterKind:
+		return m.OldRequesterKind(ctx)
+	case datarequest.FieldRequesterName:
+		return m.OldRequesterName(ctx)
+	case datarequest.FieldRequesterAccountID:
+		return m.OldRequesterAccountID(ctx)
+	case datarequest.FieldRepresentativeID:
+		return m.OldRepresentativeID(ctx)
+	case datarequest.FieldChannel:
+		return m.OldChannel(ctx)
+	case datarequest.FieldIsIdentityChecked:
+		return m.OldIsIdentityChecked(ctx)
+	case datarequest.FieldKind:
+		return m.OldKind(ctx)
+	case datarequest.FieldAbout:
+		return m.OldAbout(ctx)
+	case datarequest.FieldDetails:
+		return m.OldDetails(ctx)
+	case datarequest.FieldReceivedOn:
+		return m.OldReceivedOn(ctx)
+	case datarequest.FieldAckDueOn:
+		return m.OldAckDueOn(ctx)
+	case datarequest.FieldDueOn:
+		return m.OldDueOn(ctx)
+	case datarequest.FieldNeedsOutsideParty:
+		return m.OldNeedsOutsideParty(ctx)
+	case datarequest.FieldExtendedDueOn:
+		return m.OldExtendedDueOn(ctx)
+	case datarequest.FieldExtensionReason:
+		return m.OldExtensionReason(ctx)
+	case datarequest.FieldExtensionToldVia:
+		return m.OldExtensionToldVia(ctx)
+	case datarequest.FieldStatus:
+		return m.OldStatus(ctx)
+	case datarequest.FieldHandler:
+		return m.OldHandler(ctx)
+	case datarequest.FieldHandlerReason:
+		return m.OldHandlerReason(ctx)
+	case datarequest.FieldHandlerChangedBy:
+		return m.OldHandlerChangedBy(ctx)
+	case datarequest.FieldHandlerChangedAt:
+		return m.OldHandlerChangedAt(ctx)
+	case datarequest.FieldPlan:
+		return m.OldPlan(ctx)
+	case datarequest.FieldAcknowledgedAt:
+		return m.OldAcknowledgedAt(ctx)
+	case datarequest.FieldAcknowledgedBy:
+		return m.OldAcknowledgedBy(ctx)
+	case datarequest.FieldAcknowledgedVia:
+		return m.OldAcknowledgedVia(ctx)
+	case datarequest.FieldOutcome:
+		return m.OldOutcome(ctx)
+	case datarequest.FieldAnswer:
+		return m.OldAnswer(ctx)
+	case datarequest.FieldKept:
+		return m.OldKept(ctx)
+	case datarequest.FieldErased:
+		return m.OldErased(ctx)
+	case datarequest.FieldAnsweredAt:
+		return m.OldAnsweredAt(ctx)
+	case datarequest.FieldAnsweredBy:
+		return m.OldAnsweredBy(ctx)
+	case datarequest.FieldAnsweredVia:
+		return m.OldAnsweredVia(ctx)
+	case datarequest.FieldAckRemindersSent:
+		return m.OldAckRemindersSent(ctx)
+	case datarequest.FieldAnswerRemindersSent:
+		return m.OldAnswerRemindersSent(ctx)
+	case datarequest.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case datarequest.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown DataRequest field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *DataRequestMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case datarequest.FieldSubject:
+		v, ok := value.(datarequest.Subject)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSubject(v)
+		return nil
+	case datarequest.FieldPatientID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPatientID(v)
+		return nil
+	case datarequest.FieldAccountID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAccountID(v)
+		return nil
+	case datarequest.FieldRequesterKind:
+		v, ok := value.(datarequest.RequesterKind)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequesterKind(v)
+		return nil
+	case datarequest.FieldRequesterName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequesterName(v)
+		return nil
+	case datarequest.FieldRequesterAccountID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequesterAccountID(v)
+		return nil
+	case datarequest.FieldRepresentativeID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRepresentativeID(v)
+		return nil
+	case datarequest.FieldChannel:
+		v, ok := value.(datarequest.Channel)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChannel(v)
+		return nil
+	case datarequest.FieldIsIdentityChecked:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIsIdentityChecked(v)
+		return nil
+	case datarequest.FieldKind:
+		v, ok := value.(datarequest.Kind)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKind(v)
+		return nil
+	case datarequest.FieldAbout:
+		v, ok := value.(datarequest.About)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAbout(v)
+		return nil
+	case datarequest.FieldDetails:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDetails(v)
+		return nil
+	case datarequest.FieldReceivedOn:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReceivedOn(v)
+		return nil
+	case datarequest.FieldAckDueOn:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAckDueOn(v)
+		return nil
+	case datarequest.FieldDueOn:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDueOn(v)
+		return nil
+	case datarequest.FieldNeedsOutsideParty:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNeedsOutsideParty(v)
+		return nil
+	case datarequest.FieldExtendedDueOn:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExtendedDueOn(v)
+		return nil
+	case datarequest.FieldExtensionReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExtensionReason(v)
+		return nil
+	case datarequest.FieldExtensionToldVia:
+		v, ok := value.(datarequest.ExtensionToldVia)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExtensionToldVia(v)
+		return nil
+	case datarequest.FieldStatus:
+		v, ok := value.(datarequest.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case datarequest.FieldHandler:
+		v, ok := value.(datarequest.Handler)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHandler(v)
+		return nil
+	case datarequest.FieldHandlerReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHandlerReason(v)
+		return nil
+	case datarequest.FieldHandlerChangedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHandlerChangedBy(v)
+		return nil
+	case datarequest.FieldHandlerChangedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHandlerChangedAt(v)
+		return nil
+	case datarequest.FieldPlan:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPlan(v)
+		return nil
+	case datarequest.FieldAcknowledgedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAcknowledgedAt(v)
+		return nil
+	case datarequest.FieldAcknowledgedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAcknowledgedBy(v)
+		return nil
+	case datarequest.FieldAcknowledgedVia:
+		v, ok := value.(datarequest.AcknowledgedVia)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAcknowledgedVia(v)
+		return nil
+	case datarequest.FieldOutcome:
+		v, ok := value.(datarequest.Outcome)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOutcome(v)
+		return nil
+	case datarequest.FieldAnswer:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAnswer(v)
+		return nil
+	case datarequest.FieldKept:
+		v, ok := value.(jsontext.Value)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKept(v)
+		return nil
+	case datarequest.FieldErased:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetErased(v)
+		return nil
+	case datarequest.FieldAnsweredAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAnsweredAt(v)
+		return nil
+	case datarequest.FieldAnsweredBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAnsweredBy(v)
+		return nil
+	case datarequest.FieldAnsweredVia:
+		v, ok := value.(datarequest.AnsweredVia)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAnsweredVia(v)
+		return nil
+	case datarequest.FieldAckRemindersSent:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAckRemindersSent(v)
+		return nil
+	case datarequest.FieldAnswerRemindersSent:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAnswerRemindersSent(v)
+		return nil
+	case datarequest.FieldCreatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case datarequest.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown DataRequest field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *DataRequestMutation) AddedFields() []string {
+	var fields []string
+	if m.addack_reminders_sent != nil {
+		fields = append(fields, datarequest.FieldAckRemindersSent)
+	}
+	if m.addanswer_reminders_sent != nil {
+		fields = append(fields, datarequest.FieldAnswerRemindersSent)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *DataRequestMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case datarequest.FieldAckRemindersSent:
+		return m.AddedAckRemindersSent()
+	case datarequest.FieldAnswerRemindersSent:
+		return m.AddedAnswerRemindersSent()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *DataRequestMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case datarequest.FieldAckRemindersSent:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAckRemindersSent(v)
+		return nil
+	case datarequest.FieldAnswerRemindersSent:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAnswerRemindersSent(v)
+		return nil
+	}
+	return fmt.Errorf("unknown DataRequest numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *DataRequestMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(datarequest.FieldPatientID) {
+		fields = append(fields, datarequest.FieldPatientID)
+	}
+	if m.FieldCleared(datarequest.FieldAccountID) {
+		fields = append(fields, datarequest.FieldAccountID)
+	}
+	if m.FieldCleared(datarequest.FieldRequesterAccountID) {
+		fields = append(fields, datarequest.FieldRequesterAccountID)
+	}
+	if m.FieldCleared(datarequest.FieldRepresentativeID) {
+		fields = append(fields, datarequest.FieldRepresentativeID)
+	}
+	if m.FieldCleared(datarequest.FieldExtendedDueOn) {
+		fields = append(fields, datarequest.FieldExtendedDueOn)
+	}
+	if m.FieldCleared(datarequest.FieldExtensionReason) {
+		fields = append(fields, datarequest.FieldExtensionReason)
+	}
+	if m.FieldCleared(datarequest.FieldExtensionToldVia) {
+		fields = append(fields, datarequest.FieldExtensionToldVia)
+	}
+	if m.FieldCleared(datarequest.FieldHandlerReason) {
+		fields = append(fields, datarequest.FieldHandlerReason)
+	}
+	if m.FieldCleared(datarequest.FieldHandlerChangedBy) {
+		fields = append(fields, datarequest.FieldHandlerChangedBy)
+	}
+	if m.FieldCleared(datarequest.FieldHandlerChangedAt) {
+		fields = append(fields, datarequest.FieldHandlerChangedAt)
+	}
+	if m.FieldCleared(datarequest.FieldPlan) {
+		fields = append(fields, datarequest.FieldPlan)
+	}
+	if m.FieldCleared(datarequest.FieldAcknowledgedAt) {
+		fields = append(fields, datarequest.FieldAcknowledgedAt)
+	}
+	if m.FieldCleared(datarequest.FieldAcknowledgedBy) {
+		fields = append(fields, datarequest.FieldAcknowledgedBy)
+	}
+	if m.FieldCleared(datarequest.FieldAcknowledgedVia) {
+		fields = append(fields, datarequest.FieldAcknowledgedVia)
+	}
+	if m.FieldCleared(datarequest.FieldOutcome) {
+		fields = append(fields, datarequest.FieldOutcome)
+	}
+	if m.FieldCleared(datarequest.FieldAnswer) {
+		fields = append(fields, datarequest.FieldAnswer)
+	}
+	if m.FieldCleared(datarequest.FieldKept) {
+		fields = append(fields, datarequest.FieldKept)
+	}
+	if m.FieldCleared(datarequest.FieldErased) {
+		fields = append(fields, datarequest.FieldErased)
+	}
+	if m.FieldCleared(datarequest.FieldAnsweredAt) {
+		fields = append(fields, datarequest.FieldAnsweredAt)
+	}
+	if m.FieldCleared(datarequest.FieldAnsweredBy) {
+		fields = append(fields, datarequest.FieldAnsweredBy)
+	}
+	if m.FieldCleared(datarequest.FieldAnsweredVia) {
+		fields = append(fields, datarequest.FieldAnsweredVia)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *DataRequestMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *DataRequestMutation) ClearField(name string) error {
+	switch name {
+	case datarequest.FieldPatientID:
+		m.ClearPatientID()
+		return nil
+	case datarequest.FieldAccountID:
+		m.ClearAccountID()
+		return nil
+	case datarequest.FieldRequesterAccountID:
+		m.ClearRequesterAccountID()
+		return nil
+	case datarequest.FieldRepresentativeID:
+		m.ClearRepresentativeID()
+		return nil
+	case datarequest.FieldExtendedDueOn:
+		m.ClearExtendedDueOn()
+		return nil
+	case datarequest.FieldExtensionReason:
+		m.ClearExtensionReason()
+		return nil
+	case datarequest.FieldExtensionToldVia:
+		m.ClearExtensionToldVia()
+		return nil
+	case datarequest.FieldHandlerReason:
+		m.ClearHandlerReason()
+		return nil
+	case datarequest.FieldHandlerChangedBy:
+		m.ClearHandlerChangedBy()
+		return nil
+	case datarequest.FieldHandlerChangedAt:
+		m.ClearHandlerChangedAt()
+		return nil
+	case datarequest.FieldPlan:
+		m.ClearPlan()
+		return nil
+	case datarequest.FieldAcknowledgedAt:
+		m.ClearAcknowledgedAt()
+		return nil
+	case datarequest.FieldAcknowledgedBy:
+		m.ClearAcknowledgedBy()
+		return nil
+	case datarequest.FieldAcknowledgedVia:
+		m.ClearAcknowledgedVia()
+		return nil
+	case datarequest.FieldOutcome:
+		m.ClearOutcome()
+		return nil
+	case datarequest.FieldAnswer:
+		m.ClearAnswer()
+		return nil
+	case datarequest.FieldKept:
+		m.ClearKept()
+		return nil
+	case datarequest.FieldErased:
+		m.ClearErased()
+		return nil
+	case datarequest.FieldAnsweredAt:
+		m.ClearAnsweredAt()
+		return nil
+	case datarequest.FieldAnsweredBy:
+		m.ClearAnsweredBy()
+		return nil
+	case datarequest.FieldAnsweredVia:
+		m.ClearAnsweredVia()
+		return nil
+	}
+	return fmt.Errorf("unknown DataRequest nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *DataRequestMutation) ResetField(name string) error {
+	switch name {
+	case datarequest.FieldSubject:
+		m.ResetSubject()
+		return nil
+	case datarequest.FieldPatientID:
+		m.ResetPatientID()
+		return nil
+	case datarequest.FieldAccountID:
+		m.ResetAccountID()
+		return nil
+	case datarequest.FieldRequesterKind:
+		m.ResetRequesterKind()
+		return nil
+	case datarequest.FieldRequesterName:
+		m.ResetRequesterName()
+		return nil
+	case datarequest.FieldRequesterAccountID:
+		m.ResetRequesterAccountID()
+		return nil
+	case datarequest.FieldRepresentativeID:
+		m.ResetRepresentativeID()
+		return nil
+	case datarequest.FieldChannel:
+		m.ResetChannel()
+		return nil
+	case datarequest.FieldIsIdentityChecked:
+		m.ResetIsIdentityChecked()
+		return nil
+	case datarequest.FieldKind:
+		m.ResetKind()
+		return nil
+	case datarequest.FieldAbout:
+		m.ResetAbout()
+		return nil
+	case datarequest.FieldDetails:
+		m.ResetDetails()
+		return nil
+	case datarequest.FieldReceivedOn:
+		m.ResetReceivedOn()
+		return nil
+	case datarequest.FieldAckDueOn:
+		m.ResetAckDueOn()
+		return nil
+	case datarequest.FieldDueOn:
+		m.ResetDueOn()
+		return nil
+	case datarequest.FieldNeedsOutsideParty:
+		m.ResetNeedsOutsideParty()
+		return nil
+	case datarequest.FieldExtendedDueOn:
+		m.ResetExtendedDueOn()
+		return nil
+	case datarequest.FieldExtensionReason:
+		m.ResetExtensionReason()
+		return nil
+	case datarequest.FieldExtensionToldVia:
+		m.ResetExtensionToldVia()
+		return nil
+	case datarequest.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case datarequest.FieldHandler:
+		m.ResetHandler()
+		return nil
+	case datarequest.FieldHandlerReason:
+		m.ResetHandlerReason()
+		return nil
+	case datarequest.FieldHandlerChangedBy:
+		m.ResetHandlerChangedBy()
+		return nil
+	case datarequest.FieldHandlerChangedAt:
+		m.ResetHandlerChangedAt()
+		return nil
+	case datarequest.FieldPlan:
+		m.ResetPlan()
+		return nil
+	case datarequest.FieldAcknowledgedAt:
+		m.ResetAcknowledgedAt()
+		return nil
+	case datarequest.FieldAcknowledgedBy:
+		m.ResetAcknowledgedBy()
+		return nil
+	case datarequest.FieldAcknowledgedVia:
+		m.ResetAcknowledgedVia()
+		return nil
+	case datarequest.FieldOutcome:
+		m.ResetOutcome()
+		return nil
+	case datarequest.FieldAnswer:
+		m.ResetAnswer()
+		return nil
+	case datarequest.FieldKept:
+		m.ResetKept()
+		return nil
+	case datarequest.FieldErased:
+		m.ResetErased()
+		return nil
+	case datarequest.FieldAnsweredAt:
+		m.ResetAnsweredAt()
+		return nil
+	case datarequest.FieldAnsweredBy:
+		m.ResetAnsweredBy()
+		return nil
+	case datarequest.FieldAnsweredVia:
+		m.ResetAnsweredVia()
+		return nil
+	case datarequest.FieldAckRemindersSent:
+		m.ResetAckRemindersSent()
+		return nil
+	case datarequest.FieldAnswerRemindersSent:
+		m.ResetAnswerRemindersSent()
+		return nil
+	case datarequest.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case datarequest.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown DataRequest field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *DataRequestMutation) AddedEdges() []string {
+	edges := make([]string, 0, 8)
+	if m.patient != nil {
+		edges = append(edges, datarequest.EdgePatient)
+	}
+	if m.account != nil {
+		edges = append(edges, datarequest.EdgeAccount)
+	}
+	if m.requester != nil {
+		edges = append(edges, datarequest.EdgeRequester)
+	}
+	if m.representative != nil {
+		edges = append(edges, datarequest.EdgeRepresentative)
+	}
+	if m.handler_changer != nil {
+		edges = append(edges, datarequest.EdgeHandlerChanger)
+	}
+	if m.acknowledger != nil {
+		edges = append(edges, datarequest.EdgeAcknowledger)
+	}
+	if m.answerer != nil {
+		edges = append(edges, datarequest.EdgeAnswerer)
+	}
+	if m.creator != nil {
+		edges = append(edges, datarequest.EdgeCreator)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *DataRequestMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case datarequest.EdgePatient:
+		if id := m.patient; id != nil {
+			return []ent.Value{*id}
+		}
+	case datarequest.EdgeAccount:
+		if id := m.account; id != nil {
+			return []ent.Value{*id}
+		}
+	case datarequest.EdgeRequester:
+		if id := m.requester; id != nil {
+			return []ent.Value{*id}
+		}
+	case datarequest.EdgeRepresentative:
+		if id := m.representative; id != nil {
+			return []ent.Value{*id}
+		}
+	case datarequest.EdgeHandlerChanger:
+		if id := m.handler_changer; id != nil {
+			return []ent.Value{*id}
+		}
+	case datarequest.EdgeAcknowledger:
+		if id := m.acknowledger; id != nil {
+			return []ent.Value{*id}
+		}
+	case datarequest.EdgeAnswerer:
+		if id := m.answerer; id != nil {
+			return []ent.Value{*id}
+		}
+	case datarequest.EdgeCreator:
+		if id := m.creator; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *DataRequestMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 8)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *DataRequestMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *DataRequestMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 8)
+	if m.clearedpatient {
+		edges = append(edges, datarequest.EdgePatient)
+	}
+	if m.clearedaccount {
+		edges = append(edges, datarequest.EdgeAccount)
+	}
+	if m.clearedrequester {
+		edges = append(edges, datarequest.EdgeRequester)
+	}
+	if m.clearedrepresentative {
+		edges = append(edges, datarequest.EdgeRepresentative)
+	}
+	if m.clearedhandler_changer {
+		edges = append(edges, datarequest.EdgeHandlerChanger)
+	}
+	if m.clearedacknowledger {
+		edges = append(edges, datarequest.EdgeAcknowledger)
+	}
+	if m.clearedanswerer {
+		edges = append(edges, datarequest.EdgeAnswerer)
+	}
+	if m.clearedcreator {
+		edges = append(edges, datarequest.EdgeCreator)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *DataRequestMutation) EdgeCleared(name string) bool {
+	switch name {
+	case datarequest.EdgePatient:
+		return m.clearedpatient
+	case datarequest.EdgeAccount:
+		return m.clearedaccount
+	case datarequest.EdgeRequester:
+		return m.clearedrequester
+	case datarequest.EdgeRepresentative:
+		return m.clearedrepresentative
+	case datarequest.EdgeHandlerChanger:
+		return m.clearedhandler_changer
+	case datarequest.EdgeAcknowledger:
+		return m.clearedacknowledger
+	case datarequest.EdgeAnswerer:
+		return m.clearedanswerer
+	case datarequest.EdgeCreator:
+		return m.clearedcreator
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *DataRequestMutation) ClearEdge(name string) error {
+	switch name {
+	case datarequest.EdgePatient:
+		m.ClearPatient()
+		return nil
+	case datarequest.EdgeAccount:
+		m.ClearAccount()
+		return nil
+	case datarequest.EdgeRequester:
+		m.ClearRequester()
+		return nil
+	case datarequest.EdgeRepresentative:
+		m.ClearRepresentative()
+		return nil
+	case datarequest.EdgeHandlerChanger:
+		m.ClearHandlerChanger()
+		return nil
+	case datarequest.EdgeAcknowledger:
+		m.ClearAcknowledger()
+		return nil
+	case datarequest.EdgeAnswerer:
+		m.ClearAnswerer()
+		return nil
+	case datarequest.EdgeCreator:
+		m.ClearCreator()
+		return nil
+	}
+	return fmt.Errorf("unknown DataRequest unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *DataRequestMutation) ResetEdge(name string) error {
+	switch name {
+	case datarequest.EdgePatient:
+		m.ResetPatient()
+		return nil
+	case datarequest.EdgeAccount:
+		m.ResetAccount()
+		return nil
+	case datarequest.EdgeRequester:
+		m.ResetRequester()
+		return nil
+	case datarequest.EdgeRepresentative:
+		m.ResetRepresentative()
+		return nil
+	case datarequest.EdgeHandlerChanger:
+		m.ResetHandlerChanger()
+		return nil
+	case datarequest.EdgeAcknowledger:
+		m.ResetAcknowledger()
+		return nil
+	case datarequest.EdgeAnswerer:
+		m.ResetAnswerer()
+		return nil
+	case datarequest.EdgeCreator:
+		m.ResetCreator()
+		return nil
+	}
+	return fmt.Errorf("unknown DataRequest edge %s", name)
 }
 
 // DoctorMutation represents an operation that mutates the Doctor nodes in the graph.
