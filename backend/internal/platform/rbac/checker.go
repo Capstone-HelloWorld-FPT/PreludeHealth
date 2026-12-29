@@ -10,6 +10,7 @@ import (
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/accountrole"
+	"preludehealth/backend/ent/headdelegation"
 	"preludehealth/backend/ent/permissionnode"
 	"preludehealth/backend/ent/predicate"
 	"preludehealth/backend/ent/role"
@@ -36,11 +37,12 @@ func (c *Checker) Can(ctx context.Context, acc *ent.Account, perm Permission, sc
 	if c.IsSuperAdmin(acc) {
 		return true, nil
 	}
-	grants, err := c.grantsOf(ctx, acc.ID, time.Now())
+	now := time.Now()
+	grants, err := c.grantsOf(ctx, acc.ID, now)
 	if err != nil {
 		return false, err
 	}
-	return Resolve(grants, perm, scope, time.Now()).Allowed, nil
+	return allows(ctx, acc.ID, grants, scope, now, perm), nil
 }
 
 func (c *Checker) RequireAny(ctx context.Context, acc *ent.Account, anyOf ...Permission) error {
@@ -52,10 +54,8 @@ func (c *Checker) RequireAny(ctx context.Context, acc *ent.Account, anyOf ...Per
 	if err != nil {
 		return err
 	}
-	for _, perm := range anyOf {
-		if Resolve(grants, perm, Global(), now).Allowed {
-			return nil
-		}
+	if allows(ctx, acc.ID, grants, Global(), now, anyOf...) {
+		return nil
 	}
 	return ErrForbidden
 }
@@ -75,7 +75,7 @@ func (c *Checker) Decisions(ctx context.Context, acc *ent.Account, scope Scope) 
 	}
 	out := make([]Decision, 0, len(All()))
 	for _, perm := range All() {
-		out = append(out, Resolve(grants, perm, scope, now))
+		out = append(out, resolveWithLent(grants, perm, scope, now))
 	}
 	return out, nil
 }
@@ -92,7 +92,7 @@ func (c *Checker) Holders(ctx context.Context, anyOf ...Permission) ([]*ent.Acco
 	// Nearly every account is a patient's, with nothing but the default role. One question answers for all of them.
 	switch err := c.RequireAny(ctx, &ent.Account{}, anyOf...); {
 	case errors.Is(err, ErrForbidden):
-		var direct, assigned []int64
+		var direct, assigned, standIns []int64
 		err := c.DB.PermissionNode.Query().Where(permissionnode.SubjectTypeEQ(permissionnode.SubjectTypeAccount)).
 			Unique(true).Select(permissionnode.FieldSubjectID).Scan(ctx, &direct)
 		if err != nil {
@@ -101,7 +101,12 @@ func (c *Checker) Holders(ctx context.Context, anyOf ...Permission) ([]*ent.Acco
 		if err := c.DB.AccountRole.Query().Unique(true).Select(accountrole.FieldAccountID).Scan(ctx, &assigned); err != nil {
 			return nil, err
 		}
-		candidates := []predicate.Account{account.IDIn(append(direct, assigned...)...)}
+		err = c.DB.HeadDelegation.Query().Where(isRunning(time.Now())).Unique(true).
+			Select(headdelegation.FieldToAccountID).Scan(ctx, &standIns)
+		if err != nil {
+			return nil, err
+		}
+		candidates := []predicate.Account{account.IDIn(slices.Concat(direct, assigned, standIns)...)}
 		for _, email := range c.SuperAdmins {
 			candidates = append(candidates, account.EmailEqualFold(email))
 		}
@@ -251,7 +256,11 @@ func (c *Checker) grantsOf(ctx context.Context, accountID int64, now time.Time) 
 	if err != nil {
 		return nil, err
 	}
-	return append(grants, roleGrants...), nil
+	lent, err := c.lentGrants(ctx, accountID, now)
+	if err != nil {
+		return nil, err
+	}
+	return slices.Concat(grants, roleGrants, lent), nil
 }
 
 // roleGrants returns the grants of the given roles and of every parent they inherit from.

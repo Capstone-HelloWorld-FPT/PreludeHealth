@@ -26,6 +26,10 @@ func (Doctor) Fields() []ent.Field {
 		field.Int64("account_id").Unique(),
 		// How many open episodes the doctor takes. Zero, the default, means none.
 		field.Int("max_patients").NonNegative().Default(0),
+		// Since when they practise rehabilitation. Nil without a licence for it.
+		field.Time("practising_since").SchemaType(dateColumn).Optional().Nillable(),
+		// Nil when the licence has no last day.
+		field.Time("license_expires_on").SchemaType(dateColumn).Optional().Nillable(),
 	}
 }
 

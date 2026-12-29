@@ -112,6 +112,8 @@ export interface AuditEntry {
   result: "allowed" | "denied"
   /** Missing once the account that did it is deleted. */
   actor?: { id: number; full_name: string; email: string }
+  /** The absent department head whose lent permission the actor used. */
+  acting_for?: { id: number; full_name: string; email: string }
   entity_type?: string
   entity_id?: string
   /** The name of the account or role it changed, while that exists. */

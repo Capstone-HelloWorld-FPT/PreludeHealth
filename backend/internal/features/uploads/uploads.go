@@ -31,8 +31,12 @@ type Feature struct {
 }
 
 func (f *Feature) Register(mux *http.ServeMux, authenticator *authn.Authenticator) {
-	mux.HandleFunc("POST /api/treatment-consent-files", authenticator.Handler(f.store))
+	mux.HandleFunc("POST /api/treatment-consent-files", authenticator.Handler(
+		f.store(upload.KindTreatmentConsent, rbac.TreatmentConsentsRecord, rbac.RoadmapsApprove)))
 	mux.HandleFunc("GET /api/treatment-consents/{id}/file", authenticator.Handler(f.show))
+	mux.HandleFunc("POST /api/head-delegation-files", authenticator.Handler(
+		f.store(upload.KindDelegationDocument, rbac.HeadDelegationsManage)))
+	mux.HandleFunc("GET /api/head-delegations/{id}/{file}", authenticator.Handler(f.showDelegationFile))
 }
 
 // Files is care.Files on the uploads table.
@@ -58,10 +62,14 @@ func (Files) IsUsable(ctx context.Context, db *ent.Client, id uuid.UUID, kind st
 func keyOf(id uuid.UUID) string { return "uploads/" + id.String() }
 
 // store takes the file itself as the body, and reads its type from the content.
-func (f *Feature) store(w http.ResponseWriter, r *http.Request) {
+func (f *Feature) store(kind upload.Kind, anyOf ...rbac.Permission) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) { f.storeAs(w, r, kind, anyOf...) }
+}
+
+func (f *Feature) storeAs(w http.ResponseWriter, r *http.Request, kind upload.Kind, anyOf ...rbac.Permission) {
 	ctx := r.Context()
 	p, _ := authn.FromContext(ctx)
-	if err := f.RequirePermission(ctx, p.Account, rbac.TreatmentConsentsRecord, rbac.RoadmapsApprove); err != nil {
+	if err := f.RequirePermission(ctx, p.Account, anyOf...); err != nil {
 		fail(w, r, err)
 		return
 	}
@@ -74,18 +82,18 @@ func (f *Feature) store(w http.ResponseWriter, r *http.Request) {
 		authn.WriteProblem(w, http.StatusBadRequest, "Không đọc được tệp tải lên.")
 		return
 	}
-	kind := http.DetectContentType(content)
-	if kind != "application/pdf" && kind != "image/jpeg" && kind != "image/png" {
+	contentType := http.DetectContentType(content)
+	if contentType != "application/pdf" && contentType != "image/jpeg" && contentType != "image/png" {
 		authn.WriteProblem(w, http.StatusUnprocessableEntity, "Hãy đính kèm tệp PDF, JPEG hoặc PNG.")
 		return
 	}
 	id := uuid.Must(uuid.NewV7())
-	if err := f.Bucket.Put(ctx, keyOf(id), kind, bytes.NewReader(content), int64(len(content))); err != nil {
+	if err := f.Bucket.Put(ctx, keyOf(id), contentType, bytes.NewReader(content), int64(len(content))); err != nil {
 		fail(w, r, err)
 		return
 	}
 	err = f.InTx(ctx, func(db *ent.Client) error {
-		err := db.Upload.Create().SetID(id).SetKind(upload.KindTreatmentConsent).SetContentType(kind).
+		err := db.Upload.Create().SetID(id).SetKind(kind).SetContentType(contentType).
 			SetSizeBytes(int64(len(content))).SetUploadedBy(p.Account.ID).SetCreatedAt(f.Now()).Exec(ctx)
 		if err != nil {
 			return err
@@ -134,7 +142,40 @@ func (f *Feature) show(w http.ResponseWriter, r *http.Request) {
 		authn.WriteProblem(w, http.StatusNotFound, "Không tìm thấy.")
 		return
 	}
-	file, err := f.DB.Upload.Get(ctx, *consent.EvidenceFileID)
+	f.sendFile(w, r, *consent.EvidenceFileID)
+}
+
+// showDelegationFile sends the signed document or the authority's approval behind a head delegation.
+func (f *Feature) showDelegationFile(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	p, _ := authn.FromContext(ctx)
+	if err := f.RequirePermission(ctx, p.Account, rbac.HeadDelegationsManage); err != nil {
+		fail(w, r, err)
+		return
+	}
+	id, err := uuid.Parse(r.PathValue("id"))
+	if err != nil {
+		authn.WriteProblem(w, http.StatusNotFound, "Không tìm thấy.")
+		return
+	}
+	delegation, err := f.DB.HeadDelegation.Get(ctx, id)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	switch file := r.PathValue("file"); {
+	case file == "document":
+		f.sendFile(w, r, delegation.DocumentFileID)
+	case file == "approval" && delegation.ApprovalFileID != nil:
+		f.sendFile(w, r, *delegation.ApprovalFileID)
+	default:
+		authn.WriteProblem(w, http.StatusNotFound, "Không tìm thấy.")
+	}
+}
+
+func (f *Feature) sendFile(w http.ResponseWriter, r *http.Request, id uuid.UUID) {
+	ctx := r.Context()
+	file, err := f.DB.Upload.Get(ctx, id)
 	if err != nil {
 		fail(w, r, err)
 		return
@@ -152,7 +193,7 @@ func (f *Feature) show(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
 	}
 	if _, err := io.Copy(w, content); err != nil {
-		slog.WarnContext(ctx, "consent file was not sent whole", "consent_id", id, "err", err)
+		slog.WarnContext(ctx, "file was not sent whole", "upload_id", id, "err", err)
 	}
 }
 
