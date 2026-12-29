@@ -36,4 +36,5 @@ Run these from `frontend/`.
 - A scrolling area needs its own opaque background (such as `bg-popover`), or Chrome may redo its layers on every frame. In a management sheet, use `SheetBody`.
 - Routing: add a file under `src/routes/` (`createFileRoute`). Use `<Link>` / `useNavigate` from `@tanstack/react-router`, not `<a href>`, for internal navigation.
 - UI: build with shadcn/ui components and Tailwind utilities; theme via CSS variables in `styles.css`. Base UI uses the `render` prop (not `asChild`) for polymorphism, e.g. `<Button nativeButton={false} render={<Link to="/" />}>`.
+- When a list, table or page has nothing to show, use `EmptyState` from `@/components/empty-state` (shadcn's Empty). `GroupNote` is for one-line notes and errors beside other content.
 - Talk to the backend only through its relative `/api` endpoints, from components via TanStack Query.

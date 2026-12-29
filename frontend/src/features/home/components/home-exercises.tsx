@@ -1,7 +1,8 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { CheckIcon } from "lucide-react"
+import { CheckIcon, DumbbellIcon } from "lucide-react"
 
+import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 
@@ -11,13 +12,24 @@ import { Group, GroupNote } from "./group"
 import { Fact, FormError, TextField } from "./tasks/parts"
 import { ReportButton } from "./unwell"
 
-const notes: Record<Exclude<MyExercises["state"], "active">, string> = {
-  none: "Bác sĩ chưa giao bài tập cho bạn.",
-  not_agreed:
-    "Bác sĩ đã lập lộ trình cho bạn. Bác sĩ sẽ giải thích và bạn ký đồng ý điều trị trước khi bắt đầu.",
-  paused: "Bài tập của bạn đang tạm dừng. Bạn chờ hướng dẫn của bác sĩ nhé.",
-  alert:
-    "Tạm ngừng tập lúc này. Bác sĩ cần xem lại thông tin bạn đã báo trước.",
+const notes: Record<
+  Exclude<MyExercises["state"], "active">,
+  { title: string; description?: string }
+> = {
+  none: { title: "Bác sĩ chưa giao bài tập cho bạn" },
+  not_agreed: {
+    title: "Bác sĩ đã lập lộ trình cho bạn",
+    description:
+      "Bác sĩ sẽ giải thích và bạn ký đồng ý điều trị trước khi bắt đầu.",
+  },
+  paused: {
+    title: "Bài tập của bạn đang tạm dừng",
+    description: "Bạn chờ hướng dẫn của bác sĩ nhé.",
+  },
+  alert: {
+    title: "Tạm ngừng tập lúc này",
+    description: "Bác sĩ cần xem lại thông tin bạn đã báo trước.",
+  },
 }
 
 /** What the patient does at home today. */
@@ -51,9 +63,9 @@ export function HomeExercises() {
       actions={<ReportButton episodeId={data.episode_id} />}
     >
       {data.state !== "active" ? (
-        <GroupNote>{notes[data.state]}</GroupNote>
+        <EmptyState icon={DumbbellIcon} {...notes[data.state]} />
       ) : today.length === 0 ? (
-        <GroupNote>Hôm nay không có bài tập.</GroupNote>
+        <EmptyState icon={DumbbellIcon} title="Hôm nay không có bài tập" />
       ) : (
         <ul className="divide-y">
           {today.map((exercise) => (

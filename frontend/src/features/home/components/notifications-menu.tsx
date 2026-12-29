@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { BellIcon } from "lucide-react"
 
+import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -75,13 +76,12 @@ export function NotificationsMenu({
             </span>
           </DropdownMenuItem>
         ))}
-        {!data?.notifications.length && (
+        {data?.notifications.length === 0 && !isError && (
+          <EmptyState icon={BellIcon} title="Chưa có thông báo nào" />
+        )}
+        {(isError || !data) && (
           <p className="px-3 py-6 text-center text-sm text-muted-foreground">
-            {isError
-              ? "Không tải được thông báo."
-              : data
-                ? "Chưa có thông báo nào."
-                : "Đang tải…"}
+            {isError ? "Không tải được thông báo." : "Đang tải…"}
           </p>
         )}
       </DropdownMenuContent>

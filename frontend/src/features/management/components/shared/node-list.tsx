@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
-import { XIcon } from "lucide-react"
+import { KeyRoundIcon, XIcon } from "lucide-react"
 
+import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 
 import { managementQueries } from "../../api/management"
@@ -23,7 +24,7 @@ export function NodeList({
   const { data: catalog } = useQuery(managementQueries.catalog())
 
   if (nodes.length === 0) {
-    return <p className="text-sm text-muted-foreground">{empty}</p>
+    return <EmptyState icon={KeyRoundIcon} title={empty} />
   }
 
   return (

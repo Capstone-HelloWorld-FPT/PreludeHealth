@@ -1,8 +1,9 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { ArrowLeftIcon } from "lucide-react"
+import { ArrowLeftIcon, FileTextIcon } from "lucide-react"
 
+import { EmptyState } from "@/components/empty-state"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 
@@ -81,10 +82,11 @@ export function GuidelinePage({ guidelineId }: { guidelineId: number }) {
           />
         </>
       ) : (
-        <p className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          Chưa có bản nào được gửi. Hãy trích xuất và kiểm tra PDF của hướng dẫn
-          chuyên môn này trong Prelude Studio, rồi gửi để duyệt.
-        </p>
+        <EmptyState
+          icon={FileTextIcon}
+          title="Chưa có bản nào được gửi"
+          description="Hãy trích xuất và kiểm tra PDF của hướng dẫn chuyên môn này trong Prelude Studio, rồi gửi để duyệt."
+        />
       )}
     </div>
   )

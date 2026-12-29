@@ -1,10 +1,12 @@
 import { useState } from "react"
+import { CompassIcon } from "lucide-react"
+
+import { EmptyState } from "@/components/empty-state"
 
 import { useTasks } from "../hooks/use-tasks"
 import type { Access } from "../types"
 import { AskBar } from "./ask-bar"
 import { BookingList } from "./booking-list"
-import { GroupNote } from "./group"
 import { PatientHome } from "./patient-home"
 import { TaskList } from "./tasks/task-list"
 import { WorkPage } from "./work-page"
@@ -51,7 +53,10 @@ function StaffHome({
       {asks && <AskBar />}
       {!asks && !tasks.hasLists && !hasDay && (
         <div className="mt-8">
-          <GroupNote>Chọn một mục ở thanh điều hướng phía trên.</GroupNote>
+          <EmptyState
+            icon={CompassIcon}
+            title="Chọn một mục ở thanh điều hướng phía trên"
+          />
         </div>
       )}
       {/* The reception checks people in all day long. */}

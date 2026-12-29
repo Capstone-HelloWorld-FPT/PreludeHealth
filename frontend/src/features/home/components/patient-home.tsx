@@ -1,6 +1,8 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
+import { CalendarIcon, InboxIcon } from "lucide-react"
 
+import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ApiError } from "@/features/auth"
@@ -38,10 +40,11 @@ export function PatientHome({ asks }: { asks: boolean }) {
       <AskBar />
     ) : (
       <div className="mt-8">
-        <GroupNote>
-          Tài khoản của bạn hiện chưa có nội dung nào. Phòng khám có thể cấp
-          quyền truy cập cho bạn.
-        </GroupNote>
+        <EmptyState
+          icon={InboxIcon}
+          title="Tài khoản của bạn chưa có nội dung nào"
+          description="Phòng khám có thể cấp quyền truy cập cho bạn."
+        />
       </div>
     )
   }
@@ -85,9 +88,11 @@ export function PatientHome({ asks }: { asks: boolean }) {
             ))}
           </ul>
         ) : (
-          <GroupNote>
-            Bạn chưa có lịch hẹn sắp tới. Gọi điện cho phòng khám để đặt lịch.
-          </GroupNote>
+          <EmptyState
+            icon={CalendarIcon}
+            title="Bạn chưa có lịch hẹn sắp tới"
+            description="Gọi điện cho phòng khám để đặt lịch."
+          />
         )}
       </Group>
       {rest.length > 0 && (

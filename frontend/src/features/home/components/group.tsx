@@ -1,6 +1,8 @@
 import { useId } from "react"
 import type { ReactNode } from "react"
 
+import { cn } from "@/lib/utils"
+
 /** A list under a quiet bar that names and counts it. */
 export function Group({
   title,
@@ -45,14 +47,14 @@ export function GroupNote({
   children: ReactNode
 }) {
   return (
-    <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-1.5 text-sm">
+    <div className="flex min-h-11 items-center justify-between gap-4 px-3 py-1.5 text-sm">
       <p
         role={isAlert ? "alert" : undefined}
-        className={isAlert ? undefined : "text-muted-foreground"}
+        className={cn("min-w-0", !isAlert && "text-muted-foreground")}
       >
         {children}
       </p>
-      {action}
+      {action && <div className="shrink-0">{action}</div>}
     </div>
   )
 }

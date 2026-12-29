@@ -1,5 +1,6 @@
 import { useId, useState } from "react"
 import {
+  CalendarIcon,
   CheckIcon,
   ChevronDownIcon,
   CircleAlertIcon,
@@ -12,6 +13,7 @@ import {
 import type { LucideIcon } from "lucide-react"
 import { toast } from "sonner"
 
+import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
@@ -107,7 +109,9 @@ export function BookingList({
         </div>
       ) : (
         !isError &&
-        entries.length === 0 && <GroupNote>Chưa có lịch hẹn</GroupNote>
+        entries.length === 0 && (
+          <EmptyState icon={CalendarIcon} title="Chưa có lịch hẹn" />
+        )
       )}
       {groups.map((group) => (
         <BookingGroupList
