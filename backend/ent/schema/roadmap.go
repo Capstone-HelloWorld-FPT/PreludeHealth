@@ -22,6 +22,7 @@ func (Technique) Fields() []ent.Field {
 		skill("skill"),
 		// In use once the clinic approved it. Its rules are fixed in code, by its code.
 		field.Bool("is_active").Default(true),
+		field.Int("approved_rules_version").Optional().Nillable(),
 		// Where the exercise is described, such as a procedure and its page.
 		field.String("reference").Default("").MaxLen(300),
 		// How long the reference says a session of it takes. Only a hint: the doctor writes the dose.
@@ -110,6 +111,7 @@ func (RoadmapItem) Fields() []ent.Field {
 		recordID(),
 		field.UUID("roadmap_version_id", uuidType),
 		field.UUID("technique_id", uuidType),
+		field.String("body_region").Default("").MaxLen(20),
 		field.String("title").MaxLen(200),
 		field.Int("position").NonNegative(),
 		// Compared with the version it is based on.
@@ -140,7 +142,7 @@ func (RoadmapItem) Edges() []ent.Edge {
 }
 
 func (RoadmapItem) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("roadmap_version_id", "technique_id").Unique()}
+	return []ent.Index{index.Fields("roadmap_version_id", "technique_id", "body_region").Unique()}
 }
 
 // RoadmapCitation is the guideline passage an exercise rests on.

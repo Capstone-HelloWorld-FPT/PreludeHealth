@@ -200,10 +200,12 @@ Trưởng khoa vẫn khám thì có thêm role bác sĩ. Quản trị không đ�
 Permission chưa đủ để được chọn làm bác sĩ chính hay KTV: `PUT /api/accounts/{account}/clinic-role` (`accounts.roles.manage`) đặt số người bệnh tối đa của bác sĩ và kỹ năng của KTV. Không bỏ được vai trò khi người đó còn đang điều trị cho ai (`still_treating`).
 
 ### 9.10 Bài tập (`exercises`)
-- Sáu bài đầu tiên (quy trình 32, 34, 35, 36, 37, 42 của Quyết định 3553/QĐ-BYT) có sẵn nhưng chưa dùng được. Người có `clinic.clinical_settings.manage` xem quy tắc rồi duyệt từng bài (`PUT /api/exercises/{id}/review`).
+- 28 kỹ thuật của Quyết định 3553/QĐ-BYT có sẵn nhưng chưa dùng được. Người có `clinic.clinical_settings.manage` xem quy tắc rồi duyệt từng bài (`PUT /api/exercises/{id}/review`).
+- Mỗi quy tắc có `version` trong code, tăng mỗi khi quy tắc đổi. Duyệt bài gửi `rules_version` đã đọc (khác bản đang chạy hoặc không gửi thì `409 wrong_state`; bỏ dùng thì không cần) và lưu vào `approved_rules_version`. Hai số khác nhau (`needs_new_review`) thì điều Bị khóa hoặc Chưa tới lúc theo quy tắc mới áp dụng ngay, còn lại là `missing_data` chờ duyệt: không thêm được vào nháp, bài đang tập không bị khóa mà lộ trình được đánh dấu cần xem lại.
 - Nhóm của bài do bảng quy tắc cố định trong `exercises/catalogue.go` (28 kỹ thuật, theo bảng chống chỉ định của SRS) quyết định, không phải AI: `locked`, `not_yet`, `missing_data`, `caution`, `suitable`, lấy nhóm chặt nhất. Mỗi điều kiện trả lời Có, Không hoặc Chưa rõ: chưa rõ điều khóa hoặc chưa tới lúc thì là `missing_data`, chưa rõ điều thận trọng thì là `caution`. Kết quả nêu lý do của nhóm, kèm mục khám, vùng và giá trị gây ra.
 - Bài không có quy tắc là `caution`, bác sĩ phải tự kiểm chống chỉ định và ghi vào ghi chú an toàn.
 - Bài 42 bị khóa khi cả hai tay không chịu được lực (`arm_bears_weight`), hoặc câu cũ `arms_bear_weight` trả lời Không.
+- Lộ trình chưa chọn vùng cho từng bài, nên bài theo vùng hiện được xét theo chi chặt nhất.
 - Chống chỉ định của một vùng chỉ tính cho bài tập vùng đó. Bài 49, 50, 51, 53, 54, 202 xét riêng từng tay chân, bài 77 từng chân (`Regions` trong `care.ExerciseFit`); nhóm chung là nhóm chặt nhất. Gãy xương ghi theo vùng cũ: `arm`, `leg` tính cho cả hai bên, `trunk` hoặc không ghi vùng coi như có thể là cột sống, xương chậu.
 - Không hỏi mà tính: 2 tuần đầu (ngày của lần khám, giờ Việt Nam), cấp cứu (lý do như ở 9.2, ghi đè giai đoạn không gỡ được), liệt mềm (giai đoạn lâm sàng đã xác nhận), liệt hai tay và cơ yếu (cơ lực). "Đang giai đoạn cấp" do bác sĩ trả lời.
 - Ô bảng ghi "Tài liệu không ghi" được trả về trong `NotStated`; bài vẫn có thể `suitable`, nhưng không được gọi là an toàn.

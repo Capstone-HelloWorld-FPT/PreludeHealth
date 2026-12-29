@@ -19,6 +19,8 @@ const (
 	FieldRoadmapVersionID = "roadmap_version_id"
 	// FieldTechniqueID holds the string denoting the technique_id field in the database.
 	FieldTechniqueID = "technique_id"
+	// FieldBodyRegion holds the string denoting the body_region field in the database.
+	FieldBodyRegion = "body_region"
 	// FieldTitle holds the string denoting the title field in the database.
 	FieldTitle = "title"
 	// FieldPosition holds the string denoting the position field in the database.
@@ -76,6 +78,7 @@ var Columns = []string{
 	FieldID,
 	FieldRoadmapVersionID,
 	FieldTechniqueID,
+	FieldBodyRegion,
 	FieldTitle,
 	FieldPosition,
 	FieldChange,
@@ -104,6 +107,10 @@ func ValidColumn(column string) bool {
 }
 
 var (
+	// DefaultBodyRegion holds the default value on creation for the "body_region" field.
+	DefaultBodyRegion string
+	// BodyRegionValidator is a validator for the "body_region" field. It is called by the builders before save.
+	BodyRegionValidator func(string) error
 	// TitleValidator is a validator for the "title" field. It is called by the builders before save.
 	TitleValidator func(string) error
 	// PositionValidator is a validator for the "position" field. It is called by the builders before save.
@@ -208,6 +215,11 @@ func ByRoadmapVersionID(opts ...sql.OrderTermOption) OrderOption {
 // ByTechniqueID orders the results by the technique_id field.
 func ByTechniqueID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTechniqueID, opts...).ToFunc()
+}
+
+// ByBodyRegion orders the results by the body_region field.
+func ByBodyRegion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBodyRegion, opts...).ToFunc()
 }
 
 // ByTitle orders the results by the title field.

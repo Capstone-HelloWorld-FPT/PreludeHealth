@@ -28,6 +28,8 @@ type Technique struct {
 	Skill technique.Skill `json:"skill,omitempty"`
 	// IsActive holds the value of the "is_active" field.
 	IsActive bool `json:"is_active,omitempty"`
+	// ApprovedRulesVersion holds the value of the "approved_rules_version" field.
+	ApprovedRulesVersion *int `json:"approved_rules_version,omitempty"`
 	// Reference holds the value of the "reference" field.
 	Reference string `json:"reference,omitempty"`
 	// UsualTime holds the value of the "usual_time" field.
@@ -84,7 +86,7 @@ func (*Technique) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case technique.FieldIsActive:
 			values[i] = new(sql.NullBool)
-		case technique.FieldReviewedBy, technique.FieldGuidelineChunkID:
+		case technique.FieldApprovedRulesVersion, technique.FieldReviewedBy, technique.FieldGuidelineChunkID:
 			values[i] = new(sql.NullInt64)
 		case technique.FieldCode, technique.FieldName, technique.FieldSkill, technique.FieldReference, technique.FieldUsualTime:
 			values[i] = new(sql.NullString)
@@ -136,6 +138,13 @@ func (_m *Technique) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field is_active", values[i])
 			} else if value.Valid {
 				_m.IsActive = value.Bool
+			}
+		case technique.FieldApprovedRulesVersion:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field approved_rules_version", values[i])
+			} else if value.Valid {
+				_m.ApprovedRulesVersion = new(int)
+				*_m.ApprovedRulesVersion = int(value.Int64)
 			}
 		case technique.FieldReference:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -227,6 +236,11 @@ func (_m *Technique) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("is_active=")
 	builder.WriteString(fmt.Sprintf("%v", _m.IsActive))
+	builder.WriteString(", ")
+	if v := _m.ApprovedRulesVersion; v != nil {
+		builder.WriteString("approved_rules_version=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("reference=")
 	builder.WriteString(_m.Reference)

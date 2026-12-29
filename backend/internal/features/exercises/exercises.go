@@ -40,21 +40,63 @@ type ExerciseDTO struct {
 	Cautions   []string         `json:"cautions" doc:"What needs the doctor's safety note"`
 	ReviewedBy *care.AccountRef `json:"reviewed_by"`
 	ReviewedAt *time.Time       `json:"reviewed_at"`
+
+	ProcedureNumber string            `json:"procedure_number" doc:"Empty for an exercise the guideline's table doesn't cover"`
+	BodyRegions     []string          `json:"body_regions" doc:"The limbs it is done on, one at a time; empty when it isn't about one"`
+	NotStated       []string          `json:"not_stated" doc:"Which of locks and cautions the guideline leaves blank"`
+	Prerequisites   []PrerequisiteDTO `json:"prerequisites" doc:"The exercises that come before it"`
+	RulesVersion    int               `json:"rules_version" doc:"Send it back when approving"`
+	NeedsNewReview  bool              `json:"needs_new_review" doc:"The rules changed since it was approved"`
 }
 
-func toDTO(t *ent.Technique) ExerciseDTO {
+type PrerequisiteDTO struct {
+	ID   uuid.UUID `json:"id"`
+	Code string    `json:"code"`
+	Name string    `json:"name"`
+}
+
+func toDTO(t *ent.Technique, offered map[string]*ent.Technique) ExerciseDTO {
 	dto := ExerciseDTO{
 		ID: t.ID, Code: t.Code, Name: t.Name, Skill: string(t.Skill), Reference: t.Reference, UsualTime: t.UsualTime,
 		IsActive: t.IsActive, Locks: []string{}, TooEarly: []string{}, Cautions: []string{}, ReviewedAt: t.ReviewedAt,
+		BodyRegions: []string{}, NotStated: []string{}, Prerequisites: []PrerequisiteDTO{},
 	}
 	if t.Edges.Reviewer != nil {
 		ref := care.ToAccountRef(t.Edges.Reviewer)
 		dto.ReviewedBy = &ref
 	}
-	if r, hasRule := ruleOf(t.Code); hasRule {
-		dto.Locks, dto.TooEarly, dto.Cautions = reasonsOf(r.locks), reasonsOf(r.notYet), reasonsOf(r.cautions)
+	r, hasRule := ruleOf(t.Code)
+	if !hasRule {
+		return dto
+	}
+	dto.Locks, dto.TooEarly, dto.Cautions = reasonsOf(r.locks), reasonsOf(r.notYet), reasonsOf(r.cautions)
+	dto.ProcedureNumber, dto.RulesVersion = r.code, r.version
+	dto.BodyRegions = append(dto.BodyRegions, r.limbs...)
+	dto.NotStated = append(dto.NotStated, r.notStated...)
+	dto.NeedsNewReview = t.IsActive && !isApprovedAt(t, r.version)
+	for _, code := range r.after {
+		if before, isOffered := offered[code]; isOffered {
+			dto.Prerequisites = append(dto.Prerequisites, PrerequisiteDTO{ID: before.ID, Code: before.Code, Name: before.Name})
+		}
 	}
 	return dto
+}
+
+func byCode(techniques []*ent.Technique) map[string]*ent.Technique {
+	offered := map[string]*ent.Technique{}
+	for _, t := range techniques {
+		offered[t.Code] = t
+	}
+	return offered
+}
+
+func RulesVersion(code string) int {
+	r, _ := ruleOf(code)
+	return r.version
+}
+
+func isApprovedAt(t *ent.Technique, version int) bool {
+	return t.ApprovedRulesVersion != nil && *t.ApprovedRulesVersion == version
 }
 
 type exercisesBody struct {
@@ -73,8 +115,9 @@ func (f *Feature) list(ctx context.Context, acc *ent.Account, _ *struct{}) (*res
 		return cmp.Or(cmp.Compare(placeOf(a.Code), placeOf(b.Code)), cmp.Compare(a.Name, b.Name))
 	})
 	out := make([]ExerciseDTO, len(rows))
+	offered := byCode(rows)
 	for i, t := range rows {
-		out[i] = toDTO(t)
+		out[i] = toDTO(t, offered)
 	}
 	return rest.OK(exercisesBody{out})
 }
@@ -82,7 +125,8 @@ func (f *Feature) list(ctx context.Context, acc *ent.Account, _ *struct{}) (*res
 type ReviewInput struct {
 	rest.ID
 	Body struct {
-		Approved bool `json:"approved"`
+		Approved     bool `json:"approved"`
+		RulesVersion int  `json:"rules_version,omitempty" doc:"The version of the rules that was read. Needed to approve"`
 	}
 }
 
@@ -101,12 +145,20 @@ func (f *Feature) review(ctx context.Context, acc *ent.Account, in *ReviewInput)
 		if err != nil {
 			return err
 		}
-		if t.IsActive != in.Body.Approved {
+		version := RulesVersion(t.Code)
+		if in.Body.Approved && in.Body.RulesVersion != version {
+			return rest.Refuse("wrong_state", "Quy tắc đã đổi. Hãy tải lại trang rồi xem lại.")
+		}
+		isApprovedAnew := in.Body.Approved && !isApprovedAt(t, version)
+		if t.IsActive != in.Body.Approved || isApprovedAnew {
 			action := "exercise.approved"
-			if !in.Body.Approved {
+			update := t.Update().SetIsActive(in.Body.Approved).SetReviewedBy(acc.ID).SetReviewedAt(f.Now())
+			if in.Body.Approved {
+				update.SetApprovedRulesVersion(version)
+			} else {
 				action = "exercise.withdrawn"
 			}
-			t, err = t.Update().SetIsActive(in.Body.Approved).SetReviewedBy(acc.ID).SetReviewedAt(f.Now()).Save(ctx)
+			t, err = update.Save(ctx)
 			if err != nil {
 				return err
 			}
@@ -121,7 +173,11 @@ func (f *Feature) review(ctx context.Context, acc *ent.Account, in *ReviewInput)
 				return err
 			}
 		}
-		reviewed = toDTO(t)
+		techniques, err := db.Technique.Query().All(ctx)
+		if err != nil {
+			return err
+		}
+		reviewed = toDTO(t, byCode(techniques))
 		return nil
 	})
 	if err != nil {

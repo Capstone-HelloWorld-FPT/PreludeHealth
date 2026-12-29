@@ -27,10 +27,7 @@ func (Fits) For(ctx context.Context, db *ent.Client, examinationID uuid.UUID) (m
 	if err != nil {
 		return nil, err
 	}
-	idOf := map[string]uuid.UUID{}
-	for _, t := range techniques {
-		idOf[t.Code] = t.ID
-	}
+	offered := byCode(techniques)
 
 	fits := map[uuid.UUID]care.ExerciseFit{}
 	for _, t := range techniques {
@@ -42,18 +39,35 @@ func (Fits) For(ctx context.Context, db *ent.Client, examinationID uuid.UUID) (m
 			fits[t.ID] = fitWithoutRule()
 			continue
 		}
+		fit := r.fit(examined)
+		if !isApprovedAt(t, r.version) {
+			fit = onEveryLimb(fit, awaitingReview)
+		}
 		var before []uuid.UUID
 		for _, code := range r.after {
-			if id, isOffered := idOf[code]; isOffered {
-				before = append(before, id)
+			if prerequisite, isOffered := offered[code]; isOffered {
+				before = append(before, prerequisite.ID)
 			}
 		}
-		fits[t.ID] = onEveryLimb(r.fit(examined), func(fit care.ExerciseFit) care.ExerciseFit {
+		fits[t.ID] = onEveryLimb(fit, func(fit care.ExerciseFit) care.ExerciseFit {
 			fit.After = before
 			return fit
 		})
 	}
 	return fits, nil
+}
+
+func awaitingReview(fit care.ExerciseFit) care.ExerciseFit {
+	if fit.Group == care.FitLocked || fit.Group == care.FitNotYet {
+		return fit
+	}
+	pending := care.FitCause{
+		Kind: care.CauseMissing, Value: care.UnknownValue,
+		Reason: "Quy tắc của bài này đã đổi, đang chờ Trưởng khoa duyệt lại.",
+	}
+	held := grouped(append([]care.FitCause{pending}, fit.Causes...))
+	held.Regions, held.NotStated = fit.Regions, fit.NotStated
+	return held
 }
 
 func onEveryLimb(fit care.ExerciseFit, change func(care.ExerciseFit) care.ExerciseFit) care.ExerciseFit {

@@ -6,6 +6,10 @@ import (
 	"time"
 
 	"preludehealth/backend/ent"
+	"preludehealth/backend/ent/roadmapitem"
+	"preludehealth/backend/ent/roadmapversion"
+	"preludehealth/backend/internal/features/exercises"
+	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/config"
 	"preludehealth/backend/internal/platform/dbtest"
 )
@@ -37,6 +41,36 @@ func TestSeedingAgainOnlyAddsNewDays(t *testing.T) {
 	later := seed(now.AddDate(0, 0, 7))
 	if later[0] != first[0] || later[1] != first[1] || later[2] != first[2]+7*len(demoShifts) || later[3] <= first[3] {
 		t.Fatalf("a week later %v, before %v", later, first)
+	}
+}
+
+func TestEverySampleExaminationAnswersTheExercisesQuestions(t *testing.T) {
+	client, _ := dbtest.New(t)
+	ctx := context.Background()
+	s := &seeder{ctx: ctx, db: client, now: time.Now(), password: "hash"}
+	if err := s.people(); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, examination := range client.ClinicalRecord.Query().AllX(ctx) {
+		fits, err := exercises.Fits{}.For(ctx, client, examination.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(fits) != client.Technique.Query().CountX(ctx) {
+			t.Errorf("%d exercises are approved", len(fits))
+		}
+		for _, fit := range fits {
+			if fit.Group == care.FitMissingData {
+				t.Errorf("a sample patient is missing data: %v", fit.Reasons)
+			}
+		}
+		draftedFromIt := roadmapitem.HasRoadmapVersionWith(roadmapversion.ClinicalRecordIDEQ(examination.ID))
+		for _, item := range client.RoadmapItem.Query().Where(draftedFromIt).AllX(ctx) {
+			if fit := fits[item.TechniqueID]; fit.Group != care.FitSuitable {
+				t.Errorf("%s is in a sample roadmap but %s: %v", item.Title, fit.Group, fit.Reasons)
+			}
+		}
 	}
 }
 

@@ -36020,6 +36020,7 @@ type RoadmapItemMutation struct {
 	op                     Op
 	typ                    string
 	id                     *uuid.UUID
+	body_region            *string
 	title                  *string
 	position               *int
 	addposition            *int
@@ -36222,6 +36223,42 @@ func (m *RoadmapItemMutation) OldTechniqueID(ctx context.Context) (v uuid.UUID, 
 // ResetTechniqueID resets all changes to the "technique_id" field.
 func (m *RoadmapItemMutation) ResetTechniqueID() {
 	m.technique = nil
+}
+
+// SetBodyRegion sets the "body_region" field.
+func (m *RoadmapItemMutation) SetBodyRegion(s string) {
+	m.body_region = &s
+}
+
+// BodyRegion returns the value of the "body_region" field in the mutation.
+func (m *RoadmapItemMutation) BodyRegion() (r string, exists bool) {
+	v := m.body_region
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBodyRegion returns the old "body_region" field's value of the RoadmapItem entity.
+// If the RoadmapItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RoadmapItemMutation) OldBodyRegion(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBodyRegion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBodyRegion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBodyRegion: %w", err)
+	}
+	return oldValue.BodyRegion, nil
+}
+
+// ResetBodyRegion resets all changes to the "body_region" field.
+func (m *RoadmapItemMutation) ResetBodyRegion() {
+	m.body_region = nil
 }
 
 // SetTitle sets the "title" field.
@@ -37025,12 +37062,15 @@ func (m *RoadmapItemMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *RoadmapItemMutation) Fields() []string {
-	fields := make([]string, 0, 17)
+	fields := make([]string, 0, 18)
 	if m.roadmap_version != nil {
 		fields = append(fields, roadmapitem.FieldRoadmapVersionID)
 	}
 	if m.technique != nil {
 		fields = append(fields, roadmapitem.FieldTechniqueID)
+	}
+	if m.body_region != nil {
+		fields = append(fields, roadmapitem.FieldBodyRegion)
 	}
 	if m.title != nil {
 		fields = append(fields, roadmapitem.FieldTitle)
@@ -37089,6 +37129,8 @@ func (m *RoadmapItemMutation) Field(name string) (ent.Value, bool) {
 		return m.RoadmapVersionID()
 	case roadmapitem.FieldTechniqueID:
 		return m.TechniqueID()
+	case roadmapitem.FieldBodyRegion:
+		return m.BodyRegion()
 	case roadmapitem.FieldTitle:
 		return m.Title()
 	case roadmapitem.FieldPosition:
@@ -37132,6 +37174,8 @@ func (m *RoadmapItemMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldRoadmapVersionID(ctx)
 	case roadmapitem.FieldTechniqueID:
 		return m.OldTechniqueID(ctx)
+	case roadmapitem.FieldBodyRegion:
+		return m.OldBodyRegion(ctx)
 	case roadmapitem.FieldTitle:
 		return m.OldTitle(ctx)
 	case roadmapitem.FieldPosition:
@@ -37184,6 +37228,13 @@ func (m *RoadmapItemMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetTechniqueID(v)
+		return nil
+	case roadmapitem.FieldBodyRegion:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBodyRegion(v)
 		return nil
 	case roadmapitem.FieldTitle:
 		v, ok := value.(string)
@@ -37428,6 +37479,9 @@ func (m *RoadmapItemMutation) ResetField(name string) error {
 		return nil
 	case roadmapitem.FieldTechniqueID:
 		m.ResetTechniqueID()
+		return nil
+	case roadmapitem.FieldBodyRegion:
+		m.ResetBodyRegion()
 		return nil
 	case roadmapitem.FieldTitle:
 		m.ResetTitle()
@@ -46110,24 +46164,26 @@ func (m *StudioAuthorizationMutation) ResetEdge(name string) error {
 // TechniqueMutation represents an operation that mutates the Technique nodes in the graph.
 type TechniqueMutation struct {
 	config
-	op              Op
-	typ             string
-	id              *uuid.UUID
-	code            *string
-	name            *string
-	skill           *technique.Skill
-	is_active       *bool
-	reference       *string
-	usual_time      *string
-	reviewed_at     *time.Time
-	clearedFields   map[string]struct{}
-	source          *int64
-	clearedsource   bool
-	reviewer        *int64
-	clearedreviewer bool
-	done            bool
-	oldValue        func(context.Context) (*Technique, error)
-	predicates      []predicate.Technique
+	op                        Op
+	typ                       string
+	id                        *uuid.UUID
+	code                      *string
+	name                      *string
+	skill                     *technique.Skill
+	is_active                 *bool
+	approved_rules_version    *int
+	addapproved_rules_version *int
+	reference                 *string
+	usual_time                *string
+	reviewed_at               *time.Time
+	clearedFields             map[string]struct{}
+	source                    *int64
+	clearedsource             bool
+	reviewer                  *int64
+	clearedreviewer           bool
+	done                      bool
+	oldValue                  func(context.Context) (*Technique, error)
+	predicates                []predicate.Technique
 }
 
 var _ ent.Mutation = (*TechniqueMutation)(nil)
@@ -46376,6 +46432,76 @@ func (m *TechniqueMutation) OldIsActive(ctx context.Context) (v bool, err error)
 // ResetIsActive resets all changes to the "is_active" field.
 func (m *TechniqueMutation) ResetIsActive() {
 	m.is_active = nil
+}
+
+// SetApprovedRulesVersion sets the "approved_rules_version" field.
+func (m *TechniqueMutation) SetApprovedRulesVersion(i int) {
+	m.approved_rules_version = &i
+	m.addapproved_rules_version = nil
+}
+
+// ApprovedRulesVersion returns the value of the "approved_rules_version" field in the mutation.
+func (m *TechniqueMutation) ApprovedRulesVersion() (r int, exists bool) {
+	v := m.approved_rules_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldApprovedRulesVersion returns the old "approved_rules_version" field's value of the Technique entity.
+// If the Technique object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TechniqueMutation) OldApprovedRulesVersion(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldApprovedRulesVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldApprovedRulesVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldApprovedRulesVersion: %w", err)
+	}
+	return oldValue.ApprovedRulesVersion, nil
+}
+
+// AddApprovedRulesVersion adds i to the "approved_rules_version" field.
+func (m *TechniqueMutation) AddApprovedRulesVersion(i int) {
+	if m.addapproved_rules_version != nil {
+		*m.addapproved_rules_version += i
+	} else {
+		m.addapproved_rules_version = &i
+	}
+}
+
+// AddedApprovedRulesVersion returns the value that was added to the "approved_rules_version" field in this mutation.
+func (m *TechniqueMutation) AddedApprovedRulesVersion() (r int, exists bool) {
+	v := m.addapproved_rules_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearApprovedRulesVersion clears the value of the "approved_rules_version" field.
+func (m *TechniqueMutation) ClearApprovedRulesVersion() {
+	m.approved_rules_version = nil
+	m.addapproved_rules_version = nil
+	m.clearedFields[technique.FieldApprovedRulesVersion] = struct{}{}
+}
+
+// ApprovedRulesVersionCleared returns if the "approved_rules_version" field was cleared in this mutation.
+func (m *TechniqueMutation) ApprovedRulesVersionCleared() bool {
+	_, ok := m.clearedFields[technique.FieldApprovedRulesVersion]
+	return ok
+}
+
+// ResetApprovedRulesVersion resets all changes to the "approved_rules_version" field.
+func (m *TechniqueMutation) ResetApprovedRulesVersion() {
+	m.approved_rules_version = nil
+	m.addapproved_rules_version = nil
+	delete(m.clearedFields, technique.FieldApprovedRulesVersion)
 }
 
 // SetReference sets the "reference" field.
@@ -46711,7 +46837,7 @@ func (m *TechniqueMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *TechniqueMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 10)
 	if m.code != nil {
 		fields = append(fields, technique.FieldCode)
 	}
@@ -46723,6 +46849,9 @@ func (m *TechniqueMutation) Fields() []string {
 	}
 	if m.is_active != nil {
 		fields = append(fields, technique.FieldIsActive)
+	}
+	if m.approved_rules_version != nil {
+		fields = append(fields, technique.FieldApprovedRulesVersion)
 	}
 	if m.reference != nil {
 		fields = append(fields, technique.FieldReference)
@@ -46755,6 +46884,8 @@ func (m *TechniqueMutation) Field(name string) (ent.Value, bool) {
 		return m.Skill()
 	case technique.FieldIsActive:
 		return m.IsActive()
+	case technique.FieldApprovedRulesVersion:
+		return m.ApprovedRulesVersion()
 	case technique.FieldReference:
 		return m.Reference()
 	case technique.FieldUsualTime:
@@ -46782,6 +46913,8 @@ func (m *TechniqueMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldSkill(ctx)
 	case technique.FieldIsActive:
 		return m.OldIsActive(ctx)
+	case technique.FieldApprovedRulesVersion:
+		return m.OldApprovedRulesVersion(ctx)
 	case technique.FieldReference:
 		return m.OldReference(ctx)
 	case technique.FieldUsualTime:
@@ -46829,6 +46962,13 @@ func (m *TechniqueMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetIsActive(v)
 		return nil
+	case technique.FieldApprovedRulesVersion:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetApprovedRulesVersion(v)
+		return nil
 	case technique.FieldReference:
 		v, ok := value.(string)
 		if !ok {
@@ -46872,6 +47012,9 @@ func (m *TechniqueMutation) SetField(name string, value ent.Value) error {
 // this mutation.
 func (m *TechniqueMutation) AddedFields() []string {
 	var fields []string
+	if m.addapproved_rules_version != nil {
+		fields = append(fields, technique.FieldApprovedRulesVersion)
+	}
 	return fields
 }
 
@@ -46880,6 +47023,8 @@ func (m *TechniqueMutation) AddedFields() []string {
 // was not set, or was not defined in the schema.
 func (m *TechniqueMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
+	case technique.FieldApprovedRulesVersion:
+		return m.AddedApprovedRulesVersion()
 	}
 	return nil, false
 }
@@ -46889,6 +47034,13 @@ func (m *TechniqueMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *TechniqueMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case technique.FieldApprovedRulesVersion:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddApprovedRulesVersion(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Technique numeric field %s", name)
 }
@@ -46897,6 +47049,9 @@ func (m *TechniqueMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *TechniqueMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(technique.FieldApprovedRulesVersion) {
+		fields = append(fields, technique.FieldApprovedRulesVersion)
+	}
 	if m.FieldCleared(technique.FieldReviewedBy) {
 		fields = append(fields, technique.FieldReviewedBy)
 	}
@@ -46920,6 +47075,9 @@ func (m *TechniqueMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *TechniqueMutation) ClearField(name string) error {
 	switch name {
+	case technique.FieldApprovedRulesVersion:
+		m.ClearApprovedRulesVersion()
+		return nil
 	case technique.FieldReviewedBy:
 		m.ClearReviewedBy()
 		return nil
@@ -46948,6 +47106,9 @@ func (m *TechniqueMutation) ResetField(name string) error {
 		return nil
 	case technique.FieldIsActive:
 		m.ResetIsActive()
+		return nil
+	case technique.FieldApprovedRulesVersion:
+		m.ResetApprovedRulesVersion()
 		return nil
 	case technique.FieldReference:
 		m.ResetReference()

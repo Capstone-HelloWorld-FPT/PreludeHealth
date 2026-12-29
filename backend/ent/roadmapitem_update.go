@@ -59,6 +59,20 @@ func (_u *RoadmapItemUpdate) SetNillableTechniqueID(v *uuid.UUID) *RoadmapItemUp
 	return _u
 }
 
+// SetBodyRegion sets the "body_region" field.
+func (_u *RoadmapItemUpdate) SetBodyRegion(v string) *RoadmapItemUpdate {
+	_u.mutation.SetBodyRegion(v)
+	return _u
+}
+
+// SetNillableBodyRegion sets the "body_region" field if the given value is not nil.
+func (_u *RoadmapItemUpdate) SetNillableBodyRegion(v *string) *RoadmapItemUpdate {
+	if v != nil {
+		_u.SetBodyRegion(*v)
+	}
+	return _u
+}
+
 // SetTitle sets the "title" field.
 func (_u *RoadmapItemUpdate) SetTitle(v string) *RoadmapItemUpdate {
 	_u.mutation.SetTitle(v)
@@ -391,6 +405,11 @@ func (_u *RoadmapItemUpdate) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *RoadmapItemUpdate) check() error {
+	if v, ok := _u.mutation.BodyRegion(); ok {
+		if err := roadmapitem.BodyRegionValidator(v); err != nil {
+			return &ValidationError{Name: "body_region", err: fmt.Errorf(`ent: validator failed for field "RoadmapItem.body_region": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Title(); ok {
 		if err := roadmapitem.TitleValidator(v); err != nil {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "RoadmapItem.title": %w`, err)}
@@ -436,6 +455,9 @@ func (_u *RoadmapItemUpdate) sqlSave(ctx context.Context) (_node int, err error)
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.BodyRegion(); ok {
+		_spec.SetField(roadmapitem.FieldBodyRegion, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(roadmapitem.FieldTitle, field.TypeString, value)
@@ -622,6 +644,20 @@ func (_u *RoadmapItemUpdateOne) SetTechniqueID(v uuid.UUID) *RoadmapItemUpdateOn
 func (_u *RoadmapItemUpdateOne) SetNillableTechniqueID(v *uuid.UUID) *RoadmapItemUpdateOne {
 	if v != nil {
 		_u.SetTechniqueID(*v)
+	}
+	return _u
+}
+
+// SetBodyRegion sets the "body_region" field.
+func (_u *RoadmapItemUpdateOne) SetBodyRegion(v string) *RoadmapItemUpdateOne {
+	_u.mutation.SetBodyRegion(v)
+	return _u
+}
+
+// SetNillableBodyRegion sets the "body_region" field if the given value is not nil.
+func (_u *RoadmapItemUpdateOne) SetNillableBodyRegion(v *string) *RoadmapItemUpdateOne {
+	if v != nil {
+		_u.SetBodyRegion(*v)
 	}
 	return _u
 }
@@ -971,6 +1007,11 @@ func (_u *RoadmapItemUpdateOne) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *RoadmapItemUpdateOne) check() error {
+	if v, ok := _u.mutation.BodyRegion(); ok {
+		if err := roadmapitem.BodyRegionValidator(v); err != nil {
+			return &ValidationError{Name: "body_region", err: fmt.Errorf(`ent: validator failed for field "RoadmapItem.body_region": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Title(); ok {
 		if err := roadmapitem.TitleValidator(v); err != nil {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`ent: validator failed for field "RoadmapItem.title": %w`, err)}
@@ -1033,6 +1074,9 @@ func (_u *RoadmapItemUpdateOne) sqlSave(ctx context.Context) (_node *RoadmapItem
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.BodyRegion(); ok {
+		_spec.SetField(roadmapitem.FieldBodyRegion, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(roadmapitem.FieldTitle, field.TypeString, value)

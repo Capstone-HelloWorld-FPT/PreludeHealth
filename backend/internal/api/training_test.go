@@ -24,13 +24,14 @@ func newClinicApp(t *testing.T) *app {
 	return a
 }
 
-// useExercises approves the whole catalogue and answers its IDs by code.
+// useExercises approves six exercises of the catalogue and answers their IDs by code.
 func (a *app) useExercises() map[string]uuid.UUID {
 	a.Helper()
 	head := a.person(headMay...)
 	ids := map[string]uuid.UUID{}
 	for _, t := range a.db.Technique.Query().Where(technique.CodeIn("32", "34", "35", "36", "37", "42")).AllX(ctx) {
-		a.put(head, "/api/exercises/"+t.ID.String()+"/review", M{"approved": true}).want(200).is("exercise.is_active", true)
+		approval := M{"approved": true, "rules_version": exercises.RulesVersion(t.Code)}
+		a.put(head, "/api/exercises/"+t.ID.String()+"/review", approval).want(200).is("exercise.is_active", true)
 		ids[t.Code] = t.ID
 	}
 	return ids
@@ -105,12 +106,13 @@ func (t *treated) inTraining(items ...M) uuid.UUID {
 func TestAnExerciseIsUsedOnlyAfterTheClinicApprovedIt(t *testing.T) {
 	a := newClinicApp(t)
 	p, head := a.treat(), a.person(headMay...)
-	list := a.get(head, "/api/exercises").want(200).has("exercises", 6).is("exercises.0.code", "34").is("exercises.0.is_active", false)
+	list := a.get(head, "/api/exercises").want(200).has("exercises", 28).is("exercises.0.code", "33").is("exercises.0.is_active", false)
 	a.get(a.person(deskMay...), "/api/exercises").want(403)
 	p.get(p.doctor, p.path("/exercise-options")).want(200).has("options", 0)
 	path := "/api/exercises/" + list.id("exercises.0.id").String() + "/review"
-	a.send("PUT", path, p.doctor.token, M{"approved": true}).want(403)
-	a.put(head, path, M{"approved": true}).want(200).is("exercise.reviewed_by.id", head.id)
+	approval := M{"approved": true, "rules_version": 1}
+	a.send("PUT", path, p.doctor.token, approval).want(403)
+	a.put(head, path, approval).want(200).is("exercise.reviewed_by.id", head.id)
 	p.get(p.doctor, p.path("/exercise-options")).want(200).has("options", 1).is("options.0.group", "missing_data")
 	a.put(head, path, M{"approved": false}).want(200).is("exercise.is_active", false)
 }
