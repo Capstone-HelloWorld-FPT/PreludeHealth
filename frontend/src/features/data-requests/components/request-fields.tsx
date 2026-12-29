@@ -27,11 +27,11 @@ export function useRequestFields(
 
   return (subject: DataRequest["subject"]) => {
     const parts = partsOf(subject)
-    const chosen = about && about in parts ? about : null
+    const aboutThisSubject = about && about in parts ? about : null
     return {
       body:
-        kind && chosen && details.trim()
-          ? { subject, kind, about: chosen, details }
+        kind && aboutThisSubject && details.trim()
+          ? { subject, kind, about: aboutThisSubject, details }
           : null,
       fields: (
         <>
@@ -59,7 +59,7 @@ export function useRequestFields(
             label="Phần dữ liệu"
             required
             options={parts}
-            value={chosen}
+            value={aboutThisSubject}
             onChange={setAbout}
           />
           <TextField

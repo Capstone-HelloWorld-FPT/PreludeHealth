@@ -77,7 +77,7 @@ func TestTheAdministratorOnlySendsAFixedLineForAClinicalRequest(t *testing.T) {
 	d.put(d.admin, dataRequestPath(id, "/handler"), passedOn("administrative", "reception")).want(403)
 	d.put(d.admin, path, ack("", "main_doctor")).want(204)
 	d.check(*d.request(id).Plan == "Bác sĩ chính sẽ xử lý trong hạn.", "not the fixed line")
-	d.get(d.admin, dataRequestPath(id, "")).want(200).unread().has("data_request.actions", 0)
+	d.get(d.admin, dataRequestPath(id, "")).want(200).quotesNothing().has("data_request.actions", 0)
 
 	d.put(p.doctor, path, ack("Khám lại rồi thêm phiên bản mới", "main_doctor")).want(204)
 	d.put(d.admin, path, ack("", "main_doctor")).want(204)
@@ -129,7 +129,7 @@ func TestPassingARequestOnSaysWhatItIsAboutAndTellsTheNewOnes(t *testing.T) {
 
 	d.check(d.hears(p.doctor, "data_request.assigned") == 1, "the doctor wasn't told once")
 	d.check(d.logged("data_request.reassigned") == 1, "not logged once")
-	d.get(d.reception, dataRequestPath(id, "")).want(200).unread().is("data_request.handler", "main_doctor")
+	d.get(d.reception, dataRequestPath(id, "")).want(200).quotesNothing().is("data_request.handler", "main_doctor")
 	d.put(d.reception, path, passedOn("administrative", "reception")).want(403)
 	d.put(p.doctor, path, passedOn("administrative", "reception")).want(204)
 	d.get(d.reception, dataRequestPath(id, "")).want(200).

@@ -47,7 +47,7 @@ export const dataRequestQueries = {
           )
         ).patients,
     }),
-  detail: (id: string) =>
+  loggedDetail: (id: string) =>
     queryOptions({
       retry,
       queryKey: [...keys, id],

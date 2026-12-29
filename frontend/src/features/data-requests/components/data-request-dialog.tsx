@@ -44,7 +44,7 @@ export function DataRequestDialog({
   id: string
   onClose: () => void
 }) {
-  const query = useQuery(dataRequestQueries.detail(id))
+  const query = useQuery(dataRequestQueries.loggedDetail(id))
 
   return (
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>

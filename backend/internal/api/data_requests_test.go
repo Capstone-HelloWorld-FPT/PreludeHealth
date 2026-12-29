@@ -76,7 +76,7 @@ func dataRequestPath(id uuid.UUID, rest string) string {
 	return "/api/data-requests/" + id.String() + rest
 }
 
-func (r response) unread(more ...string) response {
+func (r response) quotesNothing(more ...string) response {
 	r.t.Helper()
 	for _, secret := range append(more, dataRequestDetails, "details", "content", "requester") {
 		if strings.Contains(r.Body.String(), secret) {
@@ -93,7 +93,7 @@ func TestOnlyThePatientOrTheirRepresentativeByLawAsksAboutTheirData(t *testing.T
 		d.post(who, "/api/me/data-requests", p.asks("access", "clinical")).want(201)
 		d.get(who, "/api/me/data-requests/options").want(200).has("patients", 1)
 	}
-	mayNot := func(who person, p *treated) {
+	mayOnlyAskAboutOwnAccount := func(who person, p *treated) {
 		t.Helper()
 		d.post(who, "/api/me/data-requests", p.asks("access", "clinical")).refused("not_entitled")
 		d.get(who, "/api/me/data-requests/options").want(200).has("patients", 0)
@@ -111,16 +111,16 @@ func TestOnlyThePatientOrTheirRepresentativeByLawAsksAboutTheirData(t *testing.T
 
 	child := d.deciding()
 	child.patient.Update().SetDateOfBirth(d.clinic.Today().AddDate(-17, 0, 0)).ExecX(ctx)
-	mayNot(child.account, child)
+	mayOnlyAskAboutOwnAccount(child.account, child)
 	mayAsk(child.represents(representative.KindLegal, representative.PaperKindBirthCertificate), child)
 
 	unable := d.deciding()
 	unable.assessedAsUnable()
-	mayNot(unable.account, unable)
+	mayOnlyAskAboutOwnAccount(unable.account, unable)
 
 	underCourt := d.deciding()
 	guardian := underCourt.represents(representative.KindLegal, representative.PaperKindCourtDecision)
-	mayNot(underCourt.account, underCourt)
+	mayOnlyAskAboutOwnAccount(underCourt.account, underCourt)
 	mayAsk(guardian, underCourt)
 
 	for _, chosen := range []struct {
@@ -134,7 +134,7 @@ func TestOnlyThePatientOrTheirRepresentativeByLawAsksAboutTheirData(t *testing.T
 	} {
 		p := d.deciding()
 		p.assessedAsUnable()
-		mayNot(p.represents(chosen.kind, chosen.paper), p)
+		mayOnlyAskAboutOwnAccount(p.represents(chosen.kind, chosen.paper), p)
 	}
 }
 
@@ -233,13 +233,13 @@ func TestTheReceptionAndTheAdministratorNeverReadAClinicalRequest(t *testing.T) 
 	body := d.atReception(p.asks("correct", "clinical"))
 
 	for range 2 {
-		id := d.post(d.reception, "/api/data-requests", body).want(201).unread(name, patientID).
+		id := d.post(d.reception, "/api/data-requests", body).want(201).quotesNothing(name, patientID).
 			is("data_request.about", "clinical").is("data_request.handler", "main_doctor").id("data_request.id")
-		d.get(d.reception, dataRequestPath(id, "")).want(200).unread(name, patientID)
-		d.get(d.admin, dataRequestPath(id, "")).want(200).unread(name, patientID)
+		d.get(d.reception, dataRequestPath(id, "")).want(200).quotesNothing(name, patientID)
+		d.get(d.admin, dataRequestPath(id, "")).want(200).quotesNothing(name, patientID)
 	}
-	d.get(d.reception, "/api/data-requests").want(200).has("data_requests", 1).unread(name, patientID)
-	d.get(d.admin, "/api/data-requests").want(200).has("data_requests", 1).unread(name, patientID)
+	d.get(d.reception, "/api/data-requests").want(200).has("data_requests", 1).quotesNothing(name, patientID)
+	d.get(d.admin, "/api/data-requests").want(200).has("data_requests", 1).quotesNothing(name, patientID)
 	d.get(d.reception, "/api/me/data-requests").want(200).has("data_requests", 0)
 	d.check(d.logged("record.viewed") == 0, "a reduced view was logged as a full one")
 

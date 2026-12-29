@@ -26,7 +26,7 @@ func extendedTo(day, reason string) M {
 	return M{"new_due_on": day, "reason": reason, "told_via": "app"}
 }
 
-func (d *dataDesk) pictured(cfg config.Config) (person, string, string) {
+func (d *dataDesk) withAvatarToErase(cfg config.Config) (person, string, string) {
 	d.Helper()
 	owner := d.person()
 	key := "avatars/" + itoa(owner.id) + "/mau.webp"
@@ -130,7 +130,7 @@ func TestAnErasureSaysWhatStaysAndKeepsEveryRecord(t *testing.T) {
 func TestOnlyAnErasureErasesAndOnlyTheAvatar(t *testing.T) {
 	var cfg config.Config
 	d := newDataDesk(t, func(c *config.Config) { cfg = *c })
-	owner, key, path := d.pictured(cfg)
+	owner, key, path := d.withAvatarToErase(cfg)
 	handler := d.person(rbac.DataRequestsManage)
 	d.get(handler, strings.TrimSuffix(path, "/answer")).want(200).has("data_request.details.erasable", 1).
 		has("data_request.details.kept", 1).is("data_request.details.kept.0.code", "login_log")
@@ -149,15 +149,15 @@ func TestOnlyAnErasureErasesAndOnlyTheAvatar(t *testing.T) {
 }
 
 func TestAPictureThatCannotBeDeletedDoesNotStopTheAnswer(t *testing.T) {
-	bucket := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	bucketRefusingDeletes := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodDelete {
 			w.WriteHeader(http.StatusForbidden)
 		}
 	}))
-	t.Cleanup(bucket.Close)
+	t.Cleanup(bucketRefusingDeletes.Close)
 	var cfg config.Config
-	d := newDataDesk(t, func(c *config.Config) { c.S3Endpoint = bucket.URL; cfg = *c })
-	owner, _, path := d.pictured(cfg)
+	d := newDataDesk(t, func(c *config.Config) { c.S3Endpoint = bucketRefusingDeletes.URL; cfg = *c })
+	owner, _, path := d.withAvatarToErase(cfg)
 
 	d.put(d.admin, path, answeredAs("partly_done", "avatar")).want(204)
 	d.check(d.avatarOf(owner) == "", "the account still points at the picture")
@@ -166,7 +166,7 @@ func TestAPictureThatCannotBeDeletedDoesNotStopTheAnswer(t *testing.T) {
 func TestADataAnswerThatCannotBeLoggedKeepsThePicture(t *testing.T) {
 	var cfg config.Config
 	d := newDataDesk(t, func(c *config.Config) { cfg = *c })
-	owner, key, path := d.pictured(cfg)
+	owner, key, path := d.withAvatarToErase(cfg)
 	d.breakLog()
 
 	d.put(d.admin, path, answeredAs("partly_done", "avatar")).want(500)
@@ -201,8 +201,8 @@ func TestTheDeskNeverSeesTheAnswerOfAClinicalRequest(t *testing.T) {
 	d.put(d.reception, path, answeredAs("done")).want(403)
 	d.put(p.doctor, path, answeredAs("done")).want(204)
 	for _, desk := range []person{d.admin, d.reception} {
-		d.get(desk, dataRequestPath(id, "")).want(200).unread(dataRequestAnswer).has("data_request.actions", 0)
-		d.get(desk, "/api/data-requests").want(200).unread(dataRequestAnswer)
+		d.get(desk, dataRequestPath(id, "")).want(200).quotesNothing(dataRequestAnswer).has("data_request.actions", 0)
+		d.get(desk, "/api/data-requests").want(200).quotesNothing(dataRequestAnswer)
 	}
 	d.get(d.head, dataRequestPath(id, "")).want(200).is("data_request.details.answer", dataRequestAnswer)
 }
@@ -210,7 +210,7 @@ func TestTheDeskNeverSeesTheAnswerOfAClinicalRequest(t *testing.T) {
 func TestRemovingYourOwnAvatarStillWorks(t *testing.T) {
 	var cfg config.Config
 	d := newDataDesk(t, func(c *config.Config) { cfg = *c })
-	owner, key, _ := d.pictured(cfg)
+	owner, key, _ := d.withAvatarToErase(cfg)
 
 	d.delete(owner, "/api/profile/avatar").want(204)
 	d.check(d.avatarOf(owner) == "" && !d.isStored(cfg, key), "the picture is still there")

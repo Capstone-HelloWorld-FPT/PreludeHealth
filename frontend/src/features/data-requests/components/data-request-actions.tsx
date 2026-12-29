@@ -184,8 +184,10 @@ function AnswerForm(props: StepProps) {
   const [outcome, setOutcome] = useState<DataRequestOutcome | null>(null)
   const [answer, setAnswer] = useState("")
   const [erasesAvatar, setErasesAvatar] = useState(false)
-  const { done, ...partly } = outcomeLabels
-  const outcomes = (isErasure ? partly : outcomeLabels) as typeof outcomeLabels
+  const { done, ...outcomesOfErasure } = outcomeLabels
+  const outcomes = (
+    isErasure ? outcomesOfErasure : outcomeLabels
+  ) as typeof outcomeLabels
   const mayErase =
     outcome !== "refused" && request.details?.erasable.includes("avatar")
 

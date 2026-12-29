@@ -118,7 +118,8 @@ func (f *Feature) acknowledge(ctx context.Context, acc *ent.Account, in *Acknowl
 		isSame := isAcknowledged && isSaid && filed.Handler == handler &&
 			(filed.NeedsOutsideParty || !in.Body.NeedsOutsideParty)
 		isMine := care.Or0(filed.AcknowledgedBy) == acc.ID || care.Or0(filed.HandlerChangedBy) == acc.ID
-		if isSame && isMine {
+		isOwnRepeat := isSame && isMine
+		if isOwnRepeat {
 			return nil
 		}
 		if !s.viewer.mayAcknowledge(filed, s.doctors) {

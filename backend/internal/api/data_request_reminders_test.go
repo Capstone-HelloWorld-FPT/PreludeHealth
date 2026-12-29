@@ -17,7 +17,7 @@ func (everyDayWorks) Between(context.Context, *ent.Client, care.DeadlineKind, ti
 	return nil, nil
 }
 
-func (d *dataDesk) remindedOn(day int) {
+func (d *dataDesk) remindTwiceOn(day int) {
 	d.Helper()
 	d.ahead = time.Duration(day) * 24 * hours
 	job := &datarequests.Feature{Clinic: d.clinic}
@@ -32,7 +32,7 @@ func TestLateDataRequestsAreRemindedOnceAtEachStep(t *testing.T) {
 	d.sent(p.account, p.asks("access", "administrative"))
 	heard := func(day, want int) {
 		d.Helper()
-		d.remindedOn(day)
+		d.remindTwiceOn(day)
 		for _, who := range []person{d.reception, d.admin} {
 			if got := d.hears(who, "data_request.deadline"); got != want {
 				d.Fatalf("on day %d heard %d times, want %d", day, got, want)
@@ -60,7 +60,7 @@ func TestARequestAboutTheMedicalRecordRemindsItsDoctorWithoutItsContent(t *testi
 	answered := d.sent(p.account, p.asks("correct", "clinical"))
 	d.put(p.doctor, dataRequestPath(answered, "/answer"), answeredAs("done")).want(204)
 
-	d.remindedOn(11)
+	d.remindTwiceOn(11)
 	d.check(d.hears(p.doctor, "data_request.deadline") == 1, "the doctor heard about the wrong requests")
 	d.check(d.hears(d.admin, "data_request.deadline") == 1, "nobody who follows deadlines was told")
 	d.check(d.hears(d.reception, "data_request.deadline") == 0, "the reception has no part in it")
@@ -70,9 +70,9 @@ func TestARequestAboutTheMedicalRecordRemindsItsDoctorWithoutItsContent(t *testi
 
 	d.put(p.doctor, dataRequestPath(clinical, "/answer"), answeredAs("done")).want(204)
 	extended := d.sent(p.account, p.asks("access", "clinical"))
-	d.remindedOn(20)
+	d.remindTwiceOn(20)
 	d.check(d.hears(p.doctor, "data_request.deadline") == 2, "the day before the deadline passed in silence")
 	d.put(p.doctor, dataRequestPath(extended, "/extension"), extendedTo(d.dayIn(5), "Cần hội chẩn")).want(204)
-	d.remindedOn(23)
+	d.remindTwiceOn(23)
 	d.check(d.hears(p.doctor, "data_request.deadline") == 3, "the promised day wasn't announced")
 }
