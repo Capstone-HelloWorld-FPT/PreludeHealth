@@ -221,9 +221,11 @@ func (f *Feature) checkItems(ctx context.Context, db *ent.Client, examination *e
 		if err := checkWrittenParts(item, group, isCautionHomeOK); err != nil {
 			return err
 		}
-		update := item.Update().SetFitGroup(group).ClearGroupReason()
+		update := item.Update().SetFitGroup(group)
 		if len(fit.Reasons) > 0 {
 			update.SetGroupReason(strings.Join(fit.Reasons, "\n"))
+		} else {
+			update.ClearGroupReason()
 		}
 		if items[i], err = update.Save(ctx); err != nil {
 			return err
