@@ -12,15 +12,16 @@ import (
 
 type Consents struct {
 	care.Consents
-	DecisionMakers care.DecisionMakers
-	Agreed         []string
+	DecisionMakers   care.DecisionMakers
+	EveryoneAgreedTo []string
 }
 
 func (c Consents) Agrees(ctx context.Context, db *ent.Client, patientID uuid.UUID, purpose care.Purpose) (bool, error) {
-	if purpose == care.UseAppPurpose {
+	isRecordedByTheReception := purpose == care.UseAppPurpose
+	if isRecordedByTheReception {
 		return c.Consents.Agrees(ctx, db, patientID, purpose)
 	}
-	if !slices.Contains(c.Agreed, string(purpose)) {
+	if !slices.Contains(c.EveryoneAgreedTo, string(purpose)) {
 		return false, nil
 	}
 	maker, err := c.DecisionMakers.For(ctx, db, patientID)

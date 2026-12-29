@@ -11,7 +11,7 @@ var parts = map[string]func(config.Config, *care.Ports){
 	config.DemoDaysOff: func(_ config.Config, ports *care.Ports) { ports.DaysOff = DaysOff{} },
 	config.DemoConsents: func(cfg config.Config, ports *care.Ports) {
 		ports.Consents = Consents{
-			Consents: ports.Consents, DecisionMakers: ports.DecisionMakers, Agreed: cfg.DemoAgreedPurposes,
+			Consents: ports.Consents, DecisionMakers: ports.DecisionMakers, EveryoneAgreedTo: cfg.DemoAgreedPurposes,
 		}
 	},
 }

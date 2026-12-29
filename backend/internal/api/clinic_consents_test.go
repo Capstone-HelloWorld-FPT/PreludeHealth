@@ -14,7 +14,7 @@ import (
 	"preludehealth/backend/internal/platform/rbac"
 )
 
-func forTheClinic(t *testing.T) (*treated, person, uuid.UUID) {
+func adultWithNobodyAndAnApprovedRoadmap(t *testing.T) (*treated, person, uuid.UUID) {
 	p := deciding(t)
 	head := p.person(headMay...)
 	p.assess(p.doctor, false).want(201)
@@ -30,7 +30,7 @@ func headSays(decision string) M {
 }
 
 func TestTheHeadDecidesForSomebodyWhoHasNobody(t *testing.T) {
-	p, head, version := forTheClinic(t)
+	p, head, version := adultWithNobodyAndAnApprovedRoadmap(t)
 	path, waiting := clinicConsentPath(version), "/api/waiting-clinic-consents"
 	p.check(p.hears(head, "treatment_consent.clinic_decision_needed") == 1, "the head wasn't asked")
 	p.get(head, waiting).want(200).has("waiting_clinic_consents", 1).
@@ -61,7 +61,7 @@ func TestTheHeadDecidesForSomebodyWhoHasNobody(t *testing.T) {
 }
 
 func TestNobodyDecidesAboutThemselves(t *testing.T) {
-	p, head, version := forTheClinic(t)
+	p, head, version := adultWithNobodyAndAnApprovedRoadmap(t)
 	p.patient.Update().SetAccountID(head.id).ExecX(ctx)
 	p.put(head, clinicConsentPath(version), headSays("agreed")).want(403)
 	p.get(head, "/api/waiting-clinic-consents").want(200).has("waiting_clinic_consents", 0)
@@ -88,7 +88,7 @@ func TestTheHeadOnlyDecidesWhenNobodyElseDoes(t *testing.T) {
 	p.consent(p.doctor, version, byCode(p, "agreed")).refused("capacity_pending")
 }
 
-func TestTheClinicNeverSignsAtTheCounter(t *testing.T) {
+func TestTheClinicNeverSignsAtTheCounterThoughAVolunteerCameAlong(t *testing.T) {
 	p := deciding(t)
 	head := p.person(headMay...)
 	p.patient.Update().SetContactName("Lê Chi").SetContactKind(patient.ContactKindVolunteer).ExecX(ctx)
@@ -100,7 +100,7 @@ func TestTheClinicNeverSignsAtTheCounter(t *testing.T) {
 }
 
 func TestTheHeadKeepsTheWishesThePatientPutInWriting(t *testing.T) {
-	p, head, version := forTheClinic(t)
+	p, head, version := adultWithNobodyAndAnApprovedRoadmap(t)
 	p.clinic.Files = uploads.Files{}
 	const wish = "%PDF-1.7 wish"
 	p.attach(p.doctor, "/api/advance-wish-files", wish).want(403)
@@ -144,7 +144,9 @@ func TestAChildWhoCameAloneEndsUpExercising(t *testing.T) {
 	a.put(desk, orderPath(order, "/therapist"), M{"therapist_id": therapist.id}).want(200)
 	booking := M{"client_key": uuid.New(), "order_id": order, "shift_id": later.ShiftID, "starts_at": later.StartsAt}
 	booked := a.post(desk, "/api/therapy-sessions", booking).want(201).id("session.id")
-	a.db.TherapySession.UpdateOneID(booked).SetShiftID(now.ShiftID).SetStartsAt(now.StartsAt).SetEndsAt(now.EndsAt).ExecX(ctx)
+	broughtForwardToNow := a.db.TherapySession.UpdateOneID(booked).SetShiftID(now.ShiftID).
+		SetStartsAt(now.StartsAt).SetEndsAt(now.EndsAt)
+	broughtForwardToNow.ExecX(ctx)
 	a.put(desk, sessionPath(booked, "/check-in"), nil).want(200)
 
 	for key, value := range map[string]string{

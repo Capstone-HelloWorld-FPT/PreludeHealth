@@ -90,7 +90,7 @@ func (f *Feature) storeClinicConsent(
 	if err != nil {
 		return uuid.Nil, err
 	}
-	return consent.ID, f.recordDecision(ctx, db, actor, cs, consent)
+	return consent.ID, f.logAndAnnounceConsent(ctx, db, actor, cs, consent)
 }
 
 func (f *Feature) requireClinicDecides(ctx context.Context, db *ent.Client, patientID uuid.UUID) error {
@@ -144,12 +144,12 @@ func (f *Feature) askClinicToDecide(ctx context.Context, db *ent.Client, cs *car
 	if err != nil {
 		return err
 	}
-	own := care.Or0(cs.Patient.AccountID)
-	others := slices.DeleteFunc(deciders, func(id int64) bool { return id == own })
+	patientAccount := care.Or0(cs.Patient.AccountID)
+	everyoneElse := slices.DeleteFunc(deciders, func(id int64) bool { return id == patientAccount })
 	return f.Tell(ctx, db, care.Notice{
 		Type: "treatment_consent.clinic_decision_needed", Title: "Cần quyết việc điều trị",
 		Body: "Một lộ trình đang chờ bạn quyết định thay người bệnh. Mở ứng dụng để xem.",
-	}, others...)
+	}, everyoneElse...)
 }
 
 type WaitingClinicConsentDTO struct {

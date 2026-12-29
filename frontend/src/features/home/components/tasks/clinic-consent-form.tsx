@@ -25,6 +25,7 @@ export function ClinicConsentForm({
   )
   const [reason, setReason] = useState("")
   const [wish, setWish] = useState<File | null>(null)
+  const hasSeenExercises = Boolean(detail.data)
   const upload = useUploadAdvanceWish()
   const decide = useChange({ success: "Đã lưu quyết định của bạn.", onDone })
 
@@ -79,7 +80,7 @@ export function ClinicConsentForm({
         accept="Đồng ý"
         reason={reason}
         isPending={upload.isPending || decide.isPending}
-        cannotAccept={!reason.trim() || !detail.data}
+        cannotAccept={!reason.trim() || !hasSeenExercises}
         onDecide={(isAgreed) => {
           const decision = isAgreed ? "agreed" : "refused"
           if (!wish) return send(decision)

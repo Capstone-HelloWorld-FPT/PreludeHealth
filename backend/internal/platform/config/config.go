@@ -11,10 +11,9 @@ import (
 	"github.com/joho/godotenv"
 )
 
-const (
-	DemoDaysOff  = "days_off"
-	DemoConsents = "consents"
-)
+const DemoDaysOff = "days_off"
+
+const DemoConsents = "consents"
 
 var demoParts = []string{DemoDaysOff, DemoConsents}
 

@@ -98,7 +98,7 @@ func (f *Feature) storeConsent(ctx context.Context, db *ent.Client, actor care.A
 	if err := cs.LockPatient(ctx, db); err != nil {
 		return uuid.Nil, err
 	}
-	maker, err := f.signerOf(ctx, db, cs.Patient.ID)
+	maker, err := f.counterSignerOf(ctx, db, cs.Patient.ID)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -115,10 +115,10 @@ func (f *Feature) storeConsent(ctx context.Context, db *ent.Client, actor care.A
 	if err != nil {
 		return uuid.Nil, err
 	}
-	return consent.ID, f.recordDecision(ctx, db, actor, cs, consent)
+	return consent.ID, f.logAndAnnounceConsent(ctx, db, actor, cs, consent)
 }
 
-func (f *Feature) recordDecision(
+func (f *Feature) logAndAnnounceConsent(
 	ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, consent *ent.TreatmentConsent,
 ) error {
 	if err := f.Log(ctx, db, actor, cs, "treatment_consent.recorded", "treatment_consent", consent.ID); err != nil {
@@ -160,7 +160,7 @@ func (f *Feature) checkSignature(ctx context.Context, db *ent.Client, accountID 
 	return nil
 }
 
-func (f *Feature) signerOf(ctx context.Context, db *ent.Client, patientID uuid.UUID) (care.DecisionMaker, error) {
+func (f *Feature) counterSignerOf(ctx context.Context, db *ent.Client, patientID uuid.UUID) (care.DecisionMaker, error) {
 	maker, err := f.DecisionMakers.For(ctx, db, patientID)
 	if err != nil {
 		return maker, err

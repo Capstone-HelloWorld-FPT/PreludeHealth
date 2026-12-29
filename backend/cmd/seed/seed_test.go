@@ -34,9 +34,11 @@ func TestSeedingAgainOnlyAddsNewDays(t *testing.T) {
 		}
 		return count(client)
 	}
+	const whoDoNotDecide = 2
+	examinedFromTheList := len(demoPatients) - 1
 	now := time.Now()
 	first := seed(now)
-	if again := seed(now); first != again || first[1] != len(demoPatients)+2 || first[2] != 14*len(demoShifts) || first[4] != len(demoPatients)+1 || first[5] != 6 {
+	if again := seed(now); first != again || first[1] != len(demoPatients)+whoDoNotDecide || first[2] != 14*len(demoShifts) || first[4] != examinedFromTheList+whoDoNotDecide || first[5] != 6 {
 		t.Fatalf("seeded %v, then %v", first, again)
 	}
 	later := seed(now.AddDate(0, 0, 7))

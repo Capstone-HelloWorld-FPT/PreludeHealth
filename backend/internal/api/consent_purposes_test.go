@@ -12,32 +12,32 @@ import (
 	"preludehealth/backend/internal/platform/config"
 )
 
-var unrecorded = []care.Purpose{care.ChatPurpose, care.SharingPurpose, care.AISuggestionsPurpose, care.VideoPurpose}
+var unrecordedPurposes = []care.Purpose{care.ChatPurpose, care.SharingPurpose, care.AISuggestionsPurpose, care.VideoPurpose}
 
-func (t *treated) consentsOf(cfg config.Config) func(care.Purpose) (bool, error) {
+func (t *treated) consentsConnectedBy(cfg config.Config) func(care.Purpose) (bool, error) {
 	clinic := api.NewClinic(cfg, t.db)
 	return func(purpose care.Purpose) (bool, error) {
 		return clinic.Consents.Agrees(ctx, t.db, t.patient.ID, purpose)
 	}
 }
 
-func TestARealClinicCanNotSayWhatWasAgreedPurposeByPurpose(t *testing.T) {
+func TestARealClinicMakesNothingUpEvenWithDemoSettings(t *testing.T) {
 	p := deciding(t)
-	agrees := p.consentsOf(config.Config{
+	evenWithDemoSettings := p.consentsConnectedBy(config.Config{
 		AppEnv: "production", DemoParts: []string{config.DemoConsents}, DemoAgreedPurposes: []string{"chat"},
 	})
 
-	for _, purpose := range unrecorded {
+	for _, purpose := range unrecordedPurposes {
 		var refusal huma.StatusError
-		if _, err := agrees(purpose); !errors.As(err, &refusal) || refusal.GetStatus() != http.StatusServiceUnavailable {
+		if _, err := evenWithDemoSettings(purpose); !errors.As(err, &refusal) || refusal.GetStatus() != http.StatusServiceUnavailable {
 			t.Errorf("%s: %v, not a 503", purpose, err)
 		}
 	}
 
-	isAgreed, err := agrees(care.UseAppPurpose)
+	isAgreed, err := evenWithDemoSettings(care.UseAppPurpose)
 	p.check(!isAgreed && err == nil, "nobody agreed to the application yet")
 	p.patient.Update().SetAppAgreedAt(p.clinic.Clock()).ExecX(ctx)
-	isAgreed, err = agrees(care.UseAppPurpose)
+	isAgreed, err = evenWithDemoSettings(care.UseAppPurpose)
 	p.check(isAgreed && err == nil, "what the reception recorded was not read")
 }
 
@@ -53,14 +53,14 @@ func TestADemoOnlySaysYesToWhatItWasTold(t *testing.T) {
 		return isAgreed
 	}
 
-	nothing := p.consentsOf(demo)
-	for _, purpose := range unrecorded {
+	nothing := p.consentsConnectedBy(demo)
+	for _, purpose := range unrecordedPurposes {
 		p.check(!isAgreedTo(nothing, purpose), "a demo with no purposes agreed to one")
 	}
 
 	demo.DemoAgreedPurposes = []string{"chat", "app"}
-	chatOnly := p.consentsOf(demo)
-	for _, purpose := range unrecorded {
+	chatOnly := p.consentsConnectedBy(demo)
+	for _, purpose := range unrecordedPurposes {
 		p.check(isAgreedTo(chatOnly, purpose) == (purpose == care.ChatPurpose), "a demo agreed to the wrong purposes")
 	}
 	p.check(!isAgreedTo(chatOnly, care.UseAppPurpose), "a demo made up the use of the application")

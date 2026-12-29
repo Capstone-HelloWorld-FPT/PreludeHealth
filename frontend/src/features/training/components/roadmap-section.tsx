@@ -318,7 +318,7 @@ function Running({
         </GroupNote>
       )}
       {!isAgreed && (
-        <ConsentNote
+        <MissingConsentNote
           deciderKind={deciderKind}
           recordsConsent={recordsConsent}
           decidesForClinic={decidesForClinic}
@@ -350,7 +350,7 @@ function Running({
   )
 }
 
-function ConsentNote({
+function MissingConsentNote({
   deciderKind,
   recordsConsent,
   decidesForClinic,

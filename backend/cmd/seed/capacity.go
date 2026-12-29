@@ -6,13 +6,14 @@ import (
 	"preludehealth/backend/internal/platform/care"
 )
 
-func (s *seeder) waitingForADecision() error {
+func (s *seeder) addPatientsWhoDoNotDecide() error {
 	desk := s.accounts["letan@example.test"]
 	doctor := s.accounts["bacsi1@example.test"]
+	sixteenYearsAgo := care.DateOf(s.now).AddDate(-16, 0, 0)
 	flagged := s.db.Patient.Create().SetFirstName("Vinh").SetLastName("Lý").SetDateOfBirth(care.ParseDay("1952-03-09")).
 		SetBiologicalSex(patient.BiologicalSexMale).SetPhone("0900000110").SetCreatedBy(desk).
 		SetCapacityFlaggedAt(s.now).SetCapacityFlaggedBy(desk).SetCapacityFlagSource(patient.CapacityFlagSourceReception)
-	child := s.db.Patient.Create().SetFirstName("An").SetLastName("Võ").SetDateOfBirth(care.DateOf(s.now).AddDate(-16, 0, 0)).
+	child := s.db.Patient.Create().SetFirstName("An").SetLastName("Võ").SetDateOfBirth(sixteenYearsAgo).
 		SetBiologicalSex(patient.BiologicalSexFemale).SetPhone("0900000111").SetCreatedBy(desk)
 
 	for _, create := range []*ent.PatientCreate{flagged, child} {
