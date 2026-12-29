@@ -217,7 +217,8 @@ func (f *Feature) storeOrder(ctx context.Context, db *ent.Client, actor care.Act
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if err := f.Log(ctx, db, actor, cs, "therapy_order.created", "therapy_order", order.ID); err != nil {
+	kind := map[string]any{"kind": order.Kind}
+	if err := f.LogWith(ctx, db, actor, cs, "therapy_order.created", "therapy_order", order.ID, kind); err != nil {
 		return uuid.Nil, err
 	}
 	candidates, err := f.candidatesFor(ctx, db, order, cs.Patient)

@@ -94,6 +94,7 @@ func (StageAssessment) Fields() []ent.Field {
 		field.Int("nihss").Optional().Nillable(),
 		field.Int("mrs").Optional().Nillable(),
 		field.Int("barthel").Optional().Nillable(),
+		field.Int("fim").Optional().Nillable(),
 		// How long ago the stroke began: under 24 hours, up to 3 months, up to 6 months, or longer.
 		field.Enum("time_stage").Values("hyperacute", "early_recovery", "late_recovery", "chronic").Optional().Nillable(),
 		// Counted from the onset, or set by a doctor with a reason.

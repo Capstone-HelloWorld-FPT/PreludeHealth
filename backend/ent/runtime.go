@@ -1003,7 +1003,7 @@ func init() {
 	stageassessmentFields := schema.StageAssessment{}.Fields()
 	_ = stageassessmentFields
 	// stageassessmentDescRecordedAt is the schema descriptor for recorded_at field.
-	stageassessmentDescRecordedAt := stageassessmentFields[15].Descriptor()
+	stageassessmentDescRecordedAt := stageassessmentFields[16].Descriptor()
 	// stageassessment.DefaultRecordedAt holds the default value on creation for the recorded_at field.
 	stageassessment.DefaultRecordedAt = stageassessmentDescRecordedAt.Default.(func() time.Time)
 	// stageassessmentDescID is the schema descriptor for id field.

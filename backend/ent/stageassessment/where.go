@@ -86,6 +86,11 @@ func Barthel(v int) predicate.StageAssessment {
 	return predicate.StageAssessment(sql.FieldEQ(FieldBarthel, v))
 }
 
+// Fim applies equality check predicate on the "fim" field. It's identical to FimEQ.
+func Fim(v int) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldEQ(FieldFim, v))
+}
+
 // OverrideReason applies equality check predicate on the "override_reason" field. It's identical to OverrideReasonEQ.
 func OverrideReason(v string) predicate.StageAssessment {
 	return predicate.StageAssessment(sql.FieldEQ(FieldOverrideReason, v))
@@ -339,6 +344,56 @@ func BarthelIsNil() predicate.StageAssessment {
 // BarthelNotNil applies the NotNil predicate on the "barthel" field.
 func BarthelNotNil() predicate.StageAssessment {
 	return predicate.StageAssessment(sql.FieldNotNull(FieldBarthel))
+}
+
+// FimEQ applies the EQ predicate on the "fim" field.
+func FimEQ(v int) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldEQ(FieldFim, v))
+}
+
+// FimNEQ applies the NEQ predicate on the "fim" field.
+func FimNEQ(v int) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldNEQ(FieldFim, v))
+}
+
+// FimIn applies the In predicate on the "fim" field.
+func FimIn(vs ...int) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldIn(FieldFim, vs...))
+}
+
+// FimNotIn applies the NotIn predicate on the "fim" field.
+func FimNotIn(vs ...int) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldNotIn(FieldFim, vs...))
+}
+
+// FimGT applies the GT predicate on the "fim" field.
+func FimGT(v int) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldGT(FieldFim, v))
+}
+
+// FimGTE applies the GTE predicate on the "fim" field.
+func FimGTE(v int) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldGTE(FieldFim, v))
+}
+
+// FimLT applies the LT predicate on the "fim" field.
+func FimLT(v int) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldLT(FieldFim, v))
+}
+
+// FimLTE applies the LTE predicate on the "fim" field.
+func FimLTE(v int) predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldLTE(FieldFim, v))
+}
+
+// FimIsNil applies the IsNil predicate on the "fim" field.
+func FimIsNil() predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldIsNull(FieldFim))
+}
+
+// FimNotNil applies the NotNil predicate on the "fim" field.
+func FimNotNil() predicate.StageAssessment {
+	return predicate.StageAssessment(sql.FieldNotNull(FieldFim))
 }
 
 // TimeStageEQ applies the EQ predicate on the "time_stage" field.
