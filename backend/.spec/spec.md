@@ -268,6 +268,13 @@ Giấy của người đại diện: `POST /api/representative-paper-files` và 
 - Lịch (G1): giờ và loại của các buổi sắp tới. Lộ trình (G2): chỉ bản đã duyệt, gồm tên kỹ thuật, vùng, số ngày tập tại nhà mỗi tuần, số lần mỗi ngày, đang khóa hay tạm dừng. Tiến triển (G3): Barthel, FIM, cách đây mấy ngày, số lần đã tập trong 14 ngày. Hồ sơ (G4): giai đoạn lâm sàng đã xác nhận, giai đoạn thời gian, thể đột quỵ, bên liệt, mã mục khám và câu trả lời theo mã.
 - Không nhóm nào có tên, ngày sinh, tuổi, giới, địa chỉ, điện thoại, giấy tờ, mã người bệnh, ảnh, video, chẩn đoán dạng chữ, ngày khởi phát, bệnh nền, thuốc, liều, dấu hiệu dừng hay bất kỳ ghi chú nào. Kiểu trả về chỉ khai báo các trường được phép.
 
+### 9.15 Tài liệu nguồn đổi (`treatment/source_changes.go`)
+- Nguồn còn hiệu lực là đoạn của bản sửa đổi đang ban hành, thuộc văn bản đã có hiệu lực và chưa bị văn bản đã có hiệu lực thay thế.
+- `UpdateSources` xét trích dẫn của mọi bản nháp và lộ trình đã duyệt thuộc đợt đang điều trị (BR-64-04, 69-01, 69-02, 69-06). Trích dẫn vừa mất hiệu lực được đánh dấu `inactive_since`; có hiệu lực lại thì xóa dấu. Bản nháp thành `outdated` và bác sĩ chính được báo; lộ trình đã duyệt thành "Cần xem lại", người bệnh vẫn tập. Nhờ dấu này mỗi trích dẫn chỉ được báo một lần, kể cả sau khi bác sĩ đã xem lại.
+- `guidelines` gọi `OnChange` sau khi transaction lưu trữ hoặc ban hành đã xong; `api` nối nó với `UpdateSources`, nên `guidelines` không import `treatment`. Lỗi chỉ được ghi log, việc ban hành vẫn thành công. Việc nền `roadmaps.check_sources` chạy mỗi 5 phút để bắt văn bản bị thay theo ngày và lần cập nhật bị lỗi.
+- `is_in_force` của mỗi trích dẫn cho biết mục nào đang mất nguồn.
+- Chưa so sánh nội dung giữa hai bản sửa đổi (BR-69-05): mỗi lần ban hành, kể cả chỉ sửa lỗi chữ, mọi đoạn cũ đều mất hiệu lực, nên mọi bản nháp trích văn bản đó phải làm lại và mọi lộ trình trích nó phải được xem lại. Chưa nhắc lại sau 2 ngày làm việc.
+
 ## 10. Thông báo (`notifications`)
 - `GET /api/me/notifications`, `PUT /api/me/notifications/{id}/read`: thông báo trong ứng dụng của chính tài khoản. Không gửi SMS.
 

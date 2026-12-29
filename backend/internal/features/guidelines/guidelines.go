@@ -19,9 +19,10 @@ import (
 )
 
 type Feature struct {
-	DB      *ent.Client
-	Checker *rbac.Checker
-	Files   *storage.S3
+	DB       *ent.Client
+	Checker  *rbac.Checker
+	Files    *storage.S3
+	OnChange func(context.Context)
 }
 
 // Register adds the slice's endpoints. The PDF's upload and download are plain handlers, since they stream.

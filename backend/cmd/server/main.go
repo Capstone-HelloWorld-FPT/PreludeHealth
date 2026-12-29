@@ -84,11 +84,13 @@ func main() {
 		os.Exit(1)
 	}
 
+	clinic := api.NewClinic(cfg, entClient)
 	embedder := api.NewEmbedder(cfg)
 	var bg sync.WaitGroup
 	if embedder != nil {
 		publisher := &guidelines.Publisher{
 			DB: entClient, Embedder: embedder, Retries: []time.Duration{10 * time.Second, time.Minute},
+			OnChange: api.SourceWatcher(clinic),
 		}
 		bg.Go(func() { publisher.Run(ctx) })
 	}
@@ -99,7 +101,6 @@ func main() {
 			os.Exit(1)
 		}
 	}
-	clinic := api.NewClinic(cfg, entClient)
 	if err := api.ScheduleReminders(scheduler, clinic); err != nil {
 		slog.Error("failed to schedule the reminders", "err", err)
 		os.Exit(1)
