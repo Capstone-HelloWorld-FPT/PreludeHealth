@@ -12,10 +12,6 @@ import (
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/exerciselock"
-	"preludehealth/backend/ent/guideline"
-	"preludehealth/backend/ent/guidelinechunk"
-	"preludehealth/backend/ent/guidelinerelation"
-	"preludehealth/backend/ent/guidelinerevision"
 	"preludehealth/backend/ent/roadmapcitation"
 	"preludehealth/backend/ent/roadmapitem"
 	"preludehealth/backend/ent/roadmapversion"
@@ -179,17 +175,8 @@ func (f *Feature) areSourcesInUse(ctx context.Context, db *ent.Client, items []*
 	if len(passages) == 0 {
 		return true, nil
 	}
-	inForce := guideline.EffectiveOnLTE(f.Today())
-	inUse, err := db.GuidelineChunk.Query().Where(
-		guidelinechunk.IDIn(slices.Collect(maps.Keys(passages))...),
-		guidelinechunk.HasRevisionWith(
-			guidelinerevision.StatusEQ(guidelinerevision.StatusPublished),
-			guidelinerevision.HasGuidelineWith(inForce, guideline.Not(guideline.HasReplacedOrAmendedByWith(
-				guidelinerelation.KindEQ(guidelinerelation.KindReplaces), guidelinerelation.HasGuidelineWith(inForce),
-			))),
-		),
-	).Count(ctx)
-	return inUse == len(passages), err
+	inForce, err := f.passagesInForce(ctx, db, slices.Collect(maps.Keys(passages))...)
+	return len(inForce) == len(passages), err
 }
 
 // checkItems groups every exercise again and refuses the first one that may not be approved.
@@ -217,6 +204,9 @@ func (f *Feature) checkItems(ctx context.Context, db *ent.Client, examination *e
 		group, err := groupOf(item, fit.Group)
 		if err != nil {
 			return err
+		}
+		if fit.NeedsSelfCheck && !item.IsSelfChecked {
+			return refuseItem("self_check_missing", "Hãy ghi đã tự kiểm chống chỉ định cho bài: %s.", item)
 		}
 		if err := checkWrittenParts(item, group, isCautionHomeOK); err != nil {
 			return err

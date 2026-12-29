@@ -27,6 +27,11 @@ type OptionDTO struct {
 	Reasons         []string   `json:"reasons" doc:"Those that decided the group"`
 	Causes          []CauseDTO `json:"causes" doc:"Everything in the examination that stands against it, the strictest kind first"`
 	NotStated       []string   `json:"not_stated" doc:"Which of locks and cautions the guideline leaves blank"`
+
+	NeedsSelfCheck bool        `json:"needs_self_check" doc:"No rule covers it, so the doctor checks by hand what stands against it"`
+	Prerequisites  []uuid.UUID `json:"prerequisites" doc:"The techniques that come right before it"`
+	Step           int         `json:"step" doc:"Where it comes among the others, from 1"`
+	HasOrderBasis  bool        `json:"has_order_basis" doc:"False when the guideline doesn't place it among the others"`
 }
 
 type CauseDTO struct {
@@ -41,7 +46,9 @@ type CauseDTO struct {
 type optionsBody struct {
 	Blocked *string     `json:"blocked" doc:"Why no roadmap may be drafted now, or null: everything in missing"`
 	Missing []DraftGap  `json:"missing" doc:"What to settle before drafting"`
-	Options []OptionDTO `json:"options" doc:"Every exercise in use, those that suit the patient first"`
+	Options []OptionDTO `json:"options" doc:"Every exercise in use, those that suit the patient first, each group in the suggested order"`
+
+	CarriedItems []ItemDTO `json:"carried_items" doc:"What the doctor wrote in a draft that has become outdated since, as far as it may still be used"`
 }
 
 var groupOrder = []care.FitGroup{care.FitSuitable, care.FitCaution, care.FitMissingData, care.FitNotYet, care.FitLocked}
@@ -59,7 +66,7 @@ func (f *Feature) options(ctx context.Context, acc *ent.Account, in *rest.ID) (*
 	if err != nil {
 		return nil, err
 	}
-	out := optionsBody{Missing: missing, Options: []OptionDTO{}}
+	out := optionsBody{Missing: missing, Options: []OptionDTO{}, CarriedItems: []ItemDTO{}}
 	if len(missing) > 0 {
 		blocked := messageOf(missing)
 		out.Blocked = &blocked
@@ -78,6 +85,9 @@ func (f *Feature) options(ctx context.Context, acc *ent.Account, in *rest.ID) (*
 	if out.Options, err = groupedOptions(ctx, f.DB, fits); err != nil {
 		return nil, err
 	}
+	if out.CarriedItems, err = f.carriedItems(ctx, in.ID, fits); err != nil {
+		return nil, err
+	}
 	return rest.OK(out)
 }
 
@@ -86,12 +96,26 @@ func groupedOptions(ctx context.Context, db *ent.Client, fits map[uuid.UUID]care
 	if err != nil {
 		return nil, err
 	}
+	order := orderOfFits(fits)
 	options := []OptionDTO{}
 	for _, t := range inUse {
-		options = append(options, optionsOf(t, fits[t.ID])...)
+		for _, option := range optionsOf(t, fits[t.ID]) {
+			option.Step, option.HasOrderBasis = order.step(t.ID), order.hasBasis(t.ID)
+			options = append(options, option)
+		}
 	}
 	slices.SortStableFunc(options, func(a, b OptionDTO) int {
-		return slices.Index(groupOrder, care.FitGroup(a.Group)) - slices.Index(groupOrder, care.FitGroup(b.Group))
+		byGroup := slices.Index(groupOrder, care.FitGroup(a.Group)) - slices.Index(groupOrder, care.FitGroup(b.Group))
+		switch {
+		case byGroup != 0:
+			return byGroup
+		case a.HasOrderBasis != b.HasOrderBasis && a.HasOrderBasis:
+			return -1
+		case a.HasOrderBasis != b.HasOrderBasis:
+			return 1
+		default:
+			return a.Step - b.Step
+		}
 	})
 	return options, nil
 }
@@ -102,6 +126,7 @@ func toGroupedExercises(options []OptionDTO) []schema.GroupedExercise {
 		grouped[i] = schema.GroupedExercise{
 			TechniqueID: option.TechniqueID, BodyRegion: option.BodyRegion, Name: option.Name,
 			ProcedureNumber: option.ProcedureNumber, Group: option.Group, Reasons: option.Reasons, NotStated: option.NotStated,
+			Prerequisites: option.Prerequisites, Step: option.Step, HasOrderBasis: option.HasOrderBasis,
 		}
 	}
 	return grouped
@@ -125,7 +150,8 @@ func toOption(t *ent.Technique, bodyRegion string, fit care.ExerciseFit) OptionD
 		TechniqueID: t.ID, BodyRegion: bodyRegion, Name: titleOn(t.Name, bodyRegion), Skill: string(t.Skill),
 		Reference: t.Reference, UsualTime: t.UsualTime, Group: string(cmp.Or(fit.Group, care.FitMissingData)),
 		Reasons: append([]string{}, fit.Reasons...), Causes: make([]CauseDTO, len(fit.Causes)),
-		NotStated: append([]string{}, fit.NotStated...),
+		NotStated: append([]string{}, fit.NotStated...), NeedsSelfCheck: fit.NeedsSelfCheck,
+		Prerequisites: append([]uuid.UUID{}, fit.After...),
 	}
 	if !fit.NeedsSelfCheck {
 		option.ProcedureNumber = t.Code

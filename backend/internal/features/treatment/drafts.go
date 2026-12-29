@@ -49,7 +49,7 @@ func (f *Feature) createDraft(ctx context.Context, acc *ent.Account, in *DraftIn
 		if err != nil {
 			return uuid.Nil, err
 		}
-		return draft.ID, storeItems(ctx, db, draft, fits, in.Body.Items)
+		return draft.ID, f.storeItems(ctx, db, draft, fits, in.Body.Items)
 	})
 	if err != nil {
 		return nil, err
@@ -161,7 +161,7 @@ func (f *Feature) changeDraft(ctx context.Context, acc *ent.Account, in *Redraft
 		if err != nil {
 			return err
 		}
-		if err := storeItems(ctx, db, next, fits, in.Body.Items); err != nil {
+		if err := f.storeItems(ctx, db, next, fits, in.Body.Items); err != nil {
 			return err
 		}
 		savedID = next.ID

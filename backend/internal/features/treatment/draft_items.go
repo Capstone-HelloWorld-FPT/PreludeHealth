@@ -9,8 +9,6 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
-	"preludehealth/backend/ent/guidelinechunk"
-	"preludehealth/backend/ent/guidelinerevision"
 	"preludehealth/backend/ent/roadmapcitation"
 	"preludehealth/backend/ent/roadmapitem"
 	"preludehealth/backend/ent/technique"
@@ -25,6 +23,7 @@ type ItemInput struct {
 	Frequency       string    `json:"frequency,omitempty" maxLength:"200"`
 	StopSigns       string    `json:"stop_signs,omitempty" maxLength:"1000"`
 	SafetyNote      string    `json:"safety_note,omitempty" maxLength:"1000" doc:"Approval needs it when the exercise needs caution"`
+	IsSelfChecked   bool      `json:"is_self_checked,omitempty" doc:"The doctor checked by hand what stands against it. Approval needs it for an exercise that no rule covers"`
 	IsHome          bool      `json:"is_home"`
 	HomeDays        []int     `json:"home_days,omitempty" maxItems:"7" doc:"From 1 for Monday to 7 for Sunday"`
 	HomeTimesPerDay *int      `json:"home_times_per_day,omitempty" minimum:"1" maximum:"10"`
@@ -41,7 +40,7 @@ type DraftItems struct {
 func (in ItemInput) toItem() *ent.RoadmapItem {
 	item := &ent.RoadmapItem{
 		TechniqueID: in.TechniqueID, BodyRegion: in.BodyRegion, Dose: textOrNil(in.Dose), Frequency: textOrNil(in.Frequency),
-		StopSigns: textOrNil(in.StopSigns), SafetyNote: textOrNil(in.SafetyNote), IsHome: in.IsHome, HomeDays: []int{},
+		StopSigns: textOrNil(in.StopSigns), SafetyNote: textOrNil(in.SafetyNote), IsSelfChecked: in.IsSelfChecked, IsHome: in.IsHome, HomeDays: []int{},
 	}
 	if in.IsHome {
 		item.HomeDays = append(item.HomeDays, in.HomeDays...)
@@ -60,7 +59,8 @@ func isDraftedAs(ctx context.Context, db *ent.Client, id uuid.UUID, wanted []Ite
 	}
 	for i, item := range items {
 		written := wanted[i].toItem()
-		if exerciseOf(item) != exerciseOf(written) || differs(item, written) {
+		isSameItem := exerciseOf(item) == exerciseOf(written) && item.IsSelfChecked == written.IsSelfChecked
+		if !isSameItem || differs(item, written) {
 			return false, nil
 		}
 		var passages []int64
@@ -74,7 +74,7 @@ func isDraftedAs(ctx context.Context, db *ent.Client, id uuid.UUID, wanted []Ite
 }
 
 // storeItems refuses exercises that the latest examination rules out, so nobody works on a draft that can't be approved.
-func storeItems(
+func (f *Feature) storeItems(
 	ctx context.Context, db *ent.Client, draft *ent.RoadmapVersion, fits map[uuid.UUID]care.ExerciseFit, wanted []ItemInput,
 ) error {
 	var before []*ent.RoadmapItem
@@ -120,13 +120,13 @@ func storeItems(
 		stored, err := db.RoadmapItem.Create().SetRoadmapVersionID(draft.ID).SetTechniqueID(t.ID).
 			SetBodyRegion(item.BodyRegion).SetTitle(item.Title).SetPosition(i + 1).SetChange(change).SetNillableDose(item.Dose).SetNillableFrequency(item.Frequency).
 			SetNillableStopSigns(item.StopSigns).SetFitGroup(group).SetNillableGroupReason(textOrNil(strings.Join(fit.Reasons, "\n"))).
-			SetNillableSafetyNote(item.SafetyNote).SetIsHome(item.IsHome).SetHomeDays(item.HomeDays).
+			SetNillableSafetyNote(item.SafetyNote).SetIsSelfChecked(item.IsSelfChecked).SetIsHome(item.IsHome).SetHomeDays(item.HomeDays).
 			SetNillableHomeTimesPerDay(item.HomeTimesPerDay).SetNillableHomeSupport(item.HomeSupport).
 			SetNillableHomeStopWhen(item.HomeStopWhen).Save(ctx)
 		if err != nil {
 			return err
 		}
-		if err := cite(ctx, db, stored.ID, in.PassageIDs, field); err != nil {
+		if err := f.cite(ctx, db, stored.ID, in.PassageIDs, field); err != nil {
 			return err
 		}
 	}
@@ -134,16 +134,16 @@ func storeItems(
 }
 
 // cite copies the quotes from the guidelines, never from the request.
-func cite(ctx context.Context, db *ent.Client, itemID uuid.UUID, passages []int64, field string) error {
+func (f *Feature) cite(ctx context.Context, db *ent.Client, itemID uuid.UUID, passages []int64, field string) error {
 	for _, id := range passages {
-		passage, err := db.GuidelineChunk.Query().Where(guidelinechunk.IDEQ(id), guidelinechunk.HasRevisionWith(
-			guidelinerevision.StatusEQ(guidelinerevision.StatusPublished))).Only(ctx)
-		if ent.IsNotFound(err) {
-			return rest.Invalid(field+".passage_ids", "Đoạn trích này không còn trong thư viện.")
-		}
+		found, err := f.passagesInForce(ctx, db, id)
 		if err != nil {
 			return err
 		}
+		if len(found) == 0 {
+			return rest.Invalid(field+".passage_ids", "Đoạn trích này không còn hiệu lực trong thư viện.")
+		}
+		passage := found[0]
 		err = db.RoadmapCitation.Create().SetRoadmapItemID(itemID).SetGuidelineChunkID(id).SetQuote(quoteOf(passage.Content)).
 			SetPage(passage.FirstPage).Exec(ctx)
 		if err != nil {

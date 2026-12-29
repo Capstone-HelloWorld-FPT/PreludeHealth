@@ -250,13 +250,16 @@ func (TreatmentConsent) Indexes() []ent.Index {
 }
 
 type GroupedExercise struct {
-	TechniqueID     uuid.UUID `json:"technique_id"`
-	BodyRegion      string    `json:"body_region"`
-	Name            string    `json:"name" doc:"With the limb"`
-	ProcedureNumber string    `json:"procedure_number"`
-	Group           string    `json:"group" enum:"suitable,caution,missing_data,not_yet,locked"`
-	Reasons         []string  `json:"reasons"`
-	NotStated       []string  `json:"not_stated" doc:"Which of locks and cautions the guideline leaves blank"`
+	TechniqueID     uuid.UUID   `json:"technique_id"`
+	BodyRegion      string      `json:"body_region"`
+	Name            string      `json:"name" doc:"With the limb"`
+	ProcedureNumber string      `json:"procedure_number"`
+	Group           string      `json:"group" enum:"suitable,caution,missing_data,not_yet,locked"`
+	Reasons         []string    `json:"reasons"`
+	NotStated       []string    `json:"not_stated" doc:"Which of locks and cautions the guideline leaves blank"`
+	Prerequisites   []uuid.UUID `json:"prerequisites"`
+	Step            int         `json:"step" doc:"Where it comes among the others, from 1"`
+	HasOrderBasis   bool        `json:"has_order_basis" doc:"False when the guideline doesn't place it among the others"`
 }
 
 // RoadmapChange is one exercise a therapist wants changed. The note is free text; the doctor writes the dose.

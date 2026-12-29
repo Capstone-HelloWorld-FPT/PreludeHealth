@@ -36,6 +36,7 @@ type RoadmapDTO struct {
 	ApprovedAt       *time.Time       `json:"approved_at"`
 
 	ExerciseGroups []schema.GroupedExercise `json:"exercise_groups,omitempty" doc:"Every exercise and its group when this was drafted. Only for the main doctor, and not in a list of versions"`
+	OrderWarnings  []string                 `json:"order_warnings,omitzero" doc:"Pairs of exercises the wrong way round. Shown and left out like exercise_groups"`
 }
 
 type ItemDTO struct {
@@ -58,6 +59,8 @@ type ItemDTO struct {
 	HomeStopWhen    *string       `json:"home_stop_when"`
 	IsLocked        bool          `json:"is_locked"`
 	Citations       []CitationDTO `json:"citations"`
+	IsDoctorAdded   bool          `json:"is_doctor_added" doc:"Chosen by the doctor without a passage of a guideline"`
+	IsSelfChecked   bool          `json:"is_self_checked" doc:"The doctor checked by hand what stands against it"`
 }
 
 type CitationDTO struct {
@@ -83,10 +86,23 @@ func (f *Feature) showRoadmap(ctx context.Context, actor care.Actor, id uuid.UUI
 	if err != nil {
 		return nil, err
 	}
-	if seesDrafts(actor) {
-		dto.ExerciseGroups = version.ExerciseGroups
+	if err := f.addGroups(ctx, actor, version, &dto); err != nil {
+		return nil, err
 	}
 	return rest.OK(roadmapBody{dto})
+}
+
+func (f *Feature) addGroups(ctx context.Context, actor care.Actor, version *ent.RoadmapVersion, dto *RoadmapDTO) error {
+	if !seesDrafts(actor) {
+		return nil
+	}
+	items, err := itemsOf(ctx, f.DB, version.ID)
+	if err != nil {
+		return err
+	}
+	dto.ExerciseGroups = version.ExerciseGroups
+	dto.OrderWarnings = orderOfGroups(version.ExerciseGroups).warnings(items)
+	return nil
 }
 
 // toDTO needs the approver loaded.
@@ -154,6 +170,7 @@ func (f *Feature) itemDTOs(ctx context.Context, v *ent.RoadmapVersion) ([]ItemDT
 			IsHome: limits.allowAtHome(item), HomeDays: item.HomeDays, HomeTimesPerDay: item.HomeTimesPerDay,
 			HomeSupport: item.HomeSupport, HomeStopWhen: item.HomeStopWhen,
 			IsLocked: limits.locked[item.ID], Citations: citations[item.ID],
+			IsDoctorAdded: len(citations[item.ID]) == 0, IsSelfChecked: item.IsSelfChecked,
 		}
 		if out[i].Citations == nil {
 			out[i].Citations = []CitationDTO{}
@@ -335,8 +352,8 @@ func (f *Feature) version(ctx context.Context, acc *ent.Account, in *rest.ID) (*
 	if out.Version, err = f.toDTO(ctx, version); err != nil {
 		return nil, err
 	}
-	if seesDrafts(actor) {
-		out.Version.ExerciseGroups = version.ExerciseGroups
+	if err := f.addGroups(ctx, actor, version, &out.Version); err != nil {
+		return nil, err
 	}
 	return rest.OK(out)
 }

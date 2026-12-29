@@ -193,3 +193,88 @@ func TestTheDoctorHearsOfADraftOnce(t *testing.T) {
 	drafts := other.db.RoadmapVersion.Query().Where(roadmapversion.EpisodeIDEQ(other.episode)).CountX(ctx)
 	other.check(drafts == 0 && other.hears(other.doctor, "roadmap.drafted") == 0, "a draft or a notice was left behind")
 }
+
+func TestTheSuggestedOrderFollowsTheGuideline(t *testing.T) {
+	a := newClinicApp(t)
+	p := a.treat()
+	of := a.useExercises("45")
+	p.post(p.doctor, p.path("/examinations"), p.examination(M{"findings": answers(nil), "outpatient_fitness": fitness(nil)})).want(201)
+
+	steps := map[string]float64{"35": 1, "36": 2, "37": 2, "32": 3, "45": 4, "42": 1}
+	last := 0.0
+	for _, option := range p.get(p.doctor, p.path("/exercise-options")).want(200).get("options").([]any) {
+		exercise := option.(map[string]any)
+		code, step, hasBasis := exercise["procedure_number"].(string), exercise["step"].(float64), exercise["has_order_basis"].(bool)
+		if want, isAsked := steps[code]; isAsked {
+			a.check(step == want, "exercise "+code+" is on the wrong step")
+			a.check(hasBasis == (code != "42"), "exercise "+code+" has the wrong basis")
+		}
+		if hasBasis {
+			a.check(step >= last, "the exercises aren't in the suggested order")
+			last = step
+		}
+	}
+
+	backwards := p.newDraft(everyDay(of["37"]), everyDay(of["35"]))
+	draft := p.post(p.doctor, p.path("/roadmap-drafts"), backwards).want(201).has("roadmap.order_warnings", 1).
+		is("roadmap.order_warnings.0", "Đứng giữ thăng bằng đang xếp trước Ngồi giữ thăng bằng.").id("roadmap.id")
+	inOrder := M{"items": []M{everyDay(of["35"]), everyDay(of["37"])}}
+	draft = p.put(p.doctor, itemsPath(draft), inOrder).want(200).has("roadmap.order_warnings", 0).id("roadmap.id")
+	draft = p.put(p.doctor, itemsPath(draft), M{"items": backwards["items"]}).want(200).id("roadmap.id")
+	p.approve(draft).want(200)
+}
+
+func TestAnExerciseWithoutASourceIsMarkedAsTheDoctorsOwn(t *testing.T) {
+	p, sitting := drafting(t)
+	passage, revision := p.passage()
+	item := M{"technique_id": sitting, "dose": "5 phút", "is_home": false}
+	draft := p.post(p.doctor, p.path("/roadmap-drafts"), p.newDraft(item)).want(201).
+		is("roadmap.items.0.is_doctor_added", true).id("roadmap.id")
+	item["passage_ids"] = []int64{passage}
+	draft = p.put(p.doctor, itemsPath(draft), M{"items": []M{item}}).want(200).
+		is("roadmap.items.0.is_doctor_added", false).id("roadmap.id")
+
+	day := p.clinic.Today()
+	newer := p.db.Guideline.Create().SetDocumentNumber("99/QĐ-BYT").SetTitle("Thay thế").SetKind("procedure").
+		SetIssuedOn(day).SetIssuedYear(day.Year()).SetEffectiveOn(day).SaveX(ctx)
+	p.db.GuidelineRelation.Create().SetGuidelineID(newer.ID).SetTargetID(revision.GuidelineID).SetKind("replaces").ExecX(ctx)
+	item["dose"] = "10 phút"
+	p.put(p.doctor, itemsPath(draft), M{"items": []M{item}}).want(422)
+}
+
+func TestAnExerciseWithoutARuleNeedsTheDoctorsOwnCheck(t *testing.T) {
+	a := newClinicApp(t)
+	p := a.treat()
+	a.useExercises()
+	p.post(p.doctor, p.path("/examinations"), p.examination(M{"findings": answers(nil), "outpatient_fitness": fitness(nil)})).want(201)
+	item := M{"technique_id": a.technique("Tập ở bể bơi"), "dose": "5 phút", "is_home": false, "safety_note": "Có người đỡ"}
+	draft := p.post(p.doctor, p.path("/roadmap-drafts"), p.newDraft(item)).want(201).
+		is("roadmap.items.0.group", "caution").is("roadmap.items.0.is_self_checked", false).id("roadmap.id")
+	p.approve(draft).refused("self_check_missing")
+	item["is_self_checked"] = true
+	draft = p.put(p.doctor, itemsPath(draft), M{"items": []M{item}}).want(200).
+		is("roadmap.items.0.is_self_checked", true).id("roadmap.id")
+	p.approve(draft).want(200)
+}
+
+func TestANewExaminationKeepsWhatTheDoctorWrote(t *testing.T) {
+	p, sitting := drafting(t)
+	standing := p.technique("Tập đứng")
+	p.group(care.FitSuitable, standing)
+	passage, revision := p.passage()
+	cited := M{"technique_id": sitting, "dose": "5 phút", "is_home": false, "passage_ids": []int64{passage}}
+	p.post(p.doctor, p.path("/roadmap-drafts"), p.newDraft(cited, M{"technique_id": standing, "dose": "3 phút", "is_home": false})).want(201)
+	options := p.path("/exercise-options")
+	p.get(p.doctor, options).want(200).has("carried_items", 0)
+
+	p.post(p.doctor, p.path("/examinations"), p.examination(nil)).want(201)
+	p.get(p.doctor, options).want(200).has("carried_items", 2).has("carried_items.0.citations", 1).is("carried_items.0.dose", "5 phút")
+	p.group(care.FitLocked, standing)
+	revision.Update().SetStatus("archived").ExecX(ctx)
+	p.get(p.doctor, options).want(200).has("carried_items", 1).is("carried_items.0.technique_id", sitting).
+		has("carried_items.0.citations", 0).is("carried_items.0.is_doctor_added", true)
+
+	draft := p.post(p.doctor, p.path("/roadmap-drafts"), p.newDraft(M{"technique_id": sitting, "is_home": false})).want(201).id("roadmap.id")
+	p.decide(p.doctor, draft, M{"approved": false, "reason": "Làm lại"}).want(200)
+	p.get(p.doctor, options).want(200).has("carried_items", 0)
+}
