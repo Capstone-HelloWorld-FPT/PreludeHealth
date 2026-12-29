@@ -3,6 +3,7 @@ import type { LinkProps } from "@tanstack/react-router"
 import {
   BookOpenTextIcon,
   CalendarClockIcon,
+  DatabaseIcon,
   HouseIcon,
   LayoutDashboardIcon,
   MessageSquareWarningIcon,
@@ -56,6 +57,17 @@ const areas: Array<Area> = [
       "complaints.manage",
       "complaints.clinical.answer",
       "complaints.head.answer",
+    ],
+  },
+  {
+    to: "/data-requests",
+    label: "Yêu cầu dữ liệu",
+    icon: DatabaseIcon,
+    permissions: [
+      "data_requests.receive",
+      "data_requests.manage",
+      "data_requests.clinical.answer",
+      "patients.roadmaps.approve",
     ],
   },
   {

@@ -1,0 +1,75 @@
+import { useId, useState } from "react"
+
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import {
+  Choice,
+  Labelled,
+  TextField,
+  dataRequestKindLabels,
+} from "@/features/home"
+import type {
+  DataRequest,
+  DataRequestAbout,
+  DataRequestKind,
+} from "@/features/home"
+
+import { partsOf } from "./parts"
+
+export function useRequestFields(
+  initial: { kind?: DataRequestKind; about?: DataRequestAbout } = {}
+) {
+  const [kind, setKind] = useState<DataRequestKind | "">(initial.kind ?? "")
+  const [about, setAbout] = useState<DataRequestAbout | null>(
+    initial.about ?? null
+  )
+  const [details, setDetails] = useState("")
+  const kindId = useId()
+
+  return (subject: DataRequest["subject"]) => {
+    const parts = partsOf(subject)
+    const chosen = about && about in parts ? about : null
+    return {
+      body:
+        kind && chosen && details.trim()
+          ? { subject, kind, about: chosen, details }
+          : null,
+      fields: (
+        <>
+          <Labelled label="Yêu cầu" htmlFor={kindId}>
+            <NativeSelect
+              id={kindId}
+              required
+              className="w-full"
+              value={kind}
+              onChange={(event) =>
+                setKind(event.target.value as DataRequestKind)
+              }
+            >
+              <NativeSelectOption value="" disabled>
+                Chọn loại yêu cầu
+              </NativeSelectOption>
+              {Object.entries(dataRequestKindLabels).map(([value, label]) => (
+                <NativeSelectOption key={value} value={value}>
+                  {label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Labelled>
+          <Choice
+            label="Phần dữ liệu"
+            required
+            options={parts}
+            value={chosen}
+            onChange={setAbout}
+          />
+          <TextField
+            label="Nội dung yêu cầu"
+            required
+            value={details}
+            onChange={setDetails}
+          />
+        </>
+      ),
+    }
+  }
+}

@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import {
   Group,
+  LoadFailure,
   complaintCategoryLabels,
   complaintStatusLabels,
   formatShortDay,
@@ -13,7 +14,7 @@ import type { Complaint } from "@/features/home"
 
 import { complaintQueries } from "../api/complaints"
 import { SendComplaintDialog } from "./send-complaint-dialog"
-import { CalendarNote, LoadFailure } from "./shared"
+import { CalendarNote } from "./shared"
 
 export function MyComplaints() {
   const query = useInfiniteQuery(complaintQueries.mine())

@@ -4,15 +4,18 @@ import { useInfiniteQuery } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { FormError, Labelled, formatBirthDate } from "@/features/home"
-import { patientQueries } from "@/features/patients"
-import type { Patient } from "@/features/patients"
+
+import { patientQueries } from "../api/patients"
+import type { Patient } from "../api/patients"
 
 const SHOWN = 5
 
 export function PatientPicker({
+  label,
   value,
   onChange,
 }: {
+  label: string
   value: Patient | null
   onChange: (patient: Patient | null) => void
 }) {
@@ -27,7 +30,9 @@ export function PatientPicker({
   if (value) {
     return (
       <p className="flex items-center justify-between gap-3 px-1">
-        <span>Người bệnh liên quan: {value.full_name}</span>
+        <span>
+          {label}: {value.full_name}
+        </span>
         <Button
           type="button"
           variant="ghost"
@@ -42,7 +47,7 @@ export function PatientPicker({
 
   return (
     <div>
-      <Labelled label="Người bệnh liên quan (nếu có)" htmlFor={id}>
+      <Labelled label={label} htmlFor={id}>
         <Input
           id={id}
           type="search"

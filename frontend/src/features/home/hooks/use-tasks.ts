@@ -62,6 +62,12 @@ export function useTasks(
       "complaints.head.answer",
       "complaints.manage"
     ),
+    dataRequests: may(
+      "data_requests.receive",
+      "data_requests.manage",
+      "data_requests.clinical.answer",
+      "patients.roadmaps.approve"
+    ),
   }
 
   const breaches = useQuery({
@@ -106,6 +112,10 @@ export function useTasks(
   const complaints = useQuery({
     ...homeQueries.openComplaints(),
     ...loggedOptions(maySee.complaints),
+  })
+  const dataRequests = useQuery({
+    ...homeQueries.openDataRequests(),
+    ...loggedOptions(maySee.dataRequests),
   })
 
   const tasks: Array<Task> = []
@@ -166,6 +176,11 @@ export function useTasks(
     const since = item.received_on
     tasks.push({ kind: "complaint", id: item.id, since, item })
   }
+  for (const item of dataRequests.data ?? []) {
+    if (!item.actions.includes("answer")) continue
+    const since = item.received_on
+    tasks.push({ kind: "data_request", id: item.id, since, item })
+  }
   tasks.sort((a, b) => Date.parse(a.since) - Date.parse(b.since))
 
   const leaks = (breaches.data ?? [])
@@ -198,6 +213,7 @@ export function useTasks(
     ["lộ trình và giai đoạn", waiting],
     ["khiếu nại", complaints],
     ["việc điều trị cần quyết", clinicConsents],
+    ["yêu cầu về dữ liệu", dataRequests],
   ]
   const failed = lists.filter(([, query]) => query.isError)
 
@@ -218,7 +234,8 @@ export function useTasks(
         maySee.changes ||
         maySee.closures ||
         maySee.clinicConsents ||
-        maySee.complaints),
+        maySee.complaints ||
+        maySee.dataRequests),
   }
 }
 

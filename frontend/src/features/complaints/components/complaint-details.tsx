@@ -1,11 +1,5 @@
-import { Fact, formatMoment } from "@/features/home"
+import { Fact, formatMoment, toldViaLabels } from "@/features/home"
 import type { Complaint, ToldVia } from "@/features/home"
-
-export const toldViaLabels: Record<ToldVia, string> = {
-  app: "Trong ứng dụng",
-  phone: "Điện thoại",
-  paper: "Bằng giấy",
-}
 
 const told = (at: string | null, via: ToldVia | null) =>
   [at && formatMoment(at), via && toldViaLabels[via].toLowerCase()]

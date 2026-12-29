@@ -5,6 +5,9 @@ import type {
   ClinicalStage,
   Complaint,
   ComplaintCategory,
+  DataRequest,
+  DataRequestAbout,
+  DataRequestKind,
   DayEntry,
   DayStatus,
   ExerciseResult,
@@ -137,5 +140,27 @@ export const complaintCategoryLabels: Record<ComplaintCategory, string> = {
 export const complaintStatusLabels: Record<Complaint["status"], string> = {
   received: "Mới nhận",
   acknowledged: "Đang xử lý",
+  answered: "Đã trả lời",
+}
+
+export const dataRequestKindLabels: Record<DataRequestKind, string> = {
+  access: "Xem dữ liệu",
+  correct: "Sửa dữ liệu",
+  provide: "Cung cấp bản sao",
+  restrict: "Hạn chế xử lý",
+  object: "Phản đối xử lý",
+  erase: "Xóa dữ liệu",
+}
+
+export const dataRequestAboutLabels: Record<DataRequestAbout, string> = {
+  administrative: "Hành chính",
+  clinical: "Chuyên môn",
+  account: "Tài khoản",
+  files: "Ảnh và tệp",
+}
+
+export const dataRequestStatusLabels: Record<DataRequest["status"], string> = {
+  received: "Mới nhận",
+  in_progress: "Đang xử lý",
   answered: "Đã trả lời",
 }

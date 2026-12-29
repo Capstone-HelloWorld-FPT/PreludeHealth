@@ -1,10 +1,4 @@
-import { Button } from "@/components/ui/button"
-import {
-  Choice,
-  GroupNote,
-  complaintCategoryLabels,
-  errorMessage,
-} from "@/features/home"
+import { Choice, GroupNote, complaintCategoryLabels } from "@/features/home"
 import type { ComplaintCategory } from "@/features/home"
 
 import type { Calendar } from "../api/complaints"
@@ -55,27 +49,6 @@ export function CalendarNote({ calendar }: { calendar?: Calendar }) {
       {calendar === "none"
         ? "Hạn chưa trừ ngày nghỉ."
         : "Hạn đang tính theo ngày nghỉ mẫu."}
-    </GroupNote>
-  )
-}
-
-export function LoadFailure({
-  error,
-  onRetry,
-}: {
-  error: unknown
-  onRetry: () => void
-}) {
-  return (
-    <GroupNote
-      isAlert
-      action={
-        <Button variant="outline" size="sm" onClick={onRetry}>
-          Thử lại
-        </Button>
-      }
-    >
-      {errorMessage(error)}
     </GroupNote>
   )
 }

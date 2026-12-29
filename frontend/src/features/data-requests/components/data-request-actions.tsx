@@ -1,0 +1,230 @@
+import { useId, useState } from "react"
+
+import { Checkbox } from "@/components/ui/checkbox"
+import { Input } from "@/components/ui/input"
+import {
+  Choice,
+  Labelled,
+  StepForm,
+  TextField,
+  addDays,
+  clinicToday,
+  useChange,
+  useToldVia,
+} from "@/features/home"
+import type {
+  DataRequest,
+  DataRequestAction,
+  DataRequestHandler,
+  DataRequestOutcome,
+} from "@/features/home"
+
+import { outcomeLabels } from "./data-request-details"
+import { ReassignForm } from "./reassign-form"
+
+export type StepProps = {
+  request: DataRequest
+  onDone: () => void
+  onBack: () => void
+}
+
+export function ActionForm({
+  action,
+  ...props
+}: StepProps & { action: DataRequestAction }) {
+  switch (action) {
+    case "acknowledge":
+      return <AcknowledgeForm {...props} />
+    case "answer":
+      return <AnswerForm {...props} />
+    case "extend":
+      return <ExtendForm {...props} />
+    case "reassign":
+      return <ReassignForm {...props} />
+  }
+}
+
+export function useStep(
+  { request, onDone }: StepProps,
+  step: "acknowledgement" | "handler" | "extension" | "answer",
+  success: string
+) {
+  const change = useChange({ success, onDone })
+  return {
+    ...change,
+    send: (body: Record<string, unknown>) =>
+      change.mutate({
+        method: "PUT",
+        path: `/api/data-requests/${request.id}/${step}`,
+        body,
+      }),
+  }
+}
+
+function useToldRequester({ details, channel }: DataRequest) {
+  return useToldVia(
+    "Báo người yêu cầu qua",
+    details ? details.can_tell_in_app : channel === "app"
+  )
+}
+
+function AcknowledgeForm(props: StepProps) {
+  const { request } = props
+  const step = useStep(props, "acknowledgement", "Đã ghi cách làm.")
+  const toldVia = useToldRequester(request)
+  const isClinical = request.about === "clinical"
+  const [plan, setPlan] = useState(request.details?.plan ?? "")
+  const [handler, setHandler] = useState<DataRequestHandler>(request.handler)
+  const [needsOutsideParty, setNeedsOutsideParty] = useState(
+    request.needs_outside_party
+  )
+
+  return (
+    <StepForm
+      error={step.error}
+      isDisabled={step.isPending || (!!request.details && !plan.trim())}
+      submit="Ghi cách làm"
+      onBack={props.onBack}
+      onSubmit={() =>
+        step.send({
+          plan: request.details ? plan : undefined,
+          handler,
+          needs_outside_party: needsOutsideParty,
+          told_via: toldVia.value,
+        })
+      }
+    >
+      {request.details ? (
+        <TextField
+          label="Phòng khám sẽ làm thế nào"
+          hint="Người yêu cầu đọc được."
+          required
+          value={plan}
+          onChange={setPlan}
+        />
+      ) : (
+        <p>
+          Bạn không đọc được nội dung, nên người yêu cầu chỉ nhận một câu báo
+          rằng bác sĩ sẽ xử lý trong hạn.
+        </p>
+      )}
+      {!isClinical && (
+        <Choice
+          label="Người xử lý"
+          options={{ reception: "Lễ tân", admin: "Quản trị" }}
+          value={handler as "reception" | "admin"}
+          onChange={setHandler}
+        />
+      )}
+      <label className="flex cursor-pointer items-center gap-3 px-3 text-sm">
+        <Checkbox
+          checked={needsOutsideParty}
+          disabled={request.needs_outside_party}
+          onCheckedChange={setNeedsOutsideParty}
+        />
+        Cần bên khác cùng làm (luật cho thêm ngày)
+      </label>
+      {toldVia.field}
+    </StepForm>
+  )
+}
+
+function ExtendForm(props: StepProps) {
+  const { request } = props
+  const step = useStep(props, "extension", "Đã hẹn ngày làm xong mới.")
+  const toldVia = useToldRequester(request)
+  const [reason, setReason] = useState("")
+  const [newDueOn, setNewDueOn] = useState("")
+  const dateId = useId()
+  const afterDue = addDays(request.due_on, 1)
+  const today = clinicToday()
+
+  return (
+    <StepForm
+      error={step.error}
+      isDisabled={step.isPending || !reason.trim() || !newDueOn}
+      submit="Gia hạn"
+      onBack={props.onBack}
+      onSubmit={() =>
+        step.send({ reason, new_due_on: newDueOn, told_via: toldVia.value })
+      }
+    >
+      <Labelled
+        label="Ngày làm xong mới"
+        htmlFor={dateId}
+        hint="Chỉ gia hạn được một lần."
+      >
+        <Input
+          id={dateId}
+          type="date"
+          required
+          min={afterDue > today ? afterDue : today}
+          max={request.extendable_until ?? undefined}
+          value={newDueOn}
+          onChange={(event) => setNewDueOn(event.target.value)}
+        />
+      </Labelled>
+      <TextField
+        label="Lý do"
+        hint="Người yêu cầu đọc được lý do này."
+        required
+        value={reason}
+        onChange={setReason}
+      />
+      {toldVia.field}
+    </StepForm>
+  )
+}
+
+function AnswerForm(props: StepProps) {
+  const { request } = props
+  const step = useStep(props, "answer", "Đã ghi câu trả lời.")
+  const toldVia = useToldRequester(request)
+  const isErasure = request.kind === "erase"
+  const [outcome, setOutcome] = useState<DataRequestOutcome | null>(null)
+  const [answer, setAnswer] = useState("")
+  const [erasesAvatar, setErasesAvatar] = useState(false)
+  const { done, ...partly } = outcomeLabels
+  const outcomes = (isErasure ? partly : outcomeLabels) as typeof outcomeLabels
+  const mayErase =
+    outcome !== "refused" && request.details?.erasable.includes("avatar")
+
+  return (
+    <StepForm
+      error={step.error}
+      isDisabled={step.isPending || !outcome || !answer.trim()}
+      submit="Gửi câu trả lời"
+      onBack={props.onBack}
+      onSubmit={() =>
+        step.send({
+          outcome,
+          answer,
+          told_via: toldVia.value,
+          erase: mayErase && erasesAvatar ? ["avatar"] : undefined,
+        })
+      }
+    >
+      <Choice
+        label="Kết quả"
+        required
+        options={outcomes}
+        value={outcome}
+        onChange={setOutcome}
+      />
+      {mayErase && (
+        <label className="flex cursor-pointer items-center gap-3 px-3 text-sm">
+          <Checkbox checked={erasesAvatar} onCheckedChange={setErasesAvatar} />
+          Xóa ảnh đại diện khi gửi (không khôi phục được)
+        </label>
+      )}
+      <TextField
+        label="Câu trả lời"
+        hint="Đã gửi thì không sửa được."
+        required
+        value={answer}
+        onChange={setAnswer}
+      />
+      {toldVia.field}
+    </StepForm>
+  )
+}

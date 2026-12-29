@@ -353,9 +353,64 @@ export type Task =
   | TaskOf<"breach", DataBreach>
   | TaskOf<"closure", Closure>
   | TaskOf<"complaint", Complaint>
+  | TaskOf<"data_request", DataRequest>
 
 /** A task with a form of its own, instead of a page. */
-export type DialogTask = Exclude<Task, { kind: "assessment" | "complaint" }>
+export type DialogTask = Exclude<
+  Task,
+  { kind: "assessment" | "complaint" | "data_request" }
+>
+
+export type DataRequestKind =
+  "access" | "correct" | "provide" | "restrict" | "object" | "erase"
+
+export type DataRequestAbout =
+  "administrative" | "clinical" | "account" | "files"
+
+export type DataRequestHandler = "reception" | "main_doctor" | "admin"
+
+export type DataRequestAction = "acknowledge" | "reassign" | "extend" | "answer"
+
+export type DataRequestOutcome = "done" | "partly_done" | "refused"
+
+export type DataRequest = {
+  id: string
+  channel: "app" | "counter"
+  subject: "patient" | "account"
+  kind: DataRequestKind
+  about: DataRequestAbout
+  received_on: string
+  ack_due_on: string
+  due_on: string
+  needs_outside_party: boolean
+  extended_due_on: string | null
+  status: "received" | "in_progress" | "answered"
+  handler: DataRequestHandler
+  is_overdue: boolean
+  actions: Array<DataRequestAction>
+  extendable_until: string | null
+  details?: {
+    requester_kind: "patient" | "representative" | "account_owner"
+    requester_name: string
+    can_tell_in_app: boolean
+    patient?: { id: string; full_name: string; date_of_birth: string | null }
+    account?: { id: number; full_name: string }
+    content: string
+    plan: string | null
+    acknowledged_at: string | null
+    acknowledged_via: ToldVia | null
+    extension_reason: string | null
+    extension_told_via: ToldVia | null
+    outcome: DataRequestOutcome | null
+    answer: string | null
+    answered_at: string | null
+    answered_via: ToldVia | null
+    handler_reason: string | null
+    kept: Array<{ code: string; name: string; reason: string; basis: string }>
+    erased: Array<"avatar">
+    erasable: Array<"avatar">
+  }
+}
 
 export type ComplaintCategory = "clinical" | "administrative"
 
