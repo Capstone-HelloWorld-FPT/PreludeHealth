@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"preludehealth/backend/ent/clinicalfinding"
 	"preludehealth/backend/ent/roadmapversion"
 	"preludehealth/backend/ent/visit"
 	"preludehealth/backend/internal/platform/care"
@@ -99,6 +100,27 @@ func TestAnExaminationMustBeComplete(t *testing.T) {
 	// Without a stroke there's nothing to stage, and nothing to treat.
 	record(M{"is_stroke": false}).want(201).is("examination.clinical_stage", nil).is("examination.onset_at", nil)
 	p.approve(p.draft(a.technique("Tập ngồi"))).refused("not_stroke")
+}
+
+func TestFindingsNameTheirRegion(t *testing.T) {
+	a := newApp(t)
+	p := a.treat()
+	path := p.path("/examinations")
+	a.post(p.doctor, path, p.examination(M{"findings": []M{{"factor_code": "open_wound", "answer": "yes"}}})).want(422)
+	findings := []M{
+		{"factor_code": "muscle_strength", "answer": "graded", "body_region": "left_arm", "grade": 2},
+		{"factor_code": "muscle_strength", "answer": "graded", "body_region": "right_arm", "grade": 5},
+		{"factor_code": "unhealed_fracture", "answer": "yes", "body_region": "spine"},
+		{"factor_code": "unhealed_fracture", "answer": "yes", "body_region": "pelvis"},
+	}
+	a.post(p.doctor, path, p.examination(M{"findings": findings})).want(201).has("examination.findings", 4).
+		is("examination.findings.0.factor_code", "muscle_strength").is("examination.findings.2.factor_code", "unhealed_fracture")
+	strengths := a.db.ClinicalFinding.Query().Where(clinicalfinding.FactorCodeEQ("muscle_strength")).AllX(ctx)
+	grades := map[string]int{}
+	for _, strength := range strengths {
+		grades[*strength.BodyRegion] = *strength.Grade
+	}
+	a.check(grades["left_arm"] == 2 && grades["right_arm"] == 5, "the arms lost their own grades")
 }
 
 func TestAnEmergencyPausesTheRoadmap(t *testing.T) {

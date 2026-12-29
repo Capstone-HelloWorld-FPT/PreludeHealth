@@ -2,7 +2,6 @@ package treatment
 
 import (
 	"context"
-	"slices"
 	"strings"
 	"time"
 
@@ -75,7 +74,7 @@ type ExamineInput struct {
 		MRS                  *int           `json:"mrs,omitempty" minimum:"0" maximum:"6"`
 		Barthel              *int           `json:"barthel,omitempty" minimum:"0" maximum:"100" multipleOf:"5"`
 		FIM                  *int           `json:"fim,omitempty" minimum:"18" maximum:"126" doc:"Only together with barthel"`
-		Findings             []FindingInput `json:"findings" doc:"What isn't listed is unknown"`
+		Findings             []FindingInput `json:"findings" maxItems:"200" doc:"What isn't listed is unknown"`
 		OutpatientFitness    *FitnessInput  `json:"outpatient_fitness,omitempty" doc:"Only the main doctor decides it"`
 	}
 }
@@ -115,10 +114,8 @@ func (f *Feature) checkExamination(ctx context.Context, actor care.Actor, in *Ex
 	if body.FIM != nil && body.Barthel == nil {
 		return rest.Invalid("barthel", "Hãy chấm điểm Barthel cùng với FIM.")
 	}
-	for i, finding := range body.Findings {
-		if slices.ContainsFunc(body.Findings[:i], func(it FindingInput) bool { return it.FactorCode == finding.FactorCode }) {
-			return rest.Invalid("findings", "Mỗi câu hỏi chỉ trả lời một lần.")
-		}
+	if err := checkFindings(body.Findings); err != nil {
+		return err
 	}
 	if actor.Is(care.CoveringDoctor) && body.VisitID == nil {
 		return rest.Invalid("visit_id", "Hãy chọn lịch khám bạn khám thay.")

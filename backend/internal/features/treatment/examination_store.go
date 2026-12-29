@@ -68,12 +68,7 @@ func (f *Feature) storeExamination(
 	if err != nil {
 		return uuid.Nil, err
 	}
-	err = db.ClinicalFinding.MapCreateBulk(body.Findings, func(create *ent.ClinicalFindingCreate, i int) {
-		it := body.Findings[i]
-		create.SetClinicalRecordID(record.ID).SetFactorCode(it.FactorCode).SetValue(it.Answer).
-			SetNillableBodyRegion(it.BodyRegion).SetExaminedOn(f.Today())
-	}).Exec(ctx)
-	if err != nil {
+	if err := f.storeFindings(ctx, db, record.ID, body.Findings); err != nil {
 		return uuid.Nil, err
 	}
 	assessment, err := f.storeAssessment(ctx, db, actor, record, in, staging)
