@@ -2,6 +2,7 @@ package treatment
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"maps"
 	"slices"
@@ -52,13 +53,14 @@ func (f *Feature) UpdateSources(ctx context.Context) error {
 			return err
 		}
 	}
+	var failures []error
 	for versionID, citationIDs := range lost {
 		if err := f.loseSources(ctx, versionID, citationIDs); err != nil {
 			slog.ErrorContext(ctx, "a roadmap whose source changed could not be updated", "roadmap_version_id", versionID, "err", err)
-			return err
+			failures = append(failures, err)
 		}
 	}
-	return nil
+	return errors.Join(failures...)
 }
 
 func citedPassages(citations []*ent.RoadmapCitation) []int64 {
