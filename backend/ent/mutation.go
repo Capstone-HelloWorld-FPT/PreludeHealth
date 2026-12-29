@@ -39403,6 +39403,7 @@ type RepresentativeMutation struct {
 	phone                *string
 	ended_at             *time.Time
 	end_reason           *representative.EndReason
+	end_note             *string
 	created_at           *time.Time
 	clearedFields        map[string]struct{}
 	patient              *uuid.UUID
@@ -40235,6 +40236,55 @@ func (m *RepresentativeMutation) ResetEndReason() {
 	delete(m.clearedFields, representative.FieldEndReason)
 }
 
+// SetEndNote sets the "end_note" field.
+func (m *RepresentativeMutation) SetEndNote(s string) {
+	m.end_note = &s
+}
+
+// EndNote returns the value of the "end_note" field in the mutation.
+func (m *RepresentativeMutation) EndNote() (r string, exists bool) {
+	v := m.end_note
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEndNote returns the old "end_note" field's value of the Representative entity.
+// If the Representative object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RepresentativeMutation) OldEndNote(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEndNote is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEndNote requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEndNote: %w", err)
+	}
+	return oldValue.EndNote, nil
+}
+
+// ClearEndNote clears the value of the "end_note" field.
+func (m *RepresentativeMutation) ClearEndNote() {
+	m.end_note = nil
+	m.clearedFields[representative.FieldEndNote] = struct{}{}
+}
+
+// EndNoteCleared returns if the "end_note" field was cleared in this mutation.
+func (m *RepresentativeMutation) EndNoteCleared() bool {
+	_, ok := m.clearedFields[representative.FieldEndNote]
+	return ok
+}
+
+// ResetEndNote resets all changes to the "end_note" field.
+func (m *RepresentativeMutation) ResetEndNote() {
+	m.end_note = nil
+	delete(m.clearedFields, representative.FieldEndNote)
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (m *RepresentativeMutation) SetCreatedAt(t time.Time) {
 	m.created_at = &t
@@ -40493,7 +40543,7 @@ func (m *RepresentativeMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *RepresentativeMutation) Fields() []string {
-	fields := make([]string, 0, 16)
+	fields := make([]string, 0, 17)
 	if m.patient != nil {
 		fields = append(fields, representative.FieldPatientID)
 	}
@@ -40539,6 +40589,9 @@ func (m *RepresentativeMutation) Fields() []string {
 	if m.end_reason != nil {
 		fields = append(fields, representative.FieldEndReason)
 	}
+	if m.end_note != nil {
+		fields = append(fields, representative.FieldEndNote)
+	}
 	if m.created_at != nil {
 		fields = append(fields, representative.FieldCreatedAt)
 	}
@@ -40580,6 +40633,8 @@ func (m *RepresentativeMutation) Field(name string) (ent.Value, bool) {
 		return m.EndedBy()
 	case representative.FieldEndReason:
 		return m.EndReason()
+	case representative.FieldEndNote:
+		return m.EndNote()
 	case representative.FieldCreatedAt:
 		return m.CreatedAt()
 	}
@@ -40621,6 +40676,8 @@ func (m *RepresentativeMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldEndedBy(ctx)
 	case representative.FieldEndReason:
 		return m.OldEndReason(ctx)
+	case representative.FieldEndNote:
+		return m.OldEndNote(ctx)
 	case representative.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
 	}
@@ -40737,6 +40794,13 @@ func (m *RepresentativeMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetEndReason(v)
 		return nil
+	case representative.FieldEndNote:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEndNote(v)
+		return nil
 	case representative.FieldCreatedAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -40816,6 +40880,9 @@ func (m *RepresentativeMutation) ClearedFields() []string {
 	if m.FieldCleared(representative.FieldEndReason) {
 		fields = append(fields, representative.FieldEndReason)
 	}
+	if m.FieldCleared(representative.FieldEndNote) {
+		fields = append(fields, representative.FieldEndNote)
+	}
 	return fields
 }
 
@@ -40869,6 +40936,9 @@ func (m *RepresentativeMutation) ClearField(name string) error {
 	case representative.FieldEndReason:
 		m.ClearEndReason()
 		return nil
+	case representative.FieldEndNote:
+		m.ClearEndNote()
+		return nil
 	}
 	return fmt.Errorf("unknown Representative nullable field %s", name)
 }
@@ -40921,6 +40991,9 @@ func (m *RepresentativeMutation) ResetField(name string) error {
 		return nil
 	case representative.FieldEndReason:
 		m.ResetEndReason()
+		return nil
+	case representative.FieldEndNote:
+		m.ResetEndNote()
 		return nil
 	case representative.FieldCreatedAt:
 		m.ResetCreatedAt()

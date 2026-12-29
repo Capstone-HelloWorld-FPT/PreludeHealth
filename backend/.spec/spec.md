@@ -187,6 +187,8 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
   - Đang chờ đánh giá (`is_capacity_pending`): lễ tân gắn cờ, có người nhà ký tạm mà chưa đánh giá lần nào, hoặc hồ sơ lập khi chưa đủ 18 mà chưa đánh giá từ sinh nhật 18. Giấy tờ của trẻ hết giá trị khi đủ 18.
   - Chỉ người bệnh tự quyết và người đại diện theo pháp luật có giấy tờ (không tính giấy ủy quyền) quyết được về dữ liệu (`may_consent_to_data`).
 - Lễ tân chỉ gắn cờ (`PUT /api/patients/{id}/capacity-flag`). Bác sĩ chính, hoặc bác sĩ khám thay trong lượt đó, đánh giá (`POST .../capacity-assessments`): mỗi lần một dòng mới, kèm lý do. Tự quyết được thì người đại diện hết vai trò và lễ tân mời ký lại (`sign_again`); không thì lễ tân tìm người đại diện (`find_representative`).
+- Người đại diện (`POST /api/patients/{id}/representatives`, `patients.update`): mỗi lúc một người. Mỗi loại cần đúng giấy (`patients/representative_papers.go`) và ảnh giấy tờ tùy thân; số giấy tờ không được lưu. Gửi `replaces_id` để đổi: người cũ còn hiệu lực tới khi người mới lưu xong, trong một bước. Gia đình hoặc tổ chức chỉ chọn được khi người bệnh không tự quyết. Kết thúc vai trò: `PUT /api/representatives/{id}/ending`.
+- Trẻ em đến một mình vẫn đăng ký và khám được; lễ tân có việc tìm cha mẹ. Mới đồng ý dùng ứng dụng thì người đang quyết phải có `may_consent_to_data`; lựa chọn từ trước được giữ. Xóa tên người nhà ký tạm không thay cho việc đánh giá.
 - `patients.remind_turned_18` chạy mỗi giờ: gắn cờ và báo một lần cho người vừa đủ 18.
 - `POST /api/patients/{id}/episodes` (`appointments.staff.assign`): mở đợt điều trị với bác sĩ chính còn chỗ. Mỗi người bệnh có một đợt đang điều trị (`episode_open`), vì quyền tính theo người bệnh. `GET /api/doctors`: số người bệnh hiện có, số tối đa và có đang trong ca không.
 
@@ -241,6 +243,8 @@ Permission chưa đủ để được chọn làm bác sĩ chính hay KTV: `PUT 
 `POST /api/treatment-consent-files` nhận thẳng file (PDF, JPEG, PNG, tối đa 10 MB; loại đọc từ nội dung), lưu trong bucket riêng tư. Chỉ người tải lên dùng được file cho một lần đồng ý. Người xem được lộ trình tải lại qua `GET /api/treatment-consents/{id}/file`.
 
 Ảnh giấy ra viện dùng cùng cách: `POST /api/discharge-paper-files` (`patients.visits.manage`), rồi gắn vào lần khám bằng `outpatient_fitness.discharge_paper_file_id`. Các lần khám sau của cùng người bệnh dùng lại được; file của người khác thì không. `GET /api/examinations/{id}/discharge-paper` chỉ dành cho bác sĩ chính, bác sĩ khám thay và người có `patients.roadmaps.view_all`; KTV không mở được.
+
+Giấy của người đại diện: `POST /api/representative-paper-files` và `/api/identity-paper-files`, xem lại ở `GET /api/representatives/{id}/paper` và `/identity`. Chỉ người có `patients.update`; mỗi lần xem đều ghi nhật ký.
 
 ## 10. Thông báo (`notifications`)
 - `GET /api/me/notifications`, `PUT /api/me/notifications/{id}/read`: thông báo trong ứng dụng của chính tài khoản. Không gửi SMS.

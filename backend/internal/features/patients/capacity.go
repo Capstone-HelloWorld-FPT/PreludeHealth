@@ -40,11 +40,11 @@ type capacityAssessmentBody struct {
 	Assessment CapacityAssessmentDTO `json:"capacity_assessment"`
 }
 
-func requireAssessable(person *ent.Patient, named *ent.Representative, today time.Time) error {
-	if isUnderAge(person, today) {
+func (c *control) requireAssessable(today time.Time) error {
+	if isUnderAge(c.person, today) {
 		return rest.Refuse("under_age", "Người bệnh dưới 18 tuổi không cần đánh giá.")
 	}
-	if named != nil && isAppointedForAdult(person, named) {
+	if c.named != nil && isAppointedForAdult(c.person, c.named) {
 		return rest.Refuse("court_decision", "Đã có quyết định của tòa hoặc quyết định giám hộ. Hãy cập nhật giấy tờ trước.")
 	}
 	return nil
@@ -62,14 +62,11 @@ func (f *Feature) flagCapacity(ctx context.Context, acc *ent.Account, in *rest.I
 	}
 	err = f.InTx(ctx, func(db *ent.Client) error {
 		cs := &care.Case{Patient: person}
-		if err := cs.LockPatient(ctx, db); err != nil {
-			return err
-		}
-		named, err := activeRepresentative(ctx, db, in.ID)
+		control, err := f.lockControl(ctx, db, cs)
 		if err != nil {
 			return err
 		}
-		if err := requireAssessable(cs.Patient, named, f.Today()); err != nil {
+		if err := control.requireAssessable(f.Today()); err != nil {
 			return err
 		}
 		if cs.Patient.CapacityFlaggedAt != nil {
@@ -124,21 +121,14 @@ func (f *Feature) assessCapacity(ctx context.Context, acc *ent.Account, in *Asse
 func (f *Feature) storeCapacity(
 	ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, in *AssessCapacityInput,
 ) (uuid.UUID, error) {
-	if err := cs.LockPatient(ctx, db); err != nil {
-		return uuid.Nil, err
-	}
-	named, err := activeRepresentative(ctx, db, cs.Patient.ID)
+	control, err := f.lockControl(ctx, db, cs)
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if err := requireAssessable(cs.Patient, named, f.Today()); err != nil {
+	if err := control.requireAssessable(f.Today()); err != nil {
 		return uuid.Nil, err
 	}
-	latest, err := latestAssessment(ctx, db, cs.Patient.ID)
-	if err != nil {
-		return uuid.Nil, err
-	}
-	before := decisionMakerOf(cs.Patient, named, latest, f.Today())
+	before := control.maker(f.Today())
 
 	create := db.CapacityAssessment.Create().SetPatientID(cs.Patient.ID).SetCanDecide(in.Body.CanDecide).
 		SetReason(strings.TrimSpace(in.Body.Reason)).SetAssessedBy(actor.Account.ID).SetAssessedAt(f.Now())
@@ -166,18 +156,14 @@ func (f *Feature) storeCapacity(
 		return uuid.Nil, err
 	}
 	if in.Body.CanDecide && before.Kind == care.RepresentativeDecides {
-		err := named.Update().SetEndedAt(f.Now()).SetEndReason(representative.EndReasonPatientDecides).Exec(ctx)
+		err := f.endRepresentative(ctx, db, actor, cs, control.named, representative.EndReasonPatientDecides)
 		if err != nil {
 			return uuid.Nil, err
 		}
-		if err := f.Log(ctx, db, actor, cs, "representative.ended", "representative", named.ID); err != nil {
-			return uuid.Nil, err
-		}
-		named = nil
+		control.named = nil
 	}
-
-	after := decisionMakerOf(cs.Patient, named, assessment, f.Today())
-	if err := f.followUp(ctx, db, actor, cs, before, after); err != nil {
+	control.person, control.assessment = cs.Patient, assessment
+	if err := f.followUp(ctx, db, actor, cs, before, control.maker(f.Today())); err != nil {
 		return uuid.Nil, err
 	}
 	if !actor.Is(care.CoveringDoctor) {

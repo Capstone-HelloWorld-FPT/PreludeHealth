@@ -51,6 +51,8 @@ type Representative struct {
 	EndedBy *int64 `json:"ended_by,omitempty"`
 	// EndReason holds the value of the "end_reason" field.
 	EndReason *representative.EndReason `json:"end_reason,omitempty"`
+	// EndNote holds the value of the "end_note" field.
+	EndNote *string `json:"end_note,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -153,7 +155,7 @@ func (*Representative) scanValues(columns []string) ([]any, error) {
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case representative.FieldAccountID, representative.FieldCreatedBy, representative.FieldEndedBy:
 			values[i] = new(sql.NullInt64)
-		case representative.FieldFullName, representative.FieldKind, representative.FieldPaperKind, representative.FieldRelationship, representative.FieldOrganizationName, representative.FieldPhone, representative.FieldEndReason:
+		case representative.FieldFullName, representative.FieldKind, representative.FieldPaperKind, representative.FieldRelationship, representative.FieldOrganizationName, representative.FieldPhone, representative.FieldEndReason, representative.FieldEndNote:
 			values[i] = new(sql.NullString)
 		case representative.FieldDateOfBirth, representative.FieldEndedAt, representative.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -282,6 +284,13 @@ func (_m *Representative) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.EndReason = new(representative.EndReason)
 				*_m.EndReason = representative.EndReason(value.String)
+			}
+		case representative.FieldEndNote:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field end_note", values[i])
+			} else if value.Valid {
+				_m.EndNote = new(string)
+				*_m.EndNote = value.String
 			}
 		case representative.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -424,6 +433,11 @@ func (_m *Representative) String() string {
 	if v := _m.EndReason; v != nil {
 		builder.WriteString("end_reason=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.EndNote; v != nil {
+		builder.WriteString("end_note=")
+		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")

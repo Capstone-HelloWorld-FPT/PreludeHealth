@@ -46,6 +46,8 @@ const (
 	FieldEndedBy = "ended_by"
 	// FieldEndReason holds the string denoting the end_reason field in the database.
 	FieldEndReason = "end_reason"
+	// FieldEndNote holds the string denoting the end_note field in the database.
+	FieldEndNote = "end_note"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
 	// EdgePatient holds the string denoting the patient edge name in mutations.
@@ -124,6 +126,7 @@ var Columns = []string{
 	FieldEndedAt,
 	FieldEndedBy,
 	FieldEndReason,
+	FieldEndNote,
 	FieldCreatedAt,
 }
 
@@ -146,6 +149,8 @@ var (
 	OrganizationNameValidator func(string) error
 	// PhoneValidator is a validator for the "phone" field. It is called by the builders before save.
 	PhoneValidator func(string) error
+	// EndNoteValidator is a validator for the "end_note" field. It is called by the builders before save.
+	EndNoteValidator func(string) error
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultID holds the default value on creation for the "id" field.
@@ -310,6 +315,11 @@ func ByEndedBy(opts ...sql.OrderTermOption) OrderOption {
 // ByEndReason orders the results by the end_reason field.
 func ByEndReason(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldEndReason, opts...).ToFunc()
+}
+
+// ByEndNote orders the results by the end_note field.
+func ByEndNote(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEndNote, opts...).ToFunc()
 }
 
 // ByCreatedAt orders the results by the created_at field.

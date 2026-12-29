@@ -116,6 +116,11 @@ func EndedBy(v int64) predicate.Representative {
 	return predicate.Representative(sql.FieldEQ(FieldEndedBy, v))
 }
 
+// EndNote applies equality check predicate on the "end_note" field. It's identical to EndNoteEQ.
+func EndNote(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldEQ(FieldEndNote, v))
+}
+
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
 func CreatedAt(v time.Time) predicate.Representative {
 	return predicate.Representative(sql.FieldEQ(FieldCreatedAt, v))
@@ -769,6 +774,81 @@ func EndReasonIsNil() predicate.Representative {
 // EndReasonNotNil applies the NotNil predicate on the "end_reason" field.
 func EndReasonNotNil() predicate.Representative {
 	return predicate.Representative(sql.FieldNotNull(FieldEndReason))
+}
+
+// EndNoteEQ applies the EQ predicate on the "end_note" field.
+func EndNoteEQ(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldEQ(FieldEndNote, v))
+}
+
+// EndNoteNEQ applies the NEQ predicate on the "end_note" field.
+func EndNoteNEQ(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldNEQ(FieldEndNote, v))
+}
+
+// EndNoteIn applies the In predicate on the "end_note" field.
+func EndNoteIn(vs ...string) predicate.Representative {
+	return predicate.Representative(sql.FieldIn(FieldEndNote, vs...))
+}
+
+// EndNoteNotIn applies the NotIn predicate on the "end_note" field.
+func EndNoteNotIn(vs ...string) predicate.Representative {
+	return predicate.Representative(sql.FieldNotIn(FieldEndNote, vs...))
+}
+
+// EndNoteGT applies the GT predicate on the "end_note" field.
+func EndNoteGT(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldGT(FieldEndNote, v))
+}
+
+// EndNoteGTE applies the GTE predicate on the "end_note" field.
+func EndNoteGTE(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldGTE(FieldEndNote, v))
+}
+
+// EndNoteLT applies the LT predicate on the "end_note" field.
+func EndNoteLT(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldLT(FieldEndNote, v))
+}
+
+// EndNoteLTE applies the LTE predicate on the "end_note" field.
+func EndNoteLTE(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldLTE(FieldEndNote, v))
+}
+
+// EndNoteContains applies the Contains predicate on the "end_note" field.
+func EndNoteContains(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldContains(FieldEndNote, v))
+}
+
+// EndNoteHasPrefix applies the HasPrefix predicate on the "end_note" field.
+func EndNoteHasPrefix(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldHasPrefix(FieldEndNote, v))
+}
+
+// EndNoteHasSuffix applies the HasSuffix predicate on the "end_note" field.
+func EndNoteHasSuffix(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldHasSuffix(FieldEndNote, v))
+}
+
+// EndNoteIsNil applies the IsNil predicate on the "end_note" field.
+func EndNoteIsNil() predicate.Representative {
+	return predicate.Representative(sql.FieldIsNull(FieldEndNote))
+}
+
+// EndNoteNotNil applies the NotNil predicate on the "end_note" field.
+func EndNoteNotNil() predicate.Representative {
+	return predicate.Representative(sql.FieldNotNull(FieldEndNote))
+}
+
+// EndNoteEqualFold applies the EqualFold predicate on the "end_note" field.
+func EndNoteEqualFold(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldEqualFold(FieldEndNote, v))
+}
+
+// EndNoteContainsFold applies the ContainsFold predicate on the "end_note" field.
+func EndNoteContainsFold(v string) predicate.Representative {
+	return predicate.Representative(sql.FieldContainsFold(FieldEndNote, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.

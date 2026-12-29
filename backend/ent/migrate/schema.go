@@ -1662,6 +1662,7 @@ var (
 		{Name: "phone", Type: field.TypeString, Nullable: true, Size: 20},
 		{Name: "ended_at", Type: field.TypeTime, Nullable: true},
 		{Name: "end_reason", Type: field.TypeEnum, Nullable: true, Enums: []string{"replaced", "patient_decides", "stopped"}},
+		{Name: "end_note", Type: field.TypeString, Nullable: true, Size: 1000},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "patient_id", Type: field.TypeUUID},
 		{Name: "account_id", Type: field.TypeInt64, Nullable: true},
@@ -1678,37 +1679,37 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "representatives_patients_patient",
-				Columns:    []*schema.Column{RepresentativesColumns[11]},
+				Columns:    []*schema.Column{RepresentativesColumns[12]},
 				RefColumns: []*schema.Column{PatientsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "representatives_accounts_account",
-				Columns:    []*schema.Column{RepresentativesColumns[12]},
+				Columns:    []*schema.Column{RepresentativesColumns[13]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "representatives_uploads_paper_file",
-				Columns:    []*schema.Column{RepresentativesColumns[13]},
-				RefColumns: []*schema.Column{UploadsColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-			{
-				Symbol:     "representatives_uploads_identity_file",
 				Columns:    []*schema.Column{RepresentativesColumns[14]},
 				RefColumns: []*schema.Column{UploadsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
-				Symbol:     "representatives_accounts_creator",
+				Symbol:     "representatives_uploads_identity_file",
 				Columns:    []*schema.Column{RepresentativesColumns[15]},
+				RefColumns: []*schema.Column{UploadsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "representatives_accounts_creator",
+				Columns:    []*schema.Column{RepresentativesColumns[16]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "representatives_accounts_ender",
-				Columns:    []*schema.Column{RepresentativesColumns[16]},
+				Columns:    []*schema.Column{RepresentativesColumns[17]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -1717,12 +1718,12 @@ var (
 			{
 				Name:    "representative_patient_id",
 				Unique:  false,
-				Columns: []*schema.Column{RepresentativesColumns[11]},
+				Columns: []*schema.Column{RepresentativesColumns[12]},
 			},
 			{
 				Name:    "representatives_one_active",
 				Unique:  true,
-				Columns: []*schema.Column{RepresentativesColumns[11]},
+				Columns: []*schema.Column{RepresentativesColumns[12]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "(ended_at IS NULL)",
 				},

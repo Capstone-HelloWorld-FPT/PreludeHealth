@@ -26,15 +26,11 @@ func (d DecisionMakers) For(ctx context.Context, db *ent.Client, patientID uuid.
 	if err != nil {
 		return care.DecisionMaker{}, err
 	}
-	named, err := activeRepresentative(ctx, db, patientID)
+	control, err := controlOf(ctx, db, person)
 	if err != nil {
 		return care.DecisionMaker{}, err
 	}
-	assessment, err := latestAssessment(ctx, db, patientID)
-	if err != nil {
-		return care.DecisionMaker{}, err
-	}
-	return decisionMakerOf(person, named, assessment, care.DateOf(now())), nil
+	return control.maker(care.DateOf(now())), nil
 }
 
 func activeRepresentative(ctx context.Context, db *ent.Client, patientID uuid.UUID) (*ent.Representative, error) {

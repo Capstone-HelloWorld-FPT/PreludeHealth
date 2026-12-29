@@ -320,6 +320,26 @@ func (_u *RepresentativeUpdate) ClearEndReason() *RepresentativeUpdate {
 	return _u
 }
 
+// SetEndNote sets the "end_note" field.
+func (_u *RepresentativeUpdate) SetEndNote(v string) *RepresentativeUpdate {
+	_u.mutation.SetEndNote(v)
+	return _u
+}
+
+// SetNillableEndNote sets the "end_note" field if the given value is not nil.
+func (_u *RepresentativeUpdate) SetNillableEndNote(v *string) *RepresentativeUpdate {
+	if v != nil {
+		_u.SetEndNote(*v)
+	}
+	return _u
+}
+
+// ClearEndNote clears the value of the "end_note" field.
+func (_u *RepresentativeUpdate) ClearEndNote() *RepresentativeUpdate {
+	_u.mutation.ClearEndNote()
+	return _u
+}
+
 // SetPatient sets the "patient" edge to the Patient entity.
 func (_u *RepresentativeUpdate) SetPatient(v *Patient) *RepresentativeUpdate {
 	return _u.SetPatientID(v.ID)
@@ -483,6 +503,11 @@ func (_u *RepresentativeUpdate) check() error {
 			return &ValidationError{Name: "end_reason", err: fmt.Errorf(`ent: validator failed for field "Representative.end_reason": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.EndNote(); ok {
+		if err := representative.EndNoteValidator(v); err != nil {
+			return &ValidationError{Name: "end_note", err: fmt.Errorf(`ent: validator failed for field "Representative.end_note": %w`, err)}
+		}
+	}
 	if _u.mutation.PatientCleared() && len(_u.mutation.PatientIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Representative.patient"`)
 	}
@@ -551,6 +576,12 @@ func (_u *RepresentativeUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if _u.mutation.EndReasonCleared() {
 		_spec.ClearField(representative.FieldEndReason, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.EndNote(); ok {
+		_spec.SetField(representative.FieldEndNote, field.TypeString, value)
+	}
+	if _u.mutation.EndNoteCleared() {
+		_spec.ClearField(representative.FieldEndNote, field.TypeString)
 	}
 	if _u.mutation.PatientCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1034,6 +1065,26 @@ func (_u *RepresentativeUpdateOne) ClearEndReason() *RepresentativeUpdateOne {
 	return _u
 }
 
+// SetEndNote sets the "end_note" field.
+func (_u *RepresentativeUpdateOne) SetEndNote(v string) *RepresentativeUpdateOne {
+	_u.mutation.SetEndNote(v)
+	return _u
+}
+
+// SetNillableEndNote sets the "end_note" field if the given value is not nil.
+func (_u *RepresentativeUpdateOne) SetNillableEndNote(v *string) *RepresentativeUpdateOne {
+	if v != nil {
+		_u.SetEndNote(*v)
+	}
+	return _u
+}
+
+// ClearEndNote clears the value of the "end_note" field.
+func (_u *RepresentativeUpdateOne) ClearEndNote() *RepresentativeUpdateOne {
+	_u.mutation.ClearEndNote()
+	return _u
+}
+
 // SetPatient sets the "patient" edge to the Patient entity.
 func (_u *RepresentativeUpdateOne) SetPatient(v *Patient) *RepresentativeUpdateOne {
 	return _u.SetPatientID(v.ID)
@@ -1210,6 +1261,11 @@ func (_u *RepresentativeUpdateOne) check() error {
 			return &ValidationError{Name: "end_reason", err: fmt.Errorf(`ent: validator failed for field "Representative.end_reason": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.EndNote(); ok {
+		if err := representative.EndNoteValidator(v); err != nil {
+			return &ValidationError{Name: "end_note", err: fmt.Errorf(`ent: validator failed for field "Representative.end_note": %w`, err)}
+		}
+	}
 	if _u.mutation.PatientCleared() && len(_u.mutation.PatientIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Representative.patient"`)
 	}
@@ -1295,6 +1351,12 @@ func (_u *RepresentativeUpdateOne) sqlSave(ctx context.Context) (_node *Represen
 	}
 	if _u.mutation.EndReasonCleared() {
 		_spec.ClearField(representative.FieldEndReason, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.EndNote(); ok {
+		_spec.SetField(representative.FieldEndNote, field.TypeString, value)
+	}
+	if _u.mutation.EndNoteCleared() {
+		_spec.ClearField(representative.FieldEndNote, field.TypeString)
 	}
 	if _u.mutation.PatientCleared() {
 		edge := &sqlgraph.EdgeSpec{

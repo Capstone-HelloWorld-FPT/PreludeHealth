@@ -37,19 +37,11 @@ func (f *Feature) RemindTurned18(ctx context.Context) error {
 
 func (f *Feature) flagTurned18(ctx context.Context, db *ent.Client, id uuid.UUID) error {
 	cs := &care.Case{Patient: &ent.Patient{ID: id}}
-	if err := cs.LockPatient(ctx, db); err != nil {
-		return err
-	}
-	named, err := activeRepresentative(ctx, db, id)
+	control, err := f.lockControl(ctx, db, cs)
 	if err != nil {
 		return err
 	}
-	latest, err := latestAssessment(ctx, db, id)
-	if err != nil {
-		return err
-	}
-	maker := decisionMakerOf(cs.Patient, named, latest, f.Today())
-	if cs.Patient.CapacityFlaggedAt != nil || !maker.IsCapacityPending {
+	if cs.Patient.CapacityFlaggedAt != nil || !control.maker(f.Today()).IsCapacityPending {
 		return nil
 	}
 	err = cs.Patient.Update().SetCapacityFlaggedAt(f.Now()).

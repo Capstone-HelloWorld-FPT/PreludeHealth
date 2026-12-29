@@ -119,6 +119,7 @@ func (Representative) Fields() []ent.Field {
 		field.Time("ended_at").Optional().Nillable(),
 		field.Int64("ended_by").Optional().Nillable(),
 		field.Enum("end_reason").Values("replaced", "patient_decides", "stopped").Optional().Nillable(),
+		field.String("end_note").Optional().Nillable().MaxLen(1000),
 		createdAt(),
 	}
 }

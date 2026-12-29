@@ -956,8 +956,12 @@ func init() {
 	representativeDescPhone := representativeFields[9].Descriptor()
 	// representative.PhoneValidator is a validator for the "phone" field. It is called by the builders before save.
 	representative.PhoneValidator = representativeDescPhone.Validators[0].(func(string) error)
+	// representativeDescEndNote is the schema descriptor for end_note field.
+	representativeDescEndNote := representativeFields[16].Descriptor()
+	// representative.EndNoteValidator is a validator for the "end_note" field. It is called by the builders before save.
+	representative.EndNoteValidator = representativeDescEndNote.Validators[0].(func(string) error)
 	// representativeDescCreatedAt is the schema descriptor for created_at field.
-	representativeDescCreatedAt := representativeFields[16].Descriptor()
+	representativeDescCreatedAt := representativeFields[17].Descriptor()
 	// representative.DefaultCreatedAt holds the default value on creation for the created_at field.
 	representative.DefaultCreatedAt = representativeDescCreatedAt.Default.(func() time.Time)
 	// representativeDescID is the schema descriptor for id field.

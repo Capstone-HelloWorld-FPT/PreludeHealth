@@ -2,14 +2,66 @@ package patients
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/calltask"
+	"preludehealth/backend/ent/representative"
 	"preludehealth/backend/ent/treatmentepisode"
 	"preludehealth/backend/internal/platform/care"
 )
+
+type control struct {
+	person     *ent.Patient
+	named      *ent.Representative
+	assessment *ent.CapacityAssessment
+}
+
+func (c *control) maker(today time.Time) care.DecisionMaker {
+	return decisionMakerOf(c.person, c.named, c.assessment, today)
+}
+
+func (f *Feature) lockControl(ctx context.Context, db *ent.Client, cs *care.Case) (*control, error) {
+	if err := cs.LockPatient(ctx, db); err != nil {
+		return nil, err
+	}
+	return controlOf(ctx, db, cs.Patient)
+}
+
+func controlOf(ctx context.Context, db *ent.Client, person *ent.Patient) (*control, error) {
+	named, err := activeRepresentative(ctx, db, person.ID)
+	if err != nil {
+		return nil, err
+	}
+	assessment, err := latestAssessment(ctx, db, person.ID)
+	return &control{person, named, assessment}, err
+}
+
+func (f *Feature) endRepresentative(
+	ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, named *ent.Representative, reason representative.EndReason,
+) error {
+	update := named.Update().SetEndedAt(f.Now()).SetEndReason(reason)
+	if reason != representative.EndReasonPatientDecides {
+		update.SetEndedBy(actor.Account.ID)
+	}
+	if err := update.Exec(ctx); err != nil {
+		return err
+	}
+	return f.Log(ctx, db, actor, cs, "representative.ended", "representative", named.ID)
+}
+
+func (f *Feature) tellRepresentativeChanged(ctx context.Context, db *ent.Client, cs *care.Case) error {
+	doctor, err := mainDoctorOf(ctx, db, cs.Patient.ID)
+	if err != nil {
+		return err
+	}
+	return f.Tell(ctx, db, care.Notice{
+		Type: "representative.changed", Title: "Đổi người đại diện",
+		Body: "Người quyết định thay một người bệnh của bạn đã đổi. Mở ứng dụng để xem.",
+	}, doctor)
+}
 
 func (f *Feature) followUp(
 	ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, before, after care.DecisionMaker,
@@ -35,7 +87,7 @@ func (f *Feature) followUp(
 		return err
 	}
 	if after.Kind == care.RepresentativeDecides {
-		return nil
+		return f.FinishCalls(ctx, db, about, actor.Account.ID, calltask.KindFindRepresentative)
 	}
 	return f.AskToCall(ctx, db, cs.Patient.ID, calltask.KindFindRepresentative, about)
 }

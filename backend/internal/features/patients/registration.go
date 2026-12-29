@@ -9,6 +9,7 @@ import (
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/account"
+	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/internal/platform/audit"
 	"preludehealth/backend/internal/platform/care"
@@ -23,7 +24,8 @@ type Details struct {
 	DateOfBirth   string  `json:"date_of_birth" format:"date"`
 	BiologicalSex string  `json:"biological_sex" enum:"male,female,intersex"`
 	Phone         *string `json:"phone,omitempty" nullable:"true" maxLength:"20"`
-	ContactName   *string `json:"contact_name,omitempty" nullable:"true" maxLength:"200" doc:"Only when a relative signs for now. Required under 18"`
+	ContactName   *string `json:"contact_name,omitempty" nullable:"true" maxLength:"200" doc:"Who came along with a patient who can't decide, or may not be able to"`
+	ContactKind   string  `json:"contact_kind,omitempty" enum:"relative,volunteer" default:"relative" doc:"A relative signs for now. A volunteer is only somebody to phone"`
 	UsesApp       bool    `json:"uses_app" doc:"They agreed to use the application"`
 	AccountEmail  *string `json:"account_email,omitempty" nullable:"true" maxLength:"255" doc:"Links the account they already have. Left out keeps the link as it is"`
 }
@@ -38,13 +40,27 @@ func trimmed(text *string) *string {
 	return &value
 }
 
+func cleanPhone(phone *string) (*string, error) {
+	phone = trimmed(phone)
+	if phone == nil {
+		return nil, nil
+	}
+	digits := strings.NewReplacer(" ", "", ".", "", "-", "").Replace(*phone)
+	if !phonePattern.MatchString(digits) {
+		return nil, rest.Invalid("phone", "Hãy nhập số điện thoại chỉ gồm các chữ số.")
+	}
+	return &digits, nil
+}
+
 // clean trims the details, and says what is wrong with them.
 func (f *Feature) clean(d *Details) error {
 	d.FirstName, d.LastName = strings.TrimSpace(d.FirstName), strings.TrimSpace(d.LastName)
 	d.MiddleName, d.ContactName, d.AccountEmail = trimmed(d.MiddleName), trimmed(d.ContactName), trimmed(d.AccountEmail)
-	if d.Phone = trimmed(d.Phone); d.Phone != nil {
-		*d.Phone = strings.NewReplacer(" ", "", ".", "", "-", "").Replace(*d.Phone)
+	phone, err := cleanPhone(d.Phone)
+	if err != nil {
+		return err
 	}
+	d.Phone = phone
 	born := care.ParseDay(d.DateOfBirth)
 	switch {
 	case d.FirstName == "":
@@ -53,10 +69,6 @@ func (f *Feature) clean(d *Details) error {
 		return rest.Invalid("last_name", "Hãy nhập họ.")
 	case born.After(f.Today()) || born.Year() < 1900:
 		return rest.Invalid("date_of_birth", "Hãy kiểm tra lại ngày sinh.")
-	case d.Phone != nil && !phonePattern.MatchString(*d.Phone):
-		return rest.Invalid("phone", "Hãy nhập số điện thoại chỉ gồm các chữ số.")
-	case d.ContactName == nil && born.AddDate(18, 0, 0).After(f.Today()):
-		return rest.Invalid("contact_name", "Người bệnh dưới 18 tuổi cần có người ký thay.")
 	case !d.UsesApp && d.AccountEmail != nil:
 		return rest.Invalid("account_email", "Người bệnh cần đồng ý sử dụng ứng dụng trước.")
 	}
@@ -89,6 +101,17 @@ func (f *Feature) register(ctx context.Context, acc *ent.Account, in *RegisterIn
 		p, err := create.Save(ctx)
 		if err != nil {
 			return uuid.Nil, err
+		}
+		registered := &control{person: p}
+		if err := f.checkAppConsent(nil, registered); err != nil {
+			return uuid.Nil, err
+		}
+		hasNobody := registered.maker(f.Today()).Kind == care.ClinicDecides
+		if hasNobody {
+			err := f.AskToCall(ctx, db, p.ID, calltask.KindFindRepresentative, care.About{PatientID: p.ID})
+			if err != nil {
+				return uuid.Nil, err
+			}
 		}
 		return p.ID, f.logChange(ctx, db, acc, p, "patient.registered")
 	})
@@ -125,9 +148,24 @@ func (f *Feature) update(ctx context.Context, acc *ent.Account, in *UpdateInput)
 		if err := f.fill(ctx, db, acc, update.Mutation(), &in.Body, p); err != nil {
 			return err
 		}
+		before, err := controlOf(ctx, db, p)
+		if err != nil {
+			return err
+		}
 		changed, err := update.Save(ctx)
 		if err != nil || isSame(p, changed) {
 			return err
+		}
+		after := &control{changed, before.named, before.assessment}
+		if err := f.checkAppConsent(p, after); err != nil {
+			return err
+		}
+		if f.mustBeAssessed(before, after) {
+			err := changed.Update().SetCapacityFlaggedAt(f.Now()).SetCapacityFlaggedBy(acc.ID).
+				SetCapacityFlagSource(patient.CapacityFlagSourceReception).Exec(ctx)
+			if err != nil {
+				return err
+			}
 		}
 		return f.logChange(ctx, db, acc, changed, "patient.updated")
 	})
@@ -135,6 +173,24 @@ func (f *Feature) update(ctx context.Context, acc *ent.Account, in *UpdateInput)
 		return nil, err
 	}
 	return f.show(ctx, id)
+}
+
+func (f *Feature) checkAppConsent(earlier *ent.Patient, now *control) error {
+	isNewChoice := now.person.AppAgreedAt != nil && (earlier == nil || earlier.AppAgreedAt == nil)
+	if isNewChoice && !now.maker(f.Today()).MayConsentToData {
+		return rest.Invalid("uses_app", "Chỉ người bệnh tự quyết được hoặc người đại diện theo pháp luật mới đồng ý dùng ứng dụng được.")
+	}
+	return nil
+}
+
+func (f *Feature) mustBeAssessed(before, after *control) bool {
+	today := f.Today()
+	if isUnderAge(after.person, today) || after.person.CapacityFlaggedAt != nil {
+		return false
+	}
+	isRelativeNew := hasRelative(after.person) && !hasRelative(before.person)
+	wasPending := before.maker(today).IsCapacityPending
+	return isRelativeNew || wasPending && !after.maker(today).IsCapacityPending
 }
 
 // fill sets every detail. Earlier is the patient before the change, or nil.
@@ -148,6 +204,11 @@ func (f *Feature) fill(
 	setOrClear(d.MiddleName, m.SetMiddleName, m.ClearMiddleName)
 	setOrClear(d.Phone, m.SetPhone, m.ClearPhone)
 	setOrClear(d.ContactName, m.SetContactName, m.ClearContactName)
+	if d.ContactName == nil {
+		m.ClearContactKind()
+	} else {
+		m.SetContactKind(patient.ContactKind(d.ContactKind))
+	}
 	if !d.UsesApp {
 		m.ClearAppAgreedAt()
 	} else if earlier == nil || earlier.AppAgreedAt == nil {
@@ -157,13 +218,7 @@ func (f *Feature) fill(
 		return nil
 	}
 
-	// Without a confirmed email, somebody else could have signed up with the patient's address.
-	owner, err := db.Account.Query().Where(
-		account.EmailEQ(strings.ToLower(*d.AccountEmail)), account.EmailVerifiedAtNotNil(), account.StatusEQ(account.StatusActive),
-	).Only(ctx)
-	if ent.IsNotFound(err) {
-		return rest.Invalid("account_email", "Không tìm thấy tài khoản có email đã xác minh này.")
-	}
+	owner, err := verifiedAccount(ctx, db, *d.AccountEmail)
 	if err != nil {
 		return err
 	}
@@ -187,6 +242,17 @@ func (f *Feature) fill(
 	return nil
 }
 
+// verifiedAccount: without a confirmed email, somebody else could have signed up with the address.
+func verifiedAccount(ctx context.Context, db *ent.Client, email string) (*ent.Account, error) {
+	owner, err := db.Account.Query().Where(
+		account.EmailEQ(strings.ToLower(email)), account.EmailVerifiedAtNotNil(), account.StatusEQ(account.StatusActive),
+	).Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil, rest.Invalid("account_email", "Không tìm thấy tài khoản có email đã xác minh này.")
+	}
+	return owner, err
+}
+
 func setOrClear(value *string, set func(string), clear func()) {
 	if value == nil {
 		clear()
@@ -197,7 +263,8 @@ func setOrClear(value *string, set func(string), clear func()) {
 
 func isSame(a, b *ent.Patient) bool {
 	return care.PatientName(a) == care.PatientName(b) && equal(a.DateOfBirth, b.DateOfBirth) && equal(a.BiologicalSex, b.BiologicalSex) &&
-		equal(a.Phone, b.Phone) && equal(a.ContactName, b.ContactName) && equal(a.AppAgreedAt, b.AppAgreedAt) && equal(a.AccountID, b.AccountID)
+		equal(a.Phone, b.Phone) && equal(a.ContactName, b.ContactName) && equal(a.ContactKind, b.ContactKind) &&
+		equal(a.AppAgreedAt, b.AppAgreedAt) && equal(a.AccountID, b.AccountID)
 }
 
 func equal[T comparable](a, b *T) bool {

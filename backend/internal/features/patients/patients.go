@@ -34,6 +34,9 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, tag, "capacity-flag", http.MethodPut, "/patients/{id}/capacity-flag", "Ask a doctor whether the patient can decide", 200, f.flagCapacity)
 	rest.Add(grp, tag, "capacity-assessments-record", http.MethodPost, "/patients/{id}/capacity-assessments", "Record whether the patient can decide", 201, f.assessCapacity)
 	rest.Add(grp, tag, "capacity-assessments-list", http.MethodGet, "/patients/{id}/capacity-assessments", "List the assessments of whether the patient can decide", 200, f.listCapacityAssessments)
+	rest.Add(grp, tag, "representatives-list", http.MethodGet, "/patients/{id}/representatives", "List who decides, or decided, for the patient", 200, f.listRepresentatives)
+	rest.Add(grp, tag, "representatives-assign", http.MethodPost, "/patients/{id}/representatives", "Assign a representative, in place of the one now", 201, f.assignRepresentative)
+	rest.Add(grp, tag, "representatives-stop", http.MethodPut, "/representatives/{id}/ending", "End the role of a representative", 200, f.stopRepresentative)
 	rest.Add(grp, tag, "episodes-open", http.MethodPost, "/patients/{id}/episodes", "Start treatment with a main doctor", 201, f.openEpisode)
 	rest.Add(grp, tag, "doctors-list", http.MethodGet, "/doctors", "List doctors and how many patients they have", 200, f.listDoctors)
 }
@@ -58,6 +61,7 @@ type PatientDTO struct {
 	BiologicalSex *string      `json:"biological_sex" enum:"male,female,intersex"`
 	Phone         *string      `json:"phone"`
 	ContactName   *string      `json:"contact_name" doc:"The relative who signs until a doctor has assessed whether the patient can decide"`
+	ContactKind   *string      `json:"contact_kind" enum:"relative,volunteer" doc:"A volunteer never decides. Nothing means a relative"`
 	UsesApp       bool         `json:"uses_app" doc:"Whether they agreed to use the application"`
 	HasAccount    bool         `json:"has_account"`
 	Episodes      []EpisodeDTO `json:"episodes" doc:"Newest first"`
@@ -77,7 +81,8 @@ func toDTO(p *ent.Patient) PatientDTO {
 	dto := PatientDTO{
 		PatientRef: care.ToPatientRef(p), FirstName: p.FirstName, MiddleName: p.MiddleName, LastName: p.LastName,
 		BiologicalSex: (*string)(p.BiologicalSex), Phone: p.Phone, ContactName: p.ContactName,
-		UsesApp: p.AppAgreedAt != nil, HasAccount: p.AccountID != nil, Episodes: make([]EpisodeDTO, len(p.Edges.Episodes)),
+		ContactKind: (*string)(p.ContactKind),
+		UsesApp:     p.AppAgreedAt != nil, HasAccount: p.AccountID != nil, Episodes: make([]EpisodeDTO, len(p.Edges.Episodes)),
 	}
 	for i, e := range p.Edges.Episodes {
 		dto.Episodes[i] = EpisodeDTO{ID: e.ID, Status: string(e.Status), AdmittedAt: e.AdmittedAt, ClosedAt: e.ClosedAt,

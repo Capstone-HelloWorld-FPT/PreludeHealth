@@ -221,6 +221,20 @@ func (_c *RepresentativeCreate) SetNillableEndReason(v *representative.EndReason
 	return _c
 }
 
+// SetEndNote sets the "end_note" field.
+func (_c *RepresentativeCreate) SetEndNote(v string) *RepresentativeCreate {
+	_c.mutation.SetEndNote(v)
+	return _c
+}
+
+// SetNillableEndNote sets the "end_note" field if the given value is not nil.
+func (_c *RepresentativeCreate) SetNillableEndNote(v *string) *RepresentativeCreate {
+	if v != nil {
+		_c.SetEndNote(*v)
+	}
+	return _c
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (_c *RepresentativeCreate) SetCreatedAt(v time.Time) *RepresentativeCreate {
 	_c.mutation.SetCreatedAt(v)
@@ -395,6 +409,11 @@ func (_c *RepresentativeCreate) check() error {
 			return &ValidationError{Name: "end_reason", err: fmt.Errorf(`ent: validator failed for field "Representative.end_reason": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.EndNote(); ok {
+		if err := representative.EndNoteValidator(v); err != nil {
+			return &ValidationError{Name: "end_note", err: fmt.Errorf(`ent: validator failed for field "Representative.end_note": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "Representative.created_at"`)}
 	}
@@ -472,6 +491,10 @@ func (_c *RepresentativeCreate) createSpec() (*Representative, *sqlgraph.CreateS
 	if value, ok := _c.mutation.EndReason(); ok {
 		_spec.SetField(representative.FieldEndReason, field.TypeEnum, value)
 		_node.EndReason = &value
+	}
+	if value, ok := _c.mutation.EndNote(); ok {
+		_spec.SetField(representative.FieldEndNote, field.TypeString, value)
+		_node.EndNote = &value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(representative.FieldCreatedAt, field.TypeTime, value)
@@ -889,6 +912,24 @@ func (u *RepresentativeUpsert) ClearEndReason() *RepresentativeUpsert {
 	return u
 }
 
+// SetEndNote sets the "end_note" field.
+func (u *RepresentativeUpsert) SetEndNote(v string) *RepresentativeUpsert {
+	u.Set(representative.FieldEndNote, v)
+	return u
+}
+
+// UpdateEndNote sets the "end_note" field to the value that was provided on create.
+func (u *RepresentativeUpsert) UpdateEndNote() *RepresentativeUpsert {
+	u.SetExcluded(representative.FieldEndNote)
+	return u
+}
+
+// ClearEndNote clears the value of the "end_note" field.
+func (u *RepresentativeUpsert) ClearEndNote() *RepresentativeUpsert {
+	u.SetNull(representative.FieldEndNote)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -1238,6 +1279,27 @@ func (u *RepresentativeUpsertOne) UpdateEndReason() *RepresentativeUpsertOne {
 func (u *RepresentativeUpsertOne) ClearEndReason() *RepresentativeUpsertOne {
 	return u.Update(func(s *RepresentativeUpsert) {
 		s.ClearEndReason()
+	})
+}
+
+// SetEndNote sets the "end_note" field.
+func (u *RepresentativeUpsertOne) SetEndNote(v string) *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.SetEndNote(v)
+	})
+}
+
+// UpdateEndNote sets the "end_note" field to the value that was provided on create.
+func (u *RepresentativeUpsertOne) UpdateEndNote() *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.UpdateEndNote()
+	})
+}
+
+// ClearEndNote clears the value of the "end_note" field.
+func (u *RepresentativeUpsertOne) ClearEndNote() *RepresentativeUpsertOne {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.ClearEndNote()
 	})
 }
 
@@ -1757,6 +1819,27 @@ func (u *RepresentativeUpsertBulk) UpdateEndReason() *RepresentativeUpsertBulk {
 func (u *RepresentativeUpsertBulk) ClearEndReason() *RepresentativeUpsertBulk {
 	return u.Update(func(s *RepresentativeUpsert) {
 		s.ClearEndReason()
+	})
+}
+
+// SetEndNote sets the "end_note" field.
+func (u *RepresentativeUpsertBulk) SetEndNote(v string) *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.SetEndNote(v)
+	})
+}
+
+// UpdateEndNote sets the "end_note" field to the value that was provided on create.
+func (u *RepresentativeUpsertBulk) UpdateEndNote() *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.UpdateEndNote()
+	})
+}
+
+// ClearEndNote clears the value of the "end_note" field.
+func (u *RepresentativeUpsertBulk) ClearEndNote() *RepresentativeUpsertBulk {
+	return u.Update(func(s *RepresentativeUpsert) {
+		s.ClearEndNote()
 	})
 }
 
