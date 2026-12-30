@@ -28,7 +28,7 @@ export function MyDataRequests() {
   return (
     <>
       <Group
-        title="Yêu cầu về dữ liệu của tôi"
+        title="Yêu cầu về dữ liệu cá nhân của bạn"
         actions={
           patients && (
             <>
@@ -110,7 +110,7 @@ function MyDataRequest({ request }: { request: DataRequest }) {
       <p className="line-clamp-3 whitespace-pre-wrap">{details?.content}</p>
       {!isAnswered && details?.plan && (
         <p>
-          <span className="font-medium">Phòng khám sẽ làm: </span>
+          <span className="font-medium">Phòng khám sẽ xử lý: </span>
           {details.plan}
         </p>
       )}

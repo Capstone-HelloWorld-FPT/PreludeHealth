@@ -35,7 +35,7 @@ export function useRequestFields(
           : null,
       fields: (
         <>
-          <Labelled label="Yêu cầu" htmlFor={kindId}>
+          <Labelled label="Cần phòng khám làm gì" htmlFor={kindId}>
             <NativeSelect
               id={kindId}
               required
@@ -56,7 +56,7 @@ export function useRequestFields(
             </NativeSelect>
           </Labelled>
           <Choice
-            label="Phần dữ liệu"
+            label="Yêu cầu về phần dữ liệu nào"
             required
             options={parts}
             value={aboutThisSubject}

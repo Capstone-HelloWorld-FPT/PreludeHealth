@@ -60,7 +60,7 @@ export function PatientPage({
 
   return (
     <WorkPage
-      title="Người bệnh"
+      title="Hồ sơ người bệnh"
       needs={["patients.roadmaps.view", "patients.roadmaps.view_all"]}
     >
       {(access, user) =>
@@ -101,27 +101,30 @@ function Content({
   return (
     <div className="mt-6">
       <Loaded query={patient}>
-        {(found) => (
-          <>
-            <h2 className="px-3 text-xl font-semibold">{found.full_name}</h2>
-            <p className="px-3 text-sm text-muted-foreground">
-              {[
-                found.date_of_birth &&
-                  `${ageOf(found.date_of_birth)} tuổi · ${formatBirthDate(found.date_of_birth)}`,
-                openEpisode(found)?.doctor?.full_name,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-            <Examinations
-              patient={found}
-              access={access}
-              accountId={accountId}
-              examines={examines}
-              onEmergency={onEmergency}
-            />
-          </>
-        )}
+        {(found) => {
+          const mainDoctor = openEpisode(found)?.doctor?.full_name
+          return (
+            <>
+              <h2 className="px-3 text-xl font-semibold">{found.full_name}</h2>
+              <p className="px-3 text-sm text-muted-foreground">
+                {[
+                  found.date_of_birth &&
+                    `${ageOf(found.date_of_birth)} tuổi · Sinh ngày ${formatBirthDate(found.date_of_birth)}`,
+                  mainDoctor && `Bác sĩ chính: ${mainDoctor}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+              <Examinations
+                patient={found}
+                access={access}
+                accountId={accountId}
+                examines={examines}
+                onEmergency={onEmergency}
+              />
+            </>
+          )
+        }}
       </Loaded>
     </div>
   )

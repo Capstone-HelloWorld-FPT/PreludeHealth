@@ -301,7 +301,7 @@ function describe(task: Task): {
     case "clinic_consent":
       return {
         icon: ScaleIcon,
-        title: "Cần quyết việc điều trị",
+        title: "Cần bạn quyết định điều trị thay người bệnh",
         detail: `Lộ trình phiên bản ${task.item.version_no}`,
       }
     case "stage":

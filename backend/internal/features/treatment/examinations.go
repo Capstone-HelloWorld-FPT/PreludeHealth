@@ -143,7 +143,7 @@ func checkStroke(in *ExamineInput, now time.Time) error {
 	hasClinicalStage := body.ClinicalStage != nil
 	if !body.IsStroke {
 		if hasOverride {
-			return rest.Invalid("time_stage_override", "Chỉ ghi đè được khi chẩn đoán là đột quỵ.")
+			return rest.Invalid("time_stage_override", "Chỉ tự chọn được giai đoạn theo thời gian khi chẩn đoán là đột quỵ.")
 		}
 		return nil
 	}
@@ -161,7 +161,7 @@ func checkStroke(in *ExamineInput, now time.Time) error {
 	case hasClinicalStage && strings.TrimSpace(body.StageReason) == "":
 		return rest.Invalid("stage_reason", "Hãy ghi lý do chọn giai đoạn lâm sàng.")
 	case hasOverride && strings.TrimSpace(body.TimeStageReason) == "":
-		return rest.Invalid("time_stage_reason", "Hãy ghi lý do ghi đè giai đoạn thời gian.")
+		return rest.Invalid("time_stage_reason", "Hãy ghi lý do chọn giai đoạn khác với ngày khởi phát.")
 	}
 	return nil
 }

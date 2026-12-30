@@ -91,7 +91,9 @@ export function ExaminationDetails({
           </Fact>
         )}
         {examination.stroke_type && (
-          <Fact label="Loại">{strokeTypeLabels[examination.stroke_type]}</Fact>
+          <Fact label="Loại đột quỵ">
+            {strokeTypeLabels[examination.stroke_type]}
+          </Fact>
         )}
         {examination.affected_side && (
           <Fact label="Bên bị ảnh hưởng">
@@ -99,7 +101,7 @@ export function ExaminationDetails({
           </Fact>
         )}
         {onset_at && (
-          <Fact label="Khởi phát">
+          <Fact label="Thời điểm khởi phát">
             {examination.onset_hour_unknown
               ? `${formatBirthDate(dayOf(onset_at))}, không rõ giờ`
               : formatMoment(onset_at)}
@@ -110,14 +112,17 @@ export function ExaminationDetails({
           <Fact label="Thời gian từ khởi phát">
             {timeStageLabels[examination.time_stage]}
             {examination.is_time_stage_uncertain && " (chưa chắc)"}
-            {examination.time_stage_source === "override" && " (bác sĩ ghi đè)"}
+            {examination.time_stage_source === "override" &&
+              " (bác sĩ tự chọn)"}
           </Fact>
         )}
         {examination.time_stage_reason && (
-          <Fact label="Lý do ghi đè">{examination.time_stage_reason}</Fact>
+          <Fact label="Lý do bác sĩ tự chọn">
+            {examination.time_stage_reason}
+          </Fact>
         )}
         {proposal && proposal.status !== "confirmed" && (
-          <Fact label="Đề nghị ghi đè thời gian">
+          <Fact label="Đề nghị đổi giai đoạn theo thời gian">
             {timeStageLabels[proposal.time_stage]} (
             {stageStatusLabels[proposal.status]})
             {proposal.reason && `: ${proposal.reason}`}
@@ -142,7 +147,7 @@ export function ExaminationDetails({
         <Fact label="Điều trị ngoại trú">
           {fitness
             ? `${fitness.is_fit ? "An toàn" : "Không an toàn"}: ${fitness.reason}`
-            : "Không ghi ở lần này"}
+            : "Lần khám này không ghi"}
         </Fact>
         {fitness && fitness.comorbidities.length > 0 && (
           <Fact label="Bệnh kèm theo">{fitness.comorbidities.join("\n")}</Fact>

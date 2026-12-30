@@ -69,7 +69,9 @@ export function PatientDialog({
     enabled: patient !== null,
   })
   const decider = detail.data?.decision_maker
-  const flag = useChange({ success: "Đã nhờ bác sĩ đánh giá." })
+  const flag = useChange({
+    success: "Đã nhờ bác sĩ đánh giá khả năng tự quyết.",
+  })
   const goOn = useChange({
     success: "Đợt điều trị tiếp tục.",
     onDone: onClose,
@@ -181,7 +183,7 @@ export function PatientDialog({
         )}
       </dl>
       <FormError error={goOn.error ?? flag.error} />
-      <DialogFooter>
+      <DialogFooter className="sm:flex-wrap">
         {nodes.includes("patients.update") && (
           <Button variant="outline" onClick={() => setStep("edit")}>
             Sửa
@@ -206,7 +208,7 @@ export function PatientDialog({
                 })
               }
             >
-              Cần bác sĩ đánh giá
+              Nhờ bác sĩ đánh giá khả năng tự quyết
             </Button>
           )}
         {episode && seesRecord && (

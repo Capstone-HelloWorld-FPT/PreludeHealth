@@ -31,10 +31,10 @@ export const handlerLabels: Record<DataRequest["handler"], string> = {
 }
 
 const actionLabels: Record<DataRequestAction, string> = {
-  acknowledge: "Báo cách làm",
-  answer: "Trả lời",
+  acknowledge: "Báo cách xử lý",
+  answer: "Trả lời yêu cầu",
   reassign: "Chuyển người xử lý",
-  extend: "Gia hạn",
+  extend: "Hẹn ngày làm xong mới",
 }
 
 export function DataRequestDialog({
@@ -50,7 +50,9 @@ export function DataRequestDialog({
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader className="pr-8">
-          <DialogTitle className="text-lg">Yêu cầu về dữ liệu</DialogTitle>
+          <DialogTitle className="text-lg">
+            Yêu cầu về dữ liệu cá nhân
+          </DialogTitle>
           <DialogDescription>
             {query.data &&
               `${dataRequestKindLabels[query.data.kind]}, nhận ngày ${formatShortDay(query.data.received_on)}`}
@@ -77,25 +79,27 @@ function OpenedRequest({
   return (
     <>
       <dl className="grid grid-cols-2 gap-3">
-        <Fact label="Trạng thái">
+        <Fact label="Tình trạng">
           {dataRequestStatusLabels[request.status]}
           {request.is_overdue && (
             <span className="text-destructive"> · Quá hạn</span>
           )}
         </Fact>
-        <Fact label="Phần dữ liệu">
+        <Fact label="Yêu cầu về phần dữ liệu">
           {dataRequestAboutLabels[request.about]}
         </Fact>
         <Fact label="Người xử lý">{handlerLabels[request.handler]}</Fact>
-        <Fact label="Kênh">
-          {request.channel === "app" ? "Ứng dụng" : "Tại quầy"}
+        <Fact label="Nhận qua">
+          {request.channel === "app" ? "Trong ứng dụng" : "Tại quầy"}
         </Fact>
-        <Fact label="Hạn báo cách làm">
+        <Fact label="Hạn báo cách xử lý">
           {formatShortDay(request.ack_due_on)}
         </Fact>
         <Fact label="Hạn làm xong">{formatShortDay(request.due_on)}</Fact>
         {extended_due_on && (
-          <Fact label="Hạn mới">{formatShortDay(extended_due_on)}</Fact>
+          <Fact label="Hạn làm xong mới">
+            {formatShortDay(extended_due_on)}
+          </Fact>
         )}
       </dl>
       {details ? (

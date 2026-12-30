@@ -26,7 +26,7 @@ import { DataRequestForm } from "./data-request-form"
 export function DataRequestsPage() {
   return (
     <WorkPage
-      title="Yêu cầu về dữ liệu"
+      title="Yêu cầu về dữ liệu cá nhân"
       needs={[
         "data_requests.receive",
         "data_requests.manage",
@@ -122,6 +122,15 @@ function DataRequests({ access }: { access: Access }) {
   )
 }
 
+function deadlineOf(request: DataRequest) {
+  const due = dataRequestDue(request)
+  if (!due) return "Đã trả lời"
+
+  const task = due === request.ack_due_on ? "báo cách xử lý" : "làm xong"
+  const deadline = `${task} ${formatShortDay(due)}`
+  return request.is_overdue ? `Quá hạn ${deadline}` : `Hạn ${deadline}`
+}
+
 function RequestRow({
   request,
   onOpen,
@@ -129,16 +138,14 @@ function RequestRow({
   request: DataRequest
   onOpen: () => void
 }) {
-  const due = dataRequestDue(request)
-
   return (
     <button
       type="button"
       className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left text-sm outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
       onClick={onOpen}
     >
-      <span className="w-12 shrink-0 text-muted-foreground tabular-nums">
-        {formatShortDay(request.received_on)}
+      <span className="w-12 shrink-0 text-muted-foreground tabular-nums sm:w-24">
+        Nhận {formatShortDay(request.received_on)}
       </span>
       <span className="min-w-0 flex-1 truncate">
         <span className="font-medium">
@@ -155,13 +162,11 @@ function RequestRow({
       </span>
       <span
         className={cn(
-          "w-28 shrink-0 text-right text-muted-foreground tabular-nums",
+          "w-24 shrink-0 text-right text-muted-foreground tabular-nums sm:w-52",
           request.is_overdue && "font-medium text-destructive"
         )}
       >
-        {due
-          ? `${request.is_overdue ? "Quá hạn" : "Hạn"} ${formatShortDay(due)}`
-          : "Đã trả lời"}
+        {deadlineOf(request)}
       </span>
     </button>
   )

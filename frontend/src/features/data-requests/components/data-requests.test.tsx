@@ -153,14 +153,14 @@ it("offers only the account to somebody who may not ask about a patient", async 
     await screen.findByRole("button", { name: "Gửi yêu cầu" })
   )
   const dialog = await screen.findByRole("dialog")
-  const whose = within(dialog).getByLabelText("Dữ liệu của")
+  const whose = within(dialog).getByLabelText("Yêu cầu về dữ liệu của ai")
   expect(
     within(whose)
       .getAllByRole("option")
       .map((option) => option.textContent)
   ).toEqual(["Tài khoản của tôi"])
   expect(
-    within(dialog).queryByRole("radio", { name: "Chuyên môn" })
+    within(dialog).queryByRole("radio", { name: "Hồ sơ khám và điều trị" })
   ).not.toBeInTheDocument()
   expect(
     screen.queryByRole("button", { name: "Báo sai họ tên, ngày sinh" })
@@ -179,7 +179,9 @@ it("sends a correction of the name about the patient that the server offered", a
     within(dialog).getByLabelText("Nội dung yêu cầu"),
     "The name is misspelt"
   )
-  await userEvent.click(within(dialog).getByRole("button", { name: "Gửi" }))
+  await userEvent.click(
+    within(dialog).getByRole("button", { name: "Gửi yêu cầu" })
+  )
 
   await waitFor(() => expect(api.count(SEND)).toBe(1))
   expect(api.requests.find(({ route }) => route === SEND)?.body).toMatchObject({
@@ -200,7 +202,7 @@ it("shows only the deadlines of a request that somebody else handles", async () 
   ).toBeInTheDocument()
   expect(within(dialog).queryByText("Người yêu cầu")).not.toBeInTheDocument()
   expect(
-    within(dialog).queryByRole("button", { name: "Trả lời" })
+    within(dialog).queryByRole("button", { name: "Trả lời yêu cầu" })
   ).not.toBeInTheDocument()
 })
 
@@ -212,7 +214,7 @@ it("shows what an erasure keeps, and never calls it done in full", async () => {
 
   const dialog = await openFirst()
   await userEvent.click(
-    await within(dialog).findByRole("button", { name: "Trả lời" })
+    await within(dialog).findByRole("button", { name: "Trả lời yêu cầu" })
   )
   expect(within(dialog).getByText("Bệnh án")).toBeInTheDocument()
   expect(within(dialog).getByText("Phải lưu 10 năm.")).toBeInTheDocument()
@@ -248,9 +250,9 @@ it("has no button to extend once the server offers none", async () => {
 
   const dialog = await openFirst()
   expect(
-    await within(dialog).findByRole("button", { name: "Trả lời" })
+    await within(dialog).findByRole("button", { name: "Trả lời yêu cầu" })
   ).toBeInTheDocument()
   expect(
-    within(dialog).queryByRole("button", { name: "Gia hạn" })
+    within(dialog).queryByRole("button", { name: "Hẹn ngày làm xong mới" })
   ).not.toBeInTheDocument()
 })

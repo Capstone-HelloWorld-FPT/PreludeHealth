@@ -48,7 +48,12 @@ export function ReassignForm(props: StepProps) {
           onChange={setDeskHandler}
         />
       )}
-      <TextField label="Lý do" required value={reason} onChange={setReason} />
+      <TextField
+        label="Lý do chuyển"
+        required
+        value={reason}
+        onChange={setReason}
+      />
       {opensToDesk && (
         <Alert variant="destructive">
           <AlertDescription>

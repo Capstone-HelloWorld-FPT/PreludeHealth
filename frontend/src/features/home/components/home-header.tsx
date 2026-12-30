@@ -61,7 +61,7 @@ const areas: Array<Area> = [
   },
   {
     to: "/data-requests",
-    label: "Yêu cầu dữ liệu",
+    label: "Yêu cầu về dữ liệu",
     icon: DatabaseIcon,
     permissions: [
       "data_requests.receive",

@@ -270,11 +270,24 @@ it("offers the papers that fit the representative, and keeps the one before", as
 it("groups patients, and shows a therapist nothing to change", async () => {
   open(["patients.roadmaps.view"])
   expect(
-    await screen.findByRole("heading", { name: /Chờ bác sĩ/ })
+    await screen.findByRole("heading", { name: /Chưa có bác sĩ chính/ })
   ).toBeInTheDocument()
   expect(screen.queryByRole("button", { name: /^Thêm/ })).toBeNull()
   await userEvent.click(screen.getByRole("button", { name: /^Treated/ }))
   const dialog = within(await screen.findByRole("dialog"))
   expect(dialog.getByText("Doctor Five")).toBeInTheDocument()
   expect(dialog.queryByRole("button", { name: /Sửa|Đặt|Chọn/ })).toBeNull()
+})
+
+it.each([
+  ["patients.roadmaps.view", "Người bệnh của tôi"],
+  ["patients.view", "Tất cả người bệnh"],
+])("says whose patients %s lists", async (permission, title) => {
+  open([permission])
+
+  const heading = await screen.findByRole("heading", { level: 1, name: title })
+
+  expect(heading).toBeInTheDocument()
+  expect(screen.getByRole("link", { name: "Người bệnh" })).toBeInTheDocument()
+  expect(await screen.findAllByText("Bác sĩ Doctor Five")).not.toHaveLength(0)
 })

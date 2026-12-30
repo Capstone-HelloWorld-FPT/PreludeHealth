@@ -173,8 +173,8 @@ func (f *Feature) acknowledge(ctx context.Context, acc *ent.Account, in *Acknowl
 			}
 		}
 		return f.Tell(ctx, s.db, care.Notice{
-			Type: "data_request.acknowledged", Title: "Phòng khám đã cho biết cách làm yêu cầu về dữ liệu",
-			Body: "Mở ứng dụng để xem cách làm và hạn.",
+			Type: "data_request.acknowledged", Title: "Phòng khám đã báo cách xử lý yêu cầu về dữ liệu của bạn",
+			Body: "Mở ứng dụng để xem phòng khám sẽ làm gì và hạn làm xong.",
 		}, care.Or0(filed.RequesterAccountID))
 	})
 }

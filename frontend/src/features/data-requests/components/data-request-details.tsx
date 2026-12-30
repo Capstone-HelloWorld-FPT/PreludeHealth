@@ -37,15 +37,15 @@ export function DataRequestDetails({
         {patient && <Fact label="Người bệnh">{patient.full_name}</Fact>}
         {account && <Fact label="Tài khoản">{account.full_name}</Fact>}
         <div className="col-span-2">
-          <Fact label="Nội dung">{details.content}</Fact>
+          <Fact label="Nội dung yêu cầu">{details.content}</Fact>
         </div>
         {details.plan && (
           <div className="col-span-2">
-            <Fact label="Phòng khám sẽ làm">{details.plan}</Fact>
+            <Fact label="Phòng khám sẽ xử lý thế nào">{details.plan}</Fact>
           </div>
         )}
         {details.acknowledged_at && (
-          <Fact label="Đã báo người yêu cầu">
+          <Fact label="Đã báo cách xử lý cho người yêu cầu">
             {told(details.acknowledged_at, details.acknowledged_via)}
           </Fact>
         )}

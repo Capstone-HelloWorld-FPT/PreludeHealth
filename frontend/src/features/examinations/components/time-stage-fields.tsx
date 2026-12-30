@@ -42,7 +42,7 @@ export function TimeStageFields({
         label="Giai đoạn theo thời gian"
         hint={
           before
-            ? `Lần trước: ${before.toLowerCase()}${wasOverridden ? ", bác sĩ ghi đè" : ""}`
+            ? `Lần trước: ${before.toLowerCase()}${wasOverridden ? ", bác sĩ tự chọn" : ""}`
             : undefined
         }
         options={options}
@@ -52,7 +52,7 @@ export function TimeStageFields({
       {override && (
         <div className="px-3 py-1.5">
           <TextField
-            label="Lý do ghi đè giai đoạn theo thời gian"
+            label="Lý do chọn giai đoạn khác với ngày khởi phát"
             hint={hints.join(" ") || undefined}
             required
             value={reason}

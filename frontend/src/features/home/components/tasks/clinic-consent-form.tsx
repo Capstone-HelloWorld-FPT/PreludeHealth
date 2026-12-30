@@ -43,7 +43,7 @@ export function ClinicConsentForm({
   return (
     <>
       <p className="text-muted-foreground">
-        Không có ai quyết thay người bệnh.{" "}
+        Người bệnh chưa có ai quyết định thay, nên cần bạn quyết định.{" "}
         <Link
           to="/patients/$patientId"
           params={{ patientId: consent.patient.id }}

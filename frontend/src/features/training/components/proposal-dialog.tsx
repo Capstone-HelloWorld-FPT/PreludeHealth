@@ -96,9 +96,9 @@ export function ProposalDialog({
 
   return (
     <FormDialog
-      title="Đề nghị thay đổi"
+      title="Đề nghị thay đổi lộ trình tập"
       description="Chưa có gì thay đổi cho đến khi bác sĩ chính chấp nhận."
-      submit="Gửi"
+      submit="Gửi bác sĩ chính"
       error={save.error ?? catalogue.error}
       isDisabled={save.isPending || !techniqueId || !reason.trim()}
       onSubmit={() =>
@@ -123,7 +123,7 @@ export function ProposalDialog({
       onClose={onClose}
     >
       <div className="grid grid-cols-2 gap-4">
-        <Labelled label="Thay đổi" htmlFor={`${id}-action`}>
+        <Labelled label="Muốn thay đổi gì" htmlFor={`${id}-action`}>
           <NativeSelect
             id={`${id}-action`}
             className="w-full"

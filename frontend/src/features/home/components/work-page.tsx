@@ -13,6 +13,7 @@ import { GroupNote } from "./group"
 import { HomeHeader } from "./home-header"
 
 type Content = (access: Access, user: AuthUser) => ReactNode
+type PageTitle = string | ((permissions: Array<string>) => string)
 
 /** A page of the clinic's daily work: the coloured band with every area, and one centred column under it. */
 export function WorkPage({
@@ -21,7 +22,7 @@ export function WorkPage({
   children,
 }: {
   /** The home page greets instead. */
-  title?: string
+  title?: PageTitle
   /** Any one of these permissions opens the page. */
   needs?: Array<string>
   children: Content
@@ -47,16 +48,18 @@ function Page({
   children,
 }: {
   user: AuthUser
-  title?: string
+  title?: PageTitle
   needs?: Array<string>
   children: Content
 }) {
   const { data: access, isError, refetch } = useAccess()
+  const permissions = access?.nodes ?? []
+  const shownTitle = typeof title === "function" ? title(permissions) : title
   const mayOpen = !needs || needs.some((node) => access?.nodes.includes(node))
 
   return (
     <div className="min-h-svh pb-16">
-      <HomeHeader user={user} permissions={access?.nodes ?? []} title={title} />
+      <HomeHeader user={user} permissions={permissions} title={shownTitle} />
       <main className="mx-auto max-w-4xl px-3 sm:px-6">
         {access && mayOpen ? (
           children(access, user)

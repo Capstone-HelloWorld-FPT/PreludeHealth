@@ -47,7 +47,7 @@ export function EmergencyPanel({
               })
             }
           >
-            Đã chuyển viện
+            Xác nhận đã chuyển viện
           </Button>
         )}
         <Button

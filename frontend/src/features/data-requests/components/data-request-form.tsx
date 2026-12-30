@@ -93,7 +93,7 @@ export function DataRequestForm({
         </DialogHeader>
         <form className="space-y-4" onSubmit={submit}>
           <Choice
-            label="Dữ liệu của"
+            label="Yêu cầu về dữ liệu của ai"
             options={
               (mayFindPatients
                 ? { patient: "Người bệnh", account: "Tài khoản đã khóa" }
@@ -148,7 +148,7 @@ export function DataRequestForm({
             </Labelled>
           )}
           {fields}
-          <Labelled label="Ngày nhận" htmlFor={dayId}>
+          <Labelled label="Ngày nhận yêu cầu" htmlFor={dayId}>
             <Input
               id={dayId}
               type="date"
@@ -168,7 +168,7 @@ export function DataRequestForm({
           <FormError error={record.error} />
           <DialogFooter>
             <Button type="submit" disabled={record.isPending || !isComplete}>
-              Ghi nhận
+              Lưu yêu cầu
             </Button>
           </DialogFooter>
         </form>

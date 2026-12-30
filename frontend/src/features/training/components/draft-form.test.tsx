@@ -143,14 +143,19 @@ it("proposes an exercise for a limb that doesn't have it yet", async () => {
       onClose={vi.fn()}
     />
   )
-  await userEvent.selectOptions(screen.getByLabelText("Thay đổi"), "Thêm")
+  await userEvent.selectOptions(
+    screen.getByLabelText("Muốn thay đổi gì"),
+    "Thêm"
+  )
   await screen.findByRole("option", { name: "Lifting" })
   await userEvent.selectOptions(screen.getByLabelText("Bài tập"), "Lifting")
   const limbs = within(screen.getByLabelText("Vùng tập"))
   expect(limbs.queryByRole("option", { name: "Tay phải" })).toBeNull()
   await userEvent.selectOptions(screen.getByLabelText("Vùng tập"), "Tay trái")
   await userEvent.type(screen.getByLabelText("Lý do"), "Stronger now")
-  await userEvent.click(screen.getByRole("button", { name: "Gửi" }))
+  await userEvent.click(
+    screen.getByRole("button", { name: "Gửi bác sĩ chính" })
+  )
 
   await waitFor(() => expect(api.count(SEND)).toBe(1))
   expect(api.requests.find(({ route }) => route === SEND)?.body).toMatchObject({

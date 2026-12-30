@@ -59,7 +59,7 @@ export function SendDataRequestDialog({
           <DialogTitle className="text-lg">
             {isCorrectingName
               ? "Báo sai họ tên, ngày sinh"
-              : "Yêu cầu về dữ liệu"}
+              : "Yêu cầu về dữ liệu cá nhân"}
           </DialogTitle>
           <DialogDescription>
             {isCorrectingName
@@ -68,7 +68,7 @@ export function SendDataRequestDialog({
           </DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={submit}>
-          <Labelled label="Dữ liệu của" htmlFor={whoseId}>
+          <Labelled label="Yêu cầu về dữ liệu của ai" htmlFor={whoseId}>
             <NativeSelect
               id={whoseId}
               className="w-full"
@@ -93,7 +93,7 @@ export function SendDataRequestDialog({
           <FormError error={send.error} />
           <DialogFooter>
             <Button type="submit" disabled={send.isPending || !body}>
-              Gửi
+              Gửi yêu cầu
             </Button>
           </DialogFooter>
         </form>

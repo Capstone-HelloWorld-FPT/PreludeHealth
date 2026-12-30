@@ -329,7 +329,7 @@ it("shows the decision about outpatient treatment that still counts", async () =
   expect(
     await screen.findByText(/^Đủ điều kiện điều trị ngoại trú: Stable/)
   ).toHaveTextContent("Test User")
-  expect(screen.getByText("Không ghi ở lần này")).toBeInTheDocument()
+  expect(screen.getByText("Lần khám này không ghi")).toBeInTheDocument()
   expect(screen.queryByRole("button", { name: "Xem giấy ra viện" })).toBeNull()
 })
 
@@ -434,7 +434,7 @@ it("keeps showing an emergency to a covering doctor whose visit is over", async 
   await saveNewStroke(user)
 
   const transferred = await screen.findByRole("button", {
-    name: "Đã chuyển viện",
+    name: "Xác nhận đã chuyển viện",
   })
   expect(screen.getByRole("alert")).toHaveTextContent("Đã báo bác sĩ chính")
   await user.click(transferred)
@@ -615,7 +615,7 @@ it("treats a stroke of yesterday as fresh when nobody knows the hour", async () 
   await user.click(save)
   expect(api.count(SAVE)).toBe(0)
   await user.type(
-    screen.getByLabelText("Lý do ghi đè giai đoạn theo thời gian"),
+    screen.getByLabelText("Lý do chọn giai đoạn khác với ngày khởi phát"),
     "Scan"
   )
   await user.click(save)

@@ -42,6 +42,7 @@ export {
   dataRequestStatusLabels,
   kindLabels,
   limbLabels,
+  patientsLabel,
   resultLabels,
   sideLabels,
   skillLabels,

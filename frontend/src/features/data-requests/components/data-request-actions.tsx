@@ -70,8 +70,8 @@ function useToldRequester(label: string, { details, channel }: DataRequest) {
 
 function AcknowledgeForm(props: StepProps) {
   const { request } = props
-  const step = useStep(props, "acknowledgement", "Đã ghi cách làm.")
-  const toldVia = useToldRequester("Báo cách làm qua", request)
+  const step = useStep(props, "acknowledgement", "Đã lưu cách xử lý.")
+  const toldVia = useToldRequester("Báo cách xử lý qua", request)
   const isClinical = request.about === "clinical"
   const [plan, setPlan] = useState(request.details?.plan ?? "")
   const [handler, setHandler] = useState<DataRequestHandler>(request.handler)
@@ -83,7 +83,7 @@ function AcknowledgeForm(props: StepProps) {
     <StepForm
       error={step.error}
       isDisabled={step.isPending || (!!request.details && !plan.trim())}
-      submit="Ghi cách làm"
+      submit="Lưu cách xử lý"
       onBack={props.onBack}
       onSubmit={() =>
         step.send({
@@ -96,7 +96,7 @@ function AcknowledgeForm(props: StepProps) {
     >
       {request.details ? (
         <TextField
-          label="Phòng khám sẽ làm thế nào"
+          label="Phòng khám sẽ xử lý yêu cầu này thế nào?"
           hint="Người yêu cầu đọc được."
           required
           value={plan}
@@ -122,7 +122,7 @@ function AcknowledgeForm(props: StepProps) {
           disabled={request.needs_outside_party}
           onCheckedChange={setNeedsOutsideParty}
         />
-        Cần bên khác cùng làm (luật cho thêm ngày)
+        Cần đơn vị khác cùng xử lý (luật cho thêm ngày)
       </label>
       {toldVia.field}
     </StepForm>
@@ -143,7 +143,7 @@ function ExtendForm(props: StepProps) {
     <StepForm
       error={step.error}
       isDisabled={step.isPending || !reason.trim() || !newDueOn}
-      submit="Gia hạn"
+      submit="Lưu ngày hẹn mới"
       onBack={props.onBack}
       onSubmit={() =>
         step.send({ reason, new_due_on: newDueOn, told_via: toldVia.value })
@@ -165,7 +165,7 @@ function ExtendForm(props: StepProps) {
         />
       </Labelled>
       <TextField
-        label="Lý do"
+        label="Lý do chưa làm xong kịp"
         hint="Người yêu cầu đọc được lý do này."
         required
         value={reason}

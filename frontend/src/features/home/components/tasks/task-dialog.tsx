@@ -27,7 +27,7 @@ const titles: Record<DialogTask["kind"], string> = {
   handover: "Viết bàn giao",
   doctor_change: "Đổi bác sĩ chính",
   draft: "Duyệt lộ trình",
-  clinic_consent: "Quyết việc điều trị",
+  clinic_consent: "Quyết định điều trị thay người bệnh",
   stage: "Xác nhận giai đoạn lâm sàng",
   time_stage: "Xác nhận giai đoạn theo thời gian",
   breach: "Theo dõi vụ lộ dữ liệu",
