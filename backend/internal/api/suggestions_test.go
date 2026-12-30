@@ -12,6 +12,7 @@ import (
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/accesslog"
+	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/roadmapversion"
 	"preludehealth/backend/ent/technique"
 	"preludehealth/backend/internal/demo"
@@ -321,4 +322,17 @@ func TestTheDemoSuggesterDraftsOnADevelopersComputer(t *testing.T) {
 
 	p.suggest().want(201).has("roadmap.items", 1).is("roadmap.items.0.technique_id", first).
 		is("roadmap.items.0.ai_reason", "Dữ liệu demo: bài đầu tiên của bước này, không phải gợi ý của AI.")
+}
+
+func TestADoctorReplacedWhileTheAIAnswersStoresNothing(t *testing.T) {
+	p, _ := askingAI(t)
+	successor := p.app.doctor()
+	p.fakes.AIAnswer = func(waiting context.Context, request care.SuggestionRequest) ([]care.SuggestedExercise, error) {
+		p.db.Assignment.Update().Where(assignment.DoctorIDEQ(p.doctor.id)).SetDoctorID(successor.id).ExecX(ctx)
+		return everyOffered(waiting, request)
+	}
+
+	p.suggest().want(403)
+
+	p.check(p.storedVersions() == 0, "a doctor who no longer treats the patient stored a draft")
 }

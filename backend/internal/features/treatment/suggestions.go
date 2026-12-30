@@ -77,6 +77,10 @@ func (f *Feature) suggest(ctx context.Context, acc *ent.Account, in *SuggestionI
 		return nil, rest.Refuse("no_usable_suggestion", "AI không đưa ra bài nào có căn cứ. Hãy lập lộ trình bằng tay.")
 	}
 
+	actor, cs, err = f.openDraftEpisode(ctx, acc, in.ID.ID)
+	if err != nil {
+		return nil, err
+	}
 	id, err := f.Once(ctx, acc.ID, in.Body.ClientKey, suggestDraftAction, func(db *ent.Client) (uuid.UUID, error) {
 		return f.storeSuggestion(ctx, db, actor, cs, ground.examination.ID, kept, dropped)
 	})
