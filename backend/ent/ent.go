@@ -35,6 +35,7 @@ import (
 	"preludehealth/backend/ent/guidelinepageclaim"
 	"preludehealth/backend/ent/guidelinerelation"
 	"preludehealth/backend/ent/guidelinerevision"
+	"preludehealth/backend/ent/headdelegation"
 	"preludehealth/backend/ent/notification"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/pendinglogentry"
@@ -156,6 +157,7 @@ func checkColumn(t, c string) error {
 			guidelinepageclaim.Table:  guidelinepageclaim.ValidColumn,
 			guidelinerelation.Table:   guidelinerelation.ValidColumn,
 			guidelinerevision.Table:   guidelinerevision.ValidColumn,
+			headdelegation.Table:      headdelegation.ValidColumn,
 			notification.Table:        notification.ValidColumn,
 			patient.Table:             patient.ValidColumn,
 			pendinglogentry.Table:     pendinglogentry.ValidColumn,

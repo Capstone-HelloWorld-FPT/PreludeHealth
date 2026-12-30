@@ -38,6 +38,20 @@ func (_c *AccessLogCreate) SetNillableAccountID(v *int64) *AccessLogCreate {
 	return _c
 }
 
+// SetActingForID sets the "acting_for_id" field.
+func (_c *AccessLogCreate) SetActingForID(v int64) *AccessLogCreate {
+	_c.mutation.SetActingForID(v)
+	return _c
+}
+
+// SetNillableActingForID sets the "acting_for_id" field if the given value is not nil.
+func (_c *AccessLogCreate) SetNillableActingForID(v *int64) *AccessLogCreate {
+	if v != nil {
+		_c.SetActingForID(*v)
+	}
+	return _c
+}
+
 // SetActorRole sets the "actor_role" field.
 func (_c *AccessLogCreate) SetActorRole(v string) *AccessLogCreate {
 	_c.mutation.SetActorRole(v)
@@ -315,6 +329,10 @@ func (_c *AccessLogCreate) createSpec() (*AccessLog, *sqlgraph.CreateSpec) {
 		_spec.SetField(accesslog.FieldAccountID, field.TypeInt64, value)
 		_node.AccountID = &value
 	}
+	if value, ok := _c.mutation.ActingForID(); ok {
+		_spec.SetField(accesslog.FieldActingForID, field.TypeInt64, value)
+		_node.ActingForID = &value
+	}
 	if value, ok := _c.mutation.ActorRole(); ok {
 		_spec.SetField(accesslog.FieldActorRole, field.TypeString, value)
 		_node.ActorRole = &value
@@ -428,6 +446,30 @@ func (u *AccessLogUpsert) AddAccountID(v int64) *AccessLogUpsert {
 // ClearAccountID clears the value of the "account_id" field.
 func (u *AccessLogUpsert) ClearAccountID() *AccessLogUpsert {
 	u.SetNull(accesslog.FieldAccountID)
+	return u
+}
+
+// SetActingForID sets the "acting_for_id" field.
+func (u *AccessLogUpsert) SetActingForID(v int64) *AccessLogUpsert {
+	u.Set(accesslog.FieldActingForID, v)
+	return u
+}
+
+// UpdateActingForID sets the "acting_for_id" field to the value that was provided on create.
+func (u *AccessLogUpsert) UpdateActingForID() *AccessLogUpsert {
+	u.SetExcluded(accesslog.FieldActingForID)
+	return u
+}
+
+// AddActingForID adds v to the "acting_for_id" field.
+func (u *AccessLogUpsert) AddActingForID(v int64) *AccessLogUpsert {
+	u.Add(accesslog.FieldActingForID, v)
+	return u
+}
+
+// ClearActingForID clears the value of the "acting_for_id" field.
+func (u *AccessLogUpsert) ClearActingForID() *AccessLogUpsert {
+	u.SetNull(accesslog.FieldActingForID)
 	return u
 }
 
@@ -636,6 +678,34 @@ func (u *AccessLogUpsertOne) UpdateAccountID() *AccessLogUpsertOne {
 func (u *AccessLogUpsertOne) ClearAccountID() *AccessLogUpsertOne {
 	return u.Update(func(s *AccessLogUpsert) {
 		s.ClearAccountID()
+	})
+}
+
+// SetActingForID sets the "acting_for_id" field.
+func (u *AccessLogUpsertOne) SetActingForID(v int64) *AccessLogUpsertOne {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.SetActingForID(v)
+	})
+}
+
+// AddActingForID adds v to the "acting_for_id" field.
+func (u *AccessLogUpsertOne) AddActingForID(v int64) *AccessLogUpsertOne {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.AddActingForID(v)
+	})
+}
+
+// UpdateActingForID sets the "acting_for_id" field to the value that was provided on create.
+func (u *AccessLogUpsertOne) UpdateActingForID() *AccessLogUpsertOne {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.UpdateActingForID()
+	})
+}
+
+// ClearActingForID clears the value of the "acting_for_id" field.
+func (u *AccessLogUpsertOne) ClearActingForID() *AccessLogUpsertOne {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.ClearActingForID()
 	})
 }
 
@@ -1032,6 +1102,34 @@ func (u *AccessLogUpsertBulk) UpdateAccountID() *AccessLogUpsertBulk {
 func (u *AccessLogUpsertBulk) ClearAccountID() *AccessLogUpsertBulk {
 	return u.Update(func(s *AccessLogUpsert) {
 		s.ClearAccountID()
+	})
+}
+
+// SetActingForID sets the "acting_for_id" field.
+func (u *AccessLogUpsertBulk) SetActingForID(v int64) *AccessLogUpsertBulk {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.SetActingForID(v)
+	})
+}
+
+// AddActingForID adds v to the "acting_for_id" field.
+func (u *AccessLogUpsertBulk) AddActingForID(v int64) *AccessLogUpsertBulk {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.AddActingForID(v)
+	})
+}
+
+// UpdateActingForID sets the "acting_for_id" field to the value that was provided on create.
+func (u *AccessLogUpsertBulk) UpdateActingForID() *AccessLogUpsertBulk {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.UpdateActingForID()
+	})
+}
+
+// ClearActingForID clears the value of the "acting_for_id" field.
+func (u *AccessLogUpsertBulk) ClearActingForID() *AccessLogUpsertBulk {
+	return u.Update(func(s *AccessLogUpsert) {
+		s.ClearActingForID()
 	})
 }
 

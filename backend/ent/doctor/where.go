@@ -4,6 +4,7 @@ package doctor
 
 import (
 	"preludehealth/backend/ent/predicate"
+	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -64,6 +65,16 @@ func MaxPatients(v int) predicate.Doctor {
 	return predicate.Doctor(sql.FieldEQ(FieldMaxPatients, v))
 }
 
+// PractisingSince applies equality check predicate on the "practising_since" field. It's identical to PractisingSinceEQ.
+func PractisingSince(v time.Time) predicate.Doctor {
+	return predicate.Doctor(sql.FieldEQ(FieldPractisingSince, v))
+}
+
+// LicenseExpiresOn applies equality check predicate on the "license_expires_on" field. It's identical to LicenseExpiresOnEQ.
+func LicenseExpiresOn(v time.Time) predicate.Doctor {
+	return predicate.Doctor(sql.FieldEQ(FieldLicenseExpiresOn, v))
+}
+
 // AccountIDEQ applies the EQ predicate on the "account_id" field.
 func AccountIDEQ(v int64) predicate.Doctor {
 	return predicate.Doctor(sql.FieldEQ(FieldAccountID, v))
@@ -122,6 +133,106 @@ func MaxPatientsLT(v int) predicate.Doctor {
 // MaxPatientsLTE applies the LTE predicate on the "max_patients" field.
 func MaxPatientsLTE(v int) predicate.Doctor {
 	return predicate.Doctor(sql.FieldLTE(FieldMaxPatients, v))
+}
+
+// PractisingSinceEQ applies the EQ predicate on the "practising_since" field.
+func PractisingSinceEQ(v time.Time) predicate.Doctor {
+	return predicate.Doctor(sql.FieldEQ(FieldPractisingSince, v))
+}
+
+// PractisingSinceNEQ applies the NEQ predicate on the "practising_since" field.
+func PractisingSinceNEQ(v time.Time) predicate.Doctor {
+	return predicate.Doctor(sql.FieldNEQ(FieldPractisingSince, v))
+}
+
+// PractisingSinceIn applies the In predicate on the "practising_since" field.
+func PractisingSinceIn(vs ...time.Time) predicate.Doctor {
+	return predicate.Doctor(sql.FieldIn(FieldPractisingSince, vs...))
+}
+
+// PractisingSinceNotIn applies the NotIn predicate on the "practising_since" field.
+func PractisingSinceNotIn(vs ...time.Time) predicate.Doctor {
+	return predicate.Doctor(sql.FieldNotIn(FieldPractisingSince, vs...))
+}
+
+// PractisingSinceGT applies the GT predicate on the "practising_since" field.
+func PractisingSinceGT(v time.Time) predicate.Doctor {
+	return predicate.Doctor(sql.FieldGT(FieldPractisingSince, v))
+}
+
+// PractisingSinceGTE applies the GTE predicate on the "practising_since" field.
+func PractisingSinceGTE(v time.Time) predicate.Doctor {
+	return predicate.Doctor(sql.FieldGTE(FieldPractisingSince, v))
+}
+
+// PractisingSinceLT applies the LT predicate on the "practising_since" field.
+func PractisingSinceLT(v time.Time) predicate.Doctor {
+	return predicate.Doctor(sql.FieldLT(FieldPractisingSince, v))
+}
+
+// PractisingSinceLTE applies the LTE predicate on the "practising_since" field.
+func PractisingSinceLTE(v time.Time) predicate.Doctor {
+	return predicate.Doctor(sql.FieldLTE(FieldPractisingSince, v))
+}
+
+// PractisingSinceIsNil applies the IsNil predicate on the "practising_since" field.
+func PractisingSinceIsNil() predicate.Doctor {
+	return predicate.Doctor(sql.FieldIsNull(FieldPractisingSince))
+}
+
+// PractisingSinceNotNil applies the NotNil predicate on the "practising_since" field.
+func PractisingSinceNotNil() predicate.Doctor {
+	return predicate.Doctor(sql.FieldNotNull(FieldPractisingSince))
+}
+
+// LicenseExpiresOnEQ applies the EQ predicate on the "license_expires_on" field.
+func LicenseExpiresOnEQ(v time.Time) predicate.Doctor {
+	return predicate.Doctor(sql.FieldEQ(FieldLicenseExpiresOn, v))
+}
+
+// LicenseExpiresOnNEQ applies the NEQ predicate on the "license_expires_on" field.
+func LicenseExpiresOnNEQ(v time.Time) predicate.Doctor {
+	return predicate.Doctor(sql.FieldNEQ(FieldLicenseExpiresOn, v))
+}
+
+// LicenseExpiresOnIn applies the In predicate on the "license_expires_on" field.
+func LicenseExpiresOnIn(vs ...time.Time) predicate.Doctor {
+	return predicate.Doctor(sql.FieldIn(FieldLicenseExpiresOn, vs...))
+}
+
+// LicenseExpiresOnNotIn applies the NotIn predicate on the "license_expires_on" field.
+func LicenseExpiresOnNotIn(vs ...time.Time) predicate.Doctor {
+	return predicate.Doctor(sql.FieldNotIn(FieldLicenseExpiresOn, vs...))
+}
+
+// LicenseExpiresOnGT applies the GT predicate on the "license_expires_on" field.
+func LicenseExpiresOnGT(v time.Time) predicate.Doctor {
+	return predicate.Doctor(sql.FieldGT(FieldLicenseExpiresOn, v))
+}
+
+// LicenseExpiresOnGTE applies the GTE predicate on the "license_expires_on" field.
+func LicenseExpiresOnGTE(v time.Time) predicate.Doctor {
+	return predicate.Doctor(sql.FieldGTE(FieldLicenseExpiresOn, v))
+}
+
+// LicenseExpiresOnLT applies the LT predicate on the "license_expires_on" field.
+func LicenseExpiresOnLT(v time.Time) predicate.Doctor {
+	return predicate.Doctor(sql.FieldLT(FieldLicenseExpiresOn, v))
+}
+
+// LicenseExpiresOnLTE applies the LTE predicate on the "license_expires_on" field.
+func LicenseExpiresOnLTE(v time.Time) predicate.Doctor {
+	return predicate.Doctor(sql.FieldLTE(FieldLicenseExpiresOn, v))
+}
+
+// LicenseExpiresOnIsNil applies the IsNil predicate on the "license_expires_on" field.
+func LicenseExpiresOnIsNil() predicate.Doctor {
+	return predicate.Doctor(sql.FieldIsNull(FieldLicenseExpiresOn))
+}
+
+// LicenseExpiresOnNotNil applies the NotNil predicate on the "license_expires_on" field.
+func LicenseExpiresOnNotNil() predicate.Doctor {
+	return predicate.Doctor(sql.FieldNotNull(FieldLicenseExpiresOn))
 }
 
 // HasAccount applies the HasEdge predicate on the "account" edge.

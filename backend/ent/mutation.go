@@ -36,6 +36,7 @@ import (
 	"preludehealth/backend/ent/guidelinepageclaim"
 	"preludehealth/backend/ent/guidelinerelation"
 	"preludehealth/backend/ent/guidelinerevision"
+	"preludehealth/backend/ent/headdelegation"
 	"preludehealth/backend/ent/notification"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/pendinglogentry"
@@ -111,6 +112,7 @@ const (
 	TypeGuidelinePageClaim  = "GuidelinePageClaim"
 	TypeGuidelineRelation   = "GuidelineRelation"
 	TypeGuidelineRevision   = "GuidelineRevision"
+	TypeHeadDelegation      = "HeadDelegation"
 	TypeNotification        = "Notification"
 	TypePatient             = "Patient"
 	TypePendingLogEntry     = "PendingLogEntry"
@@ -142,25 +144,27 @@ const (
 // AccessLogMutation represents an operation that mutates the AccessLog nodes in the graph.
 type AccessLogMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *uuid.UUID
-	account_id    *int64
-	addaccount_id *int64
-	actor_role    *string
-	patient_id    *uuid.UUID
-	episode_id    *uuid.UUID
-	action        *string
-	result        *accesslog.Result
-	entity_type   *string
-	entity_id     *string
-	metadata      *map[string]interface{}
-	occurred_at   *time.Time
-	created_at    *time.Time
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*AccessLog, error)
-	predicates    []predicate.AccessLog
+	op               Op
+	typ              string
+	id               *uuid.UUID
+	account_id       *int64
+	addaccount_id    *int64
+	acting_for_id    *int64
+	addacting_for_id *int64
+	actor_role       *string
+	patient_id       *uuid.UUID
+	episode_id       *uuid.UUID
+	action           *string
+	result           *accesslog.Result
+	entity_type      *string
+	entity_id        *string
+	metadata         *map[string]interface{}
+	occurred_at      *time.Time
+	created_at       *time.Time
+	clearedFields    map[string]struct{}
+	done             bool
+	oldValue         func(context.Context) (*AccessLog, error)
+	predicates       []predicate.AccessLog
 }
 
 var _ ent.Mutation = (*AccessLogMutation)(nil)
@@ -335,6 +339,76 @@ func (m *AccessLogMutation) ResetAccountID() {
 	m.account_id = nil
 	m.addaccount_id = nil
 	delete(m.clearedFields, accesslog.FieldAccountID)
+}
+
+// SetActingForID sets the "acting_for_id" field.
+func (m *AccessLogMutation) SetActingForID(i int64) {
+	m.acting_for_id = &i
+	m.addacting_for_id = nil
+}
+
+// ActingForID returns the value of the "acting_for_id" field in the mutation.
+func (m *AccessLogMutation) ActingForID() (r int64, exists bool) {
+	v := m.acting_for_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldActingForID returns the old "acting_for_id" field's value of the AccessLog entity.
+// If the AccessLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccessLogMutation) OldActingForID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldActingForID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldActingForID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldActingForID: %w", err)
+	}
+	return oldValue.ActingForID, nil
+}
+
+// AddActingForID adds i to the "acting_for_id" field.
+func (m *AccessLogMutation) AddActingForID(i int64) {
+	if m.addacting_for_id != nil {
+		*m.addacting_for_id += i
+	} else {
+		m.addacting_for_id = &i
+	}
+}
+
+// AddedActingForID returns the value that was added to the "acting_for_id" field in this mutation.
+func (m *AccessLogMutation) AddedActingForID() (r int64, exists bool) {
+	v := m.addacting_for_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearActingForID clears the value of the "acting_for_id" field.
+func (m *AccessLogMutation) ClearActingForID() {
+	m.acting_for_id = nil
+	m.addacting_for_id = nil
+	m.clearedFields[accesslog.FieldActingForID] = struct{}{}
+}
+
+// ActingForIDCleared returns if the "acting_for_id" field was cleared in this mutation.
+func (m *AccessLogMutation) ActingForIDCleared() bool {
+	_, ok := m.clearedFields[accesslog.FieldActingForID]
+	return ok
+}
+
+// ResetActingForID resets all changes to the "acting_for_id" field.
+func (m *AccessLogMutation) ResetActingForID() {
+	m.acting_for_id = nil
+	m.addacting_for_id = nil
+	delete(m.clearedFields, accesslog.FieldActingForID)
 }
 
 // SetActorRole sets the "actor_role" field.
@@ -796,9 +870,12 @@ func (m *AccessLogMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AccessLogMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 12)
 	if m.account_id != nil {
 		fields = append(fields, accesslog.FieldAccountID)
+	}
+	if m.acting_for_id != nil {
+		fields = append(fields, accesslog.FieldActingForID)
 	}
 	if m.actor_role != nil {
 		fields = append(fields, accesslog.FieldActorRole)
@@ -840,6 +917,8 @@ func (m *AccessLogMutation) Field(name string) (ent.Value, bool) {
 	switch name {
 	case accesslog.FieldAccountID:
 		return m.AccountID()
+	case accesslog.FieldActingForID:
+		return m.ActingForID()
 	case accesslog.FieldActorRole:
 		return m.ActorRole()
 	case accesslog.FieldPatientID:
@@ -871,6 +950,8 @@ func (m *AccessLogMutation) OldField(ctx context.Context, name string) (ent.Valu
 	switch name {
 	case accesslog.FieldAccountID:
 		return m.OldAccountID(ctx)
+	case accesslog.FieldActingForID:
+		return m.OldActingForID(ctx)
 	case accesslog.FieldActorRole:
 		return m.OldActorRole(ctx)
 	case accesslog.FieldPatientID:
@@ -906,6 +987,13 @@ func (m *AccessLogMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetAccountID(v)
+		return nil
+	case accesslog.FieldActingForID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetActingForID(v)
 		return nil
 	case accesslog.FieldActorRole:
 		v, ok := value.(string)
@@ -988,6 +1076,9 @@ func (m *AccessLogMutation) AddedFields() []string {
 	if m.addaccount_id != nil {
 		fields = append(fields, accesslog.FieldAccountID)
 	}
+	if m.addacting_for_id != nil {
+		fields = append(fields, accesslog.FieldActingForID)
+	}
 	return fields
 }
 
@@ -998,6 +1089,8 @@ func (m *AccessLogMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
 	case accesslog.FieldAccountID:
 		return m.AddedAccountID()
+	case accesslog.FieldActingForID:
+		return m.AddedActingForID()
 	}
 	return nil, false
 }
@@ -1014,6 +1107,13 @@ func (m *AccessLogMutation) AddField(name string, value ent.Value) error {
 		}
 		m.AddAccountID(v)
 		return nil
+	case accesslog.FieldActingForID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddActingForID(v)
+		return nil
 	}
 	return fmt.Errorf("unknown AccessLog numeric field %s", name)
 }
@@ -1024,6 +1124,9 @@ func (m *AccessLogMutation) ClearedFields() []string {
 	var fields []string
 	if m.FieldCleared(accesslog.FieldAccountID) {
 		fields = append(fields, accesslog.FieldAccountID)
+	}
+	if m.FieldCleared(accesslog.FieldActingForID) {
+		fields = append(fields, accesslog.FieldActingForID)
 	}
 	if m.FieldCleared(accesslog.FieldActorRole) {
 		fields = append(fields, accesslog.FieldActorRole)
@@ -1057,6 +1160,9 @@ func (m *AccessLogMutation) ClearField(name string) error {
 	case accesslog.FieldAccountID:
 		m.ClearAccountID()
 		return nil
+	case accesslog.FieldActingForID:
+		m.ClearActingForID()
+		return nil
 	case accesslog.FieldActorRole:
 		m.ClearActorRole()
 		return nil
@@ -1082,6 +1188,9 @@ func (m *AccessLogMutation) ResetField(name string) error {
 	switch name {
 	case accesslog.FieldAccountID:
 		m.ResetAccountID()
+		return nil
+	case accesslog.FieldActingForID:
+		m.ResetActingForID()
 		return nil
 	case accesslog.FieldActorRole:
 		m.ResetActorRole()
@@ -19777,17 +19886,19 @@ func (m *DataRequestMutation) ResetEdge(name string) error {
 // DoctorMutation represents an operation that mutates the Doctor nodes in the graph.
 type DoctorMutation struct {
 	config
-	op              Op
-	typ             string
-	id              *int64
-	max_patients    *int
-	addmax_patients *int
-	clearedFields   map[string]struct{}
-	account         *int64
-	clearedaccount  bool
-	done            bool
-	oldValue        func(context.Context) (*Doctor, error)
-	predicates      []predicate.Doctor
+	op                 Op
+	typ                string
+	id                 *int64
+	max_patients       *int
+	addmax_patients    *int
+	practising_since   *time.Time
+	license_expires_on *time.Time
+	clearedFields      map[string]struct{}
+	account            *int64
+	clearedaccount     bool
+	done               bool
+	oldValue           func(context.Context) (*Doctor, error)
+	predicates         []predicate.Doctor
 }
 
 var _ ent.Mutation = (*DoctorMutation)(nil)
@@ -19986,6 +20097,104 @@ func (m *DoctorMutation) ResetMaxPatients() {
 	m.addmax_patients = nil
 }
 
+// SetPractisingSince sets the "practising_since" field.
+func (m *DoctorMutation) SetPractisingSince(t time.Time) {
+	m.practising_since = &t
+}
+
+// PractisingSince returns the value of the "practising_since" field in the mutation.
+func (m *DoctorMutation) PractisingSince() (r time.Time, exists bool) {
+	v := m.practising_since
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPractisingSince returns the old "practising_since" field's value of the Doctor entity.
+// If the Doctor object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DoctorMutation) OldPractisingSince(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPractisingSince is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPractisingSince requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPractisingSince: %w", err)
+	}
+	return oldValue.PractisingSince, nil
+}
+
+// ClearPractisingSince clears the value of the "practising_since" field.
+func (m *DoctorMutation) ClearPractisingSince() {
+	m.practising_since = nil
+	m.clearedFields[doctor.FieldPractisingSince] = struct{}{}
+}
+
+// PractisingSinceCleared returns if the "practising_since" field was cleared in this mutation.
+func (m *DoctorMutation) PractisingSinceCleared() bool {
+	_, ok := m.clearedFields[doctor.FieldPractisingSince]
+	return ok
+}
+
+// ResetPractisingSince resets all changes to the "practising_since" field.
+func (m *DoctorMutation) ResetPractisingSince() {
+	m.practising_since = nil
+	delete(m.clearedFields, doctor.FieldPractisingSince)
+}
+
+// SetLicenseExpiresOn sets the "license_expires_on" field.
+func (m *DoctorMutation) SetLicenseExpiresOn(t time.Time) {
+	m.license_expires_on = &t
+}
+
+// LicenseExpiresOn returns the value of the "license_expires_on" field in the mutation.
+func (m *DoctorMutation) LicenseExpiresOn() (r time.Time, exists bool) {
+	v := m.license_expires_on
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLicenseExpiresOn returns the old "license_expires_on" field's value of the Doctor entity.
+// If the Doctor object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DoctorMutation) OldLicenseExpiresOn(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLicenseExpiresOn is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLicenseExpiresOn requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLicenseExpiresOn: %w", err)
+	}
+	return oldValue.LicenseExpiresOn, nil
+}
+
+// ClearLicenseExpiresOn clears the value of the "license_expires_on" field.
+func (m *DoctorMutation) ClearLicenseExpiresOn() {
+	m.license_expires_on = nil
+	m.clearedFields[doctor.FieldLicenseExpiresOn] = struct{}{}
+}
+
+// LicenseExpiresOnCleared returns if the "license_expires_on" field was cleared in this mutation.
+func (m *DoctorMutation) LicenseExpiresOnCleared() bool {
+	_, ok := m.clearedFields[doctor.FieldLicenseExpiresOn]
+	return ok
+}
+
+// ResetLicenseExpiresOn resets all changes to the "license_expires_on" field.
+func (m *DoctorMutation) ResetLicenseExpiresOn() {
+	m.license_expires_on = nil
+	delete(m.clearedFields, doctor.FieldLicenseExpiresOn)
+}
+
 // ClearAccount clears the "account" edge to the Account entity.
 func (m *DoctorMutation) ClearAccount() {
 	m.clearedaccount = true
@@ -20047,12 +20256,18 @@ func (m *DoctorMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *DoctorMutation) Fields() []string {
-	fields := make([]string, 0, 2)
+	fields := make([]string, 0, 4)
 	if m.account != nil {
 		fields = append(fields, doctor.FieldAccountID)
 	}
 	if m.max_patients != nil {
 		fields = append(fields, doctor.FieldMaxPatients)
+	}
+	if m.practising_since != nil {
+		fields = append(fields, doctor.FieldPractisingSince)
+	}
+	if m.license_expires_on != nil {
+		fields = append(fields, doctor.FieldLicenseExpiresOn)
 	}
 	return fields
 }
@@ -20066,6 +20281,10 @@ func (m *DoctorMutation) Field(name string) (ent.Value, bool) {
 		return m.AccountID()
 	case doctor.FieldMaxPatients:
 		return m.MaxPatients()
+	case doctor.FieldPractisingSince:
+		return m.PractisingSince()
+	case doctor.FieldLicenseExpiresOn:
+		return m.LicenseExpiresOn()
 	}
 	return nil, false
 }
@@ -20079,6 +20298,10 @@ func (m *DoctorMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldAccountID(ctx)
 	case doctor.FieldMaxPatients:
 		return m.OldMaxPatients(ctx)
+	case doctor.FieldPractisingSince:
+		return m.OldPractisingSince(ctx)
+	case doctor.FieldLicenseExpiresOn:
+		return m.OldLicenseExpiresOn(ctx)
 	}
 	return nil, fmt.Errorf("unknown Doctor field %s", name)
 }
@@ -20101,6 +20324,20 @@ func (m *DoctorMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetMaxPatients(v)
+		return nil
+	case doctor.FieldPractisingSince:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPractisingSince(v)
+		return nil
+	case doctor.FieldLicenseExpiresOn:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLicenseExpiresOn(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Doctor field %s", name)
@@ -20146,7 +20383,14 @@ func (m *DoctorMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *DoctorMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(doctor.FieldPractisingSince) {
+		fields = append(fields, doctor.FieldPractisingSince)
+	}
+	if m.FieldCleared(doctor.FieldLicenseExpiresOn) {
+		fields = append(fields, doctor.FieldLicenseExpiresOn)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -20159,6 +20403,14 @@ func (m *DoctorMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *DoctorMutation) ClearField(name string) error {
+	switch name {
+	case doctor.FieldPractisingSince:
+		m.ClearPractisingSince()
+		return nil
+	case doctor.FieldLicenseExpiresOn:
+		m.ClearLicenseExpiresOn()
+		return nil
+	}
 	return fmt.Errorf("unknown Doctor nullable field %s", name)
 }
 
@@ -20171,6 +20423,12 @@ func (m *DoctorMutation) ResetField(name string) error {
 		return nil
 	case doctor.FieldMaxPatients:
 		m.ResetMaxPatients()
+		return nil
+	case doctor.FieldPractisingSince:
+		m.ResetPractisingSince()
+		return nil
+	case doctor.FieldLicenseExpiresOn:
+		m.ResetLicenseExpiresOn()
 		return nil
 	}
 	return fmt.Errorf("unknown Doctor field %s", name)
@@ -36192,6 +36450,1306 @@ func (m *GuidelineRevisionMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown GuidelineRevision edge %s", name)
 }
 
+// HeadDelegationMutation represents an operation that mutates the HeadDelegation nodes in the graph.
+type HeadDelegationMutation struct {
+	config
+	op                   Op
+	typ                  string
+	id                   *uuid.UUID
+	starts_at            *time.Time
+	ends_at              *time.Time
+	created_at           *time.Time
+	revoked_at           *time.Time
+	reminded_days        *int
+	addreminded_days     *int
+	is_end_logged        *bool
+	clearedFields        map[string]struct{}
+	from_account         *int64
+	clearedfrom_account  bool
+	to_account           *int64
+	clearedto_account    bool
+	role                 *int64
+	clearedrole          bool
+	document_file        *uuid.UUID
+	cleareddocument_file bool
+	approval_file        *uuid.UUID
+	clearedapproval_file bool
+	creator              *int64
+	clearedcreator       bool
+	done                 bool
+	oldValue             func(context.Context) (*HeadDelegation, error)
+	predicates           []predicate.HeadDelegation
+}
+
+var _ ent.Mutation = (*HeadDelegationMutation)(nil)
+
+// headdelegationOption allows management of the mutation configuration using functional options.
+type headdelegationOption func(*HeadDelegationMutation)
+
+// newHeadDelegationMutation creates new mutation for the HeadDelegation entity.
+func newHeadDelegationMutation(c config, op Op, opts ...headdelegationOption) *HeadDelegationMutation {
+	m := &HeadDelegationMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeHeadDelegation,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withHeadDelegationID sets the ID field of the mutation.
+func withHeadDelegationID(id uuid.UUID) headdelegationOption {
+	return func(m *HeadDelegationMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *HeadDelegation
+		)
+		m.oldValue = func(ctx context.Context) (*HeadDelegation, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().HeadDelegation.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withHeadDelegation sets the old HeadDelegation of the mutation.
+func withHeadDelegation(node *HeadDelegation) headdelegationOption {
+	return func(m *HeadDelegationMutation) {
+		m.oldValue = func(context.Context) (*HeadDelegation, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m HeadDelegationMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m HeadDelegationMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of HeadDelegation entities.
+func (m *HeadDelegationMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *HeadDelegationMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *HeadDelegationMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().HeadDelegation.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetFromAccountID sets the "from_account_id" field.
+func (m *HeadDelegationMutation) SetFromAccountID(i int64) {
+	m.from_account = &i
+}
+
+// FromAccountID returns the value of the "from_account_id" field in the mutation.
+func (m *HeadDelegationMutation) FromAccountID() (r int64, exists bool) {
+	v := m.from_account
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFromAccountID returns the old "from_account_id" field's value of the HeadDelegation entity.
+// If the HeadDelegation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HeadDelegationMutation) OldFromAccountID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFromAccountID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFromAccountID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFromAccountID: %w", err)
+	}
+	return oldValue.FromAccountID, nil
+}
+
+// ResetFromAccountID resets all changes to the "from_account_id" field.
+func (m *HeadDelegationMutation) ResetFromAccountID() {
+	m.from_account = nil
+}
+
+// SetToAccountID sets the "to_account_id" field.
+func (m *HeadDelegationMutation) SetToAccountID(i int64) {
+	m.to_account = &i
+}
+
+// ToAccountID returns the value of the "to_account_id" field in the mutation.
+func (m *HeadDelegationMutation) ToAccountID() (r int64, exists bool) {
+	v := m.to_account
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldToAccountID returns the old "to_account_id" field's value of the HeadDelegation entity.
+// If the HeadDelegation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HeadDelegationMutation) OldToAccountID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldToAccountID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldToAccountID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldToAccountID: %w", err)
+	}
+	return oldValue.ToAccountID, nil
+}
+
+// ResetToAccountID resets all changes to the "to_account_id" field.
+func (m *HeadDelegationMutation) ResetToAccountID() {
+	m.to_account = nil
+}
+
+// SetRoleID sets the "role_id" field.
+func (m *HeadDelegationMutation) SetRoleID(i int64) {
+	m.role = &i
+}
+
+// RoleID returns the value of the "role_id" field in the mutation.
+func (m *HeadDelegationMutation) RoleID() (r int64, exists bool) {
+	v := m.role
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRoleID returns the old "role_id" field's value of the HeadDelegation entity.
+// If the HeadDelegation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HeadDelegationMutation) OldRoleID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRoleID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRoleID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRoleID: %w", err)
+	}
+	return oldValue.RoleID, nil
+}
+
+// ResetRoleID resets all changes to the "role_id" field.
+func (m *HeadDelegationMutation) ResetRoleID() {
+	m.role = nil
+}
+
+// SetStartsAt sets the "starts_at" field.
+func (m *HeadDelegationMutation) SetStartsAt(t time.Time) {
+	m.starts_at = &t
+}
+
+// StartsAt returns the value of the "starts_at" field in the mutation.
+func (m *HeadDelegationMutation) StartsAt() (r time.Time, exists bool) {
+	v := m.starts_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStartsAt returns the old "starts_at" field's value of the HeadDelegation entity.
+// If the HeadDelegation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HeadDelegationMutation) OldStartsAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStartsAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStartsAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStartsAt: %w", err)
+	}
+	return oldValue.StartsAt, nil
+}
+
+// ResetStartsAt resets all changes to the "starts_at" field.
+func (m *HeadDelegationMutation) ResetStartsAt() {
+	m.starts_at = nil
+}
+
+// SetEndsAt sets the "ends_at" field.
+func (m *HeadDelegationMutation) SetEndsAt(t time.Time) {
+	m.ends_at = &t
+}
+
+// EndsAt returns the value of the "ends_at" field in the mutation.
+func (m *HeadDelegationMutation) EndsAt() (r time.Time, exists bool) {
+	v := m.ends_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEndsAt returns the old "ends_at" field's value of the HeadDelegation entity.
+// If the HeadDelegation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HeadDelegationMutation) OldEndsAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEndsAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEndsAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEndsAt: %w", err)
+	}
+	return oldValue.EndsAt, nil
+}
+
+// ResetEndsAt resets all changes to the "ends_at" field.
+func (m *HeadDelegationMutation) ResetEndsAt() {
+	m.ends_at = nil
+}
+
+// SetDocumentFileID sets the "document_file_id" field.
+func (m *HeadDelegationMutation) SetDocumentFileID(u uuid.UUID) {
+	m.document_file = &u
+}
+
+// DocumentFileID returns the value of the "document_file_id" field in the mutation.
+func (m *HeadDelegationMutation) DocumentFileID() (r uuid.UUID, exists bool) {
+	v := m.document_file
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDocumentFileID returns the old "document_file_id" field's value of the HeadDelegation entity.
+// If the HeadDelegation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HeadDelegationMutation) OldDocumentFileID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDocumentFileID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDocumentFileID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDocumentFileID: %w", err)
+	}
+	return oldValue.DocumentFileID, nil
+}
+
+// ResetDocumentFileID resets all changes to the "document_file_id" field.
+func (m *HeadDelegationMutation) ResetDocumentFileID() {
+	m.document_file = nil
+}
+
+// SetApprovalFileID sets the "approval_file_id" field.
+func (m *HeadDelegationMutation) SetApprovalFileID(u uuid.UUID) {
+	m.approval_file = &u
+}
+
+// ApprovalFileID returns the value of the "approval_file_id" field in the mutation.
+func (m *HeadDelegationMutation) ApprovalFileID() (r uuid.UUID, exists bool) {
+	v := m.approval_file
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldApprovalFileID returns the old "approval_file_id" field's value of the HeadDelegation entity.
+// If the HeadDelegation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HeadDelegationMutation) OldApprovalFileID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldApprovalFileID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldApprovalFileID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldApprovalFileID: %w", err)
+	}
+	return oldValue.ApprovalFileID, nil
+}
+
+// ClearApprovalFileID clears the value of the "approval_file_id" field.
+func (m *HeadDelegationMutation) ClearApprovalFileID() {
+	m.approval_file = nil
+	m.clearedFields[headdelegation.FieldApprovalFileID] = struct{}{}
+}
+
+// ApprovalFileIDCleared returns if the "approval_file_id" field was cleared in this mutation.
+func (m *HeadDelegationMutation) ApprovalFileIDCleared() bool {
+	_, ok := m.clearedFields[headdelegation.FieldApprovalFileID]
+	return ok
+}
+
+// ResetApprovalFileID resets all changes to the "approval_file_id" field.
+func (m *HeadDelegationMutation) ResetApprovalFileID() {
+	m.approval_file = nil
+	delete(m.clearedFields, headdelegation.FieldApprovalFileID)
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *HeadDelegationMutation) SetCreatedBy(i int64) {
+	m.creator = &i
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *HeadDelegationMutation) CreatedBy() (r int64, exists bool) {
+	v := m.creator
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the HeadDelegation entity.
+// If the HeadDelegation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HeadDelegationMutation) OldCreatedBy(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *HeadDelegationMutation) ResetCreatedBy() {
+	m.creator = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *HeadDelegationMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *HeadDelegationMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the HeadDelegation entity.
+// If the HeadDelegation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HeadDelegationMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *HeadDelegationMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetRevokedAt sets the "revoked_at" field.
+func (m *HeadDelegationMutation) SetRevokedAt(t time.Time) {
+	m.revoked_at = &t
+}
+
+// RevokedAt returns the value of the "revoked_at" field in the mutation.
+func (m *HeadDelegationMutation) RevokedAt() (r time.Time, exists bool) {
+	v := m.revoked_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRevokedAt returns the old "revoked_at" field's value of the HeadDelegation entity.
+// If the HeadDelegation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HeadDelegationMutation) OldRevokedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRevokedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRevokedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRevokedAt: %w", err)
+	}
+	return oldValue.RevokedAt, nil
+}
+
+// ClearRevokedAt clears the value of the "revoked_at" field.
+func (m *HeadDelegationMutation) ClearRevokedAt() {
+	m.revoked_at = nil
+	m.clearedFields[headdelegation.FieldRevokedAt] = struct{}{}
+}
+
+// RevokedAtCleared returns if the "revoked_at" field was cleared in this mutation.
+func (m *HeadDelegationMutation) RevokedAtCleared() bool {
+	_, ok := m.clearedFields[headdelegation.FieldRevokedAt]
+	return ok
+}
+
+// ResetRevokedAt resets all changes to the "revoked_at" field.
+func (m *HeadDelegationMutation) ResetRevokedAt() {
+	m.revoked_at = nil
+	delete(m.clearedFields, headdelegation.FieldRevokedAt)
+}
+
+// SetRemindedDays sets the "reminded_days" field.
+func (m *HeadDelegationMutation) SetRemindedDays(i int) {
+	m.reminded_days = &i
+	m.addreminded_days = nil
+}
+
+// RemindedDays returns the value of the "reminded_days" field in the mutation.
+func (m *HeadDelegationMutation) RemindedDays() (r int, exists bool) {
+	v := m.reminded_days
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRemindedDays returns the old "reminded_days" field's value of the HeadDelegation entity.
+// If the HeadDelegation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HeadDelegationMutation) OldRemindedDays(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRemindedDays is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRemindedDays requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRemindedDays: %w", err)
+	}
+	return oldValue.RemindedDays, nil
+}
+
+// AddRemindedDays adds i to the "reminded_days" field.
+func (m *HeadDelegationMutation) AddRemindedDays(i int) {
+	if m.addreminded_days != nil {
+		*m.addreminded_days += i
+	} else {
+		m.addreminded_days = &i
+	}
+}
+
+// AddedRemindedDays returns the value that was added to the "reminded_days" field in this mutation.
+func (m *HeadDelegationMutation) AddedRemindedDays() (r int, exists bool) {
+	v := m.addreminded_days
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRemindedDays resets all changes to the "reminded_days" field.
+func (m *HeadDelegationMutation) ResetRemindedDays() {
+	m.reminded_days = nil
+	m.addreminded_days = nil
+}
+
+// SetIsEndLogged sets the "is_end_logged" field.
+func (m *HeadDelegationMutation) SetIsEndLogged(b bool) {
+	m.is_end_logged = &b
+}
+
+// IsEndLogged returns the value of the "is_end_logged" field in the mutation.
+func (m *HeadDelegationMutation) IsEndLogged() (r bool, exists bool) {
+	v := m.is_end_logged
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIsEndLogged returns the old "is_end_logged" field's value of the HeadDelegation entity.
+// If the HeadDelegation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *HeadDelegationMutation) OldIsEndLogged(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIsEndLogged is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIsEndLogged requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIsEndLogged: %w", err)
+	}
+	return oldValue.IsEndLogged, nil
+}
+
+// ResetIsEndLogged resets all changes to the "is_end_logged" field.
+func (m *HeadDelegationMutation) ResetIsEndLogged() {
+	m.is_end_logged = nil
+}
+
+// ClearFromAccount clears the "from_account" edge to the Account entity.
+func (m *HeadDelegationMutation) ClearFromAccount() {
+	m.clearedfrom_account = true
+	m.clearedFields[headdelegation.FieldFromAccountID] = struct{}{}
+}
+
+// FromAccountCleared reports if the "from_account" edge to the Account entity was cleared.
+func (m *HeadDelegationMutation) FromAccountCleared() bool {
+	return m.clearedfrom_account
+}
+
+// FromAccountIDs returns the "from_account" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// FromAccountID instead. It exists only for internal usage by the builders.
+func (m *HeadDelegationMutation) FromAccountIDs() (ids []int64) {
+	if id := m.from_account; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetFromAccount resets all changes to the "from_account" edge.
+func (m *HeadDelegationMutation) ResetFromAccount() {
+	m.from_account = nil
+	m.clearedfrom_account = false
+}
+
+// ClearToAccount clears the "to_account" edge to the Account entity.
+func (m *HeadDelegationMutation) ClearToAccount() {
+	m.clearedto_account = true
+	m.clearedFields[headdelegation.FieldToAccountID] = struct{}{}
+}
+
+// ToAccountCleared reports if the "to_account" edge to the Account entity was cleared.
+func (m *HeadDelegationMutation) ToAccountCleared() bool {
+	return m.clearedto_account
+}
+
+// ToAccountIDs returns the "to_account" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ToAccountID instead. It exists only for internal usage by the builders.
+func (m *HeadDelegationMutation) ToAccountIDs() (ids []int64) {
+	if id := m.to_account; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetToAccount resets all changes to the "to_account" edge.
+func (m *HeadDelegationMutation) ResetToAccount() {
+	m.to_account = nil
+	m.clearedto_account = false
+}
+
+// ClearRole clears the "role" edge to the Role entity.
+func (m *HeadDelegationMutation) ClearRole() {
+	m.clearedrole = true
+	m.clearedFields[headdelegation.FieldRoleID] = struct{}{}
+}
+
+// RoleCleared reports if the "role" edge to the Role entity was cleared.
+func (m *HeadDelegationMutation) RoleCleared() bool {
+	return m.clearedrole
+}
+
+// RoleIDs returns the "role" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// RoleID instead. It exists only for internal usage by the builders.
+func (m *HeadDelegationMutation) RoleIDs() (ids []int64) {
+	if id := m.role; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetRole resets all changes to the "role" edge.
+func (m *HeadDelegationMutation) ResetRole() {
+	m.role = nil
+	m.clearedrole = false
+}
+
+// ClearDocumentFile clears the "document_file" edge to the Upload entity.
+func (m *HeadDelegationMutation) ClearDocumentFile() {
+	m.cleareddocument_file = true
+	m.clearedFields[headdelegation.FieldDocumentFileID] = struct{}{}
+}
+
+// DocumentFileCleared reports if the "document_file" edge to the Upload entity was cleared.
+func (m *HeadDelegationMutation) DocumentFileCleared() bool {
+	return m.cleareddocument_file
+}
+
+// DocumentFileIDs returns the "document_file" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// DocumentFileID instead. It exists only for internal usage by the builders.
+func (m *HeadDelegationMutation) DocumentFileIDs() (ids []uuid.UUID) {
+	if id := m.document_file; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetDocumentFile resets all changes to the "document_file" edge.
+func (m *HeadDelegationMutation) ResetDocumentFile() {
+	m.document_file = nil
+	m.cleareddocument_file = false
+}
+
+// ClearApprovalFile clears the "approval_file" edge to the Upload entity.
+func (m *HeadDelegationMutation) ClearApprovalFile() {
+	m.clearedapproval_file = true
+	m.clearedFields[headdelegation.FieldApprovalFileID] = struct{}{}
+}
+
+// ApprovalFileCleared reports if the "approval_file" edge to the Upload entity was cleared.
+func (m *HeadDelegationMutation) ApprovalFileCleared() bool {
+	return m.ApprovalFileIDCleared() || m.clearedapproval_file
+}
+
+// ApprovalFileIDs returns the "approval_file" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ApprovalFileID instead. It exists only for internal usage by the builders.
+func (m *HeadDelegationMutation) ApprovalFileIDs() (ids []uuid.UUID) {
+	if id := m.approval_file; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetApprovalFile resets all changes to the "approval_file" edge.
+func (m *HeadDelegationMutation) ResetApprovalFile() {
+	m.approval_file = nil
+	m.clearedapproval_file = false
+}
+
+// SetCreatorID sets the "creator" edge to the Account entity by id.
+func (m *HeadDelegationMutation) SetCreatorID(id int64) {
+	m.creator = &id
+}
+
+// ClearCreator clears the "creator" edge to the Account entity.
+func (m *HeadDelegationMutation) ClearCreator() {
+	m.clearedcreator = true
+	m.clearedFields[headdelegation.FieldCreatedBy] = struct{}{}
+}
+
+// CreatorCleared reports if the "creator" edge to the Account entity was cleared.
+func (m *HeadDelegationMutation) CreatorCleared() bool {
+	return m.clearedcreator
+}
+
+// CreatorID returns the "creator" edge ID in the mutation.
+func (m *HeadDelegationMutation) CreatorID() (id int64, exists bool) {
+	if m.creator != nil {
+		return *m.creator, true
+	}
+	return
+}
+
+// CreatorIDs returns the "creator" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CreatorID instead. It exists only for internal usage by the builders.
+func (m *HeadDelegationMutation) CreatorIDs() (ids []int64) {
+	if id := m.creator; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCreator resets all changes to the "creator" edge.
+func (m *HeadDelegationMutation) ResetCreator() {
+	m.creator = nil
+	m.clearedcreator = false
+}
+
+// Where appends a list predicates to the HeadDelegationMutation builder.
+func (m *HeadDelegationMutation) Where(ps ...predicate.HeadDelegation) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the HeadDelegationMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *HeadDelegationMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.HeadDelegation, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *HeadDelegationMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *HeadDelegationMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (HeadDelegation).
+func (m *HeadDelegationMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *HeadDelegationMutation) Fields() []string {
+	fields := make([]string, 0, 12)
+	if m.from_account != nil {
+		fields = append(fields, headdelegation.FieldFromAccountID)
+	}
+	if m.to_account != nil {
+		fields = append(fields, headdelegation.FieldToAccountID)
+	}
+	if m.role != nil {
+		fields = append(fields, headdelegation.FieldRoleID)
+	}
+	if m.starts_at != nil {
+		fields = append(fields, headdelegation.FieldStartsAt)
+	}
+	if m.ends_at != nil {
+		fields = append(fields, headdelegation.FieldEndsAt)
+	}
+	if m.document_file != nil {
+		fields = append(fields, headdelegation.FieldDocumentFileID)
+	}
+	if m.approval_file != nil {
+		fields = append(fields, headdelegation.FieldApprovalFileID)
+	}
+	if m.creator != nil {
+		fields = append(fields, headdelegation.FieldCreatedBy)
+	}
+	if m.created_at != nil {
+		fields = append(fields, headdelegation.FieldCreatedAt)
+	}
+	if m.revoked_at != nil {
+		fields = append(fields, headdelegation.FieldRevokedAt)
+	}
+	if m.reminded_days != nil {
+		fields = append(fields, headdelegation.FieldRemindedDays)
+	}
+	if m.is_end_logged != nil {
+		fields = append(fields, headdelegation.FieldIsEndLogged)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *HeadDelegationMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case headdelegation.FieldFromAccountID:
+		return m.FromAccountID()
+	case headdelegation.FieldToAccountID:
+		return m.ToAccountID()
+	case headdelegation.FieldRoleID:
+		return m.RoleID()
+	case headdelegation.FieldStartsAt:
+		return m.StartsAt()
+	case headdelegation.FieldEndsAt:
+		return m.EndsAt()
+	case headdelegation.FieldDocumentFileID:
+		return m.DocumentFileID()
+	case headdelegation.FieldApprovalFileID:
+		return m.ApprovalFileID()
+	case headdelegation.FieldCreatedBy:
+		return m.CreatedBy()
+	case headdelegation.FieldCreatedAt:
+		return m.CreatedAt()
+	case headdelegation.FieldRevokedAt:
+		return m.RevokedAt()
+	case headdelegation.FieldRemindedDays:
+		return m.RemindedDays()
+	case headdelegation.FieldIsEndLogged:
+		return m.IsEndLogged()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *HeadDelegationMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case headdelegation.FieldFromAccountID:
+		return m.OldFromAccountID(ctx)
+	case headdelegation.FieldToAccountID:
+		return m.OldToAccountID(ctx)
+	case headdelegation.FieldRoleID:
+		return m.OldRoleID(ctx)
+	case headdelegation.FieldStartsAt:
+		return m.OldStartsAt(ctx)
+	case headdelegation.FieldEndsAt:
+		return m.OldEndsAt(ctx)
+	case headdelegation.FieldDocumentFileID:
+		return m.OldDocumentFileID(ctx)
+	case headdelegation.FieldApprovalFileID:
+		return m.OldApprovalFileID(ctx)
+	case headdelegation.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case headdelegation.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case headdelegation.FieldRevokedAt:
+		return m.OldRevokedAt(ctx)
+	case headdelegation.FieldRemindedDays:
+		return m.OldRemindedDays(ctx)
+	case headdelegation.FieldIsEndLogged:
+		return m.OldIsEndLogged(ctx)
+	}
+	return nil, fmt.Errorf("unknown HeadDelegation field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *HeadDelegationMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case headdelegation.FieldFromAccountID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFromAccountID(v)
+		return nil
+	case headdelegation.FieldToAccountID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetToAccountID(v)
+		return nil
+	case headdelegation.FieldRoleID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRoleID(v)
+		return nil
+	case headdelegation.FieldStartsAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStartsAt(v)
+		return nil
+	case headdelegation.FieldEndsAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEndsAt(v)
+		return nil
+	case headdelegation.FieldDocumentFileID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDocumentFileID(v)
+		return nil
+	case headdelegation.FieldApprovalFileID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetApprovalFileID(v)
+		return nil
+	case headdelegation.FieldCreatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case headdelegation.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case headdelegation.FieldRevokedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRevokedAt(v)
+		return nil
+	case headdelegation.FieldRemindedDays:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRemindedDays(v)
+		return nil
+	case headdelegation.FieldIsEndLogged:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIsEndLogged(v)
+		return nil
+	}
+	return fmt.Errorf("unknown HeadDelegation field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *HeadDelegationMutation) AddedFields() []string {
+	var fields []string
+	if m.addreminded_days != nil {
+		fields = append(fields, headdelegation.FieldRemindedDays)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *HeadDelegationMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case headdelegation.FieldRemindedDays:
+		return m.AddedRemindedDays()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *HeadDelegationMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case headdelegation.FieldRemindedDays:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRemindedDays(v)
+		return nil
+	}
+	return fmt.Errorf("unknown HeadDelegation numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *HeadDelegationMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(headdelegation.FieldApprovalFileID) {
+		fields = append(fields, headdelegation.FieldApprovalFileID)
+	}
+	if m.FieldCleared(headdelegation.FieldRevokedAt) {
+		fields = append(fields, headdelegation.FieldRevokedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *HeadDelegationMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *HeadDelegationMutation) ClearField(name string) error {
+	switch name {
+	case headdelegation.FieldApprovalFileID:
+		m.ClearApprovalFileID()
+		return nil
+	case headdelegation.FieldRevokedAt:
+		m.ClearRevokedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown HeadDelegation nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *HeadDelegationMutation) ResetField(name string) error {
+	switch name {
+	case headdelegation.FieldFromAccountID:
+		m.ResetFromAccountID()
+		return nil
+	case headdelegation.FieldToAccountID:
+		m.ResetToAccountID()
+		return nil
+	case headdelegation.FieldRoleID:
+		m.ResetRoleID()
+		return nil
+	case headdelegation.FieldStartsAt:
+		m.ResetStartsAt()
+		return nil
+	case headdelegation.FieldEndsAt:
+		m.ResetEndsAt()
+		return nil
+	case headdelegation.FieldDocumentFileID:
+		m.ResetDocumentFileID()
+		return nil
+	case headdelegation.FieldApprovalFileID:
+		m.ResetApprovalFileID()
+		return nil
+	case headdelegation.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case headdelegation.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case headdelegation.FieldRevokedAt:
+		m.ResetRevokedAt()
+		return nil
+	case headdelegation.FieldRemindedDays:
+		m.ResetRemindedDays()
+		return nil
+	case headdelegation.FieldIsEndLogged:
+		m.ResetIsEndLogged()
+		return nil
+	}
+	return fmt.Errorf("unknown HeadDelegation field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *HeadDelegationMutation) AddedEdges() []string {
+	edges := make([]string, 0, 6)
+	if m.from_account != nil {
+		edges = append(edges, headdelegation.EdgeFromAccount)
+	}
+	if m.to_account != nil {
+		edges = append(edges, headdelegation.EdgeToAccount)
+	}
+	if m.role != nil {
+		edges = append(edges, headdelegation.EdgeRole)
+	}
+	if m.document_file != nil {
+		edges = append(edges, headdelegation.EdgeDocumentFile)
+	}
+	if m.approval_file != nil {
+		edges = append(edges, headdelegation.EdgeApprovalFile)
+	}
+	if m.creator != nil {
+		edges = append(edges, headdelegation.EdgeCreator)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *HeadDelegationMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case headdelegation.EdgeFromAccount:
+		if id := m.from_account; id != nil {
+			return []ent.Value{*id}
+		}
+	case headdelegation.EdgeToAccount:
+		if id := m.to_account; id != nil {
+			return []ent.Value{*id}
+		}
+	case headdelegation.EdgeRole:
+		if id := m.role; id != nil {
+			return []ent.Value{*id}
+		}
+	case headdelegation.EdgeDocumentFile:
+		if id := m.document_file; id != nil {
+			return []ent.Value{*id}
+		}
+	case headdelegation.EdgeApprovalFile:
+		if id := m.approval_file; id != nil {
+			return []ent.Value{*id}
+		}
+	case headdelegation.EdgeCreator:
+		if id := m.creator; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *HeadDelegationMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 6)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *HeadDelegationMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *HeadDelegationMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 6)
+	if m.clearedfrom_account {
+		edges = append(edges, headdelegation.EdgeFromAccount)
+	}
+	if m.clearedto_account {
+		edges = append(edges, headdelegation.EdgeToAccount)
+	}
+	if m.clearedrole {
+		edges = append(edges, headdelegation.EdgeRole)
+	}
+	if m.cleareddocument_file {
+		edges = append(edges, headdelegation.EdgeDocumentFile)
+	}
+	if m.clearedapproval_file {
+		edges = append(edges, headdelegation.EdgeApprovalFile)
+	}
+	if m.clearedcreator {
+		edges = append(edges, headdelegation.EdgeCreator)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *HeadDelegationMutation) EdgeCleared(name string) bool {
+	switch name {
+	case headdelegation.EdgeFromAccount:
+		return m.clearedfrom_account
+	case headdelegation.EdgeToAccount:
+		return m.clearedto_account
+	case headdelegation.EdgeRole:
+		return m.clearedrole
+	case headdelegation.EdgeDocumentFile:
+		return m.cleareddocument_file
+	case headdelegation.EdgeApprovalFile:
+		return m.clearedapproval_file
+	case headdelegation.EdgeCreator:
+		return m.clearedcreator
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *HeadDelegationMutation) ClearEdge(name string) error {
+	switch name {
+	case headdelegation.EdgeFromAccount:
+		m.ClearFromAccount()
+		return nil
+	case headdelegation.EdgeToAccount:
+		m.ClearToAccount()
+		return nil
+	case headdelegation.EdgeRole:
+		m.ClearRole()
+		return nil
+	case headdelegation.EdgeDocumentFile:
+		m.ClearDocumentFile()
+		return nil
+	case headdelegation.EdgeApprovalFile:
+		m.ClearApprovalFile()
+		return nil
+	case headdelegation.EdgeCreator:
+		m.ClearCreator()
+		return nil
+	}
+	return fmt.Errorf("unknown HeadDelegation unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *HeadDelegationMutation) ResetEdge(name string) error {
+	switch name {
+	case headdelegation.EdgeFromAccount:
+		m.ResetFromAccount()
+		return nil
+	case headdelegation.EdgeToAccount:
+		m.ResetToAccount()
+		return nil
+	case headdelegation.EdgeRole:
+		m.ResetRole()
+		return nil
+	case headdelegation.EdgeDocumentFile:
+		m.ResetDocumentFile()
+		return nil
+	case headdelegation.EdgeApprovalFile:
+		m.ResetApprovalFile()
+		return nil
+	case headdelegation.EdgeCreator:
+		m.ResetCreator()
+		return nil
+	}
+	return fmt.Errorf("unknown HeadDelegation edge %s", name)
+}
+
 // NotificationMutation represents an operation that mutates the Notification nodes in the graph.
 type NotificationMutation struct {
 	config
@@ -38436,25 +39994,27 @@ func (m *PatientMutation) ResetEdge(name string) error {
 // PendingLogEntryMutation represents an operation that mutates the PendingLogEntry nodes in the graph.
 type PendingLogEntryMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *int
-	account_id    *int64
-	addaccount_id *int64
-	actor_role    *string
-	patient_id    *uuid.UUID
-	episode_id    *uuid.UUID
-	action        *string
-	result        *string
-	entity_type   *string
-	entity_id     *string
-	metadata      *map[string]interface{}
-	occurred_at   *time.Time
-	is_reported   *bool
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*PendingLogEntry, error)
-	predicates    []predicate.PendingLogEntry
+	op               Op
+	typ              string
+	id               *int
+	account_id       *int64
+	addaccount_id    *int64
+	acting_for_id    *int64
+	addacting_for_id *int64
+	actor_role       *string
+	patient_id       *uuid.UUID
+	episode_id       *uuid.UUID
+	action           *string
+	result           *string
+	entity_type      *string
+	entity_id        *string
+	metadata         *map[string]interface{}
+	occurred_at      *time.Time
+	is_reported      *bool
+	clearedFields    map[string]struct{}
+	done             bool
+	oldValue         func(context.Context) (*PendingLogEntry, error)
+	predicates       []predicate.PendingLogEntry
 }
 
 var _ ent.Mutation = (*PendingLogEntryMutation)(nil)
@@ -38623,6 +40183,76 @@ func (m *PendingLogEntryMutation) ResetAccountID() {
 	m.account_id = nil
 	m.addaccount_id = nil
 	delete(m.clearedFields, pendinglogentry.FieldAccountID)
+}
+
+// SetActingForID sets the "acting_for_id" field.
+func (m *PendingLogEntryMutation) SetActingForID(i int64) {
+	m.acting_for_id = &i
+	m.addacting_for_id = nil
+}
+
+// ActingForID returns the value of the "acting_for_id" field in the mutation.
+func (m *PendingLogEntryMutation) ActingForID() (r int64, exists bool) {
+	v := m.acting_for_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldActingForID returns the old "acting_for_id" field's value of the PendingLogEntry entity.
+// If the PendingLogEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PendingLogEntryMutation) OldActingForID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldActingForID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldActingForID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldActingForID: %w", err)
+	}
+	return oldValue.ActingForID, nil
+}
+
+// AddActingForID adds i to the "acting_for_id" field.
+func (m *PendingLogEntryMutation) AddActingForID(i int64) {
+	if m.addacting_for_id != nil {
+		*m.addacting_for_id += i
+	} else {
+		m.addacting_for_id = &i
+	}
+}
+
+// AddedActingForID returns the value that was added to the "acting_for_id" field in this mutation.
+func (m *PendingLogEntryMutation) AddedActingForID() (r int64, exists bool) {
+	v := m.addacting_for_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearActingForID clears the value of the "acting_for_id" field.
+func (m *PendingLogEntryMutation) ClearActingForID() {
+	m.acting_for_id = nil
+	m.addacting_for_id = nil
+	m.clearedFields[pendinglogentry.FieldActingForID] = struct{}{}
+}
+
+// ActingForIDCleared returns if the "acting_for_id" field was cleared in this mutation.
+func (m *PendingLogEntryMutation) ActingForIDCleared() bool {
+	_, ok := m.clearedFields[pendinglogentry.FieldActingForID]
+	return ok
+}
+
+// ResetActingForID resets all changes to the "acting_for_id" field.
+func (m *PendingLogEntryMutation) ResetActingForID() {
+	m.acting_for_id = nil
+	m.addacting_for_id = nil
+	delete(m.clearedFields, pendinglogentry.FieldActingForID)
 }
 
 // SetActorRole sets the "actor_role" field.
@@ -39084,9 +40714,12 @@ func (m *PendingLogEntryMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *PendingLogEntryMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 12)
 	if m.account_id != nil {
 		fields = append(fields, pendinglogentry.FieldAccountID)
+	}
+	if m.acting_for_id != nil {
+		fields = append(fields, pendinglogentry.FieldActingForID)
 	}
 	if m.actor_role != nil {
 		fields = append(fields, pendinglogentry.FieldActorRole)
@@ -39128,6 +40761,8 @@ func (m *PendingLogEntryMutation) Field(name string) (ent.Value, bool) {
 	switch name {
 	case pendinglogentry.FieldAccountID:
 		return m.AccountID()
+	case pendinglogentry.FieldActingForID:
+		return m.ActingForID()
 	case pendinglogentry.FieldActorRole:
 		return m.ActorRole()
 	case pendinglogentry.FieldPatientID:
@@ -39159,6 +40794,8 @@ func (m *PendingLogEntryMutation) OldField(ctx context.Context, name string) (en
 	switch name {
 	case pendinglogentry.FieldAccountID:
 		return m.OldAccountID(ctx)
+	case pendinglogentry.FieldActingForID:
+		return m.OldActingForID(ctx)
 	case pendinglogentry.FieldActorRole:
 		return m.OldActorRole(ctx)
 	case pendinglogentry.FieldPatientID:
@@ -39194,6 +40831,13 @@ func (m *PendingLogEntryMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetAccountID(v)
+		return nil
+	case pendinglogentry.FieldActingForID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetActingForID(v)
 		return nil
 	case pendinglogentry.FieldActorRole:
 		v, ok := value.(string)
@@ -39276,6 +40920,9 @@ func (m *PendingLogEntryMutation) AddedFields() []string {
 	if m.addaccount_id != nil {
 		fields = append(fields, pendinglogentry.FieldAccountID)
 	}
+	if m.addacting_for_id != nil {
+		fields = append(fields, pendinglogentry.FieldActingForID)
+	}
 	return fields
 }
 
@@ -39286,6 +40933,8 @@ func (m *PendingLogEntryMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
 	case pendinglogentry.FieldAccountID:
 		return m.AddedAccountID()
+	case pendinglogentry.FieldActingForID:
+		return m.AddedActingForID()
 	}
 	return nil, false
 }
@@ -39302,6 +40951,13 @@ func (m *PendingLogEntryMutation) AddField(name string, value ent.Value) error {
 		}
 		m.AddAccountID(v)
 		return nil
+	case pendinglogentry.FieldActingForID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddActingForID(v)
+		return nil
 	}
 	return fmt.Errorf("unknown PendingLogEntry numeric field %s", name)
 }
@@ -39312,6 +40968,9 @@ func (m *PendingLogEntryMutation) ClearedFields() []string {
 	var fields []string
 	if m.FieldCleared(pendinglogentry.FieldAccountID) {
 		fields = append(fields, pendinglogentry.FieldAccountID)
+	}
+	if m.FieldCleared(pendinglogentry.FieldActingForID) {
+		fields = append(fields, pendinglogentry.FieldActingForID)
 	}
 	if m.FieldCleared(pendinglogentry.FieldActorRole) {
 		fields = append(fields, pendinglogentry.FieldActorRole)
@@ -39345,6 +41004,9 @@ func (m *PendingLogEntryMutation) ClearField(name string) error {
 	case pendinglogentry.FieldAccountID:
 		m.ClearAccountID()
 		return nil
+	case pendinglogentry.FieldActingForID:
+		m.ClearActingForID()
+		return nil
 	case pendinglogentry.FieldActorRole:
 		m.ClearActorRole()
 		return nil
@@ -39370,6 +41032,9 @@ func (m *PendingLogEntryMutation) ResetField(name string) error {
 	switch name {
 	case pendinglogentry.FieldAccountID:
 		m.ResetAccountID()
+		return nil
+	case pendinglogentry.FieldActingForID:
+		m.ResetActingForID()
 		return nil
 	case pendinglogentry.FieldActorRole:
 		m.ResetActorRole()
