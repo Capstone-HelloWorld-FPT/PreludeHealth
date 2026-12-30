@@ -158,6 +158,20 @@ func (_c *RoadmapVersionCreate) SetNillableApprovedAt(v *time.Time) *RoadmapVers
 	return _c
 }
 
+// SetClinicAskedAt sets the "clinic_asked_at" field.
+func (_c *RoadmapVersionCreate) SetClinicAskedAt(v time.Time) *RoadmapVersionCreate {
+	_c.mutation.SetClinicAskedAt(v)
+	return _c
+}
+
+// SetNillableClinicAskedAt sets the "clinic_asked_at" field if the given value is not nil.
+func (_c *RoadmapVersionCreate) SetNillableClinicAskedAt(v *time.Time) *RoadmapVersionCreate {
+	if v != nil {
+		_c.SetClinicAskedAt(*v)
+	}
+	return _c
+}
+
 // SetPausedAt sets the "paused_at" field.
 func (_c *RoadmapVersionCreate) SetPausedAt(v time.Time) *RoadmapVersionCreate {
 	_c.mutation.SetPausedAt(v)
@@ -588,6 +602,10 @@ func (_c *RoadmapVersionCreate) createSpec() (*RoadmapVersion, *sqlgraph.CreateS
 		_spec.SetField(roadmapversion.FieldApprovedAt, field.TypeTime, value)
 		_node.ApprovedAt = &value
 	}
+	if value, ok := _c.mutation.ClinicAskedAt(); ok {
+		_spec.SetField(roadmapversion.FieldClinicAskedAt, field.TypeTime, value)
+		_node.ClinicAskedAt = &value
+	}
 	if value, ok := _c.mutation.PausedAt(); ok {
 		_spec.SetField(roadmapversion.FieldPausedAt, field.TypeTime, value)
 		_node.PausedAt = &value
@@ -1006,6 +1024,24 @@ func (u *RoadmapVersionUpsert) UpdateApprovedAt() *RoadmapVersionUpsert {
 // ClearApprovedAt clears the value of the "approved_at" field.
 func (u *RoadmapVersionUpsert) ClearApprovedAt() *RoadmapVersionUpsert {
 	u.SetNull(roadmapversion.FieldApprovedAt)
+	return u
+}
+
+// SetClinicAskedAt sets the "clinic_asked_at" field.
+func (u *RoadmapVersionUpsert) SetClinicAskedAt(v time.Time) *RoadmapVersionUpsert {
+	u.Set(roadmapversion.FieldClinicAskedAt, v)
+	return u
+}
+
+// UpdateClinicAskedAt sets the "clinic_asked_at" field to the value that was provided on create.
+func (u *RoadmapVersionUpsert) UpdateClinicAskedAt() *RoadmapVersionUpsert {
+	u.SetExcluded(roadmapversion.FieldClinicAskedAt)
+	return u
+}
+
+// ClearClinicAskedAt clears the value of the "clinic_asked_at" field.
+func (u *RoadmapVersionUpsert) ClearClinicAskedAt() *RoadmapVersionUpsert {
+	u.SetNull(roadmapversion.FieldClinicAskedAt)
 	return u
 }
 
@@ -1458,6 +1494,27 @@ func (u *RoadmapVersionUpsertOne) UpdateApprovedAt() *RoadmapVersionUpsertOne {
 func (u *RoadmapVersionUpsertOne) ClearApprovedAt() *RoadmapVersionUpsertOne {
 	return u.Update(func(s *RoadmapVersionUpsert) {
 		s.ClearApprovedAt()
+	})
+}
+
+// SetClinicAskedAt sets the "clinic_asked_at" field.
+func (u *RoadmapVersionUpsertOne) SetClinicAskedAt(v time.Time) *RoadmapVersionUpsertOne {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.SetClinicAskedAt(v)
+	})
+}
+
+// UpdateClinicAskedAt sets the "clinic_asked_at" field to the value that was provided on create.
+func (u *RoadmapVersionUpsertOne) UpdateClinicAskedAt() *RoadmapVersionUpsertOne {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.UpdateClinicAskedAt()
+	})
+}
+
+// ClearClinicAskedAt clears the value of the "clinic_asked_at" field.
+func (u *RoadmapVersionUpsertOne) ClearClinicAskedAt() *RoadmapVersionUpsertOne {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.ClearClinicAskedAt()
 	})
 }
 
@@ -2110,6 +2167,27 @@ func (u *RoadmapVersionUpsertBulk) UpdateApprovedAt() *RoadmapVersionUpsertBulk 
 func (u *RoadmapVersionUpsertBulk) ClearApprovedAt() *RoadmapVersionUpsertBulk {
 	return u.Update(func(s *RoadmapVersionUpsert) {
 		s.ClearApprovedAt()
+	})
+}
+
+// SetClinicAskedAt sets the "clinic_asked_at" field.
+func (u *RoadmapVersionUpsertBulk) SetClinicAskedAt(v time.Time) *RoadmapVersionUpsertBulk {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.SetClinicAskedAt(v)
+	})
+}
+
+// UpdateClinicAskedAt sets the "clinic_asked_at" field to the value that was provided on create.
+func (u *RoadmapVersionUpsertBulk) UpdateClinicAskedAt() *RoadmapVersionUpsertBulk {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.UpdateClinicAskedAt()
+	})
+}
+
+// ClearClinicAskedAt clears the value of the "clinic_asked_at" field.
+func (u *RoadmapVersionUpsertBulk) ClearClinicAskedAt() *RoadmapVersionUpsertBulk {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.ClearClinicAskedAt()
 	})
 }
 

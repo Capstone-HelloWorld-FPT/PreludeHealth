@@ -1056,11 +1056,11 @@ func init() {
 	// roadmapversion.VersionNoValidator is a validator for the "version_no" field. It is called by the builders before save.
 	roadmapversion.VersionNoValidator = roadmapversionDescVersionNo.Validators[0].(func(int) error)
 	// roadmapversionDescRemindersSent is the schema descriptor for reminders_sent field.
-	roadmapversionDescRemindersSent := roadmapversionFields[19].Descriptor()
+	roadmapversionDescRemindersSent := roadmapversionFields[20].Descriptor()
 	// roadmapversion.DefaultRemindersSent holds the default value on creation for the reminders_sent field.
 	roadmapversion.DefaultRemindersSent = roadmapversionDescRemindersSent.Default.(int)
 	// roadmapversionDescCreatedAt is the schema descriptor for created_at field.
-	roadmapversionDescCreatedAt := roadmapversionFields[23].Descriptor()
+	roadmapversionDescCreatedAt := roadmapversionFields[24].Descriptor()
 	// roadmapversion.DefaultCreatedAt holds the default value on creation for the created_at field.
 	roadmapversion.DefaultCreatedAt = roadmapversionDescCreatedAt.Default.(func() time.Time)
 	// roadmapversionDescID is the schema descriptor for id field.

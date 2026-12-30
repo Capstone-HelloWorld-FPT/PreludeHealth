@@ -181,7 +181,7 @@ func (s *seeder) examinations() error {
 		}
 		answers := []struct{ factor, answer string }{
 			{"can_sit", "yes"}, {"keeps_balance", yesIf(stage != "flaccid")}, {"can_stand", yesIf(stage != "flaccid")},
-			{"follows_commands", "yes"}, {"arms_bear_weight", yesIf(stage == "integration")},
+			{"follows_commands", "yes"}, {"arms_bear_weight", "yes"},
 			{"orthostatic_hypotension", yesIf(i == 1)}, {"unstable_heart_disease", "no"}, {"unhealed_fracture", "no"},
 		}
 		err = s.db.ClinicalFinding.MapCreateBulk(answers, func(create *ent.ClinicalFindingCreate, n int) {

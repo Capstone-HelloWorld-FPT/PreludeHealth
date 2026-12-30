@@ -2,7 +2,6 @@ package treatment
 
 import (
 	"context"
-	"slices"
 	"strings"
 	"time"
 
@@ -64,7 +63,7 @@ func (f *Feature) storeClinicConsent(
 	}
 
 	reason := strings.TrimSpace(in.Body.Reason)
-	latest, err := latestConsent(ctx, db, version)
+	latest, err := care.LatestConsent(ctx, db, version)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -128,30 +127,15 @@ func isSameDecision(latest *ent.TreatmentConsent, deciderID int64, in *ClinicCon
 func (f *Feature) isWaitingForClinic(
 	ctx context.Context, db *ent.Client, version *ent.RoadmapVersion, patientID uuid.UUID,
 ) (bool, error) {
-	consent, err := latestConsent(ctx, db, version)
+	consent, err := care.LatestConsent(ctx, db, version)
 	if err != nil {
 		return false, err
 	}
-	hasClinicAnswered := consent != nil && consent.DeciderKind == treatmentconsent.DeciderKindClinic &&
-		consent.RoadmapVersionID == version.ID
-	if isAgreed(consent) || hasClinicAnswered {
+	if !care.IsOpenForClinic(consent, version) {
 		return false, nil
 	}
 	maker, err := f.DecisionMakers.For(ctx, db, patientID)
 	return maker.Kind == care.ClinicDecides, err
-}
-
-func (f *Feature) askClinicToDecide(ctx context.Context, db *ent.Client, cs *care.Case) error {
-	deciders, err := f.HolderIDs(ctx, db, rbac.TreatmentConsentsDecide)
-	if err != nil {
-		return err
-	}
-	patientAccount := care.Or0(cs.Patient.AccountID)
-	everyoneElse := slices.DeleteFunc(deciders, func(id int64) bool { return id == patientAccount })
-	return f.Tell(ctx, db, care.Notice{
-		Type: "treatment_consent.clinic_decision_needed", Title: "Cần quyết việc điều trị",
-		Body: "Một lộ trình đang chờ bạn quyết định thay người bệnh. Mở ứng dụng để xem.",
-	}, everyoneElse...)
 }
 
 type WaitingClinicConsentDTO struct {

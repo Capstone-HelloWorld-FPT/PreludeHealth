@@ -101,6 +101,11 @@ func ApprovedAt(v time.Time) predicate.RoadmapVersion {
 	return predicate.RoadmapVersion(sql.FieldEQ(FieldApprovedAt, v))
 }
 
+// ClinicAskedAt applies equality check predicate on the "clinic_asked_at" field. It's identical to ClinicAskedAtEQ.
+func ClinicAskedAt(v time.Time) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldEQ(FieldClinicAskedAt, v))
+}
+
 // PausedAt applies equality check predicate on the "paused_at" field. It's identical to PausedAtEQ.
 func PausedAt(v time.Time) predicate.RoadmapVersion {
 	return predicate.RoadmapVersion(sql.FieldEQ(FieldPausedAt, v))
@@ -514,6 +519,56 @@ func ApprovedAtIsNil() predicate.RoadmapVersion {
 // ApprovedAtNotNil applies the NotNil predicate on the "approved_at" field.
 func ApprovedAtNotNil() predicate.RoadmapVersion {
 	return predicate.RoadmapVersion(sql.FieldNotNull(FieldApprovedAt))
+}
+
+// ClinicAskedAtEQ applies the EQ predicate on the "clinic_asked_at" field.
+func ClinicAskedAtEQ(v time.Time) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldEQ(FieldClinicAskedAt, v))
+}
+
+// ClinicAskedAtNEQ applies the NEQ predicate on the "clinic_asked_at" field.
+func ClinicAskedAtNEQ(v time.Time) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldNEQ(FieldClinicAskedAt, v))
+}
+
+// ClinicAskedAtIn applies the In predicate on the "clinic_asked_at" field.
+func ClinicAskedAtIn(vs ...time.Time) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldIn(FieldClinicAskedAt, vs...))
+}
+
+// ClinicAskedAtNotIn applies the NotIn predicate on the "clinic_asked_at" field.
+func ClinicAskedAtNotIn(vs ...time.Time) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldNotIn(FieldClinicAskedAt, vs...))
+}
+
+// ClinicAskedAtGT applies the GT predicate on the "clinic_asked_at" field.
+func ClinicAskedAtGT(v time.Time) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldGT(FieldClinicAskedAt, v))
+}
+
+// ClinicAskedAtGTE applies the GTE predicate on the "clinic_asked_at" field.
+func ClinicAskedAtGTE(v time.Time) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldGTE(FieldClinicAskedAt, v))
+}
+
+// ClinicAskedAtLT applies the LT predicate on the "clinic_asked_at" field.
+func ClinicAskedAtLT(v time.Time) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldLT(FieldClinicAskedAt, v))
+}
+
+// ClinicAskedAtLTE applies the LTE predicate on the "clinic_asked_at" field.
+func ClinicAskedAtLTE(v time.Time) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldLTE(FieldClinicAskedAt, v))
+}
+
+// ClinicAskedAtIsNil applies the IsNil predicate on the "clinic_asked_at" field.
+func ClinicAskedAtIsNil() predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldIsNull(FieldClinicAskedAt))
+}
+
+// ClinicAskedAtNotNil applies the NotNil predicate on the "clinic_asked_at" field.
+func ClinicAskedAtNotNil() predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldNotNull(FieldClinicAskedAt))
 }
 
 // PausedAtEQ applies the EQ predicate on the "paused_at" field.

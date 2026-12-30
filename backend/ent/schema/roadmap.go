@@ -65,6 +65,7 @@ func (RoadmapVersion) Fields() []ent.Field {
 		field.Int64("created_by").Optional().Nillable(),
 		field.Int64("approved_by").Optional().Nillable(),
 		field.Time("approved_at").Optional().Nillable(),
+		field.Time("clinic_asked_at").Optional().Nillable(),
 		field.Time("paused_at").Optional().Nillable(),
 		field.Text("pause_reason").Optional().Nillable(),
 		// The examination that paused it for a suspected new stroke; only a later one may resume it.

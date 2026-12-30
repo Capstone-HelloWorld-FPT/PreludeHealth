@@ -38,6 +38,8 @@ const (
 	FieldApprovedBy = "approved_by"
 	// FieldApprovedAt holds the string denoting the approved_at field in the database.
 	FieldApprovedAt = "approved_at"
+	// FieldClinicAskedAt holds the string denoting the clinic_asked_at field in the database.
+	FieldClinicAskedAt = "clinic_asked_at"
 	// FieldPausedAt holds the string denoting the paused_at field in the database.
 	FieldPausedAt = "paused_at"
 	// FieldPauseReason holds the string denoting the pause_reason field in the database.
@@ -149,6 +151,7 @@ var Columns = []string{
 	FieldCreatedBy,
 	FieldApprovedBy,
 	FieldApprovedAt,
+	FieldClinicAskedAt,
 	FieldPausedAt,
 	FieldPauseReason,
 	FieldPausedByRecordID,
@@ -301,6 +304,11 @@ func ByApprovedBy(opts ...sql.OrderTermOption) OrderOption {
 // ByApprovedAt orders the results by the approved_at field.
 func ByApprovedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldApprovedAt, opts...).ToFunc()
+}
+
+// ByClinicAskedAt orders the results by the clinic_asked_at field.
+func ByClinicAskedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldClinicAskedAt, opts...).ToFunc()
 }
 
 // ByPausedAt orders the results by the paused_at field.

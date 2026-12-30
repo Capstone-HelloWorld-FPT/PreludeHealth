@@ -231,6 +231,26 @@ func (_u *RoadmapVersionUpdate) ClearApprovedAt() *RoadmapVersionUpdate {
 	return _u
 }
 
+// SetClinicAskedAt sets the "clinic_asked_at" field.
+func (_u *RoadmapVersionUpdate) SetClinicAskedAt(v time.Time) *RoadmapVersionUpdate {
+	_u.mutation.SetClinicAskedAt(v)
+	return _u
+}
+
+// SetNillableClinicAskedAt sets the "clinic_asked_at" field if the given value is not nil.
+func (_u *RoadmapVersionUpdate) SetNillableClinicAskedAt(v *time.Time) *RoadmapVersionUpdate {
+	if v != nil {
+		_u.SetClinicAskedAt(*v)
+	}
+	return _u
+}
+
+// ClearClinicAskedAt clears the value of the "clinic_asked_at" field.
+func (_u *RoadmapVersionUpdate) ClearClinicAskedAt() *RoadmapVersionUpdate {
+	_u.mutation.ClearClinicAskedAt()
+	return _u
+}
+
 // SetPausedAt sets the "paused_at" field.
 func (_u *RoadmapVersionUpdate) SetPausedAt(v time.Time) *RoadmapVersionUpdate {
 	_u.mutation.SetPausedAt(v)
@@ -732,6 +752,12 @@ func (_u *RoadmapVersionUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if _u.mutation.ApprovedAtCleared() {
 		_spec.ClearField(roadmapversion.FieldApprovedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.ClinicAskedAt(); ok {
+		_spec.SetField(roadmapversion.FieldClinicAskedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ClinicAskedAtCleared() {
+		_spec.ClearField(roadmapversion.FieldClinicAskedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.PausedAt(); ok {
 		_spec.SetField(roadmapversion.FieldPausedAt, field.TypeTime, value)
@@ -1313,6 +1339,26 @@ func (_u *RoadmapVersionUpdateOne) ClearApprovedAt() *RoadmapVersionUpdateOne {
 	return _u
 }
 
+// SetClinicAskedAt sets the "clinic_asked_at" field.
+func (_u *RoadmapVersionUpdateOne) SetClinicAskedAt(v time.Time) *RoadmapVersionUpdateOne {
+	_u.mutation.SetClinicAskedAt(v)
+	return _u
+}
+
+// SetNillableClinicAskedAt sets the "clinic_asked_at" field if the given value is not nil.
+func (_u *RoadmapVersionUpdateOne) SetNillableClinicAskedAt(v *time.Time) *RoadmapVersionUpdateOne {
+	if v != nil {
+		_u.SetClinicAskedAt(*v)
+	}
+	return _u
+}
+
+// ClearClinicAskedAt clears the value of the "clinic_asked_at" field.
+func (_u *RoadmapVersionUpdateOne) ClearClinicAskedAt() *RoadmapVersionUpdateOne {
+	_u.mutation.ClearClinicAskedAt()
+	return _u
+}
+
 // SetPausedAt sets the "paused_at" field.
 func (_u *RoadmapVersionUpdateOne) SetPausedAt(v time.Time) *RoadmapVersionUpdateOne {
 	_u.mutation.SetPausedAt(v)
@@ -1844,6 +1890,12 @@ func (_u *RoadmapVersionUpdateOne) sqlSave(ctx context.Context) (_node *RoadmapV
 	}
 	if _u.mutation.ApprovedAtCleared() {
 		_spec.ClearField(roadmapversion.FieldApprovedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.ClinicAskedAt(); ok {
+		_spec.SetField(roadmapversion.FieldClinicAskedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ClinicAskedAtCleared() {
+		_spec.ClearField(roadmapversion.FieldClinicAskedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.PausedAt(); ok {
 		_spec.SetField(roadmapversion.FieldPausedAt, field.TypeTime, value)

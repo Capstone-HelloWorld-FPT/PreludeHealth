@@ -72,6 +72,11 @@ func (f *Feature) followUp(
 			return err
 		}
 	}
+	if after.Kind == care.ClinicDecides && before.Kind != care.ClinicDecides {
+		if err := f.AskClinicAboutRunning(ctx, db, cs.Patient); err != nil {
+			return err
+		}
+	}
 	about := care.About{PatientID: cs.Patient.ID}
 	if after.Kind == care.PatientDecides {
 		if err := f.FinishCalls(ctx, db, about, actor.Account.ID, calltask.KindFindRepresentative); err != nil {

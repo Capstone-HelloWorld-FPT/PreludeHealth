@@ -270,7 +270,7 @@ func (f *Feature) current(ctx context.Context, acc *ent.Account, in *rest.ID) (*
 	if version == nil {
 		return rest.OK(currentBody{})
 	}
-	consent, err := latestConsent(ctx, f.DB, version)
+	consent, err := care.LatestConsent(ctx, f.DB, version)
 	if err != nil {
 		return nil, err
 	}
@@ -359,7 +359,7 @@ func (f *Feature) version(ctx context.Context, acc *ent.Account, in *rest.ID) (*
 	if out.ChangesFromCurrent, err = f.compareWithCurrent(ctx, version); err != nil {
 		return nil, err
 	}
-	consent, err := latestConsent(ctx, f.DB, version)
+	consent, err := care.LatestConsent(ctx, f.DB, version)
 	if err != nil {
 		return nil, err
 	}

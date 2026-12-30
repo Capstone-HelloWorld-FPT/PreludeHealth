@@ -137,7 +137,7 @@ func (f *Feature) tellAboutApproval(
 		return err
 	}
 	if isWaiting {
-		if err := f.askClinicToDecide(ctx, db, cs); err != nil {
+		if err := f.AskClinicToDecide(ctx, db, version, cs.Patient); err != nil {
 			return err
 		}
 	}

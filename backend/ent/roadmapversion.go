@@ -45,6 +45,8 @@ type RoadmapVersion struct {
 	ApprovedBy *int64 `json:"approved_by,omitempty"`
 	// ApprovedAt holds the value of the "approved_at" field.
 	ApprovedAt *time.Time `json:"approved_at,omitempty"`
+	// ClinicAskedAt holds the value of the "clinic_asked_at" field.
+	ClinicAskedAt *time.Time `json:"clinic_asked_at,omitempty"`
 	// PausedAt holds the value of the "paused_at" field.
 	PausedAt *time.Time `json:"paused_at,omitempty"`
 	// PauseReason holds the value of the "pause_reason" field.
@@ -208,7 +210,7 @@ func (*RoadmapVersion) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullInt64)
 		case roadmapversion.FieldStatus, roadmapversion.FieldSource, roadmapversion.FieldRejectionReason, roadmapversion.FieldPauseReason, roadmapversion.FieldReviewReason, roadmapversion.FieldReviewNote:
 			values[i] = new(sql.NullString)
-		case roadmapversion.FieldApprovedAt, roadmapversion.FieldPausedAt, roadmapversion.FieldNeedsReviewAt, roadmapversion.FieldReviewedAt, roadmapversion.FieldWaitingSince, roadmapversion.FieldCreatedAt:
+		case roadmapversion.FieldApprovedAt, roadmapversion.FieldClinicAskedAt, roadmapversion.FieldPausedAt, roadmapversion.FieldNeedsReviewAt, roadmapversion.FieldReviewedAt, roadmapversion.FieldWaitingSince, roadmapversion.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
 		case roadmapversion.FieldID, roadmapversion.FieldEpisodeID, roadmapversion.FieldClinicalRecordID:
 			values[i] = new(uuid.UUID)
@@ -304,6 +306,13 @@ func (_m *RoadmapVersion) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.ApprovedAt = new(time.Time)
 				*_m.ApprovedAt = value.Time
+			}
+		case roadmapversion.FieldClinicAskedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field clinic_asked_at", values[i])
+			} else if value.Valid {
+				_m.ClinicAskedAt = new(time.Time)
+				*_m.ClinicAskedAt = value.Time
 			}
 		case roadmapversion.FieldPausedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -512,6 +521,11 @@ func (_m *RoadmapVersion) String() string {
 	builder.WriteString(", ")
 	if v := _m.ApprovedAt; v != nil {
 		builder.WriteString("approved_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.ClinicAskedAt; v != nil {
+		builder.WriteString("clinic_asked_at=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")

@@ -47513,6 +47513,7 @@ type RoadmapVersionMutation struct {
 	source                    *roadmapversion.Source
 	rejection_reason          *string
 	approved_at               *time.Time
+	clinic_asked_at           *time.Time
 	paused_at                 *time.Time
 	pause_reason              *string
 	needs_review_at           *time.Time
@@ -48149,6 +48150,55 @@ func (m *RoadmapVersionMutation) ApprovedAtCleared() bool {
 func (m *RoadmapVersionMutation) ResetApprovedAt() {
 	m.approved_at = nil
 	delete(m.clearedFields, roadmapversion.FieldApprovedAt)
+}
+
+// SetClinicAskedAt sets the "clinic_asked_at" field.
+func (m *RoadmapVersionMutation) SetClinicAskedAt(t time.Time) {
+	m.clinic_asked_at = &t
+}
+
+// ClinicAskedAt returns the value of the "clinic_asked_at" field in the mutation.
+func (m *RoadmapVersionMutation) ClinicAskedAt() (r time.Time, exists bool) {
+	v := m.clinic_asked_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClinicAskedAt returns the old "clinic_asked_at" field's value of the RoadmapVersion entity.
+// If the RoadmapVersion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RoadmapVersionMutation) OldClinicAskedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClinicAskedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClinicAskedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClinicAskedAt: %w", err)
+	}
+	return oldValue.ClinicAskedAt, nil
+}
+
+// ClearClinicAskedAt clears the value of the "clinic_asked_at" field.
+func (m *RoadmapVersionMutation) ClearClinicAskedAt() {
+	m.clinic_asked_at = nil
+	m.clearedFields[roadmapversion.FieldClinicAskedAt] = struct{}{}
+}
+
+// ClinicAskedAtCleared returns if the "clinic_asked_at" field was cleared in this mutation.
+func (m *RoadmapVersionMutation) ClinicAskedAtCleared() bool {
+	_, ok := m.clearedFields[roadmapversion.FieldClinicAskedAt]
+	return ok
+}
+
+// ResetClinicAskedAt resets all changes to the "clinic_asked_at" field.
+func (m *RoadmapVersionMutation) ResetClinicAskedAt() {
+	m.clinic_asked_at = nil
+	delete(m.clearedFields, roadmapversion.FieldClinicAskedAt)
 }
 
 // SetPausedAt sets the "paused_at" field.
@@ -49135,7 +49185,7 @@ func (m *RoadmapVersionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *RoadmapVersionMutation) Fields() []string {
-	fields := make([]string, 0, 23)
+	fields := make([]string, 0, 24)
 	if m.episode != nil {
 		fields = append(fields, roadmapversion.FieldEpisodeID)
 	}
@@ -49168,6 +49218,9 @@ func (m *RoadmapVersionMutation) Fields() []string {
 	}
 	if m.approved_at != nil {
 		fields = append(fields, roadmapversion.FieldApprovedAt)
+	}
+	if m.clinic_asked_at != nil {
+		fields = append(fields, roadmapversion.FieldClinicAskedAt)
 	}
 	if m.paused_at != nil {
 		fields = append(fields, roadmapversion.FieldPausedAt)
@@ -49235,6 +49288,8 @@ func (m *RoadmapVersionMutation) Field(name string) (ent.Value, bool) {
 		return m.ApprovedBy()
 	case roadmapversion.FieldApprovedAt:
 		return m.ApprovedAt()
+	case roadmapversion.FieldClinicAskedAt:
+		return m.ClinicAskedAt()
 	case roadmapversion.FieldPausedAt:
 		return m.PausedAt()
 	case roadmapversion.FieldPauseReason:
@@ -49290,6 +49345,8 @@ func (m *RoadmapVersionMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldApprovedBy(ctx)
 	case roadmapversion.FieldApprovedAt:
 		return m.OldApprovedAt(ctx)
+	case roadmapversion.FieldClinicAskedAt:
+		return m.OldClinicAskedAt(ctx)
 	case roadmapversion.FieldPausedAt:
 		return m.OldPausedAt(ctx)
 	case roadmapversion.FieldPauseReason:
@@ -49399,6 +49456,13 @@ func (m *RoadmapVersionMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetApprovedAt(v)
+		return nil
+	case roadmapversion.FieldClinicAskedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClinicAskedAt(v)
 		return nil
 	case roadmapversion.FieldPausedAt:
 		v, ok := value.(time.Time)
@@ -49559,6 +49623,9 @@ func (m *RoadmapVersionMutation) ClearedFields() []string {
 	if m.FieldCleared(roadmapversion.FieldApprovedAt) {
 		fields = append(fields, roadmapversion.FieldApprovedAt)
 	}
+	if m.FieldCleared(roadmapversion.FieldClinicAskedAt) {
+		fields = append(fields, roadmapversion.FieldClinicAskedAt)
+	}
 	if m.FieldCleared(roadmapversion.FieldPausedAt) {
 		fields = append(fields, roadmapversion.FieldPausedAt)
 	}
@@ -49620,6 +49687,9 @@ func (m *RoadmapVersionMutation) ClearField(name string) error {
 		return nil
 	case roadmapversion.FieldApprovedAt:
 		m.ClearApprovedAt()
+		return nil
+	case roadmapversion.FieldClinicAskedAt:
+		m.ClearClinicAskedAt()
 		return nil
 	case roadmapversion.FieldPausedAt:
 		m.ClearPausedAt()
@@ -49691,6 +49761,9 @@ func (m *RoadmapVersionMutation) ResetField(name string) error {
 		return nil
 	case roadmapversion.FieldApprovedAt:
 		m.ResetApprovedAt()
+		return nil
+	case roadmapversion.FieldClinicAskedAt:
+		m.ResetClinicAskedAt()
 		return nil
 	case roadmapversion.FieldPausedAt:
 		m.ResetPausedAt()
