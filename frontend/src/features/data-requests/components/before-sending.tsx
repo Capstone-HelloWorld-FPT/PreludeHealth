@@ -3,7 +3,7 @@ import { useId } from "react"
 import type { DataRequestAbout, DataRequestKind } from "@/features/home"
 
 import type { Deadlines } from "../api/data-requests"
-import { receiverOf } from "./data-request-words"
+import { Receivers } from "./receivers"
 
 export function BeforeSending({
   kind,
@@ -48,12 +48,7 @@ export function BeforeSending({
           Phòng khám báo rõ phần nào còn giữ và vì sao.
         </p>
       )}
-      {about && (
-        <p>
-          <span className="font-medium">Người nhận yêu cầu: </span>
-          {receiverOf(about)}
-        </p>
-      )}
+      {about && <Receivers about={about} />}
     </section>
   )
 }

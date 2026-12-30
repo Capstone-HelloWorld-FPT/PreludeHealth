@@ -80,7 +80,7 @@ it("shows only the deadlines of a complaint that somebody else answers", async (
 
   const dialog = await openFirst()
   expect(
-    await within(dialog).findByText("Chỉ người trả lời xem được nội dung.")
+    await within(dialog).findByText(/Người được giao trả lời đọc được/)
   ).toBeInTheDocument()
   expect(
     within(dialog).queryByText("Người gửi khiếu nại")
@@ -137,7 +137,10 @@ it("shows the handler who may answer, who it is about and what happened", async 
 
   const history = within(dialog).getByRole("list", { name: "Quá trình xử lý" })
   const entries = within(history).getAllByRole("listitem")
-  expect(entries[0]).toHaveTextContent("Người ghi: Front Desk Writer")
+  expect(within(dialog).getByText("Front Desk Writer")).toBeInTheDocument()
+  expect(entries[0]).toHaveTextContent(
+    /^Khiếu nại qua điện thoại.*Some Sender$/
+  )
   expect(entries[1]).toHaveTextContent("Phòng khám đã nhận")
 })
 
@@ -239,7 +242,7 @@ it("warns who gets to read a clinical complaint before it is moved", async () =>
       "Người gửi đọc được lý do này. Hãy viết để họ hiểu."
     )
   ).toBeInTheDocument()
-  const warning = /lễ tân và người theo dõi khiếu nại đọc được nội dung/
+  const warning = /Lễ tân và Quản trị đọc được nội dung/
   expect(within(dialog).queryByText(warning)).not.toBeInTheDocument()
 
   await userEvent.click(

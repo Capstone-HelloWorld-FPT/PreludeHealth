@@ -10,20 +10,16 @@ import {
   formatShortDay,
   timeLeft,
   titled,
+  toldWays,
 } from "@/features/home"
 import type { DataRequest } from "@/features/home"
 
 import { outcomeLabels } from "./data-request-details"
 import { DataRequestHistory } from "./data-request-history"
 import { stepsOf } from "./data-request-steps"
-import {
-  channelNames,
-  receiverOf,
-  toldHow,
-  whatHappensNow,
-  whoseData,
-} from "./data-request-words"
+import { channelWays, whatHappensNow, whoseData } from "./data-request-words"
 import { KeptParts } from "./kept-parts"
+import { Receivers } from "./receivers"
 
 type Details = NonNullable<DataRequest["details"]>
 
@@ -50,11 +46,14 @@ export function MyDataRequestDialog({
         isOverdue={request.is_overdue}
       />
       <p className="font-medium">{whatHappensNow(request)}</p>
-      <dl>
-        <Fact label="Người nhận yêu cầu">
-          {receiverOf(request.about, details?.handler_role ?? request.handler)}
-        </Fact>
-      </dl>
+      <Receivers
+        about={request.about}
+        handler={details?.handler_role ?? request.handler}
+        answeredBy={
+          details?.answered_by &&
+          titled(details.answered_by, details.answered_by_title)
+        }
+      />
       {!isAnswered && <WhileOpen request={request} />}
       {details ? (
         <Matter request={request} details={details} />
@@ -69,10 +68,8 @@ export function MyDataRequestDialog({
 }
 
 function ClinicAnswer({ details }: { details: Details }) {
-  const via = details.answered_via
-  const answerer =
-    details.answered_by &&
-    titled(details.answered_by, details.answered_by_title)
+  const way = details.answered_via && toldWays[details.answered_via]
+  const at = details.answered_at && formatMoment(details.answered_at)
 
   return (
     <AnswerBox>
@@ -81,9 +78,8 @@ function ClinicAnswer({ details }: { details: Details }) {
       )}
       <p className="whitespace-pre-wrap">{details.answer}</p>
       <p className="text-xs text-muted-foreground">
-        {answerer && `Người trả lời: ${answerer}. `}
-        {details.answered_at && formatMoment(details.answered_at)}
-        {via && `, ${toldHow[via]}`}
+        Trả lời lúc {at}
+        {way && `, ${way.toLowerCase()}`}.
       </p>
     </AnswerBox>
   )
@@ -156,8 +152,8 @@ function Matter({
       <DialogSection title="Yêu cầu bạn đã gửi">
         <dl className="space-y-3">
           <Fact label="Dữ liệu của ai">{whoseData(details)}</Fact>
-          <Fact label="Cách gửi và lúc gửi">
-            {channelNames[request.channel]}, {formatMoment(details.sent_at)}
+          <Fact label="Cách yêu cầu">
+            {channelWays[request.channel]}, {formatMoment(details.sent_at)}
           </Fact>
           <Fact label="Nội dung yêu cầu">{details.content}</Fact>
         </dl>
@@ -168,8 +164,8 @@ function Matter({
       </DialogSection>
       <DialogSection title="Quyền của bạn">
         <p>
-          Chưa đồng ý với cách xử lý thì bạn gửi khiếu nại cho phòng khám ở mục
-          "Khiếu nại của bạn".
+          Nếu bạn không đồng ý với cách xử lý, bạn gửi khiếu nại cho phòng khám
+          ở mục "Khiếu nại của bạn".
         </p>
         <p>
           Bạn vẫn có quyền khiếu nại tới cơ quan khác hoặc khởi kiện theo quy

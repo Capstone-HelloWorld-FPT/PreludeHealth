@@ -40,6 +40,7 @@ export {
   LoadFailure,
   StepForm,
   toldViaLabels,
+  toldWays,
   useToldVia,
 } from "./components/step-form"
 export { WorkPage } from "./components/work-page"

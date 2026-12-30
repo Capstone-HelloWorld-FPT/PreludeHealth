@@ -89,7 +89,7 @@ func (f *Feature) answer(ctx context.Context, acc *ent.Account, in *AnswerInput)
 			return errAnswered()
 		}
 		if isByLetter && in.Body.ToldVia != "paper" {
-			return rest.Invalid("told_via", "Khiếu nại này được trả lời bằng giấy.")
+			return rest.Invalid("told_via", "Khiếu nại này được trả lời bằng văn bản.")
 		}
 		if !isByLetter && written == "" {
 			return rest.Invalid("answer", "Hãy nhập câu trả lời.")
@@ -110,7 +110,7 @@ func (f *Feature) storeAnswer(
 		update.SetAcknowledgedAt(f.Now()).SetAcknowledgedBy(accountID).
 			SetAcknowledgedVia(complaint.AcknowledgedVia(toldVia))
 	}
-	action, body := "complaint.answered_on_paper", "Phòng khám gửi câu trả lời cho bạn bằng giấy."
+	action, body := "complaint.answered_on_paper", "Phòng khám gửi câu trả lời cho bạn bằng văn bản."
 	if written != "" {
 		update.SetAnswer(written)
 		action, body = "complaint.answered", "Mở ứng dụng để xem câu trả lời."

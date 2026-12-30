@@ -207,7 +207,7 @@ it("shows only the deadlines of a request that somebody else handles", async () 
 
   const dialog = await openFirst()
   expect(
-    await within(dialog).findByText("Chỉ người xử lý xem được nội dung.")
+    await within(dialog).findByText(/Người xử lý yêu cầu đọc được/)
   ).toBeInTheDocument()
   expect(
     within(dialog).queryByText("Người gửi yêu cầu")

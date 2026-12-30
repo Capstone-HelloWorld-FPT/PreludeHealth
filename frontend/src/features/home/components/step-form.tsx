@@ -41,9 +41,15 @@ export function StepForm({
 }
 
 export const toldViaLabels: Record<ToldVia, string> = {
-  app: "Trong ứng dụng",
-  phone: "Điện thoại",
-  paper: "Bằng giấy",
+  app: "Qua ứng dụng",
+  phone: "Gọi điện thoại",
+  paper: "Bằng văn bản",
+}
+
+export const toldWays: Record<ToldVia, string> = {
+  app: "Qua ứng dụng",
+  phone: "Qua điện thoại",
+  paper: "Bằng văn bản",
 }
 
 export function useToldVia(label: string, canTellInApp: boolean) {

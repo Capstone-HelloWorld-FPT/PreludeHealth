@@ -61,12 +61,12 @@ function AcknowledgeForm(props: StepProps) {
     <StepForm
       error={step.error}
       isDisabled={step.isPending}
-      submit="Lưu"
+      submit="Xác nhận đã báo"
       onSubmit={() => step.send({ told_via: toldVia })}
     >
       <Choice
-        label="Đã báo cho người gửi là phòng khám đã nhận, qua"
-        options={{ phone: "Điện thoại", paper: "Bằng giấy" }}
+        label="Bạn đã báo người gửi bằng cách nào?"
+        options={{ phone: "Gọi điện thoại", paper: "Bằng văn bản" }}
         value={toldVia}
         onChange={setToldVia}
       />
@@ -78,7 +78,7 @@ function AnswerForm(props: StepProps) {
   const isByLetter = props.complaint.needs_paper_answer
   const step = useStep(props, "answer", "Đã ghi câu trả lời.")
   const toldVia = useToldVia(
-    "Trả lời khiếu nại qua",
+    "Bạn trả lời người gửi bằng cách nào?",
     props.complaint.details?.can_tell_in_app ?? false
   )
   const [answer, setAnswer] = useState("")
@@ -97,12 +97,12 @@ function AnswerForm(props: StepProps) {
       }
     >
       {isByLetter ? (
-        <p>Chỉ ghi sau khi thư đã được gửi cho người khiếu nại.</p>
+        <p>Hãy gửi thư cho người khiếu nại trước, rồi mới xác nhận ở đây.</p>
       ) : (
         <>
           <TextField
             label="Câu trả lời"
-            hint="Đã gửi thì không sửa được."
+            hint="Câu trả lời đã gửi thì không sửa được."
             required
             value={answer}
             onChange={setAnswer}
@@ -118,7 +118,7 @@ function ExtendForm(props: StepProps) {
   const { complaint } = props
   const step = useStep(props, "extension", "Đã hẹn ngày trả lời mới.")
   const toldVia = useToldVia(
-    "Báo ngày trả lời mới qua",
+    "Bạn báo ngày mới cho người gửi bằng cách nào?",
     complaint.details?.can_tell_in_app ?? false
   )
   const [reason, setReason] = useState("")

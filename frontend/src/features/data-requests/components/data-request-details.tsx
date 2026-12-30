@@ -1,4 +1,4 @@
-import { Fact, formatMoment, nameWithAge, toldViaLabels } from "@/features/home"
+import { Fact, formatMoment, nameWithAge, toldWays } from "@/features/home"
 import type { DataRequest, DataRequestOutcome, ToldVia } from "@/features/home"
 
 import { KeptParts } from "./kept-parts"
@@ -16,7 +16,7 @@ const requesterLabels = {
 }
 
 const told = (at: string | null, via: ToldVia | null) =>
-  [at && formatMoment(at), via && toldViaLabels[via].toLowerCase()]
+  [at && formatMoment(at), via && toldWays[via].toLowerCase()]
     .filter(Boolean)
     .join(", ")
 
@@ -43,7 +43,9 @@ export function DataRequestDetails({
             {nameWithAge(patient.full_name, patient.date_of_birth)}
           </Fact>
         )}
-        {account && <Fact label="Tài khoản">{account.full_name}</Fact>}
+        {account && (
+          <Fact label="Tài khoản đăng nhập của">{account.full_name}</Fact>
+        )}
         <div className="col-span-2">
           <Fact label="Nội dung yêu cầu">{details.content}</Fact>
         </div>
@@ -59,7 +61,9 @@ export function DataRequestDetails({
         )}
         {details.extension_reason && (
           <div className="col-span-2">
-            <Fact label="Lý do gia hạn">{details.extension_reason}</Fact>
+            <Fact label="Lý do hẹn ngày làm xong mới">
+              {details.extension_reason}
+            </Fact>
           </div>
         )}
         {details.handler_reason && (
@@ -71,7 +75,7 @@ export function DataRequestDetails({
         )}
         {outcome && <Fact label="Kết quả">{outcomeLabels[outcome]}</Fact>}
         {details.answered_at && (
-          <Fact label="Đã trả lời">
+          <Fact label="Đã trả lời người yêu cầu">
             {told(details.answered_at, details.answered_via)}
           </Fact>
         )}

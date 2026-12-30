@@ -8,19 +8,18 @@ import {
   formatShortDay,
   timeLeft,
   titled,
+  toldWays,
 } from "@/features/home"
 import type { Complaint } from "@/features/home"
 
 import { ComplaintHistory } from "./complaint-history"
 import { ComplaintProgress } from "./complaint-progress"
 import {
-  answererNames,
   categoryDescriptions,
-  channelNames,
-  receiverOf,
-  toldHow,
+  channelWays,
   whatHappensNow,
 } from "./complaint-words"
+import { Receivers } from "./receivers"
 
 type Details = NonNullable<Complaint["details"]>
 
@@ -60,24 +59,25 @@ function OpenedComplaint({
       {isAnswered && <ClinicAnswer details={details} />}
       <ComplaintProgress complaint={complaint} />
       <p className="font-medium">{whatHappensNow(complaint)}</p>
-      <dl>
-        <Fact label="Người nhận khiếu nại">
-          {receiverOf(
-            complaint.category,
-            details.is_about_head,
-            details.answering_role
-          )}
-        </Fact>
-      </dl>
+      <Receivers
+        category={complaint.category}
+        isAboutHead={details.is_about_head}
+        role={details.answering_role}
+        answeredBy={
+          details.answer &&
+          details.answered_by &&
+          titled(details.answered_by, details.answered_by_title)
+        }
+      />
       {!isAnswered && <WhileOpen complaint={complaint} details={details} />}
       <DialogSection title="Khiếu nại bạn đã gửi">
         <dl className="space-y-3">
           <Fact label="Loại khiếu nại">
             {categoryDescriptions[complaint.category]}
-            {details.is_about_head && ". Về chính Trưởng khoa"}
+            {details.is_about_head && ". Khiếu nại này về chính Trưởng khoa"}
           </Fact>
-          <Fact label="Cách gửi và lúc gửi">
-            {channelNames[complaint.channel]}, {formatMoment(details.sent_at)}
+          <Fact label="Cách khiếu nại">
+            {channelWays[complaint.channel]}, {formatMoment(details.sent_at)}
           </Fact>
           <Fact label="Nội dung khiếu nại">{details.content}</Fact>
         </dl>
@@ -101,23 +101,22 @@ function OpenedComplaint({
 
 function ClinicAnswer({ details }: { details: Details }) {
   const written = details.answer
-  const via = details.answered_via
-  const answeredBy =
+  const way = details.answered_via && toldWays[details.answered_via]
+  const at = details.answered_at && formatMoment(details.answered_at)
+  const recorder =
     details.answered_by &&
     titled(details.answered_by, details.answered_by_title)
-  const answerer = answeredBy || answererNames[details.answering_role]
 
   return (
     <AnswerBox>
       <p className="whitespace-pre-wrap">
         {written ??
-          "Phòng khám trả lời bạn bằng văn bản. Nội dung không được chép vào ứng dụng."}
+          "Phòng khám trả lời bạn bằng văn bản. Nội dung thư không lưu trong ứng dụng."}
       </p>
       <p className="text-xs text-muted-foreground">
-        {written && `Người trả lời: ${answerer}. `}
-        {!written && answeredBy && `Người ghi lại việc gửi: ${answeredBy}. `}
-        {details.answered_at && formatMoment(details.answered_at)}
-        {via && `, ${toldHow[via]}`}
+        {written && `Trả lời lúc ${at}, ${way?.toLowerCase()}.`}
+        {!written && recorder && `${recorder} ghi lại việc gửi thư lúc ${at}.`}
+        {!written && !recorder && `Thư được ghi là đã gửi lúc ${at}.`}
       </p>
     </AnswerBox>
   )
@@ -144,7 +143,7 @@ function WhileOpen({
         </Fact>
       )}
       {details.extension_reason && (
-        <Fact label="Vì sao phòng khám hẹn lại">
+        <Fact label="Vì sao phòng khám hẹn ngày mới">
           {details.extension_reason}
         </Fact>
       )}
@@ -155,8 +154,7 @@ function WhileOpen({
       )}
       {!complaint.is_overdue && (
         <Fact label="Nếu phòng khám trả lời trễ">
-          Phòng khám phải báo bạn lý do và ngày trả lời mới. Hệ thống tự nhắc
-          người trả lời và Quản trị khi đến hạn.
+          Phòng khám phải báo bạn lý do và ngày trả lời mới.
         </Fact>
       )}
     </dl>

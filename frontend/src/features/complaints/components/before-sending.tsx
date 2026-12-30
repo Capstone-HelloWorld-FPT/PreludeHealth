@@ -2,14 +2,8 @@ import { useId } from "react"
 
 import type { ComplaintCategory } from "@/features/home"
 
-import { receiverOf } from "./complaint-words"
-
-function answererFor(category: ComplaintCategory | null, isAboutHead: boolean) {
-  if (isAboutHead) return "Người được giao trả lời thay"
-  if (category === "clinical") return "Trưởng khoa"
-  if (category === "administrative") return "Quản trị của phòng khám"
-  return "Người phụ trách"
-}
+import { answererOf } from "./complaint-words"
+import { Receivers } from "./receivers"
 
 export function BeforeSending({
   category,
@@ -23,7 +17,9 @@ export function BeforeSending({
   answerWorkingDays: number | null
 }) {
   const id = useId()
-  const answerer = answererFor(category, isAboutHead)
+  const answerer = category
+    ? answererOf(category, isAboutHead)
+    : "Người phụ trách"
   const within = answerWorkingDays
     ? ` trong tối đa ${answerWorkingDays} ngày làm việc`
     : ""
@@ -51,10 +47,7 @@ export function BeforeSending({
         </p>
       )}
       {category && hasChosen && (
-        <p>
-          <span className="font-medium">Người nhận khiếu nại: </span>
-          {receiverOf(category, isAboutHead)}
-        </p>
+        <Receivers category={category} isAboutHead={isAboutHead} />
       )}
       <p className="text-muted-foreground">
         Bạn vẫn được khám và tập như bình thường. Gửi ở đây không làm mất quyền

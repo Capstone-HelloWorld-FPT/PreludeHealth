@@ -76,14 +76,21 @@ async function openFirst(mine: DataRequest) {
   return within(await screen.findByRole("dialog"))
 }
 
+const factOf = (dialog: ReturnType<typeof within>, label: string) =>
+  dialog.getByText(label, { selector: "dt" }).nextElementSibling
+
 it("says who receives an open request and what they will do", async () => {
   const dialog = await openFirst(request)
 
   expect(
     dialog.getByText(/phòng khám làm xong và trả lời bạn chậm nhất/)
   ).toBeInTheDocument()
-  expect(dialog.getByText("Người nhận yêu cầu")).toBeInTheDocument()
-  expect(dialog.getByText("Bác sĩ chính của người bệnh")).toBeInTheDocument()
+  expect(factOf(dialog, "Người nhận yêu cầu")).toHaveTextContent(
+    "Bác sĩ chính của người bệnh"
+  )
+  expect(factOf(dialog, "Người trả lời")).toHaveTextContent(
+    "Bác sĩ chính của người bệnh"
+  )
   expect(dialog.getByText("We will prepare a copy")).toBeInTheDocument()
   expect(dialog.getByText("Please send me my records")).toBeInTheDocument()
   expect(dialog.queryByText(/Ai đọc được/)).not.toBeInTheDocument()
@@ -109,7 +116,9 @@ it("puts the answer and its writer first once the clinic has answered", async ()
 
   expect(dialog.getByText("Phòng khám trả lời bạn")).toBeInTheDocument()
   expect(dialog.getByText("The copy is ready")).toBeInTheDocument()
-  expect(dialog.getByText(/Người trả lời: Doctor One/)).toBeInTheDocument()
+  expect(factOf(dialog, "Người trả lời")).toHaveTextContent("Doctor One")
+  expect(dialog.getByText("Yêu cầu qua ứng dụng")).toBeInTheDocument()
+  expect(dialog.getByText("Doctor One đã trả lời")).toBeInTheDocument()
   expect(dialog.queryByText("Hạn làm xong")).not.toBeInTheDocument()
 })
 
@@ -126,7 +135,8 @@ it("shows the new due day and why the clinic needs it", async () => {
   })
 
   expect(dialog.getByText("Hạn làm xong mới")).toBeInTheDocument()
-  expect(dialog.getByText("The archive is slow")).toBeInTheDocument()
+  expect(dialog.getByText("Hẹn lại ngày làm xong: 10/2")).toBeInTheDocument()
+  expect(dialog.getAllByText(/The archive is slow/).length).toBeGreaterThan(0)
   expect(dialog.getByText(/không được gia hạn thêm/)).toBeInTheDocument()
 })
 

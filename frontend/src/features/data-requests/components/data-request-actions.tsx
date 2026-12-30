@@ -70,7 +70,10 @@ function useToldRequester(label: string, { details, channel }: DataRequest) {
 function AcknowledgeForm(props: StepProps) {
   const { request } = props
   const step = useStep(props, "acknowledgement", "Đã lưu cách xử lý.")
-  const toldVia = useToldRequester("Báo cách xử lý qua", request)
+  const toldVia = useToldRequester(
+    "Bạn báo cách xử lý cho người yêu cầu bằng cách nào?",
+    request
+  )
   const isClinical = request.about === "clinical"
   const [plan, setPlan] = useState(request.details?.plan ?? "")
   const [handler, setHandler] = useState<DataRequestHandler>(request.handler)
@@ -120,7 +123,7 @@ function AcknowledgeForm(props: StepProps) {
           disabled={request.needs_outside_party}
           onCheckedChange={setNeedsOutsideParty}
         />
-        Cần đơn vị khác cùng xử lý (luật cho thêm ngày)
+        Cần đơn vị bên ngoài cùng xử lý (luật cho thêm ngày làm)
       </label>
       {toldVia.field}
     </StepForm>
@@ -130,7 +133,10 @@ function AcknowledgeForm(props: StepProps) {
 function ExtendForm(props: StepProps) {
   const { request } = props
   const step = useStep(props, "extension", "Đã hẹn ngày làm xong mới.")
-  const toldVia = useToldRequester("Báo ngày làm xong mới qua", request)
+  const toldVia = useToldRequester(
+    "Bạn báo ngày mới cho người yêu cầu bằng cách nào?",
+    request
+  )
   const [reason, setReason] = useState("")
   const [newDueOn, setNewDueOn] = useState("")
   const dateId = useId()
@@ -149,7 +155,7 @@ function ExtendForm(props: StepProps) {
       <Labelled
         label="Ngày làm xong mới"
         htmlFor={dateId}
-        hint="Chỉ gia hạn được một lần."
+        hint="Mỗi yêu cầu chỉ được hẹn lại một lần."
       >
         <Input
           id={dateId}
@@ -176,7 +182,10 @@ function ExtendForm(props: StepProps) {
 function AnswerForm(props: StepProps) {
   const { request } = props
   const step = useStep(props, "answer", "Đã ghi câu trả lời.")
-  const toldVia = useToldRequester("Trả lời yêu cầu qua", request)
+  const toldVia = useToldRequester(
+    "Bạn trả lời người yêu cầu bằng cách nào?",
+    request
+  )
   const isErasure = request.kind === "erase"
   const [outcome, setOutcome] = useState<DataRequestOutcome | null>(null)
   const [answer, setAnswer] = useState("")
@@ -217,7 +226,7 @@ function AnswerForm(props: StepProps) {
       )}
       <TextField
         label="Câu trả lời"
-        hint="Đã gửi thì không sửa được."
+        hint="Câu trả lời đã gửi thì không sửa được."
         required
         value={answer}
         onChange={setAnswer}

@@ -83,7 +83,7 @@ func checkToldVia(ctx context.Context, db *ent.Client, filed *ent.Complaint, tol
 	if err != nil || isActive {
 		return err
 	}
-	return rest.Invalid("told_via", "Người gửi không dùng ứng dụng. Hãy báo qua điện thoại hoặc bằng giấy.")
+	return rest.Invalid("told_via", "Người gửi không dùng ứng dụng. Hãy báo qua điện thoại hoặc bằng văn bản.")
 }
 
 func (f *Feature) acknowledgeWith(update *ent.ComplaintUpdateOne, filed *ent.Complaint, accountID int64, toldVia string) {

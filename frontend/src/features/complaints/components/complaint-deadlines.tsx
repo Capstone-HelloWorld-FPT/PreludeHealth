@@ -1,8 +1,6 @@
 import { Fact, formatShortDay, timeLeft, titled } from "@/features/home"
 import type { Complaint } from "@/features/home"
 
-import { staffAnswererNames } from "./complaint-words"
-
 const deadlineText = (day: string) => `${formatShortDay(day)}, ${timeLeft(day)}`
 
 export function ComplaintDeadlines({ complaint }: { complaint: Complaint }) {
@@ -14,7 +12,7 @@ export function ComplaintDeadlines({ complaint }: { complaint: Complaint }) {
     <dl className="grid gap-3 sm:grid-cols-2">
       {isOpen && <Answerers complaint={complaint} />}
       {status === "received" && (
-        <Fact label="Hạn báo cho người gửi là đã nhận">
+        <Fact label="Hạn báo cho người gửi rằng phòng khám đã nhận">
           {deadlineText(complaint.ack_due_on)}
         </Fact>
       )}
@@ -42,13 +40,12 @@ function Answerers({ complaint }: { complaint: Complaint }) {
       .join(", ")
   const staff = namesOf(false)
   const system = namesOf(true)
-  const role = staffAnswererNames[details.answering_role]
 
   return (
     <div className="sm:col-span-2">
       <Fact label="Người trả lời khiếu nại">
-        {staff || `${role}: chưa có ai được giao quyền trả lời`}
-        {system && `\nTài khoản quản trị cao nhất cũng trả lời được: ${system}`}
+        {staff || "Chưa có ai được giao quyền trả lời khiếu nại này"}
+        {system && `\nNgười quản trị hệ thống cũng trả lời được: ${system}`}
       </Fact>
     </div>
   )

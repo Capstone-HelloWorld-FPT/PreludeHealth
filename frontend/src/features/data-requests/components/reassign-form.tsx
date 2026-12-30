@@ -30,18 +30,18 @@ export function ReassignForm(props: StepProps) {
     <StepForm
       error={step.error}
       isDisabled={step.isPending || isUnchanged || !reason.trim()}
-      submit="Chuyển"
+      submit="Chuyển yêu cầu"
       onSubmit={() => step.send({ about, handler, reason })}
     >
       <Choice
-        label="Phần dữ liệu"
+        label="Yêu cầu này về phần dữ liệu nào?"
         options={partsOf(request.subject)}
         value={about}
         onChange={setAbout}
       />
       {about === "clinical" ? (
         <p className="px-3 text-sm text-muted-foreground">
-          Phần chuyên môn do bác sĩ chính xử lý.
+          Dữ liệu chuyên môn do bác sĩ chính của người bệnh xử lý.
         </p>
       ) : (
         <Choice

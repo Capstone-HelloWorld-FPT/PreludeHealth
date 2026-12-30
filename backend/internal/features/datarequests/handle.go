@@ -86,7 +86,7 @@ func checkToldVia(ctx context.Context, db *ent.Client, filed *ent.DataRequest, t
 	if err != nil || isActive {
 		return err
 	}
-	return rest.Invalid("told_via", "Người yêu cầu không dùng ứng dụng. Hãy báo qua điện thoại hoặc bằng giấy.")
+	return rest.Invalid("told_via", "Người yêu cầu không dùng ứng dụng. Hãy báo qua điện thoại hoặc bằng văn bản.")
 }
 
 func planOf(s step, written string) (string, error) {

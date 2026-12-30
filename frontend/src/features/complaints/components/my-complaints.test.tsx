@@ -34,6 +34,9 @@ async function openMine(complaint: Complaint) {
   return within(await screen.findByRole("dialog"))
 }
 
+const factOf = (dialog: ReturnType<typeof within>, label: string) =>
+  dialog.getByText(label, { selector: "dt" }).nextElementSibling
+
 const sectionNamed = (dialog: ReturnType<typeof within>, name: string) =>
   within(dialog.getByRole("region", { name }))
 
@@ -57,8 +60,10 @@ it("tells a sender who receives the complaint, by when and what they keep", asyn
   expect(
     dialog.getByText(/Bước tiếp theo: Trưởng khoa trả lời bạn/)
   ).toBeInTheDocument()
-  expect(dialog.getByText("Người nhận khiếu nại")).toBeInTheDocument()
-  expect(dialog.getByText("Trưởng khoa")).toBeInTheDocument()
+  expect(factOf(dialog, "Người nhận khiếu nại")).toHaveTextContent(
+    "Trưởng khoa"
+  )
+  expect(factOf(dialog, "Người trả lời")).toHaveTextContent("Trưởng khoa")
   expect(dialog.getByText(/còn 9 ngày/)).toBeInTheDocument()
   expect(
     dialog.getByText(/phải báo bạn lý do và ngày trả lời mới/)
@@ -74,17 +79,20 @@ it.each([
     "clinical",
     true,
     "second_approver",
-    "Người được giao trả lời thay. Trưởng khoa không đọc được khiếu nại này.",
+    "Người được giao trả lời thay",
+    "Người được giao trả lời thay",
   ],
   [
     "administrative",
     false,
     "admin",
-    "Lễ tân và Quản trị của phòng khám. Quản trị trả lời bạn.",
+    "Lễ tân và Quản trị của phòng khám",
+    "Quản trị của phòng khám",
   ],
+  ["clinical", true, "nobody", "Phòng khám", "Phòng khám trả lời bằng văn bản"],
 ] as const)(
-  "names the receiver of a %s complaint about the head: %s",
-  async (category, isAboutHead, role, receiver) => {
+  "names who receives and who answers a %s complaint, about the head %s, by %s",
+  async (category, isAboutHead, role, receiver, answerer) => {
     const dialog = await openMine({
       ...waiting,
       category,
@@ -95,7 +103,11 @@ it.each([
       },
     })
 
-    expect(dialog.getByText(receiver)).toBeInTheDocument()
+    expect(factOf(dialog, "Người nhận khiếu nại")).toHaveTextContent(receiver)
+    expect(factOf(dialog, "Người trả lời")).toHaveTextContent(answerer)
+    expect(
+      Boolean(dialog.queryByText("Trưởng khoa không đọc được khiếu nại này."))
+    ).toBe(isAboutHead)
     expect(dialog.queryByText(/Người duyệt thứ hai/)).not.toBeInTheDocument()
   }
 )
@@ -120,6 +132,9 @@ it.each([
     expect(Boolean(dialog.queryByText("Vì sao khiếu nại được chuyển"))).toBe(
       isReasonShown
     )
+    expect(
+      dialog.getByText("Chuyển cho Quản trị của phòng khám")
+    ).toBeInTheDocument()
   }
 )
 
@@ -146,6 +161,9 @@ it("puts the answer in its own place, with who gave it", async () => {
         answered_via: "app",
         answered_by: "Khánh Phạm",
         answered_by_title: "head",
+        acknowledged_by: "Diệp Phạm",
+        acknowledged_by_title: "reception",
+        acknowledged_via: "phone",
       },
     }),
   })
@@ -159,8 +177,19 @@ it("puts the answer in its own place, with who gave it", async () => {
   const dialog = within(await screen.findByRole("dialog"))
   const answer = sectionNamed(dialog, "Phòng khám trả lời bạn")
   expect(answer.getByText("We will plan longer sessions")).toBeInTheDocument()
-  expect(answer.getByText(/Trưởng khoa Khánh Phạm/)).toBeInTheDocument()
-  expect(dialog.getAllByText("Người nhận khiếu nại")).toHaveLength(1)
+  expect(answer.queryByText(/Khánh Phạm/)).not.toBeInTheDocument()
+  expect(factOf(dialog, "Người trả lời")).toHaveTextContent(
+    "Trưởng khoa Khánh Phạm"
+  )
+  const steps = within(
+    dialog.getByRole("list", { name: "Các bước đã qua" })
+  ).getAllByRole("listitem")
+  expect(steps[0]).toHaveTextContent(/^Khiếu nại qua ứng dụng.{10,20}$/)
+  expect(steps[1]).toHaveTextContent(/^Phòng khám đã nhận.*Lễ tân Diệp Phạm$/)
+  expect(steps[1]).not.toHaveTextContent(/điện thoại|ứng dụng/)
+  expect(steps[2]).toHaveTextContent(
+    /^Trưởng khoa Khánh Phạm đã trả lời.*Qua ứng dụng$/
+  )
 })
 
 it("asks a sender whether it is about the head, and says what follows", async () => {
@@ -174,16 +203,18 @@ it("asks a sender whether it is about the head, and says what follows", async ()
   const send = dialog.getByRole("button", { name: "Gửi khiếu nại" })
   const after = sectionNamed(dialog, "Sau khi bạn gửi")
   expect(after.getByText(/trong tối đa 7 ngày làm việc/)).toBeInTheDocument()
-  expect(after.queryByText("Người nhận khiếu nại:")).not.toBeInTheDocument()
+  expect(after.queryByText("Người nhận khiếu nại")).not.toBeInTheDocument()
 
   await userEvent.click(dialog.getByRole("radio", { name: "Chuyên môn" }))
   await userEvent.type(dialog.getByLabelText("Nội dung khiếu nại"), "Too short")
   expect(send).toBeDisabled()
   await userEvent.click(dialog.getByRole("radio", { name: "Có" }))
 
-  expect(after.getByText("Người nhận khiếu nại:")).toBeInTheDocument()
+  expect(factOf(after, "Người trả lời")).toHaveTextContent(
+    "Người được giao trả lời thay"
+  )
   expect(
-    after.getByText(/nếu phòng khám có giao người này/)
+    after.getByText("Trưởng khoa không đọc được khiếu nại này.")
   ).toBeInTheDocument()
   await userEvent.click(send)
 

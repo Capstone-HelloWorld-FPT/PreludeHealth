@@ -19,7 +19,7 @@ import { ComplaintDetails } from "./complaint-details"
 import { ComplaintProgress } from "./complaint-progress"
 
 const actionLabels: Record<ComplaintAction, string> = {
-  acknowledge: "Ghi đã báo người gửi",
+  acknowledge: "Ghi là đã báo người gửi",
   answer: "Trả lời khiếu nại",
   reroute: "Đổi loại khiếu nại",
   extend: "Hẹn ngày trả lời mới",
@@ -96,14 +96,15 @@ function OpenedComplaint({
         <ComplaintDetails complaint={complaint} />
       ) : (
         <p className="text-muted-foreground">
-          Chỉ người trả lời xem được nội dung.
+          Bạn không có quyền đọc nội dung khiếu nại này. Người được giao trả lời
+          đọc được.
         </p>
       )}
       {complaint.needs_paper_answer && (
         <Alert>
           <AlertDescription>
-            Không ai trong ứng dụng được trả lời khiếu nại này. Phòng khám trả
-            lời bằng thư, rồi ghi lại ở đây sau khi gửi.
+            Chưa có ai được giao trả lời khiếu nại này trên hệ thống. Phòng khám
+            gửi thư trả lời cho người gửi, rồi bấm "Ghi đã gửi thư".
           </AlertDescription>
         </Alert>
       )}

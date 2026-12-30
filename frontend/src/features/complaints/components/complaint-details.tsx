@@ -4,7 +4,6 @@ import { DialogSection, Fact, nameWithAge, titled } from "@/features/home"
 import type { Complaint } from "@/features/home"
 
 import { ComplaintHistory } from "./complaint-history"
-import { staffAnswererNames } from "./complaint-words"
 
 type Details = NonNullable<Complaint["details"]>
 
@@ -36,7 +35,7 @@ export function ComplaintDetails({ complaint }: { complaint: Complaint }) {
         <ComplaintHistory
           complaint={complaint}
           label="Quá trình xử lý"
-          names={staffAnswererNames}
+          isForStaff
         />
       </DialogSection>
     </>
@@ -63,6 +62,11 @@ function People({
       <Fact label="Số điện thoại người gửi">
         {details.sender_phone ?? "Chưa ghi số điện thoại"}
       </Fact>
+      {handling?.recorded_by && (
+        <Fact label="Người ghi lại khiếu nại">
+          {titled(handling.recorded_by, handling.recorded_by_title)}
+        </Fact>
+      )}
       {patient && !isSender && (
         <Fact label="Người bệnh">
           {nameWithAge(patient.full_name, patient.date_of_birth)}
@@ -77,7 +81,7 @@ function People({
       )}
       {details.is_about_head && (
         <Fact label="Khiếu nại về chính Trưởng khoa">
-          Có, Trưởng khoa không đọc được
+          Đúng. Trưởng khoa không đọc được khiếu nại này.
         </Fact>
       )}
       {patient && handling?.can_open_record && (

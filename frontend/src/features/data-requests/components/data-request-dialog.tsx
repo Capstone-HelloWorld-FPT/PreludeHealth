@@ -17,6 +17,7 @@ import type { DataRequest, DataRequestAction } from "@/features/home"
 import { dataRequestQueries } from "../api/data-requests"
 import { ActionForm } from "./data-request-actions"
 import { DataRequestDetails } from "./data-request-details"
+import { channelWays } from "./data-request-words"
 
 export const handlerLabels: Record<DataRequest["handler"], string> = {
   reception: "Lễ tân",
@@ -103,10 +104,8 @@ function OpenedRequest({
         <Fact label="Người xử lý yêu cầu">
           {handlerLabels[request.handler]}
         </Fact>
-        <Fact label="Nhận qua">
-          {request.channel === "app" ? "Trong ứng dụng" : "Tại quầy"}
-        </Fact>
-        <Fact label="Hạn báo cách xử lý">
+        <Fact label="Cách yêu cầu">{channelWays[request.channel]}</Fact>
+        <Fact label="Hạn báo cho người yêu cầu cách xử lý">
           {formatShortDay(request.ack_due_on)}
         </Fact>
         <Fact label="Hạn làm xong">{formatShortDay(request.due_on)}</Fact>
@@ -120,7 +119,8 @@ function OpenedRequest({
         <DataRequestDetails details={details} />
       ) : (
         <p className="text-muted-foreground">
-          Chỉ người xử lý xem được nội dung.
+          Bạn không có quyền đọc nội dung yêu cầu này. Người xử lý yêu cầu đọc
+          được.
         </p>
       )}
       {action && (

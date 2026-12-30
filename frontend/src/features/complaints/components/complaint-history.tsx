@@ -4,75 +4,79 @@ import {
   formatShortDay,
   timelineEntry,
   titled,
+  toldWays,
 } from "@/features/home"
 import type { Complaint } from "@/features/home"
 
-import { answererNames, channelNames, toldHow } from "./complaint-words"
+import { channelWays, movedTo } from "./complaint-words"
 
 type Details = NonNullable<Complaint["details"]>
 
-function acknowledgement(details: Details) {
-  const via = details.acknowledged_via
-  const told = via && `Báo ${toldHow[via]}`
-  const byWhom = details.acknowledged_by
-    ? titled(details.acknowledged_by, details.acknowledged_by_title)
-    : via === "app" && "Ứng dụng tự xác nhận khi gửi"
-  return timelineEntry("Phòng khám đã nhận", details.acknowledged_at, [
-    byWhom,
-    told,
-  ])
-}
+const reasonLine = (reason: string | null | false) =>
+  reason && `Lý do: ${reason}`
 
-function answer(details: Details) {
-  const via = details.answered_via
-  const told = via && `Trả lời ${toldHow[via]}`
-  return timelineEntry("Đã trả lời", details.answered_at, [
+function answer(details: Details, isForStaff: boolean) {
+  const way = details.answered_via && toldWays[details.answered_via]
+  const name =
     details.answered_by &&
-      titled(details.answered_by, details.answered_by_title),
-    told,
+    titled(details.answered_by, details.answered_by_title)
+  const isByLetter = !details.answer
+  const writer = (!isByLetter && name) || "Phòng khám"
+
+  return timelineEntry(`${writer} đã trả lời`, details.answered_at, [
+    way,
+    isForStaff && isByLetter && name && `${name} ghi lại việc gửi thư`,
   ])
 }
 
 function historyOf(
   complaint: Complaint,
   showsReasons: boolean,
-  names: typeof answererNames
+  isForStaff: boolean
 ) {
   const { details } = complaint
   if (!details) return []
-  const recorder = details.handling?.recorded_by
-  const recorderTitle = details.handling?.recorded_by_title
+  const sender = details.handling?.is_patient_sender
+    ? `${details.sender_name} (người bệnh)`
+    : details.sender_name
 
   const entries = [
-    timelineEntry(channelNames[complaint.channel], details.sent_at, [
-      recorder && `Người ghi: ${titled(recorder, recorderTitle)}`,
-    ]),
+    timelineEntry(
+      `Khiếu nại ${channelWays[complaint.channel].toLowerCase()}`,
+      details.sent_at,
+      [isForStaff && sender]
+    ),
   ]
-  if (details.acknowledged_at) entries.push(acknowledgement(details))
-  if (details.rerouted_at) {
-    const reason = showsReasons && details.reroute_reason
+  if (details.acknowledged_at) {
     entries.push(
-      timelineEntry("Chuyển khiếu nại", details.rerouted_at, [
-        details.rerouted_by &&
-          titled(details.rerouted_by, details.rerouted_by_title),
-        `Người trả lời: ${names[details.answering_role]}`,
-        reason && `Lý do: ${reason}`,
+      timelineEntry("Phòng khám đã nhận", details.acknowledged_at, [
+        details.acknowledged_by &&
+          titled(details.acknowledged_by, details.acknowledged_by_title),
+      ])
+    )
+  }
+  if (details.rerouted_at) {
+    const mover =
+      details.rerouted_by &&
+      titled(details.rerouted_by, details.rerouted_by_title)
+    entries.push(
+      timelineEntry(movedTo[details.answering_role], details.rerouted_at, [
+        mover && `${mover} chuyển`,
+        reasonLine(showsReasons && details.reroute_reason),
       ])
     )
   }
   if (complaint.extended_due_on) {
-    const reason = showsReasons && details.extension_reason
-    const via = details.extension_told_via
     entries.push(
       timelineEntry(
-        `Hẹn trả lời ngày ${formatShortDay(complaint.extended_due_on)}`,
+        `Hẹn lại ngày trả lời: ${formatShortDay(complaint.extended_due_on)}`,
         details.extended_at,
-        [reason && `Lý do: ${reason}`, via && `Báo ${toldHow[via]}`],
+        [reasonLine(showsReasons && details.extension_reason)],
         details.extended_at ?? details.answered_at ?? afterEverything
       )
     )
   }
-  if (details.answered_at) entries.push(answer(details))
+  if (details.answered_at) entries.push(answer(details, isForStaff))
 
   return entries
 }
@@ -81,17 +85,17 @@ export function ComplaintHistory({
   complaint,
   showsReasons = true,
   label = "Các bước đã qua",
-  names = answererNames,
+  isForStaff = false,
 }: {
   complaint: Complaint
   showsReasons?: boolean
   label?: string
-  names?: typeof answererNames
+  isForStaff?: boolean
 }) {
   return (
     <Timeline
       label={label}
-      entries={historyOf(complaint, showsReasons, names)}
+      entries={historyOf(complaint, showsReasons, isForStaff)}
     />
   )
 }

@@ -56,7 +56,7 @@ export function RerouteForm(props: StepProps) {
         <Alert variant="destructive">
           <AlertDescription>
             {opensToDesk
-              ? "Sau khi đổi, lễ tân và người theo dõi khiếu nại đọc được nội dung."
+              ? "Sau khi đổi, Lễ tân và Quản trị đọc được nội dung."
               : "Sau khi đổi, Trưởng khoa đọc được nội dung."}
           </AlertDescription>
         </Alert>

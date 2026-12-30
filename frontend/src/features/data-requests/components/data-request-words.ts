@@ -3,43 +3,44 @@ import type {
   DataRequest,
   DataRequestAbout,
   DataRequestHandlerRole,
-  ToldVia,
 } from "@/features/home"
 
 export const handlerRoleNames: Record<DataRequestHandlerRole, string> = {
-  reception: "Lễ tân",
+  reception: "Lễ tân của phòng khám",
   main_doctor: "Bác sĩ chính của người bệnh",
   head: "Trưởng khoa (vì người bệnh chưa có bác sĩ chính)",
   admin: "Quản trị của phòng khám",
 }
 
-export const toldHow: Record<ToldVia, string> = {
-  app: "trong ứng dụng",
-  phone: "qua điện thoại",
-  paper: "bằng giấy",
+export const channelWays: Record<DataRequest["channel"], string> = {
+  app: "Qua ứng dụng",
+  counter: "Tại quầy",
 }
 
-export const channelNames: Record<DataRequest["channel"], string> = {
-  app: "Gửi trong ứng dụng",
-  counter: "Gửi tại quầy",
-}
+const deskReaders = "Lễ tân và Quản trị của phòng khám"
 
-const deskReaders = "Lễ tân và Quản trị của phòng khám."
+const mainDoctorOrHead = "Bác sĩ chính của người bệnh, chưa có thì Trưởng khoa"
 
-const formReceivers: Record<DataRequestAbout, string> = {
-  administrative: `${deskReaders} Lễ tân xử lý.`,
-  clinical: "Bác sĩ chính của người bệnh, chưa có thì Trưởng khoa.",
-  account: `${deskReaders} Quản trị xử lý.`,
-  files: `${deskReaders} Quản trị xử lý.`,
+const formAnswerers: Record<DataRequestAbout, string> = {
+  administrative: handlerRoleNames.reception,
+  clinical: mainDoctorOrHead,
+  account: handlerRoleNames.admin,
+  files: handlerRoleNames.admin,
 }
 
 export function receiverOf(
   about: DataRequestAbout,
   handler?: DataRequestHandlerRole
 ) {
-  if (!handler) return formReceivers[about]
-  if (about === "clinical") return handlerRoleNames[handler]
-  return `${deskReaders} ${handlerRoleNames[handler]} xử lý.`
+  if (about !== "clinical") return deskReaders
+  return handler ? handlerRoleNames[handler] : mainDoctorOrHead
+}
+
+export function answererOf(
+  about: DataRequestAbout,
+  handler?: DataRequestHandlerRole
+) {
+  return handler ? handlerRoleNames[handler] : formAnswerers[about]
 }
 
 export function whoseData(details: NonNullable<DataRequest["details"]>) {
