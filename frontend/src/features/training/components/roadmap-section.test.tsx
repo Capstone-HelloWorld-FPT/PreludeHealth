@@ -125,3 +125,20 @@ it.each([
     await screen.findByText(sentence, { exact: false })
   ).toBeInTheDocument()
 })
+
+it.each([
+  ["First week", 1],
+  [undefined, 0],
+])("names the roadmap in use when it has a name: %s", async (name, lines) => {
+  open({
+    "GET /api/episodes/e/roadmap": {
+      body: {
+        roadmap: version("approved", { name }),
+        is_treatment_agreed: true,
+      },
+    },
+    "GET /api/episodes/e/roadmap-versions": { body: { versions: [] } },
+  })
+  await screen.findByRole("heading", { name: "Lộ trình, phiên bản 1" })
+  expect(screen.queryAllByText(/^Tên phiên bản:/)).toHaveLength(lines)
+})

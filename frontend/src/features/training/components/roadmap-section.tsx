@@ -164,6 +164,11 @@ export function RoadmapSection({
                 />
               ) : (
                 <>
+                  {roadmap?.name && (
+                    <p className="px-3 py-1.5 text-sm break-all text-muted-foreground">
+                      Tên phiên bản: {roadmap.name}
+                    </p>
+                  )}
                   {draft && (
                     <GroupNote
                       action={
