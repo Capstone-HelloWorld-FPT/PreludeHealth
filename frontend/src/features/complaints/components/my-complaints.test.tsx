@@ -75,13 +75,7 @@ it("tells a sender who receives the complaint, by when and what they keep", asyn
 })
 
 it.each([
-  [
-    "clinical",
-    true,
-    "second_approver",
-    "Người được giao trả lời thay",
-    "Người được giao trả lời thay",
-  ],
+  ["clinical", true, "second_approver", null, "Người được giao trả lời thay"],
   [
     "administrative",
     false,
@@ -89,9 +83,9 @@ it.each([
     "Lễ tân và Quản trị của phòng khám",
     "Quản trị của phòng khám",
   ],
-  ["clinical", true, "nobody", "Phòng khám", "Phòng khám trả lời bằng văn bản"],
+  ["clinical", true, "nobody", null, "Phòng khám trả lời bằng văn bản"],
 ] as const)(
-  "names who receives and who answers a %s complaint, about the head %s, by %s",
+  "names who receives and answers a %s complaint, about the head %s, by %s",
   async (category, isAboutHead, role, receiver, answerer) => {
     const dialog = await openMine({
       ...waiting,
@@ -103,11 +97,9 @@ it.each([
       },
     })
 
-    expect(factOf(dialog, "Người nhận khiếu nại")).toHaveTextContent(receiver)
+    const received = dialog.queryByText("Người nhận khiếu nại")
+    expect(received?.nextElementSibling?.textContent ?? null).toBe(receiver)
     expect(factOf(dialog, "Người trả lời")).toHaveTextContent(answerer)
-    expect(
-      Boolean(dialog.queryByText("Trưởng khoa không đọc được khiếu nại này."))
-    ).toBe(isAboutHead)
     expect(dialog.queryByText(/Người duyệt thứ hai/)).not.toBeInTheDocument()
   }
 )
@@ -205,17 +197,18 @@ it("asks a sender whether it is about the head, and says what follows", async ()
   expect(after.getByText(/trong tối đa 7 ngày làm việc/)).toBeInTheDocument()
   expect(after.queryByText("Người nhận khiếu nại")).not.toBeInTheDocument()
 
-  await userEvent.click(dialog.getByRole("radio", { name: "Chuyên môn" }))
+  expect(dialog.queryByText(/^Ví dụ:/)).not.toBeInTheDocument()
+  await userEvent.click(dialog.getByRole("radio", { name: /^Hành chính/ }))
+  expect(dialog.getByText(/không đăng nhập được/)).toBeInTheDocument()
+  await userEvent.click(dialog.getByRole("radio", { name: /^Chuyên môn/ }))
+  expect(dialog.getByText(/bài tập làm bạn đau hơn/)).toBeInTheDocument()
   await userEvent.type(dialog.getByLabelText("Nội dung khiếu nại"), "Too short")
   expect(send).toBeDisabled()
   await userEvent.click(dialog.getByRole("radio", { name: "Có" }))
 
-  expect(factOf(after, "Người trả lời")).toHaveTextContent(
-    "Người được giao trả lời thay"
-  )
-  expect(
-    after.getByText("Trưởng khoa không đọc được khiếu nại này.")
-  ).toBeInTheDocument()
+  expect(after.queryByText("Người nhận khiếu nại")).not.toBeInTheDocument()
+  expect(after.queryByText("Người trả lời")).not.toBeInTheDocument()
+  expect(after.getByText(/^Phòng khám trả lời bạn trong/)).toBeInTheDocument()
   await userEvent.click(send)
 
   await waitFor(() => expect(api.count(SEND)).toBe(1))

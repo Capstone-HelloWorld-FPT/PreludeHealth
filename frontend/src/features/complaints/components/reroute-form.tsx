@@ -40,6 +40,7 @@ export function RerouteForm(props: StepProps) {
       }
     >
       <CategoryFields
+        isForStaff
         category={category}
         aboutHead={aboutHead}
         onCategory={setCategory}

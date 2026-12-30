@@ -1,35 +1,46 @@
-import { Choice, GroupNote, complaintCategoryLabels } from "@/features/home"
+import { Choice, GroupNote } from "@/features/home"
 import type { ComplaintCategory } from "@/features/home"
 
 import type { Calendar } from "../api/complaints"
+import { categoryDescriptions } from "./complaint-words"
 
 export type YesNo = "yes" | "no"
 
 export const yesNoLabels: Record<YesNo, string> = { no: "Không", yes: "Có" }
 
+const examplesFor = (who: string): Record<ComplaintCategory, string> => ({
+  clinical: `Ví dụ: bác sĩ khám qua loa, bài tập làm ${who} đau hơn, kỹ thuật viên hướng dẫn không kỹ.`,
+  administrative:
+    "Ví dụ: chờ quá lâu, bị đổi lịch không báo, thu sai tiền, thái độ ở quầy, không đăng nhập được.",
+})
+
 export function CategoryFields({
+  isForStaff = false,
   category,
   aboutHead,
   onCategory,
   onAboutHead,
 }: {
+  isForStaff?: boolean
   category: ComplaintCategory | null
   aboutHead: YesNo | null
   onCategory: (category: ComplaintCategory) => void
   onAboutHead: (aboutHead: YesNo) => void
 }) {
+  const examples = examplesFor(isForStaff ? "người bệnh" : "bạn")
+
   return (
     <div className="space-y-2">
       <Choice
         label="Loại khiếu nại"
         required
-        options={complaintCategoryLabels}
+        isStacked
+        options={categoryDescriptions}
         value={category}
         onChange={onCategory}
       />
-      <p className="px-3 text-xs text-muted-foreground">
-        Chuyên môn: việc khám, điều trị và tập luyện. Hành chính: lịch hẹn, thủ
-        tục, chi phí và cách đón tiếp.
+      <p aria-live="polite" className="px-3 text-xs text-muted-foreground">
+        {category && examples[category]}
       </p>
       <Choice
         label="Đây có phải khiếu nại về chính Trưởng khoa không?"

@@ -1,5 +1,7 @@
 import { useId } from "react"
 
+import { cn } from "@/lib/utils"
+
 /** A few answers side by side, of which one may be picked. */
 export function Choice<TValue extends string>({
   label,
@@ -7,6 +9,7 @@ export function Choice<TValue extends string>({
   options,
   value,
   required = false,
+  isStacked = false,
   onChange,
 }: {
   label: string
@@ -14,6 +17,7 @@ export function Choice<TValue extends string>({
   options: Record<TValue, string>
   value: TValue | null
   required?: boolean
+  isStacked?: boolean
   onChange: (value: TValue) => void
 }) {
   const id = useId()
@@ -27,12 +31,20 @@ export function Choice<TValue extends string>({
         {label}
         {hint && <span className="text-muted-foreground"> · {hint}</span>}
       </span>
-      <span className="flex flex-wrap rounded-lg bg-muted/70 p-0.5">
+      <span
+        className={cn(
+          "flex flex-wrap rounded-lg bg-muted/70 p-0.5",
+          isStacked && "w-full flex-col"
+        )}
+      >
         {(Object.entries(options) as Array<[TValue, string]>).map(
           ([option, text]) => (
             <label
               key={option}
-              className="relative flex h-7 cursor-pointer items-center rounded-md px-3 whitespace-nowrap text-muted-foreground hover:text-foreground has-checked:bg-background has-checked:font-medium has-checked:text-foreground has-checked:shadow-xs has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+              className={cn(
+                "relative flex min-h-7 cursor-pointer items-center rounded-md px-3 text-muted-foreground hover:text-foreground has-checked:bg-background has-checked:font-medium has-checked:text-foreground has-checked:shadow-xs has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+                isStacked ? "py-1" : "whitespace-nowrap"
+              )}
             >
               <input
                 type="radio"

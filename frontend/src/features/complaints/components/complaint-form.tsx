@@ -87,6 +87,7 @@ export function ComplaintForm({
           />
         </Labelled>
         <CategoryFields
+          isForStaff
           category={category}
           aboutHead={aboutHead}
           onCategory={setCategory}

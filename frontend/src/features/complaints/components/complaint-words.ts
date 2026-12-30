@@ -6,8 +6,8 @@ import type {
 } from "@/features/home"
 
 export const categoryDescriptions: Record<ComplaintCategory, string> = {
-  clinical: "Chuyên môn: việc khám, điều trị và tập luyện",
-  administrative: "Hành chính: lịch hẹn, thủ tục, chi phí và cách đón tiếp",
+  clinical: "Chuyên môn (khám, điều trị, tập luyện)",
+  administrative: "Hành chính (lịch hẹn, thủ tục, chi phí, tài khoản)",
 }
 
 export const channelWays: Record<Complaint["channel"], string> = {
@@ -30,13 +30,7 @@ export const movedTo: Record<AnsweringRole, string> = {
   nobody: "Phòng khám sẽ trả lời bằng văn bản",
 }
 
-export function receiverOf(
-  category: ComplaintCategory,
-  isAboutHead: boolean,
-  role?: AnsweringRole
-) {
-  if (role === "nobody") return "Phòng khám"
-  if (isAboutHead) return answeringNames.second_approver
+export function receiverOf(category: ComplaintCategory) {
   if (category === "clinical") return "Trưởng khoa"
   return "Lễ tân và Quản trị của phòng khám"
 }

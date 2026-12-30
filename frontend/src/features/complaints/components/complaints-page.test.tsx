@@ -238,6 +238,9 @@ it("warns who gets to read a clinical complaint before it is moved", async () =>
     within(dialog).getByRole("button", { name: "Đổi loại khiếu nại" })
   )
   expect(
+    within(dialog).getByText(/bài tập làm người bệnh đau hơn/)
+  ).toBeInTheDocument()
+  expect(
     within(dialog).getByText(
       "Người gửi đọc được lý do này. Hãy viết để họ hiểu."
     )
@@ -246,7 +249,7 @@ it("warns who gets to read a clinical complaint before it is moved", async () =>
   expect(within(dialog).queryByText(warning)).not.toBeInTheDocument()
 
   await userEvent.click(
-    within(dialog).getByRole("radio", { name: "Hành chính" })
+    within(dialog).getByRole("radio", { name: /^Hành chính/ })
   )
   expect(within(dialog).getByText(warning)).toBeInTheDocument()
   await userEvent.type(

@@ -17,9 +17,10 @@ export function BeforeSending({
   answerWorkingDays: number | null
 }) {
   const id = useId()
-  const answerer = category
-    ? answererOf(category, isAboutHead)
+  const usualAnswerer = category
+    ? answererOf(category, false)
     : "Người phụ trách"
+  const answerer = isAboutHead ? "Phòng khám" : usualAnswerer
   const within = answerWorkingDays
     ? ` trong tối đa ${answerWorkingDays} ngày làm việc`
     : ""
@@ -40,14 +41,8 @@ export function BeforeSending({
         </li>
         <li>Bạn xem từng bước và đọc câu trả lời ở mục "Khiếu nại của bạn".</li>
       </ol>
-      {isAboutHead && (
-        <p>
-          Nếu phòng khám chưa giao ai trả lời thay, phòng khám trả lời bạn bằng
-          văn bản.
-        </p>
-      )}
-      {category && hasChosen && (
-        <Receivers category={category} isAboutHead={isAboutHead} />
+      {category && hasChosen && !isAboutHead && (
+        <Receivers category={category} isAboutHead={false} />
       )}
       <p className="text-muted-foreground">
         Bạn vẫn được khám và tập như bình thường. Gửi ở đây không làm mất quyền
