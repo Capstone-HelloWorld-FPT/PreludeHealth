@@ -42,18 +42,24 @@ export function Choice<TValue extends string>({
             <label
               key={option}
               className={cn(
-                "relative flex min-h-7 cursor-pointer items-center rounded-md px-3 text-muted-foreground hover:text-foreground has-checked:bg-background has-checked:font-medium has-checked:text-foreground has-checked:shadow-xs has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
-                isStacked ? "py-1" : "whitespace-nowrap"
+                "relative flex cursor-pointer items-center rounded-md px-3 text-muted-foreground hover:text-foreground has-checked:bg-background has-checked:font-medium has-checked:text-foreground has-checked:shadow-xs has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+                isStacked ? "min-h-10 py-1" : "h-7 whitespace-nowrap"
               )}
             >
               <input
                 type="radio"
                 name={id}
                 required={required}
-                className="absolute inset-0 cursor-pointer opacity-0"
+                className="peer absolute inset-0 cursor-pointer opacity-0"
                 checked={value === option}
                 onChange={() => onChange(option)}
               />
+              {isStacked && (
+                <span
+                  aria-hidden="true"
+                  className="mr-2 size-4 shrink-0 rounded-full border border-muted-foreground bg-background peer-checked:border-[5px] peer-checked:border-primary"
+                />
+              )}
               {text}
             </label>
           )
