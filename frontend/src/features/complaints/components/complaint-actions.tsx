@@ -92,13 +92,13 @@ export function StepForm({
   )
 }
 
-function useToldVia({ details }: Complaint) {
+function useToldVia(label: string, { details }: Complaint) {
   const canTellInApp = details?.can_tell_in_app ?? false
   const [value, setValue] = useState<ToldVia>(canTellInApp ? "app" : "phone")
   const { app, ...elsewhere } = toldViaLabels
   const field = (
     <Choice
-      label="Báo người gửi qua"
+      label={label}
       options={
         (canTellInApp ? toldViaLabels : elsewhere) as typeof toldViaLabels
       }
@@ -134,7 +134,7 @@ function AcknowledgeForm(props: StepProps) {
 function AnswerForm(props: StepProps) {
   const isByLetter = props.complaint.needs_paper_answer
   const step = useStep(props, "answer", "Đã ghi câu trả lời.")
-  const toldVia = useToldVia(props.complaint)
+  const toldVia = useToldVia("Trả lời khiếu nại qua", props.complaint)
   const [answer, setAnswer] = useState("")
 
   return (
@@ -172,7 +172,7 @@ function AnswerForm(props: StepProps) {
 function ExtendForm(props: StepProps) {
   const { complaint } = props
   const step = useStep(props, "extension", "Đã hẹn ngày trả lời mới.")
-  const toldVia = useToldVia(complaint)
+  const toldVia = useToldVia("Báo ngày trả lời mới qua", complaint)
   const [reason, setReason] = useState("")
   const [newDueOn, setNewDueOn] = useState("")
   const dateId = useId()

@@ -39,5 +39,9 @@ func (f *Feature) showDischargePaper(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
-	f.send(w, r, examination.DischargePaperFileID)
+	if examination.DischargePaperFileID == nil {
+		authn.WriteProblem(w, http.StatusNotFound, "Không tìm thấy.")
+		return
+	}
+	f.sendFile(w, r, *examination.DischargePaperFileID)
 }

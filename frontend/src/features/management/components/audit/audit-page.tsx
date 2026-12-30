@@ -26,6 +26,9 @@ const ACTION_LABELS: Partial<Record<string, string>> = {
   "account.permission_removed": "Xóa quyền người dùng",
   "account.role_assigned": "Gán vai trò",
   "account.role_removed": "Xóa vai trò",
+  "head_delegation.created": "Ủy quyền trưởng khoa",
+  "head_delegation.revoked": "Thu hồi ủy quyền trưởng khoa",
+  "head_delegation.expired": "Hết hạn ủy quyền trưởng khoa",
   "auth.session_created": "Đăng nhập",
   "auth.login_failed": "Đăng nhập thất bại",
   "auth.login_blocked": "Chặn đăng nhập",
@@ -59,6 +62,7 @@ type Lookup = {
 function describeChange(entry: AuditEntry, { catalog, roleNames }: Lookup) {
   const { metadata } = entry
   const parts: Array<string> = []
+  if (entry.acting_for) parts.push(`Thay ${entry.acting_for.full_name}`)
   const roleName = (id: unknown) =>
     typeof id === "number" ? (roleNames.get(id) ?? `#${id}`) : null
 

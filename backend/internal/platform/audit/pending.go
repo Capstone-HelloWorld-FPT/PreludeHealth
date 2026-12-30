@@ -35,6 +35,7 @@ func (e Entry) writeOrQueue(ctx context.Context, client *ent.Client) error {
 	slog.ErrorContext(ctx, "the audit log is down, so an entry waits", "action", e.Action, "err", writeErr)
 	return client.PendingLogEntry.Create().
 		SetNillableAccountID(e.AccountID).
+		SetNillableActingForID(e.ActingForID).
 		SetNillableActorRole(e.ActorRole).
 		SetAction(e.Action).
 		SetResult(string(e.Result)).
@@ -56,7 +57,7 @@ func WriteOldestPending(ctx context.Context, client *ent.Client) (bool, error) {
 		return false, err
 	}
 	entry := Entry{
-		AccountID: waiting.AccountID, ActorRole: waiting.ActorRole, Action: waiting.Action,
+		AccountID: waiting.AccountID, ActingForID: waiting.ActingForID, ActorRole: waiting.ActorRole, Action: waiting.Action,
 		Result: accesslog.Result(waiting.Result), PatientID: waiting.PatientID, EpisodeID: waiting.EpisodeID,
 		EntityType: waiting.EntityType, EntityID: waiting.EntityID, Metadata: waiting.Metadata, OccurredAt: waiting.OccurredAt,
 	}

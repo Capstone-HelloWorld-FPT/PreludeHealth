@@ -10,11 +10,13 @@ import (
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/accesslog"
+	"preludehealth/backend/internal/platform/rbac"
 )
 
 // Entry never holds the values that changed, only the names of the fields.
 type Entry struct {
-	AccountID *int64
+	AccountID   *int64
+	ActingForID *int64
 	// ActorRole is what the account was to the patient, such as main_doctor.
 	ActorRole  *string
 	Action     string
@@ -61,6 +63,9 @@ func (e Entry) With(meta map[string]any) Entry {
 }
 
 func (e Entry) Record(ctx context.Context, client *ent.Client) error {
+	if e.AccountID != nil && e.Result == accesslog.ResultAllowed {
+		e.ActingForID = rbac.ActingFor(ctx, *e.AccountID)
+	}
 	if mayWait(ctx) {
 		return e.writeOrQueue(ctx, client)
 	}
@@ -69,6 +74,7 @@ func (e Entry) Record(ctx context.Context, client *ent.Client) error {
 
 func (e Entry) write(ctx context.Context, client *ent.Client) error {
 	return client.AccessLog.Create().
+		SetNillableActingForID(e.ActingForID).
 		SetNillableAccountID(e.AccountID).
 		SetNillableActorRole(e.ActorRole).
 		SetAction(e.Action).
