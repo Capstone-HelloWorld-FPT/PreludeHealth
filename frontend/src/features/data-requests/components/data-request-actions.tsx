@@ -61,9 +61,9 @@ export function useStep(
   }
 }
 
-function useToldRequester({ details, channel }: DataRequest) {
+function useToldRequester(label: string, { details, channel }: DataRequest) {
   return useToldVia(
-    "Báo người yêu cầu qua",
+    label,
     details ? details.can_tell_in_app : channel === "app"
   )
 }
@@ -71,7 +71,7 @@ function useToldRequester({ details, channel }: DataRequest) {
 function AcknowledgeForm(props: StepProps) {
   const { request } = props
   const step = useStep(props, "acknowledgement", "Đã ghi cách làm.")
-  const toldVia = useToldRequester(request)
+  const toldVia = useToldRequester("Báo cách làm qua", request)
   const isClinical = request.about === "clinical"
   const [plan, setPlan] = useState(request.details?.plan ?? "")
   const [handler, setHandler] = useState<DataRequestHandler>(request.handler)
@@ -132,7 +132,7 @@ function AcknowledgeForm(props: StepProps) {
 function ExtendForm(props: StepProps) {
   const { request } = props
   const step = useStep(props, "extension", "Đã hẹn ngày làm xong mới.")
-  const toldVia = useToldRequester(request)
+  const toldVia = useToldRequester("Báo ngày làm xong mới qua", request)
   const [reason, setReason] = useState("")
   const [newDueOn, setNewDueOn] = useState("")
   const dateId = useId()
@@ -179,7 +179,7 @@ function ExtendForm(props: StepProps) {
 function AnswerForm(props: StepProps) {
   const { request } = props
   const step = useStep(props, "answer", "Đã ghi câu trả lời.")
-  const toldVia = useToldRequester(request)
+  const toldVia = useToldRequester("Trả lời yêu cầu qua", request)
   const isErasure = request.kind === "erase"
   const [outcome, setOutcome] = useState<DataRequestOutcome | null>(null)
   const [answer, setAnswer] = useState("")

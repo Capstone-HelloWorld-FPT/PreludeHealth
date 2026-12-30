@@ -80,7 +80,7 @@ function AnswerForm(props: StepProps) {
   const isByLetter = props.complaint.needs_paper_answer
   const step = useStep(props, "answer", "Đã ghi câu trả lời.")
   const toldVia = useToldVia(
-    "Báo người gửi qua",
+    "Trả lời khiếu nại qua",
     props.complaint.details?.can_tell_in_app ?? false
   )
   const [answer, setAnswer] = useState("")
@@ -121,7 +121,7 @@ function ExtendForm(props: StepProps) {
   const { complaint } = props
   const step = useStep(props, "extension", "Đã hẹn ngày trả lời mới.")
   const toldVia = useToldVia(
-    "Báo người gửi qua",
+    "Báo ngày trả lời mới qua",
     complaint.details?.can_tell_in_app ?? false
   )
   const [reason, setReason] = useState("")
