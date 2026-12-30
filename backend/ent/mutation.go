@@ -17,6 +17,7 @@ import (
 	"preludehealth/backend/ent/clinicalfinding"
 	"preludehealth/backend/ent/clinicalrecord"
 	"preludehealth/backend/ent/clinicsetting"
+	"preludehealth/backend/ent/complaint"
 	"preludehealth/backend/ent/databreach"
 	"preludehealth/backend/ent/doctor"
 	"preludehealth/backend/ent/doctorchange"
@@ -90,6 +91,7 @@ const (
 	TypeClinicSetting       = "ClinicSetting"
 	TypeClinicalFinding     = "ClinicalFinding"
 	TypeClinicalRecord      = "ClinicalRecord"
+	TypeComplaint           = "Complaint"
 	TypeDataBreach          = "DataBreach"
 	TypeDoctor              = "Doctor"
 	TypeDoctorChange        = "DoctorChange"
@@ -11431,6 +11433,2575 @@ func (m *ClinicalRecordMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown ClinicalRecord edge %s", name)
+}
+
+// ComplaintMutation represents an operation that mutates the Complaint nodes in the graph.
+type ComplaintMutation struct {
+	config
+	op                       Op
+	typ                      string
+	id                       *uuid.UUID
+	channel                  *complaint.Channel
+	sender_name              *string
+	sender_phone             *string
+	category                 *complaint.Category
+	is_about_head            *bool
+	content                  *string
+	received_on              *time.Time
+	ack_due_on               *time.Time
+	answer_due_on            *time.Time
+	extended_due_on          *time.Time
+	extension_reason         *string
+	extension_told_via       *complaint.ExtensionToldVia
+	status                   *complaint.Status
+	acknowledged_at          *time.Time
+	acknowledged_via         *complaint.AcknowledgedVia
+	answer                   *string
+	answered_at              *time.Time
+	answered_via             *complaint.AnsweredVia
+	reroute_reason           *string
+	rerouted_at              *time.Time
+	ack_reminders_sent       *int
+	addack_reminders_sent    *int
+	answer_reminders_sent    *int
+	addanswer_reminders_sent *int
+	created_at               *time.Time
+	clearedFields            map[string]struct{}
+	sender                   *int64
+	clearedsender            bool
+	patient                  *uuid.UUID
+	clearedpatient           bool
+	acknowledger             *int64
+	clearedacknowledger      bool
+	answerer                 *int64
+	clearedanswerer          bool
+	rerouter                 *int64
+	clearedrerouter          bool
+	creator                  *int64
+	clearedcreator           bool
+	done                     bool
+	oldValue                 func(context.Context) (*Complaint, error)
+	predicates               []predicate.Complaint
+}
+
+var _ ent.Mutation = (*ComplaintMutation)(nil)
+
+// complaintOption allows management of the mutation configuration using functional options.
+type complaintOption func(*ComplaintMutation)
+
+// newComplaintMutation creates new mutation for the Complaint entity.
+func newComplaintMutation(c config, op Op, opts ...complaintOption) *ComplaintMutation {
+	m := &ComplaintMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeComplaint,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withComplaintID sets the ID field of the mutation.
+func withComplaintID(id uuid.UUID) complaintOption {
+	return func(m *ComplaintMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *Complaint
+		)
+		m.oldValue = func(ctx context.Context) (*Complaint, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().Complaint.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withComplaint sets the old Complaint of the mutation.
+func withComplaint(node *Complaint) complaintOption {
+	return func(m *ComplaintMutation) {
+		m.oldValue = func(context.Context) (*Complaint, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ComplaintMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ComplaintMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of Complaint entities.
+func (m *ComplaintMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ComplaintMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ComplaintMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().Complaint.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetChannel sets the "channel" field.
+func (m *ComplaintMutation) SetChannel(c complaint.Channel) {
+	m.channel = &c
+}
+
+// Channel returns the value of the "channel" field in the mutation.
+func (m *ComplaintMutation) Channel() (r complaint.Channel, exists bool) {
+	v := m.channel
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChannel returns the old "channel" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldChannel(ctx context.Context) (v complaint.Channel, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChannel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChannel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChannel: %w", err)
+	}
+	return oldValue.Channel, nil
+}
+
+// ResetChannel resets all changes to the "channel" field.
+func (m *ComplaintMutation) ResetChannel() {
+	m.channel = nil
+}
+
+// SetSenderName sets the "sender_name" field.
+func (m *ComplaintMutation) SetSenderName(s string) {
+	m.sender_name = &s
+}
+
+// SenderName returns the value of the "sender_name" field in the mutation.
+func (m *ComplaintMutation) SenderName() (r string, exists bool) {
+	v := m.sender_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSenderName returns the old "sender_name" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldSenderName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSenderName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSenderName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSenderName: %w", err)
+	}
+	return oldValue.SenderName, nil
+}
+
+// ResetSenderName resets all changes to the "sender_name" field.
+func (m *ComplaintMutation) ResetSenderName() {
+	m.sender_name = nil
+}
+
+// SetSenderPhone sets the "sender_phone" field.
+func (m *ComplaintMutation) SetSenderPhone(s string) {
+	m.sender_phone = &s
+}
+
+// SenderPhone returns the value of the "sender_phone" field in the mutation.
+func (m *ComplaintMutation) SenderPhone() (r string, exists bool) {
+	v := m.sender_phone
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSenderPhone returns the old "sender_phone" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldSenderPhone(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSenderPhone is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSenderPhone requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSenderPhone: %w", err)
+	}
+	return oldValue.SenderPhone, nil
+}
+
+// ClearSenderPhone clears the value of the "sender_phone" field.
+func (m *ComplaintMutation) ClearSenderPhone() {
+	m.sender_phone = nil
+	m.clearedFields[complaint.FieldSenderPhone] = struct{}{}
+}
+
+// SenderPhoneCleared returns if the "sender_phone" field was cleared in this mutation.
+func (m *ComplaintMutation) SenderPhoneCleared() bool {
+	_, ok := m.clearedFields[complaint.FieldSenderPhone]
+	return ok
+}
+
+// ResetSenderPhone resets all changes to the "sender_phone" field.
+func (m *ComplaintMutation) ResetSenderPhone() {
+	m.sender_phone = nil
+	delete(m.clearedFields, complaint.FieldSenderPhone)
+}
+
+// SetSenderAccountID sets the "sender_account_id" field.
+func (m *ComplaintMutation) SetSenderAccountID(i int64) {
+	m.sender = &i
+}
+
+// SenderAccountID returns the value of the "sender_account_id" field in the mutation.
+func (m *ComplaintMutation) SenderAccountID() (r int64, exists bool) {
+	v := m.sender
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSenderAccountID returns the old "sender_account_id" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldSenderAccountID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSenderAccountID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSenderAccountID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSenderAccountID: %w", err)
+	}
+	return oldValue.SenderAccountID, nil
+}
+
+// ClearSenderAccountID clears the value of the "sender_account_id" field.
+func (m *ComplaintMutation) ClearSenderAccountID() {
+	m.sender = nil
+	m.clearedFields[complaint.FieldSenderAccountID] = struct{}{}
+}
+
+// SenderAccountIDCleared returns if the "sender_account_id" field was cleared in this mutation.
+func (m *ComplaintMutation) SenderAccountIDCleared() bool {
+	_, ok := m.clearedFields[complaint.FieldSenderAccountID]
+	return ok
+}
+
+// ResetSenderAccountID resets all changes to the "sender_account_id" field.
+func (m *ComplaintMutation) ResetSenderAccountID() {
+	m.sender = nil
+	delete(m.clearedFields, complaint.FieldSenderAccountID)
+}
+
+// SetPatientID sets the "patient_id" field.
+func (m *ComplaintMutation) SetPatientID(u uuid.UUID) {
+	m.patient = &u
+}
+
+// PatientID returns the value of the "patient_id" field in the mutation.
+func (m *ComplaintMutation) PatientID() (r uuid.UUID, exists bool) {
+	v := m.patient
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPatientID returns the old "patient_id" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldPatientID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPatientID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPatientID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPatientID: %w", err)
+	}
+	return oldValue.PatientID, nil
+}
+
+// ClearPatientID clears the value of the "patient_id" field.
+func (m *ComplaintMutation) ClearPatientID() {
+	m.patient = nil
+	m.clearedFields[complaint.FieldPatientID] = struct{}{}
+}
+
+// PatientIDCleared returns if the "patient_id" field was cleared in this mutation.
+func (m *ComplaintMutation) PatientIDCleared() bool {
+	_, ok := m.clearedFields[complaint.FieldPatientID]
+	return ok
+}
+
+// ResetPatientID resets all changes to the "patient_id" field.
+func (m *ComplaintMutation) ResetPatientID() {
+	m.patient = nil
+	delete(m.clearedFields, complaint.FieldPatientID)
+}
+
+// SetCategory sets the "category" field.
+func (m *ComplaintMutation) SetCategory(c complaint.Category) {
+	m.category = &c
+}
+
+// Category returns the value of the "category" field in the mutation.
+func (m *ComplaintMutation) Category() (r complaint.Category, exists bool) {
+	v := m.category
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCategory returns the old "category" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldCategory(ctx context.Context) (v complaint.Category, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCategory is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCategory requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCategory: %w", err)
+	}
+	return oldValue.Category, nil
+}
+
+// ResetCategory resets all changes to the "category" field.
+func (m *ComplaintMutation) ResetCategory() {
+	m.category = nil
+}
+
+// SetIsAboutHead sets the "is_about_head" field.
+func (m *ComplaintMutation) SetIsAboutHead(b bool) {
+	m.is_about_head = &b
+}
+
+// IsAboutHead returns the value of the "is_about_head" field in the mutation.
+func (m *ComplaintMutation) IsAboutHead() (r bool, exists bool) {
+	v := m.is_about_head
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIsAboutHead returns the old "is_about_head" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldIsAboutHead(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIsAboutHead is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIsAboutHead requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIsAboutHead: %w", err)
+	}
+	return oldValue.IsAboutHead, nil
+}
+
+// ResetIsAboutHead resets all changes to the "is_about_head" field.
+func (m *ComplaintMutation) ResetIsAboutHead() {
+	m.is_about_head = nil
+}
+
+// SetContent sets the "content" field.
+func (m *ComplaintMutation) SetContent(s string) {
+	m.content = &s
+}
+
+// Content returns the value of the "content" field in the mutation.
+func (m *ComplaintMutation) Content() (r string, exists bool) {
+	v := m.content
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldContent returns the old "content" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldContent(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldContent is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldContent requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldContent: %w", err)
+	}
+	return oldValue.Content, nil
+}
+
+// ResetContent resets all changes to the "content" field.
+func (m *ComplaintMutation) ResetContent() {
+	m.content = nil
+}
+
+// SetReceivedOn sets the "received_on" field.
+func (m *ComplaintMutation) SetReceivedOn(t time.Time) {
+	m.received_on = &t
+}
+
+// ReceivedOn returns the value of the "received_on" field in the mutation.
+func (m *ComplaintMutation) ReceivedOn() (r time.Time, exists bool) {
+	v := m.received_on
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReceivedOn returns the old "received_on" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldReceivedOn(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReceivedOn is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReceivedOn requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReceivedOn: %w", err)
+	}
+	return oldValue.ReceivedOn, nil
+}
+
+// ResetReceivedOn resets all changes to the "received_on" field.
+func (m *ComplaintMutation) ResetReceivedOn() {
+	m.received_on = nil
+}
+
+// SetAckDueOn sets the "ack_due_on" field.
+func (m *ComplaintMutation) SetAckDueOn(t time.Time) {
+	m.ack_due_on = &t
+}
+
+// AckDueOn returns the value of the "ack_due_on" field in the mutation.
+func (m *ComplaintMutation) AckDueOn() (r time.Time, exists bool) {
+	v := m.ack_due_on
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAckDueOn returns the old "ack_due_on" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldAckDueOn(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAckDueOn is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAckDueOn requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAckDueOn: %w", err)
+	}
+	return oldValue.AckDueOn, nil
+}
+
+// ResetAckDueOn resets all changes to the "ack_due_on" field.
+func (m *ComplaintMutation) ResetAckDueOn() {
+	m.ack_due_on = nil
+}
+
+// SetAnswerDueOn sets the "answer_due_on" field.
+func (m *ComplaintMutation) SetAnswerDueOn(t time.Time) {
+	m.answer_due_on = &t
+}
+
+// AnswerDueOn returns the value of the "answer_due_on" field in the mutation.
+func (m *ComplaintMutation) AnswerDueOn() (r time.Time, exists bool) {
+	v := m.answer_due_on
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAnswerDueOn returns the old "answer_due_on" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldAnswerDueOn(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAnswerDueOn is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAnswerDueOn requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAnswerDueOn: %w", err)
+	}
+	return oldValue.AnswerDueOn, nil
+}
+
+// ResetAnswerDueOn resets all changes to the "answer_due_on" field.
+func (m *ComplaintMutation) ResetAnswerDueOn() {
+	m.answer_due_on = nil
+}
+
+// SetExtendedDueOn sets the "extended_due_on" field.
+func (m *ComplaintMutation) SetExtendedDueOn(t time.Time) {
+	m.extended_due_on = &t
+}
+
+// ExtendedDueOn returns the value of the "extended_due_on" field in the mutation.
+func (m *ComplaintMutation) ExtendedDueOn() (r time.Time, exists bool) {
+	v := m.extended_due_on
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExtendedDueOn returns the old "extended_due_on" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldExtendedDueOn(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExtendedDueOn is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExtendedDueOn requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExtendedDueOn: %w", err)
+	}
+	return oldValue.ExtendedDueOn, nil
+}
+
+// ClearExtendedDueOn clears the value of the "extended_due_on" field.
+func (m *ComplaintMutation) ClearExtendedDueOn() {
+	m.extended_due_on = nil
+	m.clearedFields[complaint.FieldExtendedDueOn] = struct{}{}
+}
+
+// ExtendedDueOnCleared returns if the "extended_due_on" field was cleared in this mutation.
+func (m *ComplaintMutation) ExtendedDueOnCleared() bool {
+	_, ok := m.clearedFields[complaint.FieldExtendedDueOn]
+	return ok
+}
+
+// ResetExtendedDueOn resets all changes to the "extended_due_on" field.
+func (m *ComplaintMutation) ResetExtendedDueOn() {
+	m.extended_due_on = nil
+	delete(m.clearedFields, complaint.FieldExtendedDueOn)
+}
+
+// SetExtensionReason sets the "extension_reason" field.
+func (m *ComplaintMutation) SetExtensionReason(s string) {
+	m.extension_reason = &s
+}
+
+// ExtensionReason returns the value of the "extension_reason" field in the mutation.
+func (m *ComplaintMutation) ExtensionReason() (r string, exists bool) {
+	v := m.extension_reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExtensionReason returns the old "extension_reason" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldExtensionReason(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExtensionReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExtensionReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExtensionReason: %w", err)
+	}
+	return oldValue.ExtensionReason, nil
+}
+
+// ClearExtensionReason clears the value of the "extension_reason" field.
+func (m *ComplaintMutation) ClearExtensionReason() {
+	m.extension_reason = nil
+	m.clearedFields[complaint.FieldExtensionReason] = struct{}{}
+}
+
+// ExtensionReasonCleared returns if the "extension_reason" field was cleared in this mutation.
+func (m *ComplaintMutation) ExtensionReasonCleared() bool {
+	_, ok := m.clearedFields[complaint.FieldExtensionReason]
+	return ok
+}
+
+// ResetExtensionReason resets all changes to the "extension_reason" field.
+func (m *ComplaintMutation) ResetExtensionReason() {
+	m.extension_reason = nil
+	delete(m.clearedFields, complaint.FieldExtensionReason)
+}
+
+// SetExtensionToldVia sets the "extension_told_via" field.
+func (m *ComplaintMutation) SetExtensionToldVia(ctv complaint.ExtensionToldVia) {
+	m.extension_told_via = &ctv
+}
+
+// ExtensionToldVia returns the value of the "extension_told_via" field in the mutation.
+func (m *ComplaintMutation) ExtensionToldVia() (r complaint.ExtensionToldVia, exists bool) {
+	v := m.extension_told_via
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExtensionToldVia returns the old "extension_told_via" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldExtensionToldVia(ctx context.Context) (v *complaint.ExtensionToldVia, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExtensionToldVia is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExtensionToldVia requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExtensionToldVia: %w", err)
+	}
+	return oldValue.ExtensionToldVia, nil
+}
+
+// ClearExtensionToldVia clears the value of the "extension_told_via" field.
+func (m *ComplaintMutation) ClearExtensionToldVia() {
+	m.extension_told_via = nil
+	m.clearedFields[complaint.FieldExtensionToldVia] = struct{}{}
+}
+
+// ExtensionToldViaCleared returns if the "extension_told_via" field was cleared in this mutation.
+func (m *ComplaintMutation) ExtensionToldViaCleared() bool {
+	_, ok := m.clearedFields[complaint.FieldExtensionToldVia]
+	return ok
+}
+
+// ResetExtensionToldVia resets all changes to the "extension_told_via" field.
+func (m *ComplaintMutation) ResetExtensionToldVia() {
+	m.extension_told_via = nil
+	delete(m.clearedFields, complaint.FieldExtensionToldVia)
+}
+
+// SetStatus sets the "status" field.
+func (m *ComplaintMutation) SetStatus(c complaint.Status) {
+	m.status = &c
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *ComplaintMutation) Status() (r complaint.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldStatus(ctx context.Context) (v complaint.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *ComplaintMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetAcknowledgedAt sets the "acknowledged_at" field.
+func (m *ComplaintMutation) SetAcknowledgedAt(t time.Time) {
+	m.acknowledged_at = &t
+}
+
+// AcknowledgedAt returns the value of the "acknowledged_at" field in the mutation.
+func (m *ComplaintMutation) AcknowledgedAt() (r time.Time, exists bool) {
+	v := m.acknowledged_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAcknowledgedAt returns the old "acknowledged_at" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldAcknowledgedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAcknowledgedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAcknowledgedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAcknowledgedAt: %w", err)
+	}
+	return oldValue.AcknowledgedAt, nil
+}
+
+// ClearAcknowledgedAt clears the value of the "acknowledged_at" field.
+func (m *ComplaintMutation) ClearAcknowledgedAt() {
+	m.acknowledged_at = nil
+	m.clearedFields[complaint.FieldAcknowledgedAt] = struct{}{}
+}
+
+// AcknowledgedAtCleared returns if the "acknowledged_at" field was cleared in this mutation.
+func (m *ComplaintMutation) AcknowledgedAtCleared() bool {
+	_, ok := m.clearedFields[complaint.FieldAcknowledgedAt]
+	return ok
+}
+
+// ResetAcknowledgedAt resets all changes to the "acknowledged_at" field.
+func (m *ComplaintMutation) ResetAcknowledgedAt() {
+	m.acknowledged_at = nil
+	delete(m.clearedFields, complaint.FieldAcknowledgedAt)
+}
+
+// SetAcknowledgedBy sets the "acknowledged_by" field.
+func (m *ComplaintMutation) SetAcknowledgedBy(i int64) {
+	m.acknowledger = &i
+}
+
+// AcknowledgedBy returns the value of the "acknowledged_by" field in the mutation.
+func (m *ComplaintMutation) AcknowledgedBy() (r int64, exists bool) {
+	v := m.acknowledger
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAcknowledgedBy returns the old "acknowledged_by" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldAcknowledgedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAcknowledgedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAcknowledgedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAcknowledgedBy: %w", err)
+	}
+	return oldValue.AcknowledgedBy, nil
+}
+
+// ClearAcknowledgedBy clears the value of the "acknowledged_by" field.
+func (m *ComplaintMutation) ClearAcknowledgedBy() {
+	m.acknowledger = nil
+	m.clearedFields[complaint.FieldAcknowledgedBy] = struct{}{}
+}
+
+// AcknowledgedByCleared returns if the "acknowledged_by" field was cleared in this mutation.
+func (m *ComplaintMutation) AcknowledgedByCleared() bool {
+	_, ok := m.clearedFields[complaint.FieldAcknowledgedBy]
+	return ok
+}
+
+// ResetAcknowledgedBy resets all changes to the "acknowledged_by" field.
+func (m *ComplaintMutation) ResetAcknowledgedBy() {
+	m.acknowledger = nil
+	delete(m.clearedFields, complaint.FieldAcknowledgedBy)
+}
+
+// SetAcknowledgedVia sets the "acknowledged_via" field.
+func (m *ComplaintMutation) SetAcknowledgedVia(cv complaint.AcknowledgedVia) {
+	m.acknowledged_via = &cv
+}
+
+// AcknowledgedVia returns the value of the "acknowledged_via" field in the mutation.
+func (m *ComplaintMutation) AcknowledgedVia() (r complaint.AcknowledgedVia, exists bool) {
+	v := m.acknowledged_via
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAcknowledgedVia returns the old "acknowledged_via" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldAcknowledgedVia(ctx context.Context) (v *complaint.AcknowledgedVia, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAcknowledgedVia is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAcknowledgedVia requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAcknowledgedVia: %w", err)
+	}
+	return oldValue.AcknowledgedVia, nil
+}
+
+// ClearAcknowledgedVia clears the value of the "acknowledged_via" field.
+func (m *ComplaintMutation) ClearAcknowledgedVia() {
+	m.acknowledged_via = nil
+	m.clearedFields[complaint.FieldAcknowledgedVia] = struct{}{}
+}
+
+// AcknowledgedViaCleared returns if the "acknowledged_via" field was cleared in this mutation.
+func (m *ComplaintMutation) AcknowledgedViaCleared() bool {
+	_, ok := m.clearedFields[complaint.FieldAcknowledgedVia]
+	return ok
+}
+
+// ResetAcknowledgedVia resets all changes to the "acknowledged_via" field.
+func (m *ComplaintMutation) ResetAcknowledgedVia() {
+	m.acknowledged_via = nil
+	delete(m.clearedFields, complaint.FieldAcknowledgedVia)
+}
+
+// SetAnswer sets the "answer" field.
+func (m *ComplaintMutation) SetAnswer(s string) {
+	m.answer = &s
+}
+
+// Answer returns the value of the "answer" field in the mutation.
+func (m *ComplaintMutation) Answer() (r string, exists bool) {
+	v := m.answer
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAnswer returns the old "answer" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldAnswer(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAnswer is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAnswer requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAnswer: %w", err)
+	}
+	return oldValue.Answer, nil
+}
+
+// ClearAnswer clears the value of the "answer" field.
+func (m *ComplaintMutation) ClearAnswer() {
+	m.answer = nil
+	m.clearedFields[complaint.FieldAnswer] = struct{}{}
+}
+
+// AnswerCleared returns if the "answer" field was cleared in this mutation.
+func (m *ComplaintMutation) AnswerCleared() bool {
+	_, ok := m.clearedFields[complaint.FieldAnswer]
+	return ok
+}
+
+// ResetAnswer resets all changes to the "answer" field.
+func (m *ComplaintMutation) ResetAnswer() {
+	m.answer = nil
+	delete(m.clearedFields, complaint.FieldAnswer)
+}
+
+// SetAnsweredAt sets the "answered_at" field.
+func (m *ComplaintMutation) SetAnsweredAt(t time.Time) {
+	m.answered_at = &t
+}
+
+// AnsweredAt returns the value of the "answered_at" field in the mutation.
+func (m *ComplaintMutation) AnsweredAt() (r time.Time, exists bool) {
+	v := m.answered_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAnsweredAt returns the old "answered_at" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldAnsweredAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAnsweredAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAnsweredAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAnsweredAt: %w", err)
+	}
+	return oldValue.AnsweredAt, nil
+}
+
+// ClearAnsweredAt clears the value of the "answered_at" field.
+func (m *ComplaintMutation) ClearAnsweredAt() {
+	m.answered_at = nil
+	m.clearedFields[complaint.FieldAnsweredAt] = struct{}{}
+}
+
+// AnsweredAtCleared returns if the "answered_at" field was cleared in this mutation.
+func (m *ComplaintMutation) AnsweredAtCleared() bool {
+	_, ok := m.clearedFields[complaint.FieldAnsweredAt]
+	return ok
+}
+
+// ResetAnsweredAt resets all changes to the "answered_at" field.
+func (m *ComplaintMutation) ResetAnsweredAt() {
+	m.answered_at = nil
+	delete(m.clearedFields, complaint.FieldAnsweredAt)
+}
+
+// SetAnsweredBy sets the "answered_by" field.
+func (m *ComplaintMutation) SetAnsweredBy(i int64) {
+	m.answerer = &i
+}
+
+// AnsweredBy returns the value of the "answered_by" field in the mutation.
+func (m *ComplaintMutation) AnsweredBy() (r int64, exists bool) {
+	v := m.answerer
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAnsweredBy returns the old "answered_by" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldAnsweredBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAnsweredBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAnsweredBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAnsweredBy: %w", err)
+	}
+	return oldValue.AnsweredBy, nil
+}
+
+// ClearAnsweredBy clears the value of the "answered_by" field.
+func (m *ComplaintMutation) ClearAnsweredBy() {
+	m.answerer = nil
+	m.clearedFields[complaint.FieldAnsweredBy] = struct{}{}
+}
+
+// AnsweredByCleared returns if the "answered_by" field was cleared in this mutation.
+func (m *ComplaintMutation) AnsweredByCleared() bool {
+	_, ok := m.clearedFields[complaint.FieldAnsweredBy]
+	return ok
+}
+
+// ResetAnsweredBy resets all changes to the "answered_by" field.
+func (m *ComplaintMutation) ResetAnsweredBy() {
+	m.answerer = nil
+	delete(m.clearedFields, complaint.FieldAnsweredBy)
+}
+
+// SetAnsweredVia sets the "answered_via" field.
+func (m *ComplaintMutation) SetAnsweredVia(cv complaint.AnsweredVia) {
+	m.answered_via = &cv
+}
+
+// AnsweredVia returns the value of the "answered_via" field in the mutation.
+func (m *ComplaintMutation) AnsweredVia() (r complaint.AnsweredVia, exists bool) {
+	v := m.answered_via
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAnsweredVia returns the old "answered_via" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldAnsweredVia(ctx context.Context) (v *complaint.AnsweredVia, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAnsweredVia is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAnsweredVia requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAnsweredVia: %w", err)
+	}
+	return oldValue.AnsweredVia, nil
+}
+
+// ClearAnsweredVia clears the value of the "answered_via" field.
+func (m *ComplaintMutation) ClearAnsweredVia() {
+	m.answered_via = nil
+	m.clearedFields[complaint.FieldAnsweredVia] = struct{}{}
+}
+
+// AnsweredViaCleared returns if the "answered_via" field was cleared in this mutation.
+func (m *ComplaintMutation) AnsweredViaCleared() bool {
+	_, ok := m.clearedFields[complaint.FieldAnsweredVia]
+	return ok
+}
+
+// ResetAnsweredVia resets all changes to the "answered_via" field.
+func (m *ComplaintMutation) ResetAnsweredVia() {
+	m.answered_via = nil
+	delete(m.clearedFields, complaint.FieldAnsweredVia)
+}
+
+// SetRerouteReason sets the "reroute_reason" field.
+func (m *ComplaintMutation) SetRerouteReason(s string) {
+	m.reroute_reason = &s
+}
+
+// RerouteReason returns the value of the "reroute_reason" field in the mutation.
+func (m *ComplaintMutation) RerouteReason() (r string, exists bool) {
+	v := m.reroute_reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRerouteReason returns the old "reroute_reason" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldRerouteReason(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRerouteReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRerouteReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRerouteReason: %w", err)
+	}
+	return oldValue.RerouteReason, nil
+}
+
+// ClearRerouteReason clears the value of the "reroute_reason" field.
+func (m *ComplaintMutation) ClearRerouteReason() {
+	m.reroute_reason = nil
+	m.clearedFields[complaint.FieldRerouteReason] = struct{}{}
+}
+
+// RerouteReasonCleared returns if the "reroute_reason" field was cleared in this mutation.
+func (m *ComplaintMutation) RerouteReasonCleared() bool {
+	_, ok := m.clearedFields[complaint.FieldRerouteReason]
+	return ok
+}
+
+// ResetRerouteReason resets all changes to the "reroute_reason" field.
+func (m *ComplaintMutation) ResetRerouteReason() {
+	m.reroute_reason = nil
+	delete(m.clearedFields, complaint.FieldRerouteReason)
+}
+
+// SetReroutedBy sets the "rerouted_by" field.
+func (m *ComplaintMutation) SetReroutedBy(i int64) {
+	m.rerouter = &i
+}
+
+// ReroutedBy returns the value of the "rerouted_by" field in the mutation.
+func (m *ComplaintMutation) ReroutedBy() (r int64, exists bool) {
+	v := m.rerouter
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReroutedBy returns the old "rerouted_by" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldReroutedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReroutedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReroutedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReroutedBy: %w", err)
+	}
+	return oldValue.ReroutedBy, nil
+}
+
+// ClearReroutedBy clears the value of the "rerouted_by" field.
+func (m *ComplaintMutation) ClearReroutedBy() {
+	m.rerouter = nil
+	m.clearedFields[complaint.FieldReroutedBy] = struct{}{}
+}
+
+// ReroutedByCleared returns if the "rerouted_by" field was cleared in this mutation.
+func (m *ComplaintMutation) ReroutedByCleared() bool {
+	_, ok := m.clearedFields[complaint.FieldReroutedBy]
+	return ok
+}
+
+// ResetReroutedBy resets all changes to the "rerouted_by" field.
+func (m *ComplaintMutation) ResetReroutedBy() {
+	m.rerouter = nil
+	delete(m.clearedFields, complaint.FieldReroutedBy)
+}
+
+// SetReroutedAt sets the "rerouted_at" field.
+func (m *ComplaintMutation) SetReroutedAt(t time.Time) {
+	m.rerouted_at = &t
+}
+
+// ReroutedAt returns the value of the "rerouted_at" field in the mutation.
+func (m *ComplaintMutation) ReroutedAt() (r time.Time, exists bool) {
+	v := m.rerouted_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReroutedAt returns the old "rerouted_at" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldReroutedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReroutedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReroutedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReroutedAt: %w", err)
+	}
+	return oldValue.ReroutedAt, nil
+}
+
+// ClearReroutedAt clears the value of the "rerouted_at" field.
+func (m *ComplaintMutation) ClearReroutedAt() {
+	m.rerouted_at = nil
+	m.clearedFields[complaint.FieldReroutedAt] = struct{}{}
+}
+
+// ReroutedAtCleared returns if the "rerouted_at" field was cleared in this mutation.
+func (m *ComplaintMutation) ReroutedAtCleared() bool {
+	_, ok := m.clearedFields[complaint.FieldReroutedAt]
+	return ok
+}
+
+// ResetReroutedAt resets all changes to the "rerouted_at" field.
+func (m *ComplaintMutation) ResetReroutedAt() {
+	m.rerouted_at = nil
+	delete(m.clearedFields, complaint.FieldReroutedAt)
+}
+
+// SetAckRemindersSent sets the "ack_reminders_sent" field.
+func (m *ComplaintMutation) SetAckRemindersSent(i int) {
+	m.ack_reminders_sent = &i
+	m.addack_reminders_sent = nil
+}
+
+// AckRemindersSent returns the value of the "ack_reminders_sent" field in the mutation.
+func (m *ComplaintMutation) AckRemindersSent() (r int, exists bool) {
+	v := m.ack_reminders_sent
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAckRemindersSent returns the old "ack_reminders_sent" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldAckRemindersSent(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAckRemindersSent is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAckRemindersSent requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAckRemindersSent: %w", err)
+	}
+	return oldValue.AckRemindersSent, nil
+}
+
+// AddAckRemindersSent adds i to the "ack_reminders_sent" field.
+func (m *ComplaintMutation) AddAckRemindersSent(i int) {
+	if m.addack_reminders_sent != nil {
+		*m.addack_reminders_sent += i
+	} else {
+		m.addack_reminders_sent = &i
+	}
+}
+
+// AddedAckRemindersSent returns the value that was added to the "ack_reminders_sent" field in this mutation.
+func (m *ComplaintMutation) AddedAckRemindersSent() (r int, exists bool) {
+	v := m.addack_reminders_sent
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetAckRemindersSent resets all changes to the "ack_reminders_sent" field.
+func (m *ComplaintMutation) ResetAckRemindersSent() {
+	m.ack_reminders_sent = nil
+	m.addack_reminders_sent = nil
+}
+
+// SetAnswerRemindersSent sets the "answer_reminders_sent" field.
+func (m *ComplaintMutation) SetAnswerRemindersSent(i int) {
+	m.answer_reminders_sent = &i
+	m.addanswer_reminders_sent = nil
+}
+
+// AnswerRemindersSent returns the value of the "answer_reminders_sent" field in the mutation.
+func (m *ComplaintMutation) AnswerRemindersSent() (r int, exists bool) {
+	v := m.answer_reminders_sent
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAnswerRemindersSent returns the old "answer_reminders_sent" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldAnswerRemindersSent(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAnswerRemindersSent is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAnswerRemindersSent requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAnswerRemindersSent: %w", err)
+	}
+	return oldValue.AnswerRemindersSent, nil
+}
+
+// AddAnswerRemindersSent adds i to the "answer_reminders_sent" field.
+func (m *ComplaintMutation) AddAnswerRemindersSent(i int) {
+	if m.addanswer_reminders_sent != nil {
+		*m.addanswer_reminders_sent += i
+	} else {
+		m.addanswer_reminders_sent = &i
+	}
+}
+
+// AddedAnswerRemindersSent returns the value that was added to the "answer_reminders_sent" field in this mutation.
+func (m *ComplaintMutation) AddedAnswerRemindersSent() (r int, exists bool) {
+	v := m.addanswer_reminders_sent
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetAnswerRemindersSent resets all changes to the "answer_reminders_sent" field.
+func (m *ComplaintMutation) ResetAnswerRemindersSent() {
+	m.answer_reminders_sent = nil
+	m.addanswer_reminders_sent = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *ComplaintMutation) SetCreatedBy(i int64) {
+	m.creator = &i
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *ComplaintMutation) CreatedBy() (r int64, exists bool) {
+	v := m.creator
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldCreatedBy(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *ComplaintMutation) ResetCreatedBy() {
+	m.creator = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ComplaintMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ComplaintMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ComplaintMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetSenderID sets the "sender" edge to the Account entity by id.
+func (m *ComplaintMutation) SetSenderID(id int64) {
+	m.sender = &id
+}
+
+// ClearSender clears the "sender" edge to the Account entity.
+func (m *ComplaintMutation) ClearSender() {
+	m.clearedsender = true
+	m.clearedFields[complaint.FieldSenderAccountID] = struct{}{}
+}
+
+// SenderCleared reports if the "sender" edge to the Account entity was cleared.
+func (m *ComplaintMutation) SenderCleared() bool {
+	return m.SenderAccountIDCleared() || m.clearedsender
+}
+
+// SenderID returns the "sender" edge ID in the mutation.
+func (m *ComplaintMutation) SenderID() (id int64, exists bool) {
+	if m.sender != nil {
+		return *m.sender, true
+	}
+	return
+}
+
+// SenderIDs returns the "sender" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// SenderID instead. It exists only for internal usage by the builders.
+func (m *ComplaintMutation) SenderIDs() (ids []int64) {
+	if id := m.sender; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetSender resets all changes to the "sender" edge.
+func (m *ComplaintMutation) ResetSender() {
+	m.sender = nil
+	m.clearedsender = false
+}
+
+// ClearPatient clears the "patient" edge to the Patient entity.
+func (m *ComplaintMutation) ClearPatient() {
+	m.clearedpatient = true
+	m.clearedFields[complaint.FieldPatientID] = struct{}{}
+}
+
+// PatientCleared reports if the "patient" edge to the Patient entity was cleared.
+func (m *ComplaintMutation) PatientCleared() bool {
+	return m.PatientIDCleared() || m.clearedpatient
+}
+
+// PatientIDs returns the "patient" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// PatientID instead. It exists only for internal usage by the builders.
+func (m *ComplaintMutation) PatientIDs() (ids []uuid.UUID) {
+	if id := m.patient; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetPatient resets all changes to the "patient" edge.
+func (m *ComplaintMutation) ResetPatient() {
+	m.patient = nil
+	m.clearedpatient = false
+}
+
+// SetAcknowledgerID sets the "acknowledger" edge to the Account entity by id.
+func (m *ComplaintMutation) SetAcknowledgerID(id int64) {
+	m.acknowledger = &id
+}
+
+// ClearAcknowledger clears the "acknowledger" edge to the Account entity.
+func (m *ComplaintMutation) ClearAcknowledger() {
+	m.clearedacknowledger = true
+	m.clearedFields[complaint.FieldAcknowledgedBy] = struct{}{}
+}
+
+// AcknowledgerCleared reports if the "acknowledger" edge to the Account entity was cleared.
+func (m *ComplaintMutation) AcknowledgerCleared() bool {
+	return m.AcknowledgedByCleared() || m.clearedacknowledger
+}
+
+// AcknowledgerID returns the "acknowledger" edge ID in the mutation.
+func (m *ComplaintMutation) AcknowledgerID() (id int64, exists bool) {
+	if m.acknowledger != nil {
+		return *m.acknowledger, true
+	}
+	return
+}
+
+// AcknowledgerIDs returns the "acknowledger" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// AcknowledgerID instead. It exists only for internal usage by the builders.
+func (m *ComplaintMutation) AcknowledgerIDs() (ids []int64) {
+	if id := m.acknowledger; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetAcknowledger resets all changes to the "acknowledger" edge.
+func (m *ComplaintMutation) ResetAcknowledger() {
+	m.acknowledger = nil
+	m.clearedacknowledger = false
+}
+
+// SetAnswererID sets the "answerer" edge to the Account entity by id.
+func (m *ComplaintMutation) SetAnswererID(id int64) {
+	m.answerer = &id
+}
+
+// ClearAnswerer clears the "answerer" edge to the Account entity.
+func (m *ComplaintMutation) ClearAnswerer() {
+	m.clearedanswerer = true
+	m.clearedFields[complaint.FieldAnsweredBy] = struct{}{}
+}
+
+// AnswererCleared reports if the "answerer" edge to the Account entity was cleared.
+func (m *ComplaintMutation) AnswererCleared() bool {
+	return m.AnsweredByCleared() || m.clearedanswerer
+}
+
+// AnswererID returns the "answerer" edge ID in the mutation.
+func (m *ComplaintMutation) AnswererID() (id int64, exists bool) {
+	if m.answerer != nil {
+		return *m.answerer, true
+	}
+	return
+}
+
+// AnswererIDs returns the "answerer" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// AnswererID instead. It exists only for internal usage by the builders.
+func (m *ComplaintMutation) AnswererIDs() (ids []int64) {
+	if id := m.answerer; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetAnswerer resets all changes to the "answerer" edge.
+func (m *ComplaintMutation) ResetAnswerer() {
+	m.answerer = nil
+	m.clearedanswerer = false
+}
+
+// SetRerouterID sets the "rerouter" edge to the Account entity by id.
+func (m *ComplaintMutation) SetRerouterID(id int64) {
+	m.rerouter = &id
+}
+
+// ClearRerouter clears the "rerouter" edge to the Account entity.
+func (m *ComplaintMutation) ClearRerouter() {
+	m.clearedrerouter = true
+	m.clearedFields[complaint.FieldReroutedBy] = struct{}{}
+}
+
+// RerouterCleared reports if the "rerouter" edge to the Account entity was cleared.
+func (m *ComplaintMutation) RerouterCleared() bool {
+	return m.ReroutedByCleared() || m.clearedrerouter
+}
+
+// RerouterID returns the "rerouter" edge ID in the mutation.
+func (m *ComplaintMutation) RerouterID() (id int64, exists bool) {
+	if m.rerouter != nil {
+		return *m.rerouter, true
+	}
+	return
+}
+
+// RerouterIDs returns the "rerouter" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// RerouterID instead. It exists only for internal usage by the builders.
+func (m *ComplaintMutation) RerouterIDs() (ids []int64) {
+	if id := m.rerouter; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetRerouter resets all changes to the "rerouter" edge.
+func (m *ComplaintMutation) ResetRerouter() {
+	m.rerouter = nil
+	m.clearedrerouter = false
+}
+
+// SetCreatorID sets the "creator" edge to the Account entity by id.
+func (m *ComplaintMutation) SetCreatorID(id int64) {
+	m.creator = &id
+}
+
+// ClearCreator clears the "creator" edge to the Account entity.
+func (m *ComplaintMutation) ClearCreator() {
+	m.clearedcreator = true
+	m.clearedFields[complaint.FieldCreatedBy] = struct{}{}
+}
+
+// CreatorCleared reports if the "creator" edge to the Account entity was cleared.
+func (m *ComplaintMutation) CreatorCleared() bool {
+	return m.clearedcreator
+}
+
+// CreatorID returns the "creator" edge ID in the mutation.
+func (m *ComplaintMutation) CreatorID() (id int64, exists bool) {
+	if m.creator != nil {
+		return *m.creator, true
+	}
+	return
+}
+
+// CreatorIDs returns the "creator" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CreatorID instead. It exists only for internal usage by the builders.
+func (m *ComplaintMutation) CreatorIDs() (ids []int64) {
+	if id := m.creator; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCreator resets all changes to the "creator" edge.
+func (m *ComplaintMutation) ResetCreator() {
+	m.creator = nil
+	m.clearedcreator = false
+}
+
+// Where appends a list predicates to the ComplaintMutation builder.
+func (m *ComplaintMutation) Where(ps ...predicate.Complaint) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ComplaintMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ComplaintMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.Complaint, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ComplaintMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ComplaintMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (Complaint).
+func (m *ComplaintMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ComplaintMutation) Fields() []string {
+	fields := make([]string, 0, 29)
+	if m.channel != nil {
+		fields = append(fields, complaint.FieldChannel)
+	}
+	if m.sender_name != nil {
+		fields = append(fields, complaint.FieldSenderName)
+	}
+	if m.sender_phone != nil {
+		fields = append(fields, complaint.FieldSenderPhone)
+	}
+	if m.sender != nil {
+		fields = append(fields, complaint.FieldSenderAccountID)
+	}
+	if m.patient != nil {
+		fields = append(fields, complaint.FieldPatientID)
+	}
+	if m.category != nil {
+		fields = append(fields, complaint.FieldCategory)
+	}
+	if m.is_about_head != nil {
+		fields = append(fields, complaint.FieldIsAboutHead)
+	}
+	if m.content != nil {
+		fields = append(fields, complaint.FieldContent)
+	}
+	if m.received_on != nil {
+		fields = append(fields, complaint.FieldReceivedOn)
+	}
+	if m.ack_due_on != nil {
+		fields = append(fields, complaint.FieldAckDueOn)
+	}
+	if m.answer_due_on != nil {
+		fields = append(fields, complaint.FieldAnswerDueOn)
+	}
+	if m.extended_due_on != nil {
+		fields = append(fields, complaint.FieldExtendedDueOn)
+	}
+	if m.extension_reason != nil {
+		fields = append(fields, complaint.FieldExtensionReason)
+	}
+	if m.extension_told_via != nil {
+		fields = append(fields, complaint.FieldExtensionToldVia)
+	}
+	if m.status != nil {
+		fields = append(fields, complaint.FieldStatus)
+	}
+	if m.acknowledged_at != nil {
+		fields = append(fields, complaint.FieldAcknowledgedAt)
+	}
+	if m.acknowledger != nil {
+		fields = append(fields, complaint.FieldAcknowledgedBy)
+	}
+	if m.acknowledged_via != nil {
+		fields = append(fields, complaint.FieldAcknowledgedVia)
+	}
+	if m.answer != nil {
+		fields = append(fields, complaint.FieldAnswer)
+	}
+	if m.answered_at != nil {
+		fields = append(fields, complaint.FieldAnsweredAt)
+	}
+	if m.answerer != nil {
+		fields = append(fields, complaint.FieldAnsweredBy)
+	}
+	if m.answered_via != nil {
+		fields = append(fields, complaint.FieldAnsweredVia)
+	}
+	if m.reroute_reason != nil {
+		fields = append(fields, complaint.FieldRerouteReason)
+	}
+	if m.rerouter != nil {
+		fields = append(fields, complaint.FieldReroutedBy)
+	}
+	if m.rerouted_at != nil {
+		fields = append(fields, complaint.FieldReroutedAt)
+	}
+	if m.ack_reminders_sent != nil {
+		fields = append(fields, complaint.FieldAckRemindersSent)
+	}
+	if m.answer_reminders_sent != nil {
+		fields = append(fields, complaint.FieldAnswerRemindersSent)
+	}
+	if m.creator != nil {
+		fields = append(fields, complaint.FieldCreatedBy)
+	}
+	if m.created_at != nil {
+		fields = append(fields, complaint.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ComplaintMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case complaint.FieldChannel:
+		return m.Channel()
+	case complaint.FieldSenderName:
+		return m.SenderName()
+	case complaint.FieldSenderPhone:
+		return m.SenderPhone()
+	case complaint.FieldSenderAccountID:
+		return m.SenderAccountID()
+	case complaint.FieldPatientID:
+		return m.PatientID()
+	case complaint.FieldCategory:
+		return m.Category()
+	case complaint.FieldIsAboutHead:
+		return m.IsAboutHead()
+	case complaint.FieldContent:
+		return m.Content()
+	case complaint.FieldReceivedOn:
+		return m.ReceivedOn()
+	case complaint.FieldAckDueOn:
+		return m.AckDueOn()
+	case complaint.FieldAnswerDueOn:
+		return m.AnswerDueOn()
+	case complaint.FieldExtendedDueOn:
+		return m.ExtendedDueOn()
+	case complaint.FieldExtensionReason:
+		return m.ExtensionReason()
+	case complaint.FieldExtensionToldVia:
+		return m.ExtensionToldVia()
+	case complaint.FieldStatus:
+		return m.Status()
+	case complaint.FieldAcknowledgedAt:
+		return m.AcknowledgedAt()
+	case complaint.FieldAcknowledgedBy:
+		return m.AcknowledgedBy()
+	case complaint.FieldAcknowledgedVia:
+		return m.AcknowledgedVia()
+	case complaint.FieldAnswer:
+		return m.Answer()
+	case complaint.FieldAnsweredAt:
+		return m.AnsweredAt()
+	case complaint.FieldAnsweredBy:
+		return m.AnsweredBy()
+	case complaint.FieldAnsweredVia:
+		return m.AnsweredVia()
+	case complaint.FieldRerouteReason:
+		return m.RerouteReason()
+	case complaint.FieldReroutedBy:
+		return m.ReroutedBy()
+	case complaint.FieldReroutedAt:
+		return m.ReroutedAt()
+	case complaint.FieldAckRemindersSent:
+		return m.AckRemindersSent()
+	case complaint.FieldAnswerRemindersSent:
+		return m.AnswerRemindersSent()
+	case complaint.FieldCreatedBy:
+		return m.CreatedBy()
+	case complaint.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ComplaintMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case complaint.FieldChannel:
+		return m.OldChannel(ctx)
+	case complaint.FieldSenderName:
+		return m.OldSenderName(ctx)
+	case complaint.FieldSenderPhone:
+		return m.OldSenderPhone(ctx)
+	case complaint.FieldSenderAccountID:
+		return m.OldSenderAccountID(ctx)
+	case complaint.FieldPatientID:
+		return m.OldPatientID(ctx)
+	case complaint.FieldCategory:
+		return m.OldCategory(ctx)
+	case complaint.FieldIsAboutHead:
+		return m.OldIsAboutHead(ctx)
+	case complaint.FieldContent:
+		return m.OldContent(ctx)
+	case complaint.FieldReceivedOn:
+		return m.OldReceivedOn(ctx)
+	case complaint.FieldAckDueOn:
+		return m.OldAckDueOn(ctx)
+	case complaint.FieldAnswerDueOn:
+		return m.OldAnswerDueOn(ctx)
+	case complaint.FieldExtendedDueOn:
+		return m.OldExtendedDueOn(ctx)
+	case complaint.FieldExtensionReason:
+		return m.OldExtensionReason(ctx)
+	case complaint.FieldExtensionToldVia:
+		return m.OldExtensionToldVia(ctx)
+	case complaint.FieldStatus:
+		return m.OldStatus(ctx)
+	case complaint.FieldAcknowledgedAt:
+		return m.OldAcknowledgedAt(ctx)
+	case complaint.FieldAcknowledgedBy:
+		return m.OldAcknowledgedBy(ctx)
+	case complaint.FieldAcknowledgedVia:
+		return m.OldAcknowledgedVia(ctx)
+	case complaint.FieldAnswer:
+		return m.OldAnswer(ctx)
+	case complaint.FieldAnsweredAt:
+		return m.OldAnsweredAt(ctx)
+	case complaint.FieldAnsweredBy:
+		return m.OldAnsweredBy(ctx)
+	case complaint.FieldAnsweredVia:
+		return m.OldAnsweredVia(ctx)
+	case complaint.FieldRerouteReason:
+		return m.OldRerouteReason(ctx)
+	case complaint.FieldReroutedBy:
+		return m.OldReroutedBy(ctx)
+	case complaint.FieldReroutedAt:
+		return m.OldReroutedAt(ctx)
+	case complaint.FieldAckRemindersSent:
+		return m.OldAckRemindersSent(ctx)
+	case complaint.FieldAnswerRemindersSent:
+		return m.OldAnswerRemindersSent(ctx)
+	case complaint.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case complaint.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown Complaint field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ComplaintMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case complaint.FieldChannel:
+		v, ok := value.(complaint.Channel)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChannel(v)
+		return nil
+	case complaint.FieldSenderName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSenderName(v)
+		return nil
+	case complaint.FieldSenderPhone:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSenderPhone(v)
+		return nil
+	case complaint.FieldSenderAccountID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSenderAccountID(v)
+		return nil
+	case complaint.FieldPatientID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPatientID(v)
+		return nil
+	case complaint.FieldCategory:
+		v, ok := value.(complaint.Category)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCategory(v)
+		return nil
+	case complaint.FieldIsAboutHead:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIsAboutHead(v)
+		return nil
+	case complaint.FieldContent:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetContent(v)
+		return nil
+	case complaint.FieldReceivedOn:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReceivedOn(v)
+		return nil
+	case complaint.FieldAckDueOn:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAckDueOn(v)
+		return nil
+	case complaint.FieldAnswerDueOn:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAnswerDueOn(v)
+		return nil
+	case complaint.FieldExtendedDueOn:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExtendedDueOn(v)
+		return nil
+	case complaint.FieldExtensionReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExtensionReason(v)
+		return nil
+	case complaint.FieldExtensionToldVia:
+		v, ok := value.(complaint.ExtensionToldVia)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExtensionToldVia(v)
+		return nil
+	case complaint.FieldStatus:
+		v, ok := value.(complaint.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case complaint.FieldAcknowledgedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAcknowledgedAt(v)
+		return nil
+	case complaint.FieldAcknowledgedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAcknowledgedBy(v)
+		return nil
+	case complaint.FieldAcknowledgedVia:
+		v, ok := value.(complaint.AcknowledgedVia)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAcknowledgedVia(v)
+		return nil
+	case complaint.FieldAnswer:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAnswer(v)
+		return nil
+	case complaint.FieldAnsweredAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAnsweredAt(v)
+		return nil
+	case complaint.FieldAnsweredBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAnsweredBy(v)
+		return nil
+	case complaint.FieldAnsweredVia:
+		v, ok := value.(complaint.AnsweredVia)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAnsweredVia(v)
+		return nil
+	case complaint.FieldRerouteReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRerouteReason(v)
+		return nil
+	case complaint.FieldReroutedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReroutedBy(v)
+		return nil
+	case complaint.FieldReroutedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReroutedAt(v)
+		return nil
+	case complaint.FieldAckRemindersSent:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAckRemindersSent(v)
+		return nil
+	case complaint.FieldAnswerRemindersSent:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAnswerRemindersSent(v)
+		return nil
+	case complaint.FieldCreatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case complaint.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Complaint field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ComplaintMutation) AddedFields() []string {
+	var fields []string
+	if m.addack_reminders_sent != nil {
+		fields = append(fields, complaint.FieldAckRemindersSent)
+	}
+	if m.addanswer_reminders_sent != nil {
+		fields = append(fields, complaint.FieldAnswerRemindersSent)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ComplaintMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case complaint.FieldAckRemindersSent:
+		return m.AddedAckRemindersSent()
+	case complaint.FieldAnswerRemindersSent:
+		return m.AddedAnswerRemindersSent()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ComplaintMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case complaint.FieldAckRemindersSent:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAckRemindersSent(v)
+		return nil
+	case complaint.FieldAnswerRemindersSent:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAnswerRemindersSent(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Complaint numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ComplaintMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(complaint.FieldSenderPhone) {
+		fields = append(fields, complaint.FieldSenderPhone)
+	}
+	if m.FieldCleared(complaint.FieldSenderAccountID) {
+		fields = append(fields, complaint.FieldSenderAccountID)
+	}
+	if m.FieldCleared(complaint.FieldPatientID) {
+		fields = append(fields, complaint.FieldPatientID)
+	}
+	if m.FieldCleared(complaint.FieldExtendedDueOn) {
+		fields = append(fields, complaint.FieldExtendedDueOn)
+	}
+	if m.FieldCleared(complaint.FieldExtensionReason) {
+		fields = append(fields, complaint.FieldExtensionReason)
+	}
+	if m.FieldCleared(complaint.FieldExtensionToldVia) {
+		fields = append(fields, complaint.FieldExtensionToldVia)
+	}
+	if m.FieldCleared(complaint.FieldAcknowledgedAt) {
+		fields = append(fields, complaint.FieldAcknowledgedAt)
+	}
+	if m.FieldCleared(complaint.FieldAcknowledgedBy) {
+		fields = append(fields, complaint.FieldAcknowledgedBy)
+	}
+	if m.FieldCleared(complaint.FieldAcknowledgedVia) {
+		fields = append(fields, complaint.FieldAcknowledgedVia)
+	}
+	if m.FieldCleared(complaint.FieldAnswer) {
+		fields = append(fields, complaint.FieldAnswer)
+	}
+	if m.FieldCleared(complaint.FieldAnsweredAt) {
+		fields = append(fields, complaint.FieldAnsweredAt)
+	}
+	if m.FieldCleared(complaint.FieldAnsweredBy) {
+		fields = append(fields, complaint.FieldAnsweredBy)
+	}
+	if m.FieldCleared(complaint.FieldAnsweredVia) {
+		fields = append(fields, complaint.FieldAnsweredVia)
+	}
+	if m.FieldCleared(complaint.FieldRerouteReason) {
+		fields = append(fields, complaint.FieldRerouteReason)
+	}
+	if m.FieldCleared(complaint.FieldReroutedBy) {
+		fields = append(fields, complaint.FieldReroutedBy)
+	}
+	if m.FieldCleared(complaint.FieldReroutedAt) {
+		fields = append(fields, complaint.FieldReroutedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ComplaintMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ComplaintMutation) ClearField(name string) error {
+	switch name {
+	case complaint.FieldSenderPhone:
+		m.ClearSenderPhone()
+		return nil
+	case complaint.FieldSenderAccountID:
+		m.ClearSenderAccountID()
+		return nil
+	case complaint.FieldPatientID:
+		m.ClearPatientID()
+		return nil
+	case complaint.FieldExtendedDueOn:
+		m.ClearExtendedDueOn()
+		return nil
+	case complaint.FieldExtensionReason:
+		m.ClearExtensionReason()
+		return nil
+	case complaint.FieldExtensionToldVia:
+		m.ClearExtensionToldVia()
+		return nil
+	case complaint.FieldAcknowledgedAt:
+		m.ClearAcknowledgedAt()
+		return nil
+	case complaint.FieldAcknowledgedBy:
+		m.ClearAcknowledgedBy()
+		return nil
+	case complaint.FieldAcknowledgedVia:
+		m.ClearAcknowledgedVia()
+		return nil
+	case complaint.FieldAnswer:
+		m.ClearAnswer()
+		return nil
+	case complaint.FieldAnsweredAt:
+		m.ClearAnsweredAt()
+		return nil
+	case complaint.FieldAnsweredBy:
+		m.ClearAnsweredBy()
+		return nil
+	case complaint.FieldAnsweredVia:
+		m.ClearAnsweredVia()
+		return nil
+	case complaint.FieldRerouteReason:
+		m.ClearRerouteReason()
+		return nil
+	case complaint.FieldReroutedBy:
+		m.ClearReroutedBy()
+		return nil
+	case complaint.FieldReroutedAt:
+		m.ClearReroutedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown Complaint nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ComplaintMutation) ResetField(name string) error {
+	switch name {
+	case complaint.FieldChannel:
+		m.ResetChannel()
+		return nil
+	case complaint.FieldSenderName:
+		m.ResetSenderName()
+		return nil
+	case complaint.FieldSenderPhone:
+		m.ResetSenderPhone()
+		return nil
+	case complaint.FieldSenderAccountID:
+		m.ResetSenderAccountID()
+		return nil
+	case complaint.FieldPatientID:
+		m.ResetPatientID()
+		return nil
+	case complaint.FieldCategory:
+		m.ResetCategory()
+		return nil
+	case complaint.FieldIsAboutHead:
+		m.ResetIsAboutHead()
+		return nil
+	case complaint.FieldContent:
+		m.ResetContent()
+		return nil
+	case complaint.FieldReceivedOn:
+		m.ResetReceivedOn()
+		return nil
+	case complaint.FieldAckDueOn:
+		m.ResetAckDueOn()
+		return nil
+	case complaint.FieldAnswerDueOn:
+		m.ResetAnswerDueOn()
+		return nil
+	case complaint.FieldExtendedDueOn:
+		m.ResetExtendedDueOn()
+		return nil
+	case complaint.FieldExtensionReason:
+		m.ResetExtensionReason()
+		return nil
+	case complaint.FieldExtensionToldVia:
+		m.ResetExtensionToldVia()
+		return nil
+	case complaint.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case complaint.FieldAcknowledgedAt:
+		m.ResetAcknowledgedAt()
+		return nil
+	case complaint.FieldAcknowledgedBy:
+		m.ResetAcknowledgedBy()
+		return nil
+	case complaint.FieldAcknowledgedVia:
+		m.ResetAcknowledgedVia()
+		return nil
+	case complaint.FieldAnswer:
+		m.ResetAnswer()
+		return nil
+	case complaint.FieldAnsweredAt:
+		m.ResetAnsweredAt()
+		return nil
+	case complaint.FieldAnsweredBy:
+		m.ResetAnsweredBy()
+		return nil
+	case complaint.FieldAnsweredVia:
+		m.ResetAnsweredVia()
+		return nil
+	case complaint.FieldRerouteReason:
+		m.ResetRerouteReason()
+		return nil
+	case complaint.FieldReroutedBy:
+		m.ResetReroutedBy()
+		return nil
+	case complaint.FieldReroutedAt:
+		m.ResetReroutedAt()
+		return nil
+	case complaint.FieldAckRemindersSent:
+		m.ResetAckRemindersSent()
+		return nil
+	case complaint.FieldAnswerRemindersSent:
+		m.ResetAnswerRemindersSent()
+		return nil
+	case complaint.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case complaint.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown Complaint field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ComplaintMutation) AddedEdges() []string {
+	edges := make([]string, 0, 6)
+	if m.sender != nil {
+		edges = append(edges, complaint.EdgeSender)
+	}
+	if m.patient != nil {
+		edges = append(edges, complaint.EdgePatient)
+	}
+	if m.acknowledger != nil {
+		edges = append(edges, complaint.EdgeAcknowledger)
+	}
+	if m.answerer != nil {
+		edges = append(edges, complaint.EdgeAnswerer)
+	}
+	if m.rerouter != nil {
+		edges = append(edges, complaint.EdgeRerouter)
+	}
+	if m.creator != nil {
+		edges = append(edges, complaint.EdgeCreator)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ComplaintMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case complaint.EdgeSender:
+		if id := m.sender; id != nil {
+			return []ent.Value{*id}
+		}
+	case complaint.EdgePatient:
+		if id := m.patient; id != nil {
+			return []ent.Value{*id}
+		}
+	case complaint.EdgeAcknowledger:
+		if id := m.acknowledger; id != nil {
+			return []ent.Value{*id}
+		}
+	case complaint.EdgeAnswerer:
+		if id := m.answerer; id != nil {
+			return []ent.Value{*id}
+		}
+	case complaint.EdgeRerouter:
+		if id := m.rerouter; id != nil {
+			return []ent.Value{*id}
+		}
+	case complaint.EdgeCreator:
+		if id := m.creator; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ComplaintMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 6)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ComplaintMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ComplaintMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 6)
+	if m.clearedsender {
+		edges = append(edges, complaint.EdgeSender)
+	}
+	if m.clearedpatient {
+		edges = append(edges, complaint.EdgePatient)
+	}
+	if m.clearedacknowledger {
+		edges = append(edges, complaint.EdgeAcknowledger)
+	}
+	if m.clearedanswerer {
+		edges = append(edges, complaint.EdgeAnswerer)
+	}
+	if m.clearedrerouter {
+		edges = append(edges, complaint.EdgeRerouter)
+	}
+	if m.clearedcreator {
+		edges = append(edges, complaint.EdgeCreator)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ComplaintMutation) EdgeCleared(name string) bool {
+	switch name {
+	case complaint.EdgeSender:
+		return m.clearedsender
+	case complaint.EdgePatient:
+		return m.clearedpatient
+	case complaint.EdgeAcknowledger:
+		return m.clearedacknowledger
+	case complaint.EdgeAnswerer:
+		return m.clearedanswerer
+	case complaint.EdgeRerouter:
+		return m.clearedrerouter
+	case complaint.EdgeCreator:
+		return m.clearedcreator
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ComplaintMutation) ClearEdge(name string) error {
+	switch name {
+	case complaint.EdgeSender:
+		m.ClearSender()
+		return nil
+	case complaint.EdgePatient:
+		m.ClearPatient()
+		return nil
+	case complaint.EdgeAcknowledger:
+		m.ClearAcknowledger()
+		return nil
+	case complaint.EdgeAnswerer:
+		m.ClearAnswerer()
+		return nil
+	case complaint.EdgeRerouter:
+		m.ClearRerouter()
+		return nil
+	case complaint.EdgeCreator:
+		m.ClearCreator()
+		return nil
+	}
+	return fmt.Errorf("unknown Complaint unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ComplaintMutation) ResetEdge(name string) error {
+	switch name {
+	case complaint.EdgeSender:
+		m.ResetSender()
+		return nil
+	case complaint.EdgePatient:
+		m.ResetPatient()
+		return nil
+	case complaint.EdgeAcknowledger:
+		m.ResetAcknowledger()
+		return nil
+	case complaint.EdgeAnswerer:
+		m.ResetAnswerer()
+		return nil
+	case complaint.EdgeRerouter:
+		m.ResetRerouter()
+		return nil
+	case complaint.EdgeCreator:
+		m.ResetCreator()
+		return nil
+	}
+	return fmt.Errorf("unknown Complaint edge %s", name)
 }
 
 // DataBreachMutation represents an operation that mutates the DataBreach nodes in the graph.

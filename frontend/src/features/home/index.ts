@@ -17,6 +17,7 @@ export {
   toInstant,
 } from "./clinic-time"
 export { Choice } from "./components/choice"
+export { complaintDue } from "./complaint-due"
 export { DateToolbar } from "./components/date-toolbar"
 export { Group, GroupNote } from "./components/group"
 export { Labelled } from "./components/labelled"
@@ -26,6 +27,8 @@ export { ReportButton } from "./components/unwell"
 export { TaskDialog } from "./components/tasks/task-dialog"
 export {
   closeReasonLabels,
+  complaintCategoryLabels,
+  complaintStatusLabels,
   kindLabels,
   resultLabels,
   sideLabels,
@@ -41,10 +44,14 @@ export type {
   ClinicalStage,
   CloseReason,
   Closure,
+  Complaint,
+  ComplaintAction,
+  ComplaintCategory,
   ExerciseResult,
   Person,
   StrokeType,
   TherapyOrder,
   TimeStage,
+  ToldVia,
   Visit,
 } from "./types"

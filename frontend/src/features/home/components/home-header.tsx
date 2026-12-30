@@ -5,6 +5,7 @@ import {
   CalendarClockIcon,
   HouseIcon,
   LayoutDashboardIcon,
+  MessageSquareWarningIcon,
   SlidersHorizontalIcon,
   UsersIcon,
 } from "lucide-react"
@@ -44,6 +45,17 @@ const areas: Array<Area> = [
       "clinic.shifts.manage",
       "appointments.manage",
       "appointments.covers.assign",
+    ],
+  },
+  {
+    to: "/complaints",
+    label: "Khiếu nại",
+    icon: MessageSquareWarningIcon,
+    permissions: [
+      "complaints.receive",
+      "complaints.manage",
+      "complaints.clinical.answer",
+      "complaints.head.answer",
     ],
   },
   {

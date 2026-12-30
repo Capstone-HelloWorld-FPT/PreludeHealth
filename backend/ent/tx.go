@@ -34,6 +34,8 @@ type Tx struct {
 	ClinicalFinding *ClinicalFindingClient
 	// ClinicalRecord is the client for interacting with the ClinicalRecord builders.
 	ClinicalRecord *ClinicalRecordClient
+	// Complaint is the client for interacting with the Complaint builders.
+	Complaint *ComplaintClient
 	// DataBreach is the client for interacting with the DataBreach builders.
 	DataBreach *DataBreachClient
 	// Doctor is the client for interacting with the Doctor builders.
@@ -261,6 +263,7 @@ func (tx *Tx) init() {
 	tx.ClinicSetting = NewClinicSettingClient(tx.config)
 	tx.ClinicalFinding = NewClinicalFindingClient(tx.config)
 	tx.ClinicalRecord = NewClinicalRecordClient(tx.config)
+	tx.Complaint = NewComplaintClient(tx.config)
 	tx.DataBreach = NewDataBreachClient(tx.config)
 	tx.Doctor = NewDoctorClient(tx.config)
 	tx.DoctorChange = NewDoctorChangeClient(tx.config)

@@ -1,0 +1,147 @@
+import { useId, useState } from "react"
+import type { FormEvent } from "react"
+
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import {
+  Choice,
+  FormError,
+  Labelled,
+  TextField,
+  clinicToday,
+  useChange,
+} from "@/features/home"
+import type { Access, ComplaintCategory } from "@/features/home"
+import type { Patient } from "@/features/patients"
+
+import { PatientPicker } from "./patient-picker"
+import { CategoryFields, yesNoLabels } from "./shared"
+import type { YesNo } from "./shared"
+
+export function ComplaintForm({
+  access,
+  onClose,
+}: {
+  access: Access
+  onClose: () => void
+}) {
+  const [clientKey] = useState(() => crypto.randomUUID())
+  const [channel, setChannel] = useState<"counter" | "phone">("counter")
+  const [receivedOn, setReceivedOn] = useState(clinicToday)
+  const [category, setCategory] = useState<ComplaintCategory | null>(null)
+  const [aboutHead, setAboutHead] = useState<YesNo | null>(null)
+  const [name, setName] = useState("")
+  const [phone, setPhone] = useState("")
+  const [patient, setPatient] = useState<Patient | null>(null)
+  const [content, setContent] = useState("")
+  const [acknowledged, setAcknowledged] = useState<YesNo>("yes")
+  const [dayId, nameId, phoneId] = [useId(), useId(), useId()]
+  const record = useChange({ success: "Đã ghi khiếu nại.", onDone: onClose })
+  const isComplete = category && aboutHead && name.trim() && content.trim()
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    record.mutate({
+      method: "POST",
+      path: "/api/complaints",
+      body: {
+        client_key: clientKey,
+        channel,
+        category,
+        is_about_head: aboutHead === "yes",
+        sender_name: name,
+        sender_phone: phone.trim() || null,
+        patient_id: patient?.id,
+        content,
+        received_on: receivedOn,
+        is_acknowledged: acknowledged === "yes",
+      },
+    })
+  }
+
+  return (
+    <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader className="pr-8">
+          <DialogTitle className="text-lg">Ghi khiếu nại</DialogTitle>
+          <DialogDescription>
+            Loại đã chọn quyết định ai đọc được nội dung.
+          </DialogDescription>
+        </DialogHeader>
+        <form className="space-y-4" onSubmit={submit}>
+          <Choice
+            label="Nhận qua"
+            options={{ counter: "Tại quầy", phone: "Điện thoại" }}
+            value={channel}
+            onChange={setChannel}
+          />
+          <Labelled label="Ngày nhận" htmlFor={dayId}>
+            <Input
+              id={dayId}
+              type="date"
+              required
+              max={clinicToday()}
+              value={receivedOn}
+              onChange={(event) => setReceivedOn(event.target.value)}
+            />
+          </Labelled>
+          <CategoryFields
+            category={category}
+            aboutHead={aboutHead}
+            onCategory={setCategory}
+            onAboutHead={setAboutHead}
+          />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Labelled label="Họ tên người gửi" htmlFor={nameId}>
+              <Input
+                id={nameId}
+                required
+                maxLength={200}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </Labelled>
+            <Labelled label="Số điện thoại (nếu có)" htmlFor={phoneId}>
+              <Input
+                id={phoneId}
+                type="tel"
+                maxLength={20}
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+              />
+            </Labelled>
+          </div>
+          {access.nodes.includes("patients.view") && (
+            <PatientPicker value={patient} onChange={setPatient} />
+          )}
+          <TextField
+            label="Nội dung khiếu nại"
+            required
+            value={content}
+            onChange={setContent}
+          />
+          <Choice
+            label="Đã báo người gửi là phòng khám đã nhận?"
+            options={yesNoLabels}
+            value={acknowledged}
+            onChange={setAcknowledged}
+          />
+          <FormError error={record.error} />
+          <DialogFooter>
+            <Button type="submit" disabled={record.isPending || !isComplete}>
+              Ghi nhận
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

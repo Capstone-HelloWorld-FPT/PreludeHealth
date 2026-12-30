@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 
+import { MyComplaints } from "@/features/complaints"
 import { HomePage } from "@/features/home"
 import { site } from "@/lib/site"
 
@@ -10,5 +11,9 @@ export const Route = createFileRoute("/home")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  component: HomePage,
+  component: Home,
 })
+
+function Home() {
+  return <HomePage patientSection={<MyComplaints />} />
+}

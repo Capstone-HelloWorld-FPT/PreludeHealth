@@ -13,6 +13,7 @@ import (
 	"preludehealth/backend/ent/clinicalfinding"
 	"preludehealth/backend/ent/clinicalrecord"
 	"preludehealth/backend/ent/clinicsetting"
+	"preludehealth/backend/ent/complaint"
 	"preludehealth/backend/ent/databreach"
 	"preludehealth/backend/ent/doctor"
 	"preludehealth/backend/ent/doctorchange"
@@ -337,6 +338,36 @@ func init() {
 	clinicalrecordDescID := clinicalrecordFields[0].Descriptor()
 	// clinicalrecord.DefaultID holds the default value on creation for the id field.
 	clinicalrecord.DefaultID = clinicalrecordDescID.Default.(func() uuid.UUID)
+	complaintFields := schema.Complaint{}.Fields()
+	_ = complaintFields
+	// complaintDescSenderName is the schema descriptor for sender_name field.
+	complaintDescSenderName := complaintFields[2].Descriptor()
+	// complaint.SenderNameValidator is a validator for the "sender_name" field. It is called by the builders before save.
+	complaint.SenderNameValidator = complaintDescSenderName.Validators[0].(func(string) error)
+	// complaintDescSenderPhone is the schema descriptor for sender_phone field.
+	complaintDescSenderPhone := complaintFields[3].Descriptor()
+	// complaint.SenderPhoneValidator is a validator for the "sender_phone" field. It is called by the builders before save.
+	complaint.SenderPhoneValidator = complaintDescSenderPhone.Validators[0].(func(string) error)
+	// complaintDescIsAboutHead is the schema descriptor for is_about_head field.
+	complaintDescIsAboutHead := complaintFields[7].Descriptor()
+	// complaint.DefaultIsAboutHead holds the default value on creation for the is_about_head field.
+	complaint.DefaultIsAboutHead = complaintDescIsAboutHead.Default.(bool)
+	// complaintDescAckRemindersSent is the schema descriptor for ack_reminders_sent field.
+	complaintDescAckRemindersSent := complaintFields[26].Descriptor()
+	// complaint.DefaultAckRemindersSent holds the default value on creation for the ack_reminders_sent field.
+	complaint.DefaultAckRemindersSent = complaintDescAckRemindersSent.Default.(int)
+	// complaintDescAnswerRemindersSent is the schema descriptor for answer_reminders_sent field.
+	complaintDescAnswerRemindersSent := complaintFields[27].Descriptor()
+	// complaint.DefaultAnswerRemindersSent holds the default value on creation for the answer_reminders_sent field.
+	complaint.DefaultAnswerRemindersSent = complaintDescAnswerRemindersSent.Default.(int)
+	// complaintDescCreatedAt is the schema descriptor for created_at field.
+	complaintDescCreatedAt := complaintFields[29].Descriptor()
+	// complaint.DefaultCreatedAt holds the default value on creation for the created_at field.
+	complaint.DefaultCreatedAt = complaintDescCreatedAt.Default.(func() time.Time)
+	// complaintDescID is the schema descriptor for id field.
+	complaintDescID := complaintFields[0].Descriptor()
+	// complaint.DefaultID holds the default value on creation for the id field.
+	complaint.DefaultID = complaintDescID.Default.(func() uuid.UUID)
 	databreachFields := schema.DataBreach{}.Fields()
 	_ = databreachFields
 	// databreachDescIsAttack is the schema descriptor for is_attack field.

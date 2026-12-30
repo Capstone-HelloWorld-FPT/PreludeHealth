@@ -2,12 +2,18 @@ package config
 
 import (
 	"errors"
+	"fmt"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/caarlos0/env/v11"
 	"github.com/joho/godotenv"
 )
+
+const DemoDaysOff = "days_off"
+
+var demoParts = []string{DemoDaysOff}
 
 type Config struct {
 	AppName     string   `env:"APP_NAME" envDefault:"PreludeHealth"`
@@ -51,6 +57,8 @@ type Config struct {
 	OCRModel string `env:"OCR_MODEL" envDefault:"anthropic/claude-haiku-5.5"`
 	// EmbeddingsModel makes the vectors that guidelines are searched with, of 1024 numbers each.
 	EmbeddingsModel string `env:"EMBEDDINGS_MODEL" envDefault:"google/gemini-embedding-2"`
+
+	DemoParts []string `env:"DEMO_PARTS" envSeparator:","`
 }
 
 func Load() (Config, error) {
@@ -66,14 +74,19 @@ func Load() (Config, error) {
 	if cfg.S3PublicEndpoint == "" {
 		cfg.S3PublicEndpoint = cfg.S3Endpoint
 	}
-	var admins []string
-	for _, a := range cfg.SuperAdmins {
-		if trimmed := strings.TrimSpace(a); trimmed != "" {
-			admins = append(admins, trimmed)
+	cfg.SuperAdmins = trimmed(cfg.SuperAdmins)
+	cfg.DemoParts = trimmed(cfg.DemoParts)
+	return cfg, nil
+}
+
+func trimmed(list []string) []string {
+	var kept []string
+	for _, item := range list {
+		if item = strings.TrimSpace(item); item != "" {
+			kept = append(kept, item)
 		}
 	}
-	cfg.SuperAdmins = admins
-	return cfg, nil
+	return kept
 }
 
 // Validate refuses settings the server can't run safely with. It has no fallback for JWT_SECRET: this repository is
@@ -81,6 +94,14 @@ func Load() (Config, error) {
 func (c Config) Validate() error {
 	if len(c.JWTSecret) < 32 {
 		return errors.New("config: JWT_SECRET must have at least 32 characters; create one with `openssl rand -hex 32`")
+	}
+	if len(c.DemoParts) > 0 && c.AppEnv != "local" {
+		return errors.New("config: DEMO_PARTS only works with APP_ENV=local")
+	}
+	for _, part := range c.DemoParts {
+		if !slices.Contains(demoParts, part) {
+			return fmt.Errorf("config: DEMO_PARTS has an unknown part %q", part)
+		}
 	}
 	return nil
 }

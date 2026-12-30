@@ -18,6 +18,7 @@ ent/
 internal/
   api/                  # Wires platform + feature slices into net/http + Huma v2 (api.go), and holds the API tests:
                         # they send HTTP requests to the whole app, on a real database (harness_test.go has the helpers)
+  demo/                 # Made-up versions of parts that aren't built, only with APP_ENV=local and DEMO_PARTS
   platform/             # Minimal shared primitives: config, db, audit, authn, ratelimit, rbac, rest (409 codes, cursors),
                         # settings (the clinic's numbers), care (who an account is to a patient), mailer, storage, dbtest
   features/<slice>/     # Vertical slice. <slice>.go holds Feature and every route; other files are named after what they do
@@ -48,8 +49,9 @@ Start at `<slice>/<slice>.go`: it lists every route and the method that serves i
 | `clinicsettings` | Reading and changing the numbers in `platform/settings` |
 | `delegations` | Another doctor stands in for an absent department head: `delegations.go` (list, create, revoke), `options.go` (what the form offers), `absence.go` (the 90-day rule, reminders). `platform/rbac/lent.go` gives the permissions |
 | `databreaches` | `databreaches.go`, `reminders.go` (the legal deadlines) |
+| `complaints` | `visibility.go` (who sees what), `responders.go` (who answers), `receive.go`, `list.go`, `handle.go` (acknowledge, reroute), `answer.go` (extend, answer), `reminders.go` |
 
-`platform/care` is what the treatment slices share: `access.go` (relations), `ports.go` (parts that aren't built yet; until connected in `api.NewClinic` they answer `503`), `cases.go`, `notify.go`, `calls.go`, `once.go` (`client_key`), `pending_log.go` (writes what an emergency logged while the log was down). `internal/api/reminders.go` schedules their background work.
+`platform/care` is what the treatment slices share: `access.go` (relations), `ports.go` (parts that aren't built yet; until connected in `api.NewClinic` they answer `503`), `cases.go`, `notify.go`, `calls.go`, `once.go` (`client_key`), `deadlines.go` (working days), `pending_log.go` (writes what an emergency logged while the log was down). `internal/api/reminders.go` schedules their background work.
 
 `features/auth` is the endpoints; `platform/authn` is tokens, passwords and the middleware that reads the caller (`authn.FromContext`).
 

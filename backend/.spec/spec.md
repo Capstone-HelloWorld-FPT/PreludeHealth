@@ -168,11 +168,11 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - Lịch theo tuần chờ đến khi có ca; server kiểm tra mỗi giờ và báo trước `follow_up_plan_alert_days` nếu vẫn chưa có.
 - Người bệnh không đến: khi hết giờ hẹn, lễ tân ghi vắng (`/absence`), và có việc gọi điện để tìm giờ mới. Buổi vắng không tính vào số buổi được chỉ định.
 - Mỗi cuộc gọi có kết quả (`outcome`). Không ai nghe hoặc sai số thì việc gọi trở lại danh sách; gọi đủ số lần, người bệnh muốn dừng hoặc đang nằm viện thì báo bác sĩ chính.
-- Hạn theo ngày làm việc tính thứ Hai đến thứ Sáu; chưa có lịch nghỉ lễ.
+- Mọi hạn theo ngày làm việc đếm ở một chỗ (`platform/care/deadlines.go`), theo lịch nghỉ `care.Ports.DaysOff` và ngày ở Việt Nam, bắt đầu từ ngày hôm sau. Khi chưa có lịch nghỉ: hạn nội bộ của phòng khám bỏ thứ Bảy và Chủ nhật; hạn luật định không bỏ ngày nào, nên không bao giờ muộn hơn hạn đúng. Lịch nghỉ hơn 366 ngày liên tiếp thì báo lỗi.
 - Người bệnh không dùng ứng dụng thì mọi thông báo thành việc gọi điện của lễ tân (`/api/call-tasks`).
 
 ### 9.6 Phần chưa xây dựng
-`care.Ports` khai báo những gì điều trị cần từ các phần chưa có: mã ký. Khi chưa nối, việc cần đến chúng trả `503`. Người bệnh chưa mở được hồ sơ cho người nhà, nên chưa người nhà nào xem được gì. Chưa có hình ảnh hướng dẫn cho từng bài tập, và AI chưa tự viết bản nháp lộ trình. So với SRS còn thiếu: năm mục đích đồng ý riêng, hồ sơ tạm khi cấp cứu, báo cáo sự cố y khoa, danh sách kiểm (gồm mục tiêu điều trị) khi đóng đợt, theo dõi sau khi đóng đợt, nhắc khi người bệnh bỏ tập, hẹn ngày gọi lại khi nằm viện, lịch nghỉ lễ và dùng ngoại tuyến.
+`care.Ports` khai báo những gì điều trị cần từ các phần chưa có: mã ký. Khi chưa nối, việc cần đến chúng trả `503`. Lịch nghỉ (`DaysOff`) chưa có phần quản lý: bản chạy thật dùng cách đếm ở 9.5; `internal/demo` có lịch nghỉ mẫu, chỉ bật khi `APP_ENV=local` và `DEMO_PARTS=days_off`. Người bệnh chưa mở được hồ sơ cho người nhà, nên chưa người nhà nào xem được gì. Chưa có hình ảnh hướng dẫn cho từng bài tập, và AI chưa tự viết bản nháp lộ trình. So với SRS còn thiếu: năm mục đích đồng ý riêng, hồ sơ tạm khi cấp cứu, báo cáo sự cố y khoa, danh sách kiểm (gồm mục tiêu điều trị) khi đóng đợt, theo dõi sau khi đóng đợt, nhắc khi người bệnh bỏ tập, hẹn ngày gọi lại khi nằm viện, phần nhập lịch nghỉ lễ và dùng ngoại tuyến.
 
 ### 9.7 Người bệnh (`patients`)
 - `GET/POST /api/patients`, `GET/PUT /api/patients/{id}`: thông tin hành chính, cần `patients.view/create/update`. Người đang điều trị (có `patients.roadmaps.view`) chỉ thấy người bệnh của mình. Trùng họ tên, ngày sinh và số điện thoại thì từ chối (`patient_exists`).
@@ -192,9 +192,10 @@ Phòng khám tự tạo role; code không biết tên role nào.
 |---|---|
 | Bác sĩ | `patients.roadmaps.view`, `patients.roadmaps.approve`, `patients.therapy_orders.manage`, `patients.proposals.decide`, `patients.visits.manage`, `patients.handovers.write`, `data_breaches.report`, `guidelines.ask` |
 | KTV | `patients.roadmaps.view`, `patients.proposals.send`, `patients.therapy_sessions.record`, `patients.handovers.write`, `data_breaches.report`, `guidelines.ask` |
-| Lễ tân | `patients.view`, `patients.create`, `patients.update`, `appointments.manage`, `appointments.staff.assign`, `patients.treatment_consents.record`, `data_breaches.report` |
-| Trưởng khoa | `patients.view`, `patients.roadmaps.view_all`, `patients.doctor_changes.decide`, `patients.closures.decide`, `patients.treatment_consents.decide`, `appointments.covers.assign`, `clinic.shifts.manage`, `clinic.clinical_settings.manage`, `clinic.head_delegations.manage`, `data_breaches.conclude`, `guidelines.ask` |
-| Quản trị | `clinic.settings.manage`, `accounts.view`, `accounts.update`, `accounts.roles.manage`, `roles.view`, `audit_logs.view`, `data_breaches.report`, `data_breaches.manage` |
+| Lễ tân | `patients.view`, `patients.create`, `patients.update`, `appointments.manage`, `appointments.staff.assign`, `patients.treatment_consents.record`, `data_breaches.report`, `complaints.receive` |
+| Trưởng khoa | `patients.view`, `patients.roadmaps.view_all`, `patients.doctor_changes.decide`, `patients.closures.decide`, `patients.treatment_consents.decide`, `appointments.covers.assign`, `clinic.shifts.manage`, `clinic.clinical_settings.manage`, `clinic.head_delegations.manage`, `data_breaches.conclude`, `complaints.clinical.answer`, `guidelines.ask` |
+| Quản trị | `clinic.settings.manage`, `accounts.view`, `accounts.update`, `accounts.roles.manage`, `roles.view`, `audit_logs.view`, `data_breaches.report`, `data_breaches.manage`, `complaints.manage` |
+| Người duyệt thứ hai (khiếu nại về Trưởng khoa) | `complaints.head.answer`, và không có `complaints.clinical.answer` |
 | Người quản lý thư viện | `guidelines.view`, `guidelines.import`, `guidelines.edit`, `guidelines.review`, `guidelines.publish`, `guidelines.archive` |
 
 Trưởng khoa vẫn khám thì có thêm role bác sĩ. Quản trị không đọc hồ sơ bệnh án.
@@ -241,3 +242,25 @@ Permission chưa đủ để được chọn làm bác sĩ chính hay KTV: `PUT 
 - Quyền được tính lại ở mỗi request nên tự có hiệu lực, tự hết hạn và mất ngay khi thu hồi hoặc khi trưởng khoa không còn giữ vai trò. Vai trò mượn chỉ thêm quyền. Trưởng khoa vẫn giữ quyền của mình trong lúc vắng.
 - Nhật ký ghi `acting_for` khi request dùng quyền chỉ có nhờ ủy quyền. Ủy quyền hết hạn cũng được ghi.
 - Nhắc trưởng khoa, người thay và người có `clinic.head_delegations.manage` khi vắng đủ 15, 90 và 180 ngày.
+
+## 13. Khiếu nại (`complaints`)
+- Ba kênh: ứng dụng (`POST /api/me/complaints`, mọi tài khoản), tại quầy và điện thoại (`POST /api/complaints`, `complaints.receive`). Mỗi đơn là chuyên môn (`clinical`) hoặc hành chính (`administrative`), kèm cờ có liên quan tới Trưởng khoa (`is_about_head`). Không giới hạn số đơn mỗi người.
+- Hai hạn đếm từ ngày nhận theo ngày làm việc luật định (9.5): báo đã nhận trong 3 ngày, trả lời trong `complaint_answer_working_days`. Đơn gửi từ ứng dụng được ghi là đã báo ngay.
+- Người trả lời: đơn chuyên môn là người có `complaints.clinical.answer`; đơn hành chính là `complaints.manage`; đơn về Trưởng khoa là người duyệt thứ hai (9.9). Người gửi và người bệnh trong đơn không trả lời đơn đó.
+- Ai thấy gì (`complaints/visibility.go`, xét từ trên xuống):
+
+| Người xem | Thấy |
+|---|---|
+| Người gửi | Toàn bộ, trừ lý do chuyển loại |
+| Người bệnh trong đơn | Không |
+| `SUPER_ADMINS` | Toàn bộ, mỗi lần mở được ghi |
+| Trưởng khoa, đơn về Trưởng khoa | Không |
+| Người trả lời | Toàn bộ |
+| `complaints.receive` hoặc `complaints.manage`, đơn hành chính không về Trưởng khoa | Toàn bộ |
+| `complaints.receive` hoặc `complaints.manage`, đơn khác | Kênh, loại, hạn, trạng thái |
+| Còn lại | Không |
+
+- `GET /api/complaints?status&is_overdue`, `GET /api/complaints/{id}`, `GET /api/me/complaints`. Danh sách cho biết lịch nghỉ đang dùng (`calendar`), để màn hình ghi rõ hạn chưa trừ ngày nghỉ.
+- `PUT /api/complaints/{id}/acknowledgement` (người thấy toàn bộ, trừ người gửi), `routing`, `extension`, `answer` (người trả lời). Chuyển loại cần lý do và giữ nguyên hạn. Gia hạn phải sau hạn hiện tại, có lý do, báo người gửi và giữ lại hạn đầu. Đơn đã trả lời thì `409 already_answered`; người có `complaints.head.answer` mà không đủ điều kiện nhận `409 needs_second_approver`.
+- Không ai đủ điều kiện trả lời đơn về Trưởng khoa (`needs_paper_answer`): `complaints.manage` ghi đã báo và ghi đã gửi thư, không nhập nội dung; `SUPER_ADMINS` mở đơn để soạn thư.
+- Nhắc (`complaints.remind`, mỗi giờ): mỗi hạn tối đa hai lần, một lần vào ngày hạn và một lần khi đã qua. Thông báo không chứa nội dung đơn.

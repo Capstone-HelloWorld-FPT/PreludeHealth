@@ -14,6 +14,7 @@ import type {
   AssignedOrder,
   CallTask,
   Closure,
+  Complaint,
   DataBreach,
   DayEntry,
   DoctorChange,
@@ -199,6 +200,23 @@ export const homeQueries = {
       queryKey: ["home", "roadmap-versions", id],
       queryFn: () =>
         apiFetch<RoadmapVersionDetail>(`/api/roadmap-versions/${id}`),
+    }),
+  openComplaints: () =>
+    queryOptions({
+      ...live,
+      queryKey: ["home", "complaints", "open"],
+      queryFn: async () =>
+        (
+          await Promise.all(
+            ["received", "acknowledged"].map((status) =>
+              fetchAll<"complaints", Complaint>(
+                "complaints",
+                "/api/complaints",
+                { status }
+              )
+            )
+          )
+        ).flat(),
     }),
   breaches: () =>
     queryOptions({

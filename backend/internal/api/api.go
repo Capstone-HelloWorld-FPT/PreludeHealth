@@ -11,12 +11,14 @@ import (
 	"github.com/grafana/ai-sdk/providers/anthropic"
 
 	"preludehealth/backend/ent"
+	"preludehealth/backend/internal/demo"
 	"preludehealth/backend/internal/features/accounts"
 	"preludehealth/backend/internal/features/auditlogs"
 	"preludehealth/backend/internal/features/auth"
 	"preludehealth/backend/internal/features/bookings"
 	"preludehealth/backend/internal/features/chat"
 	"preludehealth/backend/internal/features/clinicsettings"
+	"preludehealth/backend/internal/features/complaints"
 	"preludehealth/backend/internal/features/databreaches"
 	"preludehealth/backend/internal/features/delegations"
 	"preludehealth/backend/internal/features/documents"
@@ -108,6 +110,7 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 	(&clinicsettings.Feature{Clinic: clinic}).Register(authed)
 	(&notifications.Feature{DB: client, Now: clinic.Now}).Register(authed)
 	(&databreaches.Feature{Clinic: clinic}).Register(authed)
+	(&complaints.Feature{Clinic: clinic}).Register(authed)
 	(&delegations.Feature{Clinic: clinic}).Register(authed)
 	(&patients.Feature{Clinic: clinic}).Register(authed)
 	(&shifts.Feature{Clinic: clinic}).Register(authed)
@@ -144,6 +147,8 @@ func NewClinic(cfg config.Config, client *ent.Client) *care.Clinic {
 	ports.Shifts = shifts.Calendar{}
 	ports.Consents, ports.DecisionMakers, ports.Caregivers = patients.Consents{}, patients.DecisionMakers{}, patients.Caregivers{}
 	ports.ExerciseFits, ports.Files = exercises.Fits{}, uploads.Files{}
+	ports.DaysOff = care.WeeklyDaysOff{}
+	demo.Connect(cfg, &ports)
 	return &care.Clinic{
 		DB: client, Checker: &rbac.Checker{DB: client, SuperAdmins: cfg.SuperAdmins}, Clock: time.Now, Ports: ports,
 	}
