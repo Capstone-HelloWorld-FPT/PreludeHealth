@@ -13,6 +13,8 @@ const (
 	FieldID = "id"
 	// FieldAccountID holds the string denoting the account_id field in the database.
 	FieldAccountID = "account_id"
+	// FieldActingForID holds the string denoting the acting_for_id field in the database.
+	FieldActingForID = "acting_for_id"
 	// FieldActorRole holds the string denoting the actor_role field in the database.
 	FieldActorRole = "actor_role"
 	// FieldPatientID holds the string denoting the patient_id field in the database.
@@ -41,6 +43,7 @@ const (
 var Columns = []string{
 	FieldID,
 	FieldAccountID,
+	FieldActingForID,
 	FieldActorRole,
 	FieldPatientID,
 	FieldEpisodeID,
@@ -91,6 +94,11 @@ func ByID(opts ...sql.OrderTermOption) OrderOption {
 // ByAccountID orders the results by the account_id field.
 func ByAccountID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAccountID, opts...).ToFunc()
+}
+
+// ByActingForID orders the results by the acting_for_id field.
+func ByActingForID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldActingForID, opts...).ToFunc()
 }
 
 // ByActorRole orders the results by the actor_role field.

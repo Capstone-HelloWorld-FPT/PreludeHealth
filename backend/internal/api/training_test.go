@@ -292,12 +292,20 @@ func TestAnAccountBecomesADoctorOrTherapist(t *testing.T) {
 	other := a.person()
 	path := func(p person) string { return "/api/accounts/" + itoa(p.id) + "/clinic-role" }
 	a.get(admin, path(other)).want(200).is("max_patients", nil).has("skills", 0)
-	a.send("PUT", path(other), other.token, M{"max_patients": 5, "skills": []string{}}).want(403)
-	a.put(admin, path(other), M{"max_patients": 5, "skills": []string{"speech", "physical"}}).want(200).is("max_patients", 5).is("skills.0", "physical")
-	a.put(admin, path(other), M{"max_patients": nil, "skills": []string{}}).want(200)
-	a.send("PUT", path(who), admin.token, M{"max_patients": nil, "skills": []string{}}).refused("still_treating")
-	a.put(admin, path(who), M{"max_patients": 1, "skills": []string{}}).want(200)
-	a.send("PUT", path(person{id: 999999}), admin.token, M{"max_patients": 5, "skills": []string{}}).want(404)
+	a.send("PUT", path(other), other.token, M{"max_patients": 5, "practising_since": nil, "license_expires_on": nil, "skills": []string{}}).want(403)
+	a.put(admin, path(other), M{"max_patients": 5, "practising_since": nil, "license_expires_on": nil, "skills": []string{"speech", "physical"}}).want(200).is("max_patients", 5).is("skills.0", "physical")
+	licensed := M{"max_patients": 5, "practising_since": "2015-01-31", "license_expires_on": "2040-01-31", "skills": []string{}}
+	a.put(admin, path(other), licensed).want(200)
+	a.get(admin, path(other)).want(200).is("practising_since", "2015-01-31").is("license_expires_on", "2040-01-31")
+	licensed["license_expires_on"] = nil
+	a.put(admin, path(other), licensed).want(200)
+	a.get(admin, path(other)).want(200).is("practising_since", "2015-01-31").is("license_expires_on", nil)
+	licensed["max_patients"] = nil
+	a.send("PUT", path(other), admin.token, licensed).want(422)
+	a.put(admin, path(other), M{"max_patients": nil, "practising_since": nil, "license_expires_on": nil, "skills": []string{}}).want(200)
+	a.send("PUT", path(who), admin.token, M{"max_patients": nil, "practising_since": nil, "license_expires_on": nil, "skills": []string{}}).refused("still_treating")
+	a.put(admin, path(who), M{"max_patients": 1, "practising_since": nil, "license_expires_on": nil, "skills": []string{}}).want(200)
+	a.send("PUT", path(person{id: 999999}), admin.token, M{"max_patients": 5, "practising_since": nil, "license_expires_on": nil, "skills": []string{}}).want(404)
 }
 
 func (a *app) uploadConsent(who person, content string) response {

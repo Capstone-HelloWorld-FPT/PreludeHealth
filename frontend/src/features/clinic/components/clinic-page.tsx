@@ -24,28 +24,37 @@ import {
 
 import { clinicQueries } from "../api/clinic"
 import type { Setting, SettingValue } from "../api/clinic"
+import { Delegations } from "./delegations"
 import { ExerciseCatalogue } from "./exercise-rules"
 
-/** What the clinic decides itself: which exercises it uses, and its numbers. */
+/** What the clinic decides itself: which exercises it uses, its numbers, and who stands in for the head. */
 export function ClinicPage() {
   return (
     <WorkPage
       title="Phòng khám"
-      needs={["clinic.settings.manage", "clinic.clinical_settings.manage"]}
+      needs={[
+        "clinic.settings.manage",
+        "clinic.clinical_settings.manage",
+        "clinic.head_delegations.manage",
+      ]}
     >
-      {({ nodes }) => {
+      {({ nodes }, user) => {
         const isClinical = nodes.includes("clinic.clinical_settings.manage")
+        const isTechnical = nodes.includes("clinic.settings.manage")
         return (
           <>
+            {nodes.includes("clinic.head_delegations.manage") && (
+              <Delegations accountId={user.id} />
+            )}
             {isClinical && <ExerciseCatalogue />}
-            <Settings
-              kinds={[
-                ...(isClinical ? (["clinical"] as const) : []),
-                ...(nodes.includes("clinic.settings.manage")
-                  ? (["technical"] as const)
-                  : []),
-              ]}
-            />
+            {(isClinical || isTechnical) && (
+              <Settings
+                kinds={[
+                  ...(isClinical ? (["clinical"] as const) : []),
+                  ...(isTechnical ? (["technical"] as const) : []),
+                ]}
+              />
+            )}
           </>
         )
       }}

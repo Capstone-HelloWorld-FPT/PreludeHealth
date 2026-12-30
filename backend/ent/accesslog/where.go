@@ -60,6 +60,11 @@ func AccountID(v int64) predicate.AccessLog {
 	return predicate.AccessLog(sql.FieldEQ(FieldAccountID, v))
 }
 
+// ActingForID applies equality check predicate on the "acting_for_id" field. It's identical to ActingForIDEQ.
+func ActingForID(v int64) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldEQ(FieldActingForID, v))
+}
+
 // ActorRole applies equality check predicate on the "actor_role" field. It's identical to ActorRoleEQ.
 func ActorRole(v string) predicate.AccessLog {
 	return predicate.AccessLog(sql.FieldEQ(FieldActorRole, v))
@@ -148,6 +153,56 @@ func AccountIDIsNil() predicate.AccessLog {
 // AccountIDNotNil applies the NotNil predicate on the "account_id" field.
 func AccountIDNotNil() predicate.AccessLog {
 	return predicate.AccessLog(sql.FieldNotNull(FieldAccountID))
+}
+
+// ActingForIDEQ applies the EQ predicate on the "acting_for_id" field.
+func ActingForIDEQ(v int64) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldEQ(FieldActingForID, v))
+}
+
+// ActingForIDNEQ applies the NEQ predicate on the "acting_for_id" field.
+func ActingForIDNEQ(v int64) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldNEQ(FieldActingForID, v))
+}
+
+// ActingForIDIn applies the In predicate on the "acting_for_id" field.
+func ActingForIDIn(vs ...int64) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldIn(FieldActingForID, vs...))
+}
+
+// ActingForIDNotIn applies the NotIn predicate on the "acting_for_id" field.
+func ActingForIDNotIn(vs ...int64) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldNotIn(FieldActingForID, vs...))
+}
+
+// ActingForIDGT applies the GT predicate on the "acting_for_id" field.
+func ActingForIDGT(v int64) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldGT(FieldActingForID, v))
+}
+
+// ActingForIDGTE applies the GTE predicate on the "acting_for_id" field.
+func ActingForIDGTE(v int64) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldGTE(FieldActingForID, v))
+}
+
+// ActingForIDLT applies the LT predicate on the "acting_for_id" field.
+func ActingForIDLT(v int64) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldLT(FieldActingForID, v))
+}
+
+// ActingForIDLTE applies the LTE predicate on the "acting_for_id" field.
+func ActingForIDLTE(v int64) predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldLTE(FieldActingForID, v))
+}
+
+// ActingForIDIsNil applies the IsNil predicate on the "acting_for_id" field.
+func ActingForIDIsNil() predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldIsNull(FieldActingForID))
+}
+
+// ActingForIDNotNil applies the NotNil predicate on the "acting_for_id" field.
+func ActingForIDNotNil() predicate.AccessLog {
+	return predicate.AccessLog(sql.FieldNotNull(FieldActingForID))
 }
 
 // ActorRoleEQ applies the EQ predicate on the "actor_role" field.

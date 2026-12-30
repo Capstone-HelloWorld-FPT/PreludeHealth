@@ -45,6 +45,7 @@ const (
 	ClinicSettingsManage         Permission = "clinic.settings.manage"
 	ClinicClinicalSettingsManage Permission = "clinic.clinical_settings.manage"
 	ClinicShiftsManage           Permission = "clinic.shifts.manage"
+	HeadDelegationsManage        Permission = "clinic.head_delegations.manage"
 
 	RoadmapsView             Permission = "patients.roadmaps.view"
 	RoadmapsViewAll          Permission = "patients.roadmaps.view_all"
@@ -111,6 +112,7 @@ var definitions = []Definition{
 	{Node: ClinicSettingsManage, Module: ModuleClinic, Label: "Đổi cài đặt kỹ thuật", Description: "Xem mọi cài đặt và thay đổi các cài đặt kỹ thuật.", Sensitive: true},
 	{Node: ClinicClinicalSettingsManage, Module: ModuleClinic, Label: "Đổi cài đặt chuyên môn", Description: "Xem mọi cài đặt và thay đổi các thông số ảnh hưởng đến điều trị.", Sensitive: true},
 	{Node: ClinicShiftsManage, Module: ModuleClinic, Label: "Xếp ca làm việc", Description: "Quyết định lịch làm việc của bác sĩ và kỹ thuật viên."},
+	{Node: HeadDelegationsManage, Module: ModuleClinic, Label: "Ủy quyền khi trưởng khoa vắng", Description: "Cho bác sĩ khác tạm giữ một vai trò mà chính bạn đang có đủ quyền, và thu hồi.", Sensitive: true},
 	{Node: PatientsView, Module: ModulePatients, Label: "Xem người bệnh", Description: "Xem thông tin hành chính của người bệnh."},
 	{Node: PatientsCreate, Module: ModulePatients, Label: "Đăng ký người bệnh", Description: "Tạo hồ sơ người bệnh mới."},
 	{Node: PatientsUpdate, Module: ModulePatients, Label: "Sửa thông tin người bệnh", Description: "Cập nhật thông tin hành chính của người bệnh."},
@@ -266,6 +268,8 @@ type Grant struct {
 	Source    Source     `json:"source"`
 	Scope     Scope      `json:"context"`
 	ExpiresAt *time.Time `json:"expires_at"`
+	// lentBy is the account that lent the role through a head delegation, or 0 for the account's own grants.
+	lentBy int64
 }
 
 type Decision struct {
@@ -274,6 +278,7 @@ type Decision struct {
 	MatchedPattern *Pattern   `json:"matched_pattern"`
 	Source         *Source    `json:"source"`
 	ExpiresAt      *time.Time `json:"expires_at"`
+	lentBy         int64
 }
 
 func SuperAdminDecision(p Permission) Decision {
@@ -311,6 +316,7 @@ func Resolve(grants []Grant, perm Permission, check Scope, now time.Time) Decisi
 		MatchedPattern: &winner.Pattern,
 		Source:         &winner.Source,
 		ExpiresAt:      winner.ExpiresAt,
+		lentBy:         winner.lentBy,
 	}
 }
 

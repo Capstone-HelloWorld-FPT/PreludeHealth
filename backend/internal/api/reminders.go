@@ -9,6 +9,7 @@ import (
 	"preludehealth/backend/internal/features/complaints"
 	"preludehealth/backend/internal/features/databreaches"
 	"preludehealth/backend/internal/features/datarequests"
+	"preludehealth/backend/internal/features/delegations"
 	"preludehealth/backend/internal/features/patients"
 	"preludehealth/backend/internal/features/staffing"
 	"preludehealth/backend/internal/features/treatment"
@@ -24,6 +25,7 @@ func ScheduleReminders(scheduler gocron.Scheduler, clinic *care.Clinic) error {
 		run  func(ctx context.Context) error
 	}{
 		{"data_breaches.remind", "*/5 * * * *", (&databreaches.Feature{Clinic: clinic}).Remind},
+		{"head_delegations.remind", "0 * * * *", (&delegations.Feature{Clinic: clinic}).Remind},
 		{"treatment.remind", "0 * * * *", (&treatment.Feature{Clinic: clinic}).Remind},
 		{"episode_closures.remind", "0 * * * *", (&staffing.Feature{Clinic: clinic}).RemindClosures},
 		{"alerts.escalate", "*/5 * * * *", (&treatment.Feature{Clinic: clinic}).Escalate},
