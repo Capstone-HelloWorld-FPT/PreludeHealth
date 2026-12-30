@@ -55,6 +55,33 @@ func (_u *PendingLogEntryUpdate) ClearAccountID() *PendingLogEntryUpdate {
 	return _u
 }
 
+// SetActingForID sets the "acting_for_id" field.
+func (_u *PendingLogEntryUpdate) SetActingForID(v int64) *PendingLogEntryUpdate {
+	_u.mutation.ResetActingForID()
+	_u.mutation.SetActingForID(v)
+	return _u
+}
+
+// SetNillableActingForID sets the "acting_for_id" field if the given value is not nil.
+func (_u *PendingLogEntryUpdate) SetNillableActingForID(v *int64) *PendingLogEntryUpdate {
+	if v != nil {
+		_u.SetActingForID(*v)
+	}
+	return _u
+}
+
+// AddActingForID adds value to the "acting_for_id" field.
+func (_u *PendingLogEntryUpdate) AddActingForID(v int64) *PendingLogEntryUpdate {
+	_u.mutation.AddActingForID(v)
+	return _u
+}
+
+// ClearActingForID clears the value of the "acting_for_id" field.
+func (_u *PendingLogEntryUpdate) ClearActingForID() *PendingLogEntryUpdate {
+	_u.mutation.ClearActingForID()
+	return _u
+}
+
 // SetActorRole sets the "actor_role" field.
 func (_u *PendingLogEntryUpdate) SetActorRole(v string) *PendingLogEntryUpdate {
 	_u.mutation.SetActorRole(v)
@@ -286,6 +313,15 @@ func (_u *PendingLogEntryUpdate) sqlSave(ctx context.Context) (_node int, err er
 	if _u.mutation.AccountIDCleared() {
 		_spec.ClearField(pendinglogentry.FieldAccountID, field.TypeInt64)
 	}
+	if value, ok := _u.mutation.ActingForID(); ok {
+		_spec.SetField(pendinglogentry.FieldActingForID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedActingForID(); ok {
+		_spec.AddField(pendinglogentry.FieldActingForID, field.TypeInt64, value)
+	}
+	if _u.mutation.ActingForIDCleared() {
+		_spec.ClearField(pendinglogentry.FieldActingForID, field.TypeInt64)
+	}
 	if value, ok := _u.mutation.ActorRole(); ok {
 		_spec.SetField(pendinglogentry.FieldActorRole, field.TypeString, value)
 	}
@@ -372,6 +408,33 @@ func (_u *PendingLogEntryUpdateOne) AddAccountID(v int64) *PendingLogEntryUpdate
 // ClearAccountID clears the value of the "account_id" field.
 func (_u *PendingLogEntryUpdateOne) ClearAccountID() *PendingLogEntryUpdateOne {
 	_u.mutation.ClearAccountID()
+	return _u
+}
+
+// SetActingForID sets the "acting_for_id" field.
+func (_u *PendingLogEntryUpdateOne) SetActingForID(v int64) *PendingLogEntryUpdateOne {
+	_u.mutation.ResetActingForID()
+	_u.mutation.SetActingForID(v)
+	return _u
+}
+
+// SetNillableActingForID sets the "acting_for_id" field if the given value is not nil.
+func (_u *PendingLogEntryUpdateOne) SetNillableActingForID(v *int64) *PendingLogEntryUpdateOne {
+	if v != nil {
+		_u.SetActingForID(*v)
+	}
+	return _u
+}
+
+// AddActingForID adds value to the "acting_for_id" field.
+func (_u *PendingLogEntryUpdateOne) AddActingForID(v int64) *PendingLogEntryUpdateOne {
+	_u.mutation.AddActingForID(v)
+	return _u
+}
+
+// ClearActingForID clears the value of the "acting_for_id" field.
+func (_u *PendingLogEntryUpdateOne) ClearActingForID() *PendingLogEntryUpdateOne {
+	_u.mutation.ClearActingForID()
 	return _u
 }
 
@@ -635,6 +698,15 @@ func (_u *PendingLogEntryUpdateOne) sqlSave(ctx context.Context) (_node *Pending
 	}
 	if _u.mutation.AccountIDCleared() {
 		_spec.ClearField(pendinglogentry.FieldAccountID, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.ActingForID(); ok {
+		_spec.SetField(pendinglogentry.FieldActingForID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedActingForID(); ok {
+		_spec.AddField(pendinglogentry.FieldActingForID, field.TypeInt64, value)
+	}
+	if _u.mutation.ActingForIDCleared() {
+		_spec.ClearField(pendinglogentry.FieldActingForID, field.TypeInt64)
 	}
 	if value, ok := _u.mutation.ActorRole(); ok {
 		_spec.SetField(pendinglogentry.FieldActorRole, field.TypeString, value)

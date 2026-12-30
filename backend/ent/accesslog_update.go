@@ -55,6 +55,33 @@ func (_u *AccessLogUpdate) ClearAccountID() *AccessLogUpdate {
 	return _u
 }
 
+// SetActingForID sets the "acting_for_id" field.
+func (_u *AccessLogUpdate) SetActingForID(v int64) *AccessLogUpdate {
+	_u.mutation.ResetActingForID()
+	_u.mutation.SetActingForID(v)
+	return _u
+}
+
+// SetNillableActingForID sets the "acting_for_id" field if the given value is not nil.
+func (_u *AccessLogUpdate) SetNillableActingForID(v *int64) *AccessLogUpdate {
+	if v != nil {
+		_u.SetActingForID(*v)
+	}
+	return _u
+}
+
+// AddActingForID adds value to the "acting_for_id" field.
+func (_u *AccessLogUpdate) AddActingForID(v int64) *AccessLogUpdate {
+	_u.mutation.AddActingForID(v)
+	return _u
+}
+
+// ClearActingForID clears the value of the "acting_for_id" field.
+func (_u *AccessLogUpdate) ClearActingForID() *AccessLogUpdate {
+	_u.mutation.ClearActingForID()
+	return _u
+}
+
 // SetActorRole sets the "actor_role" field.
 func (_u *AccessLogUpdate) SetActorRole(v string) *AccessLogUpdate {
 	_u.mutation.SetActorRole(v)
@@ -272,6 +299,15 @@ func (_u *AccessLogUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.AccountIDCleared() {
 		_spec.ClearField(accesslog.FieldAccountID, field.TypeInt64)
 	}
+	if value, ok := _u.mutation.ActingForID(); ok {
+		_spec.SetField(accesslog.FieldActingForID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedActingForID(); ok {
+		_spec.AddField(accesslog.FieldActingForID, field.TypeInt64, value)
+	}
+	if _u.mutation.ActingForIDCleared() {
+		_spec.ClearField(accesslog.FieldActingForID, field.TypeInt64)
+	}
 	if value, ok := _u.mutation.ActorRole(); ok {
 		_spec.SetField(accesslog.FieldActorRole, field.TypeString, value)
 	}
@@ -355,6 +391,33 @@ func (_u *AccessLogUpdateOne) AddAccountID(v int64) *AccessLogUpdateOne {
 // ClearAccountID clears the value of the "account_id" field.
 func (_u *AccessLogUpdateOne) ClearAccountID() *AccessLogUpdateOne {
 	_u.mutation.ClearAccountID()
+	return _u
+}
+
+// SetActingForID sets the "acting_for_id" field.
+func (_u *AccessLogUpdateOne) SetActingForID(v int64) *AccessLogUpdateOne {
+	_u.mutation.ResetActingForID()
+	_u.mutation.SetActingForID(v)
+	return _u
+}
+
+// SetNillableActingForID sets the "acting_for_id" field if the given value is not nil.
+func (_u *AccessLogUpdateOne) SetNillableActingForID(v *int64) *AccessLogUpdateOne {
+	if v != nil {
+		_u.SetActingForID(*v)
+	}
+	return _u
+}
+
+// AddActingForID adds value to the "acting_for_id" field.
+func (_u *AccessLogUpdateOne) AddActingForID(v int64) *AccessLogUpdateOne {
+	_u.mutation.AddActingForID(v)
+	return _u
+}
+
+// ClearActingForID clears the value of the "acting_for_id" field.
+func (_u *AccessLogUpdateOne) ClearActingForID() *AccessLogUpdateOne {
+	_u.mutation.ClearActingForID()
 	return _u
 }
 
@@ -604,6 +667,15 @@ func (_u *AccessLogUpdateOne) sqlSave(ctx context.Context) (_node *AccessLog, er
 	}
 	if _u.mutation.AccountIDCleared() {
 		_spec.ClearField(accesslog.FieldAccountID, field.TypeInt64)
+	}
+	if value, ok := _u.mutation.ActingForID(); ok {
+		_spec.SetField(accesslog.FieldActingForID, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedActingForID(); ok {
+		_spec.AddField(accesslog.FieldActingForID, field.TypeInt64, value)
+	}
+	if _u.mutation.ActingForIDCleared() {
+		_spec.ClearField(accesslog.FieldActingForID, field.TypeInt64)
 	}
 	if value, ok := _u.mutation.ActorRole(); ok {
 		_spec.SetField(accesslog.FieldActorRole, field.TypeString, value)

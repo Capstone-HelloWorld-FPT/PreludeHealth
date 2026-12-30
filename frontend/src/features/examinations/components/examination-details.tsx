@@ -196,7 +196,7 @@ export function ExaminationDetails({
       </ul>
       {unknown.length > 0 && (
         <p className="border-t px-3 py-2 text-sm text-muted-foreground">
-          Chưa rõ: {unknown.map(({ label }) => label).join("; ")}
+          Chưa rõ: {unknown.map(({ label }) => label).join(" · ")}
         </p>
       )}
     </details>
