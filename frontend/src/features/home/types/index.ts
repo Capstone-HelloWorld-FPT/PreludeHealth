@@ -471,6 +471,14 @@ export type Complaint = {
     reroute_reason: string | null
     answering_role: AnsweringRole
     sent_at: string
+    handling?: {
+      answerers: Array<{ name: string; is_system_account: boolean }>
+      main_doctor: string | null
+      is_patient_sender: boolean
+      is_phone_from_record: boolean
+      can_open_record: boolean
+      recorded_by: string | null
+    }
   }
 }
 

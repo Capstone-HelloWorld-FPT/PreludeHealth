@@ -67,6 +67,7 @@ type ComplaintDetailsDTO struct {
 	RerouteReason    *string          `json:"reroute_reason" doc:"The sender gets it only if it was written for them to read"`
 	AnsweringRole    string           `json:"answering_role" enum:"head,second_approver,admin,nobody" doc:"Who answers it, or did. Nobody in the application when a letter does"`
 	SentAt           time.Time        `json:"sent_at" doc:"When it was sent, or recorded at the desk"`
+	Handling         *HandlingDTO     `json:"handling,omitempty" doc:"Only when somebody else than the sender opens it"`
 }
 
 type complaintBody struct {

@@ -30,12 +30,18 @@ function answer(details: Details) {
   ])
 }
 
-function historyOf(complaint: Complaint, showsReasons: boolean) {
+function historyOf(
+  complaint: Complaint,
+  showsReasons: boolean,
+  recordedBy?: string | null
+) {
   const { details } = complaint
   if (!details) return []
 
   const entries = [
-    timelineEntry(channelNames[complaint.channel], details.sent_at, []),
+    timelineEntry(channelNames[complaint.channel], details.sent_at, [
+      recordedBy && `Người ghi: ${recordedBy}`,
+    ]),
   ]
   if (details.acknowledged_at) entries.push(acknowledgement(details))
   if (details.rerouted_at) {
@@ -68,14 +74,18 @@ function historyOf(complaint: Complaint, showsReasons: boolean) {
 export function ComplaintHistory({
   complaint,
   showsReasons = true,
+  label = "Các bước đã qua",
+  recordedBy,
 }: {
   complaint: Complaint
   showsReasons?: boolean
+  label?: string
+  recordedBy?: string | null
 }) {
   return (
     <Timeline
-      label="Các bước đã qua"
-      entries={historyOf(complaint, showsReasons)}
+      label={label}
+      entries={historyOf(complaint, showsReasons, recordedBy)}
     />
   )
 }

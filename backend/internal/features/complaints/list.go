@@ -124,6 +124,11 @@ func (f *Feature) show(ctx context.Context, acc *ent.Account, in *rest.ID) (*res
 	if err != nil {
 		return nil, err
 	}
+	if details := out[0].Details; details != nil && !v.isSender(filed) {
+		if err := f.describeForHandler(ctx, acc, filed, details); err != nil {
+			return nil, err
+		}
+	}
 	return rest.OK(complaintBody{out[0]})
 }
 

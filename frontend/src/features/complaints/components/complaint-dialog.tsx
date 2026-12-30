@@ -12,7 +12,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import {
-  Fact,
   Loaded,
   complaintCategoryLabels,
   formatShortDay,
@@ -21,14 +20,9 @@ import type { Complaint, ComplaintAction } from "@/features/home"
 
 import { complaintQueries } from "../api/complaints"
 import { ActionForm } from "./complaint-actions"
+import { ComplaintDeadlines } from "./complaint-deadlines"
 import { ComplaintDetails } from "./complaint-details"
 import { ComplaintProgress } from "./complaint-progress"
-
-const channelLabels: Record<Complaint["channel"], string> = {
-  app: "Trong ứng dụng",
-  counter: "Tại quầy",
-  phone: "Điện thoại",
-}
 
 const actionLabels: Record<ComplaintAction, string> = {
   acknowledge: "Ghi đã báo người gửi",
@@ -74,27 +68,14 @@ function OpenedComplaint({
   onDone: () => void
 }) {
   const [action, setAction] = useState<ComplaintAction | null>(null)
-  const { details, actions, extended_due_on } = complaint
+  const { details, actions } = complaint
 
   return (
     <>
-      <ComplaintProgress complaint={complaint} />
-      <dl className="grid grid-cols-2 gap-3">
-        <Fact label="Nhận qua">{channelLabels[complaint.channel]}</Fact>
-        {complaint.status === "received" && (
-          <Fact label="Hạn báo cho người gửi là đã nhận">
-            {formatShortDay(complaint.ack_due_on)}
-          </Fact>
-        )}
-        <Fact label="Hạn trả lời">
-          {formatShortDay(complaint.answer_due_on)}
-        </Fact>
-        {extended_due_on && (
-          <Fact label="Hạn trả lời mới">{formatShortDay(extended_due_on)}</Fact>
-        )}
-      </dl>
+      <ComplaintProgress complaint={complaint} withDates={false} />
+      <ComplaintDeadlines complaint={complaint} />
       {details ? (
-        <ComplaintDetails details={details} />
+        <ComplaintDetails complaint={complaint} />
       ) : (
         <p className="text-muted-foreground">
           Chỉ người trả lời xem được nội dung.

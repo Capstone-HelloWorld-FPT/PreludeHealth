@@ -169,12 +169,7 @@ func (f *Feature) get(ctx context.Context, acc *ent.Account, in *rest.ID) (*rest
 	if err != nil {
 		return nil, err
 	}
-	actor, err := f.Require(ctx, acc, p, "patient", p.ID,
-		care.Party{Relation: care.MainDoctor, Permission: rbac.RoadmapsView},
-		care.Party{Relation: care.CoveringDoctor, Permission: rbac.RoadmapsView},
-		care.Party{Relation: care.Therapist, Permission: rbac.RoadmapsView},
-		care.Party{Relation: care.CoveringTherapist, Permission: rbac.RoadmapsView},
-		care.Party{Relation: care.Staff, Permission: rbac.PatientsView})
+	actor, err := f.Require(ctx, acc, p, "patient", p.ID, care.RecordOpeners...)
 	if err != nil {
 		return nil, err
 	}

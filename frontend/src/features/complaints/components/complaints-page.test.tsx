@@ -82,10 +82,61 @@ it("shows only the deadlines of a complaint that somebody else answers", async (
   expect(
     await within(dialog).findByText("Chỉ người trả lời xem được nội dung.")
   ).toBeInTheDocument()
-  expect(within(dialog).queryByText("Người gửi")).not.toBeInTheDocument()
+  expect(
+    within(dialog).queryByText("Người gửi khiếu nại")
+  ).not.toBeInTheDocument()
   expect(
     within(dialog).queryByRole("button", { name: "Trả lời khiếu nại" })
   ).not.toBeInTheDocument()
+})
+
+it("shows the handler who may answer, who it is about and what happened", async () => {
+  const answerable: Complaint = {
+    ...reduced,
+    answer_due_on: "2099-01-14",
+    status: "acknowledged",
+    details: {
+      ...details,
+      patient: {
+        id: "p",
+        full_name: "Child Patient",
+        date_of_birth: "2000-01-01",
+      },
+      acknowledged_at: "2026-01-06T02:00:00Z",
+      acknowledged_by: "Front Desk",
+      acknowledged_via: "phone",
+      handling: {
+        answerers: [
+          { name: "Head Doctor", is_system_account: false },
+          { name: "Top Admin", is_system_account: true },
+        ],
+        main_doctor: "Main Doctor",
+        is_patient_sender: false,
+        is_phone_from_record: false,
+        can_open_record: true,
+        recorded_by: "Front Desk Writer",
+      },
+    },
+  }
+  open("complaints.clinical.answer", answerable)
+
+  const dialog = await openFirst()
+  expect(
+    await within(dialog).findByText(/Trưởng khoa: Head Doctor/)
+  ).toHaveTextContent("Top Admin")
+  expect(within(dialog).getByText(/còn \d+ ngày/)).toBeInTheDocument()
+  expect(
+    within(dialog).getByText(/Child Patient, \d+ tuổi/)
+  ).toBeInTheDocument()
+  expect(within(dialog).getByText("Main Doctor")).toBeInTheDocument()
+  expect(
+    within(dialog).getByRole("link", { name: "Mở hồ sơ người bệnh" })
+  ).toHaveAttribute("href", "/patients/p")
+
+  const history = within(dialog).getByRole("list", { name: "Quá trình xử lý" })
+  const entries = within(history).getAllByRole("listitem")
+  expect(entries[0]).toHaveTextContent("Người ghi: Front Desk Writer")
+  expect(entries[1]).toHaveTextContent("Phòng khám đã nhận")
 })
 
 it("lets only the reception record a complaint", async () => {
