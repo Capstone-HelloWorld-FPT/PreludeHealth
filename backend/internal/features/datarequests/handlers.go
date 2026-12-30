@@ -27,6 +27,10 @@ func (f *Feature) mainDoctorsOf(ctx context.Context, db *ent.Client, rows ...*en
 			patientIDs = append(patientIDs, care.Or0(filed.PatientID))
 		}
 	}
+	return f.doctorsOfPatients(ctx, db, patientIDs...)
+}
+
+func (f *Feature) doctorsOfPatients(ctx context.Context, db *ent.Client, patientIDs ...uuid.UUID) (mainDoctors, error) {
 	doctors := mainDoctors{}
 	if len(patientIDs) == 0 {
 		return doctors, nil
@@ -63,9 +67,16 @@ func withoutParties(filed *ent.DataRequest, ids []int64) []int64 {
 	return slices.DeleteFunc(slices.Clone(ids), func(id int64) bool { return isParty(id, filed) })
 }
 
+func mainDoctorOf(filed *ent.DataRequest, doctors mainDoctors) *int64 {
+	ids := withoutParties(filed, doctors[care.Or0(filed.PatientID)])
+	if filed.Handler != datarequest.HandlerMainDoctor || len(ids) == 0 {
+		return nil
+	}
+	return &ids[0]
+}
+
 func handlerRole(filed *ent.DataRequest, doctors mainDoctors) string {
-	isWithoutMainDoctor := len(withoutParties(filed, doctors[care.Or0(filed.PatientID)])) == 0
-	if filed.Handler == datarequest.HandlerMainDoctor && isWithoutMainDoctor {
+	if filed.Handler == datarequest.HandlerMainDoctor && mainDoctorOf(filed, doctors) == nil {
 		return "head"
 	}
 	return string(filed.Handler)

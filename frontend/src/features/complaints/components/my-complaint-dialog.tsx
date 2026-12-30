@@ -16,7 +16,7 @@ import { ComplaintHistory } from "./complaint-history"
 import { ComplaintProgress } from "./complaint-progress"
 import {
   categoryDescriptions,
-  channelWays,
+  channelNames,
   whatHappensNow,
   wishText,
 } from "./complaint-words"
@@ -81,18 +81,17 @@ function OpenedComplaint({
             {categoryDescriptions[complaint.category]}
             {details.is_about_head && ". Khiếu nại này về chính Trưởng khoa"}
           </Fact>
-          <Fact label="Cách khiếu nại">
-            {channelWays[complaint.channel]}, {formatMoment(details.sent_at)}
+          <Fact label="Gửi khiếu nại qua">
+            {channelNames[complaint.channel]}, lúc{" "}
+            {formatMoment(details.sent_at)}
           </Fact>
-          <Fact label="Cách bạn muốn nhận câu trả lời">
-            {wishText(
-              details.wanted_via,
-              details.wanted_contact,
-              "Bạn chưa chọn"
-            )}
-            {isLetterInstead &&
-              ". Khiếu nại này được trả lời bằng văn bản, khác với cách bạn chọn."}
-          </Fact>
+          {details.wanted_via && (
+            <Fact label="Nhận câu trả lời qua">
+              {wishText(details.wanted_via, details.wanted_contact)}
+              {isLetterInstead &&
+                ". Khiếu nại này được trả lời bằng văn bản, khác với cách bạn chọn."}
+            </Fact>
+          )}
           <Fact label="Nội dung khiếu nại">{details.content}</Fact>
         </dl>
       </DialogSection>
@@ -157,7 +156,7 @@ function WhileOpen({
         </Fact>
       )}
       {details.extension_reason && (
-        <Fact label="Vì sao phòng khám hẹn ngày mới">
+        <Fact label="Vì sao phòng khám dời hạn">
           {details.extension_reason}
         </Fact>
       )}
@@ -168,7 +167,7 @@ function WhileOpen({
       )}
       {!complaint.is_overdue && (
         <Fact label="Nếu phòng khám trả lời trễ">
-          Phòng khám phải báo bạn lý do và ngày trả lời mới.
+          Phòng khám phải báo bạn lý do và hạn trả lời mới.
         </Fact>
       )}
     </dl>

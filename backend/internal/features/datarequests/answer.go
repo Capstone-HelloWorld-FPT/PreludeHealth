@@ -53,20 +53,20 @@ func (f *Feature) extend(ctx context.Context, acc *ent.Account, in *ExtendInput)
 			return errAnswered()
 		}
 		if isExtended {
-			return rest.Refuse("already_extended", "Mỗi yêu cầu chỉ được gia hạn một lần.")
+			return rest.Refuse("already_extended", "Mỗi yêu cầu chỉ được dời hạn một lần.")
 		}
 		if f.IsOverdue(filed.DueOn) {
-			return rest.Refuse("overdue", "Đã quá hạn nên không gia hạn được. Hãy trả lời ngay.")
+			return rest.Refuse("overdue", "Đã quá hạn nên không dời hạn được. Hãy trả lời ngay.")
 		}
 		latest, err := latestExtensionOn(ctx, f.Clinic, s.db, filed.Kind, filed.DueOn)
 		if err != nil {
 			return err
 		}
 		if !newDueOn.After(filed.DueOn) {
-			return rest.Invalid("new_due_on", "Ngày mới phải sau hạn hiện tại.")
+			return rest.Invalid("new_due_on", "Hạn mới phải sau hạn hiện tại.")
 		}
 		if newDueOn.After(latest) {
-			return rest.Invalid("new_due_on", "Ngày mới vượt quá thời gian được gia hạn.")
+			return rest.Invalid("new_due_on", "Hạn mới vượt quá thời gian được dời.")
 		}
 		if err := checkToldVia(ctx, s.db, filed, in.Body.ToldVia); err != nil {
 			return err
@@ -83,8 +83,8 @@ func (f *Feature) extend(ctx context.Context, acc *ent.Account, in *ExtendInput)
 			return err
 		}
 		return f.Tell(ctx, s.db, care.Notice{
-			Type: "data_request.extended", Title: "Yêu cầu về dữ liệu của bạn cần thêm thời gian",
-			Body: "Mở ứng dụng để xem ngày mới và lý do.",
+			Type: "data_request.extended", Title: "Phòng khám dời hạn làm xong yêu cầu của bạn",
+			Body: "Mở ứng dụng để xem hạn mới và lý do.",
 		}, care.Or0(filed.RequesterAccountID))
 	})
 }

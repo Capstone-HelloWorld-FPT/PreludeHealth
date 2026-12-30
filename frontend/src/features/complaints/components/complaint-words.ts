@@ -17,17 +17,18 @@ export const channelWays: Record<Complaint["channel"], string> = {
   phone: "Qua điện thoại",
 }
 
-export function wishText(
-  via: ToldVia | null | undefined,
-  contact: string | null | undefined,
-  notChosen: string
-) {
-  if (!via) return notChosen
-  if (via === "app") return channelWays.app
-  if (via === "phone") return `Gọi điện thoại tới số ${contact}`
+export const channelNames: Record<Complaint["channel"], string> = {
+  app: "Ứng dụng",
+  counter: "Quầy lễ tân",
+  phone: "Điện thoại",
+}
+
+export function wishText(via: ToldVia, contact: string | null | undefined) {
+  if (via === "app") return "Ứng dụng"
+  if (via === "phone") return `Điện thoại ${contact}`
   return contact
-    ? `Bằng văn bản, gửi tới: ${contact}`
-    : "Bằng văn bản, đến nhận tại quầy lễ tân"
+    ? `Văn bản, gửi tới: ${contact}`
+    : "Văn bản, đến nhận tại quầy lễ tân"
 }
 
 export const answeringNames: Record<AnsweringRole, string> = {
@@ -64,7 +65,7 @@ export function whatHappensNow(complaint: Complaint) {
   if (status === "answered") return "Phòng khám đã trả lời khiếu nại này."
   if (isOverdue) {
     const missed = formatShortDay(complaintDue(complaint)!)
-    return `Phòng khám đã trễ hạn ngày ${missed} và phải báo bạn lý do cùng ngày trả lời mới.`
+    return `Phòng khám đã trễ hạn ngày ${missed} và phải báo bạn lý do cùng hạn trả lời mới.`
   }
 
   const due = formatShortDay(
@@ -76,7 +77,7 @@ export function whatHappensNow(complaint: Complaint) {
   }
   const answerer = role ? answeringNames[role] : "Phòng khám"
   if (complaint.extended_due_on) {
-    return `${answerer} cần thêm thời gian và hẹn trả lời bạn chậm nhất ngày ${due}.`
+    return `${answerer} dời hạn trả lời tới ngày ${due}.`
   }
   if (status === "received") {
     const ackDue = formatShortDay(complaint.ack_due_on)

@@ -39,7 +39,7 @@ function handlerChange(details: Details) {
 
 function extension(details: Details, newDue: string) {
   return timelineEntry(
-    `Hẹn lại ngày làm xong: ${formatShortDay(newDue)}`,
+    `Phòng khám dời hạn làm xong tới ngày ${formatShortDay(newDue)}`,
     details.extended_at,
     [reasonLine(details.extension_reason)],
     details.extended_at ?? details.answered_at ?? afterEverything

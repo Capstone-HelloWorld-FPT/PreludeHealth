@@ -79,6 +79,7 @@ type DataRequestDetailsDTO struct {
 	HandlerChangedByTitle *care.Title      `json:"handler_changed_by_title" enum:"head,second_approver,doctor,therapist,reception,admin"`
 	HandlerReason         *string          `json:"handler_reason" doc:"The requester gets it only if it was written for them to read"`
 	HandlerRole           string           `json:"handler_role" enum:"reception,main_doctor,head,admin" doc:"Who handles it now. The head does when there is no main doctor"`
+	MainDoctor            *string          `json:"main_doctor" doc:"Their name today, only while handler_role is main_doctor"`
 	SentAt                time.Time        `json:"sent_at" doc:"When it was sent, or recorded at the desk"`
 
 	Kept     []KeptPartDTO `json:"kept" doc:"What an erasure leaves and why"`

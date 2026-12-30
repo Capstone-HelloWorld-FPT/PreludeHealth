@@ -7,6 +7,7 @@ import type { DataRequest, DataRequestKind } from "@/features/home"
 export type AskablePatient = {
   patient: { id: string; full_name: string }
   requester_kind: "patient" | "representative"
+  main_doctor?: string | null
 }
 
 export type Deadlines = {

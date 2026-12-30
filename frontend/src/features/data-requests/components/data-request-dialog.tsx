@@ -7,17 +7,21 @@ import {
   Fact,
   Loaded,
   ScrollingDialog,
+  StepBar,
   dataRequestAboutLabels,
   dataRequestKindLabels,
   dataRequestStatusLabels,
+  formatMoment,
   formatShortDay,
+  timeLeft,
 } from "@/features/home"
 import type { DataRequest, DataRequestAction } from "@/features/home"
 
 import { dataRequestQueries } from "../api/data-requests"
 import { ActionForm } from "./data-request-actions"
 import { DataRequestDetails } from "./data-request-details"
-import { channelWays } from "./data-request-words"
+import { stepsOf } from "./data-request-steps"
+import { asMainDoctor, channelNames, mainDoctorOf } from "./data-request-words"
 
 export const handlerLabels: Record<DataRequest["handler"], string> = {
   reception: "Lễ tân",
@@ -26,10 +30,10 @@ export const handlerLabels: Record<DataRequest["handler"], string> = {
 }
 
 const actionLabels: Record<DataRequestAction, string> = {
-  acknowledge: "Báo cách xử lý",
+  acknowledge: "Báo người gửi cách xử lý",
   answer: "Trả lời yêu cầu",
-  reassign: "Chuyển người xử lý",
-  extend: "Hẹn ngày làm xong mới",
+  reassign: "Chuyển cho người khác xử lý",
+  extend: "Dời hạn làm xong",
 }
 
 export function DataRequestDialog({
@@ -87,10 +91,19 @@ function OpenedRequest({
   action: DataRequestAction | null
   onDone: () => void
 }) {
-  const { details, extended_due_on } = request
+  const { details, extended_due_on, status } = request
+  const doctor = mainDoctorOf(request)
+  const isOpen = status !== "answered"
+  const dated = (day: string, isPending: boolean) =>
+    isPending ? `${formatShortDay(day)}, ${timeLeft(day)}` : formatShortDay(day)
 
   return (
     <>
+      <StepBar
+        label="Tiến trình yêu cầu"
+        steps={stepsOf(request).map(({ label, state }) => ({ label, state }))}
+        isOverdue={request.is_overdue}
+      />
       <dl className="grid grid-cols-2 gap-3">
         <Fact label="Tình trạng">
           {dataRequestStatusLabels[request.status]}
@@ -102,17 +115,20 @@ function OpenedRequest({
           {dataRequestAboutLabels[request.about]}
         </Fact>
         <Fact label="Người xử lý yêu cầu">
-          {handlerLabels[request.handler]}
+          {doctor ? asMainDoctor(doctor) : handlerLabels[request.handler]}
         </Fact>
-        <Fact label="Cách yêu cầu">{channelWays[request.channel]}</Fact>
+        <Fact label="Gửi yêu cầu qua">
+          {channelNames[request.channel]}
+          {details && `, lúc ${formatMoment(details.sent_at)}`}
+        </Fact>
         <Fact label="Hạn báo cho người yêu cầu cách xử lý">
-          {formatShortDay(request.ack_due_on)}
+          {dated(request.ack_due_on, status === "received")}
         </Fact>
-        <Fact label="Hạn làm xong">{formatShortDay(request.due_on)}</Fact>
+        <Fact label="Hạn làm xong">
+          {dated(request.due_on, isOpen && !extended_due_on)}
+        </Fact>
         {extended_due_on && (
-          <Fact label="Hạn làm xong mới">
-            {formatShortDay(extended_due_on)}
-          </Fact>
+          <Fact label="Hạn làm xong mới">{dated(extended_due_on, isOpen)}</Fact>
         )}
       </dl>
       {details ? (

@@ -1,6 +1,10 @@
 package api_test
 
-import "testing"
+import (
+	"testing"
+
+	"preludehealth/backend/ent/assignment"
+)
 
 func TestARequesterReadsWhyTheirRequestWasPassedOn(t *testing.T) {
 	d := newDataDesk(t)
@@ -75,6 +79,26 @@ func TestARequesterIsToldTheHeadHandlesItWithoutAMainDoctor(t *testing.T) {
 	d.takeAwayPermissions(p.doctor)
 
 	d.get(p.account, "/api/me/data-requests").want(200).is("data_requests.0.details.handler_role", "head")
+}
+
+func TestTheMainDoctorIsNamedWhileTheRequestIsTheirs(t *testing.T) {
+	d := newDataDesk(t)
+	p := d.deciding()
+	d.named(p.doctor, "Minh")
+	id := d.sent(p.account, p.asks("access", "clinical"))
+	mine := func() response { return d.get(p.account, "/api/me/data-requests").want(200) }
+
+	mine().is("data_requests.0.details.main_doctor", "Minh Phạm")
+	d.get(p.account, "/api/me/data-requests/options").want(200).is("patients.0.main_doctor", "Minh Phạm")
+
+	other := d.doctor()
+	d.named(other, "Khánh")
+	d.db.Assignment.Update().Where(assignment.EpisodeIDEQ(p.episode)).SetEndedAt(d.clinic.Now()).ExecX(ctx)
+	d.db.Assignment.Create().SetEpisodeID(p.episode).SetDoctorID(other.id).SetCreatedBy(other.id).ExecX(ctx)
+	mine().is("data_requests.0.details.main_doctor", "Khánh Phạm")
+
+	d.put(other, dataRequestPath(id, "/handler"), passedOn("administrative", "admin")).want(204)
+	mine().is("data_requests.0.details.main_doctor", nil)
 }
 
 func TestASenderLearnsTheDeadlinesBeforeSending(t *testing.T) {

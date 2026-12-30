@@ -72,7 +72,7 @@ function historyOf(
   if (complaint.extended_due_on) {
     entries.push(
       timelineEntry(
-        `Hẹn lại ngày trả lời: ${formatShortDay(complaint.extended_due_on)}`,
+        `Phòng khám dời hạn trả lời tới ngày ${formatShortDay(complaint.extended_due_on)}`,
         details.extended_at,
         [reasonLine(showsReasons && details.extension_reason)],
         details.extended_at ?? details.answered_at ?? afterEverything

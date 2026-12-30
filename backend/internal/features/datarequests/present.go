@@ -54,8 +54,8 @@ func (f *Feature) toDTOs(ctx context.Context, v viewer, rows []*ent.DataRequest)
 
 	var handlerIDs []int64
 	for _, filed := range rows {
-		handlerIDs = append(handlerIDs,
-			care.Or0(filed.AcknowledgedBy), care.Or0(filed.HandlerChangedBy), care.Or0(filed.AnsweredBy))
+		handlerIDs = append(handlerIDs, care.Or0(filed.AcknowledgedBy), care.Or0(filed.HandlerChangedBy),
+			care.Or0(filed.AnsweredBy), care.Or0(mainDoctorOf(filed, doctors)))
 	}
 	handlers, err := care.LoadPeople(ctx, f.DB, handlerIDs, nil)
 	if err != nil {
@@ -71,6 +71,7 @@ func (f *Feature) toDTOs(ctx context.Context, v viewer, rows []*ent.DataRequest)
 			details.AcknowledgedBy = handlers.Name(filed.AcknowledgedBy)
 			details.HandlerChangedBy = handlers.Name(filed.HandlerChangedBy)
 			details.AnsweredBy = handlers.Name(filed.AnsweredBy)
+			details.MainDoctor = handlers.Name(mainDoctorOf(filed, doctors))
 			if err := titleActors(ctx, titles, filed, details); err != nil {
 				return nil, err
 			}

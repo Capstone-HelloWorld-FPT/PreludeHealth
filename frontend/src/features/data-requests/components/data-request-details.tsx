@@ -61,9 +61,7 @@ export function DataRequestDetails({
         )}
         {details.extension_reason && (
           <div className="col-span-2">
-            <Fact label="Lý do hẹn ngày làm xong mới">
-              {details.extension_reason}
-            </Fact>
+            <Fact label="Lý do dời hạn">{details.extension_reason}</Fact>
           </div>
         )}
         {details.handler_reason && (

@@ -17,6 +17,17 @@ export const channelWays: Record<DataRequest["channel"], string> = {
   counter: "Tại quầy",
 }
 
+export const channelNames: Record<DataRequest["channel"], string> = {
+  app: "Ứng dụng",
+  counter: "Quầy lễ tân",
+}
+
+export const asMainDoctor = (name: string) => `${name} (bác sĩ phụ trách chính)`
+
+export function mainDoctorOf({ details }: DataRequest) {
+  return details?.handler_role === "main_doctor" ? details.main_doctor : null
+}
+
 const deskReaders = "Lễ tân và Quản trị của phòng khám"
 
 const mainDoctorOrHead = "Bác sĩ chính của người bệnh, chưa có thì Trưởng khoa"
@@ -30,16 +41,20 @@ const formAnswerers: Record<DataRequestAbout, string> = {
 
 export function receiverOf(
   about: DataRequestAbout,
-  handler?: DataRequestHandlerRole
+  handler?: DataRequestHandlerRole,
+  doctor?: string | null
 ) {
   if (about !== "clinical") return deskReaders
+  if (doctor) return asMainDoctor(doctor)
   return handler ? handlerRoleNames[handler] : mainDoctorOrHead
 }
 
 export function answererOf(
   about: DataRequestAbout,
-  handler?: DataRequestHandlerRole
+  handler?: DataRequestHandlerRole,
+  doctor?: string | null
 ) {
+  if (doctor) return asMainDoctor(doctor)
   return handler ? handlerRoleNames[handler] : formAnswerers[about]
 }
 
@@ -59,12 +74,14 @@ export function whatHappensNow(request: DataRequest) {
   }
 
   const due = formatShortDay(request.extended_due_on ?? request.due_on)
+  const doctor = mainDoctorOf(request)
+  const who = doctor ? `Bác sĩ ${doctor}` : "phòng khám"
   if (status === "received") {
     const ackDue = formatShortDay(request.ack_due_on)
-    return `Bước tiếp theo: phòng khám báo cho bạn sẽ làm thế nào, chậm nhất ngày ${ackDue}.`
+    return `Bước tiếp theo: ${who} báo cho bạn sẽ làm thế nào, chậm nhất ngày ${ackDue}.`
   }
   if (request.extended_due_on) {
-    return `Phòng khám cần thêm thời gian và hẹn làm xong chậm nhất ngày ${due}.`
+    return `Phòng khám dời hạn làm xong tới ngày ${due}.`
   }
-  return `Bước tiếp theo: phòng khám làm xong và trả lời bạn chậm nhất ngày ${due}.`
+  return `Bước tiếp theo: ${who} làm xong và trả lời bạn chậm nhất ngày ${due}.`
 }

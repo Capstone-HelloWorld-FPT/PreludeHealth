@@ -3,12 +3,14 @@ import type { FormEvent } from "react"
 
 import { Button } from "@/components/ui/button"
 import { DialogFooter } from "@/components/ui/dialog"
+import { cn } from "@/lib/utils"
 import {
   FormError,
   TextField,
   useChange,
   ScrollingDialog,
   checkFields,
+  popupFields,
 } from "@/features/home"
 import type { ComplaintCategory } from "@/features/home"
 
@@ -59,7 +61,11 @@ export function SendComplaintDialog({
       }
       onClose={onClose}
     >
-      <form className="space-y-4" noValidate onSubmit={submit}>
+      <form
+        className={cn("space-y-4", popupFields)}
+        noValidate
+        onSubmit={submit}
+      >
         <CategoryFields
           category={category}
           aboutHead={aboutHead}

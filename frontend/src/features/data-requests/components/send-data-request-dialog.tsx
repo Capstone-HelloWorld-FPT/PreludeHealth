@@ -4,12 +4,14 @@ import type { FormEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { DialogFooter } from "@/components/ui/dialog"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { cn } from "@/lib/utils"
 import {
   FormError,
   Labelled,
   useChange,
   ScrollingDialog,
   checkFields,
+  popupFields,
 } from "@/features/home"
 
 import type { AskOptions } from "../api/data-requests"
@@ -68,7 +70,11 @@ export function SendDataRequestDialog({
       }
       onClose={onClose}
     >
-      <form className="space-y-4" noValidate onSubmit={submit}>
+      <form
+        className={cn("space-y-4", popupFields)}
+        noValidate
+        onSubmit={submit}
+      >
         <Labelled label="Yêu cầu về dữ liệu của ai" htmlFor={whoseId}>
           <NativeSelect
             id={whoseId}
@@ -95,6 +101,9 @@ export function SendDataRequestDialog({
           kind={chosen.kind}
           about={chosen.about}
           deadlines={options}
+          doctor={
+            patients.find(({ patient }) => patient.id === whose)?.main_doctor
+          }
         />
         <FormError error={send.error} />
         <DialogFooter>

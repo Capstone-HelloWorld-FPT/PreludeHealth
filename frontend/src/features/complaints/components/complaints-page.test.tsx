@@ -131,6 +131,7 @@ it("shows the handler who may answer, who it is about and what happened", async 
     within(dialog).getByText("Người trả lời khiếu nại")
   ).toBeInTheDocument()
   expect(within(dialog).getByText("Bác sĩ Main Doctor")).toBeInTheDocument()
+  expect(within(dialog).queryByText("Nhận câu trả lời qua")).toBeNull()
   expect(
     within(dialog).getByRole("link", { name: "Mở hồ sơ người bệnh" })
   ).toHaveAttribute("href", "/patients/p")
@@ -310,7 +311,7 @@ it("asks why when the answer goes another way than the sender chose", async () =
 
   const dialog = await openFirst()
   expect(
-    await within(dialog).findByText("Bằng văn bản, đến nhận tại quầy lễ tân")
+    await within(dialog).findByText("Văn bản, đến nhận tại quầy lễ tân")
   ).toBeInTheDocument()
   await userEvent.click(
     within(dialog).getByRole("button", { name: "Trả lời khiếu nại" })
@@ -320,7 +321,7 @@ it("asks why when the answer goes another way than the sender chose", async () =
     within(dialog).queryByLabelText(/Vì sao không trả lời/)
   ).not.toBeInTheDocument()
   await userEvent.click(
-    within(dialog).getByRole("radio", { name: "Gọi điện thoại" })
+    within(dialog).getByRole("radio", { name: "Điện thoại" })
   )
   expect(
     within(dialog).getByText(/chỉ lưu lại là đã trả lời qua điện thoại/)

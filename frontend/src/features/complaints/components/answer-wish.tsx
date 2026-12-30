@@ -61,8 +61,8 @@ export function AnswerWishFields({
       <Choice
         label={
           isForStaff
-            ? "Người khiếu nại muốn nhận câu trả lời bằng cách nào?"
-            : "Bạn muốn nhận câu trả lời bằng cách nào?"
+            ? "Người khiếu nại muốn nhận câu trả lời qua đâu?"
+            : "Bạn muốn nhận câu trả lời qua đâu?"
         }
         required
         isStacked

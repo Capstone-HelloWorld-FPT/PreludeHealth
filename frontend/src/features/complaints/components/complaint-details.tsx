@@ -63,13 +63,11 @@ function People({
       <Fact label="Số điện thoại người gửi">
         {details.sender_phone ?? "Chưa ghi số điện thoại"}
       </Fact>
-      <Fact label="Người gửi muốn nhận câu trả lời">
-        {wishText(
-          details.wanted_via,
-          details.wanted_contact,
-          "Người gửi chưa chọn"
-        )}
-      </Fact>
+      {details.wanted_via && (
+        <Fact label="Nhận câu trả lời qua">
+          {wishText(details.wanted_via, details.wanted_contact)}
+        </Fact>
+      )}
       {handling?.recorded_by && (
         <Fact label="Người ghi lại khiếu nại">
           {titled(handling.recorded_by, handling.recorded_by_title)}

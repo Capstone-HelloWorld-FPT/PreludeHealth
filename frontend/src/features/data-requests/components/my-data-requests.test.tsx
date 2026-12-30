@@ -79,6 +79,22 @@ async function openFirst(mine: DataRequest) {
 const factOf = (dialog: ReturnType<typeof within>, label: string) =>
   dialog.getByText(label, { selector: "dt" }).nextElementSibling
 
+it("names the main doctor who handles an open request", async () => {
+  const dialog = await openFirst({
+    ...request,
+    details: { ...details, main_doctor: "Minh Nguyễn" },
+  })
+
+  expect(
+    dialog.getByText(/^Bước tiếp theo: Bác sĩ Minh Nguyễn làm xong/)
+  ).toBeInTheDocument()
+  for (const label of ["Người nhận yêu cầu", "Người trả lời"]) {
+    expect(factOf(dialog, label)).toHaveTextContent(
+      "Minh Nguyễn (bác sĩ phụ trách chính)"
+    )
+  }
+})
+
 it("says who receives an open request and what they will do", async () => {
   const dialog = await openFirst(request)
 
@@ -135,9 +151,11 @@ it("shows the new due day and why the clinic needs it", async () => {
   })
 
   expect(dialog.getByText("Hạn làm xong mới")).toBeInTheDocument()
-  expect(dialog.getByText("Hẹn lại ngày làm xong: 10/2")).toBeInTheDocument()
+  expect(
+    dialog.getByText("Phòng khám dời hạn làm xong tới ngày 10/2")
+  ).toBeInTheDocument()
   expect(dialog.getAllByText(/The archive is slow/).length).toBeGreaterThan(0)
-  expect(dialog.getByText(/không được gia hạn thêm/)).toBeInTheDocument()
+  expect(dialog.getByText(/không được dời thêm/)).toBeInTheDocument()
 })
 
 it("says why a former representative no longer reads the request", async () => {

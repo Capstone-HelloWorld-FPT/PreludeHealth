@@ -1,14 +1,10 @@
-import { useId, useState } from "react"
+import { useState } from "react"
 
 import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
 import {
   Choice,
-  Labelled,
   StepForm,
   TextField,
-  addDays,
-  clinicToday,
   useChange,
   useToldVia,
 } from "@/features/home"
@@ -20,6 +16,7 @@ import type {
 } from "@/features/home"
 
 import { outcomeLabels } from "./data-request-details"
+import { ExtendForm } from "./extend-form"
 import { ReassignForm } from "./reassign-form"
 
 export type StepProps = {
@@ -60,7 +57,7 @@ export function useStep(
   }
 }
 
-function useToldRequester(
+export function useToldRequester(
   label: string,
   news: "answer" | "date" | "plan",
   { details, channel }: DataRequest
@@ -77,7 +74,7 @@ function AcknowledgeForm(props: StepProps) {
   const { request } = props
   const step = useStep(props, "acknowledgement", "Đã lưu cách xử lý.")
   const toldVia = useToldRequester(
-    "Bạn báo cách xử lý cho người yêu cầu bằng cách nào?",
+    "Người yêu cầu nhận tin qua",
     "plan",
     request
   )
@@ -138,63 +135,11 @@ function AcknowledgeForm(props: StepProps) {
   )
 }
 
-function ExtendForm(props: StepProps) {
-  const { request } = props
-  const step = useStep(props, "extension", "Đã hẹn ngày làm xong mới.")
-  const toldVia = useToldRequester(
-    "Bạn báo ngày mới cho người yêu cầu bằng cách nào?",
-    "date",
-    request
-  )
-  const [reason, setReason] = useState("")
-  const [newDueOn, setNewDueOn] = useState("")
-  const dateId = useId()
-  const afterDue = addDays(request.due_on, 1)
-  const today = clinicToday()
-
-  return (
-    <StepForm
-      error={step.error}
-      isDisabled={step.isPending}
-      submit="Lưu ngày hẹn mới"
-      onSubmit={() =>
-        step.send({ reason, new_due_on: newDueOn, told_via: toldVia.value })
-      }
-    >
-      <Labelled
-        label="Ngày làm xong mới"
-        htmlFor={dateId}
-        hint="Mỗi yêu cầu chỉ được hẹn lại một lần."
-        error="Hãy chọn một ngày sau hạn hiện tại, trong khoảng lịch cho phép."
-      >
-        <Input
-          id={dateId}
-          type="date"
-          required
-          min={afterDue > today ? afterDue : today}
-          max={request.extendable_until ?? undefined}
-          value={newDueOn}
-          onChange={(event) => setNewDueOn(event.target.value)}
-        />
-      </Labelled>
-      <TextField
-        label="Lý do chưa làm xong kịp"
-        hint="Người yêu cầu đọc được lý do này."
-        required
-        error="Hãy nhập lý do chưa làm xong kịp."
-        value={reason}
-        onChange={setReason}
-      />
-      {toldVia.field}
-    </StepForm>
-  )
-}
-
 function AnswerForm(props: StepProps) {
   const { request } = props
   const step = useStep(props, "answer", "Đã ghi câu trả lời.")
   const toldVia = useToldRequester(
-    "Bạn trả lời người yêu cầu bằng cách nào?",
+    "Người yêu cầu nhận kết quả qua",
     "answer",
     request
   )

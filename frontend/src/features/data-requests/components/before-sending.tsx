@@ -9,10 +9,12 @@ export function BeforeSending({
   kind,
   about,
   deadlines,
+  doctor,
 }: {
   kind: DataRequestKind | null
   about: DataRequestAbout | null
   deadlines: Deadlines
+  doctor?: string | null
 }) {
   const id = useId()
   const allowance = deadlines.allowances.find((it) => it.kind === kind)
@@ -34,7 +36,7 @@ export function BeforeSending({
           <li>
             Phòng khám làm xong trong {allowance.answer_days} ngày, cần đơn vị
             khác cùng xử lý thì {allowance.answer_days_with_outside_party} ngày.
-            Được gia hạn một lần, thêm tối đa {allowance.extension_days} ngày,
+            Được dời hạn một lần, thêm tối đa {allowance.extension_days} ngày,
             và phải báo bạn lý do.
           </li>
         ) : (
@@ -48,7 +50,13 @@ export function BeforeSending({
           Phòng khám báo rõ phần nào còn giữ và vì sao.
         </p>
       )}
-      {about && <Receivers about={about} />}
+      {about && (
+        <Receivers
+          about={about}
+          handler={doctor ? "main_doctor" : undefined}
+          doctor={doctor}
+        />
+      )}
     </section>
   )
 }

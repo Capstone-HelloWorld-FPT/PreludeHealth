@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import { DialogFooter } from "@/components/ui/dialog"
+import { cn } from "@/lib/utils"
 
 import { errorMessage } from "../api/home"
 import { checkFields } from "../field-check"
@@ -12,6 +13,9 @@ import type { ToldVia } from "../types"
 import { Choice } from "./choice"
 import { GroupNote } from "./group"
 import { FormError } from "./tasks/parts"
+
+export const popupFields =
+  "[&_[aria-live]]:px-0 [&_[data-field]>label]:px-0 [&_[data-field]>p]:px-0 [&_[role=radiogroup]]:px-0 [&>label]:px-0 [&>p]:px-0"
 
 export function StepForm({
   error,
@@ -31,7 +35,7 @@ export function StepForm({
     if (checkFields(event.currentTarget.elements)) onSubmit()
   }
   return (
-    <form className="space-y-3" noValidate onSubmit={send}>
+    <form className={cn("space-y-3", popupFields)} noValidate onSubmit={send}>
       {children}
       <FormError error={error} />
       <DialogFooter>
@@ -44,9 +48,9 @@ export function StepForm({
 }
 
 export const toldViaLabels: Record<ToldVia, string> = {
-  app: "Qua ứng dụng",
-  phone: "Gọi điện thoại",
-  paper: "Bằng văn bản",
+  app: "Ứng dụng",
+  phone: "Điện thoại",
+  paper: "Văn bản",
 }
 
 export const toldWays: Record<ToldVia, string> = {

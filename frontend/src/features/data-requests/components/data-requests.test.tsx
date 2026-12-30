@@ -137,7 +137,11 @@ const openFirst = async () => {
 }
 
 const requestsOf = (
-  patients: Array<{ id: string; kind: "patient" | "representative" }>
+  patients: Array<{
+    id: string
+    kind: "patient" | "representative"
+    doctor?: string
+  }>
 ) =>
   stubApi({
     [MINE]: pageOf(),
@@ -145,9 +149,10 @@ const requestsOf = (
       body: {
         acknowledge_working_days: 2,
         allowances: [],
-        patients: patients.map(({ id, kind }) => ({
+        patients: patients.map(({ id, kind, doctor }) => ({
           patient: { id, full_name: "Child Patient" },
           requester_kind: kind,
+          main_doctor: doctor,
         })),
       },
     },
@@ -200,6 +205,49 @@ it("sends a correction of the name about the patient that the server offered", a
     about: "administrative",
     details: "The name is misspelt",
   })
+})
+
+it("names the main doctor before a request about their care is sent", async () => {
+  requestsOf([{ id: "p", kind: "patient", doctor: "Minh Nguyễn" }])
+  renderWithClient(<MyDataRequests />)
+
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Gửi yêu cầu" })
+  )
+  const dialog = within(await screen.findByRole("dialog"))
+  await userEvent.click(
+    dialog.getByRole("radio", { name: "Hồ sơ khám và điều trị" })
+  )
+
+  expect(
+    dialog.getAllByText("Minh Nguyễn (bác sĩ phụ trách chính)")
+  ).toHaveLength(2)
+})
+
+it("names the main doctor to staff and counts the days left", async () => {
+  open({
+    ...reduced,
+    about: "clinical",
+    handler: "main_doctor",
+    status: "received",
+    ack_due_on: "2099-01-02",
+    due_on: "2099-01-09",
+    details: {
+      ...details,
+      handler_role: "main_doctor",
+      main_doctor: "Minh Nguyễn",
+    },
+  })
+
+  const dialog = await openFirst()
+  expect(
+    await within(dialog).findByText("Minh Nguyễn (bác sĩ phụ trách chính)")
+  ).toBeInTheDocument()
+  expect(
+    within(dialog).getByRole("list", { name: "Tiến trình yêu cầu" })
+  ).toBeInTheDocument()
+  expect(within(dialog).getByText(/^2\/1, còn \d+ ngày$/)).toBeInTheDocument()
+  expect(within(dialog).getByText(/^9\/1, còn \d+ ngày$/)).toBeInTheDocument()
 })
 
 it("shows only the deadlines of a request that somebody else handles", async () => {
@@ -267,6 +315,6 @@ it("has no button to extend once the server offers none", async () => {
     await within(dialog).findByRole("button", { name: "Trả lời yêu cầu" })
   ).toBeInTheDocument()
   expect(
-    within(dialog).queryByRole("button", { name: "Hẹn ngày làm xong mới" })
+    within(dialog).queryByRole("button", { name: "Dời hạn làm xong" })
   ).not.toBeInTheDocument()
 })

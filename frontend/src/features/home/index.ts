@@ -43,6 +43,7 @@ export { Fact, FormError, Loaded, TextField } from "./components/tasks/parts"
 export {
   LoadFailure,
   StepForm,
+  popupFields,
   toldViaLabels,
   toldWays,
   ToldNote,

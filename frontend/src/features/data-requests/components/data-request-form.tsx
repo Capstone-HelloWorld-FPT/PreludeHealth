@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
 import { DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { cn } from "@/lib/utils"
 import {
   Choice,
   FormError,
@@ -16,6 +17,7 @@ import {
   StillMissing,
   TickField,
   checkFields,
+  popupFields,
 } from "@/features/home"
 import type { Access } from "@/features/home"
 import { PatientPicker, patientQueries } from "@/features/patients"
@@ -78,7 +80,11 @@ export function DataRequestForm({
       description={"Chỉ ghi sau khi đã xem giấy tờ của người đến yêu cầu."}
       onClose={onClose}
     >
-      <form className="space-y-4" noValidate onSubmit={submit}>
+      <form
+        className={cn("space-y-4", popupFields)}
+        noValidate
+        onSubmit={submit}
+      >
         <Choice
           label="Yêu cầu về dữ liệu của ai"
           options={

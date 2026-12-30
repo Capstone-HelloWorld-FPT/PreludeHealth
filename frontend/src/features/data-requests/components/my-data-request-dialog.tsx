@@ -17,7 +17,13 @@ import type { DataRequest } from "@/features/home"
 import { outcomeLabels } from "./data-request-details"
 import { DataRequestHistory } from "./data-request-history"
 import { stepsOf } from "./data-request-steps"
-import { channelWays, whatHappensNow, whoseData } from "./data-request-words"
+import {
+  asMainDoctor,
+  channelNames,
+  mainDoctorOf,
+  whatHappensNow,
+  whoseData,
+} from "./data-request-words"
 import { KeptParts } from "./kept-parts"
 import { Receivers } from "./receivers"
 
@@ -49,10 +55,8 @@ export function MyDataRequestDialog({
       <Receivers
         about={request.about}
         handler={details?.handler_role ?? request.handler}
-        answeredBy={
-          details?.answered_by &&
-          titled(details.answered_by, details.answered_by_title)
-        }
+        doctor={mainDoctorOf(request)}
+        answeredBy={details && answeredBy(details)}
       />
       {!isAnswered && <WhileOpen request={request} />}
       {details ? (
@@ -65,6 +69,12 @@ export function MyDataRequestDialog({
       )}
     </ScrollingDialog>
   )
+}
+
+function answeredBy({ answered_by, answered_by_title, main_doctor }: Details) {
+  if (!answered_by) return null
+  if (answered_by === main_doctor) return asMainDoctor(answered_by)
+  return titled(answered_by, answered_by_title)
 }
 
 function ClinicAnswer({ details }: { details: Details }) {
@@ -116,7 +126,7 @@ function WhileOpen({ request }: { request: DataRequest }) {
         <Fact label="Phòng khám sẽ xử lý thế nào">{details.plan}</Fact>
       )}
       {details?.extension_reason && (
-        <Fact label="Vì sao phòng khám hẹn lại">
+        <Fact label="Vì sao phòng khám dời hạn">
           {details.extension_reason}
         </Fact>
       )}
@@ -128,8 +138,8 @@ function WhileOpen({ request }: { request: DataRequest }) {
       {!request.is_overdue && (
         <Fact label="Nếu phòng khám chưa làm xong kịp">
           {newDue
-            ? "Phòng khám đã gia hạn một lần và không được gia hạn thêm."
-            : "Phòng khám chỉ được gia hạn một lần, trước khi hết hạn, và phải báo bạn lý do."}
+            ? "Phòng khám đã dời hạn một lần và không được dời thêm."
+            : "Phòng khám chỉ được dời hạn một lần, trước khi hết hạn, và phải báo bạn lý do."}
         </Fact>
       )}
     </dl>
@@ -152,8 +162,8 @@ function Matter({
       <DialogSection title="Yêu cầu bạn đã gửi">
         <dl className="space-y-3">
           <Fact label="Dữ liệu của ai">{whoseData(details)}</Fact>
-          <Fact label="Cách yêu cầu">
-            {channelWays[request.channel]}, {formatMoment(details.sent_at)}
+          <Fact label="Gửi yêu cầu qua">
+            {channelNames[request.channel]}, lúc {formatMoment(details.sent_at)}
           </Fact>
           <Fact label="Nội dung yêu cầu">{details.content}</Fact>
         </dl>

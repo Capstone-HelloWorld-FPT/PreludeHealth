@@ -22,7 +22,7 @@ const actionLabels: Record<ComplaintAction, string> = {
   acknowledge: "Ghi là đã báo người gửi",
   answer: "Trả lời khiếu nại",
   reroute: "Đổi loại khiếu nại",
-  extend: "Hẹn ngày trả lời mới",
+  extend: "Dời hạn trả lời",
 }
 
 export function ComplaintDialog({

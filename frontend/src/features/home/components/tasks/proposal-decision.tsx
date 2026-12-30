@@ -78,7 +78,7 @@ export function ProposalDecision({
         <fieldset className="space-y-3">
           <legend className="mb-2 text-xs text-muted-foreground">
             Chọn các thay đổi muốn chấp nhận. Chúng sẽ được đưa vào bản nháp
-            mới; lộ trình đang dùng vẫn giữ nguyên cho đến khi bạn duyệt.
+            mới. Lộ trình đang dùng vẫn giữ nguyên cho đến khi bạn duyệt.
           </legend>
           {proposal.changes.map((change) => (
             <label

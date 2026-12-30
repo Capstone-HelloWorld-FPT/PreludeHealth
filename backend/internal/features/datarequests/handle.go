@@ -187,7 +187,7 @@ var newsOfPassingOn = care.Notice{
 
 func (f *Feature) giveMoreDays(ctx context.Context, s step, update *ent.DataRequestUpdateOne) error {
 	if s.filed.ExtendedDueOn != nil {
-		return rest.Invalid("needs_outside_party", "Yêu cầu đã được gia hạn nên không đổi hạn luật được nữa.")
+		return rest.Invalid("needs_outside_party", "Yêu cầu đã được dời hạn nên không đổi hạn luật được nữa.")
 	}
 	if f.IsOverdue(s.filed.DueOn) {
 		return rest.Refuse("overdue", "Đã quá hạn nên không lùi được hạn. Hãy trả lời ngay.")

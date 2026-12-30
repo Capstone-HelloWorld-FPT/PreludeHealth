@@ -49,7 +49,7 @@ func (f *Feature) extend(ctx context.Context, acc *ent.Account, in *ExtendInput)
 			return errAnswered()
 		}
 		if !newDueOn.After(currentDue(filed)) || newDueOn.Before(f.Today()) {
-			return rest.Invalid("new_due_on", "Ngày trả lời mới phải sau hạn hiện tại và không ở quá khứ.")
+			return rest.Invalid("new_due_on", "Hạn trả lời mới phải sau hạn hiện tại và không ở quá khứ.")
 		}
 		if err := checkToldVia(ctx, db, filed, in.Body.ToldVia); err != nil {
 			return err
@@ -65,8 +65,8 @@ func (f *Feature) extend(ctx context.Context, acc *ent.Account, in *ExtendInput)
 			return err
 		}
 		return f.Tell(ctx, db, care.Notice{
-			Type: "complaint.extended", Title: "Khiếu nại của bạn cần thêm thời gian",
-			Body: "Mở ứng dụng để xem ngày trả lời mới và lý do.",
+			Type: "complaint.extended", Title: "Phòng khám dời hạn trả lời khiếu nại của bạn",
+			Body: "Mở ứng dụng để xem hạn trả lời mới và lý do.",
 		}, care.Or0(filed.SenderAccountID))
 	})
 }

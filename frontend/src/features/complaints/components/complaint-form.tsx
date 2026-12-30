@@ -4,6 +4,7 @@ import type { FormEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { cn } from "@/lib/utils"
 import {
   Choice,
   FormError,
@@ -13,6 +14,7 @@ import {
   useChange,
   ScrollingDialog,
   checkFields,
+  popupFields,
 } from "@/features/home"
 import type { Access, ComplaintCategory } from "@/features/home"
 import { PatientPicker } from "@/features/patients"
@@ -72,7 +74,11 @@ export function ComplaintForm({
       }
       onClose={onClose}
     >
-      <form className="space-y-4" noValidate onSubmit={submit}>
+      <form
+        className={cn("space-y-4", popupFields)}
+        noValidate
+        onSubmit={submit}
+      >
         <Choice
           label="Nhận khiếu nại qua"
           options={{ counter: "Tại quầy", phone: "Điện thoại" }}

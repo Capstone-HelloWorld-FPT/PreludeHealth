@@ -425,6 +425,7 @@ export type DataRequest = {
     handler_changed_by_title?: Title | null
     handler_reason: string | null
     handler_role: DataRequestHandlerRole
+    main_doctor?: string | null
     sent_at: string
     kept: Array<{ code: string; name: string; reason: string; basis: string }>
     erased: Array<"avatar">

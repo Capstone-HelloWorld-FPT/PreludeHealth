@@ -37,7 +37,7 @@ export function BeforeSending({
         <li>Phòng khám xác nhận đã nhận ngay.</li>
         <li>
           {answerer} trả lời bạn{within}. Nếu chưa kịp, phòng khám phải báo bạn
-          lý do và ngày trả lời mới.
+          lý do và hạn trả lời mới.
         </li>
         <li>Bạn xem từng bước và đọc câu trả lời ở mục "Khiếu nại của bạn".</li>
       </ol>
