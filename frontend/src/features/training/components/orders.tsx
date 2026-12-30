@@ -9,6 +9,7 @@ import {
   Loaded,
   dayOf,
   formatBirthDate,
+  formatMoment,
   skillLabels,
   useChange,
   titled,
@@ -25,6 +26,16 @@ const orderStatus: Record<EpisodeOrder["status"], string> = {
   completed: "Hoàn thành",
   cancelled: "Đã hủy",
 }
+
+const timesOf = ({ status, created_at, assigned_at, ended_at }: EpisodeOrder) =>
+  [
+    `Chỉ định lúc ${formatMoment(created_at)}`,
+    assigned_at && `Giao kỹ thuật viên lúc ${formatMoment(assigned_at)}`,
+    ended_at &&
+      `${status === "cancelled" ? "Hủy" : "Hoàn thành"} lúc ${formatMoment(ended_at)}`,
+  ]
+    .filter(Boolean)
+    .join(" · ")
 
 const isOpenAssessment = ({ kind, status }: EpisodeOrder) =>
   kind === "assessment" && (status === "waiting" || status === "assigned")
@@ -109,6 +120,9 @@ export function Orders({
                       )}
                     </span>
                   )}
+                  <span className="basis-full text-xs text-muted-foreground">
+                    {timesOf(order)}
+                  </span>
                 </li>
               ))}
             </ul>

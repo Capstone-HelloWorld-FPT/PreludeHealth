@@ -99,6 +99,8 @@ export type Doctor = Person & {
 export type EpisodeOrder = TherapyOrder & {
   status: "waiting" | "assigned" | "completed" | "cancelled"
   therapist: Person | null
+  assigned_at?: string | null
+  ended_at?: string | null
 }
 
 export type FreeSlot = {

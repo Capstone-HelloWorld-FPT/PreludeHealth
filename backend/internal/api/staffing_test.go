@@ -132,6 +132,9 @@ func TestCancellingAnOrderFreesItsSessions(t *testing.T) {
 	p.delete(p.doctor, orderPath(therapy, "")).want(204)
 	p.delete(p.doctor, orderPath(therapy, "")).want(204)
 	p.check(p.db.TherapyOrder.GetX(ctx, therapy).Status == "cancelled", "the order still runs")
+	listed := p.get(p.doctor, "/api/therapy-orders?episode_id="+p.episode.String()).want(200)
+	p.check(listed.get("orders.0.assigned_at") != nil && listed.get("orders.0.ended_at") != nil &&
+		listed.get("orders.1.ended_at") == nil, "the times of the actions are wrong")
 	cancelled := p.db.TherapySession.GetX(ctx, session)
 	p.check(cancelled.Status == "cancelled" && *cancelled.CancelReason == "treatment_stopped", "the session still stands")
 	p.check(p.hears(treating, "booking.cancelled") == 1 && p.hears(p.account, "session.changed") == 1, "somebody wasn't told once")
