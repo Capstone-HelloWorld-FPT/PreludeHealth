@@ -46,6 +46,7 @@ Start at `<slice>/<slice>.go`: it lists every route and the method that serves i
 | `shifts` | `shifts.go` (list, add, cancel), `calendar.go` (slots: how the other slices book them) |
 | `notifications` | The caller's own notices. `care.Tell` writes them |
 | `clinicsettings` | Reading and changing the numbers in `platform/settings` |
+| `delegations` | Another doctor stands in for an absent department head: `delegations.go` (list, create, revoke), `options.go` (what the form offers), `absence.go` (the 90-day rule, reminders). `platform/rbac/lent.go` gives the permissions |
 | `databreaches` | `databreaches.go`, `reminders.go` (the legal deadlines) |
 
 `platform/care` is what the treatment slices share: `access.go` (relations), `ports.go` (parts that aren't built yet; until connected in `api.NewClinic` they answer `503`), `cases.go`, `notify.go`, `calls.go`, `once.go` (`client_key`). `internal/api/reminders.go` schedules their background work.

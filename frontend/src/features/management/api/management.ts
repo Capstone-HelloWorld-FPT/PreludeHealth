@@ -46,6 +46,9 @@ export const managementKeys = {
 export type ClinicRole = {
   /** Null when they aren't a doctor. */
   max_patients: number | null
+  /** Since when a doctor practises rehabilitation; needed to stand in for a department head. */
+  practising_since: string | null
+  license_expires_on: string | null
   skills: Array<"physical" | "occupational" | "speech">
 }
 

@@ -21,6 +21,8 @@ type AccessLog struct {
 	ID uuid.UUID `json:"id,omitempty"`
 	// AccountID holds the value of the "account_id" field.
 	AccountID *int64 `json:"account_id,omitempty"`
+	// ActingForID holds the value of the "acting_for_id" field.
+	ActingForID *int64 `json:"acting_for_id,omitempty"`
 	// ActorRole holds the value of the "actor_role" field.
 	ActorRole *string `json:"actor_role,omitempty"`
 	// PatientID holds the value of the "patient_id" field.
@@ -53,7 +55,7 @@ func (*AccessLog) scanValues(columns []string) ([]any, error) {
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case accesslog.FieldMetadata:
 			values[i] = new([]byte)
-		case accesslog.FieldAccountID:
+		case accesslog.FieldAccountID, accesslog.FieldActingForID:
 			values[i] = new(sql.NullInt64)
 		case accesslog.FieldActorRole, accesslog.FieldAction, accesslog.FieldResult, accesslog.FieldEntityType, accesslog.FieldEntityID:
 			values[i] = new(sql.NullString)
@@ -88,6 +90,13 @@ func (_m *AccessLog) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.AccountID = new(int64)
 				*_m.AccountID = value.Int64
+			}
+		case accesslog.FieldActingForID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field acting_for_id", values[i])
+			} else if value.Valid {
+				_m.ActingForID = new(int64)
+				*_m.ActingForID = value.Int64
 			}
 		case accesslog.FieldActorRole:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -194,6 +203,11 @@ func (_m *AccessLog) String() string {
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
 	if v := _m.AccountID; v != nil {
 		builder.WriteString("account_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.ActingForID; v != nil {
+		builder.WriteString("acting_for_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

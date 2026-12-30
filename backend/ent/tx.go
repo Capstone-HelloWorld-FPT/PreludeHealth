@@ -66,6 +66,8 @@ type Tx struct {
 	GuidelineRelation *GuidelineRelationClient
 	// GuidelineRevision is the client for interacting with the GuidelineRevision builders.
 	GuidelineRevision *GuidelineRevisionClient
+	// HeadDelegation is the client for interacting with the HeadDelegation builders.
+	HeadDelegation *HeadDelegationClient
 	// Notification is the client for interacting with the Notification builders.
 	Notification *NotificationClient
 	// Patient is the client for interacting with the Patient builders.
@@ -273,6 +275,7 @@ func (tx *Tx) init() {
 	tx.GuidelinePageClaim = NewGuidelinePageClaimClient(tx.config)
 	tx.GuidelineRelation = NewGuidelineRelationClient(tx.config)
 	tx.GuidelineRevision = NewGuidelineRevisionClient(tx.config)
+	tx.HeadDelegation = NewHeadDelegationClient(tx.config)
 	tx.Notification = NewNotificationClient(tx.config)
 	tx.Patient = NewPatientClient(tx.config)
 	tx.PermissionNode = NewPermissionNodeClient(tx.config)
