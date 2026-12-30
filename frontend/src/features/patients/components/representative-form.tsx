@@ -30,10 +30,16 @@ import {
   representativeKindLabels,
 } from "../representative-labels"
 
+type StopReason = {
+  stopReason: string | null
+  onStopReason: (reason: string | null) => void
+}
+
 export function RepresentativeForm({
   patient,
   onDone,
-}: {
+  ...stopping
+}: StopReason & {
   patient: Patient
   onDone: () => void
 }) {
@@ -45,6 +51,7 @@ export function RepresentativeForm({
           patient={patient}
           current={list.find((it) => it.ended_at === null)}
           onDone={onDone}
+          {...stopping}
         />
       )}
     </Loaded>
@@ -55,7 +62,9 @@ function Fields({
   patient,
   current,
   onDone,
-}: {
+  stopReason,
+  onStopReason: setStopReason,
+}: StopReason & {
   patient: Patient
   current?: Representative
   onDone: () => void
@@ -85,7 +94,6 @@ function Fields({
   const [identityFile, setIdentityFile] = useState<File | null>(null)
   const [isCapable, setIsCapable] = useState(false)
   const [hasConfirmed, setHasConfirmed] = useState(false)
-  const [stopReason, setStopReason] = useState<string | null>(null)
 
   const upload = useUploadPapers()
   const save = useChange({ success: "Đã lưu người đại diện.", onDone })
@@ -133,13 +141,6 @@ function Fields({
         </Labelled>
         <FormError error={stop.error} />
         <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setStopReason(null)}
-          >
-            Quay lại
-          </Button>
           <Button type="submit" disabled={isPending || !stopReason.trim()}>
             Kết thúc vai trò
           </Button>

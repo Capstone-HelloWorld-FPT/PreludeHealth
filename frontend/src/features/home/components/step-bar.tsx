@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils"
 
 import type { Step } from "../steps"
+import { segmentColors } from "./step-colors"
 
 const stateLabels: Record<Step["state"], string> = {
   done: "Đã xong",
@@ -29,9 +30,7 @@ export function StepBar({
             aria-hidden
             className={cn(
               "mb-2 block h-1.5 rounded-full",
-              state === "done" && "bg-lagoon",
-              state === "current" && "bg-lagoon/50",
-              state === "upcoming" && "bg-muted"
+              segmentColors[state]
             )}
           />
           <span

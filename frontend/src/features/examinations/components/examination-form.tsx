@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import {
+  BackButton,
   Choice,
   FormError,
   Labelled,
@@ -215,6 +216,9 @@ export function ExaminationForm({
         submit()
       }}
     >
+      <div className="mt-4 px-3">
+        <BackButton onBack={onCancel} />
+      </div>
       <Section title="Chẩn đoán">
         <div className="px-3 py-1.5">
           <Labelled label="Chẩn đoán" htmlFor={`${id}-diagnosis`}>
@@ -393,9 +397,6 @@ export function ExaminationForm({
           </p>
         )}
         <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="outline" onClick={onCancel}>
-            Hủy
-          </Button>
           {onSavedToAssess && (
             // Not a submit button: the first one of a form is what the Enter key presses.
             <Button

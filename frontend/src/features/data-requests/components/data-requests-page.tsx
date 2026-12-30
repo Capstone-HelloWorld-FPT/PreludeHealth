@@ -9,19 +9,19 @@ import {
   Choice,
   Group,
   LoadFailure,
+  OpenableRow,
   WorkPage,
   dataRequestAboutLabels,
   dataRequestDue,
   dataRequestKindLabels,
-  dataRequestStatusLabels,
   formatShortDay,
 } from "@/features/home"
 import type { Access, DataRequest } from "@/features/home"
-import { cn } from "@/lib/utils"
 
 import { dataRequestQueries } from "../api/data-requests"
 import { DataRequestDialog } from "./data-request-dialog"
 import { DataRequestForm } from "./data-request-form"
+import { stepsOf } from "./data-request-steps"
 
 export function DataRequestsPage() {
   return (
@@ -122,15 +122,6 @@ function DataRequests({ access }: { access: Access }) {
   )
 }
 
-function deadlineOf(request: DataRequest) {
-  const due = dataRequestDue(request)
-  if (!due) return "Đã trả lời"
-
-  const task = due === request.ack_due_on ? "báo cách xử lý" : "làm xong"
-  const deadline = `${task} ${formatShortDay(due)}`
-  return request.is_overdue ? `Quá hạn ${deadline}` : `Hạn ${deadline}`
-}
-
 function RequestRow({
   request,
   onOpen,
@@ -138,36 +129,24 @@ function RequestRow({
   request: DataRequest
   onOpen: () => void
 }) {
+  const receivedOn = formatShortDay(request.received_on)
+  const kind = dataRequestKindLabels[request.kind]
+  const who =
+    request.details?.requester_name ?? dataRequestAboutLabels[request.about]
+
   return (
-    <button
-      type="button"
-      className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left text-sm outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
-      onClick={onOpen}
+    <OpenableRow
+      openLabel={`Xem chi tiết yêu cầu nhận ngày ${receivedOn}: ${kind}, ${who}`}
+      steps={stepsOf(request)}
+      due={dataRequestDue(request) ?? null}
+      isOverdue={request.is_overdue}
+      onOpen={onOpen}
     >
-      <span className="w-12 shrink-0 text-muted-foreground tabular-nums sm:w-24">
-        Nhận {formatShortDay(request.received_on)}
-      </span>
-      <span className="min-w-0 flex-1 truncate">
-        <span className="font-medium">
-          {dataRequestKindLabels[request.kind]}
-        </span>
-        <span className="text-muted-foreground">
-          {" · "}
-          {request.details?.requester_name ??
-            dataRequestAboutLabels[request.about]}
-        </span>
-      </span>
-      <span className="hidden w-24 shrink-0 text-muted-foreground sm:block">
-        {dataRequestStatusLabels[request.status]}
-      </span>
-      <span
-        className={cn(
-          "w-24 shrink-0 text-right text-muted-foreground tabular-nums sm:w-52",
-          request.is_overdue && "font-medium text-destructive"
-        )}
-      >
-        {deadlineOf(request)}
-      </span>
-    </button>
+      <p className="text-muted-foreground">Nhận ngày {receivedOn}</p>
+      <p>
+        <span className="font-medium">{kind}</span>
+        <span className="text-muted-foreground"> · {who}</span>
+      </p>
+    </OpenableRow>
   )
 }

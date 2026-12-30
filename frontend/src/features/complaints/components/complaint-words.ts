@@ -9,8 +9,13 @@ import type {
 export const answererNames: Record<AnsweringRole, string> = {
   head: "Trưởng khoa",
   admin: "Quản trị của phòng khám",
-  second_approver: "Người duyệt thứ hai (không phải Trưởng khoa)",
+  second_approver: "Người được giao trả lời thay, không phải Trưởng khoa",
   nobody: "Không ai trong ứng dụng, phòng khám trả lời bằng văn bản",
+}
+
+export const staffAnswererNames: Record<AnsweringRole, string> = {
+  ...answererNames,
+  second_approver: "Người duyệt thứ hai (không phải Trưởng khoa)",
 }
 
 export const categoryDescriptions: Record<ComplaintCategory, string> = {
@@ -30,32 +35,27 @@ export const channelNames: Record<Complaint["channel"], string> = {
   phone: "Gửi qua điện thoại",
 }
 
-const systemAccount = "Tài khoản quản trị cao nhất của hệ thống"
+const sentenceNames: Record<AnsweringRole, string> = {
+  ...answererNames,
+  second_approver: "Người được giao trả lời thay",
+}
 
-const limitedView =
-  "Lễ tân và Quản trị chỉ thấy loại khiếu nại, hạn và trạng thái, không đọc được nội dung."
+const headCannotRead = "Trưởng khoa không đọc được khiếu nại này."
 
-export function readersOf(category: ComplaintCategory, isAboutHead: boolean) {
+export function receiverOf(
+  category: ComplaintCategory,
+  isAboutHead: boolean,
+  role?: AnsweringRole
+) {
+  if (role === "nobody") {
+    return `Không ai trong ứng dụng được trả lời khiếu nại này, phòng khám trả lời bằng văn bản. ${headCannotRead}`
+  }
   if (isAboutHead) {
-    return {
-      readers: [
-        "Bạn",
-        "Người duyệt thứ hai, nếu phòng khám có người này",
-        systemAccount,
-      ],
-      note: `Trưởng khoa không đọc được. ${limitedView}`,
-    }
+    const condition = role ? "" : ", nếu phòng khám có giao người này"
+    return `${sentenceNames.second_approver}${condition}. ${headCannotRead}`
   }
-  if (category === "clinical") {
-    return {
-      readers: ["Bạn", "Trưởng khoa, người trả lời bạn", systemAccount],
-      note: limitedView,
-    }
-  }
-  return {
-    readers: ["Bạn", "Quản trị, người trả lời bạn", "Lễ tân", systemAccount],
-    note: "",
-  }
+  if (category === "clinical") return "Trưởng khoa"
+  return "Lễ tân và Quản trị của phòng khám. Quản trị trả lời bạn."
 }
 
 export function whatHappensNow(complaint: Complaint) {
@@ -73,7 +73,7 @@ export function whatHappensNow(complaint: Complaint) {
   if (role === "nobody") {
     return `Không ai trong ứng dụng được trả lời khiếu nại này. Phòng khám sẽ trả lời bạn bằng văn bản chậm nhất ngày ${due}.`
   }
-  const answerer = role ? answererNames[role] : "Phòng khám"
+  const answerer = role ? sentenceNames[role] : "Phòng khám"
   if (complaint.extended_due_on) {
     return `${answerer} cần thêm thời gian và hẹn trả lời bạn chậm nhất ngày ${due}.`
   }

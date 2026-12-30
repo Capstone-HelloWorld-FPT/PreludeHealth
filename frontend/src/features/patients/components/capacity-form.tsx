@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 
 import { Button } from "@/components/ui/button"
 import {
+  BackButton,
   Choice,
   FormError,
   Group,
@@ -34,59 +35,61 @@ export function CapacityForm({
   const save = useChange({ success: "Đã lưu đánh giá.", onDone })
 
   return (
-    <Group title="Đánh giá khả năng tự quyết">
-      <form
-        className="space-y-4"
-        onSubmit={(event) => {
-          event.preventDefault()
-          save.mutate({
-            method: "POST",
-            path: `/api/patients/${patientId}/capacity-assessments`,
-            body: {
-              client_key: clientKey,
-              can_decide: answer === "yes",
-              reason: reason.trim(),
-            },
-          })
-        }}
-      >
-        <Choice<Answer>
-          label="Người bệnh tự quyết được việc điều trị?"
-          options={{ yes: "Có", no: "Không" }}
-          value={answer}
-          required
-          onChange={setAnswer}
-        />
-        <div className="px-3">
-          <TextField label="Lý do" value={reason} onChange={setReason} />
-        </div>
-        {answer === "no" && (
-          <GroupNote>Lễ tân sẽ được giao việc tìm người đại diện.</GroupNote>
-        )}
-        <FormError error={save.error} />
-        <div className="flex flex-wrap justify-end gap-2 px-3">
-          {onEmergency && (
-            <Button
-              type="button"
-              variant="destructive"
-              className="mr-auto"
-              onClick={onEmergency}
-            >
-              Cấp cứu, khám ngay
-            </Button>
+    <>
+      <div className="mt-4 px-3">
+        <BackButton onBack={onCancel} />
+      </div>
+      <Group title="Đánh giá khả năng tự quyết">
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            save.mutate({
+              method: "POST",
+              path: `/api/patients/${patientId}/capacity-assessments`,
+              body: {
+                client_key: clientKey,
+                can_decide: answer === "yes",
+                reason: reason.trim(),
+              },
+            })
+          }}
+        >
+          <Choice<Answer>
+            label="Người bệnh tự quyết được việc điều trị?"
+            options={{ yes: "Có", no: "Không" }}
+            value={answer}
+            required
+            onChange={setAnswer}
+          />
+          <div className="px-3">
+            <TextField label="Lý do" value={reason} onChange={setReason} />
+          </div>
+          {answer === "no" && (
+            <GroupNote>Lễ tân sẽ được giao việc tìm người đại diện.</GroupNote>
           )}
-          <Button type="button" variant="outline" onClick={onCancel}>
-            Hủy
-          </Button>
-          <Button
-            type="submit"
-            disabled={save.isPending || !answer || !reason.trim()}
-          >
-            Lưu đánh giá
-          </Button>
-        </div>
-      </form>
-    </Group>
+          <FormError error={save.error} />
+          <div className="flex flex-wrap justify-end gap-2 px-3">
+            {onEmergency && (
+              <Button
+                type="button"
+                variant="destructive"
+                className="mr-auto"
+                onClick={onEmergency}
+              >
+                Cấp cứu, khám ngay
+              </Button>
+            )}
+            <Button
+              type="submit"
+              disabled={save.isPending || !answer || !reason.trim()}
+            >
+              Lưu đánh giá
+            </Button>
+          </div>
+        </form>
+      </Group>
+    </>
   )
 }
 

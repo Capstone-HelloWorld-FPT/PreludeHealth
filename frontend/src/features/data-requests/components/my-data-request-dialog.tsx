@@ -1,15 +1,8 @@
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import {
   AnswerBox,
   DialogSection,
   Fact,
-  ReaderList,
+  ScrollingDialog,
   StepBar,
   dataRequestAboutLabels,
   dataRequestKindLabels,
@@ -25,7 +18,7 @@ import { stepsOf } from "./data-request-steps"
 import {
   channelNames,
   handlerRoleNames,
-  readersOf,
+  receiverOf,
   toldHow,
   whatHappensNow,
   whoseData,
@@ -45,36 +38,33 @@ export function MyDataRequestDialog({
   const { details } = request
 
   return (
-    <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader className="pr-8">
-          <DialogTitle className="text-lg">
-            Yêu cầu về dữ liệu của bạn
-          </DialogTitle>
-          <DialogDescription>
-            {dataRequestKindLabels[request.kind]} ·{" "}
-            {dataRequestAboutLabels[request.about]}, gửi ngày{" "}
-            {formatShortDay(request.received_on)}
-          </DialogDescription>
-        </DialogHeader>
-        {isAnswered && details && <ClinicAnswer details={details} />}
-        <StepBar
-          label="Tiến trình yêu cầu"
-          steps={stepsOf(request)}
-          isOverdue={request.is_overdue}
-        />
-        <p className="font-medium">{whatHappensNow(request)}</p>
-        {!isAnswered && <WhileOpen request={request} />}
-        {details ? (
-          <Matter request={request} details={details} />
-        ) : (
-          <p>
-            Bạn không còn là người đại diện của người bệnh nên không xem được
-            nội dung. Bạn vẫn thấy loại yêu cầu, hạn và trạng thái.
-          </p>
-        )}
-      </DialogContent>
-    </Dialog>
+    <ScrollingDialog
+      title="Yêu cầu về dữ liệu của bạn"
+      description={`${dataRequestKindLabels[request.kind]} · ${dataRequestAboutLabels[request.about]}, gửi ngày ${formatShortDay(request.received_on)}`}
+      onClose={onClose}
+    >
+      {isAnswered && details && <ClinicAnswer details={details} />}
+      <StepBar
+        label="Tiến trình yêu cầu"
+        steps={stepsOf(request)}
+        isOverdue={request.is_overdue}
+      />
+      <p className="font-medium">{whatHappensNow(request)}</p>
+      <dl>
+        <Fact label="Người nhận yêu cầu">
+          {receiverOf(request.about, details?.handler_role ?? request.handler)}
+        </Fact>
+      </dl>
+      {!isAnswered && <WhileOpen request={request} />}
+      {details ? (
+        <Matter request={request} details={details} />
+      ) : (
+        <p>
+          Bạn không còn là người đại diện của người bệnh nên không xem được nội
+          dung. Bạn vẫn thấy loại yêu cầu, hạn và trạng thái.
+        </p>
+      )}
+    </ScrollingDialog>
   )
 }
 
@@ -107,11 +97,9 @@ function deadlineText(day: string) {
 
 function WhileOpen({ request }: { request: DataRequest }) {
   const { details, extended_due_on: newDue } = request
-  const role = details?.handler_role ?? request.handler
 
   return (
     <dl className="space-y-3">
-      <Fact label="Người xử lý">{handlerRoleNames[role]}</Fact>
       {request.status === "received" && (
         <Fact label="Hạn phòng khám báo cách xử lý">
           {deadlineText(request.ack_due_on)}
@@ -138,10 +126,9 @@ function WhileOpen({ request }: { request: DataRequest }) {
           {details.extension_reason}
         </Fact>
       )}
-      {details?.handler_changed_at && (
-        <Fact label="Yêu cầu đã được chuyển người xử lý">
-          Người xử lý bây giờ là {handlerRoleNames[role]}.
-          {details.handler_reason && ` Lý do: ${details.handler_reason}`}
+      {details?.handler_reason && (
+        <Fact label="Vì sao yêu cầu được chuyển người xử lý">
+          {details.handler_reason}
         </Fact>
       )}
       {!request.is_overdue && (
@@ -162,7 +149,6 @@ function Matter({
   request: DataRequest
   details: Details
 }) {
-  const { readers, note } = readersOf(request.about)
   const isAboutRecords =
     request.about === "clinical" &&
     (request.kind === "access" || request.kind === "provide")
@@ -179,9 +165,6 @@ function Matter({
         </dl>
       </DialogSection>
       <KeptParts kept={details.kept} erased={details.erased} />
-      <DialogSection title="Ai đọc được yêu cầu này">
-        <ReaderList readers={readers} note={note} />
-      </DialogSection>
       <DialogSection title="Các bước đã qua">
         <DataRequestHistory request={request} />
       </DialogSection>

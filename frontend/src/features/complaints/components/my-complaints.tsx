@@ -8,12 +8,10 @@ import {
   LoadFailure,
   OpenableRow,
   complaintCategoryLabels,
-  currentStepOf,
+  complaintDue,
   formatShortDay,
-  timeLeft,
 } from "@/features/home"
 import type { Complaint } from "@/features/home"
-import { cn } from "@/lib/utils"
 
 import { complaintQueries } from "../api/complaints"
 import { stepsOf } from "./complaint-steps"
@@ -85,13 +83,6 @@ export function MyComplaints() {
   )
 }
 
-function deadlineOf(complaint: Complaint) {
-  if (complaint.status === "answered") return "Mở để đọc câu trả lời."
-
-  const due = complaint.extended_due_on ?? complaint.answer_due_on
-  return `Trả lời chậm nhất ngày ${formatShortDay(due)}, ${timeLeft(due)}.`
-}
-
 function MyComplaint({
   complaint,
   onOpen,
@@ -99,25 +90,24 @@ function MyComplaint({
   complaint: Complaint
   onOpen: () => void
 }) {
+  const sentOn = formatShortDay(complaint.received_on)
+  const category = complaintCategoryLabels[complaint.category]
+
   return (
     <li>
-      <OpenableRow onOpen={onOpen}>
-        <span className="block font-medium">
-          Gửi ngày {formatShortDay(complaint.received_on)} ·{" "}
-          {complaintCategoryLabels[complaint.category]}
-        </span>
-        <span className="line-clamp-2 whitespace-pre-wrap">
+      <OpenableRow
+        openLabel={`Xem chi tiết khiếu nại gửi ngày ${sentOn}: ${category}`}
+        steps={stepsOf(complaint)}
+        due={complaintDue(complaint) ?? null}
+        isOverdue={complaint.is_overdue}
+        onOpen={onOpen}
+      >
+        <p className="font-medium">
+          Gửi ngày {sentOn} · {category}
+        </p>
+        <p className="line-clamp-2 whitespace-pre-wrap">
           {complaint.details?.content}
-        </span>
-        <span className="block">{currentStepOf(stepsOf(complaint))}</span>
-        <span
-          className={cn(
-            "block text-muted-foreground",
-            complaint.is_overdue && "font-medium text-destructive"
-          )}
-        >
-          {deadlineOf(complaint)}
-        </span>
+        </p>
       </OpenableRow>
     </li>
   )

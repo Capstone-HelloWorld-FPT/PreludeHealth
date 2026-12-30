@@ -1,15 +1,8 @@
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import {
   AnswerBox,
   DialogSection,
   Fact,
-  ReaderList,
+  ScrollingDialog,
   complaintCategoryLabels,
   formatMoment,
   formatShortDay,
@@ -23,7 +16,7 @@ import {
   answererNames,
   categoryDescriptions,
   channelNames,
-  readersOf,
+  receiverOf,
   toldHow,
   whatHappensNow,
 } from "./complaint-words"
@@ -40,20 +33,15 @@ export function MyComplaintDialog({
   const category = complaintCategoryLabels[complaint.category].toLowerCase()
 
   return (
-    <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader className="pr-8">
-          <DialogTitle className="text-lg">Khiếu nại của bạn</DialogTitle>
-          <DialogDescription>
-            Khiếu nại {category}, gửi ngày{" "}
-            {formatShortDay(complaint.received_on)}
-          </DialogDescription>
-        </DialogHeader>
-        {complaint.details && (
-          <OpenedComplaint complaint={complaint} details={complaint.details} />
-        )}
-      </DialogContent>
-    </Dialog>
+    <ScrollingDialog
+      title="Khiếu nại của bạn"
+      description={`Khiếu nại ${category}, gửi ngày ${formatShortDay(complaint.received_on)}`}
+      onClose={onClose}
+    >
+      {complaint.details && (
+        <OpenedComplaint complaint={complaint} details={complaint.details} />
+      )}
+    </ScrollingDialog>
   )
 }
 
@@ -65,13 +53,21 @@ function OpenedComplaint({
   details: Details
 }) {
   const isAnswered = complaint.status === "answered"
-  const { readers, note } = readersOf(complaint.category, details.is_about_head)
 
   return (
     <>
       {isAnswered && <ClinicAnswer details={details} />}
       <ComplaintProgress complaint={complaint} />
       <p className="font-medium">{whatHappensNow(complaint)}</p>
+      <dl>
+        <Fact label="Người nhận khiếu nại">
+          {receiverOf(
+            complaint.category,
+            details.is_about_head,
+            details.answering_role
+          )}
+        </Fact>
+      </dl>
       {!isAnswered && <WhileOpen complaint={complaint} details={details} />}
       <DialogSection title="Khiếu nại bạn đã gửi">
         <dl className="space-y-3">
@@ -84,9 +80,6 @@ function OpenedComplaint({
           </Fact>
           <Fact label="Nội dung khiếu nại">{details.content}</Fact>
         </dl>
-      </DialogSection>
-      <DialogSection title="Ai đọc được khiếu nại này">
-        <ReaderList readers={readers} note={note} />
       </DialogSection>
       <DialogSection title="Các bước đã qua">
         <ComplaintHistory complaint={complaint} showsReasons={isAnswered} />
@@ -142,9 +135,6 @@ function WhileOpen({
 
   return (
     <dl className="space-y-3">
-      <Fact label="Người trả lời bạn">
-        {answererNames[details.answering_role]}
-      </Fact>
       <Fact label={newDue ? "Hạn trả lời mới" : "Hạn trả lời"}>
         {formatShortDay(due)}, {timeLeft(due)}
       </Fact>
@@ -158,10 +148,9 @@ function WhileOpen({
           {details.extension_reason}
         </Fact>
       )}
-      {details.rerouted_at && (
-        <Fact label="Khiếu nại đã được chuyển">
-          Người trả lời bạn bây giờ là {answererNames[details.answering_role]}.
-          {details.reroute_reason && ` Lý do: ${details.reroute_reason}`}
+      {details.reroute_reason && (
+        <Fact label="Vì sao khiếu nại được chuyển">
+          {details.reroute_reason}
         </Fact>
       )}
       {!complaint.is_overdue && (

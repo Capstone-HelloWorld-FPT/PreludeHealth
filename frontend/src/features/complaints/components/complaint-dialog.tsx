@@ -3,16 +3,10 @@ import { useQuery } from "@tanstack/react-query"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { DialogFooter } from "@/components/ui/dialog"
 import {
   Loaded,
+  ScrollingDialog,
   complaintCategoryLabels,
   formatShortDay,
 } from "@/features/home"
@@ -39,35 +33,44 @@ export function ComplaintDialog({
   onClose: () => void
 }) {
   const query = useQuery(complaintQueries.detail(id))
+  const [action, setAction] = useState<ComplaintAction | null>(null)
+  const back = () => setAction(null)
 
   return (
-    <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader className="pr-8">
-          <DialogTitle className="text-lg">Chi tiết khiếu nại</DialogTitle>
-          <DialogDescription>
-            {query.data &&
-              `Khiếu nại ${complaintCategoryLabels[query.data.category].toLowerCase()}, phòng khám nhận ngày ${formatShortDay(query.data.received_on)}`}
-          </DialogDescription>
-        </DialogHeader>
-        <Loaded query={query}>
-          {(complaint) => (
-            <OpenedComplaint complaint={complaint} onDone={onClose} />
-          )}
-        </Loaded>
-      </DialogContent>
-    </Dialog>
+    <ScrollingDialog
+      title="Chi tiết khiếu nại"
+      description={
+        query.data &&
+        `Khiếu nại ${complaintCategoryLabels[query.data.category].toLowerCase()}, phòng khám nhận ngày ${formatShortDay(query.data.received_on)}`
+      }
+      onBack={action ? back : undefined}
+      onClose={onClose}
+    >
+      <Loaded query={query}>
+        {(complaint) => (
+          <OpenedComplaint
+            complaint={complaint}
+            action={action}
+            onAction={setAction}
+            onDone={onClose}
+          />
+        )}
+      </Loaded>
+    </ScrollingDialog>
   )
 }
 
 function OpenedComplaint({
   complaint,
+  action,
+  onAction,
   onDone,
 }: {
   complaint: Complaint
+  action: ComplaintAction | null
+  onAction: (action: ComplaintAction) => void
   onDone: () => void
 }) {
-  const [action, setAction] = useState<ComplaintAction | null>(null)
   const { details, actions } = complaint
 
   return (
@@ -90,12 +93,7 @@ function OpenedComplaint({
         </Alert>
       )}
       {action ? (
-        <ActionForm
-          action={action}
-          complaint={complaint}
-          onDone={onDone}
-          onBack={() => setAction(null)}
-        />
+        <ActionForm action={action} complaint={complaint} onDone={onDone} />
       ) : (
         actions.length > 0 && (
           <DialogFooter>
@@ -103,7 +101,7 @@ function OpenedComplaint({
               <Button
                 key={it}
                 variant={it === "answer" ? "default" : "outline"}
-                onClick={() => setAction(it)}
+                onClick={() => onAction(it)}
               >
                 {it === "answer" && complaint.needs_paper_answer
                   ? "Ghi đã gửi thư"

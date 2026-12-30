@@ -35,7 +35,6 @@ export function RerouteForm(props: StepProps) {
       error={step.error}
       isDisabled={step.isPending || isUnchanged || !reason.trim()}
       submit="Đổi loại"
-      onBack={props.onBack}
       onSubmit={() =>
         step.send({ category, is_about_head: isAboutHead, reason })
       }

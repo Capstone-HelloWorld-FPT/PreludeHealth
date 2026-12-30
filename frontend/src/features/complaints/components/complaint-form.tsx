@@ -2,14 +2,7 @@ import { useId, useState } from "react"
 import type { FormEvent } from "react"
 
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import {
   Choice,
@@ -18,6 +11,7 @@ import {
   TextField,
   clinicToday,
   useChange,
+  ScrollingDialog,
 } from "@/features/home"
 import type { Access, ComplaintCategory } from "@/features/home"
 import { PatientPicker } from "@/features/patients"
@@ -68,88 +62,85 @@ export function ComplaintForm({
   }
 
   return (
-    <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader className="pr-8">
-          <DialogTitle className="text-lg">Ghi khiếu nại</DialogTitle>
-          <DialogDescription>
-            Trưởng khoa trả lời khiếu nại chuyên môn. Quản trị trả lời khiếu nại
-            hành chính.
-          </DialogDescription>
-        </DialogHeader>
-        <form className="space-y-4" onSubmit={submit}>
-          <Choice
-            label="Nhận khiếu nại qua"
-            options={{ counter: "Tại quầy", phone: "Điện thoại" }}
-            value={channel}
-            onChange={setChannel}
+    <ScrollingDialog
+      title="Ghi khiếu nại"
+      description={
+        "Trưởng khoa trả lời khiếu nại chuyên môn. Quản trị trả lời khiếu nại hành chính."
+      }
+      onClose={onClose}
+    >
+      <form className="space-y-4" onSubmit={submit}>
+        <Choice
+          label="Nhận khiếu nại qua"
+          options={{ counter: "Tại quầy", phone: "Điện thoại" }}
+          value={channel}
+          onChange={setChannel}
+        />
+        <Labelled label="Ngày nhận khiếu nại" htmlFor={dayId}>
+          <Input
+            id={dayId}
+            type="date"
+            required
+            max={clinicToday()}
+            value={receivedOn}
+            onChange={(event) => setReceivedOn(event.target.value)}
           />
-          <Labelled label="Ngày nhận khiếu nại" htmlFor={dayId}>
+        </Labelled>
+        <CategoryFields
+          category={category}
+          aboutHead={aboutHead}
+          onCategory={setCategory}
+          onAboutHead={setAboutHead}
+        />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Labelled label="Họ tên người khiếu nại" htmlFor={nameId}>
             <Input
-              id={dayId}
-              type="date"
+              id={nameId}
               required
-              max={clinicToday()}
-              value={receivedOn}
-              onChange={(event) => setReceivedOn(event.target.value)}
+              maxLength={200}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
             />
           </Labelled>
-          <CategoryFields
-            category={category}
-            aboutHead={aboutHead}
-            onCategory={setCategory}
-            onAboutHead={setAboutHead}
-          />
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Labelled label="Họ tên người khiếu nại" htmlFor={nameId}>
-              <Input
-                id={nameId}
-                required
-                maxLength={200}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-              />
-            </Labelled>
-            <Labelled
-              label="Số điện thoại người khiếu nại (nếu có)"
-              htmlFor={phoneId}
-            >
-              <Input
-                id={phoneId}
-                type="tel"
-                maxLength={20}
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-              />
-            </Labelled>
-          </div>
-          {access.nodes.includes("patients.view") && (
-            <PatientPicker
-              label="Người bệnh liên quan (nếu có)"
-              value={patient}
-              onChange={setPatient}
+          <Labelled
+            label="Số điện thoại người khiếu nại (nếu có)"
+            htmlFor={phoneId}
+          >
+            <Input
+              id={phoneId}
+              type="tel"
+              maxLength={20}
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
             />
-          )}
-          <TextField
-            label="Nội dung khiếu nại"
-            required
-            value={content}
-            onChange={setContent}
+          </Labelled>
+        </div>
+        {access.nodes.includes("patients.view") && (
+          <PatientPicker
+            label="Người bệnh liên quan (nếu có)"
+            value={patient}
+            onChange={setPatient}
           />
-          <Choice
-            label="Đã báo cho người khiếu nại là phòng khám đã nhận chưa?"
-            options={yesNoLabels}
-            value={acknowledged}
-            onChange={setAcknowledged}
-          />
-          <FormError error={record.error} />
-          <DialogFooter>
-            <Button type="submit" disabled={record.isPending || !isComplete}>
-              Lưu khiếu nại
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+        )}
+        <TextField
+          label="Nội dung khiếu nại"
+          required
+          value={content}
+          onChange={setContent}
+        />
+        <Choice
+          label="Đã báo cho người khiếu nại là phòng khám đã nhận chưa?"
+          options={yesNoLabels}
+          value={acknowledged}
+          onChange={setAcknowledged}
+        />
+        <FormError error={record.error} />
+        <DialogFooter>
+          <Button type="submit" disabled={record.isPending || !isComplete}>
+            Lưu khiếu nại
+          </Button>
+        </DialogFooter>
+      </form>
+    </ScrollingDialog>
   )
 }

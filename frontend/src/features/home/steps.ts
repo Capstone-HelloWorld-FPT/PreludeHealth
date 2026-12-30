@@ -4,8 +4,7 @@ export type Step = {
   note?: string
 }
 
-export function currentStepOf(steps: Array<Step>) {
+export function currentIndexOf(steps: Array<Step>) {
   const current = steps.findIndex((step) => step.state === "current")
-  const index = current === -1 ? steps.length - 1 : current
-  return `Bước ${index + 1}/${steps.length}: ${steps[index].label}`
+  return current === -1 ? steps.length - 1 : current
 }

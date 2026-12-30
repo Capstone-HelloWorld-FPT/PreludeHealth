@@ -1,17 +1,9 @@
 import { useId } from "react"
 
-import { ReaderList } from "@/features/home"
 import type { DataRequestAbout, DataRequestKind } from "@/features/home"
 
 import type { Deadlines } from "../api/data-requests"
-import { readersOf } from "./data-request-words"
-
-const handlerSentences: Record<DataRequestAbout, string> = {
-  administrative: "Lễ tân xử lý.",
-  clinical: "Bác sĩ chính của người bệnh xử lý, chưa có thì Trưởng khoa.",
-  account: "Quản trị của phòng khám xử lý.",
-  files: "Quản trị của phòng khám xử lý.",
-}
+import { receiverOf } from "./data-request-words"
 
 export function BeforeSending({
   kind,
@@ -56,19 +48,12 @@ export function BeforeSending({
           Phòng khám báo rõ phần nào còn giữ và vì sao.
         </p>
       )}
-      {about && <Readers about={about} />}
+      {about && (
+        <p>
+          <span className="font-medium">Người nhận yêu cầu: </span>
+          {receiverOf(about)}
+        </p>
+      )}
     </section>
-  )
-}
-
-function Readers({ about }: { about: DataRequestAbout }) {
-  const { readers, note } = readersOf(about)
-
-  return (
-    <div>
-      <p>{handlerSentences[about]}</p>
-      <p className="font-medium">Ai đọc được nội dung</p>
-      <ReaderList readers={readers} note={note} />
-    </div>
   )
 }

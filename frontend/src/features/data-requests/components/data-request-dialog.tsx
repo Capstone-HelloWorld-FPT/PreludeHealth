@@ -2,17 +2,11 @@ import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { DialogFooter } from "@/components/ui/dialog"
 import {
   Fact,
   Loaded,
+  ScrollingDialog,
   dataRequestAboutLabels,
   dataRequestKindLabels,
   dataRequestStatusLabels,
@@ -45,35 +39,44 @@ export function DataRequestDialog({
   onClose: () => void
 }) {
   const query = useQuery(dataRequestQueries.loggedDetail(id))
+  const [action, setAction] = useState<DataRequestAction | null>(null)
+  const back = () => setAction(null)
 
   return (
-    <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader className="pr-8">
-          <DialogTitle className="text-lg">
-            Yêu cầu về dữ liệu cá nhân
-          </DialogTitle>
-          <DialogDescription>
-            {query.data &&
-              `${dataRequestKindLabels[query.data.kind]}, nhận ngày ${formatShortDay(query.data.received_on)}`}
-          </DialogDescription>
-        </DialogHeader>
-        <Loaded query={query}>
-          {(request) => <OpenedRequest request={request} onDone={onClose} />}
-        </Loaded>
-      </DialogContent>
-    </Dialog>
+    <ScrollingDialog
+      title="Yêu cầu về dữ liệu cá nhân"
+      description={
+        query.data &&
+        `${dataRequestKindLabels[query.data.kind]}, nhận ngày ${formatShortDay(query.data.received_on)}`
+      }
+      onBack={action ? back : undefined}
+      onClose={onClose}
+    >
+      <Loaded query={query}>
+        {(request) => (
+          <OpenedRequest
+            request={request}
+            action={action}
+            onAction={setAction}
+            onDone={onClose}
+          />
+        )}
+      </Loaded>
+    </ScrollingDialog>
   )
 }
 
 function OpenedRequest({
   request,
+  action,
+  onAction,
   onDone,
 }: {
   request: DataRequest
+  action: DataRequestAction | null
+  onAction: (action: DataRequestAction) => void
   onDone: () => void
 }) {
-  const [action, setAction] = useState<DataRequestAction | null>(null)
   const { details, actions, extended_due_on } = request
 
   return (
@@ -110,12 +113,7 @@ function OpenedRequest({
         </p>
       )}
       {action ? (
-        <ActionForm
-          action={action}
-          request={request}
-          onDone={onDone}
-          onBack={() => setAction(null)}
-        />
+        <ActionForm action={action} request={request} onDone={onDone} />
       ) : (
         actions.length > 0 && (
           <DialogFooter className="flex-wrap">
@@ -123,7 +121,7 @@ function OpenedRequest({
               <Button
                 key={it}
                 variant={it === "answer" ? "default" : "outline"}
-                onClick={() => setAction(it)}
+                onClick={() => onAction(it)}
               >
                 {actionLabels[it]}
               </Button>

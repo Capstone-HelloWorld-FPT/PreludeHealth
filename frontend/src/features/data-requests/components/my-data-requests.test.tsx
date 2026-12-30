@@ -76,18 +76,17 @@ async function openFirst(mine: DataRequest) {
   return within(await screen.findByRole("dialog"))
 }
 
-it("says who handles an open request, what they will do and who reads it", async () => {
+it("says who receives an open request and what they will do", async () => {
   const dialog = await openFirst(request)
 
   expect(
     dialog.getByText(/phòng khám làm xong và trả lời bạn chậm nhất/)
   ).toBeInTheDocument()
-  expect(dialog.getByText("Người xử lý")).toBeInTheDocument()
+  expect(dialog.getByText("Người nhận yêu cầu")).toBeInTheDocument()
+  expect(dialog.getByText("Bác sĩ chính của người bệnh")).toBeInTheDocument()
   expect(dialog.getByText("We will prepare a copy")).toBeInTheDocument()
   expect(dialog.getByText("Please send me my records")).toBeInTheDocument()
-  expect(
-    dialog.getByText("Tài khoản quản trị cao nhất của hệ thống")
-  ).toBeInTheDocument()
+  expect(dialog.queryByText(/Ai đọc được/)).not.toBeInTheDocument()
   expect(
     dialog.getByText(/bạn làm đơn bằng văn bản tại phòng khám/)
   ).toBeInTheDocument()

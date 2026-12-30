@@ -31,7 +31,6 @@ export function ReassignForm(props: StepProps) {
       error={step.error}
       isDisabled={step.isPending || isUnchanged || !reason.trim()}
       submit="Chuyển"
-      onBack={props.onBack}
       onSubmit={() => step.send({ about, handler, reason })}
     >
       <Choice

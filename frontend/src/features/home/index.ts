@@ -22,15 +22,12 @@ export { Choice } from "./components/choice"
 export { complaintDue } from "./complaint-due"
 export { dataRequestDue } from "./data-request-due"
 export { DateToolbar } from "./components/date-toolbar"
-export {
-  AnswerBox,
-  DialogSection,
-  ReaderList,
-} from "./components/dialog-section"
+export { AnswerBox, DialogSection } from "./components/dialog-section"
+export { BackButton, BackLink } from "./components/back-button"
 export { OpenableRow } from "./components/openable-row"
+export { ScrollingDialog } from "./components/scrolling-dialog"
 export { StepBar } from "./components/step-bar"
 export { Timeline } from "./components/timeline"
-export { currentStepOf } from "./steps"
 export type { Step } from "./steps"
 export { afterEverything, timelineEntry } from "./timeline"
 export type { TimelineEntry } from "./timeline"

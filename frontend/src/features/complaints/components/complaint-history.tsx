@@ -33,6 +33,7 @@ function answer(details: Details) {
 function historyOf(
   complaint: Complaint,
   showsReasons: boolean,
+  names: typeof answererNames,
   recordedBy?: string | null
 ) {
   const { details } = complaint
@@ -49,7 +50,7 @@ function historyOf(
     entries.push(
       timelineEntry("Chuyển khiếu nại", details.rerouted_at, [
         details.rerouted_by,
-        `Người trả lời: ${answererNames[details.answering_role]}`,
+        `Người trả lời: ${names[details.answering_role]}`,
         reason && `Lý do: ${reason}`,
       ])
     )
@@ -75,17 +76,19 @@ export function ComplaintHistory({
   complaint,
   showsReasons = true,
   label = "Các bước đã qua",
+  names = answererNames,
   recordedBy,
 }: {
   complaint: Complaint
   showsReasons?: boolean
   label?: string
+  names?: typeof answererNames
   recordedBy?: string | null
 }) {
   return (
     <Timeline
       label={label}
-      entries={historyOf(complaint, showsReasons, recordedBy)}
+      entries={historyOf(complaint, showsReasons, names, recordedBy)}
     />
   )
 }

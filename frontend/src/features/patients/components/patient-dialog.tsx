@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import {
+  BackButton,
   Fact,
   FormError,
   ageOf,
@@ -61,6 +62,7 @@ export function PatientDialog({
   onClose: () => void
 }) {
   const [step, setStep] = useState<Step>("details")
+  const [stopReason, setStopReason] = useState<string | null>(null)
   // What the last change answered, until the list has loaded it too.
   const [changed, setChanged] = useState<Patient | null>(null)
   const patient = changed ?? shown
@@ -100,7 +102,10 @@ export function PatientDialog({
 
   const episode = openEpisode(patient)
   const books = episode && !episode.is_closing
-  const back = () => setStep("details")
+  const back = () => {
+    setStopReason(null)
+    setStep("details")
+  }
   const isAdult = !patient.date_of_birth || ageOf(patient.date_of_birth) >= 18
   const about = [
     patient.date_of_birth &&
@@ -115,6 +120,7 @@ export function PatientDialog({
       <Frame
         title={titles[step]}
         description={patient.full_name}
+        onBack={stopReason === null ? back : () => setStopReason(null)}
         onClose={onClose}
       >
         {step === "edit" && (
@@ -136,7 +142,12 @@ export function PatientDialog({
           />
         )}
         {step === "representative" && (
-          <RepresentativeForm patient={patient} onDone={back} />
+          <RepresentativeForm
+            patient={patient}
+            stopReason={stopReason}
+            onStopReason={setStopReason}
+            onDone={back}
+          />
         )}
         {step === "book" && <BookForm patient={patient} onDone={onClose} />}
         {step === "therapy" && episode && (
@@ -257,11 +268,13 @@ export function PatientDialog({
 function Frame({
   title,
   description,
+  onBack,
   onClose,
   children,
 }: {
   title: string
   description?: string
+  onBack?: () => void
   onClose: () => void
   children: ReactNode
 }) {
@@ -269,6 +282,7 @@ function Frame({
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader className="pr-8">
+          {onBack && <BackButton onBack={onBack} />}
           <DialogTitle className="text-lg">{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>

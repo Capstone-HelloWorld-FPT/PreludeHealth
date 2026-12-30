@@ -25,7 +25,6 @@ import { ReassignForm } from "./reassign-form"
 export type StepProps = {
   request: DataRequest
   onDone: () => void
-  onBack: () => void
 }
 
 export function ActionForm({
@@ -84,7 +83,6 @@ function AcknowledgeForm(props: StepProps) {
       error={step.error}
       isDisabled={step.isPending || (!!request.details && !plan.trim())}
       submit="Lưu cách xử lý"
-      onBack={props.onBack}
       onSubmit={() =>
         step.send({
           plan: request.details ? plan : undefined,
@@ -144,7 +142,6 @@ function ExtendForm(props: StepProps) {
       error={step.error}
       isDisabled={step.isPending || !reason.trim() || !newDueOn}
       submit="Lưu ngày hẹn mới"
-      onBack={props.onBack}
       onSubmit={() =>
         step.send({ reason, new_due_on: newDueOn, told_via: toldVia.value })
       }
@@ -196,7 +193,6 @@ function AnswerForm(props: StepProps) {
       error={step.error}
       isDisabled={step.isPending || !outcome || !answer.trim()}
       submit="Gửi câu trả lời"
-      onBack={props.onBack}
       onSubmit={() =>
         step.send({
           outcome,

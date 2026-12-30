@@ -166,7 +166,7 @@ export const dataRequestStatusLabels: Record<DataRequest["status"], string> = {
 }
 
 export function patientsLabel(permissions: Array<string>) {
-  if (permissions.includes("patients.view")) return "Tất cả người bệnh"
+  if (permissions.includes("patients.view")) return "Danh sách người bệnh"
   if (permissions.includes("patients.roadmaps.view"))
     return "Người bệnh của tôi"
   return "Người bệnh"

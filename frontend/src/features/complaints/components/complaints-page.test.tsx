@@ -139,6 +139,39 @@ it("shows the handler who may answer, who it is about and what happened", async 
   expect(entries[1]).toHaveTextContent("Phòng khám đã nhận")
 })
 
+it("shows the stage in a row without opening it, and nothing more", async () => {
+  open("complaints.receive", reduced)
+
+  const button = await screen.findByRole("button", {
+    name: "Xem chi tiết khiếu nại nhận ngày 5/1: Chuyên môn",
+  })
+  const row = button.closest("li")!
+  expect(row).toHaveTextContent("Bước 2 trên 4: Chờ phòng khám xác nhận")
+  expect(row).not.toHaveTextContent(details.sender_name)
+})
+
+it("goes back from a step to the complaint without sending anything", async () => {
+  const api = open("complaints.clinical.answer", {
+    ...reduced,
+    actions: ["answer"],
+    details,
+  })
+
+  const dialog = await openFirst()
+  await userEvent.click(
+    await within(dialog).findByRole("button", { name: "Trả lời khiếu nại" })
+  )
+  await userEvent.click(
+    within(dialog).getByRole("button", { name: "Quay lại" })
+  )
+
+  expect(within(dialog).queryByLabelText("Câu trả lời")).not.toBeInTheDocument()
+  expect(
+    within(dialog).getByRole("button", { name: "Trả lời khiếu nại" })
+  ).toBeInTheDocument()
+  expect(api.requests.every(({ route }) => route.startsWith("GET"))).toBe(true)
+})
+
 it("lets only the reception record a complaint", async () => {
   open("complaints.manage", reduced)
 

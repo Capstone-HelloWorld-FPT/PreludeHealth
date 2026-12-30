@@ -24,24 +24,22 @@ export const channelNames: Record<DataRequest["channel"], string> = {
   counter: "Gửi tại quầy",
 }
 
-const systemAccount = "Tài khoản quản trị cao nhất của hệ thống"
+const deskReaders = "Lễ tân và Quản trị của phòng khám."
 
-export function readersOf(about: DataRequestAbout) {
-  if (about === "clinical") {
-    return {
-      readers: [
-        "Bạn",
-        "Bác sĩ chính của người bệnh",
-        "Trưởng khoa",
-        systemAccount,
-      ],
-      note: "Lễ tân và Quản trị chỉ thấy loại yêu cầu, hạn, trạng thái và người xử lý, không đọc được nội dung.",
-    }
-  }
-  return {
-    readers: ["Bạn", "Lễ tân", "Quản trị", systemAccount],
-    note: "",
-  }
+const formReceivers: Record<DataRequestAbout, string> = {
+  administrative: `${deskReaders} Lễ tân xử lý.`,
+  clinical: "Bác sĩ chính của người bệnh, chưa có thì Trưởng khoa.",
+  account: `${deskReaders} Quản trị xử lý.`,
+  files: `${deskReaders} Quản trị xử lý.`,
+}
+
+export function receiverOf(
+  about: DataRequestAbout,
+  handler?: DataRequestHandlerRole
+) {
+  if (!handler) return formReceivers[about]
+  if (about === "clinical") return handlerRoleNames[handler]
+  return `${deskReaders} ${handlerRoleNames[handler]} xử lý.`
 }
 
 export function whoseData(details: NonNullable<DataRequest["details"]>) {

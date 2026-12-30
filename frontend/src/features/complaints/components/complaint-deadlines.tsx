@@ -1,7 +1,7 @@
 import { Fact, formatShortDay, timeLeft } from "@/features/home"
 import type { Complaint } from "@/features/home"
 
-import { answererNames } from "./complaint-words"
+import { staffAnswererNames } from "./complaint-words"
 
 const deadlineText = (day: string) => `${formatShortDay(day)}, ${timeLeft(day)}`
 
@@ -42,7 +42,7 @@ function Answerers({ complaint }: { complaint: Complaint }) {
       .join(", ")
   const staff = namesOf(false)
   const system = namesOf(true)
-  const role = answererNames[details.answering_role]
+  const role = staffAnswererNames[details.answering_role]
 
   return (
     <div className="sm:col-span-2">

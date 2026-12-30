@@ -14,14 +14,12 @@ export function StepForm({
   error,
   isDisabled,
   submit,
-  onBack,
   onSubmit,
   children,
 }: {
   error: unknown
   isDisabled: boolean
   submit: string
-  onBack: () => void
   onSubmit: () => void
   children: ReactNode
 }) {
@@ -34,9 +32,6 @@ export function StepForm({
       {children}
       <FormError error={error} />
       <DialogFooter>
-        <Button type="button" variant="ghost" onClick={onBack}>
-          Quay lại
-        </Button>
         <Button type="submit" disabled={isDisabled}>
           {submit}
         </Button>

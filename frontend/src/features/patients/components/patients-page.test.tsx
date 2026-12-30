@@ -138,6 +138,15 @@ it("registers a patient, then goes on to their doctor and first visit", async ()
   await user.type(dialog.getByLabelText(/^Mã chẩn đoán/), "i63")
   await user.click(dialog.getByRole("button", { name: "Bắt đầu điều trị" }))
 
+  await dialog.findByRole("button", { name: "08:00" })
+  await user.click(dialog.getByRole("button", { name: "Quay lại" }))
+  expect(dialog.getByText("Bác sĩ chính")).toBeInTheDocument()
+  expect(dialog.queryByLabelText("Họ")).not.toBeInTheDocument()
+  expect(
+    api.requests.filter(({ route }) => route.startsWith("POST /api/patients"))
+  ).toHaveLength(2)
+
+  await user.click(dialog.getByRole("button", { name: "Đặt lịch khám" }))
   await user.click(await dialog.findByRole("button", { name: "08:00" }))
   await user.click(dialog.getByRole("button", { name: "Đặt lịch" }))
 
@@ -281,7 +290,7 @@ it("groups patients, and shows a therapist nothing to change", async () => {
 
 it.each([
   ["patients.roadmaps.view", "Người bệnh của tôi"],
-  ["patients.view", "Tất cả người bệnh"],
+  ["patients.view", "Danh sách người bệnh"],
 ])("says whose patients %s lists", async (permission, title) => {
   open([permission])
 

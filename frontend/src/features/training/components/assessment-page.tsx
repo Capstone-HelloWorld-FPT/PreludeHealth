@@ -5,6 +5,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
+  BackLink,
   Fact,
   FormError,
   Group,
@@ -56,6 +57,7 @@ function Content({
 
   return (
     <div className="mt-6">
+      <BackLink to="/home" label="Trang chủ" />
       <Loaded query={query}>
         {(assessment) => {
           const { order, score, may_score: mayScore } = assessment

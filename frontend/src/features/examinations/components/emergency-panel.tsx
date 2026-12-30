@@ -2,7 +2,7 @@ import { PhoneIcon } from "lucide-react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { FormError, useChange } from "@/features/home"
+import { BackButton, FormError, useChange } from "@/features/home"
 
 export function EmergencyPanel({
   examinationId,
@@ -16,6 +16,7 @@ export function EmergencyPanel({
   const transfer = useChange({ success: "Đã ghi nhận chuyển viện." })
   return (
     <div className="mt-6 space-y-4 px-3">
+      <BackButton onBack={onDone} />
       <Alert variant="destructive">
         <PhoneIcon aria-hidden />
         <AlertTitle>

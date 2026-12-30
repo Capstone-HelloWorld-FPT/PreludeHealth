@@ -1,12 +1,11 @@
 import { useId } from "react"
 
-import { ReaderList } from "@/features/home"
 import type { ComplaintCategory } from "@/features/home"
 
-import { readersOf } from "./complaint-words"
+import { receiverOf } from "./complaint-words"
 
 function answererFor(category: ComplaintCategory | null, isAboutHead: boolean) {
-  if (isAboutHead) return "Người duyệt thứ hai (không phải Trưởng khoa)"
+  if (isAboutHead) return "Người được giao trả lời thay"
   if (category === "clinical") return "Trưởng khoa"
   if (category === "administrative") return "Quản trị của phòng khám"
   return "Người phụ trách"
@@ -47,34 +46,20 @@ export function BeforeSending({
       </ol>
       {isAboutHead && (
         <p>
-          Nếu phòng khám không có người duyệt thứ hai, phòng khám trả lời bạn
-          bằng văn bản.
+          Nếu phòng khám chưa giao ai trả lời thay, phòng khám trả lời bạn bằng
+          văn bản.
         </p>
       )}
       {category && hasChosen && (
-        <Readers category={category} isAboutHead={isAboutHead} />
+        <p>
+          <span className="font-medium">Người nhận khiếu nại: </span>
+          {receiverOf(category, isAboutHead)}
+        </p>
       )}
       <p className="text-muted-foreground">
         Bạn vẫn được khám và tập như bình thường. Gửi ở đây không làm mất quyền
         khiếu nại tới cơ quan khác hoặc khởi kiện theo quy định của pháp luật.
       </p>
     </section>
-  )
-}
-
-function Readers({
-  category,
-  isAboutHead,
-}: {
-  category: ComplaintCategory
-  isAboutHead: boolean
-}) {
-  const { readers, note } = readersOf(category, isAboutHead)
-
-  return (
-    <div>
-      <p className="font-medium">Ai đọc được nội dung</p>
-      <ReaderList readers={readers} note={note} />
-    </div>
   )
 }

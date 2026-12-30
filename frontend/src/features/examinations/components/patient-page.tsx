@@ -6,6 +6,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import {
+  BackLink,
   Group,
   GroupNote,
   Loaded,
@@ -13,6 +14,7 @@ import {
   ageOf,
   dayOf,
   formatBirthDate,
+  patientsLabel,
 } from "@/features/home"
 import type { Access } from "@/features/home"
 import {
@@ -100,6 +102,7 @@ function Content({
   const patient = useQuery(patientQueries.detail(patientId))
   return (
     <div className="mt-6">
+      <BackLink to="/patients" label={patientsLabel(access.nodes)} />
       <Loaded query={patient}>
         {(found) => {
           const mainDoctor = openEpisode(found)?.doctor?.full_name

@@ -2,15 +2,13 @@ import { useState } from "react"
 import type { FormEvent } from "react"
 
 import { Button } from "@/components/ui/button"
+import { DialogFooter } from "@/components/ui/dialog"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import { FormError, TextField, useChange } from "@/features/home"
+  FormError,
+  TextField,
+  useChange,
+  ScrollingDialog,
+} from "@/features/home"
 import type { ComplaintCategory } from "@/features/home"
 
 import { BeforeSending } from "./before-sending"
@@ -49,41 +47,39 @@ export function SendComplaintDialog({
   }
 
   return (
-    <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader className="pr-8">
-          <DialogTitle className="text-lg">Gửi khiếu nại</DialogTitle>
-          <DialogDescription>
-            Đọc phần "Sau khi bạn gửi" để biết ai đọc và bao giờ có câu trả lời.
-          </DialogDescription>
-        </DialogHeader>
-        <form className="space-y-4" onSubmit={submit}>
-          <CategoryFields
-            category={category}
-            aboutHead={aboutHead}
-            onCategory={setCategory}
-            onAboutHead={setAboutHead}
-          />
-          <TextField
-            label="Nội dung khiếu nại"
-            required
-            value={content}
-            onChange={setContent}
-          />
-          <BeforeSending
-            category={category}
-            isAboutHead={aboutHead === "yes"}
-            hasChosen={Boolean(category && aboutHead)}
-            answerWorkingDays={answerWorkingDays}
-          />
-          <FormError error={send.error} />
-          <DialogFooter>
-            <Button type="submit" disabled={send.isPending || !isComplete}>
-              Gửi khiếu nại
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <ScrollingDialog
+      title="Gửi khiếu nại"
+      description={
+        'Đọc phần "Sau khi bạn gửi" để biết ai nhận và bao giờ có câu trả lời.'
+      }
+      onClose={onClose}
+    >
+      <form className="space-y-4" onSubmit={submit}>
+        <CategoryFields
+          category={category}
+          aboutHead={aboutHead}
+          onCategory={setCategory}
+          onAboutHead={setAboutHead}
+        />
+        <TextField
+          label="Nội dung khiếu nại"
+          required
+          value={content}
+          onChange={setContent}
+        />
+        <BeforeSending
+          category={category}
+          isAboutHead={aboutHead === "yes"}
+          hasChosen={Boolean(category && aboutHead)}
+          answerWorkingDays={answerWorkingDays}
+        />
+        <FormError error={send.error} />
+        <DialogFooter>
+          <Button type="submit" disabled={send.isPending || !isComplete}>
+            Gửi khiếu nại
+          </Button>
+        </DialogFooter>
+      </form>
+    </ScrollingDialog>
   )
 }

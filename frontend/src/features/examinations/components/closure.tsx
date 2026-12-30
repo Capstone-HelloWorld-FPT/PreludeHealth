@@ -167,7 +167,7 @@ export function EndTreatment({
           </AlertDialogHeader>
           <FormError error={stay.error} />
           <AlertDialogFooter>
-            <AlertDialogCancel>Hủy</AlertDialogCancel>
+            <AlertDialogCancel>Quay lại</AlertDialogCancel>
             <Button
               disabled={stay.isPending}
               onClick={() =>

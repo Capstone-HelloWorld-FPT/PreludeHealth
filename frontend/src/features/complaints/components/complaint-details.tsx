@@ -4,6 +4,7 @@ import { DialogSection, Fact, ageOf } from "@/features/home"
 import type { Complaint } from "@/features/home"
 
 import { ComplaintHistory } from "./complaint-history"
+import { staffAnswererNames } from "./complaint-words"
 
 type Details = NonNullable<Complaint["details"]>
 
@@ -27,6 +28,7 @@ export function ComplaintDetails({ complaint }: { complaint: Complaint }) {
         <ComplaintHistory
           complaint={complaint}
           label="Quá trình xử lý"
+          names={staffAnswererNames}
           recordedBy={details.handling?.recorded_by}
         />
       </DialogSection>

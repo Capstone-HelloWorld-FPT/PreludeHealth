@@ -750,7 +750,7 @@ it("asks whether the patient can decide before the examination", async () => {
     screen.getByRole("button", { name: "Cấp cứu, khám ngay" })
   )
   expect(await screen.findByLabelText("Chẩn đoán")).toBeInTheDocument()
-  await userEvent.click(screen.getByRole("button", { name: "Hủy" }))
+  await userEvent.click(screen.getByRole("button", { name: "Quay lại" }))
 
   await userEvent.click(await screen.findByRole("button", { name: "Khám mới" }))
   await pick("Người bệnh tự quyết được việc điều trị?", "Có")

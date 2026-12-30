@@ -7,15 +7,12 @@ import {
   Group,
   LoadFailure,
   OpenableRow,
-  currentStepOf,
   dataRequestAboutLabels,
   dataRequestDue,
   dataRequestKindLabels,
   formatShortDay,
-  timeLeft,
 } from "@/features/home"
 import type { DataRequest } from "@/features/home"
-import { cn } from "@/lib/utils"
 
 import { dataRequestQueries } from "../api/data-requests"
 import { outcomeLabels } from "./data-request-details"
@@ -103,20 +100,6 @@ export function MyDataRequests() {
   )
 }
 
-function deadlineOf(request: DataRequest) {
-  const { details, status } = request
-  if (status === "answered") {
-    const outcome = details?.outcome
-    return outcome
-      ? `Kết quả: ${outcomeLabels[outcome]}. Mở để đọc câu trả lời.`
-      : "Đã trả lời."
-  }
-
-  const due = dataRequestDue(request)!
-  const task = status === "received" ? "Phòng khám báo cách xử lý" : "Làm xong"
-  return `${task} chậm nhất ngày ${formatShortDay(due)}, ${timeLeft(due)}.`
-}
-
 function MyDataRequest({
   request,
   onOpen,
@@ -124,26 +107,26 @@ function MyDataRequest({
   request: DataRequest
   onOpen: () => void
 }) {
+  const sentOn = formatShortDay(request.received_on)
+  const kind = dataRequestKindLabels[request.kind]
+  const outcome = request.details?.outcome
+
   return (
     <li>
-      <OpenableRow onOpen={onOpen}>
-        <span className="block font-medium">
-          Gửi ngày {formatShortDay(request.received_on)} ·{" "}
-          {dataRequestKindLabels[request.kind]} ·{" "}
-          {dataRequestAboutLabels[request.about]}
-        </span>
-        <span className="line-clamp-2 whitespace-pre-wrap">
+      <OpenableRow
+        openLabel={`Xem chi tiết yêu cầu gửi ngày ${sentOn}: ${kind}`}
+        steps={stepsOf(request)}
+        due={dataRequestDue(request) ?? null}
+        isOverdue={request.is_overdue}
+        onOpen={onOpen}
+      >
+        <p className="font-medium">
+          Gửi ngày {sentOn} · {kind} · {dataRequestAboutLabels[request.about]}
+        </p>
+        <p className="line-clamp-2 whitespace-pre-wrap">
           {request.details?.content}
-        </span>
-        <span className="block">{currentStepOf(stepsOf(request))}</span>
-        <span
-          className={cn(
-            "block text-muted-foreground",
-            request.is_overdue && "font-medium text-destructive"
-          )}
-        >
-          {deadlineOf(request)}
-        </span>
+        </p>
+        {outcome && <p>Kết quả: {outcomeLabels[outcome]}</p>}
       </OpenableRow>
     </li>
   )

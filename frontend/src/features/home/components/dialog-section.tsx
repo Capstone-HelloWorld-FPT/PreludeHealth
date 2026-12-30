@@ -33,22 +33,3 @@ export function AnswerBox({ children }: { children: ReactNode }) {
     </section>
   )
 }
-
-export function ReaderList({
-  readers,
-  note,
-}: {
-  readers: Array<string>
-  note: string
-}) {
-  return (
-    <>
-      <ul className="list-disc pl-5">
-        {readers.map((reader) => (
-          <li key={reader}>{reader}</li>
-        ))}
-      </ul>
-      {note && <p className="text-muted-foreground">{note}</p>}
-    </>
-  )
-}

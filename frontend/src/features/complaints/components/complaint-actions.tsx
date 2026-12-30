@@ -18,7 +18,6 @@ import { RerouteForm } from "./reroute-form"
 export type StepProps = {
   complaint: Complaint
   onDone: () => void
-  onBack: () => void
 }
 
 export function ActionForm({
@@ -63,7 +62,6 @@ function AcknowledgeForm(props: StepProps) {
       error={step.error}
       isDisabled={step.isPending}
       submit="Lưu"
-      onBack={props.onBack}
       onSubmit={() => step.send({ told_via: toldVia })}
     >
       <Choice
@@ -90,7 +88,6 @@ function AnswerForm(props: StepProps) {
       error={step.error}
       isDisabled={step.isPending || (!isByLetter && !answer.trim())}
       submit={isByLetter ? "Xác nhận đã gửi thư" : "Gửi câu trả lời"}
-      onBack={props.onBack}
       onSubmit={() =>
         step.send(
           isByLetter
@@ -136,7 +133,6 @@ function ExtendForm(props: StepProps) {
       error={step.error}
       isDisabled={step.isPending || !reason.trim() || !newDueOn}
       submit="Lưu ngày hẹn mới"
-      onBack={props.onBack}
       onSubmit={() =>
         step.send({ reason, new_due_on: newDueOn, told_via: toldVia.value })
       }
