@@ -13,6 +13,7 @@ import { addDays, clinicToday } from "@/features/home"
 import { stubApi } from "@/test/api"
 import { renderWithClient } from "@/test/render"
 
+import { ExaminationPage } from "./examination-page"
 import { PatientPage } from "./patient-page"
 
 const me = { id: 7, full_name: "Test User" }
@@ -118,7 +119,8 @@ function open(
   mainDoctor: typeof me,
   permissions: Array<string>,
   state: { is_closing?: boolean; hospitalized_at?: string } = {},
-  replies: Parameters<typeof stubApi>[0] = {}
+  replies: Parameters<typeof stubApi>[0] = {},
+  at = "/patients/p"
 ) {
   const today = clinicToday()
   const api = stubApi({
@@ -202,11 +204,16 @@ function open(
       }),
       createRoute({
         getParentRoute: () => root,
+        path: "/patients/$patientId/examinations/$examinationId",
+        component: () => <ExaminationPage patientId="p" examinationId="x" />,
+      }),
+      createRoute({
+        getParentRoute: () => root,
         path: "/home",
         component: () => <p>Home</p>,
       }),
     ]),
-    history: createMemoryHistory({ initialEntries: ["/patients/p"] }),
+    history: createMemoryHistory({ initialEntries: [at] }),
   })
   renderWithClient(<RouterProvider router={router} />)
   return api
@@ -330,7 +337,9 @@ it("shows the decision about outpatient treatment that still counts", async () =
   expect(
     await screen.findByText(/^Đủ điều kiện điều trị ngoại trú: Stable/)
   ).toHaveTextContent("Test User")
-  expect(screen.getByText("Lần khám này không ghi")).toBeInTheDocument()
+  const rows = screen.getAllByRole("button", { name: /^Xem chi tiết lần khám/ })
+  expect(rows).toHaveLength(2)
+  expect(rows[1]).toHaveAttribute("href", "/patients/p/examinations/x")
   expect(screen.queryByRole("button", { name: "Xem giấy ra viện" })).toBeNull()
 })
 
@@ -346,10 +355,7 @@ it("uploads the photo of a new discharge paper before it saves", async () => {
     }
   )
   const user = userEvent.setup()
-  expect(
-    await screen.findByRole("button", { name: "Xem giấy ra viện" })
-  ).toBeInTheDocument()
-  await user.click(screen.getByRole("button", { name: "Khám mới" }))
+  await user.click(await screen.findByRole("button", { name: "Khám mới" }))
   await pick("Có nghi đột quỵ mới không?", "Không")
   await pick(/^Giai đoạn lâm sàng/, "Liệt cứng")
   await user.type(screen.getByLabelText(stageReason), "Stiff")
@@ -470,13 +476,36 @@ it("doesn't let outpatient treatment hold up an emergency", async () => {
 it("shows a therapist the examination, without a way to change it", async () => {
   open(other, ["patients.roadmaps.view"])
   expect(await screen.findByText("Ischemic stroke")).toBeInTheDocument()
-  expect(screen.getByText("Tay trái bậc 2")).toBeInTheDocument()
-  expect(screen.getByText("Có, thân mình")).toBeInTheDocument()
-  const unknown = screen.getByText(/^Chưa rõ:/)
-  expect(unknown).toHaveTextContent("Đứng được")
-  expect(unknown).not.toHaveTextContent("Tự ngồi được")
+  expect(screen.getByText("Hồi phục sớm · Barthel 55")).toBeInTheDocument()
   expect(screen.queryByRole("button", { name: /mục tiêu/ })).toBeNull()
   expect(screen.queryByRole("button", { name: "Khám mới" })).toBeNull()
+})
+
+it("shows one examination in full, with what is still unanswered", async () => {
+  open(me, doctorMay, {}, decided, "/patients/p/examinations/x")
+  const movement = await screen.findByRole("list", { name: "Vận động" })
+  const answerTo = (question: string) =>
+    within(movement).getByText(question).closest("li")
+  expect(answerTo("Tự ngồi được")).toHaveTextContent("Có")
+  expect(answerTo("Đứng được")).toHaveTextContent("Chưa trả lời")
+  expect(answerTo("Cơ lực")).toHaveTextContent("Tay trái bậc 2")
+  expect(screen.getByText(/^Đã trả lời 3 trên \d+ câu\.$/)).toBeInTheDocument()
+  expect(screen.getByText(/bị tính là thiếu dữ liệu/)).toBeInTheDocument()
+  expect(screen.getAllByText("Chưa chấm")).toHaveLength(2)
+  expect(
+    screen.getByRole("button", { name: "Xem giấy ra viện" })
+  ).toBeInTheDocument()
+  expect(
+    screen.getByRole("button", { name: "Quay lại hồ sơ" })
+  ).toHaveAttribute("href", "/patients/p")
+})
+
+it("doesn't show an examination to who may not open the record", async () => {
+  const api = open(other, [], {}, {}, "/patients/p/examinations/x")
+  expect(
+    await screen.findByText("Tài khoản của bạn không có quyền mở trang này.")
+  ).toBeInTheDocument()
+  expect(api.count("GET /api/episodes/e/examinations")).toBe(0)
 })
 
 it("asks to end the treatment of somebody who can't be reached", async () => {

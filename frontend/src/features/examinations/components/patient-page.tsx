@@ -31,9 +31,10 @@ import { examinationQueries } from "../api/examinations"
 import type { Examination } from "../api/examinations"
 import { Closure, EndTreatment, TreatmentState } from "./closure"
 import { EmergencyPanel } from "./emergency-panel"
-import { ExaminationDetails } from "./examination-details"
 import { ExaminationForm } from "./examination-form"
+import { ExaminationRow } from "./examination-row"
 import { TreatmentGoals } from "./treatment-goals"
+import { useTreatingDoctor } from "./use-treating-doctor"
 
 type Emergency = { examination: Examination; isMain: boolean }
 
@@ -152,17 +153,15 @@ function Examinations({
   const [isExamining, setIsExamining] = useState(examines)
   const [isEmergency, setIsEmergency] = useState(false)
   const [ordersAssessment, setOrdersAssessment] = useState(false)
-  const active = openEpisode(patient)
+  const { active, seesVisits, visits, isMain, covered } = useTreatingDoctor(
+    patient,
+    access,
+    accountId
+  )
   const episode = active ?? patient.episodes.at(0)
-  const seesVisits =
-    active !== undefined && access.nodes.includes("patients.visits.manage")
   const examinations = useQuery({
     ...examinationQueries.list(episode?.id ?? ""),
     enabled: episode !== undefined,
-  })
-  const visits = useQuery({
-    ...examinationQueries.visitsNow(patient.id),
-    enabled: seesVisits,
   })
 
   if (!episode) return <EmptyState title="Chưa có đợt điều trị" />
@@ -177,10 +176,6 @@ function Examinations({
       replace: true,
     })
   }
-  const isMain = active?.doctor?.id === accountId
-  const covered = visits.data?.find(
-    (visit) => visit.covering_doctor?.id === accountId
-  )
   const visit =
     covered ?? (isMain ? visits.data?.find((it) => !it.covering_doctor) : null)
 
@@ -283,18 +278,15 @@ function Examinations({
                   {formatBirthDate(dayOf(fitness.decided_at))})
                 </GroupNote>
               )}
-              {list.map((examination, i) => (
-                <ExaminationDetails
-                  key={examination.id}
-                  examination={examination}
-                  isLatest={i === 0}
-                  mayOpenPaper={
-                    isMain ||
-                    covered !== undefined ||
-                    access.nodes.includes("patients.roadmaps.view_all")
-                  }
-                />
-              ))}
+              <ul>
+                {list.map((examination) => (
+                  <ExaminationRow
+                    key={examination.id}
+                    patientId={patient.id}
+                    examination={examination}
+                  />
+                ))}
+              </ul>
             </Group>
             <TreatmentGoals
               episodeId={episode.id}
@@ -312,12 +304,14 @@ function Examinations({
               .map(({ id }) => (
                 <Closure key={id} episodeId={id} />
               ))}
-            {isMain && access.nodes.includes("patients.roadmaps.approve") && (
-              <EndTreatment
-                episode={active}
-                onEnded={() => navigate({ to: "/home" })}
-              />
-            )}
+            {active &&
+              isMain &&
+              access.nodes.includes("patients.roadmaps.approve") && (
+                <EndTreatment
+                  episode={active}
+                  onEnded={() => navigate({ to: "/home" })}
+                />
+              )}
           </>
         )
       }}
