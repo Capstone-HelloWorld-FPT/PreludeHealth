@@ -49,7 +49,11 @@ func (f *Feature) createDraft(ctx context.Context, acc *ent.Account, in *DraftIn
 		if err != nil {
 			return uuid.Nil, err
 		}
-		return draft.ID, f.storeItems(ctx, db, draft, fits, in.Body.Items)
+		suggested, err := suggestedBefore(ctx, db, draft)
+		if err != nil {
+			return uuid.Nil, err
+		}
+		return draft.ID, f.storeItems(ctx, db, draft, fits, in.Body.Items, suggested)
 	})
 	if err != nil {
 		return nil, err
@@ -153,6 +157,10 @@ func (f *Feature) changeDraft(ctx context.Context, acc *ent.Account, in *Redraft
 		if err != nil || isSame {
 			return err
 		}
+		before, err := itemsOf(ctx, db, draft.ID)
+		if err != nil {
+			return err
+		}
 		next, err := f.supersede(ctx, db, actor, draft)
 		if err != nil {
 			return err
@@ -161,7 +169,7 @@ func (f *Feature) changeDraft(ctx context.Context, acc *ent.Account, in *Redraft
 		if err != nil {
 			return err
 		}
-		if err := f.storeItems(ctx, db, next, fits, in.Body.Items); err != nil {
+		if err := f.storeItems(ctx, db, next, fits, in.Body.Items, suggestedAmong(before)); err != nil {
 			return err
 		}
 		savedID = next.ID
@@ -203,6 +211,9 @@ func (f *Feature) supersede(ctx context.Context, db *ent.Client, actor care.Acto
 		SetWaitingSince(waitingSince(draft)).SetRemindersSent(draft.RemindersSent)
 	if draft.ExerciseGroups != nil {
 		create.SetExerciseGroups(draft.ExerciseGroups)
+	}
+	if draft.DroppedSuggestions != nil {
+		create.SetDroppedSuggestions(draft.DroppedSuggestions)
 	}
 	return create.Save(ctx)
 }

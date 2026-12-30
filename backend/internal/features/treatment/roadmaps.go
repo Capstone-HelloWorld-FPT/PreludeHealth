@@ -37,6 +37,8 @@ type RoadmapDTO struct {
 
 	ExerciseGroups []schema.GroupedExercise `json:"exercise_groups,omitempty" doc:"Every exercise and its group when this was drafted. Only for the main doctor, and not in a list of versions"`
 	OrderWarnings  []string                 `json:"order_warnings,omitzero" doc:"Pairs of exercises the wrong way round. Shown and left out like exercise_groups"`
+
+	DroppedSuggestions []schema.DroppedSuggestion `json:"dropped_suggestions,omitempty" doc:"What an AI suggested and was left out, and why. Only for the main doctor"`
 }
 
 type ItemDTO struct {
@@ -61,6 +63,7 @@ type ItemDTO struct {
 	Citations       []CitationDTO `json:"citations"`
 	IsDoctorAdded   bool          `json:"is_doctor_added" doc:"Chosen by the doctor without a passage of a guideline"`
 	IsSelfChecked   bool          `json:"is_self_checked" doc:"The doctor checked by hand what stands against it"`
+	AIReason        *string       `json:"ai_reason,omitempty" doc:"Why an AI suggested it. Only for the main doctor"`
 }
 
 type CitationDTO struct {
@@ -88,6 +91,9 @@ func (f *Feature) showRoadmap(ctx context.Context, actor care.Actor, id uuid.UUI
 		return nil, err
 	}
 	if err := f.addGroups(ctx, actor, version, &dto); err != nil {
+		return nil, err
+	}
+	if err := f.addSuggestionNotes(ctx, actor, version, &dto); err != nil {
 		return nil, err
 	}
 	return rest.OK(roadmapBody{dto})
@@ -317,6 +323,9 @@ func (f *Feature) versions(ctx context.Context, acc *ent.Account, in *rest.ID) (
 		if err != nil {
 			return nil, err
 		}
+		if err := f.addSuggestionNotes(ctx, actor, version, &dto); err != nil {
+			return nil, err
+		}
 		out = append(out, dto)
 	}
 	return rest.OK(versionsBody{out})
@@ -362,6 +371,9 @@ func (f *Feature) version(ctx context.Context, acc *ent.Account, in *rest.ID) (*
 		return nil, err
 	}
 	if err := f.addGroups(ctx, actor, version, &out.Version); err != nil {
+		return nil, err
+	}
+	if err := f.addSuggestionNotes(ctx, actor, version, &out.Version); err != nil {
 		return nil, err
 	}
 	return rest.OK(out)

@@ -1896,6 +1896,7 @@ var (
 		{Name: "position", Type: field.TypeInt},
 		{Name: "change", Type: field.TypeEnum, Enums: []string{"new", "kept", "changed"}, Default: "new"},
 		{Name: "origin", Type: field.TypeEnum, Enums: []string{"ai", "doctor"}, Default: "doctor"},
+		{Name: "ai_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "dose", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "frequency", Type: field.TypeString, Nullable: true},
 		{Name: "stop_signs", Type: field.TypeString, Nullable: true, Size: 2147483647},
@@ -1919,13 +1920,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "roadmap_items_roadmap_versions_roadmap_version",
-				Columns:    []*schema.Column{RoadmapItemsColumns[18]},
+				Columns:    []*schema.Column{RoadmapItemsColumns[19]},
 				RefColumns: []*schema.Column{RoadmapVersionsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "roadmap_items_techniques_technique",
-				Columns:    []*schema.Column{RoadmapItemsColumns[19]},
+				Columns:    []*schema.Column{RoadmapItemsColumns[20]},
 				RefColumns: []*schema.Column{TechniquesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -1934,7 +1935,7 @@ var (
 			{
 				Name:    "roadmapitem_roadmap_version_id_technique_id_body_region",
 				Unique:  true,
-				Columns: []*schema.Column{RoadmapItemsColumns[18], RoadmapItemsColumns[19], RoadmapItemsColumns[1]},
+				Columns: []*schema.Column{RoadmapItemsColumns[19], RoadmapItemsColumns[20], RoadmapItemsColumns[1]},
 			},
 		},
 	}
@@ -1955,6 +1956,7 @@ var (
 		{Name: "reminders_sent", Type: field.TypeInt, Default: 0},
 		{Name: "exercise_groups", Type: field.TypeJSON, Nullable: true},
 		{Name: "waiting_since", Type: field.TypeTime, Nullable: true},
+		{Name: "dropped_suggestions", Type: field.TypeJSON, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "episode_id", Type: field.TypeUUID},
 		{Name: "clinical_record_id", Type: field.TypeUUID},
@@ -1972,43 +1974,43 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "roadmap_versions_treatment_episodes_episode",
-				Columns:    []*schema.Column{RoadmapVersionsColumns[16]},
+				Columns:    []*schema.Column{RoadmapVersionsColumns[17]},
 				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "roadmap_versions_clinical_records_clinical_record",
-				Columns:    []*schema.Column{RoadmapVersionsColumns[17]},
-				RefColumns: []*schema.Column{ClinicalRecordsColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-			{
-				Symbol:     "roadmap_versions_clinical_records_pausing_record",
 				Columns:    []*schema.Column{RoadmapVersionsColumns[18]},
 				RefColumns: []*schema.Column{ClinicalRecordsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
-				Symbol:     "roadmap_versions_accounts_creator",
+				Symbol:     "roadmap_versions_clinical_records_pausing_record",
 				Columns:    []*schema.Column{RoadmapVersionsColumns[19]},
-				RefColumns: []*schema.Column{AccountsColumns[0]},
+				RefColumns: []*schema.Column{ClinicalRecordsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
-				Symbol:     "roadmap_versions_accounts_approver",
+				Symbol:     "roadmap_versions_accounts_creator",
 				Columns:    []*schema.Column{RoadmapVersionsColumns[20]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
-				Symbol:     "roadmap_versions_roadmap_versions_later_versions",
+				Symbol:     "roadmap_versions_accounts_approver",
 				Columns:    []*schema.Column{RoadmapVersionsColumns[21]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "roadmap_versions_roadmap_versions_later_versions",
+				Columns:    []*schema.Column{RoadmapVersionsColumns[22]},
 				RefColumns: []*schema.Column{RoadmapVersionsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "roadmap_versions_roadmap_versions_covered_versions",
-				Columns:    []*schema.Column{RoadmapVersionsColumns[22]},
+				Columns:    []*schema.Column{RoadmapVersionsColumns[23]},
 				RefColumns: []*schema.Column{RoadmapVersionsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -2017,17 +2019,17 @@ var (
 			{
 				Name:    "roadmapversion_episode_id_version_no",
 				Unique:  true,
-				Columns: []*schema.Column{RoadmapVersionsColumns[16], RoadmapVersionsColumns[1]},
+				Columns: []*schema.Column{RoadmapVersionsColumns[17], RoadmapVersionsColumns[1]},
 			},
 			{
 				Name:    "roadmapversion_consent_root_id",
 				Unique:  false,
-				Columns: []*schema.Column{RoadmapVersionsColumns[22]},
+				Columns: []*schema.Column{RoadmapVersionsColumns[23]},
 			},
 			{
 				Name:    "roadmap_versions_one_approved",
 				Unique:  true,
-				Columns: []*schema.Column{RoadmapVersionsColumns[16]},
+				Columns: []*schema.Column{RoadmapVersionsColumns[17]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "((status)::text = 'approved'::text)",
 				},

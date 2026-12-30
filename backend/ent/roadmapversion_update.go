@@ -430,6 +430,24 @@ func (_u *RoadmapVersionUpdate) ClearWaitingSince() *RoadmapVersionUpdate {
 	return _u
 }
 
+// SetDroppedSuggestions sets the "dropped_suggestions" field.
+func (_u *RoadmapVersionUpdate) SetDroppedSuggestions(v []schema.DroppedSuggestion) *RoadmapVersionUpdate {
+	_u.mutation.SetDroppedSuggestions(v)
+	return _u
+}
+
+// AppendDroppedSuggestions appends value to the "dropped_suggestions" field.
+func (_u *RoadmapVersionUpdate) AppendDroppedSuggestions(v []schema.DroppedSuggestion) *RoadmapVersionUpdate {
+	_u.mutation.AppendDroppedSuggestions(v)
+	return _u
+}
+
+// ClearDroppedSuggestions clears the value of the "dropped_suggestions" field.
+func (_u *RoadmapVersionUpdate) ClearDroppedSuggestions() *RoadmapVersionUpdate {
+	_u.mutation.ClearDroppedSuggestions()
+	return _u
+}
+
 // SetEpisode sets the "episode" edge to the TreatmentEpisode entity.
 func (_u *RoadmapVersionUpdate) SetEpisode(v *TreatmentEpisode) *RoadmapVersionUpdate {
 	return _u.SetEpisodeID(v.ID)
@@ -773,6 +791,17 @@ func (_u *RoadmapVersionUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if _u.mutation.WaitingSinceCleared() {
 		_spec.ClearField(roadmapversion.FieldWaitingSince, field.TypeTime)
+	}
+	if value, ok := _u.mutation.DroppedSuggestions(); ok {
+		_spec.SetField(roadmapversion.FieldDroppedSuggestions, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedDroppedSuggestions(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, roadmapversion.FieldDroppedSuggestions, value)
+		})
+	}
+	if _u.mutation.DroppedSuggestionsCleared() {
+		_spec.ClearField(roadmapversion.FieldDroppedSuggestions, field.TypeJSON)
 	}
 	if _u.mutation.EpisodeCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1483,6 +1512,24 @@ func (_u *RoadmapVersionUpdateOne) ClearWaitingSince() *RoadmapVersionUpdateOne 
 	return _u
 }
 
+// SetDroppedSuggestions sets the "dropped_suggestions" field.
+func (_u *RoadmapVersionUpdateOne) SetDroppedSuggestions(v []schema.DroppedSuggestion) *RoadmapVersionUpdateOne {
+	_u.mutation.SetDroppedSuggestions(v)
+	return _u
+}
+
+// AppendDroppedSuggestions appends value to the "dropped_suggestions" field.
+func (_u *RoadmapVersionUpdateOne) AppendDroppedSuggestions(v []schema.DroppedSuggestion) *RoadmapVersionUpdateOne {
+	_u.mutation.AppendDroppedSuggestions(v)
+	return _u
+}
+
+// ClearDroppedSuggestions clears the value of the "dropped_suggestions" field.
+func (_u *RoadmapVersionUpdateOne) ClearDroppedSuggestions() *RoadmapVersionUpdateOne {
+	_u.mutation.ClearDroppedSuggestions()
+	return _u
+}
+
 // SetEpisode sets the "episode" edge to the TreatmentEpisode entity.
 func (_u *RoadmapVersionUpdateOne) SetEpisode(v *TreatmentEpisode) *RoadmapVersionUpdateOne {
 	return _u.SetEpisodeID(v.ID)
@@ -1856,6 +1903,17 @@ func (_u *RoadmapVersionUpdateOne) sqlSave(ctx context.Context) (_node *RoadmapV
 	}
 	if _u.mutation.WaitingSinceCleared() {
 		_spec.ClearField(roadmapversion.FieldWaitingSince, field.TypeTime)
+	}
+	if value, ok := _u.mutation.DroppedSuggestions(); ok {
+		_spec.SetField(roadmapversion.FieldDroppedSuggestions, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedDroppedSuggestions(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, roadmapversion.FieldDroppedSuggestions, value)
+		})
+	}
+	if _u.mutation.DroppedSuggestionsCleared() {
+		_spec.ClearField(roadmapversion.FieldDroppedSuggestions, field.TypeJSON)
 	}
 	if _u.mutation.EpisodeCleared() {
 		edge := &sqlgraph.EdgeSpec{

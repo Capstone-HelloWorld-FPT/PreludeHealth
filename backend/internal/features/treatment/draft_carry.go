@@ -29,6 +29,10 @@ func (f *Feature) carriedItems(ctx context.Context, episodeID uuid.UUID, fits ma
 		return nil, err
 	}
 
+	if err := f.addAIReasons(ctx, latest.ID, written); err != nil {
+		return nil, err
+	}
+
 	for _, item := range written {
 		fit, isInUse := fits[item.TechniqueID]
 		if !isInUse || regionProblem(fit, item.BodyRegion) != "" {

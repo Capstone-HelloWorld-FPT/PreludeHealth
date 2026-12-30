@@ -290,6 +290,12 @@ func (_c *RoadmapVersionCreate) SetNillableWaitingSince(v *time.Time) *RoadmapVe
 	return _c
 }
 
+// SetDroppedSuggestions sets the "dropped_suggestions" field.
+func (_c *RoadmapVersionCreate) SetDroppedSuggestions(v []schema.DroppedSuggestion) *RoadmapVersionCreate {
+	_c.mutation.SetDroppedSuggestions(v)
+	return _c
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (_c *RoadmapVersionCreate) SetCreatedAt(v time.Time) *RoadmapVersionCreate {
 	_c.mutation.SetCreatedAt(v)
@@ -617,6 +623,10 @@ func (_c *RoadmapVersionCreate) createSpec() (*RoadmapVersion, *sqlgraph.CreateS
 	if value, ok := _c.mutation.WaitingSince(); ok {
 		_spec.SetField(roadmapversion.FieldWaitingSince, field.TypeTime, value)
 		_node.WaitingSince = &value
+	}
+	if value, ok := _c.mutation.DroppedSuggestions(); ok {
+		_spec.SetField(roadmapversion.FieldDroppedSuggestions, field.TypeJSON, value)
+		_node.DroppedSuggestions = value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(roadmapversion.FieldCreatedAt, field.TypeTime, value)
@@ -1179,6 +1189,24 @@ func (u *RoadmapVersionUpsert) ClearWaitingSince() *RoadmapVersionUpsert {
 	return u
 }
 
+// SetDroppedSuggestions sets the "dropped_suggestions" field.
+func (u *RoadmapVersionUpsert) SetDroppedSuggestions(v []schema.DroppedSuggestion) *RoadmapVersionUpsert {
+	u.Set(roadmapversion.FieldDroppedSuggestions, v)
+	return u
+}
+
+// UpdateDroppedSuggestions sets the "dropped_suggestions" field to the value that was provided on create.
+func (u *RoadmapVersionUpsert) UpdateDroppedSuggestions() *RoadmapVersionUpsert {
+	u.SetExcluded(roadmapversion.FieldDroppedSuggestions)
+	return u
+}
+
+// ClearDroppedSuggestions clears the value of the "dropped_suggestions" field.
+func (u *RoadmapVersionUpsert) ClearDroppedSuggestions() *RoadmapVersionUpsert {
+	u.SetNull(roadmapversion.FieldDroppedSuggestions)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -1640,6 +1668,27 @@ func (u *RoadmapVersionUpsertOne) UpdateWaitingSince() *RoadmapVersionUpsertOne 
 func (u *RoadmapVersionUpsertOne) ClearWaitingSince() *RoadmapVersionUpsertOne {
 	return u.Update(func(s *RoadmapVersionUpsert) {
 		s.ClearWaitingSince()
+	})
+}
+
+// SetDroppedSuggestions sets the "dropped_suggestions" field.
+func (u *RoadmapVersionUpsertOne) SetDroppedSuggestions(v []schema.DroppedSuggestion) *RoadmapVersionUpsertOne {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.SetDroppedSuggestions(v)
+	})
+}
+
+// UpdateDroppedSuggestions sets the "dropped_suggestions" field to the value that was provided on create.
+func (u *RoadmapVersionUpsertOne) UpdateDroppedSuggestions() *RoadmapVersionUpsertOne {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.UpdateDroppedSuggestions()
+	})
+}
+
+// ClearDroppedSuggestions clears the value of the "dropped_suggestions" field.
+func (u *RoadmapVersionUpsertOne) ClearDroppedSuggestions() *RoadmapVersionUpsertOne {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.ClearDroppedSuggestions()
 	})
 }
 
@@ -2271,6 +2320,27 @@ func (u *RoadmapVersionUpsertBulk) UpdateWaitingSince() *RoadmapVersionUpsertBul
 func (u *RoadmapVersionUpsertBulk) ClearWaitingSince() *RoadmapVersionUpsertBulk {
 	return u.Update(func(s *RoadmapVersionUpsert) {
 		s.ClearWaitingSince()
+	})
+}
+
+// SetDroppedSuggestions sets the "dropped_suggestions" field.
+func (u *RoadmapVersionUpsertBulk) SetDroppedSuggestions(v []schema.DroppedSuggestion) *RoadmapVersionUpsertBulk {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.SetDroppedSuggestions(v)
+	})
+}
+
+// UpdateDroppedSuggestions sets the "dropped_suggestions" field to the value that was provided on create.
+func (u *RoadmapVersionUpsertBulk) UpdateDroppedSuggestions() *RoadmapVersionUpsertBulk {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.UpdateDroppedSuggestions()
+	})
+}
+
+// ClearDroppedSuggestions clears the value of the "dropped_suggestions" field.
+func (u *RoadmapVersionUpsertBulk) ClearDroppedSuggestions() *RoadmapVersionUpsertBulk {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.ClearDroppedSuggestions()
 	})
 }
 

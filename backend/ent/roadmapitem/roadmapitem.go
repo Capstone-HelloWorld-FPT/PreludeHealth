@@ -29,6 +29,8 @@ const (
 	FieldChange = "change"
 	// FieldOrigin holds the string denoting the origin field in the database.
 	FieldOrigin = "origin"
+	// FieldAiReason holds the string denoting the ai_reason field in the database.
+	FieldAiReason = "ai_reason"
 	// FieldDose holds the string denoting the dose field in the database.
 	FieldDose = "dose"
 	// FieldFrequency holds the string denoting the frequency field in the database.
@@ -85,6 +87,7 @@ var Columns = []string{
 	FieldPosition,
 	FieldChange,
 	FieldOrigin,
+	FieldAiReason,
 	FieldDose,
 	FieldFrequency,
 	FieldStopSigns,
@@ -245,6 +248,11 @@ func ByChange(opts ...sql.OrderTermOption) OrderOption {
 // ByOrigin orders the results by the origin field.
 func ByOrigin(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldOrigin, opts...).ToFunc()
+}
+
+// ByAiReason orders the results by the ai_reason field.
+func ByAiReason(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAiReason, opts...).ToFunc()
 }
 
 // ByDose orders the results by the dose field.

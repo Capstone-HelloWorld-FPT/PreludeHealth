@@ -65,6 +65,8 @@ type RoadmapVersion struct {
 	ExerciseGroups []schema.GroupedExercise `json:"exercise_groups,omitempty"`
 	// WaitingSince holds the value of the "waiting_since" field.
 	WaitingSince *time.Time `json:"waiting_since,omitempty"`
+	// DroppedSuggestions holds the value of the "dropped_suggestions" field.
+	DroppedSuggestions []schema.DroppedSuggestion `json:"dropped_suggestions,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -200,7 +202,7 @@ func (*RoadmapVersion) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case roadmapversion.FieldBasedOnVersionID, roadmapversion.FieldConsentRootID, roadmapversion.FieldPausedByRecordID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case roadmapversion.FieldExerciseGroups:
+		case roadmapversion.FieldExerciseGroups, roadmapversion.FieldDroppedSuggestions:
 			values[i] = new([]byte)
 		case roadmapversion.FieldVersionNo, roadmapversion.FieldCreatedBy, roadmapversion.FieldApprovedBy, roadmapversion.FieldRemindersSent:
 			values[i] = new(sql.NullInt64)
@@ -372,6 +374,14 @@ func (_m *RoadmapVersion) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.WaitingSince = new(time.Time)
 				*_m.WaitingSince = value.Time
+			}
+		case roadmapversion.FieldDroppedSuggestions:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field dropped_suggestions", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.DroppedSuggestions); err != nil {
+					return fmt.Errorf("unmarshal field dropped_suggestions: %w", err)
+				}
 			}
 		case roadmapversion.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -550,6 +560,9 @@ func (_m *RoadmapVersion) String() string {
 		builder.WriteString("waiting_since=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
+	builder.WriteString(", ")
+	builder.WriteString("dropped_suggestions=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DroppedSuggestions))
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))

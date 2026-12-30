@@ -11,7 +11,8 @@ var parts = map[string]func(config.Config, *care.Ports){
 	config.DemoCaregivers: func(cfg config.Config, ports *care.Ports) {
 		ports.Caregivers = Caregivers{Ports: ports, Links: cfg.DemoCaregiverLinks}
 	},
-	config.DemoDaysOff: func(_ config.Config, ports *care.Ports) { ports.DaysOff = DaysOff{} },
+	config.DemoDaysOff:   func(_ config.Config, ports *care.Ports) { ports.DaysOff = DaysOff{} },
+	config.DemoSuggester: func(_ config.Config, ports *care.Ports) { ports.Suggester = Suggester{} },
 	config.DemoConsents: func(cfg config.Config, ports *care.Ports) {
 		ports.Consents = Consents{
 			Consents: ports.Consents, DecisionMakers: ports.DecisionMakers, EveryoneAgreedTo: cfg.DemoAgreedPurposes,

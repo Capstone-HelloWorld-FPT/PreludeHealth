@@ -136,6 +136,26 @@ func (_u *RoadmapItemUpdate) SetNillableOrigin(v *roadmapitem.Origin) *RoadmapIt
 	return _u
 }
 
+// SetAiReason sets the "ai_reason" field.
+func (_u *RoadmapItemUpdate) SetAiReason(v string) *RoadmapItemUpdate {
+	_u.mutation.SetAiReason(v)
+	return _u
+}
+
+// SetNillableAiReason sets the "ai_reason" field if the given value is not nil.
+func (_u *RoadmapItemUpdate) SetNillableAiReason(v *string) *RoadmapItemUpdate {
+	if v != nil {
+		_u.SetAiReason(*v)
+	}
+	return _u
+}
+
+// ClearAiReason clears the value of the "ai_reason" field.
+func (_u *RoadmapItemUpdate) ClearAiReason() *RoadmapItemUpdate {
+	_u.mutation.ClearAiReason()
+	return _u
+}
+
 // SetDose sets the "dose" field.
 func (_u *RoadmapItemUpdate) SetDose(v string) *RoadmapItemUpdate {
 	_u.mutation.SetDose(v)
@@ -488,6 +508,12 @@ func (_u *RoadmapItemUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	if value, ok := _u.mutation.Origin(); ok {
 		_spec.SetField(roadmapitem.FieldOrigin, field.TypeEnum, value)
 	}
+	if value, ok := _u.mutation.AiReason(); ok {
+		_spec.SetField(roadmapitem.FieldAiReason, field.TypeString, value)
+	}
+	if _u.mutation.AiReasonCleared() {
+		_spec.ClearField(roadmapitem.FieldAiReason, field.TypeString)
+	}
 	if value, ok := _u.mutation.Dose(); ok {
 		_spec.SetField(roadmapitem.FieldDose, field.TypeString, value)
 	}
@@ -739,6 +765,26 @@ func (_u *RoadmapItemUpdateOne) SetNillableOrigin(v *roadmapitem.Origin) *Roadma
 	if v != nil {
 		_u.SetOrigin(*v)
 	}
+	return _u
+}
+
+// SetAiReason sets the "ai_reason" field.
+func (_u *RoadmapItemUpdateOne) SetAiReason(v string) *RoadmapItemUpdateOne {
+	_u.mutation.SetAiReason(v)
+	return _u
+}
+
+// SetNillableAiReason sets the "ai_reason" field if the given value is not nil.
+func (_u *RoadmapItemUpdateOne) SetNillableAiReason(v *string) *RoadmapItemUpdateOne {
+	if v != nil {
+		_u.SetAiReason(*v)
+	}
+	return _u
+}
+
+// ClearAiReason clears the value of the "ai_reason" field.
+func (_u *RoadmapItemUpdateOne) ClearAiReason() *RoadmapItemUpdateOne {
+	_u.mutation.ClearAiReason()
 	return _u
 }
 
@@ -1123,6 +1169,12 @@ func (_u *RoadmapItemUpdateOne) sqlSave(ctx context.Context) (_node *RoadmapItem
 	}
 	if value, ok := _u.mutation.Origin(); ok {
 		_spec.SetField(roadmapitem.FieldOrigin, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.AiReason(); ok {
+		_spec.SetField(roadmapitem.FieldAiReason, field.TypeString, value)
+	}
+	if _u.mutation.AiReasonCleared() {
+		_spec.ClearField(roadmapitem.FieldAiReason, field.TypeString)
 	}
 	if value, ok := _u.mutation.Dose(); ok {
 		_spec.SetField(roadmapitem.FieldDose, field.TypeString, value)

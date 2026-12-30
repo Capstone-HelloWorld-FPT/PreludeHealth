@@ -58,6 +58,8 @@ const (
 	FieldExerciseGroups = "exercise_groups"
 	// FieldWaitingSince holds the string denoting the waiting_since field in the database.
 	FieldWaitingSince = "waiting_since"
+	// FieldDroppedSuggestions holds the string denoting the dropped_suggestions field in the database.
+	FieldDroppedSuggestions = "dropped_suggestions"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
 	// EdgeEpisode holds the string denoting the episode edge name in mutations.
@@ -157,6 +159,7 @@ var Columns = []string{
 	FieldRemindersSent,
 	FieldExerciseGroups,
 	FieldWaitingSince,
+	FieldDroppedSuggestions,
 	FieldCreatedAt,
 }
 

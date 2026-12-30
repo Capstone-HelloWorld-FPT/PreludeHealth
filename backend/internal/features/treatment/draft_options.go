@@ -11,6 +11,7 @@ import (
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/schema"
 	"preludehealth/backend/ent/technique"
+	"preludehealth/backend/internal/features/guidelines"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rest"
 )
@@ -193,26 +194,38 @@ func (f *Feature) sources(ctx context.Context, acc *ent.Account, in *SourcesInpu
 	}
 	out := []SourceDTO{}
 	for _, t := range techniques {
-		found, err := f.Library.Search(ctx, "Kỹ thuật "+t.Name)
+		found, err := f.passagesNaming(ctx, t.Name)
 		if err != nil {
 			return nil, err
 		}
 		source := SourceDTO{TechniqueID: t.ID, Citations: []CitationDTO{}}
-		name := strings.ToLower(t.Name)
 		for _, passage := range found {
-			text := strings.ToLower(passage.Heading + "\n" + passage.Content)
-			if len(source.Citations) < 2 && strings.Contains(text, name) {
-				page := passage.FirstPage
-				source.Citations = append(source.Citations, CitationDTO{
-					IsInForce: true,
-					PassageID: passage.ChunkID, DocumentTitle: passage.Title, DocumentNumber: passage.DocumentNumber,
-					Heading: passage.Heading, Quote: quoteOf(passage.Content), Page: &page,
-				})
-			}
+			page := passage.FirstPage
+			source.Citations = append(source.Citations, CitationDTO{
+				IsInForce: true,
+				PassageID: passage.ChunkID, DocumentTitle: passage.Title, DocumentNumber: passage.DocumentNumber,
+				Heading: passage.Heading, Quote: quoteOf(passage.Content), Page: &page,
+			})
 		}
 		out = append(out, source)
 	}
 	return rest.OK(sourcesBody{out})
+}
+
+func (f *Feature) passagesNaming(ctx context.Context, techniqueName string) ([]guidelines.Passage, error) {
+	found, err := f.Library.Search(ctx, "Kỹ thuật "+techniqueName)
+	if err != nil {
+		return nil, err
+	}
+	var naming []guidelines.Passage
+	name := strings.ToLower(techniqueName)
+	for _, passage := range found {
+		text := strings.ToLower(passage.Heading + "\n" + passage.Content)
+		if len(naming) < 2 && strings.Contains(text, name) {
+			naming = append(naming, passage)
+		}
+	}
+	return naming, nil
 }
 
 // quoteOf keeps enough of a passage to recognise it.

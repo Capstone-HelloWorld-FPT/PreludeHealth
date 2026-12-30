@@ -1022,15 +1022,15 @@ func init() {
 	// roadmapitem.PositionValidator is a validator for the "position" field. It is called by the builders before save.
 	roadmapitem.PositionValidator = roadmapitemDescPosition.Validators[0].(func(int) error)
 	// roadmapitemDescIsSelfChecked is the schema descriptor for is_self_checked field.
-	roadmapitemDescIsSelfChecked := roadmapitemFields[14].Descriptor()
+	roadmapitemDescIsSelfChecked := roadmapitemFields[15].Descriptor()
 	// roadmapitem.DefaultIsSelfChecked holds the default value on creation for the is_self_checked field.
 	roadmapitem.DefaultIsSelfChecked = roadmapitemDescIsSelfChecked.Default.(bool)
 	// roadmapitemDescIsHome is the schema descriptor for is_home field.
-	roadmapitemDescIsHome := roadmapitemFields[15].Descriptor()
+	roadmapitemDescIsHome := roadmapitemFields[16].Descriptor()
 	// roadmapitem.DefaultIsHome holds the default value on creation for the is_home field.
 	roadmapitem.DefaultIsHome = roadmapitemDescIsHome.Default.(bool)
 	// roadmapitemDescHomeDays is the schema descriptor for home_days field.
-	roadmapitemDescHomeDays := roadmapitemFields[16].Descriptor()
+	roadmapitemDescHomeDays := roadmapitemFields[17].Descriptor()
 	// roadmapitem.DefaultHomeDays holds the default value on creation for the home_days field.
 	roadmapitem.DefaultHomeDays = roadmapitemDescHomeDays.Default.([]int)
 	// roadmapitemDescID is the schema descriptor for id field.
@@ -1048,7 +1048,7 @@ func init() {
 	// roadmapversion.DefaultRemindersSent holds the default value on creation for the reminders_sent field.
 	roadmapversion.DefaultRemindersSent = roadmapversionDescRemindersSent.Default.(int)
 	// roadmapversionDescCreatedAt is the schema descriptor for created_at field.
-	roadmapversionDescCreatedAt := roadmapversionFields[22].Descriptor()
+	roadmapversionDescCreatedAt := roadmapversionFields[23].Descriptor()
 	// roadmapversion.DefaultCreatedAt holds the default value on creation for the created_at field.
 	roadmapversion.DefaultCreatedAt = roadmapversionDescCreatedAt.Default.(func() time.Time)
 	// roadmapversionDescID is the schema descriptor for id field.

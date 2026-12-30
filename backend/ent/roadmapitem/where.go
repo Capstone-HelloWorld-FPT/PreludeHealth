@@ -80,6 +80,11 @@ func Position(v int) predicate.RoadmapItem {
 	return predicate.RoadmapItem(sql.FieldEQ(FieldPosition, v))
 }
 
+// AiReason applies equality check predicate on the "ai_reason" field. It's identical to AiReasonEQ.
+func AiReason(v string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldEQ(FieldAiReason, v))
+}
+
 // Dose applies equality check predicate on the "dose" field. It's identical to DoseEQ.
 func Dose(v string) predicate.RoadmapItem {
 	return predicate.RoadmapItem(sql.FieldEQ(FieldDose, v))
@@ -378,6 +383,81 @@ func OriginIn(vs ...Origin) predicate.RoadmapItem {
 // OriginNotIn applies the NotIn predicate on the "origin" field.
 func OriginNotIn(vs ...Origin) predicate.RoadmapItem {
 	return predicate.RoadmapItem(sql.FieldNotIn(FieldOrigin, vs...))
+}
+
+// AiReasonEQ applies the EQ predicate on the "ai_reason" field.
+func AiReasonEQ(v string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldEQ(FieldAiReason, v))
+}
+
+// AiReasonNEQ applies the NEQ predicate on the "ai_reason" field.
+func AiReasonNEQ(v string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldNEQ(FieldAiReason, v))
+}
+
+// AiReasonIn applies the In predicate on the "ai_reason" field.
+func AiReasonIn(vs ...string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldIn(FieldAiReason, vs...))
+}
+
+// AiReasonNotIn applies the NotIn predicate on the "ai_reason" field.
+func AiReasonNotIn(vs ...string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldNotIn(FieldAiReason, vs...))
+}
+
+// AiReasonGT applies the GT predicate on the "ai_reason" field.
+func AiReasonGT(v string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldGT(FieldAiReason, v))
+}
+
+// AiReasonGTE applies the GTE predicate on the "ai_reason" field.
+func AiReasonGTE(v string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldGTE(FieldAiReason, v))
+}
+
+// AiReasonLT applies the LT predicate on the "ai_reason" field.
+func AiReasonLT(v string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldLT(FieldAiReason, v))
+}
+
+// AiReasonLTE applies the LTE predicate on the "ai_reason" field.
+func AiReasonLTE(v string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldLTE(FieldAiReason, v))
+}
+
+// AiReasonContains applies the Contains predicate on the "ai_reason" field.
+func AiReasonContains(v string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldContains(FieldAiReason, v))
+}
+
+// AiReasonHasPrefix applies the HasPrefix predicate on the "ai_reason" field.
+func AiReasonHasPrefix(v string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldHasPrefix(FieldAiReason, v))
+}
+
+// AiReasonHasSuffix applies the HasSuffix predicate on the "ai_reason" field.
+func AiReasonHasSuffix(v string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldHasSuffix(FieldAiReason, v))
+}
+
+// AiReasonIsNil applies the IsNil predicate on the "ai_reason" field.
+func AiReasonIsNil() predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldIsNull(FieldAiReason))
+}
+
+// AiReasonNotNil applies the NotNil predicate on the "ai_reason" field.
+func AiReasonNotNil() predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldNotNull(FieldAiReason))
+}
+
+// AiReasonEqualFold applies the EqualFold predicate on the "ai_reason" field.
+func AiReasonEqualFold(v string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldEqualFold(FieldAiReason, v))
+}
+
+// AiReasonContainsFold applies the ContainsFold predicate on the "ai_reason" field.
+func AiReasonContainsFold(v string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldContainsFold(FieldAiReason, v))
 }
 
 // DoseEQ applies the EQ predicate on the "dose" field.

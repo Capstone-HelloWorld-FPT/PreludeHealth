@@ -76,6 +76,7 @@ func (RoadmapVersion) Fields() []ent.Field {
 		field.Int("reminders_sent").Default(0),
 		field.JSON("exercise_groups", []GroupedExercise{}).Optional(),
 		field.Time("waiting_since").Optional().Nillable(),
+		field.JSON("dropped_suggestions", []DroppedSuggestion{}).Optional(),
 		createdAt(),
 	}
 }
@@ -119,6 +120,7 @@ func (RoadmapItem) Fields() []ent.Field {
 		// Compared with the version it is based on.
 		field.Enum("change").Values("new", "kept", "changed").Default("new"),
 		field.Enum("origin").Values("ai", "doctor").Default("doctor"),
+		field.Text("ai_reason").Optional().Nillable(),
 		// Only a doctor writes the dose, and approval needs it. The system never fills it in.
 		field.Text("dose").Optional().Nillable(),
 		field.String("frequency").Optional().Nillable(),

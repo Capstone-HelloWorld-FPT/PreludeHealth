@@ -1021,6 +1021,16 @@ func WaitingSinceNotNil() predicate.RoadmapVersion {
 	return predicate.RoadmapVersion(sql.FieldNotNull(FieldWaitingSince))
 }
 
+// DroppedSuggestionsIsNil applies the IsNil predicate on the "dropped_suggestions" field.
+func DroppedSuggestionsIsNil() predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldIsNull(FieldDroppedSuggestions))
+}
+
+// DroppedSuggestionsNotNil applies the NotNil predicate on the "dropped_suggestions" field.
+func DroppedSuggestionsNotNil() predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldNotNull(FieldDroppedSuggestions))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.RoadmapVersion {
 	return predicate.RoadmapVersion(sql.FieldEQ(FieldCreatedAt, v))
