@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
+	"preludehealth/backend/ent/clinicalrecord"
 	"preludehealth/backend/ent/treatmentconsent"
 	"preludehealth/backend/ent/upload"
 	"preludehealth/backend/internal/platform/audit"
@@ -33,10 +34,13 @@ type Feature struct {
 func (f *Feature) Register(mux *http.ServeMux, authenticator *authn.Authenticator) {
 	mux.HandleFunc("POST /api/treatment-consent-files", authenticator.Handler(
 		f.store(upload.KindTreatmentConsent, rbac.TreatmentConsentsRecord, rbac.RoadmapsApprove)))
-	mux.HandleFunc("GET /api/treatment-consents/{id}/file", authenticator.Handler(f.show))
+	mux.HandleFunc("GET /api/treatment-consents/{id}/file", authenticator.Handler(f.showConsent))
 	mux.HandleFunc("POST /api/head-delegation-files", authenticator.Handler(
 		f.store(upload.KindDelegationDocument, rbac.HeadDelegationsManage)))
 	mux.HandleFunc("GET /api/head-delegations/{id}/{file}", authenticator.Handler(f.showDelegationFile))
+	storeDischargePaper := f.store(upload.KindDischargePaper, rbac.VisitsManage)
+	mux.HandleFunc("POST /api/discharge-paper-files", authenticator.Handler(storeDischargePaper))
+	mux.HandleFunc("GET /api/examinations/{id}/discharge-paper", authenticator.Handler(f.showDischargePaper))
 }
 
 // Files is care.Files on the uploads table.
@@ -45,8 +49,8 @@ type Files struct{}
 var _ care.Files = Files{}
 
 func (Files) IsUsable(ctx context.Context, db *ent.Client, id uuid.UUID, kind string, accountID int64) (bool, error) {
-	// Two decisions with the same file wait for each other here.
-	_, err := db.Upload.Query().
+	// Two entries with the same file wait for each other here.
+	file, err := db.Upload.Query().
 		Where(upload.IDEQ(id), upload.KindEQ(upload.Kind(kind)), upload.UploadedByEQ(accountID)).ForUpdate().Only(ctx)
 	if ent.IsNotFound(err) {
 		return false, nil
@@ -54,8 +58,13 @@ func (Files) IsUsable(ctx context.Context, db *ent.Client, id uuid.UUID, kind st
 	if err != nil {
 		return false, err
 	}
-	// One signature proves one decision.
-	isUsed, err := db.TreatmentConsent.Query().Where(treatmentconsent.EvidenceFileIDEQ(id)).Exist(ctx)
+	isUsed := false
+	if file.Kind == upload.KindDischargePaper {
+		isUsed, err = db.ClinicalRecord.Query().Where(clinicalrecord.DischargePaperFileIDEQ(id)).Exist(ctx)
+	} else {
+		// One signature proves one decision.
+		isUsed, err = db.TreatmentConsent.Query().Where(treatmentconsent.EvidenceFileIDEQ(id)).Exist(ctx)
+	}
 	return !isUsed, err
 }
 
@@ -109,8 +118,8 @@ func (f *Feature) storeAs(w http.ResponseWriter, r *http.Request, kind upload.Ki
 	_ = json.NewEncoder(w).Encode(map[string]uuid.UUID{"file_id": id})
 }
 
-// show sends the signature behind a consent to those who may see the roadmap.
-func (f *Feature) show(w http.ResponseWriter, r *http.Request) {
+// showConsent sends the signature behind a consent to those who may see the roadmap.
+func (f *Feature) showConsent(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	p, _ := authn.FromContext(ctx)
 	id, err := uuid.Parse(r.PathValue("id"))

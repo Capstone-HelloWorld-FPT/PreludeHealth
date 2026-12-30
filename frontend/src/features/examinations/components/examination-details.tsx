@@ -1,5 +1,6 @@
 import { TriangleAlertIcon } from "lucide-react"
 
+import { Button } from "@/components/ui/button"
 import {
   Fact,
   dayOf,
@@ -10,6 +11,7 @@ import {
   strokeTypeLabels,
   timeStageLabels,
 } from "@/features/home"
+import { openFile } from "@/lib/open-file"
 
 import type { Examination } from "../api/examinations"
 import { allQuestions, describeFinding } from "../findings"
@@ -23,9 +25,11 @@ const stageStatusLabels: Record<string, string> = {
 export function ExaminationDetails({
   examination,
   isLatest,
+  mayOpenPaper,
 }: {
   examination: Examination
   isLatest: boolean
+  mayOpenPaper: boolean
 }) {
   const {
     onset_at,
@@ -132,7 +136,7 @@ export function ExaminationDetails({
         <Fact label="Điều trị ngoại trú">
           {fitness
             ? `${fitness.is_fit ? "An toàn" : "Không an toàn"}: ${fitness.reason}`
-            : "Chưa quyết định"}
+            : "Không ghi ở lần này"}
         </Fact>
         {fitness && fitness.comorbidities.length > 0 && (
           <Fact label="Bệnh kèm theo">{fitness.comorbidities.join("\n")}</Fact>
@@ -153,6 +157,20 @@ export function ExaminationDetails({
                   .filter(Boolean)
                   .join(", ")
               : `Không có${fitness.no_discharge_paper_reason ? `: ${fitness.no_discharge_paper_reason}` : ""}`}
+            {mayOpenPaper && fitness.discharge_paper_file_id && (
+              <Button
+                variant="link"
+                size="sm"
+                className="block h-auto p-0"
+                onClick={() =>
+                  void openFile(
+                    `/api/examinations/${examination.id}/discharge-paper`
+                  )
+                }
+              >
+                Xem giấy ra viện
+              </Button>
+            )}
           </Fact>
         )}
       </dl>

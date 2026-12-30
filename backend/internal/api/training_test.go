@@ -277,7 +277,11 @@ func TestAnAccountBecomesADoctorOrTherapist(t *testing.T) {
 }
 
 func (a *app) uploadConsent(who person, content string) response {
-	r := httptest.NewRequest("POST", "/api/treatment-consent-files", strings.NewReader(content))
+	return a.attach(who, "/api/treatment-consent-files", content)
+}
+
+func (a *app) attach(who person, path, content string) response {
+	r := httptest.NewRequest("POST", path, strings.NewReader(content))
 	r.Header.Set("Authorization", "Bearer "+who.token)
 	w := httptest.NewRecorder()
 	a.handler.ServeHTTP(w, r)

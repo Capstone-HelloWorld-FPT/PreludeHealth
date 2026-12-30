@@ -87,7 +87,7 @@ func mayDraft(ctx context.Context, db *ent.Client, cs *care.Case) error {
 	if err := cs.RequireActive(); err != nil {
 		return err
 	}
-	if _, err := requireFit(ctx, db, cs.Episode.ID); err != nil {
+	if _, err := requireFit(ctx, db, cs.Episode); err != nil {
 		return err
 	}
 	stage, err := care.ConfirmedStage(ctx, db, cs.Episode.ID)

@@ -1,6 +1,6 @@
-import { queryOptions } from "@tanstack/react-query"
+import { queryOptions, useMutation } from "@tanstack/react-query"
 
-import { apiFetch } from "@/features/auth"
+import { apiError, apiFetch, authFetch } from "@/features/auth"
 import { clinicToday, homeKeys, retry } from "@/features/home"
 import type {
   AffectedSide,
@@ -19,6 +19,19 @@ export type Finding = {
   answer: string
   body_region: string | null
   grade: number | null
+}
+
+export type Fitness = {
+  is_fit: boolean
+  reason: string
+  comorbidities: Array<string>
+  current_medicines: Array<string>
+  discharge_paper_file_id: string | null
+  discharge_paper_issuer: string | null
+  discharge_paper_date: string | null
+  no_discharge_paper_reason: string | null
+  decided_by: Person
+  decided_at: string
 }
 
 export type Examination = {
@@ -53,16 +66,7 @@ export type Examination = {
   stage_reason: string | null
   /** What isn't here is unknown. */
   findings: Array<Finding>
-  /** Null until the main doctor decided. */
-  outpatient_fitness: {
-    is_fit: boolean
-    reason: string
-    comorbidities: Array<string>
-    current_medicines: Array<string>
-    discharge_paper_issuer: string | null
-    discharge_paper_date: string | null
-    no_discharge_paper_reason: string | null
-  } | null
+  outpatient_fitness: Fitness | null
   recorded_by: Person
   recorded_at: string
 }
@@ -87,12 +91,11 @@ export const examinationQueries = {
     queryOptions({
       retry,
       queryKey: [...homeKeys.all, "examinations", episodeId],
-      queryFn: async () =>
-        (
-          await apiFetch<{ examinations: Array<Examination> }>(
-            `/api/episodes/${episodeId}/examinations`
-          )
-        ).examinations,
+      queryFn: () =>
+        apiFetch<{
+          examinations: Array<Examination>
+          fitness_in_force: Fitness | null
+        }>(`/api/episodes/${episodeId}/examinations`),
     }),
   goals: (episodeId: string) =>
     queryOptions({
@@ -136,3 +139,15 @@ export const examinationQueries = {
       },
     }),
 }
+
+export const useUploadDischargePaper = () =>
+  useMutation({
+    mutationFn: async (file: File) => {
+      const response = await authFetch("/api/discharge-paper-files", {
+        method: "POST",
+        body: file,
+      })
+      if (!response.ok) throw await apiError(response)
+      return ((await response.json()) as { file_id: string }).file_id
+    },
+  })

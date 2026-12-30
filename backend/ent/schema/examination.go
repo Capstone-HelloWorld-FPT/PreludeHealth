@@ -34,7 +34,6 @@ func (ClinicalRecord) Fields() []ent.Field {
 		field.Text("outpatient_fit_reason").Optional().Nillable(),
 		field.JSON("comorbidities", []string{}).Default([]string{}),
 		field.JSON("current_medicines", []string{}).Default([]string{}),
-		// The files themselves aren't stored yet, so nothing checks this ID.
 		field.UUID("discharge_paper_file_id", uuidType).Optional().Nillable(),
 		field.String("discharge_paper_issuer").Optional().Nillable(),
 		field.Time("discharge_paper_date").SchemaType(dateColumn).Optional().Nillable(),

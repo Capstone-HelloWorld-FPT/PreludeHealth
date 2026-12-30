@@ -8,10 +8,12 @@ import (
 
 	"github.com/google/uuid"
 
+	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/accesslog"
 	"preludehealth/backend/ent/accountrole"
 	"preludehealth/backend/ent/upload"
 	"preludehealth/backend/internal/features/delegations"
+	"preludehealth/backend/internal/platform/audit"
 	"preludehealth/backend/internal/platform/rbac"
 )
 
@@ -234,4 +236,23 @@ func TestADelegationIsUndoneWhenItCannotBeLogged(t *testing.T) {
 	w.breakLog()
 	w.lend(w.head, 0, 10).want(500)
 	w.check(w.db.HeadDelegation.Query().CountX(ctx) == 0, "the delegation was saved without a log entry")
+}
+
+func TestAnEntryThatWaitedStillNamesTheHead(t *testing.T) {
+	w := newAway(t)
+	w.lend(w.head, 0, 10).want(201)
+	standIn := w.db.Account.GetX(ctx, w.standIn.id)
+	request := audit.MayWait(rbac.WithActing(ctx, standIn.ID))
+	w.noError(w.clinic.RequirePermission(request, standIn, rbac.ClinicClinicalSettingsManage))
+
+	w.breakLog()
+	w.noError(w.clinic.InTx(request, func(db *ent.Client) error {
+		return audit.By(standIn.ID, "examination.emergency_found").Record(request, db)
+	}))
+	_, err := w.sql.ExecContext(ctx, "ALTER TABLE access_logs DROP CONSTRAINT log_is_down")
+	w.noError(err)
+	w.noError(w.clinic.WritePendingLog(ctx))
+
+	entry := w.db.AccessLog.Query().Where(accesslog.ActionEQ("examination.emergency_found")).OnlyX(ctx)
+	w.check(entry.ActingForID != nil && *entry.ActingForID == w.head.id, "the late entry forgot the head")
 }

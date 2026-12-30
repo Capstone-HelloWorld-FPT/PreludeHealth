@@ -10,6 +10,7 @@ import (
 	"preludehealth/backend/ent/clinicalrecord"
 	"preludehealth/backend/ent/stageassessment"
 	"preludehealth/backend/ent/visit"
+	"preludehealth/backend/internal/platform/audit"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rest"
 )
@@ -17,6 +18,9 @@ import (
 func (f *Feature) storeExamination(
 	ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, in *ExamineInput,
 ) (uuid.UUID, error) {
+	if in.isEmergency(f.Now()) {
+		ctx = audit.MayWait(ctx)
+	}
 	if err := cs.Lock(ctx, db); err != nil {
 		return uuid.Nil, err
 	}
@@ -62,14 +66,13 @@ func (f *Feature) storeExamination(
 		staging = stagingOf(in, actor, latest, previous, f.Now())
 		create.SetOnsetAt(in.onset()).SetOnsetHourUnknown(body.OnsetHourUnknown).SetOnsetEstimated(body.OnsetEstimated)
 	}
-	if fitness := body.OutpatientFitness; fitness != nil {
-		create.SetIsOutpatientFit(fitness.IsFit).SetOutpatientFitReason(strings.TrimSpace(fitness.Reason)).
-			SetComorbidities(withoutBlanks(fitness.Comorbidities)).SetCurrentMedicines(withoutBlanks(fitness.CurrentMedicines)).
-			SetNillableDischargePaperIssuer(textOrNil(fitness.DischargePaperIssuer)).
-			SetNillableDischargePaperMissingReason(textOrNil(fitness.NoDischargePaperReason))
-		if fitness.DischargePaperDate != "" {
-			create.SetDischargePaperDate(care.ParseDay(fitness.DischargePaperDate))
+	if body.OutpatientFitness != nil {
+		if paperID := body.OutpatientFitness.DischargePaperFileID; paperID != nil {
+			if err := f.checkDischargePaperFile(ctx, db, actor, cs, *paperID); err != nil {
+				return uuid.Nil, err
+			}
 		}
+		setFitness(create, body.OutpatientFitness)
 	}
 	record, err := create.Save(ctx)
 	if err != nil {
@@ -84,6 +87,11 @@ func (f *Feature) storeExamination(
 	}
 	if err := f.Log(ctx, db, actor, cs, "examination.recorded", "clinical_record", record.ID); err != nil {
 		return uuid.Nil, err
+	}
+	if isEmergency(record) {
+		if err := f.announceEmergency(ctx, db, actor, cs, record); err != nil {
+			return uuid.Nil, err
+		}
 	}
 	if err := f.logAssessment(ctx, db, actor, cs, assessment); err != nil {
 		return uuid.Nil, err
