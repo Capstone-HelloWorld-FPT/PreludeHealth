@@ -169,5 +169,5 @@ export function describeFinding(findings: Array<Finding>, code: string) {
       const degree = grade === null ? "" : ` độ ${grade}`
       return region ? `${text}, ${region.toLowerCase()}` : `${text}${degree}`
     })
-  return texts.length > 0 ? texts.join("; ") : null
+  return texts.length > 0 ? texts.join(" · ") : null
 }
