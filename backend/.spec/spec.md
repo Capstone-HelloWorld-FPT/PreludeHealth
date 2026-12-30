@@ -323,14 +323,14 @@ Giấy của người đại diện: `POST /api/representative-paper-files` và 
 | Người đại diện được quyết về dữ liệu (giấy khai sinh của trẻ, quyết định giám hộ, quyết định của tòa) | Có |
 | Người ký tạm, người đại diện do người bệnh hoặc gia đình chọn, theo ủy quyền, của tổ chức, người nhà được chia sẻ (BR-60-31, BR-70-13) | Không |
 
-- `GET /api/me/data-requests/options` cho biết được yêu cầu về người bệnh nào; `POST`, `GET /api/me/data-requests`: server tự xác định người gửi từ tài khoản, không cần đồng ý dùng ứng dụng. Sai người thì `409 not_entitled` và được ghi nhật ký. Người bệnh không tồn tại cũng trả lời như vậy, để không dò được ai là người bệnh.
+- `GET /api/me/data-requests/options` cho biết được yêu cầu về người bệnh nào, và số ngày của từng loại (`acknowledge_working_days`, `allowances`) để báo trước khi gửi; `POST`, `GET /api/me/data-requests`: server tự xác định người gửi từ tài khoản, không cần đồng ý dùng ứng dụng. Sai người thì `409 not_entitled` và được ghi nhật ký. Người bệnh không tồn tại cũng trả lời như vậy, để không dò được ai là người bệnh.
 - Tại quầy, `POST /api/data-requests` (`data_requests.receive`): lễ tân chọn người bệnh hoặc người đại diện đang hiệu lực và phải xác nhận đã kiểm giấy tờ (không lưu số giấy tờ). Yêu cầu về tài khoản chỉ ghi thay khi tài khoản đã bị khóa (`account_email`). Không ai tự ghi yêu cầu của mình.
 - Ai thấy gì (`datarequests/visibility.go`, xét từ trên xuống):
 
 | Người xem | Thấy |
 |---|---|
 | Người gửi là người đại diện đã hết vai trò | Kênh, loại, hạn, trạng thái, người xử lý |
-| Người gửi | Toàn bộ, trừ lý do giao việc |
+| Người gửi | Toàn bộ; lý do chuyển người xử lý ghi trước 30/12/2026 thì không (khi đó chỉ viết cho nhân viên) |
 | Người bệnh trong yêu cầu mà không phải người gửi | Không |
 | `SUPER_ADMINS` | Toàn bộ, mỗi lần mở được ghi |
 | `data_requests.receive`, `data_requests.manage` | Phần không phải chuyên môn: toàn bộ. Phần chuyên môn: kênh, loại, hạn, trạng thái, người xử lý |
@@ -338,9 +338,11 @@ Giấy của người đại diện: `POST /api/representative-paper-files` và 
 | Còn lại | Không |
 
 - `GET /api/data-requests?status&is_overdue`, `GET /api/data-requests/{id}`: cần một trong ba permission trên hoặc `patients.roadmaps.approve`. Nhật ký về yêu cầu không ghi nội dung yêu cầu.
+- Người đọc được yêu cầu thấy vai trò đang xử lý (`handler_role`; `head` khi không có bác sĩ chính), ai đã báo cách xử lý, chuyển và trả lời, và lúc gửi, chuyển, gia hạn, trả lời. Mỗi yêu cầu chỉ giữ lần chuyển gần nhất; gia hạn trước 30/12/2026 không có giờ.
+- Màn hình của người gửi còn ghi: ai đọc được (theo bảng trên), quyền khiếu nại tới phòng khám, cơ quan khác hoặc khởi kiện, và bản sao bệnh án gốc phải xin bằng văn bản (BR-70-14).
 - Người làm một bước gửi lại đúng bước đó thì không đổi gì, kể cả khi yêu cầu đã chuyển sang người khác.
 - `PUT /api/data-requests/{id}/acknowledgement` (người xử lý hoặc `data_requests.manage`): ghi cách phòng khám sẽ làm (`plan`), người xử lý và cách báo người yêu cầu; gọi lại khi đang xử lý thì đổi cách làm. Chỉ chọn báo qua ứng dụng khi người yêu cầu còn đăng nhập được, ở mọi bước. Người không đọc được yêu cầu chuyên môn chỉ gửi được câu mẫu, không ghi đè lời của bác sĩ. `needs_outside_party` tính lại hạn từ ngày nhận (15, 20, 30 ngày), không tính là gia hạn, chỉ làm được trước khi quá hạn (`409 overdue`) và chưa gia hạn, và không bỏ được.
-- `PUT /api/data-requests/{id}/handler` (người xử lý, hoặc `data_requests.manage` với yêu cầu họ đọc được): đổi phần dữ liệu (`about`) và người xử lý, bắt buộc có lý do. Phần chuyên môn chỉ do `main_doctor` xử lý, phần khác do `reception` hoặc `admin`. Lễ tân và Quản trị không chuyển được yêu cầu chuyên môn về phần khác.
+- `PUT /api/data-requests/{id}/handler` (người xử lý, hoặc `data_requests.manage` với yêu cầu họ đọc được): đổi phần dữ liệu (`about`) và người xử lý, bắt buộc có lý do, người gửi đọc được. Đổi người xử lý ở bước báo cách xử lý không hỏi lý do, nên lý do của lần chuyển trước bị xóa. Phần chuyên môn chỉ do `main_doctor` xử lý, phần khác do `reception` hoặc `admin`. Lễ tân và Quản trị không chuyển được yêu cầu chuyên môn về phần khác.
 - `PUT /api/data-requests/{id}/extension` (người xử lý): gia hạn một lần, khi chưa quá hạn, có lý do; hạn mới sau hạn cũ và không quá 10 ngày (xem, sửa, cung cấp), 15 ngày (hạn chế, phản đối) hoặc 20 ngày (xóa). Hạn cũ vẫn được giữ; người yêu cầu được báo. `409 already_extended`, `409 overdue`.
 - `PUT /api/data-requests/{id}/answer` (người xử lý): kết quả (`done`, `partly_done`, `refused`), câu trả lời và cách báo; trả lời rồi thì không đổi (`409 already_answered`). Trả lời khi chưa phản hồi thì tính luôn là đã phản hồi. Hạn chế và phản đối chỉ được ghi và làm thủ công.
 - Yêu cầu xóa: server liệt kê phần phải giữ (`kept`), lý do và căn cứ (CS-09), để không ai bỏ sót; không trả lời được là `done`. Chưa có hồ sơ nào đủ cũ để hủy. Yêu cầu đã trả lời giữ nguyên danh sách đã báo. Người bệnh: bệnh án, bằng chứng đồng ý, nhật ký xem. Tài khoản: nhật ký đăng nhập, và bằng chứng đồng ý nếu tài khoản là của người bệnh hoặc người đại diện.

@@ -63,6 +63,14 @@ func withoutParties(filed *ent.DataRequest, ids []int64) []int64 {
 	return slices.DeleteFunc(slices.Clone(ids), func(id int64) bool { return isParty(id, filed) })
 }
 
+func handlerRole(filed *ent.DataRequest, doctors mainDoctors) string {
+	isWithoutMainDoctor := len(withoutParties(filed, doctors[care.Or0(filed.PatientID)])) == 0
+	if filed.Handler == datarequest.HandlerMainDoctor && isWithoutMainDoctor {
+		return "head"
+	}
+	return string(filed.Handler)
+}
+
 func (f *Feature) handlersOf(ctx context.Context, db *ent.Client, filed *ent.DataRequest) ([]int64, error) {
 	switch filed.Handler {
 	case datarequest.HandlerReception:

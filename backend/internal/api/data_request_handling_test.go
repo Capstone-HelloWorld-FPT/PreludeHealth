@@ -134,7 +134,8 @@ func TestPassingARequestOnSaysWhatItIsAboutAndTellsTheNewOnes(t *testing.T) {
 	d.put(p.doctor, path, passedOn("administrative", "reception")).want(204)
 	d.get(d.reception, dataRequestPath(id, "")).want(200).
 		is("data_request.details.handler_reason", "Ghi nhầm phần dữ liệu")
-	d.get(p.account, "/api/me/data-requests").want(200).is("data_requests.0.details.handler_reason", nil)
+	d.get(p.account, "/api/me/data-requests").want(200).
+		is("data_requests.0.details.handler_reason", "Ghi nhầm phần dữ liệu")
 
 	d.breakLog()
 	d.put(d.reception, path, passedOn("administrative", "admin")).want(500)

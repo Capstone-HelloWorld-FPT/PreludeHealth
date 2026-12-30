@@ -6,8 +6,8 @@ import (
 	"preludehealth/backend/internal/platform/rbac"
 )
 
-func (d *complaintsDesk) named(who person, firstName string) {
-	d.db.Account.UpdateOneID(who.id).SetFirstName(firstName).SetLastName("Phạm").ExecX(ctx)
+func (a *app) named(who person, firstName string) {
+	a.db.Account.UpdateOneID(who.id).SetFirstName(firstName).SetLastName("Phạm").ExecX(ctx)
 }
 
 func TestASenderSeesWhoAnswersAndWhoActed(t *testing.T) {

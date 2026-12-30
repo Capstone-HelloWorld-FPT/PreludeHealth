@@ -1,11 +1,5 @@
 import { complaintDue, dayOf, formatShortDay } from "@/features/home"
-import type { Complaint } from "@/features/home"
-
-export type Step = {
-  label: string
-  state: "done" | "current" | "upcoming"
-  note?: string
-}
+import type { Complaint, Step } from "@/features/home"
 
 const shortDayOf = (at?: string | null) =>
   at ? formatShortDay(dayOf(at)) : undefined
@@ -55,11 +49,4 @@ export function stepsOf(complaint: Complaint): Array<Step> {
     note: shortDayOf(details?.answered_at),
   }
   return [sent, acknowledged, handling, answered]
-}
-
-export function currentStepOf(complaint: Complaint) {
-  const steps = stepsOf(complaint)
-  const current = steps.findIndex((step) => step.state === "current")
-  const index = current === -1 ? steps.length - 1 : current
-  return `Bước ${index + 1}/${steps.length}: ${steps[index].label}`
 }

@@ -2,12 +2,24 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query"
 
 import { apiFetch } from "@/features/auth"
 import { homeKeys, retry } from "@/features/home"
-import type { DataRequest } from "@/features/home"
+import type { DataRequest, DataRequestKind } from "@/features/home"
 
 export type AskablePatient = {
   patient: { id: string; full_name: string }
   requester_kind: "patient" | "representative"
 }
+
+export type Deadlines = {
+  acknowledge_working_days: number
+  allowances: Array<{
+    kind: DataRequestKind
+    answer_days: number
+    answer_days_with_outside_party: number
+    extension_days: number
+  }>
+}
+
+export type AskOptions = Deadlines & { patients: Array<AskablePatient> }
 
 type DataRequestPage = {
   data_requests: Array<DataRequest>
@@ -40,12 +52,7 @@ export const dataRequestQueries = {
     queryOptions({
       retry,
       queryKey: [...keys, "options"],
-      queryFn: async () =>
-        (
-          await apiFetch<{ patients: Array<AskablePatient> }>(
-            "/api/me/data-requests/options"
-          )
-        ).patients,
+      queryFn: () => apiFetch<AskOptions>("/api/me/data-requests/options"),
     }),
   loggedDetail: (id: string) =>
     queryOptions({

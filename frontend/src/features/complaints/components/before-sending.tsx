@@ -1,5 +1,6 @@
 import { useId } from "react"
 
+import { ReaderList } from "@/features/home"
 import type { ComplaintCategory } from "@/features/home"
 
 import { readersOf } from "./complaint-words"
@@ -73,12 +74,7 @@ function Readers({
   return (
     <div>
       <p className="font-medium">Ai đọc được nội dung</p>
-      <ul className="list-disc pl-5">
-        {readers.map((reader) => (
-          <li key={reader}>{reader}</li>
-        ))}
-      </ul>
-      {note && <p className="text-muted-foreground">{note}</p>}
+      <ReaderList readers={readers} note={note} />
     </div>
   )
 }

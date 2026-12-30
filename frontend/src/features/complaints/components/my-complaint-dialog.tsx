@@ -1,6 +1,3 @@
-import { useId } from "react"
-import type { ReactNode } from "react"
-
 import {
   Dialog,
   DialogContent,
@@ -9,7 +6,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import {
+  AnswerBox,
+  DialogSection,
   Fact,
+  ReaderList,
   complaintCategoryLabels,
   formatMoment,
   formatShortDay,
@@ -73,7 +73,7 @@ function OpenedComplaint({
       <ComplaintProgress complaint={complaint} />
       <p className="font-medium">{whatHappensNow(complaint)}</p>
       {!isAnswered && <WhileOpen complaint={complaint} details={details} />}
-      <Section title="Khiếu nại bạn đã gửi">
+      <DialogSection title="Khiếu nại bạn đã gửi">
         <dl className="space-y-3">
           <Fact label="Loại khiếu nại">
             {categoryDescriptions[complaint.category]}
@@ -84,19 +84,14 @@ function OpenedComplaint({
           </Fact>
           <Fact label="Nội dung khiếu nại">{details.content}</Fact>
         </dl>
-      </Section>
-      <Section title="Ai đọc được khiếu nại này">
-        <ul className="list-disc pl-5">
-          {readers.map((reader) => (
-            <li key={reader}>{reader}</li>
-          ))}
-        </ul>
-        {note && <p className="text-muted-foreground">{note}</p>}
-      </Section>
-      <Section title="Các bước đã qua">
+      </DialogSection>
+      <DialogSection title="Ai đọc được khiếu nại này">
+        <ReaderList readers={readers} note={note} />
+      </DialogSection>
+      <DialogSection title="Các bước đã qua">
         <ComplaintHistory complaint={complaint} showsReasons={isAnswered} />
-      </Section>
-      <Section title="Quyền của bạn">
+      </DialogSection>
+      <DialogSection title="Quyền của bạn">
         <p>
           Bạn vẫn được khám và tập như bình thường trong lúc khiếu nại được xử
           lý.
@@ -105,25 +100,12 @@ function OpenedComplaint({
           Bạn vẫn có quyền khiếu nại tới cơ quan khác hoặc khởi kiện theo quy
           định của pháp luật.
         </p>
-      </Section>
+      </DialogSection>
     </>
   )
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const id = useId()
-  return (
-    <section aria-labelledby={id} className="space-y-2 border-t pt-3">
-      <h3 id={id} className="font-semibold">
-        {title}
-      </h3>
-      {children}
-    </section>
-  )
-}
-
 function ClinicAnswer({ details }: { details: Details }) {
-  const id = useId()
   const written = details.answer
   const via = details.answered_via
   const answerer = [answererNames[details.answering_role], details.answered_by]
@@ -131,13 +113,7 @@ function ClinicAnswer({ details }: { details: Details }) {
     .join(": ")
 
   return (
-    <section
-      aria-labelledby={id}
-      className="space-y-2 rounded-lg border-2 border-lagoon/60 bg-muted/40 p-3"
-    >
-      <h3 id={id} className="font-semibold">
-        Phòng khám trả lời bạn
-      </h3>
+    <AnswerBox>
       <p className="whitespace-pre-wrap">
         {written ??
           "Phòng khám trả lời bạn bằng văn bản. Nội dung không được chép vào ứng dụng."}
@@ -150,7 +126,7 @@ function ClinicAnswer({ details }: { details: Details }) {
         {details.answered_at && formatMoment(details.answered_at)}
         {via && `, ${toldHow[via]}`}
       </p>
-    </section>
+    </AnswerBox>
   )
 }
 

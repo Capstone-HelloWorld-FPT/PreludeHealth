@@ -29,6 +29,7 @@ export function useRequestFields(
     const parts = partsOf(subject)
     const aboutThisSubject = about && about in parts ? about : null
     return {
+      chosen: { kind: kind || null, about: aboutThisSubject },
       body:
         kind && aboutThisSubject && details.trim()
           ? { subject, kind, about: aboutThisSubject, details }

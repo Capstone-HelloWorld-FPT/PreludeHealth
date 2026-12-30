@@ -56,6 +56,13 @@ const details: NonNullable<DataRequest["details"]> = {
   answered_at: null,
   answered_via: null,
   handler_reason: null,
+  handler_role: "admin",
+  handler_changed_at: null,
+  handler_changed_by: null,
+  acknowledged_by: null,
+  extended_at: null,
+  answered_by: null,
+  sent_at: "2026-01-05T02:00:00Z",
   kept: [
     {
       code: "medical_record",
@@ -136,6 +143,8 @@ const requestsOf = (
     [MINE]: pageOf(),
     [OPTIONS]: {
       body: {
+        acknowledge_working_days: 2,
+        allowances: [],
         patients: patients.map(({ id, kind }) => ({
           patient: { id, full_name: "Child Patient" },
           requester_kind: kind,

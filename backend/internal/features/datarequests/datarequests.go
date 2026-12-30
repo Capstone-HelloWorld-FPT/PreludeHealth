@@ -63,13 +63,20 @@ type DataRequestDetailsDTO struct {
 	Plan             *string          `json:"plan" doc:"How the clinic said it will do it"`
 	AcknowledgedAt   *time.Time       `json:"acknowledged_at"`
 	AcknowledgedVia  *string          `json:"acknowledged_via" enum:"app,phone,paper"`
+	AcknowledgedBy   *string          `json:"acknowledged_by"`
 	ExtensionReason  *string          `json:"extension_reason"`
 	ExtensionToldVia *string          `json:"extension_told_via" enum:"app,phone,paper"`
+	ExtendedAt       *time.Time       `json:"extended_at"`
 	Outcome          *string          `json:"outcome" enum:"done,partly_done,refused"`
 	Answer           *string          `json:"answer"`
 	AnsweredAt       *time.Time       `json:"answered_at"`
 	AnsweredVia      *string          `json:"answered_via" enum:"app,phone,paper"`
-	HandlerReason    *string          `json:"handler_reason" doc:"Only for staff"`
+	AnsweredBy       *string          `json:"answered_by"`
+	HandlerChangedAt *time.Time       `json:"handler_changed_at"`
+	HandlerChangedBy *string          `json:"handler_changed_by"`
+	HandlerReason    *string          `json:"handler_reason" doc:"The requester gets it only if it was written for them to read"`
+	HandlerRole      string           `json:"handler_role" enum:"reception,main_doctor,head,admin" doc:"Who handles it now. The head does when there is no main doctor"`
+	SentAt           time.Time        `json:"sent_at" doc:"When it was sent, or recorded at the desk"`
 
 	Kept     []KeptPartDTO `json:"kept" doc:"What an erasure leaves and why"`
 	Erased   []string      `json:"erased" enum:"avatar"`

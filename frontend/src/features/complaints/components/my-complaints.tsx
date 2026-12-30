@@ -1,13 +1,14 @@
 import { useState } from "react"
 import { useInfiniteQuery } from "@tanstack/react-query"
-import { ChevronRightIcon } from "lucide-react"
 
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import {
   Group,
   LoadFailure,
+  OpenableRow,
   complaintCategoryLabels,
+  currentStepOf,
   formatShortDay,
   timeLeft,
 } from "@/features/home"
@@ -15,7 +16,7 @@ import type { Complaint } from "@/features/home"
 import { cn } from "@/lib/utils"
 
 import { complaintQueries } from "../api/complaints"
-import { currentStepOf } from "./complaint-steps"
+import { stepsOf } from "./complaint-steps"
 import { MyComplaintDialog } from "./my-complaint-dialog"
 import { SendComplaintDialog } from "./send-complaint-dialog"
 import { CalendarNote } from "./shared"
@@ -100,11 +101,7 @@ function MyComplaint({
 }) {
   return (
     <li>
-      <button
-        type="button"
-        className="w-full space-y-1 rounded-lg px-3 py-3 text-left text-sm outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
-        onClick={onOpen}
-      >
+      <OpenableRow onOpen={onOpen}>
         <span className="block font-medium">
           Gửi ngày {formatShortDay(complaint.received_on)} ·{" "}
           {complaintCategoryLabels[complaint.category]}
@@ -112,7 +109,7 @@ function MyComplaint({
         <span className="line-clamp-2 whitespace-pre-wrap">
           {complaint.details?.content}
         </span>
-        <span className="block">{currentStepOf(complaint)}</span>
+        <span className="block">{currentStepOf(stepsOf(complaint))}</span>
         <span
           className={cn(
             "block text-muted-foreground",
@@ -121,11 +118,7 @@ function MyComplaint({
         >
           {deadlineOf(complaint)}
         </span>
-        <span className="flex items-center gap-1 font-medium underline underline-offset-4">
-          Xem chi tiết
-          <ChevronRightIcon aria-hidden className="size-4" />
-        </span>
-      </button>
+      </OpenableRow>
     </li>
   )
 }

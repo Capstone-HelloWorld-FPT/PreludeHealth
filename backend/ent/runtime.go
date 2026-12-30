@@ -427,16 +427,20 @@ func init() {
 	datarequestDescNeedsOutsideParty := datarequestFields[16].Descriptor()
 	// datarequest.DefaultNeedsOutsideParty holds the default value on creation for the needs_outside_party field.
 	datarequest.DefaultNeedsOutsideParty = datarequestDescNeedsOutsideParty.Default.(bool)
+	// datarequestDescIsHandlerReasonShared is the schema descriptor for is_handler_reason_shared field.
+	datarequestDescIsHandlerReasonShared := datarequestFields[24].Descriptor()
+	// datarequest.DefaultIsHandlerReasonShared holds the default value on creation for the is_handler_reason_shared field.
+	datarequest.DefaultIsHandlerReasonShared = datarequestDescIsHandlerReasonShared.Default.(bool)
 	// datarequestDescAckRemindersSent is the schema descriptor for ack_reminders_sent field.
-	datarequestDescAckRemindersSent := datarequestFields[36].Descriptor()
+	datarequestDescAckRemindersSent := datarequestFields[38].Descriptor()
 	// datarequest.DefaultAckRemindersSent holds the default value on creation for the ack_reminders_sent field.
 	datarequest.DefaultAckRemindersSent = datarequestDescAckRemindersSent.Default.(int)
 	// datarequestDescAnswerRemindersSent is the schema descriptor for answer_reminders_sent field.
-	datarequestDescAnswerRemindersSent := datarequestFields[37].Descriptor()
+	datarequestDescAnswerRemindersSent := datarequestFields[39].Descriptor()
 	// datarequest.DefaultAnswerRemindersSent holds the default value on creation for the answer_reminders_sent field.
 	datarequest.DefaultAnswerRemindersSent = datarequestDescAnswerRemindersSent.Default.(int)
 	// datarequestDescCreatedAt is the schema descriptor for created_at field.
-	datarequestDescCreatedAt := datarequestFields[39].Descriptor()
+	datarequestDescCreatedAt := datarequestFields[41].Descriptor()
 	// datarequest.DefaultCreatedAt holds the default value on creation for the created_at field.
 	datarequest.DefaultCreatedAt = datarequestDescCreatedAt.Default.(func() time.Time)
 	// datarequestDescID is the schema descriptor for id field.

@@ -73,7 +73,8 @@ func (f *Feature) extend(ctx context.Context, acc *ent.Account, in *ExtendInput)
 		}
 
 		err = s.db.DataRequest.UpdateOne(filed).SetExtendedDueOn(newDueOn).SetExtensionReason(reason).
-			SetExtensionToldVia(datarequest.ExtensionToldVia(in.Body.ToldVia)).SetAnswerRemindersSent(0).Exec(ctx)
+			SetExtensionToldVia(datarequest.ExtensionToldVia(in.Body.ToldVia)).SetExtendedAt(f.Now()).
+			SetAnswerRemindersSent(0).Exec(ctx)
 		if err != nil {
 			return err
 		}

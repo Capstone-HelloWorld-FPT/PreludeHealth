@@ -13,25 +13,27 @@ import {
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { FormError, Labelled, useChange } from "@/features/home"
 
-import type { AskablePatient } from "../api/data-requests"
+import type { AskOptions } from "../api/data-requests"
+import { BeforeSending } from "./before-sending"
 import { useRequestFields } from "./request-fields"
 
 const ACCOUNT = "account"
 
 export function SendDataRequestDialog({
-  patients,
+  options,
   isCorrectingName = false,
   onClose,
 }: {
-  patients: Array<AskablePatient>
+  options: AskOptions
   isCorrectingName?: boolean
   onClose: () => void
 }) {
+  const { patients } = options
   const [clientKey] = useState(() => crypto.randomUUID())
   const [whose, setWhose] = useState(patients[0]?.patient.id ?? ACCOUNT)
   const whoseId = useId()
   const isAccount = whose === ACCOUNT
-  const { body, fields } = useRequestFields(
+  const { chosen, body, fields } = useRequestFields(
     isCorrectingName ? { kind: "correct", about: "administrative" } : undefined
   )(isAccount ? "account" : "patient")
   const send = useChange({
@@ -64,7 +66,7 @@ export function SendDataRequestDialog({
           <DialogDescription>
             {isCorrectingName
               ? "Ghi thông tin đúng. Phòng khám đối chiếu giấy tờ rồi sửa."
-              : "Sau khi gửi, bạn thấy ngay hạn phòng khám phải làm xong."}
+              : 'Đọc phần "Sau khi bạn gửi" để biết ai xử lý, ai đọc và bao giờ xong.'}
           </DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={submit}>
@@ -90,6 +92,11 @@ export function SendDataRequestDialog({
             </NativeSelect>
           </Labelled>
           {fields}
+          <BeforeSending
+            kind={chosen.kind}
+            about={chosen.about}
+            deadlines={options}
+          />
           <FormError error={send.error} />
           <DialogFooter>
             <Button type="submit" disabled={send.isPending || !body}>

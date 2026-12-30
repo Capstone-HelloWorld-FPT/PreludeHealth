@@ -17,6 +17,10 @@ export function ReassignForm(props: StepProps) {
   )
   const [reason, setReason] = useState("")
 
+  const isReadByRequester = request.details?.can_tell_in_app ?? true
+  const reasonHint = isReadByRequester
+    ? "Người yêu cầu đọc được lý do này. Hãy viết để họ hiểu."
+    : "Người yêu cầu không xem được lý do này trong ứng dụng."
   const handler: DataRequestHandler =
     about === "clinical" ? "main_doctor" : deskHandler
   const isUnchanged = about === request.about && handler === request.handler
@@ -50,6 +54,7 @@ export function ReassignForm(props: StepProps) {
       )}
       <TextField
         label="Lý do chuyển"
+        hint={reasonHint}
         required
         value={reason}
         onChange={setReason}

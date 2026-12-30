@@ -377,6 +377,8 @@ export type DataRequestAbout =
 
 export type DataRequestHandler = "reception" | "main_doctor" | "admin"
 
+export type DataRequestHandlerRole = DataRequestHandler | "head"
+
 export type DataRequestAction = "acknowledge" | "reassign" | "extend" | "answer"
 
 export type DataRequestOutcome = "done" | "partly_done" | "refused"
@@ -407,13 +409,20 @@ export type DataRequest = {
     plan: string | null
     acknowledged_at: string | null
     acknowledged_via: ToldVia | null
+    acknowledged_by: string | null
     extension_reason: string | null
     extension_told_via: ToldVia | null
+    extended_at: string | null
     outcome: DataRequestOutcome | null
     answer: string | null
     answered_at: string | null
     answered_via: ToldVia | null
+    answered_by: string | null
+    handler_changed_at: string | null
+    handler_changed_by: string | null
     handler_reason: string | null
+    handler_role: DataRequestHandlerRole
+    sent_at: string
     kept: Array<{ code: string; name: string; reason: string; basis: string }>
     erased: Array<"avatar">
     erasable: Array<"avatar">

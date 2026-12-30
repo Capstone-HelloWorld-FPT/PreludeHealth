@@ -16592,9 +16592,11 @@ type DataRequestMutation struct {
 	extended_due_on          *time.Time
 	extension_reason         *string
 	extension_told_via       *datarequest.ExtensionToldVia
+	extended_at              *time.Time
 	status                   *datarequest.Status
 	handler                  *datarequest.Handler
 	handler_reason           *string
+	is_handler_reason_shared *bool
 	handler_changed_at       *time.Time
 	plan                     *string
 	acknowledged_at          *time.Time
@@ -17513,6 +17515,55 @@ func (m *DataRequestMutation) ResetExtensionToldVia() {
 	delete(m.clearedFields, datarequest.FieldExtensionToldVia)
 }
 
+// SetExtendedAt sets the "extended_at" field.
+func (m *DataRequestMutation) SetExtendedAt(t time.Time) {
+	m.extended_at = &t
+}
+
+// ExtendedAt returns the value of the "extended_at" field in the mutation.
+func (m *DataRequestMutation) ExtendedAt() (r time.Time, exists bool) {
+	v := m.extended_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExtendedAt returns the old "extended_at" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldExtendedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExtendedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExtendedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExtendedAt: %w", err)
+	}
+	return oldValue.ExtendedAt, nil
+}
+
+// ClearExtendedAt clears the value of the "extended_at" field.
+func (m *DataRequestMutation) ClearExtendedAt() {
+	m.extended_at = nil
+	m.clearedFields[datarequest.FieldExtendedAt] = struct{}{}
+}
+
+// ExtendedAtCleared returns if the "extended_at" field was cleared in this mutation.
+func (m *DataRequestMutation) ExtendedAtCleared() bool {
+	_, ok := m.clearedFields[datarequest.FieldExtendedAt]
+	return ok
+}
+
+// ResetExtendedAt resets all changes to the "extended_at" field.
+func (m *DataRequestMutation) ResetExtendedAt() {
+	m.extended_at = nil
+	delete(m.clearedFields, datarequest.FieldExtendedAt)
+}
+
 // SetStatus sets the "status" field.
 func (m *DataRequestMutation) SetStatus(d datarequest.Status) {
 	m.status = &d
@@ -17632,6 +17683,42 @@ func (m *DataRequestMutation) HandlerReasonCleared() bool {
 func (m *DataRequestMutation) ResetHandlerReason() {
 	m.handler_reason = nil
 	delete(m.clearedFields, datarequest.FieldHandlerReason)
+}
+
+// SetIsHandlerReasonShared sets the "is_handler_reason_shared" field.
+func (m *DataRequestMutation) SetIsHandlerReasonShared(b bool) {
+	m.is_handler_reason_shared = &b
+}
+
+// IsHandlerReasonShared returns the value of the "is_handler_reason_shared" field in the mutation.
+func (m *DataRequestMutation) IsHandlerReasonShared() (r bool, exists bool) {
+	v := m.is_handler_reason_shared
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIsHandlerReasonShared returns the old "is_handler_reason_shared" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldIsHandlerReasonShared(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIsHandlerReasonShared is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIsHandlerReasonShared requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIsHandlerReasonShared: %w", err)
+	}
+	return oldValue.IsHandlerReasonShared, nil
+}
+
+// ResetIsHandlerReasonShared resets all changes to the "is_handler_reason_shared" field.
+func (m *DataRequestMutation) ResetIsHandlerReasonShared() {
+	m.is_handler_reason_shared = nil
 }
 
 // SetHandlerChangedBy sets the "handler_changed_by" field.
@@ -18802,7 +18889,7 @@ func (m *DataRequestMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *DataRequestMutation) Fields() []string {
-	fields := make([]string, 0, 39)
+	fields := make([]string, 0, 41)
 	if m.subject != nil {
 		fields = append(fields, datarequest.FieldSubject)
 	}
@@ -18860,6 +18947,9 @@ func (m *DataRequestMutation) Fields() []string {
 	if m.extension_told_via != nil {
 		fields = append(fields, datarequest.FieldExtensionToldVia)
 	}
+	if m.extended_at != nil {
+		fields = append(fields, datarequest.FieldExtendedAt)
+	}
 	if m.status != nil {
 		fields = append(fields, datarequest.FieldStatus)
 	}
@@ -18868,6 +18958,9 @@ func (m *DataRequestMutation) Fields() []string {
 	}
 	if m.handler_reason != nil {
 		fields = append(fields, datarequest.FieldHandlerReason)
+	}
+	if m.is_handler_reason_shared != nil {
+		fields = append(fields, datarequest.FieldIsHandlerReasonShared)
 	}
 	if m.handler_changer != nil {
 		fields = append(fields, datarequest.FieldHandlerChangedBy)
@@ -18966,12 +19059,16 @@ func (m *DataRequestMutation) Field(name string) (ent.Value, bool) {
 		return m.ExtensionReason()
 	case datarequest.FieldExtensionToldVia:
 		return m.ExtensionToldVia()
+	case datarequest.FieldExtendedAt:
+		return m.ExtendedAt()
 	case datarequest.FieldStatus:
 		return m.Status()
 	case datarequest.FieldHandler:
 		return m.Handler()
 	case datarequest.FieldHandlerReason:
 		return m.HandlerReason()
+	case datarequest.FieldIsHandlerReasonShared:
+		return m.IsHandlerReasonShared()
 	case datarequest.FieldHandlerChangedBy:
 		return m.HandlerChangedBy()
 	case datarequest.FieldHandlerChangedAt:
@@ -19053,12 +19150,16 @@ func (m *DataRequestMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldExtensionReason(ctx)
 	case datarequest.FieldExtensionToldVia:
 		return m.OldExtensionToldVia(ctx)
+	case datarequest.FieldExtendedAt:
+		return m.OldExtendedAt(ctx)
 	case datarequest.FieldStatus:
 		return m.OldStatus(ctx)
 	case datarequest.FieldHandler:
 		return m.OldHandler(ctx)
 	case datarequest.FieldHandlerReason:
 		return m.OldHandlerReason(ctx)
+	case datarequest.FieldIsHandlerReasonShared:
+		return m.OldIsHandlerReasonShared(ctx)
 	case datarequest.FieldHandlerChangedBy:
 		return m.OldHandlerChangedBy(ctx)
 	case datarequest.FieldHandlerChangedAt:
@@ -19235,6 +19336,13 @@ func (m *DataRequestMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetExtensionToldVia(v)
 		return nil
+	case datarequest.FieldExtendedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExtendedAt(v)
+		return nil
 	case datarequest.FieldStatus:
 		v, ok := value.(datarequest.Status)
 		if !ok {
@@ -19255,6 +19363,13 @@ func (m *DataRequestMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetHandlerReason(v)
+		return nil
+	case datarequest.FieldIsHandlerReasonShared:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIsHandlerReasonShared(v)
 		return nil
 	case datarequest.FieldHandlerChangedBy:
 		v, ok := value.(int64)
@@ -19453,6 +19568,9 @@ func (m *DataRequestMutation) ClearedFields() []string {
 	if m.FieldCleared(datarequest.FieldExtensionToldVia) {
 		fields = append(fields, datarequest.FieldExtensionToldVia)
 	}
+	if m.FieldCleared(datarequest.FieldExtendedAt) {
+		fields = append(fields, datarequest.FieldExtendedAt)
+	}
 	if m.FieldCleared(datarequest.FieldHandlerReason) {
 		fields = append(fields, datarequest.FieldHandlerReason)
 	}
@@ -19529,6 +19647,9 @@ func (m *DataRequestMutation) ClearField(name string) error {
 		return nil
 	case datarequest.FieldExtensionToldVia:
 		m.ClearExtensionToldVia()
+		return nil
+	case datarequest.FieldExtendedAt:
+		m.ClearExtendedAt()
 		return nil
 	case datarequest.FieldHandlerReason:
 		m.ClearHandlerReason()
@@ -19637,6 +19758,9 @@ func (m *DataRequestMutation) ResetField(name string) error {
 	case datarequest.FieldExtensionToldVia:
 		m.ResetExtensionToldVia()
 		return nil
+	case datarequest.FieldExtendedAt:
+		m.ResetExtendedAt()
+		return nil
 	case datarequest.FieldStatus:
 		m.ResetStatus()
 		return nil
@@ -19645,6 +19769,9 @@ func (m *DataRequestMutation) ResetField(name string) error {
 		return nil
 	case datarequest.FieldHandlerReason:
 		m.ResetHandlerReason()
+		return nil
+	case datarequest.FieldIsHandlerReasonShared:
+		m.ResetIsHandlerReasonShared()
 		return nil
 	case datarequest.FieldHandlerChangedBy:
 		m.ResetHandlerChangedBy()

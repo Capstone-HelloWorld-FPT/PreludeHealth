@@ -61,12 +61,16 @@ type DataRequest struct {
 	ExtensionReason *string `json:"extension_reason,omitempty"`
 	// ExtensionToldVia holds the value of the "extension_told_via" field.
 	ExtensionToldVia *datarequest.ExtensionToldVia `json:"extension_told_via,omitempty"`
+	// ExtendedAt holds the value of the "extended_at" field.
+	ExtendedAt *time.Time `json:"extended_at,omitempty"`
 	// Status holds the value of the "status" field.
 	Status datarequest.Status `json:"status,omitempty"`
 	// Handler holds the value of the "handler" field.
 	Handler datarequest.Handler `json:"handler,omitempty"`
 	// HandlerReason holds the value of the "handler_reason" field.
 	HandlerReason *string `json:"handler_reason,omitempty"`
+	// IsHandlerReasonShared holds the value of the "is_handler_reason_shared" field.
+	IsHandlerReasonShared bool `json:"is_handler_reason_shared,omitempty"`
 	// HandlerChangedBy holds the value of the "handler_changed_by" field.
 	HandlerChangedBy *int64 `json:"handler_changed_by,omitempty"`
 	// HandlerChangedAt holds the value of the "handler_changed_at" field.
@@ -227,13 +231,13 @@ func (*DataRequest) scanValues(columns []string) ([]any, error) {
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case datarequest.FieldKept, datarequest.FieldErased:
 			values[i] = new([]byte)
-		case datarequest.FieldIsIdentityChecked, datarequest.FieldNeedsOutsideParty:
+		case datarequest.FieldIsIdentityChecked, datarequest.FieldNeedsOutsideParty, datarequest.FieldIsHandlerReasonShared:
 			values[i] = new(sql.NullBool)
 		case datarequest.FieldAccountID, datarequest.FieldRequesterAccountID, datarequest.FieldHandlerChangedBy, datarequest.FieldAcknowledgedBy, datarequest.FieldAnsweredBy, datarequest.FieldAckRemindersSent, datarequest.FieldAnswerRemindersSent, datarequest.FieldCreatedBy:
 			values[i] = new(sql.NullInt64)
 		case datarequest.FieldSubject, datarequest.FieldRequesterKind, datarequest.FieldRequesterName, datarequest.FieldChannel, datarequest.FieldKind, datarequest.FieldAbout, datarequest.FieldDetails, datarequest.FieldExtensionReason, datarequest.FieldExtensionToldVia, datarequest.FieldStatus, datarequest.FieldHandler, datarequest.FieldHandlerReason, datarequest.FieldPlan, datarequest.FieldAcknowledgedVia, datarequest.FieldOutcome, datarequest.FieldAnswer, datarequest.FieldAnsweredVia:
 			values[i] = new(sql.NullString)
-		case datarequest.FieldReceivedOn, datarequest.FieldAckDueOn, datarequest.FieldDueOn, datarequest.FieldExtendedDueOn, datarequest.FieldHandlerChangedAt, datarequest.FieldAcknowledgedAt, datarequest.FieldAnsweredAt, datarequest.FieldCreatedAt:
+		case datarequest.FieldReceivedOn, datarequest.FieldAckDueOn, datarequest.FieldDueOn, datarequest.FieldExtendedDueOn, datarequest.FieldExtendedAt, datarequest.FieldHandlerChangedAt, datarequest.FieldAcknowledgedAt, datarequest.FieldAnsweredAt, datarequest.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
 		case datarequest.FieldID:
 			values[i] = new(uuid.UUID)
@@ -379,6 +383,13 @@ func (_m *DataRequest) assignValues(columns []string, values []any) error {
 				_m.ExtensionToldVia = new(datarequest.ExtensionToldVia)
 				*_m.ExtensionToldVia = datarequest.ExtensionToldVia(value.String)
 			}
+		case datarequest.FieldExtendedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field extended_at", values[i])
+			} else if value.Valid {
+				_m.ExtendedAt = new(time.Time)
+				*_m.ExtendedAt = value.Time
+			}
 		case datarequest.FieldStatus:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field status", values[i])
@@ -397,6 +408,12 @@ func (_m *DataRequest) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.HandlerReason = new(string)
 				*_m.HandlerReason = value.String
+			}
+		case datarequest.FieldIsHandlerReasonShared:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field is_handler_reason_shared", values[i])
+			} else if value.Valid {
+				_m.IsHandlerReasonShared = value.Bool
 			}
 		case datarequest.FieldHandlerChangedBy:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -662,6 +679,11 @@ func (_m *DataRequest) String() string {
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
+	if v := _m.ExtendedAt; v != nil {
+		builder.WriteString("extended_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
 	builder.WriteString(", ")
@@ -672,6 +694,9 @@ func (_m *DataRequest) String() string {
 		builder.WriteString("handler_reason=")
 		builder.WriteString(*v)
 	}
+	builder.WriteString(", ")
+	builder.WriteString("is_handler_reason_shared=")
+	builder.WriteString(fmt.Sprintf("%v", _m.IsHandlerReasonShared))
 	builder.WriteString(", ")
 	if v := _m.HandlerChangedBy; v != nil {
 		builder.WriteString("handler_changed_by=")
