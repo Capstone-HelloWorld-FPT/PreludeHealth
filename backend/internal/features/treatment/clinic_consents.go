@@ -25,6 +25,32 @@ type ClinicConsentInput struct {
 	}
 }
 
+type ClinicRefusalDTO struct {
+	Decision  string    `json:"decision" enum:"refused,withdrawn"`
+	DecidedAt time.Time `json:"decided_at"`
+	Reason    string    `json:"reason,omitempty" doc:"Only for the main doctor and those who see every roadmap"`
+}
+
+func (f *Feature) clinicRefusal(
+	ctx context.Context, actor care.Actor, version *ent.RoadmapVersion, consent *ent.TreatmentConsent,
+) (*ClinicRefusalDTO, error) {
+	if isAgreed(consent) || care.IsOpenForClinic(consent, version) {
+		return nil, nil
+	}
+	refusal := &ClinicRefusalDTO{Decision: string(consent.Decision), DecidedAt: consent.DecidedAt}
+	mayReadReason := seesDrafts(actor)
+	if !mayReadReason && !actor.IsPatientSide() {
+		var err error
+		if mayReadReason, err = f.Holds(ctx, actor.Account, rbac.RoadmapsViewAll); err != nil {
+			return nil, err
+		}
+	}
+	if mayReadReason {
+		refusal.Reason = care.Or0(consent.Reason)
+	}
+	return refusal, nil
+}
+
 func (f *Feature) decideForClinic(ctx context.Context, acc *ent.Account, in *ClinicConsentInput) (*rest.Body[consentBody], error) {
 	actor, cs, _, err := f.openVersion(ctx, acc, in.ID.ID,
 		care.Party{Relation: care.Staff, Permission: rbac.TreatmentConsentsDecide})

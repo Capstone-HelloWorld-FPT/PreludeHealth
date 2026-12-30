@@ -1,4 +1,4 @@
-import { formatMoment } from "../clinic-time"
+import { formatBirthDate, formatMoment } from "../clinic-time"
 import type { TimelineEntry } from "../timeline"
 
 export function Timeline({
@@ -14,11 +14,13 @@ export function Timeline({
 
   return (
     <ol aria-label={label} className="space-y-3 border-l pl-4">
-      {oldestFirst.map(({ title, at, lines }) => (
+      {oldestFirst.map(({ title, at, day, lines }) => (
         <li key={title}>
           <p className="font-medium">{title}</p>
-          {at && (
-            <p className="text-xs text-muted-foreground">{formatMoment(at)}</p>
+          {(day || at) && (
+            <p className="text-xs text-muted-foreground">
+              {day ? formatBirthDate(day) : formatMoment(at!)}
+            </p>
           )}
           {lines.filter(Boolean).map((line) => (
             <p key={String(line)} className="whitespace-pre-wrap">

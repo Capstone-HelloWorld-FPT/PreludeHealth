@@ -189,6 +189,7 @@ func TestAChangedScoreOutdatesADraftAndAWorseOneAsksForAReview(t *testing.T) {
 	// The first score, and the same one again, change nothing.
 	p.check(scoreAgain(60) == "draft" && scoreAgain(60) == "draft", "the draft expired without a change")
 	p.check(scoreAgain(55) == "outdated", "the draft still rests on the old score")
+	p.get(p.doctor, p.path("/roadmap-versions")).want(200).is("versions.0.has_newer_examination", nil)
 	p.check(p.hears(p.doctor, "roadmap.review_needed") == 0, "the doctor was asked too early")
 	scoreAgain(40)
 	p.check(p.hears(p.doctor, "roadmap.review_needed") == 1, "the doctor wasn't asked")

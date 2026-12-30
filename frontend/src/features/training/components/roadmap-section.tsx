@@ -13,6 +13,7 @@ import {
   TaskDialog,
   errorMessage,
   formatBirthDate,
+  formatMoment,
   resultLabels,
   useChange,
   titled,
@@ -20,7 +21,7 @@ import {
 import type { DecisionMaker, Patient } from "@/features/patients"
 
 import { trainingQueries } from "../api/training"
-import type { Roadmap } from "../api/training"
+import type { ClinicRefusal, Roadmap } from "../api/training"
 import { DraftForm } from "./draft-form"
 import { ProposalDialog } from "./proposal-dialog"
 import { ExerciseRow } from "./exercise-row"
@@ -73,6 +74,10 @@ export function RoadmapSection({
     ...trainingQueries.versions(episodeId),
     enabled: decides,
   })
+  const [shown, setShown] = useState<{
+    roadmap: Roadmap | null
+    draft?: Roadmap
+  }>()
   const resume = useChange({ success: "Đã tiếp tục lộ trình." })
   const close = () => setStep(null)
 
@@ -85,198 +90,219 @@ export function RoadmapSection({
     )
   }
   const draft = versions.data?.find((it) => it.status === "draft")
+  const newest = versions.data?.[0]
 
   return (
     <Loaded query={current}>
-      {({ roadmap, is_treatment_agreed: isAgreed }) => (
-        <>
-          <Group
-            title={
-              roadmap ? `Lộ trình, phiên bản ${roadmap.version_no}` : "Lộ trình"
-            }
-            actions={
-              step !== "draft" && (
-                <>
-                  {decides && !draft && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setStep("draft")}
-                    >
-                      {roadmap ? "Phiên bản mới" : "Soạn lộ trình"}
-                    </Button>
-                  )}
-                  {decides && roadmap && !roadmap.paused_at && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setStep("pause")}
-                    >
-                      Tạm dừng
-                    </Button>
-                  )}
-                  {roadmap &&
-                    !isMain &&
-                    nodes.includes("patients.proposals.send") && (
+      {({
+        roadmap,
+        is_treatment_agreed: isAgreed,
+        clinic_refusal: refusal,
+      }) => {
+        const show = (next: Step) => {
+          setShown({ roadmap, draft })
+          setStep(next)
+        }
+        return (
+          <>
+            <Group
+              title={
+                roadmap
+                  ? `Lộ trình, phiên bản ${roadmap.version_no}`
+                  : "Lộ trình"
+              }
+              actions={
+                step !== "draft" && (
+                  <>
+                    {decides && !draft && (
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => setStep("propose")}
+                        onClick={() => setStep("draft")}
                       >
-                        Đề nghị thay đổi
+                        {roadmap ? "Phiên bản mới" : "Soạn lộ trình"}
                       </Button>
                     )}
-                  {(decides ||
-                    nodes.includes("patients.therapy_sessions.record")) && (
-                    <ReportButton episodeId={episodeId} />
+                    {decides && roadmap && !roadmap.paused_at && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => show("pause")}
+                      >
+                        Tạm dừng
+                      </Button>
+                    )}
+                    {roadmap &&
+                      !isMain &&
+                      nodes.includes("patients.proposals.send") && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => show("propose")}
+                        >
+                          Đề nghị thay đổi
+                        </Button>
+                      )}
+                    {(decides ||
+                      nodes.includes("patients.therapy_sessions.record")) && (
+                      <ReportButton episodeId={episodeId} />
+                    )}
+                  </>
+                )
+              }
+            >
+              {step === "draft" ? (
+                <DraftForm
+                  episodeId={episodeId}
+                  draftId={draft?.id}
+                  last={(draft ?? roadmap)?.items ?? []}
+                  onClose={close}
+                  onExamine={onExamine}
+                  onAssess={orders ? () => setStep("assess") : undefined}
+                  onOpenTasks={() => void navigate({ to: "/home" })}
+                />
+              ) : (
+                <>
+                  {draft && (
+                    <GroupNote
+                      action={
+                        <span className="flex gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setStep("draft")}
+                          >
+                            Sửa
+                          </Button>
+                          <Button size="sm" onClick={() => show("approve")}>
+                            Duyệt
+                          </Button>
+                        </span>
+                      }
+                    >
+                      Phiên bản {draft.version_no} là bản nháp gồm{" "}
+                      {draft.items.length} bài tập.
+                    </GroupNote>
+                  )}
+                  {!draft && newest?.status === "outdated" && (
+                    <GroupNote>
+                      Bản nháp phiên bản {newest.version_no} đã hết hiệu lực
+                      {newest.has_newer_examination && " vì có lần khám mới"}.
+                      Hãy soạn bản nháp mới.
+                    </GroupNote>
+                  )}
+                  <DroppedSuggestions list={draft?.dropped_suggestions} />
+                  {roadmap ? (
+                    <Running
+                      roadmap={roadmap}
+                      isAgreed={isAgreed}
+                      refusal={refusal}
+                      decides={decides}
+                      recordsConsent={recordsConsent}
+                      decidesForClinic={decidesForClinic}
+                      deciderKind={patient.decision_maker?.kind}
+                      isResuming={resume.isPending}
+                      onStep={show}
+                      onResume={() =>
+                        resume.mutate({
+                          method: "DELETE",
+                          path: `/api/roadmap-versions/${roadmap.id}/pause`,
+                        })
+                      }
+                    />
+                  ) : (
+                    !draft && <EmptyState title="Chưa có lộ trình" />
+                  )}
+                  {resume.isError && (
+                    <GroupNote isAlert>{errorMessage(resume.error)}</GroupNote>
                   )}
                 </>
-              )
-            }
-          >
-            {step === "draft" ? (
-              <DraftForm
-                episodeId={episodeId}
-                draftId={draft?.id}
-                last={(draft ?? roadmap)?.items ?? []}
-                onClose={close}
-                onExamine={onExamine}
-                onAssess={orders ? () => setStep("assess") : undefined}
-                onOpenTasks={() => void navigate({ to: "/home" })}
-              />
-            ) : (
-              <>
-                {draft && (
-                  <GroupNote
-                    action={
-                      <span className="flex gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setStep("draft")}
-                        >
-                          Sửa
-                        </Button>
-                        <Button size="sm" onClick={() => setStep("approve")}>
-                          Duyệt
-                        </Button>
-                      </span>
-                    }
-                  >
-                    Phiên bản {draft.version_no} là bản nháp gồm{" "}
-                    {draft.items.length} bài tập.
-                  </GroupNote>
-                )}
-                <DroppedSuggestions list={draft?.dropped_suggestions} />
-                {roadmap ? (
-                  <Running
-                    roadmap={roadmap}
-                    isAgreed={isAgreed}
-                    decides={decides}
-                    recordsConsent={recordsConsent}
-                    decidesForClinic={decidesForClinic}
-                    deciderKind={patient.decision_maker?.kind}
-                    isResuming={resume.isPending}
-                    onStep={setStep}
-                    onResume={() =>
-                      resume.mutate({
-                        method: "DELETE",
-                        path: `/api/roadmap-versions/${roadmap.id}/pause`,
-                      })
-                    }
-                  />
-                ) : (
-                  !draft && <EmptyState title="Chưa có lộ trình" />
-                )}
-                {resume.isError && (
-                  <GroupNote isAlert>{errorMessage(resume.error)}</GroupNote>
-                )}
-              </>
-            )}
-          </Group>
-          <Orders
-            episodeId={episodeId}
-            mayScore={isMain && nodes.includes("patients.visits.manage")}
-            onAssess={orders ? () => setStep("assess") : undefined}
-            onTrain={orders && roadmap ? () => setStep("order") : undefined}
-          />
-          <Scores
-            episodeId={episodeId}
-            onAssess={orders ? () => setStep("assess") : undefined}
-            isTherapist={
-              !isMain && nodes.includes("patients.therapy_sessions.record")
-            }
-          />
-          <Results episodeId={episodeId} />
+              )}
+            </Group>
+            <Orders
+              episodeId={episodeId}
+              mayScore={isMain && nodes.includes("patients.visits.manage")}
+              onAssess={orders ? () => setStep("assess") : undefined}
+              onTrain={orders && roadmap ? () => setStep("order") : undefined}
+            />
+            <Scores
+              episodeId={episodeId}
+              onAssess={orders ? () => setStep("assess") : undefined}
+              isTherapist={
+                !isMain && nodes.includes("patients.therapy_sessions.record")
+              }
+            />
+            <Results episodeId={episodeId} />
 
-          {step === "approve" && draft && (
-            <TaskDialog
-              task={{
-                kind: "draft",
-                id: draft.id,
-                since: draft.created_at,
-                item: { ...draft, patient },
-              }}
-              onClose={close}
-            />
-          )}
-          {step === "consent" && roadmap && doctorId && (
-            <ConsentDialog
-              roadmapId={roadmap.id}
-              doctorId={doctorId}
-              onClose={close}
-            />
-          )}
-          {step === "clinic_consent" && roadmap && (
-            <TaskDialog
-              task={{
-                kind: "clinic_consent",
-                id: roadmap.id,
-                since: roadmap.created_at,
-                item: {
-                  roadmap_version_id: roadmap.id,
-                  version_no: roadmap.version_no,
-                  patient,
-                },
-              }}
-              onClose={close}
-            />
-          )}
-          {step === "pause" && roadmap && (
-            <ReasonDialog
-              title="Tạm dừng lộ trình"
-              description="Sẽ không ai cho tập cho đến khi bạn tiếp tục."
-              submit="Tạm dừng"
-              path={`/api/roadmap-versions/${roadmap.id}/pause`}
-              onClose={close}
-            />
-          )}
-          {step === "review" && roadmap && (
-            <ReasonDialog
-              title="Giữ lộ trình này"
-              description="Tình trạng người bệnh đã thay đổi từ khi bạn duyệt."
-              submit="Giữ lại"
-              path={`/api/roadmap-versions/${roadmap.id}/review`}
-              onClose={close}
-            />
-          )}
-          {(step === "order" || step === "assess") && (
-            <OrderDialog
-              episodeId={episodeId}
-              kind={step === "order" ? "therapy" : "assessment"}
-              hasRoadmap={roadmap !== null}
-              onClose={close}
-            />
-          )}
-          {step === "propose" && roadmap && (
-            <ProposalDialog
-              episodeId={episodeId}
-              items={roadmap.items}
-              onClose={close}
-            />
-          )}
-        </>
-      )}
+            {step === "approve" && shown?.draft && (
+              <TaskDialog
+                task={{
+                  kind: "draft",
+                  id: shown.draft.id,
+                  since: shown.draft.created_at,
+                  item: { ...shown.draft, patient },
+                }}
+                onClose={close}
+              />
+            )}
+            {step === "consent" && shown?.roadmap && doctorId && (
+              <ConsentDialog
+                roadmapId={shown.roadmap.id}
+                doctorId={doctorId}
+                onClose={close}
+              />
+            )}
+            {step === "clinic_consent" && shown?.roadmap && (
+              <TaskDialog
+                task={{
+                  kind: "clinic_consent",
+                  id: shown.roadmap.id,
+                  since: shown.roadmap.created_at,
+                  item: {
+                    roadmap_version_id: shown.roadmap.id,
+                    version_no: shown.roadmap.version_no,
+                    patient,
+                  },
+                }}
+                onClose={close}
+              />
+            )}
+            {step === "pause" && shown?.roadmap && (
+              <ReasonDialog
+                title="Tạm dừng lộ trình"
+                description="Sẽ không ai cho tập cho đến khi bạn tiếp tục."
+                submit="Tạm dừng"
+                path={`/api/roadmap-versions/${shown.roadmap.id}/pause`}
+                onClose={close}
+              />
+            )}
+            {step === "review" && shown?.roadmap && (
+              <ReasonDialog
+                title="Giữ lộ trình này"
+                description="Tình trạng người bệnh đã thay đổi từ khi bạn duyệt."
+                submit="Giữ lại"
+                path={`/api/roadmap-versions/${shown.roadmap.id}/review`}
+                onClose={close}
+              />
+            )}
+            {(step === "order" || step === "assess") && (
+              <OrderDialog
+                episodeId={episodeId}
+                kind={step === "order" ? "therapy" : "assessment"}
+                hasRoadmap={roadmap !== null}
+                onClose={close}
+              />
+            )}
+            {step === "propose" && shown?.roadmap && (
+              <ProposalDialog
+                episodeId={episodeId}
+                items={shown.roadmap.items}
+                onClose={close}
+              />
+            )}
+          </>
+        )
+      }}
     </Loaded>
   )
 }
@@ -284,6 +310,7 @@ export function RoadmapSection({
 function Running({
   roadmap,
   isAgreed,
+  refusal,
   decides,
   recordsConsent,
   decidesForClinic,
@@ -294,6 +321,7 @@ function Running({
 }: {
   roadmap: Roadmap
   isAgreed: boolean
+  refusal?: ClinicRefusal
   decides: boolean
   recordsConsent: boolean
   decidesForClinic: boolean
@@ -326,6 +354,7 @@ function Running({
       {!isAgreed && (
         <MissingConsentNote
           deciderKind={deciderKind}
+          refusal={refusal}
           recordsConsent={recordsConsent}
           decidesForClinic={decidesForClinic}
           onStep={onStep}
@@ -358,11 +387,13 @@ function Running({
 
 function MissingConsentNote({
   deciderKind,
+  refusal,
   recordsConsent,
   decidesForClinic,
   onStep,
 }: {
   deciderKind?: DecisionMaker["kind"]
+  refusal?: ClinicRefusal
   recordsConsent: boolean
   decidesForClinic: boolean
   onStep: (step: Step) => void
@@ -387,8 +418,18 @@ function MissingConsentNote({
           )
         }
       >
-        Chưa đồng ý điều trị. Không có ai quyết thay người bệnh, nên Trưởng khoa
-        tự quyết trong ứng dụng.
+        {refusal ? (
+          <span className="block whitespace-pre-wrap">
+            Trưởng khoa đã{" "}
+            {refusal.decision === "withdrawn"
+              ? "rút lại đồng ý điều trị"
+              : "từ chối điều trị"}{" "}
+            lúc {formatMoment(refusal.decided_at)}.
+            {refusal.reason && `\nLý do: ${refusal.reason}`}
+          </span>
+        ) : (
+          "Chưa đồng ý điều trị. Không có ai quyết thay người bệnh, nên Trưởng khoa sẽ là người quyết định."
+        )}
       </GroupNote>
     )
   }

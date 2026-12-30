@@ -57,8 +57,9 @@ func (f *Feature) send(ctx context.Context, acc *ent.Account, in *SendInput) (*r
 		return nil, errNoContent()
 	}
 	id, err := f.Once(ctx, acc.ID, in.Body.ClientKey, "complaint.send", func(db *ent.Client) (uuid.UUID, error) {
+		now := f.Now()
 		create := db.Complaint.Create().SetChannel(complaint.ChannelApp).SetSenderName(care.AccountName(acc)).
-			SetSenderAccountID(acc.ID).SetAcknowledgedAt(f.Now()).SetAcknowledgedVia(complaint.AcknowledgedViaApp).
+			SetSenderAccountID(acc.ID).SetCreatedAt(now).SetAcknowledgedAt(now).SetAcknowledgedVia(complaint.AcknowledgedViaApp).
 			SetStatus(complaint.StatusAcknowledged).SetCategory(complaint.Category(in.Body.Category)).
 			SetIsAboutHead(in.Body.IsAboutHead).SetContent(content).SetCreatedBy(acc.ID)
 		if err := setWish(create, in.Body.WantedVia, in.Body.WantedContact); err != nil {
@@ -97,7 +98,8 @@ func (f *Feature) receive(ctx context.Context, acc *ent.Account, in *ReceiveInpu
 	}
 
 	id, err := f.Once(ctx, acc.ID, in.Body.ClientKey, "complaint.receive", func(db *ent.Client) (uuid.UUID, error) {
-		create := db.Complaint.Create().SetChannel(complaint.Channel(in.Body.Channel)).SetSenderName(senderName).
+		now := f.Now()
+		create := db.Complaint.Create().SetChannel(complaint.Channel(in.Body.Channel)).SetSenderName(senderName).SetCreatedAt(now).
 			SetCategory(complaint.Category(in.Body.Category)).SetIsAboutHead(in.Body.IsAboutHead).
 			SetContent(content).SetCreatedBy(acc.ID)
 		if err := setWish(create, in.Body.WantedVia, in.Body.WantedContact); err != nil {
@@ -114,7 +116,7 @@ func (f *Feature) receive(ctx context.Context, acc *ent.Account, in *ReceiveInpu
 			create.SetPatientID(about.ID)
 		}
 		if in.Body.IsAcknowledged {
-			create.SetStatus(complaint.StatusAcknowledged).SetAcknowledgedAt(f.Now()).SetAcknowledgedBy(acc.ID)
+			create.SetStatus(complaint.StatusAcknowledged).SetAcknowledgedAt(now).SetAcknowledgedBy(acc.ID)
 			if in.Body.Channel == string(complaint.ChannelPhone) {
 				create.SetAcknowledgedVia(complaint.AcknowledgedViaPhone)
 			}
@@ -146,8 +148,7 @@ func (f *Feature) store(
 	if err != nil {
 		return nil, err
 	}
-	stored, err := create.SetReceivedOn(receivedOn).SetAckDueOn(ackDueOn).SetAnswerDueOn(answerDueOn).
-		SetCreatedAt(f.Now()).Save(ctx)
+	stored, err := create.SetReceivedOn(receivedOn).SetAckDueOn(ackDueOn).SetAnswerDueOn(answerDueOn).Save(ctx)
 	if err != nil {
 		return nil, err
 	}

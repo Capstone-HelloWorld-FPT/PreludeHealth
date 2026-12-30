@@ -33,7 +33,7 @@ export function RerouteForm(props: StepProps) {
   return (
     <StepForm
       error={step.error}
-      isDisabled={step.isPending || isUnchanged}
+      isDisabled={step.isPending}
       submit="Đổi loại"
       onSubmit={() =>
         step.send({ category, is_about_head: isAboutHead, reason })
@@ -43,6 +43,9 @@ export function RerouteForm(props: StepProps) {
         isForStaff
         category={category}
         aboutHead={aboutHead}
+        categoryRefusal={
+          isUnchanged ? "Hãy chọn loại khác với loại hiện tại." : undefined
+        }
         onCategory={setCategory}
         onAboutHead={setAboutHead}
       />

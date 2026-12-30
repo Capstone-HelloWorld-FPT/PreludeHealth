@@ -12,6 +12,7 @@ import {
   GroupNote,
   Labelled,
   checkFields,
+  errorMessage,
   Loaded,
   ReportButton,
   WorkPage,
@@ -56,24 +57,43 @@ function Content({
 }) {
   const navigate = useNavigate()
   const query = useQuery(trainingQueries.assessment(orderId))
+  const save = useChange({
+    success: "Đã lưu điểm lượng giá.",
+    onDone: () => leave(),
+  })
+
+  // Saving ends the therapist's access, so they leave before the page loads again.
+  function leave() {
+    const order = query.data?.order
+    return !order || order.therapist?.id === accountId
+      ? navigate({ to: "/home" })
+      : navigate({
+          to: "/patients/$patientId",
+          params: { patientId: order.patient.id },
+        })
+  }
+
+  const isScorable = Boolean(query.data?.may_score && !query.data.score)
 
   return (
     <div className="mt-6">
       <BackLink to="/home" label="Trang chủ" />
+      {save.isError && !isScorable && (
+        <GroupNote
+          isAlert
+          action={
+            <Button variant="outline" size="sm" onClick={() => save.reset()}>
+              Đóng
+            </Button>
+          }
+        >
+          Điểm bạn vừa chấm chưa được lưu. {errorMessage(save.error)}
+        </GroupNote>
+      )}
       <Loaded query={query}>
         {(assessment) => {
           const { order, score, may_score: mayScore } = assessment
           const { patient } = order
-          const isAssigned = order.therapist?.id === accountId
-
-          // Saving ends the therapist's access, so they leave before the page loads again.
-          const leave = () =>
-            isAssigned
-              ? navigate({ to: "/home" })
-              : navigate({
-                  to: "/patients/$patientId",
-                  params: { patientId: patient.id },
-                })
 
           return (
             <>
@@ -110,7 +130,7 @@ function Content({
                   </dl>
                 </Group>
               ) : mayScore ? (
-                <ScoreForm orderId={orderId} onDone={leave} />
+                <ScoreForm orderId={orderId} save={save} />
               ) : (
                 <div className="mt-4">
                   <GroupNote>{whyNot(assessment)}</GroupNote>
@@ -156,16 +176,15 @@ function Diagnosis({ diagnosis }: Pick<Assessment, "diagnosis">) {
 
 function ScoreForm({
   orderId,
-  onDone,
+  save,
 }: {
   orderId: string
-  onDone: () => Promise<void>
+  save: ReturnType<typeof useChange>
 }) {
   const id = useId()
   const [clientKey] = useState(() => crypto.randomUUID())
   const [barthel, setBarthel] = useState("")
   const [fim, setFim] = useState("")
-  const save = useChange({ success: "Đã lưu điểm lượng giá.", onDone })
 
   return (
     <form

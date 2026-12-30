@@ -252,6 +252,21 @@ it("starts from what an outdated draft had", async () => {
   expect(screen.getByText(/Đã điền lại/)).toBeInTheDocument()
 })
 
+it("keeps a home exercise with no days empty, not every day", async () => {
+  const api = openDraft([
+    { ...item("left_arm", "Lifting, left arm"), is_home: true },
+  ])
+  expect(await screen.findByRole("button", { name: "T2" })).toHaveAttribute(
+    "aria-pressed",
+    "false"
+  )
+  await userEvent.click(screen.getByRole("button", { name: "Lưu bản nháp" }))
+  await waitFor(() => expect(api.count(SAVE)).toBe(1))
+  expect(api.requests.find(({ route }) => route === SAVE)?.body).toMatchObject({
+    items: [{ home_days: [] }],
+  })
+})
+
 it("saves twice in a row, each time over the latest version", async () => {
   const draft = (id: string, versionNo: number) => ({
     id,

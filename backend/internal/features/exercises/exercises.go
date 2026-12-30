@@ -28,18 +28,19 @@ func (f *Feature) Register(grp *huma.Group) {
 }
 
 type ExerciseDTO struct {
-	ID         uuid.UUID        `json:"id"`
-	Code       string           `json:"code"`
-	Name       string           `json:"name"`
-	Skill      string           `json:"skill" enum:"physical,occupational,speech"`
-	Reference  string           `json:"reference"`
-	UsualTime  string           `json:"usual_time"`
-	IsActive   bool             `json:"is_active" doc:"Only an approved exercise can be part of a roadmap"`
-	Locks      []string         `json:"locks" doc:"What rules it out"`
-	TooEarly   []string         `json:"too_early" doc:"What it has to wait for"`
-	Cautions   []string         `json:"cautions" doc:"What needs the doctor's safety note"`
-	ReviewedBy *care.AccountRef `json:"reviewed_by"`
-	ReviewedAt *time.Time       `json:"reviewed_at"`
+	ID              uuid.UUID        `json:"id"`
+	Code            string           `json:"code"`
+	Name            string           `json:"name"`
+	Skill           string           `json:"skill" enum:"physical,occupational,speech"`
+	Reference       string           `json:"reference"`
+	UsualTime       string           `json:"usual_time"`
+	IsActive        bool             `json:"is_active" doc:"Only an approved exercise can be part of a roadmap"`
+	Locks           []string         `json:"locks" doc:"What rules it out"`
+	TooEarly        []string         `json:"too_early" doc:"What it has to wait for"`
+	Cautions        []string         `json:"cautions" doc:"What needs the doctor's safety note"`
+	ReviewedBy      *care.AccountRef `json:"reviewed_by"`
+	ReviewedByTitle *care.Title      `json:"reviewed_by_title" enum:"head,second_approver,doctor,therapist,reception,admin"`
+	ReviewedAt      *time.Time       `json:"reviewed_at"`
 
 	ProcedureNumber string            `json:"procedure_number" doc:"Empty for an exercise the guideline's table doesn't cover"`
 	BodyRegions     []string          `json:"body_regions" doc:"The limbs it is done on, one at a time; empty when it isn't about one"`
@@ -99,6 +100,26 @@ func isApprovedAt(t *ent.Technique, version int) bool {
 	return t.ApprovedRulesVersion != nil && *t.ApprovedRulesVersion == version
 }
 
+var reviewerTitles = []care.TitleRule{
+	{Permission: rbac.ComplaintsClinicalAnswer, Title: care.TitleHead},
+	{Permission: rbac.RoadmapsApprove, Title: care.TitleDoctor},
+}
+
+func (f *Feature) titleReviewers(ctx context.Context, list []ExerciseDTO) error {
+	titles := f.Titles()
+	for i := range list {
+		if list[i].ReviewedBy == nil {
+			continue
+		}
+		title, err := titles.Of(ctx, &list[i].ReviewedBy.ID, reviewerTitles...)
+		if err != nil {
+			return err
+		}
+		list[i].ReviewedByTitle = title
+	}
+	return nil
+}
+
 type exercisesBody struct {
 	Exercises []ExerciseDTO `json:"exercises" doc:"In the order they build on each other"`
 }
@@ -118,6 +139,9 @@ func (f *Feature) list(ctx context.Context, acc *ent.Account, _ *struct{}) (*res
 	offered := byCode(rows)
 	for i, t := range rows {
 		out[i] = toDTO(t, offered)
+	}
+	if err := f.titleReviewers(ctx, out); err != nil {
+		return nil, err
 	}
 	return rest.OK(exercisesBody{out})
 }
@@ -183,5 +207,9 @@ func (f *Feature) review(ctx context.Context, acc *ent.Account, in *ReviewInput)
 	if err != nil {
 		return nil, err
 	}
-	return rest.OK(exerciseBody{reviewed})
+	titled := []ExerciseDTO{reviewed}
+	if err := f.titleReviewers(ctx, titled); err != nil {
+		return nil, err
+	}
+	return rest.OK(exerciseBody{titled[0]})
 }

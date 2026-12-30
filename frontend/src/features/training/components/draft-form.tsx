@@ -57,7 +57,7 @@ const toEntry = (
   safetyNote: item?.safety_note ?? "",
   isSelfChecked: item?.is_self_checked ?? false,
   isHome: item?.is_home ?? false,
-  days: item?.home_days.length ? item.home_days : [1, 2, 3, 4, 5, 6, 7],
+  days: item?.is_home ? item.home_days : [1, 2, 3, 4, 5, 6, 7],
   times: String(item?.home_times_per_day ?? 2),
   support: item?.home_support ?? "",
   stopWhen: item?.home_stop_when ?? "",

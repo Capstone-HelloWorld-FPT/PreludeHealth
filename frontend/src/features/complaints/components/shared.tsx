@@ -18,12 +18,14 @@ export function CategoryFields({
   isForStaff = false,
   category,
   aboutHead,
+  categoryRefusal,
   onCategory,
   onAboutHead,
 }: {
   isForStaff?: boolean
   category: ComplaintCategory | null
   aboutHead: YesNo | null
+  categoryRefusal?: string
   onCategory: (category: ComplaintCategory) => void
   onAboutHead: (aboutHead: YesNo) => void
 }) {
@@ -36,6 +38,7 @@ export function CategoryFields({
         required
         name="category"
         error="Hãy chọn loại khiếu nại."
+        refusal={categoryRefusal}
         isStacked
         options={categoryDescriptions}
         value={category}

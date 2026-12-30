@@ -39,6 +39,8 @@ type RoadmapDTO struct {
 	OrderWarnings  []string                 `json:"order_warnings,omitzero" doc:"Pairs of exercises the wrong way round. Shown and left out like exercise_groups"`
 
 	DroppedSuggestions []schema.DroppedSuggestion `json:"dropped_suggestions,omitempty" doc:"What an AI suggested and was left out, and why. Only for the main doctor"`
+
+	HasNewerExamination bool `json:"has_newer_examination,omitempty" doc:"An outdated draft that an earlier examination was the base of. Only in a list of versions"`
 }
 
 type ItemDTO struct {
@@ -237,8 +239,9 @@ func (f *Feature) limitsOf(ctx context.Context, v *ent.RoadmapVersion, items []*
 }
 
 type currentBody struct {
-	Roadmap           *RoadmapDTO `json:"roadmap" doc:"Null while no version is approved"`
-	IsTreatmentAgreed bool        `json:"is_treatment_agreed"`
+	Roadmap           *RoadmapDTO       `json:"roadmap" doc:"Null while no version is approved"`
+	IsTreatmentAgreed bool              `json:"is_treatment_agreed"`
+	ClinicRefusal     *ClinicRefusalDTO `json:"clinic_refusal,omitempty" doc:"Set when the head said no about this version"`
 }
 
 // viewers are the clinic's side.
@@ -282,7 +285,11 @@ func (f *Feature) current(ctx context.Context, acc *ent.Account, in *rest.ID) (*
 	if err != nil {
 		return nil, err
 	}
-	return rest.OK(currentBody{&dto, isInForce})
+	refusal, err := f.clinicRefusal(ctx, actor, version, consent)
+	if err != nil {
+		return nil, err
+	}
+	return rest.OK(currentBody{&dto, isInForce, refusal})
 }
 
 var versionReaders = []care.Party{
@@ -314,6 +321,10 @@ func (f *Feature) versions(ctx context.Context, acc *ent.Account, in *rest.ID) (
 	if err != nil {
 		return nil, err
 	}
+	latest, err := care.LatestExamination(ctx, f.DB, in.ID)
+	if err != nil {
+		return nil, err
+	}
 	out := []RoadmapDTO{}
 	for _, version := range rows {
 		if !mayRead(actor, version) {
@@ -326,6 +337,8 @@ func (f *Feature) versions(ctx context.Context, acc *ent.Account, in *rest.ID) (
 		if err := f.addSuggestionNotes(ctx, actor, version, &dto); err != nil {
 			return nil, err
 		}
+		isOutdated := version.Status == roadmapversion.StatusOutdated
+		dto.HasNewerExamination = isOutdated && latest != nil && latest.ID != version.ClinicalRecordID
 		out = append(out, dto)
 	}
 	return rest.OK(versionsBody{out})

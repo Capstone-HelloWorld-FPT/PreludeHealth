@@ -8,6 +8,7 @@ import {
   GroupNote,
   Loaded,
   formatMoment,
+  titled,
   limbLabels,
   useChange,
 } from "@/features/home"
@@ -55,6 +56,7 @@ function stateOf(exercise: Exercise) {
 function ExerciseRules({ exercise }: { exercise: Exercise }) {
   const review = useChange({ success: "Đã lưu." })
   const { is_active: isActive, reviewed_by, reviewed_at } = exercise
+  const { reviewed_by_title: reviewerTitle } = exercise
   const state = stateOf(exercise)
 
   const decide = (body: { approved: boolean; rules_version?: number }) =>
@@ -112,7 +114,8 @@ function ExerciseRules({ exercise }: { exercise: Exercise }) {
           )}
           {reviewed_by && reviewed_at && (
             <Fact label="Người quyết định">
-              {reviewed_by.full_name}, {formatMoment(reviewed_at)}
+              {titled(reviewed_by.full_name, reviewerTitle)},{" "}
+              {formatMoment(reviewed_at)}
             </Fact>
           )}
         </dl>

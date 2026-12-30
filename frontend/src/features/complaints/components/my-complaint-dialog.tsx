@@ -4,6 +4,7 @@ import {
   Fact,
   ScrollingDialog,
   complaintCategoryLabels,
+  formatBirthDate,
   formatMoment,
   formatShortDay,
   timeLeft,
@@ -82,8 +83,10 @@ function OpenedComplaint({
             {details.is_about_head && ". Khiếu nại này về chính Trưởng khoa"}
           </Fact>
           <Fact label="Gửi khiếu nại qua">
-            {channelNames[complaint.channel]}, lúc{" "}
-            {formatMoment(details.sent_at)}
+            {channelNames[complaint.channel]},{" "}
+            {complaint.channel === "app"
+              ? `lúc ${formatMoment(details.sent_at)}`
+              : `ngày ${formatBirthDate(complaint.received_on)}`}
           </Fact>
           {details.wanted_via && (
             <Fact label="Nhận câu trả lời qua">

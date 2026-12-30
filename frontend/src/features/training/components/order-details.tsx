@@ -36,11 +36,10 @@ function stepsOf({
     state: "done",
     note: at(created_at),
   }
-  const label = "Đã giao kỹ thuật viên"
   const given: Array<Step> = assigned_at
-    ? [{ label, state: "done", note: at(assigned_at) }]
+    ? [{ label: "Đã giao kỹ thuật viên", state: "done", note: at(assigned_at) }]
     : status === "waiting"
-      ? [{ label, state: "current" }]
+      ? [{ label: "Chờ giao kỹ thuật viên", state: "current" }]
       : []
   if (status === "cancelled") {
     return [

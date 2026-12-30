@@ -2,6 +2,8 @@ import {
   Timeline,
   afterEverything,
   formatShortDay,
+  formatMoment,
+  sendingEntry,
   timelineEntry,
   titled,
   toldWays,
@@ -39,15 +41,25 @@ function historyOf(
 ) {
   const { details } = complaint
   if (!details) return []
+  const isAtTheClinic = complaint.channel !== "app"
   const sender = details.handling?.is_patient_sender
     ? `${details.sender_name} (người bệnh)`
     : details.sender_name
 
   const entries = [
-    timelineEntry(
+    sendingEntry(
       `Khiếu nại ${channelWays[complaint.channel].toLowerCase()}`,
-      details.sent_at,
-      [isForStaff && sender]
+      {
+        isAtTheClinic,
+        receivedOn: complaint.received_on,
+        typedAt: details.sent_at,
+      },
+      [
+        isForStaff && sender,
+        isForStaff &&
+          isAtTheClinic &&
+          `Ghi vào hệ thống lúc ${formatMoment(details.sent_at)}`,
+      ]
     ),
   ]
   if (details.acknowledged_at) {

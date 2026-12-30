@@ -79,6 +79,18 @@ func TestARefusedRoadmapIsAskedAboutAgainOnceItWasRewritten(t *testing.T) {
 	p.get(head, "/api/waiting-clinic-consents").want(200).has("waiting_clinic_consents", 0)
 }
 
+func TestOnlyTheClinicReadsWhyTheHeadRefused(t *testing.T) {
+	p, head, version := adultWithNobodyAndAnApprovedRoadmap(t)
+	p.get(p.doctor, p.path("/roadmap")).want(200).is("clinic_refusal", nil)
+	p.put(head, clinicConsentPath(version), headSays("refused")).want(200)
+
+	reason := headSays("refused")["reason"]
+	p.get(p.doctor, p.path("/roadmap")).want(200).is("clinic_refusal.decision", "refused").is("clinic_refusal.reason", reason)
+	p.get(head, p.path("/roadmap")).want(200).is("clinic_refusal.reason", reason)
+	p.get(p.account, p.path("/roadmap")).want(200).
+		is("clinic_refusal.decision", "refused").is("clinic_refusal.reason", nil)
+}
+
 func TestNobodyDecidesAboutThemselves(t *testing.T) {
 	p, head, version := adultWithNobodyAndAnApprovedRoadmap(t)
 	p.patient.Update().SetAccountID(head.id).ExecX(ctx)

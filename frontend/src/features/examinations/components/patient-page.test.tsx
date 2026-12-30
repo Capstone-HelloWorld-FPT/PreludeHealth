@@ -7,7 +7,7 @@ import {
 } from "@tanstack/react-router"
 import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { expect, it } from "vitest"
+import { expect, it, vi } from "vitest"
 
 import { addDays, clinicToday } from "@/features/home"
 import { stubApi } from "@/test/api"
@@ -729,6 +729,23 @@ it("treats a stroke of yesterday as fresh when nobody knows the hour", async () 
     time_stage_override: "early_recovery",
     time_stage_reason: "Scan",
   })
+})
+
+it("marks an onset later than now", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] })
+  vi.setSystemTime(new Date("2026-06-15T03:00:00Z"))
+  const api = open(other, doctorMay)
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole("button", { name: "Khám mới" }))
+  const onset = screen.getByLabelText("Thời điểm khởi phát")
+  await user.clear(onset)
+  await user.type(onset, "2026-06-15T23:00")
+  await user.click(
+    screen.getByRole("button", { name: "Lưu và hoàn tất lịch khám" })
+  )
+  expect(onset).toHaveAttribute("aria-invalid", "true")
+  expect(api.count(SAVE)).toBe(0)
+  vi.useRealTimers()
 })
 
 it("lets the main doctor use the goals a covering doctor proposed", async () => {

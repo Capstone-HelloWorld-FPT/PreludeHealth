@@ -2,6 +2,7 @@ import {
   Timeline,
   afterEverything,
   formatShortDay,
+  sendingEntry,
   timelineEntry,
   titled,
   toldWays,
@@ -62,9 +63,13 @@ function historyOf(request: DataRequest) {
   if (!details) return []
 
   const entries = [
-    timelineEntry(
+    sendingEntry(
       `Yêu cầu ${channelWays[request.channel].toLowerCase()}`,
-      details.sent_at,
+      {
+        isAtTheClinic: request.channel !== "app",
+        receivedOn: request.received_on,
+        typedAt: details.sent_at,
+      },
       []
     ),
   ]

@@ -77,13 +77,13 @@ export function AnswerWishFields({
         <Labelled
           label="Số điện thoại để phòng khám gọi"
           htmlFor={id}
-          error="Hãy nhập số điện thoại để phòng khám gọi."
+          error="Hãy nhập số điện thoại đúng, gồm 8 đến 15 chữ số."
         >
           <Input
             id={id}
             type="tel"
             required
-            pattern=".*\S.*"
+            pattern="[ .\-]*\+?(?:[ .\-]*[0-9]){8,15}[ .\-]*"
             maxLength={20}
             value={contact}
             onChange={(event) =>

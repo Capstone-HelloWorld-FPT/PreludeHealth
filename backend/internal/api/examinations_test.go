@@ -202,6 +202,7 @@ func TestANewStageAsksForAReview(t *testing.T) {
 	draft := p.draft(a.technique("Tập đứng"))
 	a.post(p.doctor, p.path("/examinations"), p.examination(nil)).want(201)
 	a.check(a.db.RoadmapVersion.GetX(ctx, draft).Status == roadmapversion.StatusOutdated, "the draft is still open")
+	a.get(p.doctor, p.path("/roadmap-versions")).want(200).is("versions.0.has_newer_examination", true)
 	a.check(a.logged("stage.changed") == 0, "the same stage counts as a change")
 	a.post(p.doctor, p.path("/examinations"), p.examination(M{"clinical_stage": "integration"})).want(201)
 	a.check(a.db.RoadmapVersion.GetX(ctx, version).NeedsReviewAt != nil, "nobody has to look at the roadmap")

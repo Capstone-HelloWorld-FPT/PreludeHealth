@@ -25,11 +25,14 @@ export function ReassignForm(props: StepProps) {
     about === "clinical" ? "main_doctor" : deskHandler
   const isUnchanged = about === request.about && handler === request.handler
   const opensToDesk = request.about === "clinical" && about !== "clinical"
+  const refusal = isUnchanged
+    ? "Hãy chọn người khác với người đang xử lý."
+    : undefined
 
   return (
     <StepForm
       error={step.error}
-      isDisabled={step.isPending || isUnchanged}
+      isDisabled={step.isPending}
       submit="Chuyển yêu cầu"
       onSubmit={() => step.send({ about, handler, reason })}
     >
@@ -37,6 +40,7 @@ export function ReassignForm(props: StepProps) {
         label="Yêu cầu này về phần dữ liệu nào?"
         options={partsOf(request.subject)}
         value={about}
+        refusal={about === "clinical" ? refusal : undefined}
         onChange={setAbout}
       />
       {about === "clinical" ? (
@@ -48,6 +52,7 @@ export function ReassignForm(props: StepProps) {
           label="Người xử lý"
           options={{ reception: "Lễ tân", admin: "Quản trị" }}
           value={deskHandler}
+          refusal={refusal}
           onChange={setDeskHandler}
         />
       )}

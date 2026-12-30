@@ -221,13 +221,16 @@ it("asks a sender whether it is about the head, and says what follows", async ()
   expect(dialog.queryByText(/khi phòng khám trả lời/)).not.toBeInTheDocument()
   await userEvent.click(send)
   expect(
-    dialog.getByText("Hãy nhập số điện thoại để phòng khám gọi.")
+    dialog.getByText("Hãy nhập số điện thoại đúng, gồm 8 đến 15 chữ số.")
   ).toBeInTheDocument()
+  const phone = dialog.getByLabelText("Số điện thoại để phòng khám gọi")
+  await userEvent.type(phone, "abc")
+  await userEvent.click(send)
+  expect(phone).toHaveAttribute("aria-invalid", "true")
+  expect(phone).toHaveFocus()
   expect(api.count(SEND)).toBe(0)
-  await userEvent.type(
-    dialog.getByLabelText("Số điện thoại để phòng khám gọi"),
-    "0912345678"
-  )
+  await userEvent.clear(phone)
+  await userEvent.type(phone, "091-234 5678")
   await userEvent.click(send)
 
   await waitFor(() => expect(api.count(SEND)).toBe(1))
@@ -236,6 +239,6 @@ it("asks a sender whether it is about the head, and says what follows", async ()
     is_about_head: true,
     content: "Too short",
     wanted_via: "phone",
-    wanted_contact: "0912345678",
+    wanted_contact: "091-234 5678",
   })
 })

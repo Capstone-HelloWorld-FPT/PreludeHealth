@@ -81,6 +81,8 @@ func TestAComplaintComesInThroughThreeChannelsAndOnlyOnce(t *testing.T) {
 		is("complaint.ack_due_on", d.dayIn(3)).is("complaint.answer_due_on", d.dayIn(7))
 	again := d.post(patient, "/api/me/complaints", fromApp).want(201)
 	d.check(again.id("complaint.id") == first.id("complaint.id"), "sending it again stored another")
+	sent := d.db.Complaint.Query().OnlyX(ctx)
+	d.check(sent.CreatedAt.Equal(*sent.AcknowledgedAt), "it was acknowledged at another moment than it was sent")
 
 	counter := d.atCounter("administrative", false)
 	atCounter := d.post(d.reception, "/api/complaints", counter).want(201).is("complaint.status", "received")

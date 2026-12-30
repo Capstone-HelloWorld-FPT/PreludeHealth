@@ -70,6 +70,8 @@ it("shows an open and a finished order in full", async () => {
   const waiting = await detailsOf(/^Xem chi tiết chỉ định .*03\/01\/2026/)
   expect(waiting.getByText("Bác sĩ Main Doctor")).toBeInTheDocument()
   expect(waiting.getByText("Chưa phân công")).toBeInTheDocument()
+  expect(waiting.getByText("Chờ giao kỹ thuật viên")).toBeInTheDocument()
+  expect(waiting.queryByText("Đã giao kỹ thuật viên")).not.toBeInTheDocument()
   expect(
     waiting.getByText("Đang chờ phân công kỹ thuật viên chấm điểm.")
   ).toBeInTheDocument()

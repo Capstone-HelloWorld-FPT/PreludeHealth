@@ -55,7 +55,7 @@ function People({
 
   return (
     <dl className="grid gap-3 sm:grid-cols-2">
-      <Fact label="Người gửi khiếu nại">
+      <Fact label="Họ tên người gửi">
         {patient && isSender
           ? nameWithAge(`${sender} (người bệnh)`, patient.date_of_birth)
           : sender}

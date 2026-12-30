@@ -11,6 +11,7 @@ import {
   dataRequestAboutLabels,
   dataRequestKindLabels,
   dataRequestStatusLabels,
+  formatBirthDate,
   formatMoment,
   formatShortDay,
   timeLeft,
@@ -119,8 +120,15 @@ function OpenedRequest({
         </Fact>
         <Fact label="Gửi yêu cầu qua">
           {channelNames[request.channel]}
-          {details && `, lúc ${formatMoment(details.sent_at)}`}
+          {request.channel !== "app"
+            ? `, ngày ${formatBirthDate(request.received_on)}`
+            : details && `, lúc ${formatMoment(details.sent_at)}`}
         </Fact>
+        {details && request.channel !== "app" && (
+          <Fact label="Ghi vào hệ thống lúc">
+            {formatMoment(details.sent_at)}
+          </Fact>
+        )}
         <Fact label="Hạn báo cho người yêu cầu cách xử lý">
           {dated(request.ack_due_on, status === "received")}
         </Fact>

@@ -6,6 +6,7 @@ import {
   StepBar,
   dataRequestAboutLabels,
   dataRequestKindLabels,
+  formatBirthDate,
   formatMoment,
   formatShortDay,
   timeLeft,
@@ -163,7 +164,10 @@ function Matter({
         <dl className="space-y-3">
           <Fact label="Dữ liệu của ai">{whoseData(details)}</Fact>
           <Fact label="Gửi yêu cầu qua">
-            {channelNames[request.channel]}, lúc {formatMoment(details.sent_at)}
+            {channelNames[request.channel]},{" "}
+            {request.channel === "app"
+              ? `lúc ${formatMoment(details.sent_at)}`
+              : `ngày ${formatBirthDate(request.received_on)}`}
           </Fact>
           <Fact label="Nội dung yêu cầu">{details.content}</Fact>
         </dl>

@@ -89,7 +89,10 @@ export function PatientFacts({
       {decider && contact && contact !== decider.name && (
         <Fact label="Người liên hệ">
           {contact} (
-          {contactKind === "volunteer" ? "tình nguyện viên" : "người nhà"})
+          {contactKind === "volunteer"
+            ? "người giúp, chỉ liên lạc"
+            : "người nhà"}
+          )
         </Fact>
       )}
       {decider?.is_capacity_pending && (

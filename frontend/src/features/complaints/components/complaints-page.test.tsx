@@ -140,7 +140,7 @@ it("shows the handler who may answer, who it is about and what happened", async 
   const entries = within(history).getAllByRole("listitem")
   expect(within(dialog).getByText("Front Desk Writer")).toBeInTheDocument()
   expect(entries[0]).toHaveTextContent(
-    /^Khiếu nại qua điện thoại.*Some Sender$/
+    /^Khiếu nại qua điện thoại.*Some Sender.*Ghi vào hệ thống lúc/
   )
   expect(entries[1]).toHaveTextContent("Phòng khám đã nhận")
 })
@@ -249,9 +249,21 @@ it("warns who gets to read a clinical complaint before it is moved", async () =>
   const warning = /Lễ tân và Quản trị đọc được nội dung/
   expect(within(dialog).queryByText(warning)).not.toBeInTheDocument()
 
+  const unchanged = "Hãy chọn loại khác với loại hiện tại."
+  expect(within(dialog).queryByText(unchanged)).not.toBeInTheDocument()
+  await userEvent.click(
+    within(dialog).getByRole("button", { name: "Đổi loại" })
+  )
+  expect(within(dialog).getByText(unchanged)).toBeInTheDocument()
+  expect(
+    within(dialog).getByRole("radiogroup", { name: "Loại khiếu nại" })
+  ).toHaveAttribute("aria-invalid", "true")
+  expect(api.count(ROUTE)).toBe(0)
+
   await userEvent.click(
     within(dialog).getByRole("radio", { name: /^Hành chính/ })
   )
+  expect(within(dialog).queryByText(unchanged)).not.toBeInTheDocument()
   expect(within(dialog).getByText(warning)).toBeInTheDocument()
   await userEvent.type(
     within(dialog).getByLabelText("Lý do đổi loại"),

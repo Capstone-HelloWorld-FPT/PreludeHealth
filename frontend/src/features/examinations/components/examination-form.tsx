@@ -41,6 +41,11 @@ type SaveOptions = { isToAssess?: boolean; isDiagnosisOnly?: boolean }
 const DAY = 24 * 60 * 60 * 1000
 const yesNo: Record<Answer, string> = { yes: "Có", no: "Không" }
 
+function clinicNow() {
+  const now = new Date().toISOString()
+  return `${dayOf(now)}T${formatTime(now)}`
+}
+
 /**
  * A new examination. What rarely changes is filled in from the last one; what a
  * doctor has to look at again isn't.
@@ -118,6 +123,7 @@ export function ExaminationForm({
   const onset = isHourUnknown ? onsetDay && `${onsetDay}T00:00` : text.onset
   const onsetAt = onset.includes("T") ? toInstant(onset) : undefined
   const [openedAt] = useState(() => Date.now())
+  const [latestOnset, setLatestOnset] = useState(clinicNow)
   const mayBeFresh = isHourUnknown
     ? onsetDay >= addDays(clinicToday(), -1)
     : onsetAt !== undefined && openedAt - Date.parse(onsetAt) < DAY
@@ -267,7 +273,11 @@ export function ExaminationForm({
               onChange={setSide}
             />
             <FieldCheck
-              error="Hãy nhập thời điểm khởi phát, không muộn hơn hôm nay."
+              error={
+                isHourUnknown
+                  ? "Hãy nhập thời điểm khởi phát, không muộn hơn hôm nay."
+                  : "Hãy nhập thời điểm khởi phát, không muộn hơn lúc này."
+              }
               className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-1.5 text-sm"
             >
               <label htmlFor={`${id}-onset`}>Thời điểm khởi phát</label>
@@ -298,9 +308,13 @@ export function ExaminationForm({
                 ) : (
                   <Input
                     {...field("onset")}
+                    onChange={(event) => {
+                      setLatestOnset(clinicNow())
+                      field("onset").onChange(event)
+                    }}
                     type="datetime-local"
                     required
-                    max={`${clinicToday()}T23:59`}
+                    max={latestOnset}
                     className="w-52"
                   />
                 )}

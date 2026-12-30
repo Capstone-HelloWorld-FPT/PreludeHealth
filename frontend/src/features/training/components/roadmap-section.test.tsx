@@ -1,0 +1,127 @@
+import { screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { expect, it, vi } from "vitest"
+
+import { stubApi } from "@/test/api"
+import { renderWithClient } from "@/test/render"
+
+import type { Patient } from "@/features/patients"
+
+import { RoadmapSection } from "./roadmap-section"
+
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }))
+
+const version = (status: string, change: object = {}) => ({
+  id: "v1",
+  version_no: 1,
+  status,
+  items: [],
+  created_at: "2026-12-29T08:00:00Z",
+  needs_review_at: null,
+  paused_at: null,
+  pause_reason: null,
+  ...change,
+})
+
+function open(
+  replies: Parameters<typeof stubApi>[0],
+  patient: object = {},
+  nodes = ["patients.roadmaps.approve"]
+) {
+  const api = stubApi(replies)
+  renderWithClient(
+    <RoadmapSection
+      patient={{ id: "p", full_name: "An Võ", ...patient } as Patient}
+      episodeId="e"
+      doctorId={1}
+      accountId={1}
+      nodes={nodes}
+    />
+  )
+  return api
+}
+
+const nothingApproved = {
+  "GET /api/episodes/e/roadmap": {
+    body: { roadmap: null, is_treatment_agreed: false },
+  },
+}
+
+it("keeps the approval open with its reason when the draft is outdated", async () => {
+  const versions = { body: { versions: [version("draft")] } }
+  open({
+    ...nothingApproved,
+    "GET /api/episodes/e/roadmap-versions": versions,
+    "GET /api/roadmap-versions/v1": {
+      body: {
+        version: version("draft"),
+        changes_from_current: { added: [], removed: [], changed: [] },
+      },
+    },
+    "PUT /api/roadmap-versions/v1/decision": {
+      status: 409,
+      body: { detail: "Hãy tạo bản nháp mới." },
+    },
+  })
+  await userEvent.click(await screen.findByRole("button", { name: "Duyệt" }))
+  versions.body.versions = [version("outdated")]
+  const approve = await screen.findByRole("button", { name: "Duyệt" })
+  await vi.waitFor(() => expect(approve).toBeEnabled())
+  await userEvent.click(approve)
+
+  expect(await screen.findByText(/đã hết hiệu lực/)).toBeInTheDocument()
+  expect(screen.getByRole("dialog")).toHaveTextContent("Hãy tạo bản nháp mới.")
+})
+
+it.each([
+  [true, "Bản nháp phiên bản 1 đã hết hiệu lực vì có lần khám mới."],
+  [false, "Bản nháp phiên bản 1 đã hết hiệu lực. Hãy soạn bản nháp mới."],
+])(
+  "says why a draft is gone, after a new examination: %s",
+  async (hasNewerExamination, sentence) => {
+    open({
+      ...nothingApproved,
+      "GET /api/episodes/e/roadmap-versions": {
+        body: {
+          versions: [
+            version("outdated", {
+              has_newer_examination: hasNewerExamination,
+            }),
+          ],
+        },
+      },
+    })
+    expect(
+      await screen.findByText(sentence, { exact: false })
+    ).toBeInTheDocument()
+  }
+)
+
+it.each([
+  [undefined, "nên Trưởng khoa sẽ là người quyết định."],
+  [
+    {
+      decision: "refused",
+      decided_at: "2026-12-30T03:00:00Z",
+      reason: "Chưa ổn",
+    },
+    "Trưởng khoa đã từ chối điều trị lúc",
+  ],
+])("says whether the head still has to decide", async (refusal, sentence) => {
+  open(
+    {
+      "GET /api/episodes/e/roadmap": {
+        body: {
+          roadmap: version("approved"),
+          is_treatment_agreed: false,
+          clinic_refusal: refusal,
+        },
+      },
+    },
+    { decision_maker: { kind: "clinic" } },
+    []
+  )
+  expect(
+    await screen.findByText(sentence, { exact: false })
+  ).toBeInTheDocument()
+})

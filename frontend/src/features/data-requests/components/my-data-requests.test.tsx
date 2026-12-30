@@ -196,3 +196,18 @@ it("tells before sending who handles the request and by when", async () => {
   expect(after).toHaveTextContent("trong 2 ngày làm việc")
   expect(after).toHaveTextContent("Hạn làm xong tùy loại yêu cầu")
 })
+
+it("shows the day the desk received it, not when it was typed in", async () => {
+  const dialog = await openFirst({
+    ...request,
+    channel: "counter",
+    received_on: "2025-11-30",
+  })
+
+  expect(factOf(dialog, "Gửi yêu cầu qua")).toHaveTextContent(
+    "Quầy lễ tân, ngày 30/11/2025"
+  )
+  const sending = dialog.getByText("Yêu cầu tại quầy").closest("li")
+  expect(sending).toHaveTextContent("30/11/2025")
+  expect(sending).not.toHaveTextContent("05/01/2026")
+})
