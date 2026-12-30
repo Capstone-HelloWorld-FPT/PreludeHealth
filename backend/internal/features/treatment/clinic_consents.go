@@ -167,6 +167,7 @@ func (f *Feature) isWaitingForClinic(
 type WaitingClinicConsentDTO struct {
 	RoadmapVersionID uuid.UUID       `json:"roadmap_version_id"`
 	VersionNo        int             `json:"version_no"`
+	Name             *string         `json:"name,omitempty"`
 	ApprovedAt       time.Time       `json:"approved_at"`
 	Patient          care.PatientRef `json:"patient"`
 }
@@ -207,7 +208,7 @@ func (f *Feature) waitingClinicConsents(
 			continue
 		}
 		waiting = append(waiting, WaitingClinicConsentDTO{
-			RoadmapVersionID: version.ID, VersionNo: version.VersionNo, ApprovedAt: *version.ApprovedAt,
+			RoadmapVersionID: version.ID, VersionNo: version.VersionNo, Name: version.Name, ApprovedAt: *version.ApprovedAt,
 			Patient: care.ToPatientRef(person),
 		})
 	}

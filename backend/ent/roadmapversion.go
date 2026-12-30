@@ -27,6 +27,8 @@ type RoadmapVersion struct {
 	EpisodeID uuid.UUID `json:"episode_id,omitempty"`
 	// VersionNo holds the value of the "version_no" field.
 	VersionNo int `json:"version_no,omitempty"`
+	// Name holds the value of the "name" field.
+	Name *string `json:"name,omitempty"`
 	// Status holds the value of the "status" field.
 	Status roadmapversion.Status `json:"status,omitempty"`
 	// Source holds the value of the "source" field.
@@ -208,7 +210,7 @@ func (*RoadmapVersion) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case roadmapversion.FieldVersionNo, roadmapversion.FieldCreatedBy, roadmapversion.FieldApprovedBy, roadmapversion.FieldRemindersSent:
 			values[i] = new(sql.NullInt64)
-		case roadmapversion.FieldStatus, roadmapversion.FieldSource, roadmapversion.FieldRejectionReason, roadmapversion.FieldPauseReason, roadmapversion.FieldReviewReason, roadmapversion.FieldReviewNote:
+		case roadmapversion.FieldName, roadmapversion.FieldStatus, roadmapversion.FieldSource, roadmapversion.FieldRejectionReason, roadmapversion.FieldPauseReason, roadmapversion.FieldReviewReason, roadmapversion.FieldReviewNote:
 			values[i] = new(sql.NullString)
 		case roadmapversion.FieldApprovedAt, roadmapversion.FieldClinicAskedAt, roadmapversion.FieldPausedAt, roadmapversion.FieldNeedsReviewAt, roadmapversion.FieldReviewedAt, roadmapversion.FieldWaitingSince, roadmapversion.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -246,6 +248,13 @@ func (_m *RoadmapVersion) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field version_no", values[i])
 			} else if value.Valid {
 				_m.VersionNo = int(value.Int64)
+			}
+		case roadmapversion.FieldName:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field name", values[i])
+			} else if value.Valid {
+				_m.Name = new(string)
+				*_m.Name = value.String
 			}
 		case roadmapversion.FieldStatus:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -484,6 +493,11 @@ func (_m *RoadmapVersion) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("version_no=")
 	builder.WriteString(fmt.Sprintf("%v", _m.VersionNo))
+	builder.WriteString(", ")
+	if v := _m.Name; v != nil {
+		builder.WriteString("name=")
+		builder.WriteString(*v)
+	}
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))

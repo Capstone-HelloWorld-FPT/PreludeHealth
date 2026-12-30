@@ -25,6 +25,11 @@ export function DraftDecision({
       <Loaded query={detail}>
         {({ version, changes_from_current: changes }) => (
           <div className="space-y-4">
+            {version.name && (
+              <dl>
+                <Fact label="Tên phiên bản">{version.name}</Fact>
+              </dl>
+            )}
             {changes.removed.length > 0 && (
               <dl>
                 <Fact label="Đã bỏ khỏi lộ trình đang dùng">

@@ -429,3 +429,16 @@ it("keeps what the doctor typed when the AI draft arrives", async () => {
   ).toBeInTheDocument()
   expect(screen.getByLabelText("Liều lượng")).toHaveValue("2 kg")
 })
+
+it("saves the draft under the name it was given", async () => {
+  const api = openDraft([item("left_arm", "Lifting, left arm")])
+  const name = await screen.findByRole("textbox", { name: "Tên phiên bản" })
+  expect(name).toHaveValue("")
+  await userEvent.type(name, "First week")
+  await userEvent.click(screen.getByRole("button", { name: "Lưu bản nháp" }))
+
+  await waitFor(() => expect(api.count(SAVE)).toBe(1))
+  expect(api.requests.find(({ route }) => route === SAVE)?.body).toMatchObject({
+    name: "First week",
+  })
+})

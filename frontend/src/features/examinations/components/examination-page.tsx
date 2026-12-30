@@ -1,4 +1,10 @@
-import { useQueries, useQuery } from "@tanstack/react-query"
+import { useEffect } from "react"
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { ArrowLeftIcon } from "lucide-react"
 
@@ -11,13 +17,14 @@ import {
   WorkPage,
   ageOf,
   formatMoment,
+  homeKeys,
   titled,
 } from "@/features/home"
 import type { Access } from "@/features/home"
 import { patientQueries } from "@/features/patients"
 import type { Patient } from "@/features/patients"
 
-import { examinationQueries } from "../api/examinations"
+import { examinationQueries, seeExamination } from "../api/examinations"
 import {
   DiagnosisSection,
   OutpatientSection,
@@ -50,6 +57,20 @@ export function ExaminationPage({
       )}
     </WorkPage>
   )
+}
+
+function useMarkSeen(unseenId: string | undefined) {
+  const queryClient = useQueryClient()
+  const { mutate } = useMutation({
+    mutationFn: seeExamination,
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: [...homeKeys.all, "examinations"],
+      }),
+  })
+  useEffect(() => {
+    if (unseenId) mutate(unseenId)
+  }, [unseenId, mutate])
 }
 
 function Content({ patientId, ...reader }: Reader & { patientId: string }) {
@@ -85,6 +106,7 @@ function Found({
   const examination = lists
     .flatMap((list) => list.data?.examinations ?? [])
     .find((it) => it.id === examinationId)
+  useMarkSeen(examination?.is_unseen ? examination.id : undefined)
 
   if (!examination) {
     if (lists.some((list) => list.isPending)) {

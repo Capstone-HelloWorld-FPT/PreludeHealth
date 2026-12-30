@@ -66,6 +66,11 @@ func VersionNo(v int) predicate.RoadmapVersion {
 	return predicate.RoadmapVersion(sql.FieldEQ(FieldVersionNo, v))
 }
 
+// Name applies equality check predicate on the "name" field. It's identical to NameEQ.
+func Name(v string) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldEQ(FieldName, v))
+}
+
 // RejectionReason applies equality check predicate on the "rejection_reason" field. It's identical to RejectionReasonEQ.
 func RejectionReason(v string) predicate.RoadmapVersion {
 	return predicate.RoadmapVersion(sql.FieldEQ(FieldRejectionReason, v))
@@ -214,6 +219,81 @@ func VersionNoLT(v int) predicate.RoadmapVersion {
 // VersionNoLTE applies the LTE predicate on the "version_no" field.
 func VersionNoLTE(v int) predicate.RoadmapVersion {
 	return predicate.RoadmapVersion(sql.FieldLTE(FieldVersionNo, v))
+}
+
+// NameEQ applies the EQ predicate on the "name" field.
+func NameEQ(v string) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldEQ(FieldName, v))
+}
+
+// NameNEQ applies the NEQ predicate on the "name" field.
+func NameNEQ(v string) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldNEQ(FieldName, v))
+}
+
+// NameIn applies the In predicate on the "name" field.
+func NameIn(vs ...string) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldIn(FieldName, vs...))
+}
+
+// NameNotIn applies the NotIn predicate on the "name" field.
+func NameNotIn(vs ...string) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldNotIn(FieldName, vs...))
+}
+
+// NameGT applies the GT predicate on the "name" field.
+func NameGT(v string) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldGT(FieldName, v))
+}
+
+// NameGTE applies the GTE predicate on the "name" field.
+func NameGTE(v string) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldGTE(FieldName, v))
+}
+
+// NameLT applies the LT predicate on the "name" field.
+func NameLT(v string) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldLT(FieldName, v))
+}
+
+// NameLTE applies the LTE predicate on the "name" field.
+func NameLTE(v string) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldLTE(FieldName, v))
+}
+
+// NameContains applies the Contains predicate on the "name" field.
+func NameContains(v string) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldContains(FieldName, v))
+}
+
+// NameHasPrefix applies the HasPrefix predicate on the "name" field.
+func NameHasPrefix(v string) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldHasPrefix(FieldName, v))
+}
+
+// NameHasSuffix applies the HasSuffix predicate on the "name" field.
+func NameHasSuffix(v string) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldHasSuffix(FieldName, v))
+}
+
+// NameIsNil applies the IsNil predicate on the "name" field.
+func NameIsNil() predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldIsNull(FieldName))
+}
+
+// NameNotNil applies the NotNil predicate on the "name" field.
+func NameNotNil() predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldNotNull(FieldName))
+}
+
+// NameEqualFold applies the EqualFold predicate on the "name" field.
+func NameEqualFold(v string) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldEqualFold(FieldName, v))
+}
+
+// NameContainsFold applies the ContainsFold predicate on the "name" field.
+func NameContainsFold(v string) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldContainsFold(FieldName, v))
 }
 
 // StatusEQ applies the EQ predicate on the "status" field.

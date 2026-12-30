@@ -95,6 +95,7 @@ function wayToSettle(
 export function DraftForm(props: {
   episodeId: string
   draftId?: string
+  name?: string
   last: Array<RoadmapItem>
   onClose: () => void
   onExamine?: () => void
@@ -164,12 +165,14 @@ export function DraftForm(props: {
 function Exercises({
   episodeId,
   draftId,
+  name: savedName,
   last,
   options,
   onClose,
 }: {
   episodeId: string
   draftId?: string
+  name?: string
   last: Array<RoadmapItem>
   options: Array<ExerciseOption>
   onClose: () => void
@@ -193,6 +196,8 @@ function Exercises({
       isSelfChecked: draftId !== undefined && item.is_self_checked,
     }))
   )
+  const [name, setName] = useState(savedName ?? "")
+  const nameId = useId()
   const [searched, setSearched] = useState<Array<string>>([])
   const sources = useQuery({
     ...trainingQueries.sources(episodeId, searched),
@@ -255,12 +260,12 @@ function Exercises({
             ? {
                 method: "PUT",
                 path: `/api/roadmap-versions/${draftId}/items`,
-                body: { items },
+                body: { name, items },
               }
             : {
                 method: "POST",
                 path: `/api/episodes/${episodeId}/roadmap-drafts`,
-                body: { client_key: clientKey, items },
+                body: { client_key: clientKey, name, items },
               }
         )
       }}
@@ -388,6 +393,20 @@ function Exercises({
           </ul>
         </details>
       ))}
+      <div className="mt-4 px-3">
+        <Labelled
+          label="Tên phiên bản"
+          htmlFor={nameId}
+          hint="Để trống thì hệ thống tự đặt tên."
+        >
+          <Input
+            id={nameId}
+            maxLength={100}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </Labelled>
+      </div>
       {entries.length > 0 && (
         <DraftOrder chosen={entries} options={options} onChange={edit} />
       )}

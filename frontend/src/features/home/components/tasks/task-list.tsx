@@ -238,6 +238,10 @@ function deadlineOf(task: Task, now: number) {
   return { when: formatMoment(due), isLate: Date.parse(due) < now }
 }
 
+function versionWithName(item: { version_no: number; name?: string }) {
+  return item.name ? `${item.version_no} (${item.name})` : `${item.version_no}`
+}
+
 function describe(task: Task): {
   icon: LucideIcon
   title: string
@@ -296,13 +300,13 @@ function describe(task: Task): {
       return {
         icon: FileClockIcon,
         title: "Lộ trình chờ duyệt",
-        detail: `Phiên bản ${task.item.version_no}`,
+        detail: `Phiên bản ${versionWithName(task.item)}`,
       }
     case "clinic_consent":
       return {
         icon: ScaleIcon,
         title: "Cần bạn quyết định điều trị thay người bệnh",
-        detail: `Lộ trình phiên bản ${task.item.version_no}`,
+        detail: `Lộ trình phiên bản ${versionWithName(task.item)}`,
       }
     case "stage":
       return {

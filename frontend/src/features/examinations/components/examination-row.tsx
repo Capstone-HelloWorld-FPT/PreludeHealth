@@ -28,6 +28,15 @@ export function ExaminationRow({
     <li className="relative flex flex-col gap-2 rounded-lg px-3 py-3 text-sm hover:bg-muted/50 sm:flex-row sm:items-start">
       <div className="min-w-0 flex-1 space-y-1">
         <p className="font-medium">
+          {examination.is_unseen && (
+            <>
+              <span
+                aria-hidden
+                className="mr-2 inline-block size-2 rounded-full bg-cite align-middle"
+              />
+              <span className="sr-only">Chưa xem: </span>
+            </>
+          )}
           {at} · {titled(examination.recorded_by.full_name, "doctor")}
         </p>
         <p>{examination.diagnosis}</p>

@@ -52,6 +52,7 @@ export type RoadmapItem = {
 export type Roadmap = {
   id: string
   version_no: number
+  name?: string
   status:
     "draft" | "approved" | "rejected" | "outdated" | "archived" | "superseded"
   items: Array<RoadmapItem>

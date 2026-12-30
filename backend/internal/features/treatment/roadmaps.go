@@ -23,6 +23,7 @@ type RoadmapDTO struct {
 	ID               uuid.UUID        `json:"id"`
 	EpisodeID        uuid.UUID        `json:"episode_id"`
 	VersionNo        int              `json:"version_no"`
+	Name             *string          `json:"name,omitempty" doc:"Only for staff. Versions from before names have none"`
 	Status           string           `json:"status" enum:"draft,approved,rejected,outdated,archived,superseded" doc:"Superseded: the draft was saved again, as a later version"`
 	Source           string           `json:"source" enum:"doctor,ai"`
 	BasedOnVersionID *uuid.UUID       `json:"based_on_version_id"`
@@ -98,6 +99,7 @@ func (f *Feature) showRoadmap(ctx context.Context, actor care.Actor, id uuid.UUI
 	if err := f.addSuggestionNotes(ctx, actor, version, &dto); err != nil {
 		return nil, err
 	}
+	addName(actor, version, &dto)
 	return rest.OK(roadmapBody{dto})
 }
 
@@ -112,6 +114,12 @@ func (f *Feature) addGroups(ctx context.Context, actor care.Actor, version *ent.
 	dto.ExerciseGroups = version.ExerciseGroups
 	dto.OrderWarnings = orderOfGroups(version.ExerciseGroups).warnings(items)
 	return nil
+}
+
+func addName(actor care.Actor, version *ent.RoadmapVersion, dto *RoadmapDTO) {
+	if !actor.IsPatientSide() {
+		dto.Name = version.Name
+	}
 }
 
 // toDTO needs the approver loaded.
@@ -289,6 +297,7 @@ func (f *Feature) current(ctx context.Context, acc *ent.Account, in *rest.ID) (*
 	if err != nil {
 		return nil, err
 	}
+	addName(actor, version, &dto)
 	return rest.OK(currentBody{&dto, isInForce, refusal})
 }
 
@@ -337,6 +346,7 @@ func (f *Feature) versions(ctx context.Context, acc *ent.Account, in *rest.ID) (
 		if err := f.addSuggestionNotes(ctx, actor, version, &dto); err != nil {
 			return nil, err
 		}
+		addName(actor, version, &dto)
 		isOutdated := version.Status == roadmapversion.StatusOutdated
 		dto.HasNewerExamination = isOutdated && latest != nil && latest.ID != version.ClinicalRecordID
 		out = append(out, dto)
@@ -389,6 +399,7 @@ func (f *Feature) version(ctx context.Context, acc *ent.Account, in *rest.ID) (*
 	if err := f.addSuggestionNotes(ctx, actor, version, &out.Version); err != nil {
 		return nil, err
 	}
+	addName(actor, version, &out.Version)
 	return rest.OK(out)
 }
 

@@ -155,6 +155,7 @@ export function RoadmapSection({
                 <DraftForm
                   episodeId={episodeId}
                   draftId={draft?.id}
+                  name={draft?.name}
                   last={(draft ?? roadmap)?.items ?? []}
                   onClose={close}
                   onExamine={onExamine}
@@ -180,8 +181,11 @@ export function RoadmapSection({
                         </span>
                       }
                     >
-                      Phiên bản {draft.version_no} là bản nháp gồm{" "}
-                      {draft.items.length} bài tập.
+                      Phiên bản {draft.version_no}
+                      {draft.name && (
+                        <span className="break-all"> ({draft.name})</span>
+                      )}{" "}
+                      là bản nháp gồm {draft.items.length} bài tập.
                     </GroupNote>
                   )}
                   {!draft && newest?.status === "outdated" && (
@@ -261,6 +265,7 @@ export function RoadmapSection({
                   item: {
                     roadmap_version_id: shown.roadmap.id,
                     version_no: shown.roadmap.version_no,
+                    name: shown.roadmap.name,
                     patient,
                   },
                 }}

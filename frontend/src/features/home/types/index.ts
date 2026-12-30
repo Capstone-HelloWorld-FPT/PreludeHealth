@@ -155,6 +155,7 @@ export type WaitingDraft = {
   id: string
   patient: Patient
   version_no: number
+  name?: string
   created_at: string
 }
 
@@ -183,6 +184,7 @@ export type WaitingDecisions = {
 export type WaitingClinicConsent = {
   roadmap_version_id: string
   version_no: number
+  name?: string
   approved_at: string
   patient: Patient
 }
@@ -194,6 +196,7 @@ export type DroppedSuggestion = {
 
 export type RoadmapVersionDetail = {
   version: {
+    name?: string
     dropped_suggestions?: Array<DroppedSuggestion>
     items: Array<{
       id: string
@@ -353,7 +356,7 @@ export type Task =
       "clinic_consent",
       Pick<
         WaitingClinicConsent,
-        "roadmap_version_id" | "version_no" | "patient"
+        "roadmap_version_id" | "version_no" | "name" | "patient"
       >
     >
   | TaskOf<"stage", WaitingStage>

@@ -519,6 +519,7 @@ var (
 		{Name: "discharge_paper_date", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
 		{Name: "discharge_paper_missing_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "recorded_at", Type: field.TypeTime},
+		{Name: "is_view_tracked", Type: field.TypeBool, Default: false},
 		{Name: "episode_id", Type: field.TypeUUID},
 		{Name: "visit_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "created_by", Type: field.TypeInt64},
@@ -531,19 +532,19 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "clinical_records_treatment_episodes_episode",
-				Columns:    []*schema.Column{ClinicalRecordsColumns[20]},
+				Columns:    []*schema.Column{ClinicalRecordsColumns[21]},
 				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "clinical_records_visits_visit",
-				Columns:    []*schema.Column{ClinicalRecordsColumns[21]},
+				Columns:    []*schema.Column{ClinicalRecordsColumns[22]},
 				RefColumns: []*schema.Column{VisitsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "clinical_records_accounts_creator",
-				Columns:    []*schema.Column{ClinicalRecordsColumns[22]},
+				Columns:    []*schema.Column{ClinicalRecordsColumns[23]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -552,7 +553,7 @@ var (
 			{
 				Name:    "clinicalrecord_episode_id_version_no",
 				Unique:  true,
-				Columns: []*schema.Column{ClinicalRecordsColumns[20], ClinicalRecordsColumns[1]},
+				Columns: []*schema.Column{ClinicalRecordsColumns[21], ClinicalRecordsColumns[1]},
 			},
 		},
 	}
@@ -1034,6 +1035,40 @@ var (
 				Annotation: &entsql.IndexAnnotation{
 					Where: "(((status)::text = 'pending'::text) OR ((status)::text = 'approved'::text))",
 				},
+			},
+		},
+	}
+	// ExaminationViewsColumns holds the columns for the "examination_views" table.
+	ExaminationViewsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "account_id", Type: field.TypeInt64},
+		{Name: "clinical_record_id", Type: field.TypeUUID},
+	}
+	// ExaminationViewsTable holds the schema information for the "examination_views" table.
+	ExaminationViewsTable = &schema.Table{
+		Name:       "examination_views",
+		Columns:    ExaminationViewsColumns,
+		PrimaryKey: []*schema.Column{ExaminationViewsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "examination_views_accounts_account",
+				Columns:    []*schema.Column{ExaminationViewsColumns[2]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "examination_views_clinical_records_clinical_record",
+				Columns:    []*schema.Column{ExaminationViewsColumns[3]},
+				RefColumns: []*schema.Column{ClinicalRecordsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "examinationview_account_id_clinical_record_id",
+				Unique:  true,
+				Columns: []*schema.Column{ExaminationViewsColumns[2], ExaminationViewsColumns[3]},
 			},
 		},
 	}
@@ -1950,6 +1985,7 @@ var (
 	RoadmapVersionsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "version_no", Type: field.TypeInt},
+		{Name: "name", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"draft", "approved", "rejected", "outdated", "archived", "superseded"}, Default: "draft"},
 		{Name: "source", Type: field.TypeEnum, Enums: []string{"doctor", "ai"}, Default: "doctor"},
 		{Name: "rejection_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
@@ -1982,43 +2018,43 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "roadmap_versions_treatment_episodes_episode",
-				Columns:    []*schema.Column{RoadmapVersionsColumns[18]},
+				Columns:    []*schema.Column{RoadmapVersionsColumns[19]},
 				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "roadmap_versions_clinical_records_clinical_record",
-				Columns:    []*schema.Column{RoadmapVersionsColumns[19]},
-				RefColumns: []*schema.Column{ClinicalRecordsColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-			{
-				Symbol:     "roadmap_versions_clinical_records_pausing_record",
 				Columns:    []*schema.Column{RoadmapVersionsColumns[20]},
 				RefColumns: []*schema.Column{ClinicalRecordsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
-				Symbol:     "roadmap_versions_accounts_creator",
+				Symbol:     "roadmap_versions_clinical_records_pausing_record",
 				Columns:    []*schema.Column{RoadmapVersionsColumns[21]},
-				RefColumns: []*schema.Column{AccountsColumns[0]},
+				RefColumns: []*schema.Column{ClinicalRecordsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
-				Symbol:     "roadmap_versions_accounts_approver",
+				Symbol:     "roadmap_versions_accounts_creator",
 				Columns:    []*schema.Column{RoadmapVersionsColumns[22]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
-				Symbol:     "roadmap_versions_roadmap_versions_later_versions",
+				Symbol:     "roadmap_versions_accounts_approver",
 				Columns:    []*schema.Column{RoadmapVersionsColumns[23]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "roadmap_versions_roadmap_versions_later_versions",
+				Columns:    []*schema.Column{RoadmapVersionsColumns[24]},
 				RefColumns: []*schema.Column{RoadmapVersionsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "roadmap_versions_roadmap_versions_covered_versions",
-				Columns:    []*schema.Column{RoadmapVersionsColumns[24]},
+				Columns:    []*schema.Column{RoadmapVersionsColumns[25]},
 				RefColumns: []*schema.Column{RoadmapVersionsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -2027,17 +2063,17 @@ var (
 			{
 				Name:    "roadmapversion_episode_id_version_no",
 				Unique:  true,
-				Columns: []*schema.Column{RoadmapVersionsColumns[18], RoadmapVersionsColumns[1]},
+				Columns: []*schema.Column{RoadmapVersionsColumns[19], RoadmapVersionsColumns[1]},
 			},
 			{
 				Name:    "roadmapversion_consent_root_id",
 				Unique:  false,
-				Columns: []*schema.Column{RoadmapVersionsColumns[24]},
+				Columns: []*schema.Column{RoadmapVersionsColumns[25]},
 			},
 			{
 				Name:    "roadmap_versions_one_approved",
 				Unique:  true,
-				Columns: []*schema.Column{RoadmapVersionsColumns[18]},
+				Columns: []*schema.Column{RoadmapVersionsColumns[19]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "((status)::text = 'approved'::text)",
 				},
@@ -2826,6 +2862,7 @@ var (
 		DocumentsTable,
 		DocumentPagesTable,
 		EpisodeClosuresTable,
+		ExaminationViewsTable,
 		ExerciseLocksTable,
 		ExerciseResultsTable,
 		GuidelinesTable,
@@ -2933,6 +2970,8 @@ func init() {
 	EpisodeClosuresTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
 	EpisodeClosuresTable.ForeignKeys[1].RefTable = AccountsTable
 	EpisodeClosuresTable.ForeignKeys[2].RefTable = AccountsTable
+	ExaminationViewsTable.ForeignKeys[0].RefTable = AccountsTable
+	ExaminationViewsTable.ForeignKeys[1].RefTable = ClinicalRecordsTable
 	ExerciseLocksTable.ForeignKeys[0].RefTable = PatientsTable
 	ExerciseLocksTable.ForeignKeys[1].RefTable = RoadmapItemsTable
 	ExerciseLocksTable.ForeignKeys[2].RefTable = ClinicalRecordsTable

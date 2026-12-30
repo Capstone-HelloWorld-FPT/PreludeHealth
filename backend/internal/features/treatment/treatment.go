@@ -52,6 +52,7 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, alerts, "alerts-close", http.MethodPut, "/alerts/{id}/closure", "Record what was done, and allow exercises again", 200, f.closeAlert)
 	rest.Add(grp, examinations, "examinations-list", http.MethodGet, "/episodes/{id}/examinations", "List an episode's examinations", 200, f.listExaminations)
 	rest.Add(grp, examinations, "examinations-record", http.MethodPost, "/episodes/{id}/examinations", "Record an examination, and complete its visit", 201, f.examine)
+	rest.Add(grp, examinations, "examinations-see", http.MethodPut, "/examinations/{id}/view", "Note that the caller opened an examination", 204, f.seeExamination)
 	rest.Add(grp, examinations, "scores-list", http.MethodGet, "/episodes/{id}/scores", "List an episode's Barthel and FIM scores", 200, f.listScores)
 	rest.Add(grp, examinations, "treatment-goals-list", http.MethodGet, "/episodes/{id}/treatment-goals", "List the versions of an episode's goals", 200, f.listGoals)
 	rest.Add(grp, examinations, "treatment-goals-set", http.MethodPost, "/episodes/{id}/treatment-goals", "Set the goals, or propose them to the main doctor", 201, f.setGoals)

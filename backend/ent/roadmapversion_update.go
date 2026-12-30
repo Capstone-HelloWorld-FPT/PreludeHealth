@@ -69,6 +69,26 @@ func (_u *RoadmapVersionUpdate) AddVersionNo(v int) *RoadmapVersionUpdate {
 	return _u
 }
 
+// SetName sets the "name" field.
+func (_u *RoadmapVersionUpdate) SetName(v string) *RoadmapVersionUpdate {
+	_u.mutation.SetName(v)
+	return _u
+}
+
+// SetNillableName sets the "name" field if the given value is not nil.
+func (_u *RoadmapVersionUpdate) SetNillableName(v *string) *RoadmapVersionUpdate {
+	if v != nil {
+		_u.SetName(*v)
+	}
+	return _u
+}
+
+// ClearName clears the value of the "name" field.
+func (_u *RoadmapVersionUpdate) ClearName() *RoadmapVersionUpdate {
+	_u.mutation.ClearName()
+	return _u
+}
+
 // SetStatus sets the "status" field.
 func (_u *RoadmapVersionUpdate) SetStatus(v roadmapversion.Status) *RoadmapVersionUpdate {
 	_u.mutation.SetStatus(v)
@@ -735,6 +755,12 @@ func (_u *RoadmapVersionUpdate) sqlSave(ctx context.Context) (_node int, err err
 	if value, ok := _u.mutation.AddedVersionNo(); ok {
 		_spec.AddField(roadmapversion.FieldVersionNo, field.TypeInt, value)
 	}
+	if value, ok := _u.mutation.Name(); ok {
+		_spec.SetField(roadmapversion.FieldName, field.TypeString, value)
+	}
+	if _u.mutation.NameCleared() {
+		_spec.ClearField(roadmapversion.FieldName, field.TypeString)
+	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(roadmapversion.FieldStatus, field.TypeEnum, value)
 	}
@@ -1174,6 +1200,26 @@ func (_u *RoadmapVersionUpdateOne) SetNillableVersionNo(v *int) *RoadmapVersionU
 // AddVersionNo adds value to the "version_no" field.
 func (_u *RoadmapVersionUpdateOne) AddVersionNo(v int) *RoadmapVersionUpdateOne {
 	_u.mutation.AddVersionNo(v)
+	return _u
+}
+
+// SetName sets the "name" field.
+func (_u *RoadmapVersionUpdateOne) SetName(v string) *RoadmapVersionUpdateOne {
+	_u.mutation.SetName(v)
+	return _u
+}
+
+// SetNillableName sets the "name" field if the given value is not nil.
+func (_u *RoadmapVersionUpdateOne) SetNillableName(v *string) *RoadmapVersionUpdateOne {
+	if v != nil {
+		_u.SetName(*v)
+	}
+	return _u
+}
+
+// ClearName clears the value of the "name" field.
+func (_u *RoadmapVersionUpdateOne) ClearName() *RoadmapVersionUpdateOne {
+	_u.mutation.ClearName()
 	return _u
 }
 
@@ -1872,6 +1918,12 @@ func (_u *RoadmapVersionUpdateOne) sqlSave(ctx context.Context) (_node *RoadmapV
 	}
 	if value, ok := _u.mutation.AddedVersionNo(); ok {
 		_spec.AddField(roadmapversion.FieldVersionNo, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Name(); ok {
+		_spec.SetField(roadmapversion.FieldName, field.TypeString, value)
+	}
+	if _u.mutation.NameCleared() {
+		_spec.ClearField(roadmapversion.FieldName, field.TypeString)
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(roadmapversion.FieldStatus, field.TypeEnum, value)

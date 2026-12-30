@@ -52,6 +52,7 @@ func (RoadmapVersion) Fields() []ent.Field {
 		recordID(),
 		field.UUID("episode_id", uuidType),
 		field.Int("version_no").Positive(),
+		field.Text("name").Optional().Nillable(),
 		// Outdated: the examination or a source changed, so the draft can't be approved any more. Archived: it was in use
 		// until a newer version replaced it. Superseded: the doctor saved the draft again, as the next version.
 		field.Enum("status").Values("draft", "approved", "rejected", "outdated", "archived", "superseded").Default("draft"),

@@ -30,6 +30,7 @@ import (
 	"preludehealth/backend/ent/document"
 	"preludehealth/backend/ent/documentpage"
 	"preludehealth/backend/ent/episodeclosure"
+	"preludehealth/backend/ent/examinationview"
 	"preludehealth/backend/ent/exerciselock"
 	"preludehealth/backend/ent/exerciseresult"
 	"preludehealth/backend/ent/guideline"
@@ -119,6 +120,8 @@ type Client struct {
 	DocumentPage *DocumentPageClient
 	// EpisodeClosure is the client for interacting with the EpisodeClosure builders.
 	EpisodeClosure *EpisodeClosureClient
+	// ExaminationView is the client for interacting with the ExaminationView builders.
+	ExaminationView *ExaminationViewClient
 	// ExerciseLock is the client for interacting with the ExerciseLock builders.
 	ExerciseLock *ExerciseLockClient
 	// ExerciseResult is the client for interacting with the ExerciseResult builders.
@@ -221,6 +224,7 @@ func (c *Client) init() {
 	c.Document = NewDocumentClient(c.config)
 	c.DocumentPage = NewDocumentPageClient(c.config)
 	c.EpisodeClosure = NewEpisodeClosureClient(c.config)
+	c.ExaminationView = NewExaminationViewClient(c.config)
 	c.ExerciseLock = NewExerciseLockClient(c.config)
 	c.ExerciseResult = NewExerciseResultClient(c.config)
 	c.Guideline = NewGuidelineClient(c.config)
@@ -368,6 +372,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Document:            NewDocumentClient(cfg),
 		DocumentPage:        NewDocumentPageClient(cfg),
 		EpisodeClosure:      NewEpisodeClosureClient(cfg),
+		ExaminationView:     NewExaminationViewClient(cfg),
 		ExerciseLock:        NewExerciseLockClient(cfg),
 		ExerciseResult:      NewExerciseResultClient(cfg),
 		Guideline:           NewGuidelineClient(cfg),
@@ -442,6 +447,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Document:            NewDocumentClient(cfg),
 		DocumentPage:        NewDocumentPageClient(cfg),
 		EpisodeClosure:      NewEpisodeClosureClient(cfg),
+		ExaminationView:     NewExaminationViewClient(cfg),
 		ExerciseLock:        NewExerciseLockClient(cfg),
 		ExerciseResult:      NewExerciseResultClient(cfg),
 		Guideline:           NewGuidelineClient(cfg),
@@ -510,16 +516,16 @@ func (c *Client) Use(hooks ...Hook) {
 		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.CallTask,
 		c.CapacityAssessment, c.ClientRequest, c.ClinicSetting, c.ClinicalFinding,
 		c.ClinicalRecord, c.Complaint, c.DataBreach, c.DataRequest, c.Doctor,
-		c.DoctorChange, c.Document, c.DocumentPage, c.EpisodeClosure, c.ExerciseLock,
-		c.ExerciseResult, c.Guideline, c.GuidelineBlock, c.GuidelineBlockEdit,
-		c.GuidelineChunk, c.GuidelineFile, c.GuidelinePageClaim, c.GuidelineRelation,
-		c.GuidelineRevision, c.Notification, c.Patient, c.PendingLogEntry,
-		c.PermissionNode, c.Proposal, c.RefreshToken, c.Representative,
-		c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role, c.RoleParent,
-		c.Shift, c.SlotWaitlistEntry, c.StageAssessment, c.StudioAuthorization,
-		c.Technique, c.TherapistSkill, c.TherapyOrder, c.TherapySession,
-		c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals, c.Upload,
-		c.VerificationCode, c.Visit,
+		c.DoctorChange, c.Document, c.DocumentPage, c.EpisodeClosure,
+		c.ExaminationView, c.ExerciseLock, c.ExerciseResult, c.Guideline,
+		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
+		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision, c.Notification,
+		c.Patient, c.PendingLogEntry, c.PermissionNode, c.Proposal, c.RefreshToken,
+		c.Representative, c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role,
+		c.RoleParent, c.Shift, c.SlotWaitlistEntry, c.StageAssessment,
+		c.StudioAuthorization, c.Technique, c.TherapistSkill, c.TherapyOrder,
+		c.TherapySession, c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals,
+		c.Upload, c.VerificationCode, c.Visit,
 	} {
 		n.Use(hooks...)
 	}
@@ -532,16 +538,16 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.CallTask,
 		c.CapacityAssessment, c.ClientRequest, c.ClinicSetting, c.ClinicalFinding,
 		c.ClinicalRecord, c.Complaint, c.DataBreach, c.DataRequest, c.Doctor,
-		c.DoctorChange, c.Document, c.DocumentPage, c.EpisodeClosure, c.ExerciseLock,
-		c.ExerciseResult, c.Guideline, c.GuidelineBlock, c.GuidelineBlockEdit,
-		c.GuidelineChunk, c.GuidelineFile, c.GuidelinePageClaim, c.GuidelineRelation,
-		c.GuidelineRevision, c.Notification, c.Patient, c.PendingLogEntry,
-		c.PermissionNode, c.Proposal, c.RefreshToken, c.Representative,
-		c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role, c.RoleParent,
-		c.Shift, c.SlotWaitlistEntry, c.StageAssessment, c.StudioAuthorization,
-		c.Technique, c.TherapistSkill, c.TherapyOrder, c.TherapySession,
-		c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals, c.Upload,
-		c.VerificationCode, c.Visit,
+		c.DoctorChange, c.Document, c.DocumentPage, c.EpisodeClosure,
+		c.ExaminationView, c.ExerciseLock, c.ExerciseResult, c.Guideline,
+		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
+		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision, c.Notification,
+		c.Patient, c.PendingLogEntry, c.PermissionNode, c.Proposal, c.RefreshToken,
+		c.Representative, c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role,
+		c.RoleParent, c.Shift, c.SlotWaitlistEntry, c.StageAssessment,
+		c.StudioAuthorization, c.Technique, c.TherapistSkill, c.TherapyOrder,
+		c.TherapySession, c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals,
+		c.Upload, c.VerificationCode, c.Visit,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -588,6 +594,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.DocumentPage.mutate(ctx, m)
 	case *EpisodeClosureMutation:
 		return c.EpisodeClosure.mutate(ctx, m)
+	case *ExaminationViewMutation:
+		return c.ExaminationView.mutate(ctx, m)
 	case *ExerciseLockMutation:
 		return c.ExerciseLock.mutate(ctx, m)
 	case *ExerciseResultMutation:
@@ -4133,6 +4141,171 @@ func (c *EpisodeClosureClient) mutate(ctx context.Context, m *EpisodeClosureMuta
 		return (&EpisodeClosureDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown EpisodeClosure mutation op: %q", m.Op())
+	}
+}
+
+// ExaminationViewClient is a client for the ExaminationView schema.
+type ExaminationViewClient struct {
+	config
+}
+
+// NewExaminationViewClient returns a client for the ExaminationView from the given config.
+func NewExaminationViewClient(c config) *ExaminationViewClient {
+	return &ExaminationViewClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `examinationview.Hooks(f(g(h())))`.
+func (c *ExaminationViewClient) Use(hooks ...Hook) {
+	c.hooks.ExaminationView = append(c.hooks.ExaminationView, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `examinationview.Intercept(f(g(h())))`.
+func (c *ExaminationViewClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ExaminationView = append(c.inters.ExaminationView, interceptors...)
+}
+
+// Create returns a builder for creating a ExaminationView entity.
+func (c *ExaminationViewClient) Create() *ExaminationViewCreate {
+	mutation := newExaminationViewMutation(c.config, OpCreate)
+	return &ExaminationViewCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ExaminationView entities.
+func (c *ExaminationViewClient) CreateBulk(builders ...*ExaminationViewCreate) *ExaminationViewCreateBulk {
+	return &ExaminationViewCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ExaminationViewClient) MapCreateBulk(slice any, setFunc func(*ExaminationViewCreate, int)) *ExaminationViewCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ExaminationViewCreateBulk{err: fmt.Errorf("calling to ExaminationViewClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ExaminationViewCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ExaminationViewCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ExaminationView.
+func (c *ExaminationViewClient) Update() *ExaminationViewUpdate {
+	mutation := newExaminationViewMutation(c.config, OpUpdate)
+	return &ExaminationViewUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ExaminationViewClient) UpdateOne(_m *ExaminationView) *ExaminationViewUpdateOne {
+	mutation := newExaminationViewMutation(c.config, OpUpdateOne, withExaminationView(_m))
+	return &ExaminationViewUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ExaminationViewClient) UpdateOneID(id uuid.UUID) *ExaminationViewUpdateOne {
+	mutation := newExaminationViewMutation(c.config, OpUpdateOne, withExaminationViewID(id))
+	return &ExaminationViewUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ExaminationView.
+func (c *ExaminationViewClient) Delete() *ExaminationViewDelete {
+	mutation := newExaminationViewMutation(c.config, OpDelete)
+	return &ExaminationViewDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ExaminationViewClient) DeleteOne(_m *ExaminationView) *ExaminationViewDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ExaminationViewClient) DeleteOneID(id uuid.UUID) *ExaminationViewDeleteOne {
+	builder := c.Delete().Where(examinationview.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ExaminationViewDeleteOne{builder}
+}
+
+// Query returns a query builder for ExaminationView.
+func (c *ExaminationViewClient) Query() *ExaminationViewQuery {
+	return &ExaminationViewQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeExaminationView},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ExaminationView entity by its id.
+func (c *ExaminationViewClient) Get(ctx context.Context, id uuid.UUID) (*ExaminationView, error) {
+	return c.Query().Where(examinationview.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ExaminationViewClient) GetX(ctx context.Context, id uuid.UUID) *ExaminationView {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryAccount queries the account edge of a ExaminationView.
+func (c *ExaminationViewClient) QueryAccount(_m *ExaminationView) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(examinationview.Table, examinationview.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, examinationview.AccountTable, examinationview.AccountColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryClinicalRecord queries the clinical_record edge of a ExaminationView.
+func (c *ExaminationViewClient) QueryClinicalRecord(_m *ExaminationView) *ClinicalRecordQuery {
+	query := (&ClinicalRecordClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(examinationview.Table, examinationview.FieldID, id),
+			sqlgraph.To(clinicalrecord.Table, clinicalrecord.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, examinationview.ClinicalRecordTable, examinationview.ClinicalRecordColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ExaminationViewClient) Hooks() []Hook {
+	return c.hooks.ExaminationView
+}
+
+// Interceptors returns the client interceptors.
+func (c *ExaminationViewClient) Interceptors() []Interceptor {
+	return c.inters.ExaminationView
+}
+
+func (c *ExaminationViewClient) mutate(ctx context.Context, m *ExaminationViewMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ExaminationViewCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ExaminationViewUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ExaminationViewUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ExaminationViewDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ExaminationView mutation op: %q", m.Op())
 	}
 }
 
@@ -10914,10 +11087,10 @@ type (
 		AccessLog, Account, AccountRole, Alert, Assignment, CallTask,
 		CapacityAssessment, ClientRequest, ClinicSetting, ClinicalFinding,
 		ClinicalRecord, Complaint, DataBreach, DataRequest, Doctor, DoctorChange,
-		Document, DocumentPage, EpisodeClosure, ExerciseLock, ExerciseResult,
-		Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk, GuidelineFile,
-		GuidelinePageClaim, GuidelineRelation, GuidelineRevision, Notification,
-		Patient, PendingLogEntry, PermissionNode, Proposal, RefreshToken,
+		Document, DocumentPage, EpisodeClosure, ExaminationView, ExerciseLock,
+		ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
+		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
+		Notification, Patient, PendingLogEntry, PermissionNode, Proposal, RefreshToken,
 		Representative, RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent,
 		Shift, SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
 		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
@@ -10927,10 +11100,10 @@ type (
 		AccessLog, Account, AccountRole, Alert, Assignment, CallTask,
 		CapacityAssessment, ClientRequest, ClinicSetting, ClinicalFinding,
 		ClinicalRecord, Complaint, DataBreach, DataRequest, Doctor, DoctorChange,
-		Document, DocumentPage, EpisodeClosure, ExerciseLock, ExerciseResult,
-		Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk, GuidelineFile,
-		GuidelinePageClaim, GuidelineRelation, GuidelineRevision, Notification,
-		Patient, PendingLogEntry, PermissionNode, Proposal, RefreshToken,
+		Document, DocumentPage, EpisodeClosure, ExaminationView, ExerciseLock,
+		ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
+		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
+		Notification, Patient, PendingLogEntry, PermissionNode, Proposal, RefreshToken,
 		Representative, RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent,
 		Shift, SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
 		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,

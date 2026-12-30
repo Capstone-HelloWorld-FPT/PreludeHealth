@@ -37,6 +37,7 @@ export type Fitness = {
 export type Examination = {
   id: string
   version_no: number
+  is_unseen?: boolean
   diagnosis: string
   is_stroke: boolean
   stroke_type: StrokeType | null
@@ -84,6 +85,10 @@ export type TreatmentGoals = {
   }>
   recorded_by: Person
   recorded_at: string
+}
+
+export function seeExamination(id: string) {
+  return apiFetch(`/api/examinations/${id}/view`, { method: "PUT" })
 }
 
 export const examinationQueries = {

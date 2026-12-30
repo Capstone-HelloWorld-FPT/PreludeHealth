@@ -59,6 +59,7 @@ func (f *Feature) storeExamination(
 	}
 
 	create := db.ClinicalRecord.Create().SetEpisodeID(cs.Episode.ID).SetVersionNo(versionNo).SetNillableVisitID(body.VisitID).
+		SetIsViewTracked(true).
 		SetDiagnosis(strings.TrimSpace(body.Diagnosis)).SetIsStroke(body.IsStroke).
 		SetIsNewStrokeSuspected(body.IsNewStrokeSuspected).SetCreatedBy(actor.Account.ID).SetRecordedAt(f.Now())
 	var staging timeStaging

@@ -40,6 +40,20 @@ func (_c *RoadmapVersionCreate) SetVersionNo(v int) *RoadmapVersionCreate {
 	return _c
 }
 
+// SetName sets the "name" field.
+func (_c *RoadmapVersionCreate) SetName(v string) *RoadmapVersionCreate {
+	_c.mutation.SetName(v)
+	return _c
+}
+
+// SetNillableName sets the "name" field if the given value is not nil.
+func (_c *RoadmapVersionCreate) SetNillableName(v *string) *RoadmapVersionCreate {
+	if v != nil {
+		_c.SetName(*v)
+	}
+	return _c
+}
+
 // SetStatus sets the "status" field.
 func (_c *RoadmapVersionCreate) SetStatus(v roadmapversion.Status) *RoadmapVersionCreate {
 	_c.mutation.SetStatus(v)
@@ -586,6 +600,10 @@ func (_c *RoadmapVersionCreate) createSpec() (*RoadmapVersion, *sqlgraph.CreateS
 		_spec.SetField(roadmapversion.FieldVersionNo, field.TypeInt, value)
 		_node.VersionNo = value
 	}
+	if value, ok := _c.mutation.Name(); ok {
+		_spec.SetField(roadmapversion.FieldName, field.TypeString, value)
+		_node.Name = &value
+	}
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(roadmapversion.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
@@ -880,6 +898,24 @@ func (u *RoadmapVersionUpsert) UpdateVersionNo() *RoadmapVersionUpsert {
 // AddVersionNo adds v to the "version_no" field.
 func (u *RoadmapVersionUpsert) AddVersionNo(v int) *RoadmapVersionUpsert {
 	u.Add(roadmapversion.FieldVersionNo, v)
+	return u
+}
+
+// SetName sets the "name" field.
+func (u *RoadmapVersionUpsert) SetName(v string) *RoadmapVersionUpsert {
+	u.Set(roadmapversion.FieldName, v)
+	return u
+}
+
+// UpdateName sets the "name" field to the value that was provided on create.
+func (u *RoadmapVersionUpsert) UpdateName() *RoadmapVersionUpsert {
+	u.SetExcluded(roadmapversion.FieldName)
+	return u
+}
+
+// ClearName clears the value of the "name" field.
+func (u *RoadmapVersionUpsert) ClearName() *RoadmapVersionUpsert {
+	u.SetNull(roadmapversion.FieldName)
 	return u
 }
 
@@ -1326,6 +1362,27 @@ func (u *RoadmapVersionUpsertOne) AddVersionNo(v int) *RoadmapVersionUpsertOne {
 func (u *RoadmapVersionUpsertOne) UpdateVersionNo() *RoadmapVersionUpsertOne {
 	return u.Update(func(s *RoadmapVersionUpsert) {
 		s.UpdateVersionNo()
+	})
+}
+
+// SetName sets the "name" field.
+func (u *RoadmapVersionUpsertOne) SetName(v string) *RoadmapVersionUpsertOne {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.SetName(v)
+	})
+}
+
+// UpdateName sets the "name" field to the value that was provided on create.
+func (u *RoadmapVersionUpsertOne) UpdateName() *RoadmapVersionUpsertOne {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.UpdateName()
+	})
+}
+
+// ClearName clears the value of the "name" field.
+func (u *RoadmapVersionUpsertOne) ClearName() *RoadmapVersionUpsertOne {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.ClearName()
 	})
 }
 
@@ -1999,6 +2056,27 @@ func (u *RoadmapVersionUpsertBulk) AddVersionNo(v int) *RoadmapVersionUpsertBulk
 func (u *RoadmapVersionUpsertBulk) UpdateVersionNo() *RoadmapVersionUpsertBulk {
 	return u.Update(func(s *RoadmapVersionUpsert) {
 		s.UpdateVersionNo()
+	})
+}
+
+// SetName sets the "name" field.
+func (u *RoadmapVersionUpsertBulk) SetName(v string) *RoadmapVersionUpsertBulk {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.SetName(v)
+	})
+}
+
+// UpdateName sets the "name" field to the value that was provided on create.
+func (u *RoadmapVersionUpsertBulk) UpdateName() *RoadmapVersionUpsertBulk {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.UpdateName()
+	})
+}
+
+// ClearName clears the value of the "name" field.
+func (u *RoadmapVersionUpsertBulk) ClearName() *RoadmapVersionUpsertBulk {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.ClearName()
 	})
 }
 

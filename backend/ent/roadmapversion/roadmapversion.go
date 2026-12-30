@@ -20,6 +20,8 @@ const (
 	FieldEpisodeID = "episode_id"
 	// FieldVersionNo holds the string denoting the version_no field in the database.
 	FieldVersionNo = "version_no"
+	// FieldName holds the string denoting the name field in the database.
+	FieldName = "name"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
 	// FieldSource holds the string denoting the source field in the database.
@@ -142,6 +144,7 @@ var Columns = []string{
 	FieldID,
 	FieldEpisodeID,
 	FieldVersionNo,
+	FieldName,
 	FieldStatus,
 	FieldSource,
 	FieldRejectionReason,
@@ -259,6 +262,11 @@ func ByEpisodeID(opts ...sql.OrderTermOption) OrderOption {
 // ByVersionNo orders the results by the version_no field.
 func ByVersionNo(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldVersionNo, opts...).ToFunc()
+}
+
+// ByName orders the results by the name field.
+func ByName(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldName, opts...).ToFunc()
 }
 
 // ByStatus orders the results by the status field.

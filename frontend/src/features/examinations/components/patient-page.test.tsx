@@ -885,3 +885,26 @@ it("asks whether the patient can decide before the examination", async () => {
     api.requests.find(({ route }) => route === ASSESS)?.body
   ).toMatchObject({ can_decide: true, reason: "Answers well" })
 })
+
+it("marks an examination nobody here has opened, until it is opened", async () => {
+  const api = open(
+    me,
+    doctorMay,
+    {},
+    {
+      "GET /api/episodes/e/examinations": {
+        body: {
+          examinations: [{ ...last, is_unseen: true }],
+          fitness_in_force: null,
+        },
+      },
+      "PUT /api/examinations/x/view": { status: 204 },
+    }
+  )
+  expect(await screen.findByText("Chưa xem:")).toBeInTheDocument()
+  expect(api.count("PUT /api/examinations/x/view")).toBe(0)
+  await userEvent.click(
+    screen.getByRole("button", { name: /^Xem chi tiết lần khám/ })
+  )
+  await waitFor(() => expect(api.count("PUT /api/examinations/x/view")).toBe(1))
+})

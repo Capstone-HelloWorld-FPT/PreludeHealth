@@ -38,6 +38,9 @@ func (f *Feature) listExaminations(ctx context.Context, acc *ent.Account, in *re
 			return nil, err
 		}
 	}
+	if err := f.markUnseen(ctx, acc.ID, records, out); err != nil {
+		return nil, err
+	}
 	body := examinationsBody{Examinations: out}
 	if decided := fitnessAmong(cs.Episode, records); decided != nil {
 		body.FitnessInForce = toFitnessDTO(decided)
