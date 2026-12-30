@@ -107,17 +107,18 @@ var (
 	}}
 	receptionRole = demoRole{"demo-reception", "Lễ tân (mẫu)", []rbac.Permission{
 		rbac.PatientsView, rbac.PatientsCreate, rbac.PatientsUpdate, rbac.AppointmentsManage, rbac.AppointmentsStaffAssign,
-		rbac.TreatmentConsentsRecord, rbac.DataBreachesReport, rbac.ComplaintsReceive,
+		rbac.TreatmentConsentsRecord, rbac.DataBreachesReport, rbac.ComplaintsReceive, rbac.DataRequestsReceive,
 	}}
 	headRole = demoRole{"demo-head", "Trưởng khoa (mẫu)", []rbac.Permission{
 		rbac.PatientsView, rbac.RoadmapsViewAll, rbac.DoctorChangesDecide, rbac.ClosuresDecide, rbac.TreatmentConsentsDecide, rbac.ClinicShiftsManage,
 		rbac.AppointmentsCoversAssign, rbac.ClinicClinicalSettingsManage, rbac.DataBreachesConclude, rbac.GuidelinesAsk,
-		rbac.ComplaintsClinicalAnswer,
+		rbac.ComplaintsClinicalAnswer, rbac.DataRequestsClinicalAnswer,
 		rbac.HeadDelegationsManage,
 	}}
 	adminRole = demoRole{"demo-admin", "Quản trị (mẫu)", []rbac.Permission{
 		rbac.ClinicSettingsManage, rbac.AccountsView, rbac.AccountsUpdate, rbac.AccountsRolesManage, rbac.RolesView,
 		rbac.AuditLogsView, rbac.DataBreachesReport, rbac.DataBreachesManage, rbac.ComplaintsManage,
+		rbac.DataRequestsManage,
 	}}
 	secondApproverRole = demoRole{
 		"demo-second-approver", "Người duyệt khiếu nại thứ hai (mẫu)",

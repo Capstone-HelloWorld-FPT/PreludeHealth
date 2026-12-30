@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import {
   Choice,
   Group,
+  LoadFailure,
   WorkPage,
   complaintCategoryLabels,
   complaintDue,
@@ -20,7 +21,7 @@ import { cn } from "@/lib/utils"
 import { complaintQueries } from "../api/complaints"
 import { ComplaintDialog } from "./complaint-dialog"
 import { ComplaintForm } from "./complaint-form"
-import { CalendarNote, LoadFailure } from "./shared"
+import { CalendarNote } from "./shared"
 
 export function ComplaintsPage() {
   return (

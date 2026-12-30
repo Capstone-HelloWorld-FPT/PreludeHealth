@@ -16,6 +16,7 @@ import (
 	"preludehealth/backend/ent/clinicsetting"
 	"preludehealth/backend/ent/complaint"
 	"preludehealth/backend/ent/databreach"
+	"preludehealth/backend/ent/datarequest"
 	"preludehealth/backend/ent/doctor"
 	"preludehealth/backend/ent/doctorchange"
 	"preludehealth/backend/ent/document"
@@ -409,6 +410,36 @@ func init() {
 	databreachDescID := databreachFields[0].Descriptor()
 	// databreach.DefaultID holds the default value on creation for the id field.
 	databreach.DefaultID = databreachDescID.Default.(func() uuid.UUID)
+	datarequestFields := schema.DataRequest{}.Fields()
+	_ = datarequestFields
+	// datarequestDescRequesterName is the schema descriptor for requester_name field.
+	datarequestDescRequesterName := datarequestFields[5].Descriptor()
+	// datarequest.RequesterNameValidator is a validator for the "requester_name" field. It is called by the builders before save.
+	datarequest.RequesterNameValidator = datarequestDescRequesterName.Validators[0].(func(string) error)
+	// datarequestDescIsIdentityChecked is the schema descriptor for is_identity_checked field.
+	datarequestDescIsIdentityChecked := datarequestFields[9].Descriptor()
+	// datarequest.DefaultIsIdentityChecked holds the default value on creation for the is_identity_checked field.
+	datarequest.DefaultIsIdentityChecked = datarequestDescIsIdentityChecked.Default.(bool)
+	// datarequestDescNeedsOutsideParty is the schema descriptor for needs_outside_party field.
+	datarequestDescNeedsOutsideParty := datarequestFields[16].Descriptor()
+	// datarequest.DefaultNeedsOutsideParty holds the default value on creation for the needs_outside_party field.
+	datarequest.DefaultNeedsOutsideParty = datarequestDescNeedsOutsideParty.Default.(bool)
+	// datarequestDescAckRemindersSent is the schema descriptor for ack_reminders_sent field.
+	datarequestDescAckRemindersSent := datarequestFields[36].Descriptor()
+	// datarequest.DefaultAckRemindersSent holds the default value on creation for the ack_reminders_sent field.
+	datarequest.DefaultAckRemindersSent = datarequestDescAckRemindersSent.Default.(int)
+	// datarequestDescAnswerRemindersSent is the schema descriptor for answer_reminders_sent field.
+	datarequestDescAnswerRemindersSent := datarequestFields[37].Descriptor()
+	// datarequest.DefaultAnswerRemindersSent holds the default value on creation for the answer_reminders_sent field.
+	datarequest.DefaultAnswerRemindersSent = datarequestDescAnswerRemindersSent.Default.(int)
+	// datarequestDescCreatedAt is the schema descriptor for created_at field.
+	datarequestDescCreatedAt := datarequestFields[39].Descriptor()
+	// datarequest.DefaultCreatedAt holds the default value on creation for the created_at field.
+	datarequest.DefaultCreatedAt = datarequestDescCreatedAt.Default.(func() time.Time)
+	// datarequestDescID is the schema descriptor for id field.
+	datarequestDescID := datarequestFields[0].Descriptor()
+	// datarequest.DefaultID holds the default value on creation for the id field.
+	datarequest.DefaultID = datarequestDescID.Default.(func() uuid.UUID)
 	doctorFields := schema.Doctor{}.Fields()
 	_ = doctorFields
 	// doctorDescMaxPatients is the schema descriptor for max_patients field.

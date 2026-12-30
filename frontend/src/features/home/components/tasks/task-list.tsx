@@ -4,6 +4,7 @@ import {
   ActivityIcon,
   ClipboardCheckIcon,
   ClipboardListIcon,
+  DatabaseIcon,
   DoorOpenIcon,
   FileClockIcon,
   HeartPulseIcon,
@@ -24,6 +25,7 @@ import { cn } from "@/lib/utils"
 
 import { formatAge, formatMoment, formatShortDay } from "../../clinic-time"
 import { complaintDue } from "../../complaint-due"
+import { dataRequestDue } from "../../data-request-due"
 import { useNow } from "../../hooks/use-now"
 import { nextDeadline } from "../../hooks/use-tasks"
 import type { Tasks } from "../../hooks/use-tasks"
@@ -31,6 +33,7 @@ import {
   callLabels,
   closeReasonLabels,
   complaintCategoryLabels,
+  dataRequestAboutLabels,
   skillLabels,
   stageLabels,
   timeStageLabels,
@@ -156,6 +159,10 @@ function TaskRow({
         <Link to="/complaints" className={rowClass}>
           <TaskLine task={task} />
         </Link>
+      ) : task.kind === "data_request" ? (
+        <Link to="/data-requests" className={rowClass}>
+          <TaskLine task={task} />
+        </Link>
       ) : (
         <button type="button" className={rowClass} onClick={() => onOpen(task)}>
           <TaskLine task={task} />
@@ -208,6 +215,8 @@ function subjectOf(task: Task) {
       return task.item.data_kinds
     case "complaint":
       return complaintCategoryLabels[task.item.category]
+    case "data_request":
+      return dataRequestAboutLabels[task.item.about]
     default:
       return task.item.patient.full_name
   }
@@ -216,6 +225,11 @@ function subjectOf(task: Task) {
 function deadlineOf(task: Task, now: number) {
   if (task.kind === "complaint") {
     const day = complaintDue(task.item)
+    if (!day) return null
+    return { when: formatShortDay(day), isLate: task.item.is_overdue }
+  }
+  if (task.kind === "data_request") {
+    const day = dataRequestDue(task.item)
     if (!day) return null
     return { when: formatShortDay(day), isLate: task.item.is_overdue }
   }
@@ -312,6 +326,12 @@ function describe(task: Task): {
       return {
         icon: MessageSquareWarningIcon,
         title: "Khiếu nại cần trả lời",
+        detail: `Nhận ngày ${formatShortDay(task.item.received_on)}`,
+      }
+    case "data_request":
+      return {
+        icon: DatabaseIcon,
+        title: "Yêu cầu về dữ liệu cần xử lý",
         detail: `Nhận ngày ${formatShortDay(task.item.received_on)}`,
       }
     case "breach":

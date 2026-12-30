@@ -16,6 +16,7 @@ import type {
   Closure,
   Complaint,
   DataBreach,
+  DataRequest,
   DayEntry,
   DoctorChange,
   DoctorChangeDetail,
@@ -224,6 +225,23 @@ export const homeQueries = {
               fetchAll<"complaints", Complaint>(
                 "complaints",
                 "/api/complaints",
+                { status }
+              )
+            )
+          )
+        ).flat(),
+    }),
+  openDataRequests: () =>
+    queryOptions({
+      ...live,
+      queryKey: ["home", "data-requests", "open"],
+      queryFn: async () =>
+        (
+          await Promise.all(
+            ["received", "in_progress"].map((status) =>
+              fetchAll<"data_requests", DataRequest>(
+                "data_requests",
+                "/api/data-requests",
                 { status }
               )
             )

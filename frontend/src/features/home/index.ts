@@ -18,10 +18,17 @@ export {
 } from "./clinic-time"
 export { Choice } from "./components/choice"
 export { complaintDue } from "./complaint-due"
+export { dataRequestDue } from "./data-request-due"
 export { DateToolbar } from "./components/date-toolbar"
 export { Group, GroupNote } from "./components/group"
 export { Labelled } from "./components/labelled"
 export { Fact, FormError, Loaded, TextField } from "./components/tasks/parts"
+export {
+  LoadFailure,
+  StepForm,
+  toldViaLabels,
+  useToldVia,
+} from "./components/step-form"
 export { WorkPage } from "./components/work-page"
 export { ReportButton } from "./components/unwell"
 export { TaskDialog } from "./components/tasks/task-dialog"
@@ -29,6 +36,9 @@ export {
   closeReasonLabels,
   complaintCategoryLabels,
   complaintStatusLabels,
+  dataRequestAboutLabels,
+  dataRequestKindLabels,
+  dataRequestStatusLabels,
   kindLabels,
   limbLabels,
   resultLabels,
@@ -48,6 +58,12 @@ export type {
   Complaint,
   ComplaintAction,
   ComplaintCategory,
+  DataRequest,
+  DataRequestAbout,
+  DataRequestAction,
+  DataRequestHandler,
+  DataRequestKind,
+  DataRequestOutcome,
   ExerciseResult,
   Limb,
   Person,

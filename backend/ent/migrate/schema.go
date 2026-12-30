@@ -693,6 +693,127 @@ var (
 			},
 		},
 	}
+	// DataRequestsColumns holds the columns for the "data_requests" table.
+	DataRequestsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "subject", Type: field.TypeEnum, Enums: []string{"patient", "account"}},
+		{Name: "requester_kind", Type: field.TypeEnum, Enums: []string{"patient", "representative", "account_owner"}},
+		{Name: "requester_name", Type: field.TypeString, Size: 200},
+		{Name: "channel", Type: field.TypeEnum, Enums: []string{"app", "counter"}},
+		{Name: "is_identity_checked", Type: field.TypeBool, Default: false},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"access", "correct", "provide", "restrict", "object", "erase"}},
+		{Name: "about", Type: field.TypeEnum, Enums: []string{"administrative", "clinical", "account", "files"}},
+		{Name: "details", Type: field.TypeString, Size: 2147483647},
+		{Name: "received_on", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "ack_due_on", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "due_on", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "needs_outside_party", Type: field.TypeBool, Default: false},
+		{Name: "extended_due_on", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "extension_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "extension_told_via", Type: field.TypeEnum, Nullable: true, Enums: []string{"app", "phone", "paper"}},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"received", "in_progress", "answered"}, Default: "received"},
+		{Name: "handler", Type: field.TypeEnum, Enums: []string{"reception", "main_doctor", "admin"}},
+		{Name: "handler_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "handler_changed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "plan", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "acknowledged_at", Type: field.TypeTime, Nullable: true},
+		{Name: "acknowledged_via", Type: field.TypeEnum, Nullable: true, Enums: []string{"app", "phone", "paper"}},
+		{Name: "outcome", Type: field.TypeEnum, Nullable: true, Enums: []string{"done", "partly_done", "refused"}},
+		{Name: "answer", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "kept", Type: field.TypeJSON, Nullable: true},
+		{Name: "erased", Type: field.TypeJSON, Nullable: true},
+		{Name: "answered_at", Type: field.TypeTime, Nullable: true},
+		{Name: "answered_via", Type: field.TypeEnum, Nullable: true, Enums: []string{"app", "phone", "paper"}},
+		{Name: "ack_reminders_sent", Type: field.TypeInt, Default: 0},
+		{Name: "answer_reminders_sent", Type: field.TypeInt, Default: 0},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "patient_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "account_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "requester_account_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "representative_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "handler_changed_by", Type: field.TypeInt64, Nullable: true},
+		{Name: "acknowledged_by", Type: field.TypeInt64, Nullable: true},
+		{Name: "answered_by", Type: field.TypeInt64, Nullable: true},
+		{Name: "created_by", Type: field.TypeInt64},
+	}
+	// DataRequestsTable holds the schema information for the "data_requests" table.
+	DataRequestsTable = &schema.Table{
+		Name:       "data_requests",
+		Columns:    DataRequestsColumns,
+		PrimaryKey: []*schema.Column{DataRequestsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "data_requests_patients_patient",
+				Columns:    []*schema.Column{DataRequestsColumns[32]},
+				RefColumns: []*schema.Column{PatientsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "data_requests_accounts_account",
+				Columns:    []*schema.Column{DataRequestsColumns[33]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "data_requests_accounts_requester",
+				Columns:    []*schema.Column{DataRequestsColumns[34]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "data_requests_representatives_representative",
+				Columns:    []*schema.Column{DataRequestsColumns[35]},
+				RefColumns: []*schema.Column{RepresentativesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "data_requests_accounts_handler_changer",
+				Columns:    []*schema.Column{DataRequestsColumns[36]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "data_requests_accounts_acknowledger",
+				Columns:    []*schema.Column{DataRequestsColumns[37]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "data_requests_accounts_answerer",
+				Columns:    []*schema.Column{DataRequestsColumns[38]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "data_requests_accounts_creator",
+				Columns:    []*schema.Column{DataRequestsColumns[39]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "datarequest_status_due_on",
+				Unique:  false,
+				Columns: []*schema.Column{DataRequestsColumns[16], DataRequestsColumns[11]},
+			},
+			{
+				Name:    "datarequest_patient_id",
+				Unique:  false,
+				Columns: []*schema.Column{DataRequestsColumns[32]},
+			},
+			{
+				Name:    "datarequest_account_id",
+				Unique:  false,
+				Columns: []*schema.Column{DataRequestsColumns[33]},
+			},
+			{
+				Name:    "datarequest_requester_account_id",
+				Unique:  false,
+				Columns: []*schema.Column{DataRequestsColumns[34]},
+			},
+		},
+	}
 	// DoctorsColumns holds the columns for the "doctors" table.
 	DoctorsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -2765,6 +2886,7 @@ var (
 		ClinicalRecordsTable,
 		ComplaintsTable,
 		DataBreachesTable,
+		DataRequestsTable,
 		DoctorsTable,
 		DoctorChangesTable,
 		DocumentsTable,
@@ -2853,6 +2975,19 @@ func init() {
 	}
 	DataBreachesTable.ForeignKeys[0].RefTable = AccountsTable
 	DataBreachesTable.ForeignKeys[1].RefTable = AccountsTable
+	DataRequestsTable.ForeignKeys[0].RefTable = PatientsTable
+	DataRequestsTable.ForeignKeys[1].RefTable = AccountsTable
+	DataRequestsTable.ForeignKeys[2].RefTable = AccountsTable
+	DataRequestsTable.ForeignKeys[3].RefTable = RepresentativesTable
+	DataRequestsTable.ForeignKeys[4].RefTable = AccountsTable
+	DataRequestsTable.ForeignKeys[5].RefTable = AccountsTable
+	DataRequestsTable.ForeignKeys[6].RefTable = AccountsTable
+	DataRequestsTable.ForeignKeys[7].RefTable = AccountsTable
+	DataRequestsTable.Annotation = &entsql.Annotation{}
+	DataRequestsTable.Annotation.Checks = map[string]string{
+		"data_requests_answered_rule": "(status = 'answered') = (answered_at IS NOT NULL)",
+		"data_requests_subject_rule":  "(subject = 'patient') = (patient_id IS NOT NULL)\n\t\t\tAND (subject = 'account') = (account_id IS NOT NULL)",
+	}
 	DoctorsTable.ForeignKeys[0].RefTable = AccountsTable
 	DoctorChangesTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
 	DoctorChangesTable.ForeignKeys[1].RefTable = AccountsTable

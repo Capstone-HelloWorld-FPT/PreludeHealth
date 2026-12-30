@@ -214,9 +214,9 @@ Phòng khám tự tạo role; code không biết tên role nào.
 |---|---|
 | Bác sĩ | `patients.roadmaps.view`, `patients.roadmaps.approve`, `patients.therapy_orders.manage`, `patients.proposals.decide`, `patients.visits.manage`, `patients.handovers.write`, `data_breaches.report`, `guidelines.ask` |
 | KTV | `patients.roadmaps.view`, `patients.proposals.send`, `patients.therapy_sessions.record`, `patients.handovers.write`, `data_breaches.report`, `guidelines.ask` |
-| Lễ tân | `patients.view`, `patients.create`, `patients.update`, `appointments.manage`, `appointments.staff.assign`, `patients.treatment_consents.record`, `data_breaches.report`, `complaints.receive` |
-| Trưởng khoa | `patients.view`, `patients.roadmaps.view_all`, `patients.doctor_changes.decide`, `patients.closures.decide`, `patients.treatment_consents.decide`, `appointments.covers.assign`, `clinic.shifts.manage`, `clinic.clinical_settings.manage`, `clinic.head_delegations.manage`, `data_breaches.conclude`, `complaints.clinical.answer`, `guidelines.ask` |
-| Quản trị | `clinic.settings.manage`, `accounts.view`, `accounts.update`, `accounts.roles.manage`, `roles.view`, `audit_logs.view`, `data_breaches.report`, `data_breaches.manage`, `complaints.manage` |
+| Lễ tân | `patients.view`, `patients.create`, `patients.update`, `appointments.manage`, `appointments.staff.assign`, `patients.treatment_consents.record`, `data_breaches.report`, `complaints.receive`, `data_requests.receive` |
+| Trưởng khoa | `patients.view`, `patients.roadmaps.view_all`, `patients.doctor_changes.decide`, `patients.closures.decide`, `patients.treatment_consents.decide`, `appointments.covers.assign`, `clinic.shifts.manage`, `clinic.clinical_settings.manage`, `clinic.head_delegations.manage`, `data_breaches.conclude`, `complaints.clinical.answer`, `data_requests.clinical.answer`, `guidelines.ask` |
+| Quản trị | `clinic.settings.manage`, `accounts.view`, `accounts.update`, `accounts.roles.manage`, `roles.view`, `audit_logs.view`, `data_breaches.report`, `data_breaches.manage`, `complaints.manage`, `data_requests.manage` |
 | Người duyệt thứ hai (khiếu nại về Trưởng khoa) | `complaints.head.answer`, và không có `complaints.clinical.answer` |
 | Người quản lý thư viện | `guidelines.view`, `guidelines.import`, `guidelines.edit`, `guidelines.review`, `guidelines.publish`, `guidelines.archive` |
 
@@ -313,3 +313,40 @@ Giấy của người đại diện: `POST /api/representative-paper-files` và 
 - `PUT /api/complaints/{id}/acknowledgement` (người thấy toàn bộ, trừ người gửi), `routing`, `extension`, `answer` (người trả lời). Chuyển loại cần lý do và giữ nguyên hạn. Gia hạn phải sau hạn hiện tại, có lý do, báo người gửi và giữ lại hạn đầu. Đơn đã trả lời thì `409 already_answered`; người có `complaints.head.answer` mà không đủ điều kiện nhận `409 needs_second_approver`.
 - Không ai đủ điều kiện trả lời đơn về Trưởng khoa (`needs_paper_answer`): `complaints.manage` ghi đã báo và ghi đã gửi thư, không nhập nội dung; `SUPER_ADMINS` mở đơn để soạn thư.
 - Nhắc (`complaints.remind`, mỗi giờ): mỗi hạn tối đa hai lần, một lần vào ngày hạn và một lần khi đã qua. Thông báo không chứa nội dung đơn.
+
+## 14. Yêu cầu về dữ liệu (`datarequests`)
+- Sáu loại (`kind`): xem, sửa, cung cấp, hạn chế, phản đối, xóa. Dữ liệu của người bệnh (`subject=patient`) hoặc của tài khoản (`subject=account`), phần hành chính, chuyên môn, tài khoản hoặc tệp (`about`).
+- Hai hạn tính từ ngày nhận theo lịch nghỉ luật định (9.5): phản hồi trong 2 ngày làm việc; làm xong trong 10 ngày (xem, sửa, cung cấp), 15 ngày (hạn chế, phản đối) hoặc 20 ngày (xóa). Ngày đã báo được lưu cùng yêu cầu, đổi lịch sau này không dời hạn.
+- Người xử lý mặc định: hành chính là lễ tân (`data_requests.receive`), tài khoản và tệp là `data_requests.manage`, chuyên môn là bác sĩ chính (`patients.roadmaps.approve`); không có bác sĩ chính thì người có `data_requests.clinical.answer`. Người yêu cầu và người bệnh trong yêu cầu không xử lý yêu cầu đó.
+- Ai được yêu cầu về dữ liệu người bệnh (`datarequests/requester.go`); ai cũng được yêu cầu về tài khoản của mình:
+
+| Người gửi | Được |
+|---|---|
+| Người bệnh đang tự quyết, hoặc người lớn còn chờ đánh giá (gửi yêu cầu không phải là đồng ý, QC-46) | Có |
+| Người bệnh dưới 18, đã được đánh giá không tự quyết được, hoặc có người đại diện theo quyết định của tòa hay quyết định giám hộ | Không |
+| Người đại diện được quyết về dữ liệu (giấy khai sinh của trẻ, quyết định giám hộ, quyết định của tòa) | Có |
+| Người ký tạm, người đại diện do người bệnh hoặc gia đình chọn, theo ủy quyền, của tổ chức, người nhà được chia sẻ (BR-60-31, BR-70-13) | Không |
+
+- `GET /api/me/data-requests/options` cho biết được yêu cầu về người bệnh nào; `POST`, `GET /api/me/data-requests`: server tự xác định người gửi từ tài khoản, không cần đồng ý dùng ứng dụng. Sai người thì `409 not_entitled` và được ghi nhật ký. Người bệnh không tồn tại cũng trả lời như vậy, để không dò được ai là người bệnh.
+- Tại quầy, `POST /api/data-requests` (`data_requests.receive`): lễ tân chọn người bệnh hoặc người đại diện đang hiệu lực và phải xác nhận đã kiểm giấy tờ (không lưu số giấy tờ). Yêu cầu về tài khoản chỉ ghi thay khi tài khoản đã bị khóa (`account_email`). Không ai tự ghi yêu cầu của mình.
+- Ai thấy gì (`datarequests/visibility.go`, xét từ trên xuống):
+
+| Người xem | Thấy |
+|---|---|
+| Người gửi là người đại diện đã hết vai trò | Kênh, loại, hạn, trạng thái, người xử lý |
+| Người gửi | Toàn bộ, trừ lý do giao việc |
+| Người bệnh trong yêu cầu mà không phải người gửi | Không |
+| `SUPER_ADMINS` | Toàn bộ, mỗi lần mở được ghi |
+| `data_requests.receive`, `data_requests.manage` | Phần không phải chuyên môn: toàn bộ. Phần chuyên môn: kênh, loại, hạn, trạng thái, người xử lý |
+| Bác sĩ chính của người bệnh, `data_requests.clinical.answer` (Trưởng khoa được đọc mọi bệnh án) | Phần chuyên môn: toàn bộ |
+| Còn lại | Không |
+
+- `GET /api/data-requests?status&is_overdue`, `GET /api/data-requests/{id}`: cần một trong ba permission trên hoặc `patients.roadmaps.approve`. Nhật ký về yêu cầu không ghi nội dung yêu cầu.
+- Người làm một bước gửi lại đúng bước đó thì không đổi gì, kể cả khi yêu cầu đã chuyển sang người khác.
+- `PUT /api/data-requests/{id}/acknowledgement` (người xử lý hoặc `data_requests.manage`): ghi cách phòng khám sẽ làm (`plan`), người xử lý và cách báo người yêu cầu; gọi lại khi đang xử lý thì đổi cách làm. Chỉ chọn báo qua ứng dụng khi người yêu cầu còn đăng nhập được, ở mọi bước. Người không đọc được yêu cầu chuyên môn chỉ gửi được câu mẫu, không ghi đè lời của bác sĩ. `needs_outside_party` tính lại hạn từ ngày nhận (15, 20, 30 ngày), không tính là gia hạn, chỉ làm được trước khi quá hạn (`409 overdue`) và chưa gia hạn, và không bỏ được.
+- `PUT /api/data-requests/{id}/handler` (người xử lý, hoặc `data_requests.manage` với yêu cầu họ đọc được): đổi phần dữ liệu (`about`) và người xử lý, bắt buộc có lý do. Phần chuyên môn chỉ do `main_doctor` xử lý, phần khác do `reception` hoặc `admin`. Lễ tân và Quản trị không chuyển được yêu cầu chuyên môn về phần khác.
+- `PUT /api/data-requests/{id}/extension` (người xử lý): gia hạn một lần, khi chưa quá hạn, có lý do; hạn mới sau hạn cũ và không quá 10 ngày (xem, sửa, cung cấp), 15 ngày (hạn chế, phản đối) hoặc 20 ngày (xóa). Hạn cũ vẫn được giữ; người yêu cầu được báo. `409 already_extended`, `409 overdue`.
+- `PUT /api/data-requests/{id}/answer` (người xử lý): kết quả (`done`, `partly_done`, `refused`), câu trả lời và cách báo; trả lời rồi thì không đổi (`409 already_answered`). Trả lời khi chưa phản hồi thì tính luôn là đã phản hồi. Hạn chế và phản đối chỉ được ghi và làm thủ công.
+- Yêu cầu xóa: server liệt kê phần phải giữ (`kept`), lý do và căn cứ (CS-09), để không ai bỏ sót; không trả lời được là `done`. Chưa có hồ sơ nào đủ cũ để hủy. Yêu cầu đã trả lời giữ nguyên danh sách đã báo. Người bệnh: bệnh án, bằng chứng đồng ý, nhật ký xem. Tài khoản: nhật ký đăng nhập, và bằng chứng đồng ý nếu tài khoản là của người bệnh hoặc người đại diện.
+- Xóa được gì lúc này: chỉ ảnh đại diện (`erase=["avatar"]`, người xử lý có thêm `data_requests.manage`). Tệp bị xóa sau khi giao dịch xong; xóa tệp lỗi thì chỉ cảnh báo. Không chức năng nào ở đây xóa bệnh án, đồng ý, tệp tải lên hay nhật ký. Chức năng video hoặc chat sau này phải thêm phần xóa của mình ở đây.
+- Nhắc hạn (`data_requests.remind`, mỗi giờ): phản hồi vào ngày hạn và khi quá hạn, chỉ khi chưa phản hồi; làm xong khi còn 2 ngày làm việc và khi quá hạn. Người nhận là người xử lý và `data_requests.manage`; mỗi mốc một lần, hai hạn đến cùng lúc chỉ gửi một thông báo, thông báo không chứa nội dung yêu cầu.

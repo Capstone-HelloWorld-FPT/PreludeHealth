@@ -20,9 +20,9 @@ import {
   useChange,
 } from "@/features/home"
 import type { Access, ComplaintCategory } from "@/features/home"
+import { PatientPicker } from "@/features/patients"
 import type { Patient } from "@/features/patients"
 
-import { PatientPicker } from "./patient-picker"
 import { CategoryFields, yesNoLabels } from "./shared"
 import type { YesNo } from "./shared"
 
@@ -120,7 +120,11 @@ export function ComplaintForm({
             </Labelled>
           </div>
           {access.nodes.includes("patients.view") && (
-            <PatientPicker value={patient} onChange={setPatient} />
+            <PatientPicker
+              label="Người bệnh liên quan (nếu có)"
+              value={patient}
+              onChange={setPatient}
+            />
           )}
           <TextField
             label="Nội dung khiếu nại"

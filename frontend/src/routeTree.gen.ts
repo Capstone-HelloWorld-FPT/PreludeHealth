@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ChatRouteImport } from './routes/chat'
 import { Route as ClinicRouteImport } from './routes/clinic'
 import { Route as ComplaintsRouteImport } from './routes/complaints'
+import { Route as DataRequestsRouteImport } from './routes/data-requests'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ManagementRouteImport } from './routes/management'
@@ -52,6 +53,11 @@ const ClinicRoute = ClinicRouteImport.update({
 const ComplaintsRoute = ComplaintsRouteImport.update({
   id: '/complaints',
   path: '/complaints',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DataRequestsRoute = DataRequestsRouteImport.update({
+  id: '/data-requests',
+  path: '/data-requests',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HomeRoute = HomeRouteImport.update({
@@ -164,6 +170,7 @@ export interface FileRoutesByFullPath {
   '/chat': typeof ChatRoute
   '/clinic': typeof ClinicRoute
   '/complaints': typeof ComplaintsRoute
+  '/data-requests': typeof DataRequestsRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
   '/management': typeof ManagementRouteWithChildren
@@ -190,6 +197,7 @@ export interface FileRoutesByTo {
   '/chat': typeof ChatRoute
   '/clinic': typeof ClinicRoute
   '/complaints': typeof ComplaintsRoute
+  '/data-requests': typeof DataRequestsRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
   '/patients': typeof PatientsRoute
@@ -216,6 +224,7 @@ export interface FileRoutesById {
   '/chat': typeof ChatRoute
   '/clinic': typeof ClinicRoute
   '/complaints': typeof ComplaintsRoute
+  '/data-requests': typeof DataRequestsRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
   '/management': typeof ManagementRouteWithChildren
@@ -244,6 +253,7 @@ export interface FileRouteTypes {
     | '/chat'
     | '/clinic'
     | '/complaints'
+    | '/data-requests'
     | '/home'
     | '/login'
     | '/management'
@@ -270,6 +280,7 @@ export interface FileRouteTypes {
     | '/chat'
     | '/clinic'
     | '/complaints'
+    | '/data-requests'
     | '/home'
     | '/login'
     | '/patients'
@@ -295,6 +306,7 @@ export interface FileRouteTypes {
     | '/chat'
     | '/clinic'
     | '/complaints'
+    | '/data-requests'
     | '/home'
     | '/login'
     | '/management'
@@ -322,6 +334,7 @@ export interface RootRouteChildren {
   ChatRoute: typeof ChatRoute
   ClinicRoute: typeof ClinicRoute
   ComplaintsRoute: typeof ComplaintsRoute
+  DataRequestsRoute: typeof DataRequestsRoute
   HomeRoute: typeof HomeRoute
   LoginRoute: typeof LoginRoute
   ManagementRoute: typeof ManagementRouteWithChildren
@@ -363,6 +376,13 @@ declare module '@tanstack/react-router' {
       path: '/complaints'
       fullPath: '/complaints'
       preLoaderRoute: typeof ComplaintsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/data-requests': {
+      id: '/data-requests'
+      path: '/data-requests'
+      fullPath: '/data-requests'
+      preLoaderRoute: typeof DataRequestsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/home': {
@@ -542,6 +562,7 @@ const rootRouteChildren: RootRouteChildren = {
   ChatRoute: ChatRoute,
   ClinicRoute: ClinicRoute,
   ComplaintsRoute: ComplaintsRoute,
+  DataRequestsRoute: DataRequestsRoute,
   HomeRoute: HomeRoute,
   LoginRoute: LoginRoute,
   ManagementRoute: ManagementRouteWithChildren,

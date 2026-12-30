@@ -27,12 +27,12 @@ export function Choice<TValue extends string>({
         {label}
         {hint && <span className="text-muted-foreground"> · {hint}</span>}
       </span>
-      <span className="flex rounded-lg bg-muted/70 p-0.5">
+      <span className="flex flex-wrap rounded-lg bg-muted/70 p-0.5">
         {(Object.entries(options) as Array<[TValue, string]>).map(
           ([option, text]) => (
             <label
               key={option}
-              className="relative flex h-7 cursor-pointer items-center rounded-md px-3 text-muted-foreground hover:text-foreground has-checked:bg-background has-checked:font-medium has-checked:text-foreground has-checked:shadow-xs has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+              className="relative flex h-7 cursor-pointer items-center rounded-md px-3 whitespace-nowrap text-muted-foreground hover:text-foreground has-checked:bg-background has-checked:font-medium has-checked:text-foreground has-checked:shadow-xs has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
             >
               <input
                 type="radio"

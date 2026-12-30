@@ -1,21 +1,18 @@
 import { useId, useState } from "react"
-import type { FormEvent, ReactNode } from "react"
 
-import { Button } from "@/components/ui/button"
-import { DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import {
   Choice,
-  FormError,
   Labelled,
+  StepForm,
   TextField,
   addDays,
   clinicToday,
   useChange,
+  useToldVia,
 } from "@/features/home"
-import type { Complaint, ComplaintAction, ToldVia } from "@/features/home"
+import type { Complaint, ComplaintAction } from "@/features/home"
 
-import { toldViaLabels } from "./complaint-details"
 import { RerouteForm } from "./reroute-form"
 
 export type StepProps = {
@@ -57,58 +54,6 @@ export function useStep(
   }
 }
 
-export function StepForm({
-  error,
-  isDisabled,
-  submit,
-  onBack,
-  onSubmit,
-  children,
-}: {
-  error: unknown
-  isDisabled: boolean
-  submit: string
-  onBack: () => void
-  onSubmit: () => void
-  children: ReactNode
-}) {
-  const send = (event: FormEvent) => {
-    event.preventDefault()
-    onSubmit()
-  }
-  return (
-    <form className="space-y-3" onSubmit={send}>
-      {children}
-      <FormError error={error} />
-      <DialogFooter>
-        <Button type="button" variant="ghost" onClick={onBack}>
-          Quay lại
-        </Button>
-        <Button type="submit" disabled={isDisabled}>
-          {submit}
-        </Button>
-      </DialogFooter>
-    </form>
-  )
-}
-
-function useToldVia(label: string, { details }: Complaint) {
-  const canTellInApp = details?.can_tell_in_app ?? false
-  const [value, setValue] = useState<ToldVia>(canTellInApp ? "app" : "phone")
-  const { app, ...elsewhere } = toldViaLabels
-  const field = (
-    <Choice
-      label={label}
-      options={
-        (canTellInApp ? toldViaLabels : elsewhere) as typeof toldViaLabels
-      }
-      value={value}
-      onChange={setValue}
-    />
-  )
-  return { value, field }
-}
-
 function AcknowledgeForm(props: StepProps) {
   const step = useStep(props, "acknowledgement", "Đã ghi là đã báo người gửi.")
   const [toldVia, setToldVia] = useState<"phone" | "paper">("phone")
@@ -134,7 +79,10 @@ function AcknowledgeForm(props: StepProps) {
 function AnswerForm(props: StepProps) {
   const isByLetter = props.complaint.needs_paper_answer
   const step = useStep(props, "answer", "Đã ghi câu trả lời.")
-  const toldVia = useToldVia("Trả lời khiếu nại qua", props.complaint)
+  const toldVia = useToldVia(
+    "Trả lời khiếu nại qua",
+    props.complaint.details?.can_tell_in_app ?? false
+  )
   const [answer, setAnswer] = useState("")
 
   return (
@@ -172,7 +120,10 @@ function AnswerForm(props: StepProps) {
 function ExtendForm(props: StepProps) {
   const { complaint } = props
   const step = useStep(props, "extension", "Đã hẹn ngày trả lời mới.")
-  const toldVia = useToldVia("Báo ngày trả lời mới qua", complaint)
+  const toldVia = useToldVia(
+    "Báo ngày trả lời mới qua",
+    complaint.details?.can_tell_in_app ?? false
+  )
   const [reason, setReason] = useState("")
   const [newDueOn, setNewDueOn] = useState("")
   const dateId = useId()
