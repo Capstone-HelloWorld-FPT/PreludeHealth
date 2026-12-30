@@ -21,7 +21,7 @@ func (f *Feature) Remind(ctx context.Context) error {
 		return err
 	}
 	for _, draft := range drafts {
-		due, err := f.RemindersDue(ctx, draft.CreatedAt)
+		due, err := f.RemindersDue(ctx, waitingSince(draft))
 		if err != nil {
 			return err
 		}

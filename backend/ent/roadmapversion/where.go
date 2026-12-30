@@ -141,6 +141,11 @@ func RemindersSent(v int) predicate.RoadmapVersion {
 	return predicate.RoadmapVersion(sql.FieldEQ(FieldRemindersSent, v))
 }
 
+// WaitingSince applies equality check predicate on the "waiting_since" field. It's identical to WaitingSinceEQ.
+func WaitingSince(v time.Time) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldEQ(FieldWaitingSince, v))
+}
+
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
 func CreatedAt(v time.Time) predicate.RoadmapVersion {
 	return predicate.RoadmapVersion(sql.FieldEQ(FieldCreatedAt, v))
@@ -954,6 +959,66 @@ func RemindersSentLT(v int) predicate.RoadmapVersion {
 // RemindersSentLTE applies the LTE predicate on the "reminders_sent" field.
 func RemindersSentLTE(v int) predicate.RoadmapVersion {
 	return predicate.RoadmapVersion(sql.FieldLTE(FieldRemindersSent, v))
+}
+
+// ExerciseGroupsIsNil applies the IsNil predicate on the "exercise_groups" field.
+func ExerciseGroupsIsNil() predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldIsNull(FieldExerciseGroups))
+}
+
+// ExerciseGroupsNotNil applies the NotNil predicate on the "exercise_groups" field.
+func ExerciseGroupsNotNil() predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldNotNull(FieldExerciseGroups))
+}
+
+// WaitingSinceEQ applies the EQ predicate on the "waiting_since" field.
+func WaitingSinceEQ(v time.Time) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldEQ(FieldWaitingSince, v))
+}
+
+// WaitingSinceNEQ applies the NEQ predicate on the "waiting_since" field.
+func WaitingSinceNEQ(v time.Time) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldNEQ(FieldWaitingSince, v))
+}
+
+// WaitingSinceIn applies the In predicate on the "waiting_since" field.
+func WaitingSinceIn(vs ...time.Time) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldIn(FieldWaitingSince, vs...))
+}
+
+// WaitingSinceNotIn applies the NotIn predicate on the "waiting_since" field.
+func WaitingSinceNotIn(vs ...time.Time) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldNotIn(FieldWaitingSince, vs...))
+}
+
+// WaitingSinceGT applies the GT predicate on the "waiting_since" field.
+func WaitingSinceGT(v time.Time) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldGT(FieldWaitingSince, v))
+}
+
+// WaitingSinceGTE applies the GTE predicate on the "waiting_since" field.
+func WaitingSinceGTE(v time.Time) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldGTE(FieldWaitingSince, v))
+}
+
+// WaitingSinceLT applies the LT predicate on the "waiting_since" field.
+func WaitingSinceLT(v time.Time) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldLT(FieldWaitingSince, v))
+}
+
+// WaitingSinceLTE applies the LTE predicate on the "waiting_since" field.
+func WaitingSinceLTE(v time.Time) predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldLTE(FieldWaitingSince, v))
+}
+
+// WaitingSinceIsNil applies the IsNil predicate on the "waiting_since" field.
+func WaitingSinceIsNil() predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldIsNull(FieldWaitingSince))
+}
+
+// WaitingSinceNotNil applies the NotNil predicate on the "waiting_since" field.
+func WaitingSinceNotNil() predicate.RoadmapVersion {
+	return predicate.RoadmapVersion(sql.FieldNotNull(FieldWaitingSince))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.

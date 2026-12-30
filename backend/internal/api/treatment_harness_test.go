@@ -276,7 +276,8 @@ func (t *treated) examinedBy(
 ) uuid.UUID {
 	earlier := t.db.ClinicalRecord.Query().Where(clinicalrecord.EpisodeIDEQ(t.episode)).CountX(ctx)
 	record := t.db.ClinicalRecord.Create().SetEpisodeID(t.episode).SetVersionNo(earlier + 1).SetDiagnosis("Nhồi máu não").
-		SetIsStroke(true).SetIsNewStrokeSuspected(isNewStrokeSuspected).SetIsOutpatientFit(!isNewStrokeSuspected).
+		SetIsStroke(true).SetOnsetAt(t.clinic.Now().AddDate(0, 0, -30)).SetStrokeType("ischemic").SetAffectedSide("left").
+		SetIsNewStrokeSuspected(isNewStrokeSuspected).SetIsOutpatientFit(!isNewStrokeSuspected).
 		SetCreatedBy(who.id).SetRecordedAt(t.clinic.Now()).SaveX(ctx).ID
 	t.db.StageAssessment.Create().SetEpisodeID(t.episode).SetClinicalRecordID(record).SetClinicalStage(stage).
 		SetClinicalStageStatus(status).SetCreatedBy(who.id).SetRecordedAt(t.clinic.Now()).ExecX(ctx)

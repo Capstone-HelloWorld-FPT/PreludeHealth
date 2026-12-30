@@ -50,7 +50,7 @@
 
 ## ADR-12: Quyền trên người bệnh cần cả permission và quan hệ
 - **Bối cảnh**: PR 9 (backend Rust) dựa vào tên role và một Trưởng khoa cố định. Backend này chỉ có permission (ADR-01), nhưng permission đơn thuần sẽ mở hồ sơ của mọi người bệnh.
-- **Quyết định**: `care.Clinic.Require` kiểm tra permission cùng quan hệ hiện tại với người bệnh. Mỗi quyền của Trưởng khoa là một permission riêng, thông báo gửi cho mọi người có quyền đó. `SUPER_ADMINS` xem được mọi hồ sơ, nhưng mỗi lần xem được ghi lại.
+- **Quyết định**: `care.Clinic.Require` kiểm tra permission cùng quan hệ hiện tại với người bệnh. Mỗi quyền của Trưởng khoa là một permission riêng, thông báo gửi cho mọi người có quyền đó. `SUPER_ADMINS` xem được mọi hồ sơ, nhưng mỗi lần xem được ghi lại. Riêng bản nháp lộ trình thì không (SRS, BR-63-01 và BR-64-01): chỉ bác sĩ chính xem, soạn và duyệt.
 - **Hệ quả**: Người có liên quan không tự duyệt yêu cầu của mình, trừ khi không còn ai khác có quyền. Quan hệ được đọc lại ở mỗi request, không cache. KTV chỉ lượng giá là quan hệ riêng, không phải KTV điều trị: mỗi nơi muốn cho họ vào phải ghi rõ, nên phần mới mặc định đóng với họ.
 
 ## ADR-13: Phần chưa xây dựng là interface trả 503

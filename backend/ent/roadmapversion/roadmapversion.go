@@ -54,6 +54,10 @@ const (
 	FieldReviewedAt = "reviewed_at"
 	// FieldRemindersSent holds the string denoting the reminders_sent field in the database.
 	FieldRemindersSent = "reminders_sent"
+	// FieldExerciseGroups holds the string denoting the exercise_groups field in the database.
+	FieldExerciseGroups = "exercise_groups"
+	// FieldWaitingSince holds the string denoting the waiting_since field in the database.
+	FieldWaitingSince = "waiting_since"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
 	// EdgeEpisode holds the string denoting the episode edge name in mutations.
@@ -151,6 +155,8 @@ var Columns = []string{
 	FieldReviewNote,
 	FieldReviewedAt,
 	FieldRemindersSent,
+	FieldExerciseGroups,
+	FieldWaitingSince,
 	FieldCreatedAt,
 }
 
@@ -183,11 +189,12 @@ const DefaultStatus = StatusDraft
 
 // Status values.
 const (
-	StatusDraft    Status = "draft"
-	StatusApproved Status = "approved"
-	StatusRejected Status = "rejected"
-	StatusOutdated Status = "outdated"
-	StatusArchived Status = "archived"
+	StatusDraft      Status = "draft"
+	StatusApproved   Status = "approved"
+	StatusRejected   Status = "rejected"
+	StatusOutdated   Status = "outdated"
+	StatusArchived   Status = "archived"
+	StatusSuperseded Status = "superseded"
 )
 
 func (s Status) String() string {
@@ -197,7 +204,7 @@ func (s Status) String() string {
 // StatusValidator is a validator for the "status" field enum values. It is called by the builders before save.
 func StatusValidator(s Status) error {
 	switch s {
-	case StatusDraft, StatusApproved, StatusRejected, StatusOutdated, StatusArchived:
+	case StatusDraft, StatusApproved, StatusRejected, StatusOutdated, StatusArchived, StatusSuperseded:
 		return nil
 	default:
 		return fmt.Errorf("roadmapversion: invalid enum value for status field: %q", s)
@@ -331,6 +338,11 @@ func ByReviewedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByRemindersSent orders the results by the reminders_sent field.
 func ByRemindersSent(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRemindersSent, opts...).ToFunc()
+}
+
+// ByWaitingSince orders the results by the waiting_since field.
+func ByWaitingSince(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWaitingSince, opts...).ToFunc()
 }
 
 // ByCreatedAt orders the results by the created_at field.

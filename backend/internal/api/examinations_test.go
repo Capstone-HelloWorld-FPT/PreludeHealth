@@ -19,8 +19,8 @@ func (t *treated) examination(change M) M {
 	body := M{
 		"client_key": uuid.New(), "diagnosis": "Nhồi máu não", "is_stroke": true, "onset_at": t.clinic.Now().AddDate(0, 0, -30),
 		"stroke_type": "ischemic", "affected_side": "left", "clinical_stage": "spastic", "stage_reason": "Trương lực cơ tăng",
-		"is_new_stroke_suspected": false,
-		"findings":                []M{{"factor_code": "can_sit", "answer": "yes"}},
+		"is_new_stroke_suspected": false, "barthel": 50,
+		"findings": []M{{"factor_code": "can_sit", "answer": "yes"}},
 	}
 	for key, value := range change {
 		if value == nil {
@@ -87,7 +87,7 @@ func TestAnExaminationMustBeComplete(t *testing.T) {
 	}
 	for _, wrong := range []M{
 		{"onset_at": a.clinic.Now().Add(time.Hour)}, {"nihss": 43}, {"mrs": 7}, {"barthel": 52}, {"diagnosis": " "},
-		{"stage_reason": " "}, {"barthel": 50, "fim": 17}, {"barthel": 50, "fim": 127}, {"fim": 80},
+		{"stage_reason": " "}, {"barthel": 50, "fim": 17}, {"barthel": 50, "fim": 127}, {"barthel": nil, "fim": 80},
 		{"time_stage_override": "chronic"}, {"time_stage_override": "hyperacute", "time_stage_reason": "Ghi đè"},
 		{"is_stroke": false, "time_stage_override": "chronic", "time_stage_reason": "Ghi đè"},
 		{"findings": []M{{"factor_code": "can_sit", "answer": "yes"}, {"factor_code": "can_sit", "answer": "no"}}},

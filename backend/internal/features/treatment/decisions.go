@@ -12,10 +12,6 @@ import (
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/exerciselock"
-	"preludehealth/backend/ent/guideline"
-	"preludehealth/backend/ent/guidelinechunk"
-	"preludehealth/backend/ent/guidelinerelation"
-	"preludehealth/backend/ent/guidelinerevision"
 	"preludehealth/backend/ent/roadmapcitation"
 	"preludehealth/backend/ent/roadmapitem"
 	"preludehealth/backend/ent/roadmapversion"
@@ -33,7 +29,7 @@ type DecisionInput struct {
 }
 
 func (f *Feature) decide(ctx context.Context, acc *ent.Account, in *DecisionInput) (*rest.Body[roadmapBody], error) {
-	actor, cs, _, err := f.openVersion(ctx, acc, in.ID.ID, approver)
+	actor, cs, _, err := f.openDraftVersion(ctx, acc, in.ID.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -49,7 +45,7 @@ func (f *Feature) decide(ctx context.Context, acc *ent.Account, in *DecisionInpu
 	if err != nil {
 		return nil, err
 	}
-	return f.showRoadmap(ctx, in.ID.ID)
+	return f.showRoadmap(ctx, actor, in.ID.ID)
 }
 
 func (f *Feature) reject(ctx context.Context, actor care.Actor, cs *care.Case, id uuid.UUID, reason string) error {
@@ -179,17 +175,8 @@ func (f *Feature) areSourcesInUse(ctx context.Context, db *ent.Client, items []*
 	if len(passages) == 0 {
 		return true, nil
 	}
-	inForce := guideline.EffectiveOnLTE(f.Today())
-	inUse, err := db.GuidelineChunk.Query().Where(
-		guidelinechunk.IDIn(slices.Collect(maps.Keys(passages))...),
-		guidelinechunk.HasRevisionWith(
-			guidelinerevision.StatusEQ(guidelinerevision.StatusPublished),
-			guidelinerevision.HasGuidelineWith(inForce, guideline.Not(guideline.HasReplacedOrAmendedByWith(
-				guidelinerelation.KindEQ(guidelinerelation.KindReplaces), guidelinerelation.HasGuidelineWith(inForce),
-			))),
-		),
-	).Count(ctx)
-	return inUse == len(passages), err
+	inForce, err := f.passagesInForce(ctx, db, slices.Collect(maps.Keys(passages))...)
+	return len(inForce) == len(passages), err
 }
 
 // checkItems groups every exercise again and refuses the first one that may not be approved.
@@ -218,12 +205,17 @@ func (f *Feature) checkItems(ctx context.Context, db *ent.Client, examination *e
 		if err != nil {
 			return err
 		}
+		if fit.NeedsSelfCheck && !item.IsSelfChecked {
+			return refuseItem("self_check_missing", "Hãy ghi đã tự kiểm chống chỉ định cho bài: %s.", item)
+		}
 		if err := checkWrittenParts(item, group, isCautionHomeOK); err != nil {
 			return err
 		}
-		update := item.Update().SetFitGroup(group).ClearGroupReason()
+		update := item.Update().SetFitGroup(group)
 		if len(fit.Reasons) > 0 {
 			update.SetGroupReason(strings.Join(fit.Reasons, "\n"))
+		} else {
+			update.ClearGroupReason()
 		}
 		if items[i], err = update.Save(ctx); err != nil {
 			return err

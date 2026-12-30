@@ -142,14 +142,13 @@ func TestADoctorDraftsFromTheExercisesThatSuit(t *testing.T) {
 	passage, _ := a.passage()
 	item := everyDay(of["34"])
 	item["passage_ids"] = []int64{passage}
-	items := "/api/roadmap-versions/" + draft.String() + "/items"
-	p.put(p.doctor, items, M{"items": []M{item, everyDay(of["35"])}}).want(200).has("roadmap.items", 2).
-		is("roadmap.items.0.dose", "3 x 10").has("roadmap.items.0.citations", 1)
+	draft = p.put(p.doctor, itemsPath(draft), M{"items": []M{item, everyDay(of["35"])}}).want(200).has("roadmap.items", 2).
+		is("roadmap.items.0.dose", "3 x 10").has("roadmap.items.0.citations", 1).id("roadmap.id")
 	p.approve(draft).want(200)
-	p.send("PUT", items, p.doctor.token, M{"items": []M{item}}).want(409)
+	p.send("PUT", itemsPath(draft), p.doctor.token, M{"items": []M{item}}).want(409)
 
 	item["dose"] = "4 x 10"
-	second := p.post(p.doctor, path, p.newDraft(item, everyDay(of["35"]))).want(201).is("roadmap.version_no", 2).id("roadmap.id")
+	second := p.post(p.doctor, path, p.newDraft(item, everyDay(of["35"]))).want(201).is("roadmap.version_no", 3).id("roadmap.id")
 	p.get(p.doctor, "/api/roadmap-versions/"+second.String()).want(200).has("changes_from_current.changed", 1).
 		has("changes_from_current.added", 0)
 }

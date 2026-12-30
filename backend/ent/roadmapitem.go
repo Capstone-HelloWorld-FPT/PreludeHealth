@@ -46,6 +46,8 @@ type RoadmapItem struct {
 	GroupReason *string `json:"group_reason,omitempty"`
 	// SafetyNote holds the value of the "safety_note" field.
 	SafetyNote *string `json:"safety_note,omitempty"`
+	// IsSelfChecked holds the value of the "is_self_checked" field.
+	IsSelfChecked bool `json:"is_self_checked,omitempty"`
 	// IsHome holds the value of the "is_home" field.
 	IsHome bool `json:"is_home,omitempty"`
 	// HomeDays holds the value of the "home_days" field.
@@ -102,7 +104,7 @@ func (*RoadmapItem) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case roadmapitem.FieldHomeDays:
 			values[i] = new([]byte)
-		case roadmapitem.FieldIsHome:
+		case roadmapitem.FieldIsSelfChecked, roadmapitem.FieldIsHome:
 			values[i] = new(sql.NullBool)
 		case roadmapitem.FieldPosition, roadmapitem.FieldHomeTimesPerDay:
 			values[i] = new(sql.NullInt64)
@@ -214,6 +216,12 @@ func (_m *RoadmapItem) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.SafetyNote = new(string)
 				*_m.SafetyNote = value.String
+			}
+		case roadmapitem.FieldIsSelfChecked:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field is_self_checked", values[i])
+			} else if value.Valid {
+				_m.IsSelfChecked = value.Bool
 			}
 		case roadmapitem.FieldIsHome:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -346,6 +354,9 @@ func (_m *RoadmapItem) String() string {
 		builder.WriteString("safety_note=")
 		builder.WriteString(*v)
 	}
+	builder.WriteString(", ")
+	builder.WriteString("is_self_checked=")
+	builder.WriteString(fmt.Sprintf("%v", _m.IsSelfChecked))
 	builder.WriteString(", ")
 	builder.WriteString("is_home=")
 	builder.WriteString(fmt.Sprintf("%v", _m.IsHome))

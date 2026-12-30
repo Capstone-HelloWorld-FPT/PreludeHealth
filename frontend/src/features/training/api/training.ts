@@ -40,12 +40,15 @@ export type RoadmapItem = {
   home_stop_when: string | null
   is_locked: boolean
   citations: Array<Citation>
+  is_doctor_added: boolean
+  is_self_checked: boolean
 }
 
 export type Roadmap = {
   id: string
   version_no: number
-  status: "draft" | "approved" | "rejected" | "outdated" | "archived"
+  status:
+    "draft" | "approved" | "rejected" | "outdated" | "archived" | "superseded"
   items: Array<RoadmapItem>
   needs_review_at: string | null
   paused_at: string | null
@@ -63,6 +66,16 @@ export type ExerciseOption = {
   group: "suitable" | "caution" | "missing_data" | "not_yet" | "locked"
   reasons: Array<string>
   not_stated: Array<"locks" | "cautions">
+  needs_self_check: boolean
+  prerequisites: Array<string>
+  step: number
+  has_order_basis: boolean
+}
+
+export type DraftOptions = {
+  missing: Array<{ code: string; message: string }>
+  options: Array<ExerciseOption>
+  carried_items: Array<RoadmapItem>
 }
 
 export type Result = {
@@ -149,9 +162,7 @@ export const trainingQueries = {
       retry,
       queryKey: [...homeKeys.all, "exercise-options", episodeId],
       queryFn: () =>
-        apiFetch<{ blocked: string | null; options: Array<ExerciseOption> }>(
-          `/api/episodes/${episodeId}/exercise-options`
-        ),
+        apiFetch<DraftOptions>(`/api/episodes/${episodeId}/exercise-options`),
     }),
   sources: (episodeId: string, techniqueIds: Array<string>) =>
     queryOptions({

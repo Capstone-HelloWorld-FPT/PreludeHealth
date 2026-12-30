@@ -10,11 +10,13 @@ import (
 	"preludehealth/backend/ent/clinicalrecord"
 	"preludehealth/backend/ent/predicate"
 	"preludehealth/backend/ent/roadmapversion"
+	"preludehealth/backend/ent/schema"
 	"preludehealth/backend/ent/treatmentepisode"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 )
@@ -390,6 +392,44 @@ func (_u *RoadmapVersionUpdate) AddRemindersSent(v int) *RoadmapVersionUpdate {
 	return _u
 }
 
+// SetExerciseGroups sets the "exercise_groups" field.
+func (_u *RoadmapVersionUpdate) SetExerciseGroups(v []schema.GroupedExercise) *RoadmapVersionUpdate {
+	_u.mutation.SetExerciseGroups(v)
+	return _u
+}
+
+// AppendExerciseGroups appends value to the "exercise_groups" field.
+func (_u *RoadmapVersionUpdate) AppendExerciseGroups(v []schema.GroupedExercise) *RoadmapVersionUpdate {
+	_u.mutation.AppendExerciseGroups(v)
+	return _u
+}
+
+// ClearExerciseGroups clears the value of the "exercise_groups" field.
+func (_u *RoadmapVersionUpdate) ClearExerciseGroups() *RoadmapVersionUpdate {
+	_u.mutation.ClearExerciseGroups()
+	return _u
+}
+
+// SetWaitingSince sets the "waiting_since" field.
+func (_u *RoadmapVersionUpdate) SetWaitingSince(v time.Time) *RoadmapVersionUpdate {
+	_u.mutation.SetWaitingSince(v)
+	return _u
+}
+
+// SetNillableWaitingSince sets the "waiting_since" field if the given value is not nil.
+func (_u *RoadmapVersionUpdate) SetNillableWaitingSince(v *time.Time) *RoadmapVersionUpdate {
+	if v != nil {
+		_u.SetWaitingSince(*v)
+	}
+	return _u
+}
+
+// ClearWaitingSince clears the value of the "waiting_since" field.
+func (_u *RoadmapVersionUpdate) ClearWaitingSince() *RoadmapVersionUpdate {
+	_u.mutation.ClearWaitingSince()
+	return _u
+}
+
 // SetEpisode sets the "episode" edge to the TreatmentEpisode entity.
 func (_u *RoadmapVersionUpdate) SetEpisode(v *TreatmentEpisode) *RoadmapVersionUpdate {
 	return _u.SetEpisodeID(v.ID)
@@ -716,6 +756,23 @@ func (_u *RoadmapVersionUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if value, ok := _u.mutation.AddedRemindersSent(); ok {
 		_spec.AddField(roadmapversion.FieldRemindersSent, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.ExerciseGroups(); ok {
+		_spec.SetField(roadmapversion.FieldExerciseGroups, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedExerciseGroups(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, roadmapversion.FieldExerciseGroups, value)
+		})
+	}
+	if _u.mutation.ExerciseGroupsCleared() {
+		_spec.ClearField(roadmapversion.FieldExerciseGroups, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.WaitingSince(); ok {
+		_spec.SetField(roadmapversion.FieldWaitingSince, field.TypeTime, value)
+	}
+	if _u.mutation.WaitingSinceCleared() {
+		_spec.ClearField(roadmapversion.FieldWaitingSince, field.TypeTime)
 	}
 	if _u.mutation.EpisodeCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1388,6 +1445,44 @@ func (_u *RoadmapVersionUpdateOne) AddRemindersSent(v int) *RoadmapVersionUpdate
 	return _u
 }
 
+// SetExerciseGroups sets the "exercise_groups" field.
+func (_u *RoadmapVersionUpdateOne) SetExerciseGroups(v []schema.GroupedExercise) *RoadmapVersionUpdateOne {
+	_u.mutation.SetExerciseGroups(v)
+	return _u
+}
+
+// AppendExerciseGroups appends value to the "exercise_groups" field.
+func (_u *RoadmapVersionUpdateOne) AppendExerciseGroups(v []schema.GroupedExercise) *RoadmapVersionUpdateOne {
+	_u.mutation.AppendExerciseGroups(v)
+	return _u
+}
+
+// ClearExerciseGroups clears the value of the "exercise_groups" field.
+func (_u *RoadmapVersionUpdateOne) ClearExerciseGroups() *RoadmapVersionUpdateOne {
+	_u.mutation.ClearExerciseGroups()
+	return _u
+}
+
+// SetWaitingSince sets the "waiting_since" field.
+func (_u *RoadmapVersionUpdateOne) SetWaitingSince(v time.Time) *RoadmapVersionUpdateOne {
+	_u.mutation.SetWaitingSince(v)
+	return _u
+}
+
+// SetNillableWaitingSince sets the "waiting_since" field if the given value is not nil.
+func (_u *RoadmapVersionUpdateOne) SetNillableWaitingSince(v *time.Time) *RoadmapVersionUpdateOne {
+	if v != nil {
+		_u.SetWaitingSince(*v)
+	}
+	return _u
+}
+
+// ClearWaitingSince clears the value of the "waiting_since" field.
+func (_u *RoadmapVersionUpdateOne) ClearWaitingSince() *RoadmapVersionUpdateOne {
+	_u.mutation.ClearWaitingSince()
+	return _u
+}
+
 // SetEpisode sets the "episode" edge to the TreatmentEpisode entity.
 func (_u *RoadmapVersionUpdateOne) SetEpisode(v *TreatmentEpisode) *RoadmapVersionUpdateOne {
 	return _u.SetEpisodeID(v.ID)
@@ -1744,6 +1839,23 @@ func (_u *RoadmapVersionUpdateOne) sqlSave(ctx context.Context) (_node *RoadmapV
 	}
 	if value, ok := _u.mutation.AddedRemindersSent(); ok {
 		_spec.AddField(roadmapversion.FieldRemindersSent, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.ExerciseGroups(); ok {
+		_spec.SetField(roadmapversion.FieldExerciseGroups, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedExerciseGroups(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, roadmapversion.FieldExerciseGroups, value)
+		})
+	}
+	if _u.mutation.ExerciseGroupsCleared() {
+		_spec.ClearField(roadmapversion.FieldExerciseGroups, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.WaitingSince(); ok {
+		_spec.SetField(roadmapversion.FieldWaitingSince, field.TypeTime, value)
+	}
+	if _u.mutation.WaitingSinceCleared() {
+		_spec.ClearField(roadmapversion.FieldWaitingSince, field.TypeTime)
 	}
 	if _u.mutation.EpisodeCleared() {
 		edge := &sqlgraph.EdgeSpec{

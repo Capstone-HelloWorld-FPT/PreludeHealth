@@ -175,6 +175,20 @@ func (_c *RoadmapItemCreate) SetNillableSafetyNote(v *string) *RoadmapItemCreate
 	return _c
 }
 
+// SetIsSelfChecked sets the "is_self_checked" field.
+func (_c *RoadmapItemCreate) SetIsSelfChecked(v bool) *RoadmapItemCreate {
+	_c.mutation.SetIsSelfChecked(v)
+	return _c
+}
+
+// SetNillableIsSelfChecked sets the "is_self_checked" field if the given value is not nil.
+func (_c *RoadmapItemCreate) SetNillableIsSelfChecked(v *bool) *RoadmapItemCreate {
+	if v != nil {
+		_c.SetIsSelfChecked(*v)
+	}
+	return _c
+}
+
 // SetIsHome sets the "is_home" field.
 func (_c *RoadmapItemCreate) SetIsHome(v bool) *RoadmapItemCreate {
 	_c.mutation.SetIsHome(v)
@@ -308,6 +322,10 @@ func (_c *RoadmapItemCreate) defaults() {
 		v := roadmapitem.DefaultOrigin
 		_c.mutation.SetOrigin(v)
 	}
+	if _, ok := _c.mutation.IsSelfChecked(); !ok {
+		v := roadmapitem.DefaultIsSelfChecked
+		_c.mutation.SetIsSelfChecked(v)
+	}
 	if _, ok := _c.mutation.IsHome(); !ok {
 		v := roadmapitem.DefaultIsHome
 		_c.mutation.SetIsHome(v)
@@ -374,6 +392,9 @@ func (_c *RoadmapItemCreate) check() error {
 		if err := roadmapitem.FitGroupValidator(v); err != nil {
 			return &ValidationError{Name: "fit_group", err: fmt.Errorf(`ent: validator failed for field "RoadmapItem.fit_group": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.IsSelfChecked(); !ok {
+		return &ValidationError{Name: "is_self_checked", err: errors.New(`ent: missing required field "RoadmapItem.is_self_checked"`)}
 	}
 	if _, ok := _c.mutation.IsHome(); !ok {
 		return &ValidationError{Name: "is_home", err: errors.New(`ent: missing required field "RoadmapItem.is_home"`)}
@@ -466,6 +487,10 @@ func (_c *RoadmapItemCreate) createSpec() (*RoadmapItem, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.SafetyNote(); ok {
 		_spec.SetField(roadmapitem.FieldSafetyNote, field.TypeString, value)
 		_node.SafetyNote = &value
+	}
+	if value, ok := _c.mutation.IsSelfChecked(); ok {
+		_spec.SetField(roadmapitem.FieldIsSelfChecked, field.TypeBool, value)
+		_node.IsSelfChecked = value
 	}
 	if value, ok := _c.mutation.IsHome(); ok {
 		_spec.SetField(roadmapitem.FieldIsHome, field.TypeBool, value)
@@ -768,6 +793,18 @@ func (u *RoadmapItemUpsert) UpdateSafetyNote() *RoadmapItemUpsert {
 // ClearSafetyNote clears the value of the "safety_note" field.
 func (u *RoadmapItemUpsert) ClearSafetyNote() *RoadmapItemUpsert {
 	u.SetNull(roadmapitem.FieldSafetyNote)
+	return u
+}
+
+// SetIsSelfChecked sets the "is_self_checked" field.
+func (u *RoadmapItemUpsert) SetIsSelfChecked(v bool) *RoadmapItemUpsert {
+	u.Set(roadmapitem.FieldIsSelfChecked, v)
+	return u
+}
+
+// UpdateIsSelfChecked sets the "is_self_checked" field to the value that was provided on create.
+func (u *RoadmapItemUpsert) UpdateIsSelfChecked() *RoadmapItemUpsert {
+	u.SetExcluded(roadmapitem.FieldIsSelfChecked)
 	return u
 }
 
@@ -1131,6 +1168,20 @@ func (u *RoadmapItemUpsertOne) UpdateSafetyNote() *RoadmapItemUpsertOne {
 func (u *RoadmapItemUpsertOne) ClearSafetyNote() *RoadmapItemUpsertOne {
 	return u.Update(func(s *RoadmapItemUpsert) {
 		s.ClearSafetyNote()
+	})
+}
+
+// SetIsSelfChecked sets the "is_self_checked" field.
+func (u *RoadmapItemUpsertOne) SetIsSelfChecked(v bool) *RoadmapItemUpsertOne {
+	return u.Update(func(s *RoadmapItemUpsert) {
+		s.SetIsSelfChecked(v)
+	})
+}
+
+// UpdateIsSelfChecked sets the "is_self_checked" field to the value that was provided on create.
+func (u *RoadmapItemUpsertOne) UpdateIsSelfChecked() *RoadmapItemUpsertOne {
+	return u.Update(func(s *RoadmapItemUpsert) {
+		s.UpdateIsSelfChecked()
 	})
 }
 
@@ -1675,6 +1726,20 @@ func (u *RoadmapItemUpsertBulk) UpdateSafetyNote() *RoadmapItemUpsertBulk {
 func (u *RoadmapItemUpsertBulk) ClearSafetyNote() *RoadmapItemUpsertBulk {
 	return u.Update(func(s *RoadmapItemUpsert) {
 		s.ClearSafetyNote()
+	})
+}
+
+// SetIsSelfChecked sets the "is_self_checked" field.
+func (u *RoadmapItemUpsertBulk) SetIsSelfChecked(v bool) *RoadmapItemUpsertBulk {
+	return u.Update(func(s *RoadmapItemUpsert) {
+		s.SetIsSelfChecked(v)
+	})
+}
+
+// UpdateIsSelfChecked sets the "is_self_checked" field to the value that was provided on create.
+func (u *RoadmapItemUpsertBulk) UpdateIsSelfChecked() *RoadmapItemUpsertBulk {
+	return u.Update(func(s *RoadmapItemUpsert) {
+		s.UpdateIsSelfChecked()
 	})
 }
 

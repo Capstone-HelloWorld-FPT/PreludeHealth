@@ -44,7 +44,7 @@ func (f *Feature) changeRunning(
 	if err != nil {
 		return nil, err
 	}
-	return f.showRoadmap(ctx, id)
+	return f.showRoadmap(ctx, actor, id)
 }
 
 func (f *Feature) pause(ctx context.Context, acc *ent.Account, in *ReasonInput) (*rest.Body[roadmapBody], error) {

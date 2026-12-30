@@ -12,6 +12,7 @@ import (
 	"preludehealth/backend/ent/roadmapcitation"
 	"preludehealth/backend/ent/roadmapitem"
 	"preludehealth/backend/ent/roadmapversion"
+	"preludehealth/backend/ent/schema"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rbac"
 	"preludehealth/backend/internal/platform/rest"
@@ -22,7 +23,7 @@ type RoadmapDTO struct {
 	ID               uuid.UUID        `json:"id"`
 	EpisodeID        uuid.UUID        `json:"episode_id"`
 	VersionNo        int              `json:"version_no"`
-	Status           string           `json:"status" enum:"draft,approved,rejected,outdated,archived"`
+	Status           string           `json:"status" enum:"draft,approved,rejected,outdated,archived,superseded" doc:"Superseded: the draft was saved again, as a later version"`
 	Source           string           `json:"source" enum:"doctor,ai"`
 	BasedOnVersionID *uuid.UUID       `json:"based_on_version_id"`
 	ExaminationID    uuid.UUID        `json:"examination_id"`
@@ -33,6 +34,9 @@ type RoadmapDTO struct {
 	CreatedAt        time.Time        `json:"created_at"`
 	ApprovedBy       *care.AccountRef `json:"approved_by"`
 	ApprovedAt       *time.Time       `json:"approved_at"`
+
+	ExerciseGroups []schema.GroupedExercise `json:"exercise_groups,omitempty" doc:"Every exercise and its group when this was drafted. Only for the main doctor, and not in a list of versions"`
+	OrderWarnings  []string                 `json:"order_warnings,omitzero" doc:"Pairs of exercises the wrong way round. Shown and left out like exercise_groups"`
 }
 
 type ItemDTO struct {
@@ -55,6 +59,8 @@ type ItemDTO struct {
 	HomeStopWhen    *string       `json:"home_stop_when"`
 	IsLocked        bool          `json:"is_locked"`
 	Citations       []CitationDTO `json:"citations"`
+	IsDoctorAdded   bool          `json:"is_doctor_added" doc:"Chosen by the doctor without a passage of a guideline"`
+	IsSelfChecked   bool          `json:"is_self_checked" doc:"The doctor checked by hand what stands against it"`
 }
 
 type CitationDTO struct {
@@ -71,7 +77,7 @@ type roadmapBody struct {
 }
 
 // showRoadmap reads the version again, so the answer to a change equals the next read.
-func (f *Feature) showRoadmap(ctx context.Context, id uuid.UUID) (*rest.Body[roadmapBody], error) {
+func (f *Feature) showRoadmap(ctx context.Context, actor care.Actor, id uuid.UUID) (*rest.Body[roadmapBody], error) {
 	version, err := f.DB.RoadmapVersion.Query().Where(roadmapversion.IDEQ(id)).WithApprover().Only(ctx)
 	if err != nil {
 		return nil, err
@@ -80,7 +86,23 @@ func (f *Feature) showRoadmap(ctx context.Context, id uuid.UUID) (*rest.Body[roa
 	if err != nil {
 		return nil, err
 	}
+	if err := f.addGroups(ctx, actor, version, &dto); err != nil {
+		return nil, err
+	}
 	return rest.OK(roadmapBody{dto})
+}
+
+func (f *Feature) addGroups(ctx context.Context, actor care.Actor, version *ent.RoadmapVersion, dto *RoadmapDTO) error {
+	if !seesDrafts(actor) {
+		return nil
+	}
+	items, err := itemsOf(ctx, f.DB, version.ID)
+	if err != nil {
+		return err
+	}
+	dto.ExerciseGroups = version.ExerciseGroups
+	dto.OrderWarnings = orderOfGroups(version.ExerciseGroups).warnings(items)
+	return nil
 }
 
 // toDTO needs the approver loaded.
@@ -148,6 +170,7 @@ func (f *Feature) itemDTOs(ctx context.Context, v *ent.RoadmapVersion) ([]ItemDT
 			IsHome: limits.allowAtHome(item), HomeDays: item.HomeDays, HomeTimesPerDay: item.HomeTimesPerDay,
 			HomeSupport: item.HomeSupport, HomeStopWhen: item.HomeStopWhen,
 			IsLocked: limits.locked[item.ID], Citations: citations[item.ID],
+			IsDoctorAdded: len(citations[item.ID]) == 0, IsSelfChecked: item.IsSelfChecked,
 		}
 		if out[i].Citations == nil {
 			out[i].Citations = []CitationDTO{}
@@ -252,9 +275,11 @@ var versionReaders = []care.Party{
 	{Relation: care.Staff, Permission: rbac.RoadmapsViewAll},
 }
 
+func seesDrafts(actor care.Actor) bool { return actor.Is(care.MainDoctor) && !actor.IsOutsider }
+
 // mayRead: only the main doctor sees what is still being decided or was turned down.
 func mayRead(actor care.Actor, v *ent.RoadmapVersion) bool {
-	return actor.Is(care.MainDoctor) || v.Status == roadmapversion.StatusApproved || v.Status == roadmapversion.StatusArchived
+	return seesDrafts(actor) || v.Status == roadmapversion.StatusApproved || v.Status == roadmapversion.StatusArchived
 }
 
 type versionsBody struct {
@@ -325,6 +350,9 @@ func (f *Feature) version(ctx context.Context, acc *ent.Account, in *rest.ID) (*
 		out.TreatmentConsent = &dto
 	}
 	if out.Version, err = f.toDTO(ctx, version); err != nil {
+		return nil, err
+	}
+	if err := f.addGroups(ctx, actor, version, &out.Version); err != nil {
 		return nil, err
 	}
 	return rest.OK(out)
