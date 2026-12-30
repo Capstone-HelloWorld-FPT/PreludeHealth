@@ -1,5 +1,27 @@
 import type { UIMessage } from "ai"
 
+import type { Symptom } from "@/features/home"
+
+export type AskedPatient = {
+  id: string
+  full_name: string
+  may_ask_about: boolean
+  reason: "not_agreed" | "not_shared" | null
+  groups: Array<string>
+}
+
+export type Availability = {
+  may_ask: boolean
+  reason: "ai_off" | "not_agreed" | "not_allowed" | null
+  patients: Array<AskedPatient>
+}
+
+export type EmergencySignOutcome = {
+  guidance: "call_113"
+  alert: "sent" | "not_needed" | "choose_patient" | "no_episode"
+  patients: Array<{ id: string; full_name: string }>
+}
+
 /** A part of a published guideline that a search found. */
 export interface Passage {
   /** What replies cite, such as `[k2f9c]`. */
@@ -19,7 +41,9 @@ export type ChatMessage = UIMessage<
     /** Whether the finished reply cites passages it found, and only those. */
     supported: boolean
   },
-  never,
+  {
+    emergencySign: { symptoms: Array<Symptom> }
+  },
   {
     searchGuidelines: {
       input: { query: string }

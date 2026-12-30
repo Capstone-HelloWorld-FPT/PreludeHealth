@@ -21,6 +21,8 @@ const (
 	FieldQuote = "quote"
 	// FieldPage holds the string denoting the page field in the database.
 	FieldPage = "page"
+	// FieldInactiveSince holds the string denoting the inactive_since field in the database.
+	FieldInactiveSince = "inactive_since"
 	// EdgeRoadmapItem holds the string denoting the roadmap_item edge name in mutations.
 	EdgeRoadmapItem = "roadmap_item"
 	// EdgePassage holds the string denoting the passage edge name in mutations.
@@ -50,6 +52,7 @@ var Columns = []string{
 	FieldGuidelineChunkID,
 	FieldQuote,
 	FieldPage,
+	FieldInactiveSince,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -93,6 +96,11 @@ func ByQuote(opts ...sql.OrderTermOption) OrderOption {
 // ByPage orders the results by the page field.
 func ByPage(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPage, opts...).ToFunc()
+}
+
+// ByInactiveSince orders the results by the inactive_since field.
+func ByInactiveSince(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldInactiveSince, opts...).ToFunc()
 }
 
 // ByRoadmapItemField orders the results by roadmap_item field.

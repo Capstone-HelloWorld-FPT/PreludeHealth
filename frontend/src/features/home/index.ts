@@ -52,6 +52,7 @@ export type {
   Limb,
   Person,
   StrokeType,
+  Symptom,
   TherapyOrder,
   TimeStage,
   ToldVia,

@@ -8,6 +8,9 @@ import (
 )
 
 var parts = map[string]func(config.Config, *care.Ports){
+	config.DemoCaregivers: func(cfg config.Config, ports *care.Ports) {
+		ports.Caregivers = Caregivers{Ports: ports, Links: cfg.DemoCaregiverLinks}
+	},
 	config.DemoDaysOff: func(_ config.Config, ports *care.Ports) { ports.DaysOff = DaysOff{} },
 	config.DemoConsents: func(cfg config.Config, ports *care.Ports) {
 		ports.Consents = Consents{

@@ -536,6 +536,26 @@ func ClosedAtNotNil() predicate.Alert {
 	return predicate.Alert(sql.FieldNotNull(FieldClosedAt))
 }
 
+// SourceEQ applies the EQ predicate on the "source" field.
+func SourceEQ(v Source) predicate.Alert {
+	return predicate.Alert(sql.FieldEQ(FieldSource, v))
+}
+
+// SourceNEQ applies the NEQ predicate on the "source" field.
+func SourceNEQ(v Source) predicate.Alert {
+	return predicate.Alert(sql.FieldNEQ(FieldSource, v))
+}
+
+// SourceIn applies the In predicate on the "source" field.
+func SourceIn(vs ...Source) predicate.Alert {
+	return predicate.Alert(sql.FieldIn(FieldSource, vs...))
+}
+
+// SourceNotIn applies the NotIn predicate on the "source" field.
+func SourceNotIn(vs ...Source) predicate.Alert {
+	return predicate.Alert(sql.FieldNotIn(FieldSource, vs...))
+}
+
 // HasEpisode applies the HasEdge predicate on the "episode" edge.
 func HasEpisode() predicate.Alert {
 	return predicate.Alert(func(s *sql.Selector) {

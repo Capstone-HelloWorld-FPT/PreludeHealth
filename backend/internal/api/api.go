@@ -104,8 +104,9 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 	(&auditlogs.Feature{DB: client, Checker: checker}).Register(authed)
 	(&roles.Feature{DB: client, Checker: checker}).Register(authed)
 	(&accounts.Feature{DB: client, Checker: checker}).Register(authed)
-	(&guidelines.Feature{DB: client, Checker: checker, Files: s3}).Register(authed, mux, authenticator)
-	(&documents.Feature{DB: client, Checker: checker, Files: s3, CanProcess: cfg.AIAPIKey != ""}).Register(authed, mux, authenticator)
+	library := &guidelines.Feature{DB: client, Checker: checker, Files: s3, OnChange: SourceWatcher(clinic)}
+	library.Register(authed, mux, authenticator)
+	(&documents.Feature{DB: client, Checker: checker, Files: s3, CanProcess: cfg.MayCallAI(cfg.OCRModel)}).Register(authed, mux, authenticator)
 
 	(&clinicsettings.Feature{Clinic: clinic}).Register(authed)
 	(&notifications.Feature{DB: client, Now: clinic.Now}).Register(authed)
@@ -118,7 +119,8 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 	(&uploads.Feature{Clinic: clinic, Bucket: s3}).Register(mux, authenticator)
 	searcher := &guidelines.Searcher{DB: client, Embedder: embedder}
 	treating := &treatment.Feature{Clinic: clinic}
-	if cfg.AIAPIKey != "" {
+	maySearchByMeaning := cfg.MayCallAI(cfg.EmbeddingsModel)
+	if maySearchByMeaning {
 		treating.Library = searcher
 	}
 	treating.Register(authed)
@@ -127,15 +129,17 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 	(&staffing.Feature{Clinic: clinic, Bookings: visits, Treatment: treating}).Register(authed)
 
 	assistant := &chat.Feature{
+		Clinic:   clinic,
 		Checker:  checker,
 		Limiter:  limiter,
 		Searcher: searcher,
 	}
-	if cfg.AIAPIKey != "" {
+	if maySearchByMeaning && cfg.MayCallAI(cfg.ChatModel) {
 		assistant.Model = anthropic.New(cfg.AIAPIKey, cfg.ChatModel,
 			anthropic.WithRequestOptions(option.WithBaseURL(cfg.AIBaseURL)))
 	}
 	assistant.Register(mux, authenticator)
+	assistant.RegisterAPI(authed)
 
 	return mux, humaAPI
 }

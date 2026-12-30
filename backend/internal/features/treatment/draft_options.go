@@ -204,6 +204,7 @@ func (f *Feature) sources(ctx context.Context, acc *ent.Account, in *SourcesInpu
 			if len(source.Citations) < 2 && strings.Contains(text, name) {
 				page := passage.FirstPage
 				source.Citations = append(source.Citations, CitationDTO{
+					IsInForce: true,
 					PassageID: passage.ChunkID, DocumentTitle: passage.Title, DocumentNumber: passage.DocumentNumber,
 					Heading: passage.Heading, Quote: quoteOf(passage.Content), Page: &page,
 				})

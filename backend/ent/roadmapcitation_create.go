@@ -9,6 +9,7 @@ import (
 	"preludehealth/backend/ent/guidelinechunk"
 	"preludehealth/backend/ent/roadmapcitation"
 	"preludehealth/backend/ent/roadmapitem"
+	"time"
 
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
@@ -53,6 +54,20 @@ func (_c *RoadmapCitationCreate) SetPage(v int) *RoadmapCitationCreate {
 func (_c *RoadmapCitationCreate) SetNillablePage(v *int) *RoadmapCitationCreate {
 	if v != nil {
 		_c.SetPage(*v)
+	}
+	return _c
+}
+
+// SetInactiveSince sets the "inactive_since" field.
+func (_c *RoadmapCitationCreate) SetInactiveSince(v time.Time) *RoadmapCitationCreate {
+	_c.mutation.SetInactiveSince(v)
+	return _c
+}
+
+// SetNillableInactiveSince sets the "inactive_since" field if the given value is not nil.
+func (_c *RoadmapCitationCreate) SetNillableInactiveSince(v *time.Time) *RoadmapCitationCreate {
+	if v != nil {
+		_c.SetInactiveSince(*v)
 	}
 	return _c
 }
@@ -188,6 +203,10 @@ func (_c *RoadmapCitationCreate) createSpec() (*RoadmapCitation, *sqlgraph.Creat
 	if value, ok := _c.mutation.Page(); ok {
 		_spec.SetField(roadmapcitation.FieldPage, field.TypeInt, value)
 		_node.Page = &value
+	}
+	if value, ok := _c.mutation.InactiveSince(); ok {
+		_spec.SetField(roadmapcitation.FieldInactiveSince, field.TypeTime, value)
+		_node.InactiveSince = &value
 	}
 	if nodes := _c.mutation.RoadmapItemIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -335,6 +354,24 @@ func (u *RoadmapCitationUpsert) ClearPage() *RoadmapCitationUpsert {
 	return u
 }
 
+// SetInactiveSince sets the "inactive_since" field.
+func (u *RoadmapCitationUpsert) SetInactiveSince(v time.Time) *RoadmapCitationUpsert {
+	u.Set(roadmapcitation.FieldInactiveSince, v)
+	return u
+}
+
+// UpdateInactiveSince sets the "inactive_since" field to the value that was provided on create.
+func (u *RoadmapCitationUpsert) UpdateInactiveSince() *RoadmapCitationUpsert {
+	u.SetExcluded(roadmapcitation.FieldInactiveSince)
+	return u
+}
+
+// ClearInactiveSince clears the value of the "inactive_since" field.
+func (u *RoadmapCitationUpsert) ClearInactiveSince() *RoadmapCitationUpsert {
+	u.SetNull(roadmapcitation.FieldInactiveSince)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -450,6 +487,27 @@ func (u *RoadmapCitationUpsertOne) UpdatePage() *RoadmapCitationUpsertOne {
 func (u *RoadmapCitationUpsertOne) ClearPage() *RoadmapCitationUpsertOne {
 	return u.Update(func(s *RoadmapCitationUpsert) {
 		s.ClearPage()
+	})
+}
+
+// SetInactiveSince sets the "inactive_since" field.
+func (u *RoadmapCitationUpsertOne) SetInactiveSince(v time.Time) *RoadmapCitationUpsertOne {
+	return u.Update(func(s *RoadmapCitationUpsert) {
+		s.SetInactiveSince(v)
+	})
+}
+
+// UpdateInactiveSince sets the "inactive_since" field to the value that was provided on create.
+func (u *RoadmapCitationUpsertOne) UpdateInactiveSince() *RoadmapCitationUpsertOne {
+	return u.Update(func(s *RoadmapCitationUpsert) {
+		s.UpdateInactiveSince()
+	})
+}
+
+// ClearInactiveSince clears the value of the "inactive_since" field.
+func (u *RoadmapCitationUpsertOne) ClearInactiveSince() *RoadmapCitationUpsertOne {
+	return u.Update(func(s *RoadmapCitationUpsert) {
+		s.ClearInactiveSince()
 	})
 }
 
@@ -735,6 +793,27 @@ func (u *RoadmapCitationUpsertBulk) UpdatePage() *RoadmapCitationUpsertBulk {
 func (u *RoadmapCitationUpsertBulk) ClearPage() *RoadmapCitationUpsertBulk {
 	return u.Update(func(s *RoadmapCitationUpsert) {
 		s.ClearPage()
+	})
+}
+
+// SetInactiveSince sets the "inactive_since" field.
+func (u *RoadmapCitationUpsertBulk) SetInactiveSince(v time.Time) *RoadmapCitationUpsertBulk {
+	return u.Update(func(s *RoadmapCitationUpsert) {
+		s.SetInactiveSince(v)
+	})
+}
+
+// UpdateInactiveSince sets the "inactive_since" field to the value that was provided on create.
+func (u *RoadmapCitationUpsertBulk) UpdateInactiveSince() *RoadmapCitationUpsertBulk {
+	return u.Update(func(s *RoadmapCitationUpsert) {
+		s.UpdateInactiveSince()
+	})
+}
+
+// ClearInactiveSince clears the value of the "inactive_since" field.
+func (u *RoadmapCitationUpsertBulk) ClearInactiveSince() *RoadmapCitationUpsertBulk {
+	return u.Update(func(s *RoadmapCitationUpsert) {
+		s.ClearInactiveSince()
 	})
 }
 

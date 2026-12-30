@@ -32,6 +32,7 @@ func ScheduleReminders(scheduler gocron.Scheduler, clinic *care.Clinic) error {
 		{"audit.write_pending", "* * * * *", clinic.WritePendingLog},
 		{"visits.check_planned", "0 * * * *", (&bookings.Feature{Clinic: clinic}).CheckPlanned},
 		{"patients.remind_turned_18", "0 * * * *", (&patients.Feature{Clinic: clinic}).RemindTurned18},
+		{"roadmaps.check_sources", "*/5 * * * *", (&treatment.Feature{Clinic: clinic}).UpdateSources},
 		{"complaints.remind", "0 * * * *", (&complaints.Feature{Clinic: clinic}).Remind},
 	} {
 		if _, err := scheduler.NewJob(gocron.CronJob(job.cron, false), gocron.NewTask(job.run), gocron.WithName(job.name)); err != nil {

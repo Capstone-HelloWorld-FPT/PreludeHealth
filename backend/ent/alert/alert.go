@@ -40,6 +40,8 @@ const (
 	FieldClosedBy = "closed_by"
 	// FieldClosedAt holds the string denoting the closed_at field in the database.
 	FieldClosedAt = "closed_at"
+	// FieldSource holds the string denoting the source field in the database.
+	FieldSource = "source"
 	// EdgeEpisode holds the string denoting the episode edge name in mutations.
 	EdgeEpisode = "episode"
 	// EdgeReporter holds the string denoting the reporter edge name in mutations.
@@ -86,6 +88,7 @@ var Columns = []string{
 	FieldOutcome,
 	FieldClosedBy,
 	FieldClosedAt,
+	FieldSource,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -127,6 +130,32 @@ func LevelValidator(l Level) error {
 		return nil
 	default:
 		return fmt.Errorf("alert: invalid enum value for level field: %q", l)
+	}
+}
+
+// Source defines the type for the "source" enum field.
+type Source string
+
+// SourceApp is the default value of the Source enum.
+const DefaultSource = SourceApp
+
+// Source values.
+const (
+	SourceApp     Source = "app"
+	SourceChatbot Source = "chatbot"
+)
+
+func (s Source) String() string {
+	return string(s)
+}
+
+// SourceValidator is a validator for the "source" field enum values. It is called by the builders before save.
+func SourceValidator(s Source) error {
+	switch s {
+	case SourceApp, SourceChatbot:
+		return nil
+	default:
+		return fmt.Errorf("alert: invalid enum value for source field: %q", s)
 	}
 }
 
@@ -191,6 +220,11 @@ func ByClosedBy(opts ...sql.OrderTermOption) OrderOption {
 // ByClosedAt orders the results by the closed_at field.
 func ByClosedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldClosedAt, opts...).ToFunc()
+}
+
+// BySource orders the results by the source field.
+func BySource(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSource, opts...).ToFunc()
 }
 
 // ByEpisodeField orders the results by episode field.

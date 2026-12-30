@@ -2,6 +2,7 @@ package care
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -27,12 +28,24 @@ type Group string
 const (
 	ScheduleGroup Group = "schedule"
 	RoadmapGroup  Group = "roadmap"
+	ProgressGroup Group = "progress"
+	RecordGroup   Group = "record"
+	AskAIGroup    Group = "ask_ai"
 )
+
+type CaregiverLink struct {
+	PatientID uuid.UUID
+	Groups    []Group
+}
+
+func (l CaregiverLink) Opens(group Group) bool { return slices.Contains(l.Groups, group) }
 
 type Caregivers interface {
 	// WhoMaySee returns the caregivers with an active link that includes the group. Ask on every request: patients
 	// expect a change to work at once.
 	WhoMaySee(ctx context.Context, db *ent.Client, patientID uuid.UUID, group Group) ([]int64, error)
+	LinksOf(ctx context.Context, db *ent.Client, accountID int64) ([]CaregiverLink, error)
+	LinkedTo(ctx context.Context, db *ent.Client, patientID uuid.UUID) ([]int64, error)
 }
 
 type Consents interface {

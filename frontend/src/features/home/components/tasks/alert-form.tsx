@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Link } from "@tanstack/react-router"
 
+import { CallEmergency } from "@/components/call-emergency"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { DialogFooter } from "@/components/ui/dialog"
@@ -9,7 +10,6 @@ import { useChange } from "../../api/home"
 import { formatMoment } from "../../clinic-time"
 import { symptomLabels } from "../../labels"
 import type { UnwellAlert } from "../../types"
-import { CallEmergency } from "../unwell"
 import { Fact, FormError, TextField } from "./parts"
 
 export function AlertForm({
@@ -47,6 +47,7 @@ export function AlertForm({
           )}
         </Fact>
         {alert.note && <Fact label="Ghi chú">{alert.note}</Fact>}
+        {alert.source === "chatbot" && <Fact label="Nguồn">Từ hỏi đáp AI</Fact>}
       </dl>
       {alert.may_close ? (
         <form

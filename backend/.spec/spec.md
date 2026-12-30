@@ -82,8 +82,16 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 
 ## 5. Trợ lý AI (`chat`)
 - `POST /api/chat-messages`: cần quyền `guidelines.ask`, tối đa 10 câu mỗi phút cho mỗi tài khoản và 300 KB mỗi lần gửi. Trả lời dạng stream cho `useChat` của `@ai-sdk/react`.
+- Ai được hỏi (SRS, BR-67-09, BR-67-10), xét bằng `care.Clinic.AskerOf` và `MayAskGenerally`:
+  - Người gọi nói đang hỏi với tư cách nào bằng `as` (`work` hoặc `personal`, BR-107-13). Không nói thì là `personal` khi tài khoản là người bệnh, người quyết định thay hoặc người nhà đang liên kết và không có quyền nào khác `guidelines.ask`. Người như vậy không chọn `work` được, nên không né được việc xét đồng ý.
+  - Nhân viên chỉ cần quyền. Người bệnh, người quyết định thay phải dùng ứng dụng và đồng ý mục đích hỏi đáp AI, kể cả câu hỏi chung; không thì `403`. Người nhà hỏi chung không cần đồng ý nào.
+  - Hỏi về một người bệnh: người nhà cần người bệnh đồng ý hỏi đáp AI và chia sẻ, và đã mở nhóm `ask_ai`.
+  - Không hỏi được vì lỗi (`Agrees` báo lỗi) thì coi là chưa đồng ý.
+  - Tạm khác SRS: người bệnh và người nhà vẫn cần `guidelines.ask`, vì đoạn văn chưa có mức Cơ bản, Chuyên sâu (BR-67-13), mở ra là họ đọc được phần chuyên sâu. Bỏ điều kiện này khi lọc được mức.
+- `GET /api/chat/availability?as=` cho mọi tài khoản đã đăng nhập: `may_ask`, lý do (`not_allowed`, `ai_off`, `not_agreed`) và những người bệnh mà tài khoản hỏi về được hay chưa (`not_agreed`, `not_shared`).
 - Mô hình tự tìm trong các hướng dẫn đang có hiệu lực bằng tool `searchGuidelines` và trích dẫn mã đoạn, ví dụ `[k2f9c]`. Khi kết thúc, `messageMetadata.supported` cho biết câu trả lời có dẫn nguồn và chỉ dẫn những đoạn đã tìm thấy hay không.
 - Server chỉ đọc phần chữ của người dùng và trợ lý, từ chối tin nhắn `system`, và không lưu hay ghi log hội thoại. Lỗi của nhà cung cấp không được gửi ra trình duyệt.
+- Cổng gọi AI (SRS, QC-44): một mô hình chỉ được gọi khi có `AI_API_KEY` và phần trước dấu `/` trong tên của nó (không có dấu `/` thì cả tên) nằm trong `AI_APPROVED_PROVIDERS`. Danh sách trống thì không lời gọi AI nào đi ra: chat và tìm nguồn trả `503`, hướng dẫn không được tạo vector, PDF không được đọc; mọi việc làm tay chạy như thường. Chat cần cả mô hình chat và mô hình embedding được duyệt. Mỗi lời gọi ghi log nhà cung cấp và mô hình, không ghi nội dung, và không bật công cụ tìm trên mạng.
 
 ## 6. Thư viện hướng dẫn của Bộ Y tế (`guidelines`)
 - Bảng: `guidelines`, `guideline_relations`, `guideline_files`, `guideline_revisions`, `guideline_blocks`, `guideline_block_edits`, `guideline_page_claims`. Quyền: `guidelines.view/import/edit/review/publish/archive/ask`.
@@ -177,7 +185,7 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - Người bệnh không dùng ứng dụng thì mọi thông báo thành việc gọi điện của lễ tân (`/api/call-tasks`).
 
 ### 9.6 Phần chưa xây dựng
-`care.Ports` khai báo những gì điều trị cần từ các phần chưa có: mã ký và đồng ý từng mục đích dùng dữ liệu. Khi chưa nối, việc cần đến chúng trả `503`. Lịch nghỉ (`DaysOff`) chưa có phần quản lý: bản chạy thật dùng cách đếm ở 9.5; `internal/demo` có lịch nghỉ mẫu, chỉ bật khi `APP_ENV=local` và `DEMO_PARTS=days_off`. Người bệnh chưa mở được hồ sơ cho người nhà, nên chưa người nhà nào xem được gì. Chưa có hình ảnh hướng dẫn cho từng bài tập, và AI chưa tự viết bản nháp lộ trình. So với SRS còn thiếu: phần ghi đồng ý riêng cho từng mục đích, hồ sơ tạm khi cấp cứu, báo cáo sự cố y khoa, danh sách kiểm (gồm mục tiêu điều trị) khi đóng đợt, theo dõi sau khi đóng đợt, nhắc khi người bệnh bỏ tập, hẹn ngày gọi lại khi nằm viện, phần nhập lịch nghỉ lễ và dùng ngoại tuyến.
+`care.Ports` khai báo những gì điều trị cần từ các phần chưa có: mã ký và đồng ý từng mục đích dùng dữ liệu. Khi chưa nối, việc cần đến chúng trả `503`. Lịch nghỉ (`DaysOff`) chưa có phần quản lý: bản chạy thật dùng cách đếm ở 9.5; `internal/demo` có lịch nghỉ mẫu, chỉ bật khi `APP_ENV=local` và `DEMO_PARTS=days_off`. Người bệnh chưa mở được hồ sơ cho người nhà, nên chưa người nhà nào xem được gì. `care.Ports.Caregivers` là hợp đồng cho phần sẽ lưu liên kết: `WhoMaySee` (ai được xem một nhóm của một người bệnh), `LinksOf` (một người nhà đang liên kết với ai, được mở những nhóm nào) và `LinkedTo` (mọi người nhà đang liên kết, chỉ dùng để báo cấp cứu). Nhóm là `schedule` (G1), `roadmap` (G2), `progress` (G3), `record` (G4), `ask_ai` (G5). `WhoMaySee` và nhóm của `LinksOf` phải đã trừ người bệnh không còn đồng ý chia sẻ (mục đích 3) và hồ sơ RESTRICTED; `LinkedTo` không xét nhóm và không xét mục đích. Chưa có liên kết thì trả rỗng trước khi hỏi `Agrees`. Trên máy lập trình, `DEMO_PARTS=caregivers` đọc liên kết từ `DEMO_CAREGIVER_LINKS`; không lưu gì. Chưa có hình ảnh hướng dẫn cho từng bài tập, và AI chưa tự viết bản nháp lộ trình. So với SRS còn thiếu: phần ghi đồng ý riêng cho từng mục đích, hồ sơ tạm khi cấp cứu, báo cáo sự cố y khoa, danh sách kiểm (gồm mục tiêu điều trị) khi đóng đợt, theo dõi sau khi đóng đợt, nhắc khi người bệnh bỏ tập, hẹn ngày gọi lại khi nằm viện, phần nhập lịch nghỉ lễ và dùng ngoại tuyến.
 
 ### 9.7 Người bệnh (`patients`)
 - `GET/POST /api/patients`, `GET/PUT /api/patients/{id}`: thông tin hành chính, cần `patients.view/create/update`. Người đang điều trị (có `patients.roadmaps.view`) chỉ thấy người bệnh của mình. Trùng họ tên, ngày sinh và số điện thoại thì từ chối (`patient_exists`).
@@ -240,6 +248,9 @@ Permission chưa đủ để được chọn làm bác sĩ chính hay KTV: `PUT 
 - Mức do danh sách cố định quyết định: méo miệng, yếu, nói khó, đau ngực hoặc khó thở, ngất hoặc co giật, sặc rồi khó thở, ngã nghi gãy xương, lú lẫn đột ngột là `urgent`; còn lại là `attention`. Giao diện hiện số cấp cứu 113 khi khẩn cấp.
 - Chỉ bác sĩ chính đóng cảnh báo và cho tập lại, kèm kết quả. Cảnh báo khẩn cấp phải khám lại trước (`not_examined`), trừ khi là báo nhầm.
 - Cảnh báo quá `alert_urgent_result_minutes` hoặc `alert_caution_accept_minutes` mà chưa đóng thì báo một lần cho người có `patients.roadmaps.view_all`.
+- Cảnh báo ghi nguồn (`source`: `app`, `chatbot`) của lần báo mới nhất.
+- Phần AI nhận ra dấu hiệu cấp cứu thì gọi `POST /api/chat/emergency-signs` (`treatment/chat_alerts.go`, BR-67-05, 67-17) với mã triệu chứng khẩn cấp; câu trả lời luôn có `call_113`, và giao diện phải hiện 113 trước khi gọi. Nhân viên hỏi trong lúc làm việc: không tạo gì. Người bệnh, người quyết định thay, người nhà đang liên kết (không cần nhóm hay đồng ý nào): tạo cảnh báo `urgent` cho đợt đang điều trị; liên kết nhiều người bệnh thì chọn trước, chọn người không liên kết thì `403` và ghi nhật ký; không có đợt thì `no_episode`. Cùng `client_key` thì không báo thêm. Nhật ký lỗi không chặn cảnh báo (QC-25). Giao diện chat hiện khung này khi câu trả lời có phần `data-emergencySign` (`{symptoms}`); bộ nhận dấu hiệu chưa có nên máy chủ chưa gửi phần đó.
+- Cảnh báo từ chatbot còn báo cho những người nhà khác đang liên kết "Có báo cấp cứu", không có triệu chứng, tên hay thông tin lâm sàng (BR-70-10). Cảnh báo từ nút "Thấy không ổn" chưa báo người nhà.
 
 ### 9.13 File làm bằng chứng (`uploads`)
 `POST /api/treatment-consent-files` nhận thẳng file (PDF, JPEG, PNG, tối đa 10 MB; loại đọc từ nội dung), lưu trong bucket riêng tư. Chỉ người tải lên dùng được file cho một lần đồng ý. Người xem được lộ trình tải lại qua `GET /api/treatment-consents/{id}/file`.
@@ -249,6 +260,20 @@ Permission chưa đủ để được chọn làm bác sĩ chính hay KTV: `PUT 
 Nguyện vọng điều trị người bệnh đã ghi trước: `POST /api/advance-wish-files` (`patients.treatment_consents.decide`), gắn vào quyết định của phòng khám và xem lại như file đồng ý điều trị.
 
 Giấy của người đại diện: `POST /api/representative-paper-files` và `/api/identity-paper-files`, xem lại ở `GET /api/representatives/{id}/paper` và `/identity`. Chỉ người có `patients.update`; mỗi lần xem đều ghi nhật ký.
+
+### 9.14 Dữ liệu bỏ định danh cho phần AI (`treatment/chat_context.go`)
+- Phần AI gọi `treatment.Feature.ChatContext`; `GET /api/patients/{id}/chat-context?as=` trả đúng dữ liệu đó. Server tự đọc, không nhận dữ liệu người bệnh từ trình duyệt.
+- Người bệnh và người quyết định thay nhận cả bốn nhóm; người nhà chỉ nhận nhóm đang được mở, nhóm khác là `null`. Điều kiện như khi hỏi về người bệnh (mục 5), xét lại ở mỗi lần gọi. Người khác, kể cả nhân viên: `403` và ghi `access.denied`.
+- Ghi nhật ký `chat.context_read` kèm tên nhóm trước khi đọc; không ghi được thì không trả gì (BR-70-11).
+- Lịch (G1): giờ và loại của các buổi sắp tới. Lộ trình (G2): chỉ bản đã duyệt, gồm tên kỹ thuật, vùng, số ngày tập tại nhà mỗi tuần, số lần mỗi ngày, đang khóa hay tạm dừng. Tiến triển (G3): Barthel, FIM, cách đây mấy ngày, số lần đã tập trong 14 ngày. Hồ sơ (G4): giai đoạn lâm sàng đã xác nhận, giai đoạn thời gian, thể đột quỵ, bên liệt, mã mục khám và câu trả lời theo mã.
+- Không nhóm nào có tên, ngày sinh, tuổi, giới, địa chỉ, điện thoại, giấy tờ, mã người bệnh, ảnh, video, chẩn đoán dạng chữ, ngày khởi phát, bệnh nền, thuốc, liều, dấu hiệu dừng hay bất kỳ ghi chú nào. Kiểu trả về chỉ khai báo các trường được phép.
+
+### 9.15 Tài liệu nguồn đổi (`treatment/source_changes.go`)
+- Nguồn còn hiệu lực là đoạn của bản sửa đổi đang ban hành, thuộc văn bản đã có hiệu lực và chưa bị văn bản đã có hiệu lực thay thế.
+- `UpdateSources` xét trích dẫn của mọi bản nháp và lộ trình đã duyệt thuộc đợt đang điều trị (BR-64-04, 69-01, 69-02, 69-06). Trích dẫn vừa mất hiệu lực được đánh dấu `inactive_since`; có hiệu lực lại thì xóa dấu. Bản nháp thành `outdated` và bác sĩ chính được báo; lộ trình đã duyệt thành "Cần xem lại", người bệnh vẫn tập. Nhờ dấu này mỗi trích dẫn chỉ được báo một lần, kể cả sau khi bác sĩ đã xem lại.
+- `guidelines` gọi `OnChange` sau khi transaction lưu trữ hoặc ban hành đã xong; `api` nối nó với `UpdateSources`, nên `guidelines` không import `treatment`. Lỗi chỉ được ghi log, việc ban hành vẫn thành công. Việc nền `roadmaps.check_sources` chạy mỗi 5 phút để bắt văn bản bị thay theo ngày và lần cập nhật bị lỗi.
+- `is_in_force` của mỗi trích dẫn cho biết mục nào đang mất nguồn.
+- Chưa so sánh nội dung giữa hai bản sửa đổi (BR-69-05): mỗi lần ban hành, kể cả chỉ sửa lỗi chữ, mọi đoạn cũ đều mất hiệu lực, nên mọi bản nháp trích văn bản đó phải làm lại và mọi lộ trình trích nó phải được xem lại. Chưa nhắc lại sau 2 ngày làm việc.
 
 ## 10. Thông báo (`notifications`)
 - `GET /api/me/notifications`, `PUT /api/me/notifications/{id}/read`: thông báo trong ứng dụng của chính tài khoản. Không gửi SMS.

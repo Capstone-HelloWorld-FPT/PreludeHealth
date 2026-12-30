@@ -88,6 +88,7 @@ func said(role, text string) M {
 func withChat(models string) func(*config.Config) {
 	return func(cfg *config.Config) {
 		cfg.AIAPIKey, cfg.AIBaseURL, cfg.ChatModel = "test", models, "test"
+		cfg.EmbeddingsModel, cfg.AIApprovedProviders = "test/embeddings", []string{"test"}
 	}
 }
 

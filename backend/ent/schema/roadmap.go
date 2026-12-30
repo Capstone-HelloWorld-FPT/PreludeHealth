@@ -160,6 +160,7 @@ func (RoadmapCitation) Fields() []ent.Field {
 		field.Int64("guideline_chunk_id"),
 		field.Text("quote"),
 		field.Int("page").Optional().Nillable(),
+		field.Time("inactive_since").Optional().Nillable(),
 	}
 }
 

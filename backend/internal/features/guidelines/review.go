@@ -218,11 +218,15 @@ func (f *Feature) requestPublication(ctx context.Context, actor, id int64) error
 
 // archive takes the guideline out of search. Nothing is deleted, so the revision can be published again.
 func (f *Feature) archive(ctx context.Context, actor, id int64) error {
-	return f.transition(ctx, actor, id, "guideline.archived",
+	err := f.transition(ctx, actor, id, "guideline.archived",
 		func(_ *ent.Tx, revision *ent.GuidelineRevision) (*ent.GuidelineRevisionUpdateOne, error) {
 			if revision.Status != guidelinerevision.StatusPublished {
 				return nil, huma.Error409Conflict("Bản sửa đổi này chưa được ban hành. Hãy tải lại trang.")
 			}
 			return revision.Update().SetStatus(guidelinerevision.StatusArchived), nil
 		})
+	if err == nil && f.OnChange != nil {
+		f.OnChange(ctx)
+	}
+	return err
 }

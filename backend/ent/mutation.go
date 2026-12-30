@@ -3627,6 +3627,7 @@ type AlertMutation struct {
 	is_false_alarm  *bool
 	outcome         *string
 	closed_at       *time.Time
+	source          *alert.Source
 	clearedFields   map[string]struct{}
 	episode         *uuid.UUID
 	clearedepisode  bool
@@ -4255,6 +4256,42 @@ func (m *AlertMutation) ResetClosedAt() {
 	delete(m.clearedFields, alert.FieldClosedAt)
 }
 
+// SetSource sets the "source" field.
+func (m *AlertMutation) SetSource(a alert.Source) {
+	m.source = &a
+}
+
+// Source returns the value of the "source" field in the mutation.
+func (m *AlertMutation) Source() (r alert.Source, exists bool) {
+	v := m.source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSource returns the old "source" field's value of the Alert entity.
+// If the Alert object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AlertMutation) OldSource(ctx context.Context) (v alert.Source, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSource: %w", err)
+	}
+	return oldValue.Source, nil
+}
+
+// ResetSource resets all changes to the "source" field.
+func (m *AlertMutation) ResetSource() {
+	m.source = nil
+}
+
 // ClearEpisode clears the "episode" edge to the TreatmentEpisode entity.
 func (m *AlertMutation) ClearEpisode() {
 	m.clearedepisode = true
@@ -4396,7 +4433,7 @@ func (m *AlertMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AlertMutation) Fields() []string {
-	fields := make([]string, 0, 12)
+	fields := make([]string, 0, 13)
 	if m.episode != nil {
 		fields = append(fields, alert.FieldEpisodeID)
 	}
@@ -4433,6 +4470,9 @@ func (m *AlertMutation) Fields() []string {
 	if m.closed_at != nil {
 		fields = append(fields, alert.FieldClosedAt)
 	}
+	if m.source != nil {
+		fields = append(fields, alert.FieldSource)
+	}
 	return fields
 }
 
@@ -4465,6 +4505,8 @@ func (m *AlertMutation) Field(name string) (ent.Value, bool) {
 		return m.ClosedBy()
 	case alert.FieldClosedAt:
 		return m.ClosedAt()
+	case alert.FieldSource:
+		return m.Source()
 	}
 	return nil, false
 }
@@ -4498,6 +4540,8 @@ func (m *AlertMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldClosedBy(ctx)
 	case alert.FieldClosedAt:
 		return m.OldClosedAt(ctx)
+	case alert.FieldSource:
+		return m.OldSource(ctx)
 	}
 	return nil, fmt.Errorf("unknown Alert field %s", name)
 }
@@ -4590,6 +4634,13 @@ func (m *AlertMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetClosedAt(v)
+		return nil
+	case alert.FieldSource:
+		v, ok := value.(alert.Source)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSource(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Alert field %s", name)
@@ -4711,6 +4762,9 @@ func (m *AlertMutation) ResetField(name string) error {
 		return nil
 	case alert.FieldClosedAt:
 		m.ResetClosedAt()
+		return nil
+	case alert.FieldSource:
+		m.ResetSource()
 		return nil
 	}
 	return fmt.Errorf("unknown Alert field %s", name)
@@ -42840,6 +42894,7 @@ type RoadmapCitationMutation struct {
 	quote               *string
 	page                *int
 	addpage             *int
+	inactive_since      *time.Time
 	clearedFields       map[string]struct{}
 	roadmap_item        *uuid.UUID
 	clearedroadmap_item bool
@@ -43132,6 +43187,55 @@ func (m *RoadmapCitationMutation) ResetPage() {
 	delete(m.clearedFields, roadmapcitation.FieldPage)
 }
 
+// SetInactiveSince sets the "inactive_since" field.
+func (m *RoadmapCitationMutation) SetInactiveSince(t time.Time) {
+	m.inactive_since = &t
+}
+
+// InactiveSince returns the value of the "inactive_since" field in the mutation.
+func (m *RoadmapCitationMutation) InactiveSince() (r time.Time, exists bool) {
+	v := m.inactive_since
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInactiveSince returns the old "inactive_since" field's value of the RoadmapCitation entity.
+// If the RoadmapCitation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RoadmapCitationMutation) OldInactiveSince(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInactiveSince is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInactiveSince requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInactiveSince: %w", err)
+	}
+	return oldValue.InactiveSince, nil
+}
+
+// ClearInactiveSince clears the value of the "inactive_since" field.
+func (m *RoadmapCitationMutation) ClearInactiveSince() {
+	m.inactive_since = nil
+	m.clearedFields[roadmapcitation.FieldInactiveSince] = struct{}{}
+}
+
+// InactiveSinceCleared returns if the "inactive_since" field was cleared in this mutation.
+func (m *RoadmapCitationMutation) InactiveSinceCleared() bool {
+	_, ok := m.clearedFields[roadmapcitation.FieldInactiveSince]
+	return ok
+}
+
+// ResetInactiveSince resets all changes to the "inactive_since" field.
+func (m *RoadmapCitationMutation) ResetInactiveSince() {
+	m.inactive_since = nil
+	delete(m.clearedFields, roadmapcitation.FieldInactiveSince)
+}
+
 // ClearRoadmapItem clears the "roadmap_item" edge to the RoadmapItem entity.
 func (m *RoadmapCitationMutation) ClearRoadmapItem() {
 	m.clearedroadmap_item = true
@@ -43233,7 +43337,7 @@ func (m *RoadmapCitationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *RoadmapCitationMutation) Fields() []string {
-	fields := make([]string, 0, 4)
+	fields := make([]string, 0, 5)
 	if m.roadmap_item != nil {
 		fields = append(fields, roadmapcitation.FieldRoadmapItemID)
 	}
@@ -43245,6 +43349,9 @@ func (m *RoadmapCitationMutation) Fields() []string {
 	}
 	if m.page != nil {
 		fields = append(fields, roadmapcitation.FieldPage)
+	}
+	if m.inactive_since != nil {
+		fields = append(fields, roadmapcitation.FieldInactiveSince)
 	}
 	return fields
 }
@@ -43262,6 +43369,8 @@ func (m *RoadmapCitationMutation) Field(name string) (ent.Value, bool) {
 		return m.Quote()
 	case roadmapcitation.FieldPage:
 		return m.Page()
+	case roadmapcitation.FieldInactiveSince:
+		return m.InactiveSince()
 	}
 	return nil, false
 }
@@ -43279,6 +43388,8 @@ func (m *RoadmapCitationMutation) OldField(ctx context.Context, name string) (en
 		return m.OldQuote(ctx)
 	case roadmapcitation.FieldPage:
 		return m.OldPage(ctx)
+	case roadmapcitation.FieldInactiveSince:
+		return m.OldInactiveSince(ctx)
 	}
 	return nil, fmt.Errorf("unknown RoadmapCitation field %s", name)
 }
@@ -43315,6 +43426,13 @@ func (m *RoadmapCitationMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetPage(v)
+		return nil
+	case roadmapcitation.FieldInactiveSince:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInactiveSince(v)
 		return nil
 	}
 	return fmt.Errorf("unknown RoadmapCitation field %s", name)
@@ -43364,6 +43482,9 @@ func (m *RoadmapCitationMutation) ClearedFields() []string {
 	if m.FieldCleared(roadmapcitation.FieldPage) {
 		fields = append(fields, roadmapcitation.FieldPage)
 	}
+	if m.FieldCleared(roadmapcitation.FieldInactiveSince) {
+		fields = append(fields, roadmapcitation.FieldInactiveSince)
+	}
 	return fields
 }
 
@@ -43380,6 +43501,9 @@ func (m *RoadmapCitationMutation) ClearField(name string) error {
 	switch name {
 	case roadmapcitation.FieldPage:
 		m.ClearPage()
+		return nil
+	case roadmapcitation.FieldInactiveSince:
+		m.ClearInactiveSince()
 		return nil
 	}
 	return fmt.Errorf("unknown RoadmapCitation nullable field %s", name)
@@ -43400,6 +43524,9 @@ func (m *RoadmapCitationMutation) ResetField(name string) error {
 		return nil
 	case roadmapcitation.FieldPage:
 		m.ResetPage()
+		return nil
+	case roadmapcitation.FieldInactiveSince:
+		m.ResetInactiveSince()
 		return nil
 	}
 	return fmt.Errorf("unknown RoadmapCitation field %s", name)

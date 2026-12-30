@@ -6,11 +6,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/pgvector/pgvector-go"
+
+	"preludehealth/backend/internal/platform/config"
 )
 
 // embeddingSize is what guideline_chunks.embedding holds.
@@ -39,6 +42,7 @@ func (e *Embedder) embed(ctx context.Context, texts ...string) ([]pgvector.Vecto
 	if err != nil {
 		return nil, err
 	}
+	slog.InfoContext(ctx, "calling an AI model", "provider", config.ProviderOf(e.Model), "model", e.Model)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+e.APIKey)
 	resp, err := embeddingHTTPClient.Do(req)

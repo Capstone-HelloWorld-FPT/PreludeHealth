@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 
+import { ExpiredSource } from "@/components/expired-source"
 import { Badge } from "@/components/ui/badge"
 
 import { homeQueries, useChange } from "../../api/home"
@@ -120,6 +121,7 @@ export function Exercise({
                   {source.heading}
                   {source.page !== null && `, trang ${source.page}`}
                 </span>
+                {!source.is_in_force && <ExpiredSource />}
               </li>
             ))}
           </ul>

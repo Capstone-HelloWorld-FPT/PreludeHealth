@@ -1,5 +1,6 @@
-import { useEffect, useEffectEvent } from "react"
+import { useEffect, useEffectEvent, useState } from "react"
 import { useChat } from "@ai-sdk/react"
+import { useQuery } from "@tanstack/react-query"
 
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert"
 import { Bubble, BubbleContent } from "@/components/ui/bubble"
@@ -16,11 +17,13 @@ import {
 import { Trace, TraceLine, TraceTitle } from "@/components/ui/trace"
 import { ApiError } from "@/features/auth"
 
-import { chatTransport } from "../api/chat"
+import { availabilityQuery, chatTransport } from "../api/chat"
 import { takeQuestion } from "../first-question"
-import type { ChatMessage } from "../types"
+import type { Availability, ChatMessage } from "../types"
 import { Composer } from "./composer"
+import { EmergencyNotice } from "./emergency-notice"
 import { Reply } from "./reply"
+import { SubjectChooser } from "./subject-chooser"
 
 const EXAMPLES = [
   "Chống chỉ định của điện xung là gì?",
@@ -28,7 +31,19 @@ const EXAMPLES = [
   "Tập vận động cho trẻ bại não thể co cứng như thế nào?",
 ]
 
+const offReasons: Record<NonNullable<Availability["reason"]>, string> = {
+  ai_off: "Trợ lý chưa được thiết lập.",
+  not_agreed: "Bạn chưa đồng ý dùng hỏi đáp AI. Hãy bật ở phần đồng ý dữ liệu.",
+  not_allowed: "Bạn không có quyền đặt câu hỏi cho trợ lý.",
+}
+
 export function Conversation() {
+  const availability = useQuery(availabilityQuery).data
+  const offReason = availability?.reason
+    ? offReasons[availability.reason]
+    : undefined
+  const patients = availability?.patients ?? []
+  const [aboutId, setAboutId] = useState<string | null>(null)
   const {
     messages,
     setMessages,
@@ -59,7 +74,7 @@ export function Conversation() {
   return (
     <div className="flex h-svh flex-col">
       {messages.length === 0 ? (
-        <Welcome onPick={send} />
+        <Welcome isOff={offReason !== undefined} onPick={send} />
       ) : (
         <MessageScrollerProvider autoScroll={busy}>
           <MessageScroller className="flex-1">
@@ -74,10 +89,22 @@ export function Conversation() {
                     {message.role === "user" ? (
                       <Question message={message} />
                     ) : (
-                      <Reply
-                        message={message}
-                        streaming={busy && index === messages.length - 1}
-                      />
+                      <div className="space-y-3">
+                        {message.parts.map(
+                          (part, partIndex) =>
+                            part.type === "data-emergencySign" && (
+                              <EmergencyNotice
+                                key={partIndex}
+                                symptoms={part.data.symptoms}
+                                patientId={aboutId ?? undefined}
+                              />
+                            )
+                        )}
+                        <Reply
+                          message={message}
+                          streaming={busy && index === messages.length - 1}
+                        />
+                      </div>
                     )}
                   </MessageScrollerItem>
                 ))}
@@ -114,12 +141,30 @@ export function Conversation() {
           </MessageScroller>
         </MessageScrollerProvider>
       )}
-      <Composer busy={busy} onSend={send} onStop={() => void stop()} />
+      {patients.length > 1 && (
+        <SubjectChooser
+          patients={patients}
+          value={aboutId}
+          onChange={setAboutId}
+        />
+      )}
+      <Composer
+        busy={busy}
+        disabledReason={offReason}
+        onSend={send}
+        onStop={() => void stop()}
+      />
     </div>
   )
 }
 
-function Welcome({ onPick }: { onPick: (question: string) => void }) {
+function Welcome({
+  isOff,
+  onPick,
+}: {
+  isOff: boolean
+  onPick: (question: string) => void
+}) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 p-4 md:p-6">
       <div className="space-y-1">
@@ -137,6 +182,7 @@ function Welcome({ onPick }: { onPick: (question: string) => void }) {
             <Button
               variant="outline"
               className="h-auto py-2 text-left whitespace-normal"
+              disabled={isOff}
               onClick={() => onPick(example)}
             >
               {example}

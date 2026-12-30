@@ -70,6 +70,7 @@ type CitationDTO struct {
 	Heading        string `json:"heading"`
 	Quote          string `json:"quote"`
 	Page           *int   `json:"page"`
+	IsInForce      bool   `json:"is_in_force"`
 }
 
 type roadmapBody struct {
@@ -147,13 +148,17 @@ func (f *Feature) itemDTOs(ctx context.Context, v *ent.RoadmapVersion) ([]ItemDT
 	if err != nil {
 		return nil, err
 	}
+	inForce, err := f.inForceAmong(ctx, f.DB, citedPassages(rows))
+	if err != nil {
+		return nil, err
+	}
 	citations := make(map[uuid.UUID][]CitationDTO)
 	for _, row := range rows {
 		passage := row.Edges.Passage
 		document := passage.Edges.Revision.Edges.Guideline
 		citations[row.RoadmapItemID] = append(citations[row.RoadmapItemID], CitationDTO{
 			PassageID: passage.ID, DocumentTitle: document.Title, DocumentNumber: document.DocumentNumber,
-			Heading: passage.Heading, Quote: row.Quote, Page: row.Page,
+			Heading: passage.Heading, Quote: row.Quote, Page: row.Page, IsInForce: inForce[passage.ID],
 		})
 	}
 	limits, err := f.limitsOf(ctx, v, items)

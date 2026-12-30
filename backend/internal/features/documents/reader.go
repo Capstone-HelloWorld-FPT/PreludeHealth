@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -11,6 +12,8 @@ import (
 
 	"github.com/anthropics/anthropic-sdk-go"
 	"github.com/anthropics/anthropic-sdk-go/option"
+
+	"preludehealth/backend/internal/platform/config"
 )
 
 const (
@@ -61,6 +64,7 @@ func (r *BatchReader) request(page int, png []byte) anthropic.MessageBatchNewPar
 func (r *BatchReader) send(ctx context.Context, key string, requests []anthropic.MessageBatchNewParamsRequest) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, readerTimeout)
 	defer cancel()
+	slog.InfoContext(ctx, "calling an AI model", "provider", config.ProviderOf(r.model), "model", r.model)
 	batch, err := r.claude.Messages.Batches.New(ctx, anthropic.MessageBatchNewParams{Requests: requests},
 		option.WithHeader("Idempotency-Key", key))
 	if err != nil {

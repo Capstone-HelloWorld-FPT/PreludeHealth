@@ -1,5 +1,6 @@
 import { LockIcon, TriangleAlertIcon } from "lucide-react"
 
+import { ExpiredSource } from "@/components/expired-source"
 import { Fact } from "@/features/home"
 
 import type { RoadmapItem } from "../api/training"
@@ -74,6 +75,7 @@ export function ExerciseRow({ item }: { item: RoadmapItem }) {
             label={`${source.document_number}${source.page ? `, trang ${source.page}` : ""}`}
           >
             {source.heading}
+            {!source.is_in_force && <ExpiredSource />}
           </Fact>
         ))}
       </dl>

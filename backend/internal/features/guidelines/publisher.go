@@ -28,7 +28,8 @@ type Publisher struct {
 	DB       *ent.Client
 	Embedder *Embedder
 	// Retries are the waits before trying a failed revision again.
-	Retries []time.Duration
+	Retries  []time.Duration
+	OnChange func(context.Context)
 
 	nextRefresh time.Time
 }
@@ -147,7 +148,7 @@ func (p *Publisher) notEmbedded() predicate.GuidelineChunk {
 }
 
 func (p *Publisher) swapIn(ctx context.Context, id int64) error {
-	return db.WithTx(ctx, p.DB, func(tx *ent.Tx) error {
+	err := db.WithTx(ctx, p.DB, func(tx *ent.Tx) error {
 		revision, err := lockRevision(ctx, tx, id)
 		if err != nil || revision.PublishRequestedAt == nil {
 			return err // The other server was faster.
@@ -169,4 +170,8 @@ func (p *Publisher) swapIn(ctx context.Context, id int64) error {
 		entry.AccountID = revision.PublishedBy // Nobody, once the account that asked is deleted.
 		return entry.On("guideline_revision", id).Record(ctx, tx.Client())
 	})
+	if err == nil && p.OnChange != nil {
+		p.OnChange(ctx)
+	}
+	return err
 }

@@ -45,6 +45,8 @@ type Alert struct {
 	ClosedBy *int64 `json:"closed_by,omitempty"`
 	// ClosedAt holds the value of the "closed_at" field.
 	ClosedAt *time.Time `json:"closed_at,omitempty"`
+	// Source holds the value of the "source" field.
+	Source alert.Source `json:"source,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the AlertQuery when eager-loading is set.
 	Edges        AlertEdges `json:"edges"`
@@ -108,7 +110,7 @@ func (*Alert) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case alert.FieldReportedBy, alert.FieldClosedBy:
 			values[i] = new(sql.NullInt64)
-		case alert.FieldLevel, alert.FieldNote, alert.FieldOutcome:
+		case alert.FieldLevel, alert.FieldNote, alert.FieldOutcome, alert.FieldSource:
 			values[i] = new(sql.NullString)
 		case alert.FieldReportedAt, alert.FieldCreatedAt, alert.FieldEscalatedAt, alert.FieldClosedAt:
 			values[i] = new(sql.NullTime)
@@ -214,6 +216,12 @@ func (_m *Alert) assignValues(columns []string, values []any) error {
 				_m.ClosedAt = new(time.Time)
 				*_m.ClosedAt = value.Time
 			}
+		case alert.FieldSource:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field source", values[i])
+			} else if value.Valid {
+				_m.Source = alert.Source(value.String)
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -310,6 +318,9 @@ func (_m *Alert) String() string {
 		builder.WriteString("closed_at=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
+	builder.WriteString(", ")
+	builder.WriteString("source=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Source))
 	builder.WriteByte(')')
 	return builder.String()
 }
