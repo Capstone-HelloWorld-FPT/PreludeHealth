@@ -75,8 +75,9 @@ type Kind string
 
 // Kind values.
 const (
-	KindTreatmentConsent Kind = "treatment_consent"
-	KindDischargePaper   Kind = "discharge_paper"
+	KindTreatmentConsent   Kind = "treatment_consent"
+	KindDelegationDocument Kind = "delegation_document"
+	KindDischargePaper     Kind = "discharge_paper"
 )
 
 func (k Kind) String() string {
@@ -86,7 +87,7 @@ func (k Kind) String() string {
 // KindValidator is a validator for the "kind" field enum values. It is called by the builders before save.
 func KindValidator(k Kind) error {
 	switch k {
-	case KindTreatmentConsent, KindDischargePaper:
+	case KindTreatmentConsent, KindDelegationDocument, KindDischargePaper:
 		return nil
 	default:
 		return fmt.Errorf("upload: invalid enum value for kind field: %q", k)

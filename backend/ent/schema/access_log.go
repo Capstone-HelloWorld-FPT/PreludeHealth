@@ -18,6 +18,8 @@ func (AccessLog) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("id", uuid.UUID{}).Default(uuid.New).Immutable(),
 		field.Int64("account_id").Optional().Nillable(),
+		// Whose lent permission the account used, when it stood in for the department head.
+		field.Int64("acting_for_id").Optional().Nillable(),
 		// What the account was to the patient, such as main_doctor.
 		field.String("actor_role").Optional().Nillable().MaxLen(30),
 		field.UUID("patient_id", uuid.UUID{}).Optional().Nillable(),

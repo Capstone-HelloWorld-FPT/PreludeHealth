@@ -7,6 +7,7 @@ import (
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/doctor"
 	"strings"
+	"time"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
@@ -21,6 +22,10 @@ type Doctor struct {
 	AccountID int64 `json:"account_id,omitempty"`
 	// MaxPatients holds the value of the "max_patients" field.
 	MaxPatients int `json:"max_patients,omitempty"`
+	// PractisingSince holds the value of the "practising_since" field.
+	PractisingSince *time.Time `json:"practising_since,omitempty"`
+	// LicenseExpiresOn holds the value of the "license_expires_on" field.
+	LicenseExpiresOn *time.Time `json:"license_expires_on,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the DoctorQuery when eager-loading is set.
 	Edges        DoctorEdges `json:"edges"`
@@ -54,6 +59,8 @@ func (*Doctor) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case doctor.FieldID, doctor.FieldAccountID, doctor.FieldMaxPatients:
 			values[i] = new(sql.NullInt64)
+		case doctor.FieldPractisingSince, doctor.FieldLicenseExpiresOn:
+			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -86,6 +93,20 @@ func (_m *Doctor) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field max_patients", values[i])
 			} else if value.Valid {
 				_m.MaxPatients = int(value.Int64)
+			}
+		case doctor.FieldPractisingSince:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field practising_since", values[i])
+			} else if value.Valid {
+				_m.PractisingSince = new(time.Time)
+				*_m.PractisingSince = value.Time
+			}
+		case doctor.FieldLicenseExpiresOn:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field license_expires_on", values[i])
+			} else if value.Valid {
+				_m.LicenseExpiresOn = new(time.Time)
+				*_m.LicenseExpiresOn = value.Time
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -133,6 +154,16 @@ func (_m *Doctor) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("max_patients=")
 	builder.WriteString(fmt.Sprintf("%v", _m.MaxPatients))
+	builder.WriteString(", ")
+	if v := _m.PractisingSince; v != nil {
+		builder.WriteString("practising_since=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.LicenseExpiresOn; v != nil {
+		builder.WriteString("license_expires_on=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }

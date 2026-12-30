@@ -13,6 +13,7 @@ var (
 	AccessLogsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "account_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "acting_for_id", Type: field.TypeInt64, Nullable: true},
 		{Name: "actor_role", Type: field.TypeString, Nullable: true, Size: 30},
 		{Name: "patient_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "episode_id", Type: field.TypeUUID, Nullable: true},
@@ -38,17 +39,17 @@ var (
 			{
 				Name:    "accesslog_patient_id",
 				Unique:  false,
-				Columns: []*schema.Column{AccessLogsColumns[3]},
+				Columns: []*schema.Column{AccessLogsColumns[4]},
 			},
 			{
 				Name:    "accesslog_action",
 				Unique:  false,
-				Columns: []*schema.Column{AccessLogsColumns[5]},
+				Columns: []*schema.Column{AccessLogsColumns[6]},
 			},
 			{
 				Name:    "accesslog_occurred_at",
 				Unique:  false,
-				Columns: []*schema.Column{AccessLogsColumns[10]},
+				Columns: []*schema.Column{AccessLogsColumns[11]},
 			},
 		},
 	}
@@ -652,6 +653,8 @@ var (
 	DoctorsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
 		{Name: "max_patients", Type: field.TypeInt, Default: 0},
+		{Name: "practising_since", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "license_expires_on", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
 		{Name: "account_id", Type: field.TypeInt64},
 	}
 	// DoctorsTable holds the schema information for the "doctors" table.
@@ -662,7 +665,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "doctors_accounts_account",
-				Columns:    []*schema.Column{DoctorsColumns[2]},
+				Columns:    []*schema.Column{DoctorsColumns[4]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -1356,6 +1359,78 @@ var (
 			},
 		},
 	}
+	// HeadDelegationsColumns holds the columns for the "head_delegations" table.
+	HeadDelegationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "starts_at", Type: field.TypeTime},
+		{Name: "ends_at", Type: field.TypeTime},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "revoked_at", Type: field.TypeTime, Nullable: true},
+		{Name: "reminded_days", Type: field.TypeInt, Default: 0},
+		{Name: "is_end_logged", Type: field.TypeBool, Default: false},
+		{Name: "from_account_id", Type: field.TypeInt64},
+		{Name: "to_account_id", Type: field.TypeInt64},
+		{Name: "role_id", Type: field.TypeInt64},
+		{Name: "document_file_id", Type: field.TypeUUID},
+		{Name: "approval_file_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "created_by", Type: field.TypeInt64},
+	}
+	// HeadDelegationsTable holds the schema information for the "head_delegations" table.
+	HeadDelegationsTable = &schema.Table{
+		Name:       "head_delegations",
+		Columns:    HeadDelegationsColumns,
+		PrimaryKey: []*schema.Column{HeadDelegationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "head_delegations_accounts_from_account",
+				Columns:    []*schema.Column{HeadDelegationsColumns[7]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "head_delegations_accounts_to_account",
+				Columns:    []*schema.Column{HeadDelegationsColumns[8]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "head_delegations_roles_role",
+				Columns:    []*schema.Column{HeadDelegationsColumns[9]},
+				RefColumns: []*schema.Column{RolesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "head_delegations_uploads_document_file",
+				Columns:    []*schema.Column{HeadDelegationsColumns[10]},
+				RefColumns: []*schema.Column{UploadsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "head_delegations_uploads_approval_file",
+				Columns:    []*schema.Column{HeadDelegationsColumns[11]},
+				RefColumns: []*schema.Column{UploadsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "head_delegations_accounts_creator",
+				Columns:    []*schema.Column{HeadDelegationsColumns[12]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "headdelegation_to_account_id",
+				Unique:  false,
+				Columns: []*schema.Column{HeadDelegationsColumns[8]},
+			},
+			{
+				Name:    "headdelegation_from_account_id_role_id",
+				Unique:  false,
+				Columns: []*schema.Column{HeadDelegationsColumns[7], HeadDelegationsColumns[9]},
+			},
+		},
+	}
 	// NotificationsColumns holds the columns for the "notifications" table.
 	NotificationsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -1426,6 +1501,7 @@ var (
 	PendingLogEntriesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
 		{Name: "account_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "acting_for_id", Type: field.TypeInt64, Nullable: true},
 		{Name: "actor_role", Type: field.TypeString, Nullable: true, Size: 30},
 		{Name: "patient_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "episode_id", Type: field.TypeUUID, Nullable: true},
@@ -2414,7 +2490,7 @@ var (
 	// UploadsColumns holds the columns for the "uploads" table.
 	UploadsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
-		{Name: "kind", Type: field.TypeEnum, Enums: []string{"treatment_consent", "discharge_paper"}},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"treatment_consent", "delegation_document", "discharge_paper"}},
 		{Name: "content_type", Type: field.TypeString, Size: 50},
 		{Name: "size_bytes", Type: field.TypeInt64},
 		{Name: "created_at", Type: field.TypeTime},
@@ -2599,6 +2675,7 @@ var (
 		GuidelinePageClaimsTable,
 		GuidelineRelationsTable,
 		GuidelineRevisionsTable,
+		HeadDelegationsTable,
 		NotificationsTable,
 		PatientsTable,
 		PendingLogEntriesTable,
@@ -2736,6 +2813,17 @@ func init() {
 	GuidelineRevisionsTable.Annotation.Checks = map[string]string{
 		"guideline_revisions_published_rule": "status <> 'published' OR published_at IS NOT NULL",
 		"guideline_revisions_submitted_rule": "status <> 'in_review' OR submitted_at IS NOT NULL",
+	}
+	HeadDelegationsTable.ForeignKeys[0].RefTable = AccountsTable
+	HeadDelegationsTable.ForeignKeys[1].RefTable = AccountsTable
+	HeadDelegationsTable.ForeignKeys[2].RefTable = RolesTable
+	HeadDelegationsTable.ForeignKeys[3].RefTable = UploadsTable
+	HeadDelegationsTable.ForeignKeys[4].RefTable = UploadsTable
+	HeadDelegationsTable.ForeignKeys[5].RefTable = AccountsTable
+	HeadDelegationsTable.Annotation = &entsql.Annotation{}
+	HeadDelegationsTable.Annotation.Checks = map[string]string{
+		"head_delegations_people_rule": "from_account_id <> to_account_id",
+		"head_delegations_time_rule":   "ends_at > starts_at",
 	}
 	NotificationsTable.ForeignKeys[0].RefTable = AccountsTable
 	PatientsTable.ForeignKeys[0].RefTable = AccountsTable
