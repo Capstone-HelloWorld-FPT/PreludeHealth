@@ -145,6 +145,7 @@ it("puts the answer in its own place, with who gave it", async () => {
         answered_at: "2026-01-07T02:00:00Z",
         answered_via: "app",
         answered_by: "Khánh Phạm",
+        answered_by_title: "head",
       },
     }),
   })
@@ -158,7 +159,7 @@ it("puts the answer in its own place, with who gave it", async () => {
   const dialog = within(await screen.findByRole("dialog"))
   const answer = sectionNamed(dialog, "Phòng khám trả lời bạn")
   expect(answer.getByText("We will plan longer sessions")).toBeInTheDocument()
-  expect(answer.getByText(/Trưởng khoa: Khánh Phạm/)).toBeInTheDocument()
+  expect(answer.getByText(/Trưởng khoa Khánh Phạm/)).toBeInTheDocument()
   expect(dialog.getAllByText("Người nhận khiếu nại")).toHaveLength(1)
 })
 

@@ -9,6 +9,7 @@ import {
   formatMoment,
   formatShortDay,
   timeLeft,
+  titled,
 } from "@/features/home"
 import type { DataRequest } from "@/features/home"
 
@@ -17,7 +18,6 @@ import { DataRequestHistory } from "./data-request-history"
 import { stepsOf } from "./data-request-steps"
 import {
   channelNames,
-  handlerRoleNames,
   receiverOf,
   toldHow,
   whatHappensNow,
@@ -70,11 +70,9 @@ export function MyDataRequestDialog({
 
 function ClinicAnswer({ details }: { details: Details }) {
   const via = details.answered_via
-  const role = details.handler_role
-  const isDeskRole = role === "reception" || role === "admin"
-  const answerer = isDeskRole
-    ? `${handlerRoleNames[role]}: ${details.answered_by}`
-    : details.answered_by
+  const answerer =
+    details.answered_by &&
+    titled(details.answered_by, details.answered_by_title)
 
   return (
     <AnswerBox>
@@ -83,7 +81,7 @@ function ClinicAnswer({ details }: { details: Details }) {
       )}
       <p className="whitespace-pre-wrap">{details.answer}</p>
       <p className="text-xs text-muted-foreground">
-        {details.answered_by && `Người trả lời: ${answerer}. `}
+        {answerer && `Người trả lời: ${answerer}. `}
         {details.answered_at && formatMoment(details.answered_at)}
         {via && `, ${toldHow[via]}`}
       </p>

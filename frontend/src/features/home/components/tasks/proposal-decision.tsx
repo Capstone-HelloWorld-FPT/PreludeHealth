@@ -8,6 +8,7 @@ import { stageLabels } from "../../labels"
 import type { ClinicalStage, Proposal } from "../../types"
 import { Labelled } from "../labelled"
 import { DecisionFooter, Fact, FormError, TextField } from "./parts"
+import { titled } from "../../titles"
 
 const actionLabels: Record<Proposal["changes"][number]["action"], string> = {
   add: "Thêm",
@@ -41,7 +42,9 @@ export function ProposalDecision({
   return (
     <>
       <dl className="space-y-3">
-        <Fact label={`Lý do ${proposal.sent_by.full_name} đề nghị`}>
+        <Fact
+          label={`Lý do ${titled(proposal.sent_by.full_name, "therapist")} đề nghị`}
+        >
           {proposal.reason}
         </Fact>
       </dl>

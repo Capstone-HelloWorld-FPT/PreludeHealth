@@ -3,6 +3,7 @@ import {
   afterEverything,
   formatShortDay,
   timelineEntry,
+  titled,
 } from "@/features/home"
 import type { DataRequest } from "@/features/home"
 
@@ -13,7 +14,8 @@ type Details = NonNullable<DataRequest["details"]>
 function acknowledgement(details: Details) {
   const via = details.acknowledged_via
   return timelineEntry("Đã báo cách xử lý", details.acknowledged_at, [
-    details.acknowledged_by,
+    details.acknowledged_by &&
+      titled(details.acknowledged_by, details.acknowledged_by_title),
     via && `Báo ${toldHow[via]}`,
   ])
 }
@@ -43,7 +45,8 @@ function historyOf(request: DataRequest) {
     const reason = details.handler_reason
     entries.push(
       timelineEntry("Chuyển người xử lý", details.handler_changed_at, [
-        details.handler_changed_by,
+        details.handler_changed_by &&
+          titled(details.handler_changed_by, details.handler_changed_by_title),
         `Người xử lý: ${handlerRoleNames[details.handler_role]}`,
         reason && `Lý do: ${reason}`,
       ])
@@ -56,7 +59,8 @@ function historyOf(request: DataRequest) {
     const via = details.answered_via
     entries.push(
       timelineEntry("Đã trả lời", details.answered_at, [
-        details.answered_by,
+        details.answered_by &&
+          titled(details.answered_by, details.answered_by_title),
         via && `Trả lời ${toldHow[via]}`,
       ])
     )

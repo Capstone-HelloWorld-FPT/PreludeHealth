@@ -1,4 +1,4 @@
-import { Fact, formatShortDay, timeLeft } from "@/features/home"
+import { Fact, formatShortDay, timeLeft, titled } from "@/features/home"
 import type { Complaint } from "@/features/home"
 
 import { staffAnswererNames } from "./complaint-words"
@@ -38,7 +38,7 @@ function Answerers({ complaint }: { complaint: Complaint }) {
   const namesOf = (isSystemAccount: boolean) =>
     handling.answerers
       .filter((one) => one.is_system_account === isSystemAccount)
-      .map((one) => one.name)
+      .map((one) => titled(one.name, one.title))
       .join(", ")
   const staff = namesOf(false)
   const system = namesOf(true)
@@ -47,9 +47,7 @@ function Answerers({ complaint }: { complaint: Complaint }) {
   return (
     <div className="sm:col-span-2">
       <Fact label="Người trả lời khiếu nại">
-        {staff
-          ? `${role}: ${staff}`
-          : `${role}: chưa có ai được giao quyền trả lời`}
+        {staff || `${role}: chưa có ai được giao quyền trả lời`}
         {system && `\nTài khoản quản trị cao nhất cũng trả lời được: ${system}`}
       </Fact>
     </div>

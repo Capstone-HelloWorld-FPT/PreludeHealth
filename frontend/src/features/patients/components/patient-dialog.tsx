@@ -20,6 +20,7 @@ import {
   ageOf,
   formatBirthDate,
   useChange,
+  titled,
 } from "@/features/home"
 
 import { openEpisode, patientQueries } from "../api/patients"
@@ -170,7 +171,9 @@ export function PatientDialog({
           )}
         </Fact>
         <Fact label="Bác sĩ chính">
-          {episode?.doctor?.full_name ?? "Chưa có"}
+          {episode?.doctor
+            ? titled(episode.doctor.full_name, "doctor")
+            : "Chưa có"}
         </Fact>
         <Fact label="Người ký điều trị">
           {decider

@@ -14,8 +14,9 @@ import (
 )
 
 type AnswererDTO struct {
-	Name            string `json:"name"`
-	IsSystemAccount bool   `json:"is_system_account" doc:"A top administrator of the system, who may do everything"`
+	Name            string      `json:"name"`
+	Title           *care.Title `json:"title" enum:"head,second_approver,doctor,therapist,reception,admin"`
+	IsSystemAccount bool        `json:"is_system_account" doc:"A top administrator of the system, who may do everything"`
 }
 
 type HandlingDTO struct {
@@ -24,6 +25,7 @@ type HandlingDTO struct {
 	IsPatientSender bool          `json:"is_patient_sender"`
 	CanOpenRecord   bool          `json:"can_open_record" doc:"Whether the caller may open the patient's record"`
 	RecordedBy      *string       `json:"recorded_by" doc:"Who recorded it at the desk or by phone"`
+	RecordedByTitle *care.Title   `json:"recorded_by_title" enum:"head,second_approver,doctor,therapist,reception,admin"`
 }
 
 func (f *Feature) describeForHandler(
@@ -43,6 +45,9 @@ func (f *Feature) describeForHandler(
 		}
 		name := care.AccountName(creator)
 		handling.RecordedBy = &name
+		if handling.RecordedByTitle, err = f.Titles().Of(ctx, &creator.ID, asReception); err != nil {
+			return err
+		}
 	}
 
 	about, err := f.patientBehind(ctx, filed)
@@ -83,9 +88,14 @@ func (f *Feature) answerersOf(ctx context.Context, filed *ent.Complaint) ([]Answ
 	if err != nil {
 		return nil, err
 	}
+	titles := f.Titles()
 	for _, one := range accounts {
+		title, err := titles.Of(ctx, &one.ID, answererRules(filed)...)
+		if err != nil {
+			return nil, err
+		}
 		answerers = append(answerers, AnswererDTO{
-			Name: care.AccountName(one), IsSystemAccount: f.Checker.IsSuperAdmin(one),
+			Name: care.AccountName(one), Title: title, IsSystemAccount: f.Checker.IsSuperAdmin(one),
 		})
 	}
 	return answerers, nil

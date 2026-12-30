@@ -107,7 +107,7 @@ it("shows the handler who may answer, who it is about and what happened", async 
       acknowledged_via: "phone",
       handling: {
         answerers: [
-          { name: "Head Doctor", is_system_account: false },
+          { name: "Head Doctor", title: "head", is_system_account: false },
           { name: "Top Admin", is_system_account: true },
         ],
         main_doctor: "Main Doctor",
@@ -121,7 +121,7 @@ it("shows the handler who may answer, who it is about and what happened", async 
 
   const dialog = await openFirst()
   expect(
-    await within(dialog).findByText(/Trưởng khoa: Head Doctor/)
+    await within(dialog).findByText(/Trưởng khoa Head Doctor/)
   ).toHaveTextContent("Top Admin")
   expect(within(dialog).getByText(/còn \d+ ngày/)).toBeInTheDocument()
   expect(
@@ -130,7 +130,7 @@ it("shows the handler who may answer, who it is about and what happened", async 
   expect(
     within(dialog).getByText("Người trả lời khiếu nại")
   ).toBeInTheDocument()
-  expect(within(dialog).getByText("Main Doctor")).toBeInTheDocument()
+  expect(within(dialog).getByText("Bác sĩ Main Doctor")).toBeInTheDocument()
   expect(
     within(dialog).getByRole("link", { name: "Mở hồ sơ người bệnh" })
   ).toHaveAttribute("href", "/patients/p")

@@ -10,6 +10,7 @@ import {
   stageLabels,
   strokeTypeLabels,
   timeStageLabels,
+  titled,
 } from "@/features/home"
 import { openFile } from "@/lib/open-file"
 
@@ -71,7 +72,7 @@ export function ExaminationDetails({
           {formatMoment(examination.recorded_at)}
         </span>
         <span className="text-muted-foreground">
-          {examination.recorded_by.full_name}
+          {titled(examination.recorded_by.full_name, "doctor")}
         </span>
       </summary>
       <dl className="grid gap-x-6 gap-y-3 px-3 py-4 text-sm sm:grid-cols-3">

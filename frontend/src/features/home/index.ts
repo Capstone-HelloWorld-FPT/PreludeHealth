@@ -31,6 +31,7 @@ export { StepBar } from "./components/step-bar"
 export { Timeline } from "./components/timeline"
 export type { Step } from "./steps"
 export { afterEverything, timelineEntry } from "./timeline"
+export { titled } from "./titles"
 export type { TimelineEntry } from "./timeline"
 export { Group, GroupNote } from "./components/group"
 export { Labelled } from "./components/labelled"
@@ -87,6 +88,7 @@ export type {
   Symptom,
   TherapyOrder,
   TimeStage,
+  Title,
   ToldVia,
   Visit,
 } from "./types"

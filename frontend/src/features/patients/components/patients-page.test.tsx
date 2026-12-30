@@ -241,7 +241,9 @@ it("offers the papers that fit the representative, and keeps the one before", as
   const user = userEvent.setup()
   await user.click(await screen.findByRole("button", { name: /^First/ }))
   const dialog = within(await screen.findByRole("dialog"))
-  expect(await dialog.findByText("Người đại diện: Old One")).toBeInTheDocument()
+  expect(
+    await dialog.findByText("Old One (người đại diện)")
+  ).toBeInTheDocument()
   await user.click(dialog.getByRole("button", { name: "Người đại diện" }))
   expect(await dialog.findByText(/Old One vẫn là/)).toBeInTheDocument()
   vi.spyOn(window, "open").mockReturnValue(null)
@@ -284,7 +286,7 @@ it("groups patients, and shows a therapist nothing to change", async () => {
   expect(screen.queryByRole("button", { name: /^Thêm/ })).toBeNull()
   await userEvent.click(screen.getByRole("button", { name: /^Treated/ }))
   const dialog = within(await screen.findByRole("dialog"))
-  expect(dialog.getByText("Doctor Five")).toBeInTheDocument()
+  expect(dialog.getByText("Bác sĩ Doctor Five")).toBeInTheDocument()
   expect(dialog.queryByRole("button", { name: /Sửa|Đặt|Chọn/ })).toBeNull()
 })
 

@@ -174,6 +174,7 @@ func (f *Feature) toDTOs(ctx context.Context, v viewer, rows []*ent.Complaint) (
 		return nil, err
 	}
 
+	titles := f.Titles()
 	out := make([]ComplaintDTO, len(rows))
 	for i, filed := range rows {
 		isLetterNeeded := needsLetter(filed, approvers)
@@ -183,6 +184,9 @@ func (f *Feature) toDTOs(ctx context.Context, v viewer, rows []*ent.Complaint) (
 			details.AcknowledgedBy = handlers.Name(filed.AcknowledgedBy)
 			details.ReroutedBy = handlers.Name(filed.ReroutedBy)
 			details.AnsweredBy = handlers.Name(filed.AnsweredBy)
+			if err := titleActors(ctx, titles, filed, details); err != nil {
+				return nil, err
+			}
 		}
 	}
 	return out, nil

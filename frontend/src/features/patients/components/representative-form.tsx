@@ -128,7 +128,7 @@ function Fields({
         }}
       >
         <Labelled
-          label={`Lý do kết thúc vai trò của ${current.full_name}`}
+          label={`Lý do kết thúc vai trò của ${current.full_name} (người đại diện)`}
           htmlFor={`${id}-stop`}
         >
           <Input

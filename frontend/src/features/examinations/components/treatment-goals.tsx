@@ -15,6 +15,7 @@ import {
   clinicToday,
   formatBirthDate,
   useChange,
+  titled,
 } from "@/features/home"
 import { FormDialog } from "@/features/training"
 
@@ -82,7 +83,8 @@ export function TreatmentGoals({
                     )
                   }
                 >
-                  {proposal.recorded_by.full_name} khám thay và đề nghị:
+                  {titled(proposal.recorded_by.full_name, "doctor")} khám thay
+                  và đề nghị:
                 </GroupNote>
                 <GoalsDetails goals={proposal} />
               </div>

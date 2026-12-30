@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router"
 
-import { DialogSection, Fact, nameWithAge } from "@/features/home"
+import { DialogSection, Fact, nameWithAge, titled } from "@/features/home"
 import type { Complaint } from "@/features/home"
 
 import { ComplaintHistory } from "./complaint-history"
@@ -37,7 +37,6 @@ export function ComplaintDetails({ complaint }: { complaint: Complaint }) {
           complaint={complaint}
           label="Quá trình xử lý"
           names={staffAnswererNames}
-          recordedBy={details.handling?.recorded_by}
         />
       </DialogSection>
     </>
@@ -71,7 +70,9 @@ function People({
       )}
       {patient && handling && category === "clinical" && (
         <Fact label="Bác sĩ chính của người bệnh">
-          {handling.main_doctor ?? "Chưa có bác sĩ chính"}
+          {handling.main_doctor
+            ? titled(handling.main_doctor, "doctor")
+            : "Chưa có bác sĩ chính"}
         </Fact>
       )}
       {details.is_about_head && (

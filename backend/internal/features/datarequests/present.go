@@ -62,6 +62,7 @@ func (f *Feature) toDTOs(ctx context.Context, v viewer, rows []*ent.DataRequest)
 		return nil, err
 	}
 
+	titles := f.Titles()
 	out := make([]DataRequestDTO, len(rows))
 	for i, filed := range rows {
 		out[i] = f.toDTO(v, filed, doctors)
@@ -70,6 +71,9 @@ func (f *Feature) toDTOs(ctx context.Context, v viewer, rows []*ent.DataRequest)
 			details.AcknowledgedBy = handlers.Name(filed.AcknowledgedBy)
 			details.HandlerChangedBy = handlers.Name(filed.HandlerChangedBy)
 			details.AnsweredBy = handlers.Name(filed.AnsweredBy)
+			if err := titleActors(ctx, titles, filed, details); err != nil {
+				return nil, err
+			}
 			if err := f.describeErasure(ctx, v, filed, doctors, details); err != nil {
 				return nil, err
 			}

@@ -34,6 +34,7 @@ import {
   formatBirthDate,
   formatMoment,
   useChange,
+  titled,
 } from "@/features/home"
 import type { CloseReason, Closure as ClosureData } from "@/features/home"
 import type { Patient } from "@/features/patients"
@@ -294,7 +295,7 @@ export function Closure({ episodeId }: { episodeId: string }) {
               </Fact>
               <Fact label="Lý do">{closeReasonLabels[ended.reason]}</Fact>
               <Fact label="Người thực hiện">
-                {ended.requested_by.full_name}
+                {titled(ended.requested_by.full_name, "doctor")}
               </Fact>
               <div className="sm:col-span-3">
                 <Fact label="Tổng kết">{ended.summary}</Fact>

@@ -15,6 +15,7 @@ import {
   dayOf,
   formatBirthDate,
   patientsLabel,
+  titled,
 } from "@/features/home"
 import type { Access } from "@/features/home"
 import {
@@ -113,7 +114,7 @@ function Content({
                 {[
                   found.date_of_birth &&
                     `${ageOf(found.date_of_birth)} tuổi · Sinh ngày ${formatBirthDate(found.date_of_birth)}`,
-                  mainDoctor && `Bác sĩ chính: ${mainDoctor}`,
+                  mainDoctor && `Bác sĩ chính: ${titled(mainDoctor, "doctor")}`,
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -277,7 +278,8 @@ function Examinations({
                   {fitness.is_fit
                     ? "Đủ điều kiện điều trị ngoại trú"
                     : "Chưa đủ điều kiện điều trị ngoại trú"}
-                  : {fitness.reason} ({fitness.decided_by.full_name},{" "}
+                  : {fitness.reason} (
+                  {titled(fitness.decided_by.full_name, "doctor")},{" "}
                   {formatBirthDate(dayOf(fitness.decided_at))})
                 </GroupNote>
               )}

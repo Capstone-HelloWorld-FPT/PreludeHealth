@@ -11,6 +11,7 @@ import {
   formatBirthDate,
   skillLabels,
   useChange,
+  titled,
 } from "@/features/home"
 import { patientQueries } from "@/features/patients"
 import type { EpisodeOrder } from "@/features/patients"
@@ -72,7 +73,8 @@ export function Orders({
                   </span>
                   <span className="text-muted-foreground">
                     {[
-                      order.therapist?.full_name,
+                      order.therapist &&
+                        titled(order.therapist.full_name, "therapist"),
                       order.session_count && `${order.session_count} buổi tập`,
                       orderStatus[order.status],
                     ]
@@ -186,7 +188,11 @@ export function Scores({
                     {score.fim !== null && ` · FIM ${score.fim}`}
                   </span>
                   <span className="ml-auto text-muted-foreground">
-                    Người thực hiện: {score.recorded_by.full_name}
+                    Người thực hiện:{" "}
+                    {titled(
+                      score.recorded_by.full_name,
+                      score.recorded_by_title
+                    )}
                   </span>
                 </li>
               ))}

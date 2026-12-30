@@ -12,6 +12,7 @@ import {
   dayOf,
   formatBirthDate,
   useChange,
+  titled,
 } from "@/features/home"
 
 import { patientQueries } from "../api/patients"
@@ -112,7 +113,7 @@ export function CapacityHistory({ patientId }: { patientId: string }) {
             </span>
             <span className="text-muted-foreground">{assessment.reason}</span>
             <span className="ml-auto text-muted-foreground">
-              {assessment.assessed_by.full_name}
+              {titled(assessment.assessed_by.full_name, "doctor")}
             </span>
           </li>
         ))}

@@ -10,6 +10,7 @@ import type {
   Person,
   StrokeType,
   TherapyOrder,
+  Title,
 } from "@/features/home"
 import type { EpisodeOrder } from "@/features/patients"
 
@@ -101,6 +102,7 @@ export type Score = {
   /** Null for a score from an examination. */
   order_id: string | null
   recorded_by: Person
+  recorded_by_title?: Title | null
   recorded_at: string
 }
 

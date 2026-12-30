@@ -46,28 +46,31 @@ type ComplaintDTO struct {
 }
 
 type ComplaintDetailsDTO struct {
-	IsAboutHead      bool             `json:"is_about_head"`
-	SenderName       string           `json:"sender_name"`
-	SenderPhone      *string          `json:"sender_phone"`
-	CanTellInApp     bool             `json:"can_tell_in_app" doc:"The sender has an account that may sign in"`
-	Patient          *care.PatientRef `json:"patient,omitempty"`
-	Content          string           `json:"content"`
-	AcknowledgedAt   *time.Time       `json:"acknowledged_at"`
-	AcknowledgedVia  *string          `json:"acknowledged_via" enum:"app,phone,paper"`
-	AcknowledgedBy   *string          `json:"acknowledged_by" doc:"Null when the application did it"`
-	ExtensionReason  *string          `json:"extension_reason"`
-	ExtensionToldVia *string          `json:"extension_told_via" enum:"app,phone,paper"`
-	ExtendedAt       *time.Time       `json:"extended_at"`
-	Answer           *string          `json:"answer" doc:"Null when the answer was a letter written elsewhere"`
-	AnsweredAt       *time.Time       `json:"answered_at"`
-	AnsweredVia      *string          `json:"answered_via" enum:"app,phone,paper"`
-	AnsweredBy       *string          `json:"answered_by" doc:"Who wrote the answer, or who recorded the letter when answer is null"`
-	ReroutedAt       *time.Time       `json:"rerouted_at"`
-	ReroutedBy       *string          `json:"rerouted_by"`
-	RerouteReason    *string          `json:"reroute_reason" doc:"The sender gets it only if it was written for them to read"`
-	AnsweringRole    string           `json:"answering_role" enum:"head,second_approver,admin,nobody" doc:"Who answers it, or did. Nobody in the application when a letter does"`
-	SentAt           time.Time        `json:"sent_at" doc:"When it was sent, or recorded at the desk"`
-	Handling         *HandlingDTO     `json:"handling,omitempty" doc:"Only when somebody else than the sender opens it"`
+	IsAboutHead         bool             `json:"is_about_head"`
+	SenderName          string           `json:"sender_name"`
+	SenderPhone         *string          `json:"sender_phone"`
+	CanTellInApp        bool             `json:"can_tell_in_app" doc:"The sender has an account that may sign in"`
+	Patient             *care.PatientRef `json:"patient,omitempty"`
+	Content             string           `json:"content"`
+	AcknowledgedAt      *time.Time       `json:"acknowledged_at"`
+	AcknowledgedVia     *string          `json:"acknowledged_via" enum:"app,phone,paper"`
+	AcknowledgedBy      *string          `json:"acknowledged_by" doc:"Null when the application did it"`
+	AcknowledgedByTitle *care.Title      `json:"acknowledged_by_title" enum:"head,second_approver,doctor,therapist,reception,admin"`
+	ExtensionReason     *string          `json:"extension_reason"`
+	ExtensionToldVia    *string          `json:"extension_told_via" enum:"app,phone,paper"`
+	ExtendedAt          *time.Time       `json:"extended_at"`
+	Answer              *string          `json:"answer" doc:"Null when the answer was a letter written elsewhere"`
+	AnsweredAt          *time.Time       `json:"answered_at"`
+	AnsweredVia         *string          `json:"answered_via" enum:"app,phone,paper"`
+	AnsweredBy          *string          `json:"answered_by" doc:"Who wrote the answer, or who recorded the letter when answer is null"`
+	AnsweredByTitle     *care.Title      `json:"answered_by_title" enum:"head,second_approver,doctor,therapist,reception,admin"`
+	ReroutedAt          *time.Time       `json:"rerouted_at"`
+	ReroutedBy          *string          `json:"rerouted_by"`
+	ReroutedByTitle     *care.Title      `json:"rerouted_by_title" enum:"head,second_approver,doctor,therapist,reception,admin"`
+	RerouteReason       *string          `json:"reroute_reason" doc:"The sender gets it only if it was written for them to read"`
+	AnsweringRole       string           `json:"answering_role" enum:"head,second_approver,admin,nobody" doc:"Who answers it, or did. Nobody in the application when a letter does"`
+	SentAt              time.Time        `json:"sent_at" doc:"When it was sent, or recorded at the desk"`
+	Handling            *HandlingDTO     `json:"handling,omitempty" doc:"Only when somebody else than the sender opens it"`
 }
 
 type complaintBody struct {

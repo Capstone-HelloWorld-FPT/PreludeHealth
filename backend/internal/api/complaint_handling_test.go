@@ -58,3 +58,15 @@ func TestTheSenderAndTheReducedViewGetNothingAboutTheHandling(t *testing.T) {
 	d.allow(p.account, rbac.ComplaintsReceive)
 	d.get(p.account, complaintPath(id, "")).want(200).is("complaint.details.handling", nil)
 }
+
+func TestATitleNamesThePermissionThatAllowedTheAnswer(t *testing.T) {
+	d := newComplaintsDesk(t)
+	d.allow(d.head, rbac.ComplaintsManage)
+	p := d.treat()
+
+	for category, title := range map[string]string{"clinical": "head", "administrative": "admin"} {
+		id := d.sent(p.account, category, false)
+		d.put(d.head, complaintPath(id, "/answer"), answered("Đã xem lại", "app")).want(204)
+		d.get(p.account, "/api/me/complaints").want(200).is("complaints.0.details.answered_by_title", title)
+	}
+}

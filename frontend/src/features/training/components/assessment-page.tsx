@@ -20,6 +20,7 @@ import {
   skillLabels,
   strokeTypeLabels,
   useChange,
+  titled,
 } from "@/features/home"
 
 import { trainingQueries } from "../api/training"
@@ -99,8 +100,11 @@ function Content({
                     <Fact label="Barthel">{score.barthel}</Fact>
                     <Fact label="FIM">{score.fim ?? "Không chấm"}</Fact>
                     <Fact label="Người thực hiện">
-                      {score.recorded_by.full_name},{" "}
-                      {formatMoment(score.recorded_at)}
+                      {titled(
+                        score.recorded_by.full_name,
+                        score.recorded_by_title
+                      )}
+                      , {formatMoment(score.recorded_at)}
                     </Fact>
                   </dl>
                 </Group>
@@ -141,7 +145,7 @@ function Diagnosis({ diagnosis }: Pick<Assessment, "diagnosis">) {
         {type && <Fact label="Loại">{strokeTypeLabels[type]}</Fact>}
         {side && <Fact label="Bên bị ảnh hưởng">{sideLabels[side]}</Fact>}
         <Fact label="Bác sĩ">
-          {diagnosis.recorded_by.full_name},{" "}
+          {titled(diagnosis.recorded_by.full_name, "doctor")},{" "}
           {formatMoment(diagnosis.recorded_at)}
         </Fact>
       </dl>

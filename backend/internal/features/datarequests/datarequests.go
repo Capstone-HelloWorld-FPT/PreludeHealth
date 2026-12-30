@@ -54,29 +54,32 @@ type DataRequestDTO struct {
 }
 
 type DataRequestDetailsDTO struct {
-	RequesterKind    string           `json:"requester_kind" enum:"patient,representative,account_owner"`
-	RequesterName    string           `json:"requester_name"`
-	CanTellInApp     bool             `json:"can_tell_in_app" doc:"The requester has an account that may sign in"`
-	Patient          *care.PatientRef `json:"patient,omitempty"`
-	Account          *care.AccountRef `json:"account,omitempty"`
-	Content          string           `json:"content"`
-	Plan             *string          `json:"plan" doc:"How the clinic said it will do it"`
-	AcknowledgedAt   *time.Time       `json:"acknowledged_at"`
-	AcknowledgedVia  *string          `json:"acknowledged_via" enum:"app,phone,paper"`
-	AcknowledgedBy   *string          `json:"acknowledged_by"`
-	ExtensionReason  *string          `json:"extension_reason"`
-	ExtensionToldVia *string          `json:"extension_told_via" enum:"app,phone,paper"`
-	ExtendedAt       *time.Time       `json:"extended_at"`
-	Outcome          *string          `json:"outcome" enum:"done,partly_done,refused"`
-	Answer           *string          `json:"answer"`
-	AnsweredAt       *time.Time       `json:"answered_at"`
-	AnsweredVia      *string          `json:"answered_via" enum:"app,phone,paper"`
-	AnsweredBy       *string          `json:"answered_by"`
-	HandlerChangedAt *time.Time       `json:"handler_changed_at"`
-	HandlerChangedBy *string          `json:"handler_changed_by"`
-	HandlerReason    *string          `json:"handler_reason" doc:"The requester gets it only if it was written for them to read"`
-	HandlerRole      string           `json:"handler_role" enum:"reception,main_doctor,head,admin" doc:"Who handles it now. The head does when there is no main doctor"`
-	SentAt           time.Time        `json:"sent_at" doc:"When it was sent, or recorded at the desk"`
+	RequesterKind         string           `json:"requester_kind" enum:"patient,representative,account_owner"`
+	RequesterName         string           `json:"requester_name"`
+	CanTellInApp          bool             `json:"can_tell_in_app" doc:"The requester has an account that may sign in"`
+	Patient               *care.PatientRef `json:"patient,omitempty"`
+	Account               *care.AccountRef `json:"account,omitempty"`
+	Content               string           `json:"content"`
+	Plan                  *string          `json:"plan" doc:"How the clinic said it will do it"`
+	AcknowledgedAt        *time.Time       `json:"acknowledged_at"`
+	AcknowledgedVia       *string          `json:"acknowledged_via" enum:"app,phone,paper"`
+	AcknowledgedBy        *string          `json:"acknowledged_by"`
+	AcknowledgedByTitle   *care.Title      `json:"acknowledged_by_title" enum:"head,second_approver,doctor,therapist,reception,admin"`
+	ExtensionReason       *string          `json:"extension_reason"`
+	ExtensionToldVia      *string          `json:"extension_told_via" enum:"app,phone,paper"`
+	ExtendedAt            *time.Time       `json:"extended_at"`
+	Outcome               *string          `json:"outcome" enum:"done,partly_done,refused"`
+	Answer                *string          `json:"answer"`
+	AnsweredAt            *time.Time       `json:"answered_at"`
+	AnsweredVia           *string          `json:"answered_via" enum:"app,phone,paper"`
+	AnsweredBy            *string          `json:"answered_by"`
+	AnsweredByTitle       *care.Title      `json:"answered_by_title" enum:"head,second_approver,doctor,therapist,reception,admin"`
+	HandlerChangedAt      *time.Time       `json:"handler_changed_at"`
+	HandlerChangedBy      *string          `json:"handler_changed_by"`
+	HandlerChangedByTitle *care.Title      `json:"handler_changed_by_title" enum:"head,second_approver,doctor,therapist,reception,admin"`
+	HandlerReason         *string          `json:"handler_reason" doc:"The requester gets it only if it was written for them to read"`
+	HandlerRole           string           `json:"handler_role" enum:"reception,main_doctor,head,admin" doc:"Who handles it now. The head does when there is no main doctor"`
+	SentAt                time.Time        `json:"sent_at" doc:"When it was sent, or recorded at the desk"`
 
 	Kept     []KeptPartDTO `json:"kept" doc:"What an erasure leaves and why"`
 	Erased   []string      `json:"erased" enum:"avatar"`

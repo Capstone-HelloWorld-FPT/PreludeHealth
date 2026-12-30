@@ -15,6 +15,7 @@ import {
   formatBirthDate,
   resultLabels,
   useChange,
+  titled,
 } from "@/features/home"
 import type { DecisionMaker, Patient } from "@/features/patients"
 
@@ -445,7 +446,9 @@ function Results({ episodeId }: { episodeId: string }) {
                       .join(": ")}
                   </span>
                   <span className="ml-auto text-muted-foreground">
-                    {it.is_home ? "Tại nhà" : it.recorded_by.full_name}
+                    {it.is_home
+                      ? "Tại nhà"
+                      : titled(it.recorded_by.full_name, "therapist")}
                   </span>
                 </li>
               ))}

@@ -5,6 +5,7 @@ import { formatMoment } from "../../clinic-time"
 import { stageLabels, timeStageLabels } from "../../labels"
 import type { WaitingStage, WaitingTimeStage } from "../../types"
 import { DecisionFooter, Fact, FormError, TextField } from "./parts"
+import { titled } from "../../titles"
 
 export function StageDecision({
   stage,
@@ -26,7 +27,8 @@ export function StageDecision({
             : stageLabels[stage.clinical_stage]}
         </Fact>
         <Fact label="Bác sĩ khám">
-          {stage.proposed_by.full_name}, {formatMoment(stage.proposed_at)}
+          {titled(stage.proposed_by.full_name, "doctor")},{" "}
+          {formatMoment(stage.proposed_at)}
         </Fact>
         {stage.reason && <Fact label="Lý do đề nghị">{stage.reason}</Fact>}
       </dl>

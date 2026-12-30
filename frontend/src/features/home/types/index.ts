@@ -410,6 +410,7 @@ export type DataRequest = {
     acknowledged_at: string | null
     acknowledged_via: ToldVia | null
     acknowledged_by: string | null
+    acknowledged_by_title?: Title | null
     extension_reason: string | null
     extension_told_via: ToldVia | null
     extended_at: string | null
@@ -418,8 +419,10 @@ export type DataRequest = {
     answered_at: string | null
     answered_via: ToldVia | null
     answered_by: string | null
+    answered_by_title?: Title | null
     handler_changed_at: string | null
     handler_changed_by: string | null
+    handler_changed_by_title?: Title | null
     handler_reason: string | null
     handler_role: DataRequestHandlerRole
     sent_at: string
@@ -436,6 +439,9 @@ export type ToldVia = "app" | "phone" | "paper"
 export type ComplaintAction = "acknowledge" | "answer" | "reroute" | "extend"
 
 export type AnsweringRole = "head" | "second_approver" | "admin" | "nobody"
+
+export type Title =
+  "head" | "second_approver" | "doctor" | "therapist" | "reception" | "admin"
 
 export type Complaint = {
   id: string
@@ -459,6 +465,7 @@ export type Complaint = {
     acknowledged_at: string | null
     acknowledged_via: ToldVia | null
     acknowledged_by: string | null
+    acknowledged_by_title?: Title | null
     extension_reason: string | null
     extension_told_via: ToldVia | null
     extended_at: string | null
@@ -466,17 +473,24 @@ export type Complaint = {
     answered_at: string | null
     answered_via: ToldVia | null
     answered_by: string | null
+    answered_by_title?: Title | null
     rerouted_at: string | null
     rerouted_by: string | null
+    rerouted_by_title?: Title | null
     reroute_reason: string | null
     answering_role: AnsweringRole
     sent_at: string
     handling?: {
-      answerers: Array<{ name: string; is_system_account: boolean }>
+      answerers: Array<{
+        name: string
+        title?: Title | null
+        is_system_account: boolean
+      }>
       main_doctor: string | null
       is_patient_sender: boolean
       can_open_record: boolean
       recorded_by: string | null
+      recorded_by_title?: Title | null
     }
   }
 }

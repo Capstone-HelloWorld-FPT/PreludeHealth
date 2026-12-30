@@ -7,6 +7,7 @@ import {
   formatMoment,
   formatShortDay,
   timeLeft,
+  titled,
 } from "@/features/home"
 import type { Complaint } from "@/features/home"
 
@@ -101,9 +102,10 @@ function OpenedComplaint({
 function ClinicAnswer({ details }: { details: Details }) {
   const written = details.answer
   const via = details.answered_via
-  const answerer = [answererNames[details.answering_role], details.answered_by]
-    .filter(Boolean)
-    .join(": ")
+  const answeredBy =
+    details.answered_by &&
+    titled(details.answered_by, details.answered_by_title)
+  const answerer = answeredBy || answererNames[details.answering_role]
 
   return (
     <AnswerBox>
@@ -113,9 +115,7 @@ function ClinicAnswer({ details }: { details: Details }) {
       </p>
       <p className="text-xs text-muted-foreground">
         {written && `Người trả lời: ${answerer}. `}
-        {!written &&
-          details.answered_by &&
-          `Người ghi lại việc gửi: ${details.answered_by}. `}
+        {!written && answeredBy && `Người ghi lại việc gửi: ${answeredBy}. `}
         {details.answered_at && formatMoment(details.answered_at)}
         {via && `, ${toldHow[via]}`}
       </p>
