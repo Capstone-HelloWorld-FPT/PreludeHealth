@@ -60,11 +60,17 @@ export function useStep(
   }
 }
 
-function useToldRequester(label: string, { details, channel }: DataRequest) {
-  return useToldVia(
+function useToldRequester(
+  label: string,
+  news: "answer" | "date" | "plan",
+  { details, channel }: DataRequest
+) {
+  return useToldVia({
     label,
-    details ? details.can_tell_in_app : channel === "app"
-  )
+    canTellInApp: details ? details.can_tell_in_app : channel === "app",
+    news,
+    person: "người yêu cầu",
+  })
 }
 
 function AcknowledgeForm(props: StepProps) {
@@ -72,6 +78,7 @@ function AcknowledgeForm(props: StepProps) {
   const step = useStep(props, "acknowledgement", "Đã lưu cách xử lý.")
   const toldVia = useToldRequester(
     "Bạn báo cách xử lý cho người yêu cầu bằng cách nào?",
+    "plan",
     request
   )
   const isClinical = request.about === "clinical"
@@ -135,6 +142,7 @@ function ExtendForm(props: StepProps) {
   const step = useStep(props, "extension", "Đã hẹn ngày làm xong mới.")
   const toldVia = useToldRequester(
     "Bạn báo ngày mới cho người yêu cầu bằng cách nào?",
+    "date",
     request
   )
   const [reason, setReason] = useState("")
@@ -184,6 +192,7 @@ function AnswerForm(props: StepProps) {
   const step = useStep(props, "answer", "Đã ghi câu trả lời.")
   const toldVia = useToldRequester(
     "Bạn trả lời người yêu cầu bằng cách nào?",
+    "answer",
     request
   )
   const isErasure = request.kind === "erase"

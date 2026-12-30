@@ -23,8 +23,11 @@ function answer(details: Details, isForStaff: boolean) {
   const isByLetter = !details.answer
   const writer = (!isByLetter && name) || "Phòng khám"
 
+  const { other_via_reason: whyAnotherWay } = details
+
   return timelineEntry(`${writer} đã trả lời`, details.answered_at, [
     way,
+    whyAnotherWay && `Lý do đổi cách trả lời: ${whyAnotherWay}`,
     isForStaff && isByLetter && name && `${name} ghi lại việc gửi thư`,
   ])
 }

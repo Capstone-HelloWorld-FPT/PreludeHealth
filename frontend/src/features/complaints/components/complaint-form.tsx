@@ -17,6 +17,13 @@ import type { Access, ComplaintCategory } from "@/features/home"
 import { PatientPicker } from "@/features/patients"
 import type { Patient } from "@/features/patients"
 
+import {
+  AnswerWishFields,
+  answerNotes,
+  isWishComplete,
+  noWish,
+  wishBody,
+} from "./answer-wish"
 import { CategoryFields, yesNoLabels } from "./shared"
 import type { YesNo } from "./shared"
 
@@ -36,10 +43,16 @@ export function ComplaintForm({
   const [phone, setPhone] = useState("")
   const [patient, setPatient] = useState<Patient | null>(null)
   const [content, setContent] = useState("")
+  const [wish, setWish] = useState(noWish)
   const [acknowledged, setAcknowledged] = useState<YesNo>("yes")
   const [dayId, nameId, phoneId] = [useId(), useId(), useId()]
   const record = useChange({ success: "Đã ghi khiếu nại.", onDone: onClose })
-  const isComplete = category && aboutHead && name.trim() && content.trim()
+  const isComplete =
+    category &&
+    aboutHead &&
+    name.trim() &&
+    content.trim() &&
+    isWishComplete(wish, phone)
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -55,6 +68,7 @@ export function ComplaintForm({
         sender_phone: phone.trim() || null,
         patient_id: patient?.id,
         content,
+        ...wishBody(wish, phone),
         received_on: receivedOn,
         is_acknowledged: acknowledged === "yes",
       },
@@ -128,6 +142,13 @@ export function ComplaintForm({
           required
           value={content}
           onChange={setContent}
+        />
+        <AnswerWishFields
+          isForStaff
+          wish={wish}
+          onChange={setWish}
+          knownPhone={phone}
+          notes={answerNotes.desk}
         />
         <Choice
           label="Đã báo cho người khiếu nại là phòng khám đã nhận chưa?"

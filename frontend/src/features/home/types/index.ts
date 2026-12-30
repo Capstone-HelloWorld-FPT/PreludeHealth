@@ -479,6 +479,9 @@ export type Complaint = {
     rerouted_by_title?: Title | null
     reroute_reason: string | null
     answering_role: AnsweringRole
+    wanted_via?: ToldVia | null
+    wanted_contact?: string | null
+    other_via_reason?: string | null
     sent_at: string
     handling?: {
       answerers: Array<{

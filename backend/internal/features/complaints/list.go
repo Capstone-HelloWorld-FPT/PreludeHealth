@@ -29,7 +29,12 @@ func (f *Feature) listMine(ctx context.Context, acc *ent.Account, in *ListMineIn
 	if err != nil {
 		return nil, err
 	}
-	return f.page(ctx, v, in.Page, complaint.SenderAccountIDEQ(acc.ID))
+	mine, err := f.page(ctx, v, in.Page, complaint.SenderAccountIDEQ(acc.ID))
+	if err != nil {
+		return nil, err
+	}
+	mine.Body.KnownPhone, err = f.recordedPhone(ctx, &acc.ID)
+	return mine, err
 }
 
 func (f *Feature) list(ctx context.Context, acc *ent.Account, in *ListInput) (*rest.Body[complaintsBody], error) {
@@ -226,6 +231,9 @@ func (f *Feature) toDTO(v viewer, filed *ent.Complaint, isLetterNeeded bool) Com
 		ReroutedAt:       filed.ReroutedAt,
 		AnsweringRole:    answeringRole(filed, isLetterNeeded),
 		SentAt:           filed.CreatedAt,
+		WantedVia:        text(filed.WantedVia),
+		WantedContact:    filed.WantedContact,
+		OtherViaReason:   filed.OtherViaReason,
 	}
 	if filed.Edges.Patient != nil {
 		about := care.ToPatientRef(filed.Edges.Patient)

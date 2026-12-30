@@ -41,6 +41,7 @@ export {
   StepForm,
   toldViaLabels,
   toldWays,
+  ToldNote,
   useToldVia,
 } from "./components/step-form"
 export { WorkPage } from "./components/work-page"
@@ -93,3 +94,4 @@ export type {
   ToldVia,
   Visit,
 } from "./types"
+export { toldNote } from "./told-notes"

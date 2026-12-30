@@ -295,3 +295,48 @@ it("has no step left once a complaint is answered", () => {
   expect(steps).toHaveLength(4)
   expect(screen.getAllByText("Đã xong")).toHaveLength(4)
 })
+
+it("asks why when the answer goes another way than the sender chose", async () => {
+  const route = "PUT /api/complaints/c/answer"
+  const api = open(
+    "complaints.clinical.answer",
+    {
+      ...reduced,
+      actions: ["answer"],
+      details: { ...details, wanted_via: "paper", wanted_contact: null },
+    },
+    { [route]: { status: 204 } }
+  )
+
+  const dialog = await openFirst()
+  expect(
+    await within(dialog).findByText("Bằng văn bản, đến nhận tại quầy lễ tân")
+  ).toBeInTheDocument()
+  await userEvent.click(
+    within(dialog).getByRole("button", { name: "Trả lời khiếu nại" })
+  )
+  expect(within(dialog).getByText(/tự in, ký và gửi thư/)).toBeInTheDocument()
+  expect(
+    within(dialog).queryByLabelText(/Vì sao không trả lời/)
+  ).not.toBeInTheDocument()
+  await userEvent.click(
+    within(dialog).getByRole("radio", { name: "Gọi điện thoại" })
+  )
+  expect(
+    within(dialog).getByText(/chỉ lưu lại là đã trả lời qua điện thoại/)
+  ).toBeInTheDocument()
+  await userEvent.type(within(dialog).getByLabelText("Câu trả lời"), "Reply")
+  const send = within(dialog).getByRole("button", { name: "Gửi câu trả lời" })
+  expect(send).toBeDisabled()
+  await userEvent.type(
+    within(dialog).getByLabelText(/Vì sao không trả lời/),
+    "No letter needed"
+  )
+  await userEvent.click(send)
+
+  await waitFor(() => expect(api.count(route)).toBe(1))
+  expect(api.requests.find((it) => it.route === route)?.body).toMatchObject({
+    told_via: "phone",
+    other_via_reason: "No letter needed",
+  })
+})

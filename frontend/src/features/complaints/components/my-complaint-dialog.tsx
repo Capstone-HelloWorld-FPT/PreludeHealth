@@ -18,6 +18,7 @@ import {
   categoryDescriptions,
   channelWays,
   whatHappensNow,
+  wishText,
 } from "./complaint-words"
 import { Receivers } from "./receivers"
 
@@ -53,6 +54,10 @@ function OpenedComplaint({
   details: Details
 }) {
   const isAnswered = complaint.status === "answered"
+  const isLetterInstead =
+    details.answering_role === "nobody" &&
+    Boolean(details.wanted_via) &&
+    details.wanted_via !== "paper"
 
   return (
     <>
@@ -78,6 +83,15 @@ function OpenedComplaint({
           </Fact>
           <Fact label="Cách khiếu nại">
             {channelWays[complaint.channel]}, {formatMoment(details.sent_at)}
+          </Fact>
+          <Fact label="Cách bạn muốn nhận câu trả lời">
+            {wishText(
+              details.wanted_via,
+              details.wanted_contact,
+              "Bạn chưa chọn"
+            )}
+            {isLetterInstead &&
+              ". Khiếu nại này được trả lời bằng văn bản, khác với cách bạn chọn."}
           </Fact>
           <Fact label="Nội dung khiếu nại">{details.content}</Fact>
         </dl>

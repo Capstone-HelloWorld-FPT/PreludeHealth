@@ -27,6 +27,9 @@ type SendInput struct {
 		Category    string    `json:"category" enum:"clinical,administrative"`
 		IsAboutHead bool      `json:"is_about_head" doc:"It is about the Trưởng khoa, who then never sees it"`
 		Content     string    `json:"content" maxLength:"4000"`
+
+		WantedVia     string  `json:"wanted_via" enum:"app,phone,paper" doc:"How the sender wants the answer"`
+		WantedContact *string `json:"wanted_contact,omitempty" maxLength:"300" nullable:"true" doc:"The number to call, or the address to write to; no address means they collect it"`
 	}
 }
 
@@ -42,6 +45,9 @@ type ReceiveInput struct {
 		Content        string     `json:"content" maxLength:"4000"`
 		ReceivedOn     string     `json:"received_on" format:"date"`
 		IsAcknowledged bool       `json:"is_acknowledged" doc:"The sender has been told that it arrived"`
+
+		WantedVia     string  `json:"wanted_via" enum:"phone,paper" doc:"How the sender wants the answer"`
+		WantedContact *string `json:"wanted_contact,omitempty" maxLength:"300" nullable:"true" doc:"The number to call, or the address to write to; no address means they collect it"`
 	}
 }
 
@@ -55,6 +61,9 @@ func (f *Feature) send(ctx context.Context, acc *ent.Account, in *SendInput) (*r
 			SetSenderAccountID(acc.ID).SetAcknowledgedAt(f.Now()).SetAcknowledgedVia(complaint.AcknowledgedViaApp).
 			SetStatus(complaint.StatusAcknowledged).SetCategory(complaint.Category(in.Body.Category)).
 			SetIsAboutHead(in.Body.IsAboutHead).SetContent(content).SetCreatedBy(acc.ID)
+		if err := setWish(create, in.Body.WantedVia, in.Body.WantedContact); err != nil {
+			return uuid.Nil, err
+		}
 		filed, err := f.store(ctx, db, create, f.Today())
 		if err != nil {
 			return uuid.Nil, err
@@ -91,6 +100,9 @@ func (f *Feature) receive(ctx context.Context, acc *ent.Account, in *ReceiveInpu
 		create := db.Complaint.Create().SetChannel(complaint.Channel(in.Body.Channel)).SetSenderName(senderName).
 			SetCategory(complaint.Category(in.Body.Category)).SetIsAboutHead(in.Body.IsAboutHead).
 			SetContent(content).SetCreatedBy(acc.ID)
+		if err := setWish(create, in.Body.WantedVia, in.Body.WantedContact); err != nil {
+			return uuid.Nil, err
+		}
 		if phone := strings.TrimSpace(care.Or0(in.Body.SenderPhone)); phone != "" {
 			create.SetSenderPhone(phone)
 		}

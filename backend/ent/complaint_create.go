@@ -106,6 +106,34 @@ func (_c *ComplaintCreate) SetContent(v string) *ComplaintCreate {
 	return _c
 }
 
+// SetWantedVia sets the "wanted_via" field.
+func (_c *ComplaintCreate) SetWantedVia(v complaint.WantedVia) *ComplaintCreate {
+	_c.mutation.SetWantedVia(v)
+	return _c
+}
+
+// SetNillableWantedVia sets the "wanted_via" field if the given value is not nil.
+func (_c *ComplaintCreate) SetNillableWantedVia(v *complaint.WantedVia) *ComplaintCreate {
+	if v != nil {
+		_c.SetWantedVia(*v)
+	}
+	return _c
+}
+
+// SetWantedContact sets the "wanted_contact" field.
+func (_c *ComplaintCreate) SetWantedContact(v string) *ComplaintCreate {
+	_c.mutation.SetWantedContact(v)
+	return _c
+}
+
+// SetNillableWantedContact sets the "wanted_contact" field if the given value is not nil.
+func (_c *ComplaintCreate) SetNillableWantedContact(v *string) *ComplaintCreate {
+	if v != nil {
+		_c.SetWantedContact(*v)
+	}
+	return _c
+}
+
 // SetReceivedOn sets the "received_on" field.
 func (_c *ComplaintCreate) SetReceivedOn(v time.Time) *ComplaintCreate {
 	_c.mutation.SetReceivedOn(v)
@@ -288,6 +316,20 @@ func (_c *ComplaintCreate) SetAnsweredVia(v complaint.AnsweredVia) *ComplaintCre
 func (_c *ComplaintCreate) SetNillableAnsweredVia(v *complaint.AnsweredVia) *ComplaintCreate {
 	if v != nil {
 		_c.SetAnsweredVia(*v)
+	}
+	return _c
+}
+
+// SetOtherViaReason sets the "other_via_reason" field.
+func (_c *ComplaintCreate) SetOtherViaReason(v string) *ComplaintCreate {
+	_c.mutation.SetOtherViaReason(v)
+	return _c
+}
+
+// SetNillableOtherViaReason sets the "other_via_reason" field if the given value is not nil.
+func (_c *ComplaintCreate) SetNillableOtherViaReason(v *string) *ComplaintCreate {
+	if v != nil {
+		_c.SetOtherViaReason(*v)
 	}
 	return _c
 }
@@ -604,6 +646,16 @@ func (_c *ComplaintCreate) check() error {
 	if _, ok := _c.mutation.Content(); !ok {
 		return &ValidationError{Name: "content", err: errors.New(`ent: missing required field "Complaint.content"`)}
 	}
+	if v, ok := _c.mutation.WantedVia(); ok {
+		if err := complaint.WantedViaValidator(v); err != nil {
+			return &ValidationError{Name: "wanted_via", err: fmt.Errorf(`ent: validator failed for field "Complaint.wanted_via": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.WantedContact(); ok {
+		if err := complaint.WantedContactValidator(v); err != nil {
+			return &ValidationError{Name: "wanted_contact", err: fmt.Errorf(`ent: validator failed for field "Complaint.wanted_contact": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.ReceivedOn(); !ok {
 		return &ValidationError{Name: "received_on", err: errors.New(`ent: missing required field "Complaint.received_on"`)}
 	}
@@ -714,6 +766,14 @@ func (_c *ComplaintCreate) createSpec() (*Complaint, *sqlgraph.CreateSpec) {
 		_spec.SetField(complaint.FieldContent, field.TypeString, value)
 		_node.Content = value
 	}
+	if value, ok := _c.mutation.WantedVia(); ok {
+		_spec.SetField(complaint.FieldWantedVia, field.TypeEnum, value)
+		_node.WantedVia = &value
+	}
+	if value, ok := _c.mutation.WantedContact(); ok {
+		_spec.SetField(complaint.FieldWantedContact, field.TypeString, value)
+		_node.WantedContact = &value
+	}
 	if value, ok := _c.mutation.ReceivedOn(); ok {
 		_spec.SetField(complaint.FieldReceivedOn, field.TypeTime, value)
 		_node.ReceivedOn = value
@@ -765,6 +825,10 @@ func (_c *ComplaintCreate) createSpec() (*Complaint, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.AnsweredVia(); ok {
 		_spec.SetField(complaint.FieldAnsweredVia, field.TypeEnum, value)
 		_node.AnsweredVia = &value
+	}
+	if value, ok := _c.mutation.OtherViaReason(); ok {
+		_spec.SetField(complaint.FieldOtherViaReason, field.TypeString, value)
+		_node.OtherViaReason = &value
 	}
 	if value, ok := _c.mutation.RerouteReason(); ok {
 		_spec.SetField(complaint.FieldRerouteReason, field.TypeString, value)
@@ -1058,6 +1122,42 @@ func (u *ComplaintUpsert) UpdateContent() *ComplaintUpsert {
 	return u
 }
 
+// SetWantedVia sets the "wanted_via" field.
+func (u *ComplaintUpsert) SetWantedVia(v complaint.WantedVia) *ComplaintUpsert {
+	u.Set(complaint.FieldWantedVia, v)
+	return u
+}
+
+// UpdateWantedVia sets the "wanted_via" field to the value that was provided on create.
+func (u *ComplaintUpsert) UpdateWantedVia() *ComplaintUpsert {
+	u.SetExcluded(complaint.FieldWantedVia)
+	return u
+}
+
+// ClearWantedVia clears the value of the "wanted_via" field.
+func (u *ComplaintUpsert) ClearWantedVia() *ComplaintUpsert {
+	u.SetNull(complaint.FieldWantedVia)
+	return u
+}
+
+// SetWantedContact sets the "wanted_contact" field.
+func (u *ComplaintUpsert) SetWantedContact(v string) *ComplaintUpsert {
+	u.Set(complaint.FieldWantedContact, v)
+	return u
+}
+
+// UpdateWantedContact sets the "wanted_contact" field to the value that was provided on create.
+func (u *ComplaintUpsert) UpdateWantedContact() *ComplaintUpsert {
+	u.SetExcluded(complaint.FieldWantedContact)
+	return u
+}
+
+// ClearWantedContact clears the value of the "wanted_contact" field.
+func (u *ComplaintUpsert) ClearWantedContact() *ComplaintUpsert {
+	u.SetNull(complaint.FieldWantedContact)
+	return u
+}
+
 // SetReceivedOn sets the "received_on" field.
 func (u *ComplaintUpsert) SetReceivedOn(v time.Time) *ComplaintUpsert {
 	u.Set(complaint.FieldReceivedOn, v)
@@ -1301,6 +1401,24 @@ func (u *ComplaintUpsert) UpdateAnsweredVia() *ComplaintUpsert {
 // ClearAnsweredVia clears the value of the "answered_via" field.
 func (u *ComplaintUpsert) ClearAnsweredVia() *ComplaintUpsert {
 	u.SetNull(complaint.FieldAnsweredVia)
+	return u
+}
+
+// SetOtherViaReason sets the "other_via_reason" field.
+func (u *ComplaintUpsert) SetOtherViaReason(v string) *ComplaintUpsert {
+	u.Set(complaint.FieldOtherViaReason, v)
+	return u
+}
+
+// UpdateOtherViaReason sets the "other_via_reason" field to the value that was provided on create.
+func (u *ComplaintUpsert) UpdateOtherViaReason() *ComplaintUpsert {
+	u.SetExcluded(complaint.FieldOtherViaReason)
+	return u
+}
+
+// ClearOtherViaReason clears the value of the "other_via_reason" field.
+func (u *ComplaintUpsert) ClearOtherViaReason() *ComplaintUpsert {
+	u.SetNull(complaint.FieldOtherViaReason)
 	return u
 }
 
@@ -1602,6 +1720,48 @@ func (u *ComplaintUpsertOne) UpdateContent() *ComplaintUpsertOne {
 	})
 }
 
+// SetWantedVia sets the "wanted_via" field.
+func (u *ComplaintUpsertOne) SetWantedVia(v complaint.WantedVia) *ComplaintUpsertOne {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.SetWantedVia(v)
+	})
+}
+
+// UpdateWantedVia sets the "wanted_via" field to the value that was provided on create.
+func (u *ComplaintUpsertOne) UpdateWantedVia() *ComplaintUpsertOne {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.UpdateWantedVia()
+	})
+}
+
+// ClearWantedVia clears the value of the "wanted_via" field.
+func (u *ComplaintUpsertOne) ClearWantedVia() *ComplaintUpsertOne {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.ClearWantedVia()
+	})
+}
+
+// SetWantedContact sets the "wanted_contact" field.
+func (u *ComplaintUpsertOne) SetWantedContact(v string) *ComplaintUpsertOne {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.SetWantedContact(v)
+	})
+}
+
+// UpdateWantedContact sets the "wanted_contact" field to the value that was provided on create.
+func (u *ComplaintUpsertOne) UpdateWantedContact() *ComplaintUpsertOne {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.UpdateWantedContact()
+	})
+}
+
+// ClearWantedContact clears the value of the "wanted_contact" field.
+func (u *ComplaintUpsertOne) ClearWantedContact() *ComplaintUpsertOne {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.ClearWantedContact()
+	})
+}
+
 // SetReceivedOn sets the "received_on" field.
 func (u *ComplaintUpsertOne) SetReceivedOn(v time.Time) *ComplaintUpsertOne {
 	return u.Update(func(s *ComplaintUpsert) {
@@ -1886,6 +2046,27 @@ func (u *ComplaintUpsertOne) UpdateAnsweredVia() *ComplaintUpsertOne {
 func (u *ComplaintUpsertOne) ClearAnsweredVia() *ComplaintUpsertOne {
 	return u.Update(func(s *ComplaintUpsert) {
 		s.ClearAnsweredVia()
+	})
+}
+
+// SetOtherViaReason sets the "other_via_reason" field.
+func (u *ComplaintUpsertOne) SetOtherViaReason(v string) *ComplaintUpsertOne {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.SetOtherViaReason(v)
+	})
+}
+
+// UpdateOtherViaReason sets the "other_via_reason" field to the value that was provided on create.
+func (u *ComplaintUpsertOne) UpdateOtherViaReason() *ComplaintUpsertOne {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.UpdateOtherViaReason()
+	})
+}
+
+// ClearOtherViaReason clears the value of the "other_via_reason" field.
+func (u *ComplaintUpsertOne) ClearOtherViaReason() *ComplaintUpsertOne {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.ClearOtherViaReason()
 	})
 }
 
@@ -2373,6 +2554,48 @@ func (u *ComplaintUpsertBulk) UpdateContent() *ComplaintUpsertBulk {
 	})
 }
 
+// SetWantedVia sets the "wanted_via" field.
+func (u *ComplaintUpsertBulk) SetWantedVia(v complaint.WantedVia) *ComplaintUpsertBulk {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.SetWantedVia(v)
+	})
+}
+
+// UpdateWantedVia sets the "wanted_via" field to the value that was provided on create.
+func (u *ComplaintUpsertBulk) UpdateWantedVia() *ComplaintUpsertBulk {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.UpdateWantedVia()
+	})
+}
+
+// ClearWantedVia clears the value of the "wanted_via" field.
+func (u *ComplaintUpsertBulk) ClearWantedVia() *ComplaintUpsertBulk {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.ClearWantedVia()
+	})
+}
+
+// SetWantedContact sets the "wanted_contact" field.
+func (u *ComplaintUpsertBulk) SetWantedContact(v string) *ComplaintUpsertBulk {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.SetWantedContact(v)
+	})
+}
+
+// UpdateWantedContact sets the "wanted_contact" field to the value that was provided on create.
+func (u *ComplaintUpsertBulk) UpdateWantedContact() *ComplaintUpsertBulk {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.UpdateWantedContact()
+	})
+}
+
+// ClearWantedContact clears the value of the "wanted_contact" field.
+func (u *ComplaintUpsertBulk) ClearWantedContact() *ComplaintUpsertBulk {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.ClearWantedContact()
+	})
+}
+
 // SetReceivedOn sets the "received_on" field.
 func (u *ComplaintUpsertBulk) SetReceivedOn(v time.Time) *ComplaintUpsertBulk {
 	return u.Update(func(s *ComplaintUpsert) {
@@ -2657,6 +2880,27 @@ func (u *ComplaintUpsertBulk) UpdateAnsweredVia() *ComplaintUpsertBulk {
 func (u *ComplaintUpsertBulk) ClearAnsweredVia() *ComplaintUpsertBulk {
 	return u.Update(func(s *ComplaintUpsert) {
 		s.ClearAnsweredVia()
+	})
+}
+
+// SetOtherViaReason sets the "other_via_reason" field.
+func (u *ComplaintUpsertBulk) SetOtherViaReason(v string) *ComplaintUpsertBulk {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.SetOtherViaReason(v)
+	})
+}
+
+// UpdateOtherViaReason sets the "other_via_reason" field to the value that was provided on create.
+func (u *ComplaintUpsertBulk) UpdateOtherViaReason() *ComplaintUpsertBulk {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.UpdateOtherViaReason()
+	})
+}
+
+// ClearOtherViaReason clears the value of the "other_via_reason" field.
+func (u *ComplaintUpsertBulk) ClearOtherViaReason() *ComplaintUpsertBulk {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.ClearOtherViaReason()
 	})
 }
 

@@ -25,6 +25,8 @@ type AnswerInput struct {
 	Body struct {
 		Answer  string `json:"answer,omitempty" maxLength:"4000" doc:"Left out only when a letter written elsewhere answers it"`
 		ToldVia string `json:"told_via" enum:"app,phone,paper"`
+
+		OtherViaReason string `json:"other_via_reason,omitempty" maxLength:"500" doc:"Needed when told_via is not what the sender asked for. The sender reads it"`
 	}
 }
 
@@ -94,18 +96,30 @@ func (f *Feature) answer(ctx context.Context, acc *ent.Account, in *AnswerInput)
 		if !isByLetter && written == "" {
 			return rest.Invalid("answer", "Hãy nhập câu trả lời.")
 		}
-		return f.storeAnswer(ctx, db, filed, acc.ID, written, in.Body.ToldVia)
+		wanted := string(care.Or0(filed.WantedVia))
+		isAnotherWay := !isByLetter && wanted != "" && wanted != in.Body.ToldVia
+		reason := strings.TrimSpace(in.Body.OtherViaReason)
+		if isAnotherWay && reason == "" {
+			return rest.Invalid("other_via_reason", "Hãy ghi lý do trả lời khác cách người gửi chọn.")
+		}
+		if !isAnotherWay {
+			reason = ""
+		}
+		return f.storeAnswer(ctx, db, filed, acc.ID, written, in.Body.ToldVia, reason)
 	})
 }
 
 func (f *Feature) storeAnswer(
-	ctx context.Context, db *ent.Client, filed *ent.Complaint, accountID int64, written, toldVia string,
+	ctx context.Context, db *ent.Client, filed *ent.Complaint, accountID int64, written, toldVia, otherViaReason string,
 ) error {
 	if err := checkToldVia(ctx, db, filed, toldVia); err != nil {
 		return err
 	}
 	update := db.Complaint.UpdateOne(filed).SetStatus(complaint.StatusAnswered).SetAnsweredAt(f.Now()).
 		SetAnsweredBy(accountID).SetAnsweredVia(complaint.AnsweredVia(toldVia))
+	if otherViaReason != "" {
+		update.SetOtherViaReason(otherViaReason)
+	}
 	if filed.Status == complaint.StatusReceived {
 		update.SetAcknowledgedAt(f.Now()).SetAcknowledgedBy(accountID).
 			SetAcknowledgedVia(complaint.AcknowledgedVia(toldVia))

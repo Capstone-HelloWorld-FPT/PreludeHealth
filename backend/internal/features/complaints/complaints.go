@@ -70,6 +70,9 @@ type ComplaintDetailsDTO struct {
 	RerouteReason       *string          `json:"reroute_reason" doc:"The sender gets it only if it was written for them to read"`
 	AnsweringRole       string           `json:"answering_role" enum:"head,second_approver,admin,nobody" doc:"Who answers it, or did. Nobody in the application when a letter does"`
 	SentAt              time.Time        `json:"sent_at" doc:"When it was sent, or recorded at the desk"`
+	WantedVia           *string          `json:"wanted_via" enum:"app,phone,paper" doc:"Null when the sender wasn't asked"`
+	WantedContact       *string          `json:"wanted_contact" doc:"The number to call, or the address to write to"`
+	OtherViaReason      *string          `json:"other_via_reason" doc:"Why the answer didn't go the way the sender asked"`
 	Handling            *HandlingDTO     `json:"handling,omitempty" doc:"Only when somebody else than the sender opens it"`
 }
 
@@ -82,7 +85,8 @@ type complaintsBody struct {
 	NextCursor *string        `json:"next_cursor"`
 	Calendar   string         `json:"calendar" enum:"none,sample,clinic" doc:"Which days off new deadlines skip"`
 
-	AnswerWorkingDays *int `json:"answer_working_days" doc:"How long a new complaint waits for its answer at most"`
+	AnswerWorkingDays *int    `json:"answer_working_days" doc:"How long a new complaint waits for its answer at most"`
+	KnownPhone        *string `json:"known_phone,omitempty" doc:"On the sender's own list: the number on their record"`
 }
 
 func currentDue(filed *ent.Complaint) time.Time {

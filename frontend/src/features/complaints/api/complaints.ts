@@ -11,6 +11,7 @@ type ComplaintPage = {
   next_cursor: string | null
   calendar: Calendar
   answer_working_days: number | null
+  known_phone?: string | null
 }
 
 const keys = [...homeKeys.all, "complaints"]

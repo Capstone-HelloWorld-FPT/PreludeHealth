@@ -12182,6 +12182,8 @@ type ComplaintMutation struct {
 	category                 *complaint.Category
 	is_about_head            *bool
 	content                  *string
+	wanted_via               *complaint.WantedVia
+	wanted_contact           *string
 	received_on              *time.Time
 	ack_due_on               *time.Time
 	answer_due_on            *time.Time
@@ -12195,6 +12197,7 @@ type ComplaintMutation struct {
 	answer                   *string
 	answered_at              *time.Time
 	answered_via             *complaint.AnsweredVia
+	other_via_reason         *string
 	reroute_reason           *string
 	is_reroute_reason_shared *bool
 	rerouted_at              *time.Time
@@ -12650,6 +12653,104 @@ func (m *ComplaintMutation) OldContent(ctx context.Context) (v string, err error
 // ResetContent resets all changes to the "content" field.
 func (m *ComplaintMutation) ResetContent() {
 	m.content = nil
+}
+
+// SetWantedVia sets the "wanted_via" field.
+func (m *ComplaintMutation) SetWantedVia(cv complaint.WantedVia) {
+	m.wanted_via = &cv
+}
+
+// WantedVia returns the value of the "wanted_via" field in the mutation.
+func (m *ComplaintMutation) WantedVia() (r complaint.WantedVia, exists bool) {
+	v := m.wanted_via
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWantedVia returns the old "wanted_via" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldWantedVia(ctx context.Context) (v *complaint.WantedVia, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWantedVia is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWantedVia requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWantedVia: %w", err)
+	}
+	return oldValue.WantedVia, nil
+}
+
+// ClearWantedVia clears the value of the "wanted_via" field.
+func (m *ComplaintMutation) ClearWantedVia() {
+	m.wanted_via = nil
+	m.clearedFields[complaint.FieldWantedVia] = struct{}{}
+}
+
+// WantedViaCleared returns if the "wanted_via" field was cleared in this mutation.
+func (m *ComplaintMutation) WantedViaCleared() bool {
+	_, ok := m.clearedFields[complaint.FieldWantedVia]
+	return ok
+}
+
+// ResetWantedVia resets all changes to the "wanted_via" field.
+func (m *ComplaintMutation) ResetWantedVia() {
+	m.wanted_via = nil
+	delete(m.clearedFields, complaint.FieldWantedVia)
+}
+
+// SetWantedContact sets the "wanted_contact" field.
+func (m *ComplaintMutation) SetWantedContact(s string) {
+	m.wanted_contact = &s
+}
+
+// WantedContact returns the value of the "wanted_contact" field in the mutation.
+func (m *ComplaintMutation) WantedContact() (r string, exists bool) {
+	v := m.wanted_contact
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWantedContact returns the old "wanted_contact" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldWantedContact(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWantedContact is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWantedContact requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWantedContact: %w", err)
+	}
+	return oldValue.WantedContact, nil
+}
+
+// ClearWantedContact clears the value of the "wanted_contact" field.
+func (m *ComplaintMutation) ClearWantedContact() {
+	m.wanted_contact = nil
+	m.clearedFields[complaint.FieldWantedContact] = struct{}{}
+}
+
+// WantedContactCleared returns if the "wanted_contact" field was cleared in this mutation.
+func (m *ComplaintMutation) WantedContactCleared() bool {
+	_, ok := m.clearedFields[complaint.FieldWantedContact]
+	return ok
+}
+
+// ResetWantedContact resets all changes to the "wanted_contact" field.
+func (m *ComplaintMutation) ResetWantedContact() {
+	m.wanted_contact = nil
+	delete(m.clearedFields, complaint.FieldWantedContact)
 }
 
 // SetReceivedOn sets the "received_on" field.
@@ -13335,6 +13436,55 @@ func (m *ComplaintMutation) ResetAnsweredVia() {
 	delete(m.clearedFields, complaint.FieldAnsweredVia)
 }
 
+// SetOtherViaReason sets the "other_via_reason" field.
+func (m *ComplaintMutation) SetOtherViaReason(s string) {
+	m.other_via_reason = &s
+}
+
+// OtherViaReason returns the value of the "other_via_reason" field in the mutation.
+func (m *ComplaintMutation) OtherViaReason() (r string, exists bool) {
+	v := m.other_via_reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOtherViaReason returns the old "other_via_reason" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldOtherViaReason(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOtherViaReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOtherViaReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOtherViaReason: %w", err)
+	}
+	return oldValue.OtherViaReason, nil
+}
+
+// ClearOtherViaReason clears the value of the "other_via_reason" field.
+func (m *ComplaintMutation) ClearOtherViaReason() {
+	m.other_via_reason = nil
+	m.clearedFields[complaint.FieldOtherViaReason] = struct{}{}
+}
+
+// OtherViaReasonCleared returns if the "other_via_reason" field was cleared in this mutation.
+func (m *ComplaintMutation) OtherViaReasonCleared() bool {
+	_, ok := m.clearedFields[complaint.FieldOtherViaReason]
+	return ok
+}
+
+// ResetOtherViaReason resets all changes to the "other_via_reason" field.
+func (m *ComplaintMutation) ResetOtherViaReason() {
+	m.other_via_reason = nil
+	delete(m.clearedFields, complaint.FieldOtherViaReason)
+}
+
 // SetRerouteReason sets the "reroute_reason" field.
 func (m *ComplaintMutation) SetRerouteReason(s string) {
 	m.reroute_reason = &s
@@ -13963,7 +14113,7 @@ func (m *ComplaintMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ComplaintMutation) Fields() []string {
-	fields := make([]string, 0, 31)
+	fields := make([]string, 0, 34)
 	if m.channel != nil {
 		fields = append(fields, complaint.FieldChannel)
 	}
@@ -13987,6 +14137,12 @@ func (m *ComplaintMutation) Fields() []string {
 	}
 	if m.content != nil {
 		fields = append(fields, complaint.FieldContent)
+	}
+	if m.wanted_via != nil {
+		fields = append(fields, complaint.FieldWantedVia)
+	}
+	if m.wanted_contact != nil {
+		fields = append(fields, complaint.FieldWantedContact)
 	}
 	if m.received_on != nil {
 		fields = append(fields, complaint.FieldReceivedOn)
@@ -14032,6 +14188,9 @@ func (m *ComplaintMutation) Fields() []string {
 	}
 	if m.answered_via != nil {
 		fields = append(fields, complaint.FieldAnsweredVia)
+	}
+	if m.other_via_reason != nil {
+		fields = append(fields, complaint.FieldOtherViaReason)
 	}
 	if m.reroute_reason != nil {
 		fields = append(fields, complaint.FieldRerouteReason)
@@ -14081,6 +14240,10 @@ func (m *ComplaintMutation) Field(name string) (ent.Value, bool) {
 		return m.IsAboutHead()
 	case complaint.FieldContent:
 		return m.Content()
+	case complaint.FieldWantedVia:
+		return m.WantedVia()
+	case complaint.FieldWantedContact:
+		return m.WantedContact()
 	case complaint.FieldReceivedOn:
 		return m.ReceivedOn()
 	case complaint.FieldAckDueOn:
@@ -14111,6 +14274,8 @@ func (m *ComplaintMutation) Field(name string) (ent.Value, bool) {
 		return m.AnsweredBy()
 	case complaint.FieldAnsweredVia:
 		return m.AnsweredVia()
+	case complaint.FieldOtherViaReason:
+		return m.OtherViaReason()
 	case complaint.FieldRerouteReason:
 		return m.RerouteReason()
 	case complaint.FieldIsRerouteReasonShared:
@@ -14152,6 +14317,10 @@ func (m *ComplaintMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldIsAboutHead(ctx)
 	case complaint.FieldContent:
 		return m.OldContent(ctx)
+	case complaint.FieldWantedVia:
+		return m.OldWantedVia(ctx)
+	case complaint.FieldWantedContact:
+		return m.OldWantedContact(ctx)
 	case complaint.FieldReceivedOn:
 		return m.OldReceivedOn(ctx)
 	case complaint.FieldAckDueOn:
@@ -14182,6 +14351,8 @@ func (m *ComplaintMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldAnsweredBy(ctx)
 	case complaint.FieldAnsweredVia:
 		return m.OldAnsweredVia(ctx)
+	case complaint.FieldOtherViaReason:
+		return m.OldOtherViaReason(ctx)
 	case complaint.FieldRerouteReason:
 		return m.OldRerouteReason(ctx)
 	case complaint.FieldIsRerouteReasonShared:
@@ -14262,6 +14433,20 @@ func (m *ComplaintMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetContent(v)
+		return nil
+	case complaint.FieldWantedVia:
+		v, ok := value.(complaint.WantedVia)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWantedVia(v)
+		return nil
+	case complaint.FieldWantedContact:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWantedContact(v)
 		return nil
 	case complaint.FieldReceivedOn:
 		v, ok := value.(time.Time)
@@ -14367,6 +14552,13 @@ func (m *ComplaintMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetAnsweredVia(v)
+		return nil
+	case complaint.FieldOtherViaReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOtherViaReason(v)
 		return nil
 	case complaint.FieldRerouteReason:
 		v, ok := value.(string)
@@ -14490,6 +14682,12 @@ func (m *ComplaintMutation) ClearedFields() []string {
 	if m.FieldCleared(complaint.FieldPatientID) {
 		fields = append(fields, complaint.FieldPatientID)
 	}
+	if m.FieldCleared(complaint.FieldWantedVia) {
+		fields = append(fields, complaint.FieldWantedVia)
+	}
+	if m.FieldCleared(complaint.FieldWantedContact) {
+		fields = append(fields, complaint.FieldWantedContact)
+	}
 	if m.FieldCleared(complaint.FieldExtendedDueOn) {
 		fields = append(fields, complaint.FieldExtendedDueOn)
 	}
@@ -14523,6 +14721,9 @@ func (m *ComplaintMutation) ClearedFields() []string {
 	if m.FieldCleared(complaint.FieldAnsweredVia) {
 		fields = append(fields, complaint.FieldAnsweredVia)
 	}
+	if m.FieldCleared(complaint.FieldOtherViaReason) {
+		fields = append(fields, complaint.FieldOtherViaReason)
+	}
 	if m.FieldCleared(complaint.FieldRerouteReason) {
 		fields = append(fields, complaint.FieldRerouteReason)
 	}
@@ -14554,6 +14755,12 @@ func (m *ComplaintMutation) ClearField(name string) error {
 		return nil
 	case complaint.FieldPatientID:
 		m.ClearPatientID()
+		return nil
+	case complaint.FieldWantedVia:
+		m.ClearWantedVia()
+		return nil
+	case complaint.FieldWantedContact:
+		m.ClearWantedContact()
 		return nil
 	case complaint.FieldExtendedDueOn:
 		m.ClearExtendedDueOn()
@@ -14587,6 +14794,9 @@ func (m *ComplaintMutation) ClearField(name string) error {
 		return nil
 	case complaint.FieldAnsweredVia:
 		m.ClearAnsweredVia()
+		return nil
+	case complaint.FieldOtherViaReason:
+		m.ClearOtherViaReason()
 		return nil
 	case complaint.FieldRerouteReason:
 		m.ClearRerouteReason()
@@ -14628,6 +14838,12 @@ func (m *ComplaintMutation) ResetField(name string) error {
 		return nil
 	case complaint.FieldContent:
 		m.ResetContent()
+		return nil
+	case complaint.FieldWantedVia:
+		m.ResetWantedVia()
+		return nil
+	case complaint.FieldWantedContact:
+		m.ResetWantedContact()
 		return nil
 	case complaint.FieldReceivedOn:
 		m.ResetReceivedOn()
@@ -14673,6 +14889,9 @@ func (m *ComplaintMutation) ResetField(name string) error {
 		return nil
 	case complaint.FieldAnsweredVia:
 		m.ResetAnsweredVia()
+		return nil
+	case complaint.FieldOtherViaReason:
+		m.ResetOtherViaReason()
 		return nil
 	case complaint.FieldRerouteReason:
 		m.ResetRerouteReason()

@@ -76,6 +76,7 @@ export function MyComplaints() {
       {isSending && (
         <SendComplaintDialog
           answerWorkingDays={query.data?.pages[0].answer_working_days ?? null}
+          knownPhone={query.data?.pages[0].known_phone}
           onClose={() => setIsSending(false)}
         />
       )}

@@ -4,6 +4,7 @@ import { DialogSection, Fact, nameWithAge, titled } from "@/features/home"
 import type { Complaint } from "@/features/home"
 
 import { ComplaintHistory } from "./complaint-history"
+import { wishText } from "./complaint-words"
 
 type Details = NonNullable<Complaint["details"]>
 
@@ -61,6 +62,13 @@ function People({
       </Fact>
       <Fact label="Số điện thoại người gửi">
         {details.sender_phone ?? "Chưa ghi số điện thoại"}
+      </Fact>
+      <Fact label="Người gửi muốn nhận câu trả lời">
+        {wishText(
+          details.wanted_via,
+          details.wanted_contact,
+          "Người gửi chưa chọn"
+        )}
       </Fact>
       {handling?.recorded_by && (
         <Fact label="Người ghi lại khiếu nại">

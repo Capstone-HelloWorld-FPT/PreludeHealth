@@ -209,6 +209,18 @@ it("asks a sender whether it is about the head, and says what follows", async ()
   expect(after.queryByText("Người nhận khiếu nại")).not.toBeInTheDocument()
   expect(after.queryByText("Người trả lời")).not.toBeInTheDocument()
   expect(after.getByText(/^Phòng khám trả lời bạn trong/)).toBeInTheDocument()
+  expect(send).toBeDisabled()
+  expect(dialog.queryByText(/Phòng khám gọi vào số/)).not.toBeInTheDocument()
+  await userEvent.click(dialog.getByRole("radio", { name: "Qua ứng dụng" }))
+  expect(dialog.getByText(/khi phòng khám trả lời/)).toBeInTheDocument()
+  await userEvent.click(dialog.getByRole("radio", { name: "Gọi điện thoại" }))
+  expect(dialog.getByText(/Phòng khám gọi vào số/)).toBeInTheDocument()
+  expect(dialog.queryByText(/khi phòng khám trả lời/)).not.toBeInTheDocument()
+  expect(send).toBeDisabled()
+  await userEvent.type(
+    dialog.getByLabelText("Số điện thoại để phòng khám gọi"),
+    "0912345678"
+  )
   await userEvent.click(send)
 
   await waitFor(() => expect(api.count(SEND)).toBe(1))
@@ -216,5 +228,7 @@ it("asks a sender whether it is about the head, and says what follows", async ()
     category: "clinical",
     is_about_head: true,
     content: "Too short",
+    wanted_via: "phone",
+    wanted_contact: "0912345678",
   })
 })

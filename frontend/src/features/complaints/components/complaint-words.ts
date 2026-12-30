@@ -3,6 +3,7 @@ import type {
   AnsweringRole,
   Complaint,
   ComplaintCategory,
+  ToldVia,
 } from "@/features/home"
 
 export const categoryDescriptions: Record<ComplaintCategory, string> = {
@@ -14,6 +15,19 @@ export const channelWays: Record<Complaint["channel"], string> = {
   app: "Qua ứng dụng",
   counter: "Tại quầy",
   phone: "Qua điện thoại",
+}
+
+export function wishText(
+  via: ToldVia | null | undefined,
+  contact: string | null | undefined,
+  notChosen: string
+) {
+  if (!via) return notChosen
+  if (via === "app") return channelWays.app
+  if (via === "phone") return `Gọi điện thoại tới số ${contact}`
+  return contact
+    ? `Bằng văn bản, gửi tới: ${contact}`
+    : "Bằng văn bản, đến nhận tại quầy lễ tân"
 }
 
 export const answeringNames: Record<AnsweringRole, string> = {

@@ -67,7 +67,7 @@ func (f *Feature) toDTOs(ctx context.Context, v viewer, rows []*ent.DataRequest)
 	for i, filed := range rows {
 		out[i] = f.toDTO(v, filed, doctors)
 		if details := out[i].Details; details != nil {
-			details.CanTellInApp = canSignIn[care.Or0(filed.RequesterAccountID)]
+			details.CanTellInApp = canSignIn[care.Or0(filed.RequesterAccountID)] && !hasRepresentativeLeft(filed)
 			details.AcknowledgedBy = handlers.Name(filed.AcknowledgedBy)
 			details.HandlerChangedBy = handlers.Name(filed.HandlerChangedBy)
 			details.AnsweredBy = handlers.Name(filed.AnsweredBy)

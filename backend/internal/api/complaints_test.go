@@ -38,12 +38,15 @@ func (a *app) atCounter(category string, isAboutHead bool) M {
 	return M{
 		"client_key": uuid.New(), "channel": "counter", "category": category, "is_about_head": isAboutHead,
 		"sender_name": complaintSender, "sender_phone": complaintPhone, "content": complaintContent,
-		"received_on": a.dayIn(0), "is_acknowledged": false,
+		"received_on": a.dayIn(0), "is_acknowledged": false, "wanted_via": "paper",
 	}
 }
 
 func inApp(category string, isAboutHead bool) M {
-	return M{"client_key": uuid.New(), "category": category, "is_about_head": isAboutHead, "content": complaintContent}
+	return M{
+		"client_key": uuid.New(), "category": category, "is_about_head": isAboutHead, "content": complaintContent,
+		"wanted_via": "app",
+	}
 }
 
 func (d *complaintsDesk) recorded(category string, isAboutHead bool) uuid.UUID {

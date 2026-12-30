@@ -56,7 +56,7 @@ type DataRequestDTO struct {
 type DataRequestDetailsDTO struct {
 	RequesterKind         string           `json:"requester_kind" enum:"patient,representative,account_owner"`
 	RequesterName         string           `json:"requester_name"`
-	CanTellInApp          bool             `json:"can_tell_in_app" doc:"The requester has an account that may sign in"`
+	CanTellInApp          bool             `json:"can_tell_in_app" doc:"The requester has an account that may sign in and may still read the answer"`
 	Patient               *care.PatientRef `json:"patient,omitempty"`
 	Account               *care.AccountRef `json:"account,omitempty"`
 	Content               string           `json:"content"`

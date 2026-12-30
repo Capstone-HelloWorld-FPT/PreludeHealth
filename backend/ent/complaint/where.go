@@ -86,6 +86,11 @@ func Content(v string) predicate.Complaint {
 	return predicate.Complaint(sql.FieldEQ(FieldContent, v))
 }
 
+// WantedContact applies equality check predicate on the "wanted_contact" field. It's identical to WantedContactEQ.
+func WantedContact(v string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldEQ(FieldWantedContact, v))
+}
+
 // ReceivedOn applies equality check predicate on the "received_on" field. It's identical to ReceivedOnEQ.
 func ReceivedOn(v time.Time) predicate.Complaint {
 	return predicate.Complaint(sql.FieldEQ(FieldReceivedOn, v))
@@ -139,6 +144,11 @@ func AnsweredAt(v time.Time) predicate.Complaint {
 // AnsweredBy applies equality check predicate on the "answered_by" field. It's identical to AnsweredByEQ.
 func AnsweredBy(v int64) predicate.Complaint {
 	return predicate.Complaint(sql.FieldEQ(FieldAnsweredBy, v))
+}
+
+// OtherViaReason applies equality check predicate on the "other_via_reason" field. It's identical to OtherViaReasonEQ.
+func OtherViaReason(v string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldEQ(FieldOtherViaReason, v))
 }
 
 // RerouteReason applies equality check predicate on the "reroute_reason" field. It's identical to RerouteReasonEQ.
@@ -494,6 +504,111 @@ func ContentEqualFold(v string) predicate.Complaint {
 // ContentContainsFold applies the ContainsFold predicate on the "content" field.
 func ContentContainsFold(v string) predicate.Complaint {
 	return predicate.Complaint(sql.FieldContainsFold(FieldContent, v))
+}
+
+// WantedViaEQ applies the EQ predicate on the "wanted_via" field.
+func WantedViaEQ(v WantedVia) predicate.Complaint {
+	return predicate.Complaint(sql.FieldEQ(FieldWantedVia, v))
+}
+
+// WantedViaNEQ applies the NEQ predicate on the "wanted_via" field.
+func WantedViaNEQ(v WantedVia) predicate.Complaint {
+	return predicate.Complaint(sql.FieldNEQ(FieldWantedVia, v))
+}
+
+// WantedViaIn applies the In predicate on the "wanted_via" field.
+func WantedViaIn(vs ...WantedVia) predicate.Complaint {
+	return predicate.Complaint(sql.FieldIn(FieldWantedVia, vs...))
+}
+
+// WantedViaNotIn applies the NotIn predicate on the "wanted_via" field.
+func WantedViaNotIn(vs ...WantedVia) predicate.Complaint {
+	return predicate.Complaint(sql.FieldNotIn(FieldWantedVia, vs...))
+}
+
+// WantedViaIsNil applies the IsNil predicate on the "wanted_via" field.
+func WantedViaIsNil() predicate.Complaint {
+	return predicate.Complaint(sql.FieldIsNull(FieldWantedVia))
+}
+
+// WantedViaNotNil applies the NotNil predicate on the "wanted_via" field.
+func WantedViaNotNil() predicate.Complaint {
+	return predicate.Complaint(sql.FieldNotNull(FieldWantedVia))
+}
+
+// WantedContactEQ applies the EQ predicate on the "wanted_contact" field.
+func WantedContactEQ(v string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldEQ(FieldWantedContact, v))
+}
+
+// WantedContactNEQ applies the NEQ predicate on the "wanted_contact" field.
+func WantedContactNEQ(v string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldNEQ(FieldWantedContact, v))
+}
+
+// WantedContactIn applies the In predicate on the "wanted_contact" field.
+func WantedContactIn(vs ...string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldIn(FieldWantedContact, vs...))
+}
+
+// WantedContactNotIn applies the NotIn predicate on the "wanted_contact" field.
+func WantedContactNotIn(vs ...string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldNotIn(FieldWantedContact, vs...))
+}
+
+// WantedContactGT applies the GT predicate on the "wanted_contact" field.
+func WantedContactGT(v string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldGT(FieldWantedContact, v))
+}
+
+// WantedContactGTE applies the GTE predicate on the "wanted_contact" field.
+func WantedContactGTE(v string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldGTE(FieldWantedContact, v))
+}
+
+// WantedContactLT applies the LT predicate on the "wanted_contact" field.
+func WantedContactLT(v string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldLT(FieldWantedContact, v))
+}
+
+// WantedContactLTE applies the LTE predicate on the "wanted_contact" field.
+func WantedContactLTE(v string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldLTE(FieldWantedContact, v))
+}
+
+// WantedContactContains applies the Contains predicate on the "wanted_contact" field.
+func WantedContactContains(v string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldContains(FieldWantedContact, v))
+}
+
+// WantedContactHasPrefix applies the HasPrefix predicate on the "wanted_contact" field.
+func WantedContactHasPrefix(v string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldHasPrefix(FieldWantedContact, v))
+}
+
+// WantedContactHasSuffix applies the HasSuffix predicate on the "wanted_contact" field.
+func WantedContactHasSuffix(v string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldHasSuffix(FieldWantedContact, v))
+}
+
+// WantedContactIsNil applies the IsNil predicate on the "wanted_contact" field.
+func WantedContactIsNil() predicate.Complaint {
+	return predicate.Complaint(sql.FieldIsNull(FieldWantedContact))
+}
+
+// WantedContactNotNil applies the NotNil predicate on the "wanted_contact" field.
+func WantedContactNotNil() predicate.Complaint {
+	return predicate.Complaint(sql.FieldNotNull(FieldWantedContact))
+}
+
+// WantedContactEqualFold applies the EqualFold predicate on the "wanted_contact" field.
+func WantedContactEqualFold(v string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldEqualFold(FieldWantedContact, v))
+}
+
+// WantedContactContainsFold applies the ContainsFold predicate on the "wanted_contact" field.
+func WantedContactContainsFold(v string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldContainsFold(FieldWantedContact, v))
 }
 
 // ReceivedOnEQ applies the EQ predicate on the "received_on" field.
@@ -1134,6 +1249,81 @@ func AnsweredViaIsNil() predicate.Complaint {
 // AnsweredViaNotNil applies the NotNil predicate on the "answered_via" field.
 func AnsweredViaNotNil() predicate.Complaint {
 	return predicate.Complaint(sql.FieldNotNull(FieldAnsweredVia))
+}
+
+// OtherViaReasonEQ applies the EQ predicate on the "other_via_reason" field.
+func OtherViaReasonEQ(v string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldEQ(FieldOtherViaReason, v))
+}
+
+// OtherViaReasonNEQ applies the NEQ predicate on the "other_via_reason" field.
+func OtherViaReasonNEQ(v string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldNEQ(FieldOtherViaReason, v))
+}
+
+// OtherViaReasonIn applies the In predicate on the "other_via_reason" field.
+func OtherViaReasonIn(vs ...string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldIn(FieldOtherViaReason, vs...))
+}
+
+// OtherViaReasonNotIn applies the NotIn predicate on the "other_via_reason" field.
+func OtherViaReasonNotIn(vs ...string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldNotIn(FieldOtherViaReason, vs...))
+}
+
+// OtherViaReasonGT applies the GT predicate on the "other_via_reason" field.
+func OtherViaReasonGT(v string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldGT(FieldOtherViaReason, v))
+}
+
+// OtherViaReasonGTE applies the GTE predicate on the "other_via_reason" field.
+func OtherViaReasonGTE(v string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldGTE(FieldOtherViaReason, v))
+}
+
+// OtherViaReasonLT applies the LT predicate on the "other_via_reason" field.
+func OtherViaReasonLT(v string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldLT(FieldOtherViaReason, v))
+}
+
+// OtherViaReasonLTE applies the LTE predicate on the "other_via_reason" field.
+func OtherViaReasonLTE(v string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldLTE(FieldOtherViaReason, v))
+}
+
+// OtherViaReasonContains applies the Contains predicate on the "other_via_reason" field.
+func OtherViaReasonContains(v string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldContains(FieldOtherViaReason, v))
+}
+
+// OtherViaReasonHasPrefix applies the HasPrefix predicate on the "other_via_reason" field.
+func OtherViaReasonHasPrefix(v string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldHasPrefix(FieldOtherViaReason, v))
+}
+
+// OtherViaReasonHasSuffix applies the HasSuffix predicate on the "other_via_reason" field.
+func OtherViaReasonHasSuffix(v string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldHasSuffix(FieldOtherViaReason, v))
+}
+
+// OtherViaReasonIsNil applies the IsNil predicate on the "other_via_reason" field.
+func OtherViaReasonIsNil() predicate.Complaint {
+	return predicate.Complaint(sql.FieldIsNull(FieldOtherViaReason))
+}
+
+// OtherViaReasonNotNil applies the NotNil predicate on the "other_via_reason" field.
+func OtherViaReasonNotNil() predicate.Complaint {
+	return predicate.Complaint(sql.FieldNotNull(FieldOtherViaReason))
+}
+
+// OtherViaReasonEqualFold applies the EqualFold predicate on the "other_via_reason" field.
+func OtherViaReasonEqualFold(v string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldEqualFold(FieldOtherViaReason, v))
+}
+
+// OtherViaReasonContainsFold applies the ContainsFold predicate on the "other_via_reason" field.
+func OtherViaReasonContainsFold(v string) predicate.Complaint {
+	return predicate.Complaint(sql.FieldContainsFold(FieldOtherViaReason, v))
 }
 
 // RerouteReasonEQ applies the EQ predicate on the "reroute_reason" field.

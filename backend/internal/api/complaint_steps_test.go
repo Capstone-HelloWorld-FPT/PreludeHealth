@@ -15,7 +15,9 @@ import (
 	"preludehealth/backend/internal/platform/rbac"
 )
 
-func answered(text, toldVia string) M { return M{"answer": text, "told_via": toldVia} }
+func answered(text, toldVia string) M {
+	return M{"answer": text, "told_via": toldVia, "other_via_reason": "Đổi cách trả lời"}
+}
 
 func routed(category string, isAboutHead bool) M {
 	return M{"category": category, "is_about_head": isAboutHead, "reason": "Ghi nhầm loại việc"}
