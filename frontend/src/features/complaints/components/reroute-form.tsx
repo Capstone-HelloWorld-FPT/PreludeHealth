@@ -19,6 +19,10 @@ export function RerouteForm(props: StepProps) {
   const [aboutHead, setAboutHead] = useState<YesNo>(wasAboutHead ? "yes" : "no")
   const [reason, setReason] = useState("")
 
+  const reasonHint =
+    complaint.channel === "app"
+      ? "Người gửi đọc được lý do này. Hãy viết để họ hiểu."
+      : "Người gửi không xem được lý do này trong ứng dụng."
   const isAboutHead = aboutHead === "yes"
   const isUnchanged =
     category === complaint.category && isAboutHead === wasAboutHead
@@ -44,6 +48,7 @@ export function RerouteForm(props: StepProps) {
       />
       <TextField
         label="Lý do đổi loại"
+        hint={reasonHint}
         required
         value={reason}
         onChange={setReason}

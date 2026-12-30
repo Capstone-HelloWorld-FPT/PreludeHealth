@@ -139,7 +139,7 @@ func (f *Feature) route(ctx context.Context, acc *ent.Account, in *RouteInput) (
 			return errAnswered()
 		}
 		err := db.Complaint.UpdateOne(filed).SetCategory(category).SetIsAboutHead(in.Body.IsAboutHead).
-			SetRerouteReason(reason).SetReroutedBy(acc.ID).SetReroutedAt(f.Now()).Exec(ctx)
+			SetRerouteReason(reason).SetIsRerouteReasonShared(true).SetReroutedBy(acc.ID).SetReroutedAt(f.Now()).Exec(ctx)
 		if err != nil {
 			return err
 		}

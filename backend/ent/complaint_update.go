@@ -263,6 +263,26 @@ func (_u *ComplaintUpdate) ClearExtensionToldVia() *ComplaintUpdate {
 	return _u
 }
 
+// SetExtendedAt sets the "extended_at" field.
+func (_u *ComplaintUpdate) SetExtendedAt(v time.Time) *ComplaintUpdate {
+	_u.mutation.SetExtendedAt(v)
+	return _u
+}
+
+// SetNillableExtendedAt sets the "extended_at" field if the given value is not nil.
+func (_u *ComplaintUpdate) SetNillableExtendedAt(v *time.Time) *ComplaintUpdate {
+	if v != nil {
+		_u.SetExtendedAt(*v)
+	}
+	return _u
+}
+
+// ClearExtendedAt clears the value of the "extended_at" field.
+func (_u *ComplaintUpdate) ClearExtendedAt() *ComplaintUpdate {
+	_u.mutation.ClearExtendedAt()
+	return _u
+}
+
 // SetStatus sets the "status" field.
 func (_u *ComplaintUpdate) SetStatus(v complaint.Status) *ComplaintUpdate {
 	_u.mutation.SetStatus(v)
@@ -434,6 +454,20 @@ func (_u *ComplaintUpdate) SetNillableRerouteReason(v *string) *ComplaintUpdate 
 // ClearRerouteReason clears the value of the "reroute_reason" field.
 func (_u *ComplaintUpdate) ClearRerouteReason() *ComplaintUpdate {
 	_u.mutation.ClearRerouteReason()
+	return _u
+}
+
+// SetIsRerouteReasonShared sets the "is_reroute_reason_shared" field.
+func (_u *ComplaintUpdate) SetIsRerouteReasonShared(v bool) *ComplaintUpdate {
+	_u.mutation.SetIsRerouteReasonShared(v)
+	return _u
+}
+
+// SetNillableIsRerouteReasonShared sets the "is_reroute_reason_shared" field if the given value is not nil.
+func (_u *ComplaintUpdate) SetNillableIsRerouteReasonShared(v *bool) *ComplaintUpdate {
+	if v != nil {
+		_u.SetIsRerouteReasonShared(*v)
+	}
 	return _u
 }
 
@@ -801,6 +835,12 @@ func (_u *ComplaintUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.ExtensionToldViaCleared() {
 		_spec.ClearField(complaint.FieldExtensionToldVia, field.TypeEnum)
 	}
+	if value, ok := _u.mutation.ExtendedAt(); ok {
+		_spec.SetField(complaint.FieldExtendedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ExtendedAtCleared() {
+		_spec.ClearField(complaint.FieldExtendedAt, field.TypeTime)
+	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(complaint.FieldStatus, field.TypeEnum, value)
 	}
@@ -839,6 +879,9 @@ func (_u *ComplaintUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.RerouteReasonCleared() {
 		_spec.ClearField(complaint.FieldRerouteReason, field.TypeString)
+	}
+	if value, ok := _u.mutation.IsRerouteReasonShared(); ok {
+		_spec.SetField(complaint.FieldIsRerouteReasonShared, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.ReroutedAt(); ok {
 		_spec.SetField(complaint.FieldReroutedAt, field.TypeTime, value)
@@ -1284,6 +1327,26 @@ func (_u *ComplaintUpdateOne) ClearExtensionToldVia() *ComplaintUpdateOne {
 	return _u
 }
 
+// SetExtendedAt sets the "extended_at" field.
+func (_u *ComplaintUpdateOne) SetExtendedAt(v time.Time) *ComplaintUpdateOne {
+	_u.mutation.SetExtendedAt(v)
+	return _u
+}
+
+// SetNillableExtendedAt sets the "extended_at" field if the given value is not nil.
+func (_u *ComplaintUpdateOne) SetNillableExtendedAt(v *time.Time) *ComplaintUpdateOne {
+	if v != nil {
+		_u.SetExtendedAt(*v)
+	}
+	return _u
+}
+
+// ClearExtendedAt clears the value of the "extended_at" field.
+func (_u *ComplaintUpdateOne) ClearExtendedAt() *ComplaintUpdateOne {
+	_u.mutation.ClearExtendedAt()
+	return _u
+}
+
 // SetStatus sets the "status" field.
 func (_u *ComplaintUpdateOne) SetStatus(v complaint.Status) *ComplaintUpdateOne {
 	_u.mutation.SetStatus(v)
@@ -1455,6 +1518,20 @@ func (_u *ComplaintUpdateOne) SetNillableRerouteReason(v *string) *ComplaintUpda
 // ClearRerouteReason clears the value of the "reroute_reason" field.
 func (_u *ComplaintUpdateOne) ClearRerouteReason() *ComplaintUpdateOne {
 	_u.mutation.ClearRerouteReason()
+	return _u
+}
+
+// SetIsRerouteReasonShared sets the "is_reroute_reason_shared" field.
+func (_u *ComplaintUpdateOne) SetIsRerouteReasonShared(v bool) *ComplaintUpdateOne {
+	_u.mutation.SetIsRerouteReasonShared(v)
+	return _u
+}
+
+// SetNillableIsRerouteReasonShared sets the "is_reroute_reason_shared" field if the given value is not nil.
+func (_u *ComplaintUpdateOne) SetNillableIsRerouteReasonShared(v *bool) *ComplaintUpdateOne {
+	if v != nil {
+		_u.SetIsRerouteReasonShared(*v)
+	}
 	return _u
 }
 
@@ -1852,6 +1929,12 @@ func (_u *ComplaintUpdateOne) sqlSave(ctx context.Context) (_node *Complaint, er
 	if _u.mutation.ExtensionToldViaCleared() {
 		_spec.ClearField(complaint.FieldExtensionToldVia, field.TypeEnum)
 	}
+	if value, ok := _u.mutation.ExtendedAt(); ok {
+		_spec.SetField(complaint.FieldExtendedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ExtendedAtCleared() {
+		_spec.ClearField(complaint.FieldExtendedAt, field.TypeTime)
+	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(complaint.FieldStatus, field.TypeEnum, value)
 	}
@@ -1890,6 +1973,9 @@ func (_u *ComplaintUpdateOne) sqlSave(ctx context.Context) (_node *Complaint, er
 	}
 	if _u.mutation.RerouteReasonCleared() {
 		_spec.ClearField(complaint.FieldRerouteReason, field.TypeString)
+	}
+	if value, ok := _u.mutation.IsRerouteReasonShared(); ok {
+		_spec.SetField(complaint.FieldIsRerouteReasonShared, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.ReroutedAt(); ok {
 		_spec.SetField(complaint.FieldReroutedAt, field.TypeTime, value)

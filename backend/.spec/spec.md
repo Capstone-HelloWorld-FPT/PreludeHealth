@@ -294,7 +294,7 @@ Giấy của người đại diện: `POST /api/representative-paper-files` và 
 
 | Người xem | Thấy |
 |---|---|
-| Người gửi | Toàn bộ, trừ lý do chuyển loại |
+| Người gửi | Toàn bộ; lý do chuyển loại ghi trước 30/12/2026 thì không (khi đó chỉ viết cho nhân viên) |
 | Người bệnh trong đơn | Không |
 | `SUPER_ADMINS` | Toàn bộ, mỗi lần mở được ghi |
 | Trưởng khoa, đơn về Trưởng khoa | Không |
@@ -303,8 +303,10 @@ Giấy của người đại diện: `POST /api/representative-paper-files` và 
 | `complaints.receive` hoặc `complaints.manage`, đơn khác | Kênh, loại, hạn, trạng thái |
 | Còn lại | Không |
 
-- `GET /api/complaints?status&is_overdue`, `GET /api/complaints/{id}`, `GET /api/me/complaints`. Danh sách cho biết lịch nghỉ đang dùng (`calendar`), để màn hình ghi rõ hạn chưa trừ ngày nghỉ.
-- `PUT /api/complaints/{id}/acknowledgement` (người thấy toàn bộ, trừ người gửi), `routing`, `extension`, `answer` (người trả lời). Chuyển loại cần lý do và giữ nguyên hạn. Gia hạn phải sau hạn hiện tại, có lý do, báo người gửi và giữ lại hạn đầu. Đơn đã trả lời thì `409 already_answered`; người có `complaints.head.answer` mà không đủ điều kiện nhận `409 needs_second_approver`.
+- `GET /api/complaints?status&is_overdue`, `GET /api/complaints/{id}`, `GET /api/me/complaints`. Danh sách cho biết lịch nghỉ đang dùng (`calendar`), để màn hình ghi rõ hạn chưa trừ ngày nghỉ, và số ngày làm việc trả lời đang cấu hình (`answer_working_days`), để báo trước cho người sắp gửi.
+- Người đọc được đơn thấy ai trả lời theo vai trò (`answering_role`: Trưởng khoa, Quản trị, người duyệt thứ hai, hoặc không ai trong ứng dụng), ai đã báo nhận, chuyển và trả lời, và lúc gửi, chuyển, hẹn lại, trả lời. Mỗi đơn chỉ giữ lần chuyển và lần hẹn lại gần nhất; lần hẹn lại trước 30/12/2026 không có giờ.
+- Màn hình của người gửi còn ghi: ai đọc được (theo bảng trên), đang khiếu nại vẫn khám và tập như thường, và vẫn có quyền khiếu nại, khởi kiện ở nơi khác (QC-45).
+- `PUT /api/complaints/{id}/acknowledgement` (người thấy toàn bộ, trừ người gửi), `routing`, `extension`, `answer` (người trả lời). Chuyển loại cần lý do, người gửi đọc được lý do đó, và hạn giữ nguyên. Gia hạn phải sau hạn hiện tại, có lý do, báo người gửi và giữ lại hạn đầu. Đơn đã trả lời thì `409 already_answered`; người có `complaints.head.answer` mà không đủ điều kiện nhận `409 needs_second_approver`.
 - Không ai đủ điều kiện trả lời đơn về Trưởng khoa (`needs_paper_answer`): `complaints.manage` ghi đã báo và ghi đã gửi thư, không nhập nội dung; `SUPER_ADMINS` mở đơn để soạn thư.
 - Nhắc (`complaints.remind`, mỗi giờ): mỗi hạn tối đa hai lần, một lần vào ngày hạn và một lần khi đã qua. Thông báo không chứa nội dung đơn.
 

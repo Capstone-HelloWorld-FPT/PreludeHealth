@@ -13,10 +13,17 @@ import {
 import { FormError, TextField, useChange } from "@/features/home"
 import type { ComplaintCategory } from "@/features/home"
 
+import { BeforeSending } from "./before-sending"
 import { CategoryFields } from "./shared"
 import type { YesNo } from "./shared"
 
-export function SendComplaintDialog({ onClose }: { onClose: () => void }) {
+export function SendComplaintDialog({
+  answerWorkingDays,
+  onClose,
+}: {
+  answerWorkingDays: number | null
+  onClose: () => void
+}) {
   const [clientKey] = useState(() => crypto.randomUUID())
   const [category, setCategory] = useState<ComplaintCategory | null>(null)
   const [aboutHead, setAboutHead] = useState<YesNo | null>(null)
@@ -47,7 +54,7 @@ export function SendComplaintDialog({ onClose }: { onClose: () => void }) {
         <DialogHeader className="pr-8">
           <DialogTitle className="text-lg">Gửi khiếu nại</DialogTitle>
           <DialogDescription>
-            Sau khi gửi, bạn thấy ngay hạn phòng khám phải trả lời.
+            Đọc phần "Sau khi bạn gửi" để biết ai đọc và bao giờ có câu trả lời.
           </DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={submit}>
@@ -63,10 +70,12 @@ export function SendComplaintDialog({ onClose }: { onClose: () => void }) {
             value={content}
             onChange={setContent}
           />
-          <p className="text-muted-foreground">
-            Gửi ở đây không làm mất quyền khiếu nại của bạn tới cơ quan khác
-            theo quy định của pháp luật.
-          </p>
+          <BeforeSending
+            category={category}
+            isAboutHead={aboutHead === "yes"}
+            hasChosen={Boolean(category && aboutHead)}
+            answerWorkingDays={answerWorkingDays}
+          />
           <FormError error={send.error} />
           <DialogFooter>
             <Button type="submit" disabled={send.isPending || !isComplete}>

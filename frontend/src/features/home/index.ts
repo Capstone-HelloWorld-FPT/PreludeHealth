@@ -14,6 +14,7 @@ export {
   formatShortDay,
   formatTime,
   mondayOf,
+  timeLeft,
   toInstant,
 } from "./clinic-time"
 export { AiSuggestion, DroppedSuggestions } from "./components/ai-suggestion"
@@ -54,6 +55,7 @@ export {
 export type {
   Access,
   AffectedSide,
+  AnsweringRole,
   ClinicalStage,
   CloseReason,
   Closure,

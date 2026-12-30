@@ -16,7 +16,10 @@ import (
 	"preludehealth/backend/internal/platform/settings"
 )
 
-const acknowledgeWithinDays = 3
+const (
+	acknowledgeWithinDays    = 3
+	answerWorkingDaysSetting = "complaint_answer_working_days"
+)
 
 type SendInput struct {
 	Body struct {
@@ -119,7 +122,7 @@ func (f *Feature) receive(ctx context.Context, acc *ent.Account, in *ReceiveInpu
 func (f *Feature) store(
 	ctx context.Context, db *ent.Client, create *ent.ComplaintCreate, receivedOn time.Time,
 ) (*ent.Complaint, error) {
-	answerWithinDays, err := settings.Number(ctx, db, "complaint_answer_working_days")
+	answerWithinDays, err := settings.Number(ctx, db, answerWorkingDaysSetting)
 	if err != nil {
 		return nil, err
 	}

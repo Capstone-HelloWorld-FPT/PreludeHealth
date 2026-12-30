@@ -12188,6 +12188,7 @@ type ComplaintMutation struct {
 	extended_due_on          *time.Time
 	extension_reason         *string
 	extension_told_via       *complaint.ExtensionToldVia
+	extended_at              *time.Time
 	status                   *complaint.Status
 	acknowledged_at          *time.Time
 	acknowledged_via         *complaint.AcknowledgedVia
@@ -12195,6 +12196,7 @@ type ComplaintMutation struct {
 	answered_at              *time.Time
 	answered_via             *complaint.AnsweredVia
 	reroute_reason           *string
+	is_reroute_reason_shared *bool
 	rerouted_at              *time.Time
 	ack_reminders_sent       *int
 	addack_reminders_sent    *int
@@ -12905,6 +12907,55 @@ func (m *ComplaintMutation) ResetExtensionToldVia() {
 	delete(m.clearedFields, complaint.FieldExtensionToldVia)
 }
 
+// SetExtendedAt sets the "extended_at" field.
+func (m *ComplaintMutation) SetExtendedAt(t time.Time) {
+	m.extended_at = &t
+}
+
+// ExtendedAt returns the value of the "extended_at" field in the mutation.
+func (m *ComplaintMutation) ExtendedAt() (r time.Time, exists bool) {
+	v := m.extended_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExtendedAt returns the old "extended_at" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldExtendedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExtendedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExtendedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExtendedAt: %w", err)
+	}
+	return oldValue.ExtendedAt, nil
+}
+
+// ClearExtendedAt clears the value of the "extended_at" field.
+func (m *ComplaintMutation) ClearExtendedAt() {
+	m.extended_at = nil
+	m.clearedFields[complaint.FieldExtendedAt] = struct{}{}
+}
+
+// ExtendedAtCleared returns if the "extended_at" field was cleared in this mutation.
+func (m *ComplaintMutation) ExtendedAtCleared() bool {
+	_, ok := m.clearedFields[complaint.FieldExtendedAt]
+	return ok
+}
+
+// ResetExtendedAt resets all changes to the "extended_at" field.
+func (m *ComplaintMutation) ResetExtendedAt() {
+	m.extended_at = nil
+	delete(m.clearedFields, complaint.FieldExtendedAt)
+}
+
 // SetStatus sets the "status" field.
 func (m *ComplaintMutation) SetStatus(c complaint.Status) {
 	m.status = &c
@@ -13331,6 +13382,42 @@ func (m *ComplaintMutation) RerouteReasonCleared() bool {
 func (m *ComplaintMutation) ResetRerouteReason() {
 	m.reroute_reason = nil
 	delete(m.clearedFields, complaint.FieldRerouteReason)
+}
+
+// SetIsRerouteReasonShared sets the "is_reroute_reason_shared" field.
+func (m *ComplaintMutation) SetIsRerouteReasonShared(b bool) {
+	m.is_reroute_reason_shared = &b
+}
+
+// IsRerouteReasonShared returns the value of the "is_reroute_reason_shared" field in the mutation.
+func (m *ComplaintMutation) IsRerouteReasonShared() (r bool, exists bool) {
+	v := m.is_reroute_reason_shared
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIsRerouteReasonShared returns the old "is_reroute_reason_shared" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldIsRerouteReasonShared(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIsRerouteReasonShared is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIsRerouteReasonShared requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIsRerouteReasonShared: %w", err)
+	}
+	return oldValue.IsRerouteReasonShared, nil
+}
+
+// ResetIsRerouteReasonShared resets all changes to the "is_reroute_reason_shared" field.
+func (m *ComplaintMutation) ResetIsRerouteReasonShared() {
+	m.is_reroute_reason_shared = nil
 }
 
 // SetReroutedBy sets the "rerouted_by" field.
@@ -13876,7 +13963,7 @@ func (m *ComplaintMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ComplaintMutation) Fields() []string {
-	fields := make([]string, 0, 29)
+	fields := make([]string, 0, 31)
 	if m.channel != nil {
 		fields = append(fields, complaint.FieldChannel)
 	}
@@ -13919,6 +14006,9 @@ func (m *ComplaintMutation) Fields() []string {
 	if m.extension_told_via != nil {
 		fields = append(fields, complaint.FieldExtensionToldVia)
 	}
+	if m.extended_at != nil {
+		fields = append(fields, complaint.FieldExtendedAt)
+	}
 	if m.status != nil {
 		fields = append(fields, complaint.FieldStatus)
 	}
@@ -13945,6 +14035,9 @@ func (m *ComplaintMutation) Fields() []string {
 	}
 	if m.reroute_reason != nil {
 		fields = append(fields, complaint.FieldRerouteReason)
+	}
+	if m.is_reroute_reason_shared != nil {
+		fields = append(fields, complaint.FieldIsRerouteReasonShared)
 	}
 	if m.rerouter != nil {
 		fields = append(fields, complaint.FieldReroutedBy)
@@ -14000,6 +14093,8 @@ func (m *ComplaintMutation) Field(name string) (ent.Value, bool) {
 		return m.ExtensionReason()
 	case complaint.FieldExtensionToldVia:
 		return m.ExtensionToldVia()
+	case complaint.FieldExtendedAt:
+		return m.ExtendedAt()
 	case complaint.FieldStatus:
 		return m.Status()
 	case complaint.FieldAcknowledgedAt:
@@ -14018,6 +14113,8 @@ func (m *ComplaintMutation) Field(name string) (ent.Value, bool) {
 		return m.AnsweredVia()
 	case complaint.FieldRerouteReason:
 		return m.RerouteReason()
+	case complaint.FieldIsRerouteReasonShared:
+		return m.IsRerouteReasonShared()
 	case complaint.FieldReroutedBy:
 		return m.ReroutedBy()
 	case complaint.FieldReroutedAt:
@@ -14067,6 +14164,8 @@ func (m *ComplaintMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldExtensionReason(ctx)
 	case complaint.FieldExtensionToldVia:
 		return m.OldExtensionToldVia(ctx)
+	case complaint.FieldExtendedAt:
+		return m.OldExtendedAt(ctx)
 	case complaint.FieldStatus:
 		return m.OldStatus(ctx)
 	case complaint.FieldAcknowledgedAt:
@@ -14085,6 +14184,8 @@ func (m *ComplaintMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldAnsweredVia(ctx)
 	case complaint.FieldRerouteReason:
 		return m.OldRerouteReason(ctx)
+	case complaint.FieldIsRerouteReasonShared:
+		return m.OldIsRerouteReasonShared(ctx)
 	case complaint.FieldReroutedBy:
 		return m.OldReroutedBy(ctx)
 	case complaint.FieldReroutedAt:
@@ -14204,6 +14305,13 @@ func (m *ComplaintMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetExtensionToldVia(v)
 		return nil
+	case complaint.FieldExtendedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExtendedAt(v)
+		return nil
 	case complaint.FieldStatus:
 		v, ok := value.(complaint.Status)
 		if !ok {
@@ -14266,6 +14374,13 @@ func (m *ComplaintMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetRerouteReason(v)
+		return nil
+	case complaint.FieldIsRerouteReasonShared:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIsRerouteReasonShared(v)
 		return nil
 	case complaint.FieldReroutedBy:
 		v, ok := value.(int64)
@@ -14384,6 +14499,9 @@ func (m *ComplaintMutation) ClearedFields() []string {
 	if m.FieldCleared(complaint.FieldExtensionToldVia) {
 		fields = append(fields, complaint.FieldExtensionToldVia)
 	}
+	if m.FieldCleared(complaint.FieldExtendedAt) {
+		fields = append(fields, complaint.FieldExtendedAt)
+	}
 	if m.FieldCleared(complaint.FieldAcknowledgedAt) {
 		fields = append(fields, complaint.FieldAcknowledgedAt)
 	}
@@ -14445,6 +14563,9 @@ func (m *ComplaintMutation) ClearField(name string) error {
 		return nil
 	case complaint.FieldExtensionToldVia:
 		m.ClearExtensionToldVia()
+		return nil
+	case complaint.FieldExtendedAt:
+		m.ClearExtendedAt()
 		return nil
 	case complaint.FieldAcknowledgedAt:
 		m.ClearAcknowledgedAt()
@@ -14526,6 +14647,9 @@ func (m *ComplaintMutation) ResetField(name string) error {
 	case complaint.FieldExtensionToldVia:
 		m.ResetExtensionToldVia()
 		return nil
+	case complaint.FieldExtendedAt:
+		m.ResetExtendedAt()
+		return nil
 	case complaint.FieldStatus:
 		m.ResetStatus()
 		return nil
@@ -14552,6 +14676,9 @@ func (m *ComplaintMutation) ResetField(name string) error {
 		return nil
 	case complaint.FieldRerouteReason:
 		m.ResetRerouteReason()
+		return nil
+	case complaint.FieldIsRerouteReasonShared:
+		m.ResetIsRerouteReasonShared()
 		return nil
 	case complaint.FieldReroutedBy:
 		m.ResetReroutedBy()

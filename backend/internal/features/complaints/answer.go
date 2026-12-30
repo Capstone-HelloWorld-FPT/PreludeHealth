@@ -53,7 +53,8 @@ func (f *Feature) extend(ctx context.Context, acc *ent.Account, in *ExtendInput)
 			return err
 		}
 		update := db.Complaint.UpdateOne(filed).SetExtendedDueOn(newDueOn).SetExtensionReason(reason).
-			SetExtensionToldVia(complaint.ExtensionToldVia(in.Body.ToldVia)).SetAnswerRemindersSent(0)
+			SetExtensionToldVia(complaint.ExtensionToldVia(in.Body.ToldVia)).SetExtendedAt(f.Now()).
+			SetAnswerRemindersSent(0)
 		f.acknowledgeWith(update, filed, acc.ID, in.Body.ToldVia)
 		if err := update.Exec(ctx); err != nil {
 			return err

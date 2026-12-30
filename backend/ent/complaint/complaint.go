@@ -44,6 +44,8 @@ const (
 	FieldExtensionReason = "extension_reason"
 	// FieldExtensionToldVia holds the string denoting the extension_told_via field in the database.
 	FieldExtensionToldVia = "extension_told_via"
+	// FieldExtendedAt holds the string denoting the extended_at field in the database.
+	FieldExtendedAt = "extended_at"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
 	// FieldAcknowledgedAt holds the string denoting the acknowledged_at field in the database.
@@ -62,6 +64,8 @@ const (
 	FieldAnsweredVia = "answered_via"
 	// FieldRerouteReason holds the string denoting the reroute_reason field in the database.
 	FieldRerouteReason = "reroute_reason"
+	// FieldIsRerouteReasonShared holds the string denoting the is_reroute_reason_shared field in the database.
+	FieldIsRerouteReasonShared = "is_reroute_reason_shared"
 	// FieldReroutedBy holds the string denoting the rerouted_by field in the database.
 	FieldReroutedBy = "rerouted_by"
 	// FieldReroutedAt holds the string denoting the rerouted_at field in the database.
@@ -149,6 +153,7 @@ var Columns = []string{
 	FieldExtendedDueOn,
 	FieldExtensionReason,
 	FieldExtensionToldVia,
+	FieldExtendedAt,
 	FieldStatus,
 	FieldAcknowledgedAt,
 	FieldAcknowledgedBy,
@@ -158,6 +163,7 @@ var Columns = []string{
 	FieldAnsweredBy,
 	FieldAnsweredVia,
 	FieldRerouteReason,
+	FieldIsRerouteReasonShared,
 	FieldReroutedBy,
 	FieldReroutedAt,
 	FieldAckRemindersSent,
@@ -183,6 +189,8 @@ var (
 	SenderPhoneValidator func(string) error
 	// DefaultIsAboutHead holds the default value on creation for the "is_about_head" field.
 	DefaultIsAboutHead bool
+	// DefaultIsRerouteReasonShared holds the default value on creation for the "is_reroute_reason_shared" field.
+	DefaultIsRerouteReasonShared bool
 	// DefaultAckRemindersSent holds the default value on creation for the "ack_reminders_sent" field.
 	DefaultAckRemindersSent int
 	// DefaultAnswerRemindersSent holds the default value on creation for the "answer_reminders_sent" field.
@@ -417,6 +425,11 @@ func ByExtensionToldVia(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldExtensionToldVia, opts...).ToFunc()
 }
 
+// ByExtendedAt orders the results by the extended_at field.
+func ByExtendedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldExtendedAt, opts...).ToFunc()
+}
+
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
@@ -460,6 +473,11 @@ func ByAnsweredVia(opts ...sql.OrderTermOption) OrderOption {
 // ByRerouteReason orders the results by the reroute_reason field.
 func ByRerouteReason(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRerouteReason, opts...).ToFunc()
+}
+
+// ByIsRerouteReasonShared orders the results by the is_reroute_reason_shared field.
+func ByIsRerouteReasonShared(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldIsRerouteReasonShared, opts...).ToFunc()
 }
 
 // ByReroutedBy orders the results by the rerouted_by field.

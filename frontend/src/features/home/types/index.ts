@@ -426,6 +426,8 @@ export type ToldVia = "app" | "phone" | "paper"
 
 export type ComplaintAction = "acknowledge" | "answer" | "reroute" | "extend"
 
+export type AnsweringRole = "head" | "second_approver" | "admin" | "nobody"
+
 export type Complaint = {
   id: string
   channel: "app" | "counter" | "phone"
@@ -447,12 +449,19 @@ export type Complaint = {
     content: string
     acknowledged_at: string | null
     acknowledged_via: ToldVia | null
+    acknowledged_by: string | null
     extension_reason: string | null
     extension_told_via: ToldVia | null
+    extended_at: string | null
     answer: string | null
     answered_at: string | null
     answered_via: ToldVia | null
+    answered_by: string | null
+    rerouted_at: string | null
+    rerouted_by: string | null
     reroute_reason: string | null
+    answering_role: AnsweringRole
+    sent_at: string
   }
 }
 

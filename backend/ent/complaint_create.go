@@ -166,6 +166,20 @@ func (_c *ComplaintCreate) SetNillableExtensionToldVia(v *complaint.ExtensionTol
 	return _c
 }
 
+// SetExtendedAt sets the "extended_at" field.
+func (_c *ComplaintCreate) SetExtendedAt(v time.Time) *ComplaintCreate {
+	_c.mutation.SetExtendedAt(v)
+	return _c
+}
+
+// SetNillableExtendedAt sets the "extended_at" field if the given value is not nil.
+func (_c *ComplaintCreate) SetNillableExtendedAt(v *time.Time) *ComplaintCreate {
+	if v != nil {
+		_c.SetExtendedAt(*v)
+	}
+	return _c
+}
+
 // SetStatus sets the "status" field.
 func (_c *ComplaintCreate) SetStatus(v complaint.Status) *ComplaintCreate {
 	_c.mutation.SetStatus(v)
@@ -288,6 +302,20 @@ func (_c *ComplaintCreate) SetRerouteReason(v string) *ComplaintCreate {
 func (_c *ComplaintCreate) SetNillableRerouteReason(v *string) *ComplaintCreate {
 	if v != nil {
 		_c.SetRerouteReason(*v)
+	}
+	return _c
+}
+
+// SetIsRerouteReasonShared sets the "is_reroute_reason_shared" field.
+func (_c *ComplaintCreate) SetIsRerouteReasonShared(v bool) *ComplaintCreate {
+	_c.mutation.SetIsRerouteReasonShared(v)
+	return _c
+}
+
+// SetNillableIsRerouteReasonShared sets the "is_reroute_reason_shared" field if the given value is not nil.
+func (_c *ComplaintCreate) SetNillableIsRerouteReasonShared(v *bool) *ComplaintCreate {
+	if v != nil {
+		_c.SetIsRerouteReasonShared(*v)
 	}
 	return _c
 }
@@ -517,6 +545,10 @@ func (_c *ComplaintCreate) defaults() {
 		v := complaint.DefaultStatus
 		_c.mutation.SetStatus(v)
 	}
+	if _, ok := _c.mutation.IsRerouteReasonShared(); !ok {
+		v := complaint.DefaultIsRerouteReasonShared
+		_c.mutation.SetIsRerouteReasonShared(v)
+	}
 	if _, ok := _c.mutation.AckRemindersSent(); !ok {
 		v := complaint.DefaultAckRemindersSent
 		_c.mutation.SetAckRemindersSent(v)
@@ -603,6 +635,9 @@ func (_c *ComplaintCreate) check() error {
 		if err := complaint.AnsweredViaValidator(v); err != nil {
 			return &ValidationError{Name: "answered_via", err: fmt.Errorf(`ent: validator failed for field "Complaint.answered_via": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.IsRerouteReasonShared(); !ok {
+		return &ValidationError{Name: "is_reroute_reason_shared", err: errors.New(`ent: missing required field "Complaint.is_reroute_reason_shared"`)}
 	}
 	if _, ok := _c.mutation.AckRemindersSent(); !ok {
 		return &ValidationError{Name: "ack_reminders_sent", err: errors.New(`ent: missing required field "Complaint.ack_reminders_sent"`)}
@@ -703,6 +738,10 @@ func (_c *ComplaintCreate) createSpec() (*Complaint, *sqlgraph.CreateSpec) {
 		_spec.SetField(complaint.FieldExtensionToldVia, field.TypeEnum, value)
 		_node.ExtensionToldVia = &value
 	}
+	if value, ok := _c.mutation.ExtendedAt(); ok {
+		_spec.SetField(complaint.FieldExtendedAt, field.TypeTime, value)
+		_node.ExtendedAt = &value
+	}
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(complaint.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
@@ -730,6 +769,10 @@ func (_c *ComplaintCreate) createSpec() (*Complaint, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.RerouteReason(); ok {
 		_spec.SetField(complaint.FieldRerouteReason, field.TypeString, value)
 		_node.RerouteReason = &value
+	}
+	if value, ok := _c.mutation.IsRerouteReasonShared(); ok {
+		_spec.SetField(complaint.FieldIsRerouteReasonShared, field.TypeBool, value)
+		_node.IsRerouteReasonShared = value
 	}
 	if value, ok := _c.mutation.ReroutedAt(); ok {
 		_spec.SetField(complaint.FieldReroutedAt, field.TypeTime, value)
@@ -1105,6 +1148,24 @@ func (u *ComplaintUpsert) ClearExtensionToldVia() *ComplaintUpsert {
 	return u
 }
 
+// SetExtendedAt sets the "extended_at" field.
+func (u *ComplaintUpsert) SetExtendedAt(v time.Time) *ComplaintUpsert {
+	u.Set(complaint.FieldExtendedAt, v)
+	return u
+}
+
+// UpdateExtendedAt sets the "extended_at" field to the value that was provided on create.
+func (u *ComplaintUpsert) UpdateExtendedAt() *ComplaintUpsert {
+	u.SetExcluded(complaint.FieldExtendedAt)
+	return u
+}
+
+// ClearExtendedAt clears the value of the "extended_at" field.
+func (u *ComplaintUpsert) ClearExtendedAt() *ComplaintUpsert {
+	u.SetNull(complaint.FieldExtendedAt)
+	return u
+}
+
 // SetStatus sets the "status" field.
 func (u *ComplaintUpsert) SetStatus(v complaint.Status) *ComplaintUpsert {
 	u.Set(complaint.FieldStatus, v)
@@ -1258,6 +1319,18 @@ func (u *ComplaintUpsert) UpdateRerouteReason() *ComplaintUpsert {
 // ClearRerouteReason clears the value of the "reroute_reason" field.
 func (u *ComplaintUpsert) ClearRerouteReason() *ComplaintUpsert {
 	u.SetNull(complaint.FieldRerouteReason)
+	return u
+}
+
+// SetIsRerouteReasonShared sets the "is_reroute_reason_shared" field.
+func (u *ComplaintUpsert) SetIsRerouteReasonShared(v bool) *ComplaintUpsert {
+	u.Set(complaint.FieldIsRerouteReasonShared, v)
+	return u
+}
+
+// UpdateIsRerouteReasonShared sets the "is_reroute_reason_shared" field to the value that was provided on create.
+func (u *ComplaintUpsert) UpdateIsRerouteReasonShared() *ComplaintUpsert {
+	u.SetExcluded(complaint.FieldIsRerouteReasonShared)
 	return u
 }
 
@@ -1634,6 +1707,27 @@ func (u *ComplaintUpsertOne) ClearExtensionToldVia() *ComplaintUpsertOne {
 	})
 }
 
+// SetExtendedAt sets the "extended_at" field.
+func (u *ComplaintUpsertOne) SetExtendedAt(v time.Time) *ComplaintUpsertOne {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.SetExtendedAt(v)
+	})
+}
+
+// UpdateExtendedAt sets the "extended_at" field to the value that was provided on create.
+func (u *ComplaintUpsertOne) UpdateExtendedAt() *ComplaintUpsertOne {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.UpdateExtendedAt()
+	})
+}
+
+// ClearExtendedAt clears the value of the "extended_at" field.
+func (u *ComplaintUpsertOne) ClearExtendedAt() *ComplaintUpsertOne {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.ClearExtendedAt()
+	})
+}
+
 // SetStatus sets the "status" field.
 func (u *ComplaintUpsertOne) SetStatus(v complaint.Status) *ComplaintUpsertOne {
 	return u.Update(func(s *ComplaintUpsert) {
@@ -1813,6 +1907,20 @@ func (u *ComplaintUpsertOne) UpdateRerouteReason() *ComplaintUpsertOne {
 func (u *ComplaintUpsertOne) ClearRerouteReason() *ComplaintUpsertOne {
 	return u.Update(func(s *ComplaintUpsert) {
 		s.ClearRerouteReason()
+	})
+}
+
+// SetIsRerouteReasonShared sets the "is_reroute_reason_shared" field.
+func (u *ComplaintUpsertOne) SetIsRerouteReasonShared(v bool) *ComplaintUpsertOne {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.SetIsRerouteReasonShared(v)
+	})
+}
+
+// UpdateIsRerouteReasonShared sets the "is_reroute_reason_shared" field to the value that was provided on create.
+func (u *ComplaintUpsertOne) UpdateIsRerouteReasonShared() *ComplaintUpsertOne {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.UpdateIsRerouteReasonShared()
 	})
 }
 
@@ -2370,6 +2478,27 @@ func (u *ComplaintUpsertBulk) ClearExtensionToldVia() *ComplaintUpsertBulk {
 	})
 }
 
+// SetExtendedAt sets the "extended_at" field.
+func (u *ComplaintUpsertBulk) SetExtendedAt(v time.Time) *ComplaintUpsertBulk {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.SetExtendedAt(v)
+	})
+}
+
+// UpdateExtendedAt sets the "extended_at" field to the value that was provided on create.
+func (u *ComplaintUpsertBulk) UpdateExtendedAt() *ComplaintUpsertBulk {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.UpdateExtendedAt()
+	})
+}
+
+// ClearExtendedAt clears the value of the "extended_at" field.
+func (u *ComplaintUpsertBulk) ClearExtendedAt() *ComplaintUpsertBulk {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.ClearExtendedAt()
+	})
+}
+
 // SetStatus sets the "status" field.
 func (u *ComplaintUpsertBulk) SetStatus(v complaint.Status) *ComplaintUpsertBulk {
 	return u.Update(func(s *ComplaintUpsert) {
@@ -2549,6 +2678,20 @@ func (u *ComplaintUpsertBulk) UpdateRerouteReason() *ComplaintUpsertBulk {
 func (u *ComplaintUpsertBulk) ClearRerouteReason() *ComplaintUpsertBulk {
 	return u.Update(func(s *ComplaintUpsert) {
 		s.ClearRerouteReason()
+	})
+}
+
+// SetIsRerouteReasonShared sets the "is_reroute_reason_shared" field.
+func (u *ComplaintUpsertBulk) SetIsRerouteReasonShared(v bool) *ComplaintUpsertBulk {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.SetIsRerouteReasonShared(v)
+	})
+}
+
+// UpdateIsRerouteReasonShared sets the "is_reroute_reason_shared" field to the value that was provided on create.
+func (u *ComplaintUpsertBulk) UpdateIsRerouteReasonShared() *ComplaintUpsertBulk {
+	return u.Update(func(s *ComplaintUpsert) {
+		s.UpdateIsRerouteReasonShared()
 	})
 }
 

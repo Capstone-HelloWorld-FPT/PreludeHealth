@@ -10,6 +10,7 @@ type ComplaintPage = {
   complaints: Array<Complaint>
   next_cursor: string | null
   calendar: Calendar
+  answer_working_days: number | null
 }
 
 const keys = [...homeKeys.all, "complaints"]

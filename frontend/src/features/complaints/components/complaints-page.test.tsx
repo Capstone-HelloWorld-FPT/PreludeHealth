@@ -13,49 +13,13 @@ import type { Complaint } from "@/features/home"
 import { stubApi } from "@/test/api"
 import { renderWithClient } from "@/test/render"
 
+import { details, pageOf, reduced } from "./complaint-fixtures"
 import { ComplaintProgress } from "./complaint-progress"
 import { ComplaintsPage } from "./complaints-page"
-import { MyComplaints } from "./my-complaints"
 
 const LIST = "GET /api/complaints?limit=50"
 const DETAIL = "GET /api/complaints/c"
 const ROUTE = "PUT /api/complaints/c/routing"
-const MINE = "GET /api/me/complaints?limit=50"
-const SEND = "POST /api/me/complaints"
-
-const reduced: Complaint = {
-  id: "c",
-  channel: "phone",
-  category: "clinical",
-  received_on: "2026-01-05",
-  ack_due_on: "2026-01-08",
-  answer_due_on: "2026-01-14",
-  extended_due_on: null,
-  status: "received",
-  is_overdue: false,
-  needs_paper_answer: false,
-  actions: [],
-}
-
-const details: NonNullable<Complaint["details"]> = {
-  is_about_head: false,
-  sender_name: "Some Sender",
-  sender_phone: "0900000000",
-  can_tell_in_app: false,
-  content: "The session was too short",
-  acknowledged_at: null,
-  acknowledged_via: null,
-  extension_reason: null,
-  extension_told_via: null,
-  answer: null,
-  answered_at: null,
-  answered_via: null,
-  reroute_reason: null,
-}
-
-const pageOf = (...complaints: Array<Complaint>) => ({
-  body: { complaints, next_cursor: null, calendar: "none" },
-})
 
 function open(
   permission: string,
@@ -139,6 +103,7 @@ it("lets only the reception record a complaint", async () => {
 it("warns who gets to read a clinical complaint before it is moved", async () => {
   const answerable: Complaint = {
     ...reduced,
+    channel: "app",
     actions: ["acknowledge", "answer", "reroute", "extend"],
     details,
   }
@@ -151,6 +116,11 @@ it("warns who gets to read a clinical complaint before it is moved", async () =>
   await userEvent.click(
     within(dialog).getByRole("button", { name: "Đổi loại khiếu nại" })
   )
+  expect(
+    within(dialog).getByText(
+      "Người gửi đọc được lý do này. Hãy viết để họ hiểu."
+    )
+  ).toBeInTheDocument()
   const warning = /lễ tân và người theo dõi khiếu nại đọc được nội dung/
   expect(within(dialog).queryByText(warning)).not.toBeInTheDocument()
 
@@ -172,53 +142,6 @@ it("warns who gets to read a clinical complaint before it is moved", async () =>
     is_about_head: false,
     reason: "About a fee",
   })
-})
-
-it("asks a sender whether it is about the head before sending", async () => {
-  const api = stubApi({ [MINE]: pageOf(), [SEND]: { status: 201 } })
-  renderWithClient(<MyComplaints />)
-
-  await userEvent.click(
-    await screen.findByRole("button", { name: "Gửi khiếu nại" })
-  )
-  const dialog = await screen.findByRole("dialog")
-  const send = within(dialog).getByRole("button", { name: "Gửi khiếu nại" })
-  await userEvent.click(
-    within(dialog).getByRole("radio", { name: "Chuyên môn" })
-  )
-  await userEvent.type(
-    within(dialog).getByLabelText("Nội dung khiếu nại"),
-    "Too short"
-  )
-  expect(send).toBeDisabled()
-
-  await userEvent.click(within(dialog).getByRole("radio", { name: "Có" }))
-  await userEvent.click(send)
-
-  await waitFor(() => expect(api.count(SEND)).toBe(1))
-  expect(api.requests.find(({ route }) => route === SEND)?.body).toMatchObject({
-    category: "clinical",
-    is_about_head: true,
-    content: "Too short",
-  })
-})
-
-it("shows a sender the answer to their complaint", async () => {
-  const answered: Complaint = {
-    ...reduced,
-    status: "answered",
-    details: { ...details, answer: "We will plan longer sessions" },
-  }
-  stubApi({ [MINE]: pageOf(answered) })
-  renderWithClient(<MyComplaints />)
-
-  await userEvent.click(
-    await screen.findByRole("button", { name: /Bấm để đọc câu trả lời/ })
-  )
-
-  const dialog = within(await screen.findByRole("dialog"))
-  expect(dialog.getByText("We will plan longer sessions")).toBeInTheDocument()
-  expect(dialog.getByText("Đã trả lời")).toBeInTheDocument()
 })
 
 it.each([

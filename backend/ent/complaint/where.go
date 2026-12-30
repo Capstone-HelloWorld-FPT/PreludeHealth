@@ -111,6 +111,11 @@ func ExtensionReason(v string) predicate.Complaint {
 	return predicate.Complaint(sql.FieldEQ(FieldExtensionReason, v))
 }
 
+// ExtendedAt applies equality check predicate on the "extended_at" field. It's identical to ExtendedAtEQ.
+func ExtendedAt(v time.Time) predicate.Complaint {
+	return predicate.Complaint(sql.FieldEQ(FieldExtendedAt, v))
+}
+
 // AcknowledgedAt applies equality check predicate on the "acknowledged_at" field. It's identical to AcknowledgedAtEQ.
 func AcknowledgedAt(v time.Time) predicate.Complaint {
 	return predicate.Complaint(sql.FieldEQ(FieldAcknowledgedAt, v))
@@ -139,6 +144,11 @@ func AnsweredBy(v int64) predicate.Complaint {
 // RerouteReason applies equality check predicate on the "reroute_reason" field. It's identical to RerouteReasonEQ.
 func RerouteReason(v string) predicate.Complaint {
 	return predicate.Complaint(sql.FieldEQ(FieldRerouteReason, v))
+}
+
+// IsRerouteReasonShared applies equality check predicate on the "is_reroute_reason_shared" field. It's identical to IsRerouteReasonSharedEQ.
+func IsRerouteReasonShared(v bool) predicate.Complaint {
+	return predicate.Complaint(sql.FieldEQ(FieldIsRerouteReasonShared, v))
 }
 
 // ReroutedBy applies equality check predicate on the "rerouted_by" field. It's identical to ReroutedByEQ.
@@ -761,6 +771,56 @@ func ExtensionToldViaNotNil() predicate.Complaint {
 	return predicate.Complaint(sql.FieldNotNull(FieldExtensionToldVia))
 }
 
+// ExtendedAtEQ applies the EQ predicate on the "extended_at" field.
+func ExtendedAtEQ(v time.Time) predicate.Complaint {
+	return predicate.Complaint(sql.FieldEQ(FieldExtendedAt, v))
+}
+
+// ExtendedAtNEQ applies the NEQ predicate on the "extended_at" field.
+func ExtendedAtNEQ(v time.Time) predicate.Complaint {
+	return predicate.Complaint(sql.FieldNEQ(FieldExtendedAt, v))
+}
+
+// ExtendedAtIn applies the In predicate on the "extended_at" field.
+func ExtendedAtIn(vs ...time.Time) predicate.Complaint {
+	return predicate.Complaint(sql.FieldIn(FieldExtendedAt, vs...))
+}
+
+// ExtendedAtNotIn applies the NotIn predicate on the "extended_at" field.
+func ExtendedAtNotIn(vs ...time.Time) predicate.Complaint {
+	return predicate.Complaint(sql.FieldNotIn(FieldExtendedAt, vs...))
+}
+
+// ExtendedAtGT applies the GT predicate on the "extended_at" field.
+func ExtendedAtGT(v time.Time) predicate.Complaint {
+	return predicate.Complaint(sql.FieldGT(FieldExtendedAt, v))
+}
+
+// ExtendedAtGTE applies the GTE predicate on the "extended_at" field.
+func ExtendedAtGTE(v time.Time) predicate.Complaint {
+	return predicate.Complaint(sql.FieldGTE(FieldExtendedAt, v))
+}
+
+// ExtendedAtLT applies the LT predicate on the "extended_at" field.
+func ExtendedAtLT(v time.Time) predicate.Complaint {
+	return predicate.Complaint(sql.FieldLT(FieldExtendedAt, v))
+}
+
+// ExtendedAtLTE applies the LTE predicate on the "extended_at" field.
+func ExtendedAtLTE(v time.Time) predicate.Complaint {
+	return predicate.Complaint(sql.FieldLTE(FieldExtendedAt, v))
+}
+
+// ExtendedAtIsNil applies the IsNil predicate on the "extended_at" field.
+func ExtendedAtIsNil() predicate.Complaint {
+	return predicate.Complaint(sql.FieldIsNull(FieldExtendedAt))
+}
+
+// ExtendedAtNotNil applies the NotNil predicate on the "extended_at" field.
+func ExtendedAtNotNil() predicate.Complaint {
+	return predicate.Complaint(sql.FieldNotNull(FieldExtendedAt))
+}
+
 // StatusEQ applies the EQ predicate on the "status" field.
 func StatusEQ(v Status) predicate.Complaint {
 	return predicate.Complaint(sql.FieldEQ(FieldStatus, v))
@@ -1149,6 +1209,16 @@ func RerouteReasonEqualFold(v string) predicate.Complaint {
 // RerouteReasonContainsFold applies the ContainsFold predicate on the "reroute_reason" field.
 func RerouteReasonContainsFold(v string) predicate.Complaint {
 	return predicate.Complaint(sql.FieldContainsFold(FieldRerouteReason, v))
+}
+
+// IsRerouteReasonSharedEQ applies the EQ predicate on the "is_reroute_reason_shared" field.
+func IsRerouteReasonSharedEQ(v bool) predicate.Complaint {
+	return predicate.Complaint(sql.FieldEQ(FieldIsRerouteReasonShared, v))
+}
+
+// IsRerouteReasonSharedNEQ applies the NEQ predicate on the "is_reroute_reason_shared" field.
+func IsRerouteReasonSharedNEQ(v bool) predicate.Complaint {
+	return predicate.Complaint(sql.FieldNEQ(FieldIsRerouteReasonShared, v))
 }
 
 // ReroutedByEQ applies the EQ predicate on the "rerouted_by" field.

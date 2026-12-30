@@ -11,6 +11,7 @@ import (
 	"preludehealth/backend/internal/platform/audit"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rest"
+	"preludehealth/backend/internal/platform/settings"
 )
 
 type ListMineInput struct {
@@ -81,7 +82,15 @@ func (f *Feature) page(
 	if err != nil {
 		return nil, err
 	}
-	return rest.OK(complaintsBody{out, next, f.calendarKind()})
+	answerWorkingDays, isSet, err := settings.NumberIfSet(ctx, f.DB, answerWorkingDaysSetting)
+	if err != nil {
+		return nil, err
+	}
+	body := complaintsBody{Complaints: out, NextCursor: next, Calendar: f.calendarKind()}
+	if isSet {
+		body.AnswerWorkingDays = &answerWorkingDays
+	}
+	return rest.OK(body)
 }
 
 func (f *Feature) show(ctx context.Context, acc *ent.Account, in *rest.ID) (*rest.Body[complaintBody], error) {
@@ -145,9 +154,15 @@ func (f *Feature) toDTOs(ctx context.Context, v viewer, rows []*ent.Complaint) (
 			break
 		}
 	}
-	var senderIDs []int64
+	var senderIDs, handlerIDs []int64
 	for _, filed := range rows {
 		senderIDs = append(senderIDs, care.Or0(filed.SenderAccountID))
+		handlerIDs = append(handlerIDs,
+			care.Or0(filed.AcknowledgedBy), care.Or0(filed.ReroutedBy), care.Or0(filed.AnsweredBy))
+	}
+	handlers, err := care.LoadPeople(ctx, f.DB, handlerIDs, nil)
+	if err != nil {
+		return nil, err
 	}
 	activeSenders, err := activeAccounts(ctx, f.DB, senderIDs)
 	if err != nil {
@@ -158,8 +173,11 @@ func (f *Feature) toDTOs(ctx context.Context, v viewer, rows []*ent.Complaint) (
 	for i, filed := range rows {
 		isLetterNeeded := needsLetter(filed, approvers)
 		out[i] = f.toDTO(v, filed, isLetterNeeded)
-		if out[i].Details != nil {
-			out[i].Details.CanTellInApp = activeSenders[care.Or0(filed.SenderAccountID)]
+		if details := out[i].Details; details != nil {
+			details.CanTellInApp = activeSenders[care.Or0(filed.SenderAccountID)]
+			details.AcknowledgedBy = handlers.Name(filed.AcknowledgedBy)
+			details.ReroutedBy = handlers.Name(filed.ReroutedBy)
+			details.AnsweredBy = handlers.Name(filed.AnsweredBy)
 		}
 	}
 	return out, nil
@@ -195,12 +213,16 @@ func (f *Feature) toDTO(v viewer, filed *ent.Complaint, isLetterNeeded bool) Com
 		Answer:           filed.Answer,
 		AnsweredAt:       filed.AnsweredAt,
 		AnsweredVia:      text(filed.AnsweredVia),
+		ExtendedAt:       filed.ExtendedAt,
+		ReroutedAt:       filed.ReroutedAt,
+		AnsweringRole:    answeringRole(filed, isLetterNeeded),
+		SentAt:           filed.CreatedAt,
 	}
 	if filed.Edges.Patient != nil {
 		about := care.ToPatientRef(filed.Edges.Patient)
 		details.Patient = &about
 	}
-	if !v.isSender(filed) {
+	if !v.isSender(filed) || filed.IsRerouteReasonShared {
 		details.RerouteReason = filed.RerouteReason
 	}
 	dto.Details = details

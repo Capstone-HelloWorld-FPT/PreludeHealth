@@ -54,12 +54,19 @@ type ComplaintDetailsDTO struct {
 	Content          string           `json:"content"`
 	AcknowledgedAt   *time.Time       `json:"acknowledged_at"`
 	AcknowledgedVia  *string          `json:"acknowledged_via" enum:"app,phone,paper"`
+	AcknowledgedBy   *string          `json:"acknowledged_by" doc:"Null when the application did it"`
 	ExtensionReason  *string          `json:"extension_reason"`
 	ExtensionToldVia *string          `json:"extension_told_via" enum:"app,phone,paper"`
+	ExtendedAt       *time.Time       `json:"extended_at"`
 	Answer           *string          `json:"answer" doc:"Null when the answer was a letter written elsewhere"`
 	AnsweredAt       *time.Time       `json:"answered_at"`
 	AnsweredVia      *string          `json:"answered_via" enum:"app,phone,paper"`
-	RerouteReason    *string          `json:"reroute_reason" doc:"Only for staff"`
+	AnsweredBy       *string          `json:"answered_by" doc:"Who wrote the answer, or who recorded the letter when answer is null"`
+	ReroutedAt       *time.Time       `json:"rerouted_at"`
+	ReroutedBy       *string          `json:"rerouted_by"`
+	RerouteReason    *string          `json:"reroute_reason" doc:"The sender gets it only if it was written for them to read"`
+	AnsweringRole    string           `json:"answering_role" enum:"head,second_approver,admin,nobody" doc:"Who answers it, or did. Nobody in the application when a letter does"`
+	SentAt           time.Time        `json:"sent_at" doc:"When it was sent, or recorded at the desk"`
 }
 
 type complaintBody struct {
@@ -70,6 +77,8 @@ type complaintsBody struct {
 	Complaints []ComplaintDTO `json:"complaints" doc:"Newest first"`
 	NextCursor *string        `json:"next_cursor"`
 	Calendar   string         `json:"calendar" enum:"none,sample,clinic" doc:"Which days off new deadlines skip"`
+
+	AnswerWorkingDays *int `json:"answer_working_days" doc:"How long a new complaint waits for its answer at most"`
 }
 
 func currentDue(filed *ent.Complaint) time.Time {
