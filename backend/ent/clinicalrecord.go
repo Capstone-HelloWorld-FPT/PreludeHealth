@@ -40,6 +40,8 @@ type ClinicalRecord struct {
 	OnsetAt *time.Time `json:"onset_at,omitempty"`
 	// OnsetEstimated holds the value of the "onset_estimated" field.
 	OnsetEstimated bool `json:"onset_estimated,omitempty"`
+	// OnsetHourUnknown holds the value of the "onset_hour_unknown" field.
+	OnsetHourUnknown bool `json:"onset_hour_unknown,omitempty"`
 	// IsNewStrokeSuspected holds the value of the "is_new_stroke_suspected" field.
 	IsNewStrokeSuspected bool `json:"is_new_stroke_suspected,omitempty"`
 	// MedicalHistory holds the value of the "medical_history" field.
@@ -125,7 +127,7 @@ func (*ClinicalRecord) scanValues(columns []string) ([]any, error) {
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case clinicalrecord.FieldComorbidities, clinicalrecord.FieldCurrentMedicines:
 			values[i] = new([]byte)
-		case clinicalrecord.FieldIsStroke, clinicalrecord.FieldOnsetEstimated, clinicalrecord.FieldIsNewStrokeSuspected, clinicalrecord.FieldIsOutpatientFit:
+		case clinicalrecord.FieldIsStroke, clinicalrecord.FieldOnsetEstimated, clinicalrecord.FieldOnsetHourUnknown, clinicalrecord.FieldIsNewStrokeSuspected, clinicalrecord.FieldIsOutpatientFit:
 			values[i] = new(sql.NullBool)
 		case clinicalrecord.FieldVersionNo, clinicalrecord.FieldCreatedBy:
 			values[i] = new(sql.NullInt64)
@@ -213,6 +215,12 @@ func (_m *ClinicalRecord) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field onset_estimated", values[i])
 			} else if value.Valid {
 				_m.OnsetEstimated = value.Bool
+			}
+		case clinicalrecord.FieldOnsetHourUnknown:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field onset_hour_unknown", values[i])
+			} else if value.Valid {
+				_m.OnsetHourUnknown = value.Bool
 			}
 		case clinicalrecord.FieldIsNewStrokeSuspected:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -382,6 +390,9 @@ func (_m *ClinicalRecord) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("onset_estimated=")
 	builder.WriteString(fmt.Sprintf("%v", _m.OnsetEstimated))
+	builder.WriteString(", ")
+	builder.WriteString("onset_hour_unknown=")
+	builder.WriteString(fmt.Sprintf("%v", _m.OnsetHourUnknown))
 	builder.WriteString(", ")
 	builder.WriteString("is_new_stroke_suspected=")
 	builder.WriteString(fmt.Sprintf("%v", _m.IsNewStrokeSuspected))

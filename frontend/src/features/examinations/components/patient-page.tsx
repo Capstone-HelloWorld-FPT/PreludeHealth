@@ -1,21 +1,15 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { TriangleAlertIcon } from "lucide-react"
 
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import {
-  Fact,
   Group,
   Loaded,
   WorkPage,
   ageOf,
   formatBirthDate,
-  formatMoment,
-  sideLabels,
-  stageLabels,
-  strokeTypeLabels,
 } from "@/features/home"
 import type { Access } from "@/features/home"
 import { openEpisode, patientQueries } from "@/features/patients"
@@ -23,10 +17,10 @@ import type { Patient } from "@/features/patients"
 import { RoadmapSection } from "@/features/training"
 
 import { examinationQueries } from "../api/examinations"
-import type { Examination } from "../api/examinations"
-import { answerLabels, factors, regionLabels, timeStageLabels } from "../labels"
 import { Closure, EndTreatment, TreatmentState } from "./closure"
+import { ExaminationDetails } from "./examination-details"
 import { ExaminationForm } from "./examination-form"
+import { TreatmentGoals } from "./treatment-goals"
 
 /** What doctors found out about one patient. `examines` starts a new examination at once. */
 export function PatientPage({
@@ -208,6 +202,12 @@ function Examinations({
                 />
               ))}
             </Group>
+            <TreatmentGoals
+              episodeId={episode.id}
+              mayRecord={seesVisits && (isMain || covered !== undefined)}
+              isMain={isMain}
+              isExamined={list.length > 0}
+            />
             {patient.episodes
               .filter(({ closed_at }) => closed_at)
               .map(({ id }) => (
@@ -223,147 +223,5 @@ function Examinations({
         )
       }}
     </Loaded>
-  )
-}
-
-const stageStatusLabels: Record<string, string> = {
-  proposed: "đề xuất",
-  rejected: "bị từ chối",
-}
-
-function ExaminationDetails({
-  examination,
-  isLatest,
-}: {
-  examination: Examination
-  isLatest: boolean
-}) {
-  const {
-    onset_at,
-    clinical_stage,
-    clinical_stage_status,
-    outpatient_fitness: fitness,
-  } = examination
-  const scores = [
-    ["NIHSS", examination.nihss],
-    ["mRS", examination.mrs],
-    ["Barthel", examination.barthel],
-  ].filter(([, score]) => score !== null)
-
-  return (
-    <details open={isLatest}>
-      <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2 rounded-lg px-3 py-1.5 text-sm outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50">
-        {examination.is_emergency && (
-          <TriangleAlertIcon
-            role="img"
-            aria-label="Khẩn cấp"
-            className="size-4 text-destructive"
-          />
-        )}
-        <span className="font-medium">
-          {formatMoment(examination.recorded_at)}
-        </span>
-        <span className="text-muted-foreground">
-          {examination.recorded_by.full_name}
-        </span>
-      </summary>
-      <dl className="grid gap-x-6 gap-y-3 px-3 py-4 text-sm sm:grid-cols-3">
-        <Fact label="Chẩn đoán">
-          {examination.diagnosis}
-          {!examination.is_stroke && " (không phải đột quỵ)"}
-        </Fact>
-        {examination.is_emergency && (
-          <Fact label="Khẩn cấp">
-            <span className="font-medium text-destructive">
-              {examination.is_new_stroke_suspected
-                ? "Nghi đột quỵ mới"
-                : "Đột quỵ dưới 24 giờ"}
-            </span>
-          </Fact>
-        )}
-        {examination.stroke_type && (
-          <Fact label="Loại">{strokeTypeLabels[examination.stroke_type]}</Fact>
-        )}
-        {examination.affected_side && (
-          <Fact label="Bên bị ảnh hưởng">
-            {sideLabels[examination.affected_side]}
-          </Fact>
-        )}
-        {onset_at && (
-          <Fact label="Khởi phát">
-            {formatMoment(onset_at)}
-            {examination.onset_estimated && " (ước tính)"}
-          </Fact>
-        )}
-        {examination.time_stage && (
-          <Fact label="Thời gian từ khởi phát">
-            {timeStageLabels[examination.time_stage]}
-          </Fact>
-        )}
-        {clinical_stage && (
-          <Fact label="Giai đoạn lâm sàng">
-            {stageLabels[clinical_stage]}
-            {clinical_stage_status &&
-              clinical_stage_status !== "confirmed" &&
-              ` (${stageStatusLabels[clinical_stage_status] ?? clinical_stage_status})`}
-          </Fact>
-        )}
-        {examination.stage_reason && (
-          <Fact label="Ghi chú giai đoạn">{examination.stage_reason}</Fact>
-        )}
-        {scores.length > 0 && (
-          <Fact label="Thang điểm">
-            {scores.map(([name, score]) => `${name} ${score}`).join(" · ")}
-          </Fact>
-        )}
-        <Fact label="Điều trị ngoại trú">
-          {fitness
-            ? `${fitness.is_fit ? "An toàn" : "Không an toàn"}: ${fitness.reason}`
-            : "Chưa quyết định"}
-        </Fact>
-        {fitness && fitness.comorbidities.length > 0 && (
-          <Fact label="Bệnh kèm theo">{fitness.comorbidities.join("\n")}</Fact>
-        )}
-        {fitness && fitness.current_medicines.length > 0 && (
-          <Fact label="Thuốc đang dùng">
-            {fitness.current_medicines.join("\n")}
-          </Fact>
-        )}
-        {fitness && (
-          <Fact label="Giấy ra viện">
-            {fitness.discharge_paper_issuer
-              ? [
-                  fitness.discharge_paper_issuer,
-                  fitness.discharge_paper_date &&
-                    formatBirthDate(fitness.discharge_paper_date),
-                ]
-                  .filter(Boolean)
-                  .join(", ")
-              : `Không có${fitness.no_discharge_paper_reason ? `: ${fitness.no_discharge_paper_reason}` : ""}`}
-          </Fact>
-        )}
-      </dl>
-      <ul className="grid gap-x-6 px-3 pb-2 text-sm sm:grid-cols-2">
-        {factors.map(({ code, label }) => {
-          const finding = examination.findings.find(
-            (it) => it.factor_code === code
-          )
-          return (
-            <li key={code} className="flex justify-between gap-4 border-t py-2">
-              {label}
-              <span
-                className={finding ? "font-medium" : "text-muted-foreground"}
-              >
-                {finding
-                  ? (answerLabels[finding.answer] ?? finding.answer)
-                  : "Chưa rõ"}
-                {finding?.body_region &&
-                  `, ${(regionLabels[finding.body_region] ?? finding.body_region).toLowerCase()}`}
-              </span>
-            </li>
-          )
-        })}
-      </ul>
-    </details>
   )
 }

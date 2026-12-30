@@ -190,6 +190,20 @@ func (_u *ClinicalRecordUpdate) SetNillableOnsetEstimated(v *bool) *ClinicalReco
 	return _u
 }
 
+// SetOnsetHourUnknown sets the "onset_hour_unknown" field.
+func (_u *ClinicalRecordUpdate) SetOnsetHourUnknown(v bool) *ClinicalRecordUpdate {
+	_u.mutation.SetOnsetHourUnknown(v)
+	return _u
+}
+
+// SetNillableOnsetHourUnknown sets the "onset_hour_unknown" field if the given value is not nil.
+func (_u *ClinicalRecordUpdate) SetNillableOnsetHourUnknown(v *bool) *ClinicalRecordUpdate {
+	if v != nil {
+		_u.SetOnsetHourUnknown(*v)
+	}
+	return _u
+}
+
 // SetIsNewStrokeSuspected sets the "is_new_stroke_suspected" field.
 func (_u *ClinicalRecordUpdate) SetIsNewStrokeSuspected(v bool) *ClinicalRecordUpdate {
 	_u.mutation.SetIsNewStrokeSuspected(v)
@@ -538,6 +552,9 @@ func (_u *ClinicalRecordUpdate) sqlSave(ctx context.Context) (_node int, err err
 	if value, ok := _u.mutation.OnsetEstimated(); ok {
 		_spec.SetField(clinicalrecord.FieldOnsetEstimated, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.OnsetHourUnknown(); ok {
+		_spec.SetField(clinicalrecord.FieldOnsetHourUnknown, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.IsNewStrokeSuspected(); ok {
 		_spec.SetField(clinicalrecord.FieldIsNewStrokeSuspected, field.TypeBool, value)
 	}
@@ -862,6 +879,20 @@ func (_u *ClinicalRecordUpdateOne) SetOnsetEstimated(v bool) *ClinicalRecordUpda
 func (_u *ClinicalRecordUpdateOne) SetNillableOnsetEstimated(v *bool) *ClinicalRecordUpdateOne {
 	if v != nil {
 		_u.SetOnsetEstimated(*v)
+	}
+	return _u
+}
+
+// SetOnsetHourUnknown sets the "onset_hour_unknown" field.
+func (_u *ClinicalRecordUpdateOne) SetOnsetHourUnknown(v bool) *ClinicalRecordUpdateOne {
+	_u.mutation.SetOnsetHourUnknown(v)
+	return _u
+}
+
+// SetNillableOnsetHourUnknown sets the "onset_hour_unknown" field if the given value is not nil.
+func (_u *ClinicalRecordUpdateOne) SetNillableOnsetHourUnknown(v *bool) *ClinicalRecordUpdateOne {
+	if v != nil {
+		_u.SetOnsetHourUnknown(*v)
 	}
 	return _u
 }
@@ -1243,6 +1274,9 @@ func (_u *ClinicalRecordUpdateOne) sqlSave(ctx context.Context) (_node *Clinical
 	}
 	if value, ok := _u.mutation.OnsetEstimated(); ok {
 		_spec.SetField(clinicalrecord.FieldOnsetEstimated, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.OnsetHourUnknown(); ok {
+		_spec.SetField(clinicalrecord.FieldOnsetHourUnknown, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.IsNewStrokeSuspected(); ok {
 		_spec.SetField(clinicalrecord.FieldIsNewStrokeSuspected, field.TypeBool, value)

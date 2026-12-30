@@ -30,9 +30,19 @@ type WaitingStageDTO struct {
 	ProposedAt    time.Time       `json:"proposed_at"`
 }
 
+type WaitingTimeStageDTO struct {
+	ExaminationID uuid.UUID       `json:"examination_id"`
+	Patient       care.PatientRef `json:"patient"`
+	TimeStage     string          `json:"time_stage" enum:"early_recovery,late_recovery,chronic"`
+	Reason        *string         `json:"reason"`
+	ProposedBy    care.AccountRef `json:"proposed_by"`
+	ProposedAt    time.Time       `json:"proposed_at"`
+}
+
 type waitingBody struct {
-	RoadmapDrafts  []WaitingDraftDTO `json:"roadmap_drafts" doc:"Oldest first"`
-	ClinicalStages []WaitingStageDTO `json:"clinical_stages" doc:"Oldest first"`
+	RoadmapDrafts  []WaitingDraftDTO     `json:"roadmap_drafts" doc:"Oldest first"`
+	ClinicalStages []WaitingStageDTO     `json:"clinical_stages" doc:"Oldest first"`
+	TimeStages     []WaitingTimeStageDTO `json:"time_stages" doc:"Oldest first"`
 }
 
 // waitingDecisions lists what only the main doctor decides, about their own patients.
@@ -48,15 +58,20 @@ func (f *Feature) waitingDecisions(ctx context.Context, acc *ent.Account, _ *str
 		return nil, err
 	}
 	stages, err := f.DB.StageAssessment.Query().Where(
-		stageassessment.ClinicalStageStatusEQ(stageassessment.ClinicalStageStatusProposed), stageassessment.ClinicalRecordIDNotNil(),
-		stageassessment.ClinicalStageNotNil(), stageassessment.HasEpisodeWith(care.TreatsAsDoctor(acc.ID)),
+		stageassessment.Or(
+			stageassessment.ClinicalStageStatusEQ(stageassessment.ClinicalStageStatusProposed),
+			stageassessment.TimeStageStatusEQ(stageassessment.TimeStageStatusProposed),
+		),
+		stageassessment.ClinicalRecordIDNotNil(), stageassessment.HasEpisodeWith(care.TreatsAsDoctor(acc.ID)),
 	).Order(ent.Asc(stageassessment.FieldRecordedAt, stageassessment.FieldID)).
-		WithEpisode(func(q *ent.TreatmentEpisodeQuery) { q.WithPatient() }).WithCreator().All(ctx)
+		WithEpisode(func(q *ent.TreatmentEpisodeQuery) { q.WithPatient() }).WithCreator().WithTimeStageProposer().All(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	out := waitingBody{RoadmapDrafts: make([]WaitingDraftDTO, len(drafts)), ClinicalStages: []WaitingStageDTO{}}
+	out := waitingBody{
+		RoadmapDrafts: make([]WaitingDraftDTO, len(drafts)), ClinicalStages: []WaitingStageDTO{}, TimeStages: []WaitingTimeStageDTO{},
+	}
 	for i, draft := range drafts {
 		out.RoadmapDrafts[i] = WaitingDraftDTO{
 			draft.ID, care.ToPatientRef(draft.Edges.Episode.Edges.Patient), draft.VersionNo, draft.CreatedAt,
@@ -71,10 +86,19 @@ func (f *Feature) waitingDecisions(ctx context.Context, acc *ent.Account, _ *str
 		if latest.ID != *stage.ClinicalRecordID {
 			continue
 		}
-		out.ClinicalStages = append(out.ClinicalStages, WaitingStageDTO{
-			latest.ID, care.ToPatientRef(stage.Edges.Episode.Edges.Patient), string(*stage.ClinicalStage), stage.ClinicalStageNote,
-			care.ToAccountRef(stage.Edges.Creator), stage.RecordedAt,
-		})
+		patient := care.ToPatientRef(stage.Edges.Episode.Edges.Patient)
+		if care.Or0(stage.ClinicalStageStatus) == stageassessment.ClinicalStageStatusProposed {
+			out.ClinicalStages = append(out.ClinicalStages, WaitingStageDTO{
+				latest.ID, patient, string(*stage.ClinicalStage), stage.ClinicalStageNote,
+				care.ToAccountRef(stage.Edges.Creator), stage.RecordedAt,
+			})
+		}
+		if hasOpenTimeProposal(stage) {
+			out.TimeStages = append(out.TimeStages, WaitingTimeStageDTO{
+				latest.ID, patient, string(*stage.ProposedTimeStage), stage.ProposedTimeStageReason,
+				care.ToAccountRef(stage.Edges.TimeStageProposer), stage.RecordedAt,
+			})
+		}
 	}
 	return rest.OK(out)
 }

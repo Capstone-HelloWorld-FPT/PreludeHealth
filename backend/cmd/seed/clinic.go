@@ -7,12 +7,15 @@ import (
 	"slices"
 	"time"
 
+	"github.com/google/uuid"
+
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/clinicalrecord"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/roadmapitem"
 	"preludehealth/backend/ent/roadmapversion"
+	"preludehealth/backend/ent/schema"
 	"preludehealth/backend/ent/shift"
 	"preludehealth/backend/ent/stageassessment"
 	"preludehealth/backend/ent/technique"
@@ -21,6 +24,7 @@ import (
 	"preludehealth/backend/ent/therapysession"
 	"preludehealth/backend/ent/treatmentconsent"
 	"preludehealth/backend/ent/treatmentepisode"
+	"preludehealth/backend/ent/treatmentgoals"
 	"preludehealth/backend/ent/visit"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/settings"
@@ -131,13 +135,17 @@ func (s *seeder) patients() error {
 	return nil
 }
 
-// examinations gives everybody in treatment a first one, unless a doctor recorded it already.
-func (s *seeder) examinations() error {
-	episodes, err := s.db.TreatmentEpisode.Query().Where(
+func (s *seeder) inTreatment() ([]*ent.TreatmentEpisode, error) {
+	return s.db.TreatmentEpisode.Query().Where(
 		treatmentepisode.HasPatientWith(patient.CreatedByEQ(s.accounts["letan@example.test"])),
 		treatmentepisode.HasAssignmentsWith(assignment.DoctorIDIn(s.accounts["bacsi1@example.test"], s.accounts["bacsi2@example.test"])),
 	).WithAssignments(func(q *ent.AssignmentQuery) { q.Where(assignment.DoctorIDNotNil()) }).
 		Order(ent.Asc(treatmentepisode.FieldID)).All(s.ctx)
+}
+
+// examinations gives everybody in treatment a first one, unless a doctor recorded it already.
+func (s *seeder) examinations() error {
+	episodes, err := s.inTreatment()
 	if err != nil {
 		return err
 	}
@@ -165,7 +173,8 @@ func (s *seeder) examinations() error {
 		err = s.db.StageAssessment.Create().SetEpisodeID(episode.ID).SetClinicalRecordID(record.ID).SetNihss(4 + i).SetMrs(3).
 			SetBarthel(40 + 5*i).SetTimeStage(stageassessment.TimeStageEarlyRecovery).
 			SetTimeStageSource(stageassessment.TimeStageSourceAuto).SetClinicalStage(stage).
-			SetClinicalStageStatus(stageassessment.ClinicalStageStatusConfirmed).SetConfirmedBy(doctor).SetCreatedBy(doctor).
+			SetClinicalStageStatus(stageassessment.ClinicalStageStatusConfirmed).SetClinicalStageNote("Đánh giá trương lực cơ khi khám").
+			SetConfirmedBy(doctor).SetCreatedBy(doctor).
 			SetRecordedAt(at).Exec(s.ctx)
 		if err != nil {
 			return err
@@ -179,6 +188,33 @@ func (s *seeder) examinations() error {
 			create.SetClinicalRecordID(record.ID).SetFactorCode(answers[n].factor).SetValue(answers[n].answer).
 				SetExaminedOn(care.DateOf(at))
 		}).Exec(s.ctx)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *seeder) goals() error {
+	episodes, err := s.inTreatment()
+	if err != nil {
+		return err
+	}
+	for _, episode := range episodes {
+		hasGoals, err := s.db.TreatmentGoals.Query().Where(treatmentgoals.EpisodeIDEQ(episode.ID)).Exist(s.ctx)
+		if err != nil {
+			return err
+		}
+		if hasGoals {
+			continue
+		}
+		goal := schema.TreatmentGoal{
+			ID: uuid.New(), Activity: "Đi 50 mét trong nhà", Measure: "Không cần người đỡ",
+			ReviewOn: care.DateOf(s.now).AddDate(0, 0, 30).Format(time.DateOnly),
+		}
+		err = s.db.TreatmentGoals.Create().SetEpisodeID(episode.ID).SetVersionNo(1).SetStatus(treatmentgoals.StatusConfirmed).
+			SetPatientWish("Muốn tự đi lại trong nhà").SetGoals([]schema.TreatmentGoal{goal}).
+			SetCreatedBy(*episode.Edges.Assignments[0].DoctorID).SetRecordedAt(episode.AdmittedAt).Exec(s.ctx)
 		if err != nil {
 			return err
 		}

@@ -27,6 +27,7 @@ const titles: Record<DialogTask["kind"], string> = {
   doctor_change: "Đổi bác sĩ chính",
   draft: "Duyệt lộ trình",
   stage: "Xác nhận giai đoạn lâm sàng",
+  time_stage: "Xác nhận giai đoạn theo thời gian",
   breach: "Theo dõi vụ lộ dữ liệu",
   closure: "Đóng đợt điều trị này?",
 }
@@ -78,6 +79,7 @@ function TaskForm({ task, onDone }: { task: DialogTask; onDone: () => void }) {
     case "draft":
       return <DraftDecision draft={task.item} onDone={onDone} />
     case "stage":
+    case "time_stage":
       return <StageDecision stage={task.item} onDone={onDone} />
     case "breach":
       return <BreachForm breach={task.item} onDone={onDone} />

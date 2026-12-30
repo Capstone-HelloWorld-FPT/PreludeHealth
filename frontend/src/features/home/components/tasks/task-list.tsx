@@ -29,6 +29,7 @@ import {
   closeReasonLabels,
   skillLabels,
   stageLabels,
+  timeStageLabels,
   symptomLabels,
 } from "../../labels"
 import type { DialogTask, Task } from "../../types"
@@ -261,6 +262,12 @@ function describe(task: Task): {
         icon: ActivityIcon,
         title: "Giai đoạn chờ xác nhận",
         detail: `${stageLabels[task.item.clinical_stage]}, từ ${task.item.proposed_by.full_name}`,
+      }
+    case "time_stage":
+      return {
+        icon: ActivityIcon,
+        title: "Giai đoạn theo thời gian chờ xác nhận",
+        detail: `${timeStageLabels[task.item.time_stage]}, từ ${task.item.proposed_by.full_name}`,
       }
     case "closure":
       return {

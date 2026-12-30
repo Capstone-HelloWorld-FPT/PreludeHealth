@@ -181,6 +181,9 @@ func (s *seeder) people() error {
 	if err := s.examinations(); err != nil {
 		return err
 	}
+	if err := s.goals(); err != nil {
+		return err
+	}
 	return s.roadmaps()
 }
 

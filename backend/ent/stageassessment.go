@@ -42,6 +42,18 @@ type StageAssessment struct {
 	TimeStageSource *stageassessment.TimeStageSource `json:"time_stage_source,omitempty"`
 	// OverrideReason holds the value of the "override_reason" field.
 	OverrideReason *string `json:"override_reason,omitempty"`
+	// ProposedTimeStage holds the value of the "proposed_time_stage" field.
+	ProposedTimeStage *stageassessment.ProposedTimeStage `json:"proposed_time_stage,omitempty"`
+	// ProposedTimeStageReason holds the value of the "proposed_time_stage_reason" field.
+	ProposedTimeStageReason *string `json:"proposed_time_stage_reason,omitempty"`
+	// TimeStageStatus holds the value of the "time_stage_status" field.
+	TimeStageStatus *stageassessment.TimeStageStatus `json:"time_stage_status,omitempty"`
+	// TimeStageProposedBy holds the value of the "time_stage_proposed_by" field.
+	TimeStageProposedBy *int64 `json:"time_stage_proposed_by,omitempty"`
+	// TimeStageDecidedBy holds the value of the "time_stage_decided_by" field.
+	TimeStageDecidedBy *int64 `json:"time_stage_decided_by,omitempty"`
+	// TimeStageDecisionNote holds the value of the "time_stage_decision_note" field.
+	TimeStageDecisionNote *string `json:"time_stage_decision_note,omitempty"`
 	// ClinicalStage holds the value of the "clinical_stage" field.
 	ClinicalStage *stageassessment.ClinicalStage `json:"clinical_stage,omitempty"`
 	// ClinicalStageStatus holds the value of the "clinical_stage_status" field.
@@ -70,11 +82,15 @@ type StageAssessmentEdges struct {
 	Order *TherapyOrder `json:"order,omitempty"`
 	// Confirmer holds the value of the confirmer edge.
 	Confirmer *Account `json:"confirmer,omitempty"`
+	// TimeStageProposer holds the value of the time_stage_proposer edge.
+	TimeStageProposer *Account `json:"time_stage_proposer,omitempty"`
+	// TimeStageDecider holds the value of the time_stage_decider edge.
+	TimeStageDecider *Account `json:"time_stage_decider,omitempty"`
 	// Creator holds the value of the creator edge.
 	Creator *Account `json:"creator,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [5]bool
+	loadedTypes [7]bool
 }
 
 // EpisodeOrErr returns the Episode value or an error if the edge
@@ -121,12 +137,34 @@ func (e StageAssessmentEdges) ConfirmerOrErr() (*Account, error) {
 	return nil, &NotLoadedError{edge: "confirmer"}
 }
 
+// TimeStageProposerOrErr returns the TimeStageProposer value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e StageAssessmentEdges) TimeStageProposerOrErr() (*Account, error) {
+	if e.TimeStageProposer != nil {
+		return e.TimeStageProposer, nil
+	} else if e.loadedTypes[4] {
+		return nil, &NotFoundError{label: account.Label}
+	}
+	return nil, &NotLoadedError{edge: "time_stage_proposer"}
+}
+
+// TimeStageDeciderOrErr returns the TimeStageDecider value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e StageAssessmentEdges) TimeStageDeciderOrErr() (*Account, error) {
+	if e.TimeStageDecider != nil {
+		return e.TimeStageDecider, nil
+	} else if e.loadedTypes[5] {
+		return nil, &NotFoundError{label: account.Label}
+	}
+	return nil, &NotLoadedError{edge: "time_stage_decider"}
+}
+
 // CreatorOrErr returns the Creator value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
 func (e StageAssessmentEdges) CreatorOrErr() (*Account, error) {
 	if e.Creator != nil {
 		return e.Creator, nil
-	} else if e.loadedTypes[4] {
+	} else if e.loadedTypes[6] {
 		return nil, &NotFoundError{label: account.Label}
 	}
 	return nil, &NotLoadedError{edge: "creator"}
@@ -139,9 +177,9 @@ func (*StageAssessment) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case stageassessment.FieldClinicalRecordID, stageassessment.FieldOrderID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case stageassessment.FieldNihss, stageassessment.FieldMrs, stageassessment.FieldBarthel, stageassessment.FieldFim, stageassessment.FieldConfirmedBy, stageassessment.FieldCreatedBy:
+		case stageassessment.FieldNihss, stageassessment.FieldMrs, stageassessment.FieldBarthel, stageassessment.FieldFim, stageassessment.FieldTimeStageProposedBy, stageassessment.FieldTimeStageDecidedBy, stageassessment.FieldConfirmedBy, stageassessment.FieldCreatedBy:
 			values[i] = new(sql.NullInt64)
-		case stageassessment.FieldTimeStage, stageassessment.FieldTimeStageSource, stageassessment.FieldOverrideReason, stageassessment.FieldClinicalStage, stageassessment.FieldClinicalStageStatus, stageassessment.FieldClinicalStageNote:
+		case stageassessment.FieldTimeStage, stageassessment.FieldTimeStageSource, stageassessment.FieldOverrideReason, stageassessment.FieldProposedTimeStage, stageassessment.FieldProposedTimeStageReason, stageassessment.FieldTimeStageStatus, stageassessment.FieldTimeStageDecisionNote, stageassessment.FieldClinicalStage, stageassessment.FieldClinicalStageStatus, stageassessment.FieldClinicalStageNote:
 			values[i] = new(sql.NullString)
 		case stageassessment.FieldRecordedAt:
 			values[i] = new(sql.NullTime)
@@ -237,6 +275,48 @@ func (_m *StageAssessment) assignValues(columns []string, values []any) error {
 				_m.OverrideReason = new(string)
 				*_m.OverrideReason = value.String
 			}
+		case stageassessment.FieldProposedTimeStage:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field proposed_time_stage", values[i])
+			} else if value.Valid {
+				_m.ProposedTimeStage = new(stageassessment.ProposedTimeStage)
+				*_m.ProposedTimeStage = stageassessment.ProposedTimeStage(value.String)
+			}
+		case stageassessment.FieldProposedTimeStageReason:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field proposed_time_stage_reason", values[i])
+			} else if value.Valid {
+				_m.ProposedTimeStageReason = new(string)
+				*_m.ProposedTimeStageReason = value.String
+			}
+		case stageassessment.FieldTimeStageStatus:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field time_stage_status", values[i])
+			} else if value.Valid {
+				_m.TimeStageStatus = new(stageassessment.TimeStageStatus)
+				*_m.TimeStageStatus = stageassessment.TimeStageStatus(value.String)
+			}
+		case stageassessment.FieldTimeStageProposedBy:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field time_stage_proposed_by", values[i])
+			} else if value.Valid {
+				_m.TimeStageProposedBy = new(int64)
+				*_m.TimeStageProposedBy = value.Int64
+			}
+		case stageassessment.FieldTimeStageDecidedBy:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field time_stage_decided_by", values[i])
+			} else if value.Valid {
+				_m.TimeStageDecidedBy = new(int64)
+				*_m.TimeStageDecidedBy = value.Int64
+			}
+		case stageassessment.FieldTimeStageDecisionNote:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field time_stage_decision_note", values[i])
+			} else if value.Valid {
+				_m.TimeStageDecisionNote = new(string)
+				*_m.TimeStageDecisionNote = value.String
+			}
 		case stageassessment.FieldClinicalStage:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field clinical_stage", values[i])
@@ -308,6 +388,16 @@ func (_m *StageAssessment) QueryOrder() *TherapyOrderQuery {
 // QueryConfirmer queries the "confirmer" edge of the StageAssessment entity.
 func (_m *StageAssessment) QueryConfirmer() *AccountQuery {
 	return NewStageAssessmentClient(_m.config).QueryConfirmer(_m)
+}
+
+// QueryTimeStageProposer queries the "time_stage_proposer" edge of the StageAssessment entity.
+func (_m *StageAssessment) QueryTimeStageProposer() *AccountQuery {
+	return NewStageAssessmentClient(_m.config).QueryTimeStageProposer(_m)
+}
+
+// QueryTimeStageDecider queries the "time_stage_decider" edge of the StageAssessment entity.
+func (_m *StageAssessment) QueryTimeStageDecider() *AccountQuery {
+	return NewStageAssessmentClient(_m.config).QueryTimeStageDecider(_m)
 }
 
 // QueryCreator queries the "creator" edge of the StageAssessment entity.
@@ -383,6 +473,36 @@ func (_m *StageAssessment) String() string {
 	builder.WriteString(", ")
 	if v := _m.OverrideReason; v != nil {
 		builder.WriteString("override_reason=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.ProposedTimeStage; v != nil {
+		builder.WriteString("proposed_time_stage=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.ProposedTimeStageReason; v != nil {
+		builder.WriteString("proposed_time_stage_reason=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.TimeStageStatus; v != nil {
+		builder.WriteString("time_stage_status=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.TimeStageProposedBy; v != nil {
+		builder.WriteString("time_stage_proposed_by=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.TimeStageDecidedBy; v != nil {
+		builder.WriteString("time_stage_decided_by=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.TimeStageDecisionNote; v != nil {
+		builder.WriteString("time_stage_decision_note=")
 		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")

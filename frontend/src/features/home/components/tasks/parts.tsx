@@ -51,11 +51,13 @@ export function Fact({
 export function TextField({
   label,
   hint,
+  required,
   value,
   onChange,
 }: {
   label: string
   hint?: string
+  required?: boolean
   value: string
   onChange: (value: string) => void
 }) {
@@ -64,6 +66,7 @@ export function TextField({
     <Labelled label={label} htmlFor={id} hint={hint}>
       <Textarea
         id={id}
+        required={required}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />

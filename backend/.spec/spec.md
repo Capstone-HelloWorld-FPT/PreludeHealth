@@ -122,9 +122,14 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 
 ### 9.2 Khám (`treatment`)
 - `GET/POST /api/episodes/{id}/examinations`: mỗi lần lưu là một phiên bản mới. Bác sĩ chính, hoặc bác sĩ khám thay trong lượt khám đó, ghi được (`patients.visits.manage`). Có `visit_id` thì lượt khám đó chuyển sang `completed`.
-- Là đột quỵ thì bắt buộc có giờ khởi phát, thể, bên liệt và giai đoạn lâm sàng. Không phải đột quỵ thì không duyệt được lộ trình.
-- Câu hỏi vận động và chống chỉ định trả lời `yes` hoặc `no`; câu không gửi là chưa rõ, không bao giờ được đoán.
-- Giai đoạn thời gian tính từ giờ khởi phát; chưa cho ghi đè. Giai đoạn lâm sàng do bác sĩ chính ghi là `confirmed`, bác sĩ khám thay ghi chỉ là `proposed`.
+- Là đột quỵ thì bắt buộc có giờ khởi phát, thể, bên liệt, giai đoạn lâm sàng và lý do chọn giai đoạn đó (`stage_reason`). Không phải đột quỵ thì không duyệt được lộ trình.
+- Câu hỏi vận động và chống chỉ định nằm trong `factors` (`treatment/findings.go`); câu không gửi là chưa rõ, không bao giờ được đoán. Ba loại: về cả người bệnh (một `yes` hoặc `no`), theo vùng cơ thể (một `no`, hoặc mỗi vùng bị một `yes`), theo từng tay chân (mỗi chi một câu trả lời, chi không gửi là chưa rõ). Chỉ `muscle_strength` trả lời `graded` kèm bậc 0-5; `heart_failure` có thể kèm độ 1-4. Mã đã dùng thì không đổi nghĩa, vì quy tắc bài tập (9.10) tra theo mã.
+- Muốn chỉ định lượng giá ngay sau chẩn đoán thì bác sĩ chính lưu lần khám đầu với `is_diagnosis_only`: không bắt buộc các mục của đột quỵ, không hoàn tất lịch khám, và chỉ được khi đợt chưa có lần khám nào. Lần khám đầy đủ sau đó là phiên bản tiếp theo.
+- Giai đoạn thời gian tính từ giờ khởi phát, theo ngày của phòng khám: siêu cấp dưới 24 giờ, rồi hồi phục sớm, muộn (từ đúng ngày tròn 3 tháng), mạn tính (từ đúng ngày tròn 6 tháng). Không rõ giờ (`onset_hour_unknown`) mà khởi phát hôm nay hoặc hôm qua thì vẫn là siêu cấp và cấp cứu, kèm `is_time_stage_uncertain`.
+- Bác sĩ ghi đè được giai đoạn thời gian, luôn kèm lý do. Ghi đè không gỡ được cấp cứu, vì cấp cứu chỉ xét giờ khởi phát. Của bác sĩ khám thay chỉ là đề nghị (`time_stage_proposal`): `time_stage` luôn là giai đoạn đang có hiệu lực cho tới khi bác sĩ chính quyết định (`PUT /api/examinations/{id}/time-stage`).
+- Giai đoạn lâm sàng do bác sĩ chính ghi là `confirmed`, bác sĩ khám thay ghi chỉ là `proposed` (`PUT /api/examinations/{id}/clinical-stage`).
+- Giai đoạn đang có hiệu lực đổi thì lộ trình đang dùng thành cần xem lại, báo bác sĩ chính và KTV. Giai đoạn mới chỉ được đề nghị thì không đổi gì.
+- Mục tiêu điều trị (`GET/POST /api/episodes/{id}/treatment-goals`, `treatment/goals.go`): mỗi lần lưu là một phiên bản của cả bộ, gồm mong muốn của người bệnh và 1-10 mục tiêu, mỗi mục có việc cần làm được, cách đo và ngày xem lại. Bản `confirmed` mới nhất có giá trị. Bác sĩ khám thay chỉ đề nghị, và phải làm trước khi lưu lần khám vì lưu xong thì hết quyền. Đặt mục tiêu không đụng tới lộ trình.
 - Chỉ bác sĩ chính quyết định đủ điều kiện ngoại trú. Thiếu giấy ra viện thì phải ghi lý do, hoặc bị từ chối khi `discharge_paper_required` bật.
 - Nghi đột quỵ mới hoặc khởi phát dưới 24 giờ là cấp cứu (`is_emergency`): vẫn lưu, nhưng không ghi được "đủ điều kiện ngoại trú", không duyệt được lộ trình và lộ trình đang chạy bị tạm dừng.
 - Người bệnh đang nằm viện (9.4) vẫn đặt lịch và khám được. Bác sĩ chính khám lại và ghi đủ điều kiện ngoại trú thì hết trạng thái nằm viện.
@@ -137,7 +142,7 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - Chỉ bác sĩ chính duyệt bản nháp (`/api/roadmap-versions/{id}/decision`). Từ chối duyệt khi thiếu liều, bài không phù hợp, bài thận trọng thiếu ghi chú an toàn, nguồn trích dẫn hết hiệu lực hoặc nghi đột quỵ mới. Mỗi đợt có một bản đang dùng; bản cũ được lưu trữ.
 - Lần khám mới xét lại các bài: bài không còn phù hợp bị khóa đến khi duyệt bản mới, và cấp cứu (9.2) thì lộ trình tạm dừng đến khi bác sĩ chính khám lại.
 - Đồng ý điều trị: bản ghi mới nhất có giá trị. Bản mới chỉ phải hỏi lại khi thêm kỹ thuật hoặc thêm rủi ro.
-- `GET /api/me/waiting-decisions` (`patients.roadmaps.approve`): bản nháp lộ trình và giai đoạn do bác sĩ khám thay đề nghị, đang chờ chính bác sĩ chính quyết định.
+- `GET /api/me/waiting-decisions` (`patients.roadmaps.approve`): bản nháp lộ trình, giai đoạn lâm sàng và giai đoạn thời gian do bác sĩ khám thay đề nghị, đang chờ chính bác sĩ chính quyết định.
 - KTV đề xuất đổi giai đoạn hoặc đổi bài; bác sĩ chính quyết định. Nhận đề xuất đổi bài chỉ tạo bản nháp.
 
 ### 9.4 Nhân sự (`staffing`)
@@ -165,7 +170,7 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - Người bệnh không dùng ứng dụng thì mọi thông báo thành việc gọi điện của lễ tân (`/api/call-tasks`).
 
 ### 9.6 Phần chưa xây dựng
-`care.Ports` khai báo những gì điều trị cần từ các phần chưa có: mã ký. Khi chưa nối, việc cần đến chúng trả `503`. Người bệnh chưa mở được hồ sơ cho người nhà, nên chưa người nhà nào xem được gì. Chưa có hình ảnh hướng dẫn cho từng bài tập, và AI chưa tự viết bản nháp lộ trình. So với SRS còn thiếu: năm mục đích đồng ý riêng, hồ sơ tạm khi cấp cứu, báo cáo sự cố y khoa, mục tiêu điều trị và danh sách kiểm khi đóng đợt, theo dõi sau khi đóng đợt, nhắc khi người bệnh bỏ tập, hẹn ngày gọi lại khi nằm viện, lịch nghỉ lễ và dùng ngoại tuyến.
+`care.Ports` khai báo những gì điều trị cần từ các phần chưa có: mã ký. Khi chưa nối, việc cần đến chúng trả `503`. Người bệnh chưa mở được hồ sơ cho người nhà, nên chưa người nhà nào xem được gì. Chưa có hình ảnh hướng dẫn cho từng bài tập, và AI chưa tự viết bản nháp lộ trình. So với SRS còn thiếu: năm mục đích đồng ý riêng, hồ sơ tạm khi cấp cứu, báo cáo sự cố y khoa, danh sách kiểm (gồm mục tiêu điều trị) khi đóng đợt, theo dõi sau khi đóng đợt, nhắc khi người bệnh bỏ tập, hẹn ngày gọi lại khi nằm viện, lịch nghỉ lễ và dùng ngoại tuyến.
 
 ### 9.7 Người bệnh (`patients`)
 - `GET/POST /api/patients`, `GET/PUT /api/patients/{id}`: thông tin hành chính, cần `patients.view/create/update`. Người đang điều trị (có `patients.roadmaps.view`) chỉ thấy người bệnh của mình. Trùng họ tên, ngày sinh và số điện thoại thì từ chối (`patient_exists`).

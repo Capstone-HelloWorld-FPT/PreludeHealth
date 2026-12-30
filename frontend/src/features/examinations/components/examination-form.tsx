@@ -11,6 +11,7 @@ import {
   FormError,
   Labelled,
   TextField,
+  addDays,
   clinicToday,
   dayOf,
   formatTime,
@@ -23,11 +24,14 @@ import {
 import type { ClinicalStage } from "@/features/home"
 
 import type { Answer, Examination } from "../api/examinations"
-import { answerLabels, factors, regionLabels } from "../labels"
+import { toFindings } from "../findings"
+import type { Answers } from "../findings"
+import { FindingFields } from "./finding-fields"
+import { TimeStageFields } from "./time-stage-fields"
+import type { TimeStageOverride } from "./time-stage-fields"
 
 const DAY = 24 * 60 * 60 * 1000
 const yesNo: Record<Answer, string> = { yes: "Có", no: "Không" }
-const yesNoUnknown = { ...yesNo, unknown: "Chưa rõ" }
 
 /**
  * A new examination. What rarely changes is filled in from the last one; what a
@@ -61,9 +65,11 @@ export function ExaminationForm({
       ? `${dayOf(last.onset_at)}T${formatTime(last.onset_at)}`
       : "",
     stageReason: "",
+    timeStageReason: "",
     nihss: "",
     mrs: "",
     barthel: "",
+    fim: "",
     fitReason: "",
     comorbidities: fitness?.comorbidities.join("\n") ?? "",
     medicines: fitness?.current_medicines.join("\n") ?? "",
@@ -72,17 +78,18 @@ export function ExaminationForm({
     noPaper: fitness?.no_discharge_paper_reason ?? "",
   })
   const [isEstimated, setIsEstimated] = useState(last?.onset_estimated ?? false)
+  const [isHourUnknown, setIsHourUnknown] = useState(
+    last?.onset_hour_unknown ?? false
+  )
   const [stroke, setStroke] = useState<Answer>(
     last?.is_stroke === false ? "no" : "yes"
   )
   const [type, setType] = useState(last?.stroke_type ?? null)
   const [side, setSide] = useState(last?.affected_side ?? null)
   const [stage, setStage] = useState<ClinicalStage | null>(null)
+  const [timeStage, setTimeStage] = useState<TimeStageOverride | null>(null)
   const [newStroke, setNewStroke] = useState<Answer | null>(null)
-  const [answers, setAnswers] = useState<
-    Record<string, keyof typeof yesNoUnknown>
-  >({})
-  const [region, setRegion] = useState<string | null>(null)
+  const [answers, setAnswers] = useState<Answers>({})
   const [fit, setFit] = useState<Answer | "later">("later")
   const save = useChange({ success: "Đã lưu lần khám.", onDone })
   const saveToAssess = useChange({
@@ -90,12 +97,17 @@ export function ExaminationForm({
     onDone: onSavedToAssess,
   })
   const isPending = save.isPending || saveToAssess.isPending
+  const [lacksDiagnosis, setLacksDiagnosis] = useState(false)
 
   const isStroke = stroke === "yes"
-  const onsetAt = text.onset ? toInstant(text.onset) : undefined
+  const onsetDay = text.onset.slice(0, 10)
+  const onset = isHourUnknown ? onsetDay && `${onsetDay}T00:00` : text.onset
+  const onsetAt = onset.includes("T") ? toInstant(onset) : undefined
   const [openedAt] = useState(() => Date.now())
-  const isFresh =
-    isStroke && onsetAt !== undefined && openedAt - Date.parse(onsetAt) < DAY
+  const mayBeFresh = isHourUnknown
+    ? onsetDay >= addDays(clinicToday(), -1)
+    : onsetAt !== undefined && openedAt - Date.parse(onsetAt) < DAY
+  const isFresh = isStroke && onsetAt !== undefined && mayBeFresh
   const isEmergency = newStroke === "yes" || isFresh
 
   const field = (name: keyof typeof text) => ({
@@ -110,7 +122,7 @@ export function ExaminationForm({
   })
   const score = (value: string) => (value ? Number(value) : undefined)
 
-  function submit(isToAssess: boolean) {
+  function submit({ isToAssess = false, isDiagnosisOnly = false } = {}) {
     const { mutate } = isToAssess ? saveToAssess : save
     mutate({
       method: "POST",
@@ -123,29 +135,23 @@ export function ExaminationForm({
         ...(isStroke && {
           onset_at: onsetAt,
           onset_estimated: isEstimated,
+          onset_hour_unknown: isHourUnknown,
           stroke_type: type ?? undefined,
           affected_side: side ?? undefined,
           clinical_stage: stage ?? undefined,
           stage_reason: text.stageReason || undefined,
+          time_stage_override: timeStage ?? undefined,
+          time_stage_reason: (timeStage && text.timeStageReason) || undefined,
         }),
         is_new_stroke_suspected: newStroke === "yes",
         nihss: score(text.nihss),
         mrs: score(text.mrs),
         barthel: score(text.barthel),
-        findings: factors.flatMap(({ code }) => {
-          const answer = answers[code] ?? "unknown"
-          if (answer === "unknown") return []
-          const hasRegion = code === "unhealed_fracture" && answer === "yes"
-          return [
-            {
-              factor_code: code,
-              answer,
-              body_region: (hasRegion && region) || undefined,
-            },
-          ]
-        }),
+        fim: score(text.fim),
+        is_diagnosis_only: isDiagnosisOnly || undefined,
+        findings: toFindings(answers),
         outpatient_fitness:
-          isMain && fit !== "later"
+          isMain && fit !== "later" && !isDiagnosisOnly
             ? {
                 is_fit: fit === "yes",
                 reason: text.fitReason,
@@ -163,12 +169,26 @@ export function ExaminationForm({
     })
   }
 
+  function saveAndAssess(form: HTMLFormElement) {
+    setLacksDiagnosis(false)
+    const mayBeginOnly = !last && !form.checkValidity()
+    if (!mayBeginOnly) {
+      if (form.reportValidity()) submit({ isToAssess: true })
+      return
+    }
+    if (text.diagnosis.trim() && newStroke) {
+      submit({ isToAssess: true, isDiagnosisOnly: true })
+    } else {
+      setLacksDiagnosis(true)
+    }
+  }
+
   return (
     <form
       aria-label="Lần khám mới"
       onSubmit={(event) => {
         event.preventDefault()
-        submit(false)
+        submit()
       }}
     >
       <Section title="Chẩn đoán">
@@ -204,20 +224,47 @@ export function ExaminationForm({
               <span className="flex flex-wrap items-center gap-4">
                 <label className="flex cursor-pointer items-center gap-2 text-muted-foreground">
                   <Checkbox
+                    checked={isHourUnknown}
+                    onCheckedChange={setIsHourUnknown}
+                  />
+                  Không rõ giờ
+                </label>
+                <label className="flex cursor-pointer items-center gap-2 text-muted-foreground">
+                  <Checkbox
                     checked={isEstimated}
                     onCheckedChange={setIsEstimated}
                   />
                   Ước tính
                 </label>
-                <Input
-                  {...field("onset")}
-                  type="datetime-local"
-                  required
-                  max={`${clinicToday()}T23:59`}
-                  className="w-52"
-                />
+                {isHourUnknown ? (
+                  <Input
+                    {...field("onset")}
+                    value={onsetDay}
+                    type="date"
+                    required
+                    max={clinicToday()}
+                    className="w-52"
+                  />
+                ) : (
+                  <Input
+                    {...field("onset")}
+                    type="datetime-local"
+                    required
+                    max={`${clinicToday()}T23:59`}
+                    className="w-52"
+                  />
+                )}
               </span>
             </div>
+            <TimeStageFields
+              override={timeStage}
+              reason={text.timeStageReason}
+              last={last}
+              isMain={isMain}
+              isFresh={isFresh}
+              onOverride={setTimeStage}
+              onReason={area("timeStageReason").onChange}
+            />
           </>
         )}
         <Choice
@@ -232,6 +279,9 @@ export function ExaminationForm({
             <TriangleAlertIcon aria-hidden />
             <AlertTitle>Xử trí cấp cứu ngay</AlertTitle>
             <AlertDescription>
+              {isFresh &&
+                isHourUnknown &&
+                "Không rõ giờ khởi phát nên có thể chưa quá 24 giờ. "}
               Đưa người bệnh đến bệnh viện trước, lưu hồ sơ sau. Khi lưu, lộ
               trình sẽ tạm dừng.
             </AlertDescription>
@@ -242,7 +292,7 @@ export function ExaminationForm({
       {isStroke && (
         <Section title="Giai đoạn lâm sàng">
           <Choice
-            label="Giai đoạn"
+            label="Giai đoạn lâm sàng"
             hint={
               last?.clinical_stage
                 ? `Lần trước: ${stageLabels[last.clinical_stage].toLowerCase()}`
@@ -255,7 +305,8 @@ export function ExaminationForm({
           />
           <div className="px-3 py-1.5">
             <TextField
-              label="Ghi chú (không bắt buộc)"
+              label="Lý do chọn giai đoạn"
+              required
               hint={
                 isMain
                   ? undefined
@@ -268,36 +319,15 @@ export function ExaminationForm({
       )}
 
       <Section title="Vận động và an toàn">
-        {factors.map(({ code, label }) => {
-          const before = last?.findings.find((it) => it.factor_code === code)
-          return (
-            <Choice
-              key={code}
-              label={label}
-              hint={
-                before && answerLabels[before.answer]
-                  ? `Lần trước: ${answerLabels[before.answer].toLowerCase()}`
-                  : undefined
-              }
-              options={yesNoUnknown}
-              value={answers[code] ?? "unknown"}
-              onChange={(answer) => setAnswers({ ...answers, [code]: answer })}
-            />
-          )
-        })}
-        {answers.unhealed_fracture === "yes" && (
-          <Choice
-            label="Vị trí gãy xương"
-            required
-            options={regionLabels}
-            value={region}
-            onChange={setRegion}
-          />
-        )}
+        <FindingFields
+          answers={answers}
+          last={last?.findings ?? []}
+          onChange={setAnswers}
+        />
       </Section>
 
       <Section title="Thang điểm">
-        <div className="grid grid-cols-3 gap-4 px-3 py-1.5">
+        <div className="grid grid-cols-2 gap-4 px-3 py-1.5 sm:grid-cols-4">
           <Labelled label="NIHSS, 0–42" htmlFor={`${id}-nihss`}>
             <Input {...field("nihss")} type="number" min={0} max={42} />
           </Labelled>
@@ -311,7 +341,11 @@ export function ExaminationForm({
               min={0}
               max={100}
               step={5}
+              required={text.fim !== ""}
             />
+          </Labelled>
+          <Labelled label="FIM, 18–126" htmlFor={`${id}-fim`}>
+            <Input {...field("fim")} type="number" min={18} max={126} />
           </Labelled>
         </div>
       </Section>
@@ -370,6 +404,12 @@ export function ExaminationForm({
 
       <div className="mt-6 space-y-4 px-3">
         <FormError error={save.error ?? saveToAssess.error} />
+        {lacksDiagnosis && (
+          <p role="alert" className="text-sm text-destructive">
+            Hãy nhập chẩn đoán và trả lời có nghi đột quỵ mới không, rồi chỉ
+            định lượng giá.
+          </p>
+        )}
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="outline" onClick={onCancel}>
             Hủy
@@ -380,7 +420,8 @@ export function ExaminationForm({
               variant="outline"
               disabled={isPending}
               onClick={(event) => {
-                if (event.currentTarget.form?.reportValidity()) submit(true)
+                if (event.currentTarget.form)
+                  saveAndAssess(event.currentTarget.form)
               }}
             >
               Lưu và chỉ định lượng giá

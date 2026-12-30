@@ -160,6 +160,90 @@ func (_c *StageAssessmentCreate) SetNillableOverrideReason(v *string) *StageAsse
 	return _c
 }
 
+// SetProposedTimeStage sets the "proposed_time_stage" field.
+func (_c *StageAssessmentCreate) SetProposedTimeStage(v stageassessment.ProposedTimeStage) *StageAssessmentCreate {
+	_c.mutation.SetProposedTimeStage(v)
+	return _c
+}
+
+// SetNillableProposedTimeStage sets the "proposed_time_stage" field if the given value is not nil.
+func (_c *StageAssessmentCreate) SetNillableProposedTimeStage(v *stageassessment.ProposedTimeStage) *StageAssessmentCreate {
+	if v != nil {
+		_c.SetProposedTimeStage(*v)
+	}
+	return _c
+}
+
+// SetProposedTimeStageReason sets the "proposed_time_stage_reason" field.
+func (_c *StageAssessmentCreate) SetProposedTimeStageReason(v string) *StageAssessmentCreate {
+	_c.mutation.SetProposedTimeStageReason(v)
+	return _c
+}
+
+// SetNillableProposedTimeStageReason sets the "proposed_time_stage_reason" field if the given value is not nil.
+func (_c *StageAssessmentCreate) SetNillableProposedTimeStageReason(v *string) *StageAssessmentCreate {
+	if v != nil {
+		_c.SetProposedTimeStageReason(*v)
+	}
+	return _c
+}
+
+// SetTimeStageStatus sets the "time_stage_status" field.
+func (_c *StageAssessmentCreate) SetTimeStageStatus(v stageassessment.TimeStageStatus) *StageAssessmentCreate {
+	_c.mutation.SetTimeStageStatus(v)
+	return _c
+}
+
+// SetNillableTimeStageStatus sets the "time_stage_status" field if the given value is not nil.
+func (_c *StageAssessmentCreate) SetNillableTimeStageStatus(v *stageassessment.TimeStageStatus) *StageAssessmentCreate {
+	if v != nil {
+		_c.SetTimeStageStatus(*v)
+	}
+	return _c
+}
+
+// SetTimeStageProposedBy sets the "time_stage_proposed_by" field.
+func (_c *StageAssessmentCreate) SetTimeStageProposedBy(v int64) *StageAssessmentCreate {
+	_c.mutation.SetTimeStageProposedBy(v)
+	return _c
+}
+
+// SetNillableTimeStageProposedBy sets the "time_stage_proposed_by" field if the given value is not nil.
+func (_c *StageAssessmentCreate) SetNillableTimeStageProposedBy(v *int64) *StageAssessmentCreate {
+	if v != nil {
+		_c.SetTimeStageProposedBy(*v)
+	}
+	return _c
+}
+
+// SetTimeStageDecidedBy sets the "time_stage_decided_by" field.
+func (_c *StageAssessmentCreate) SetTimeStageDecidedBy(v int64) *StageAssessmentCreate {
+	_c.mutation.SetTimeStageDecidedBy(v)
+	return _c
+}
+
+// SetNillableTimeStageDecidedBy sets the "time_stage_decided_by" field if the given value is not nil.
+func (_c *StageAssessmentCreate) SetNillableTimeStageDecidedBy(v *int64) *StageAssessmentCreate {
+	if v != nil {
+		_c.SetTimeStageDecidedBy(*v)
+	}
+	return _c
+}
+
+// SetTimeStageDecisionNote sets the "time_stage_decision_note" field.
+func (_c *StageAssessmentCreate) SetTimeStageDecisionNote(v string) *StageAssessmentCreate {
+	_c.mutation.SetTimeStageDecisionNote(v)
+	return _c
+}
+
+// SetNillableTimeStageDecisionNote sets the "time_stage_decision_note" field if the given value is not nil.
+func (_c *StageAssessmentCreate) SetNillableTimeStageDecisionNote(v *string) *StageAssessmentCreate {
+	if v != nil {
+		_c.SetTimeStageDecisionNote(*v)
+	}
+	return _c
+}
+
 // SetClinicalStage sets the "clinical_stage" field.
 func (_c *StageAssessmentCreate) SetClinicalStage(v stageassessment.ClinicalStage) *StageAssessmentCreate {
 	_c.mutation.SetClinicalStage(v)
@@ -284,6 +368,44 @@ func (_c *StageAssessmentCreate) SetConfirmer(v *Account) *StageAssessmentCreate
 	return _c.SetConfirmerID(v.ID)
 }
 
+// SetTimeStageProposerID sets the "time_stage_proposer" edge to the Account entity by ID.
+func (_c *StageAssessmentCreate) SetTimeStageProposerID(id int64) *StageAssessmentCreate {
+	_c.mutation.SetTimeStageProposerID(id)
+	return _c
+}
+
+// SetNillableTimeStageProposerID sets the "time_stage_proposer" edge to the Account entity by ID if the given value is not nil.
+func (_c *StageAssessmentCreate) SetNillableTimeStageProposerID(id *int64) *StageAssessmentCreate {
+	if id != nil {
+		_c = _c.SetTimeStageProposerID(*id)
+	}
+	return _c
+}
+
+// SetTimeStageProposer sets the "time_stage_proposer" edge to the Account entity.
+func (_c *StageAssessmentCreate) SetTimeStageProposer(v *Account) *StageAssessmentCreate {
+	return _c.SetTimeStageProposerID(v.ID)
+}
+
+// SetTimeStageDeciderID sets the "time_stage_decider" edge to the Account entity by ID.
+func (_c *StageAssessmentCreate) SetTimeStageDeciderID(id int64) *StageAssessmentCreate {
+	_c.mutation.SetTimeStageDeciderID(id)
+	return _c
+}
+
+// SetNillableTimeStageDeciderID sets the "time_stage_decider" edge to the Account entity by ID if the given value is not nil.
+func (_c *StageAssessmentCreate) SetNillableTimeStageDeciderID(id *int64) *StageAssessmentCreate {
+	if id != nil {
+		_c = _c.SetTimeStageDeciderID(*id)
+	}
+	return _c
+}
+
+// SetTimeStageDecider sets the "time_stage_decider" edge to the Account entity.
+func (_c *StageAssessmentCreate) SetTimeStageDecider(v *Account) *StageAssessmentCreate {
+	return _c.SetTimeStageDeciderID(v.ID)
+}
+
 // SetCreatorID sets the "creator" edge to the Account entity by ID.
 func (_c *StageAssessmentCreate) SetCreatorID(id int64) *StageAssessmentCreate {
 	_c.mutation.SetCreatorID(id)
@@ -353,6 +475,16 @@ func (_c *StageAssessmentCreate) check() error {
 	if v, ok := _c.mutation.TimeStageSource(); ok {
 		if err := stageassessment.TimeStageSourceValidator(v); err != nil {
 			return &ValidationError{Name: "time_stage_source", err: fmt.Errorf(`ent: validator failed for field "StageAssessment.time_stage_source": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.ProposedTimeStage(); ok {
+		if err := stageassessment.ProposedTimeStageValidator(v); err != nil {
+			return &ValidationError{Name: "proposed_time_stage", err: fmt.Errorf(`ent: validator failed for field "StageAssessment.proposed_time_stage": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.TimeStageStatus(); ok {
+		if err := stageassessment.TimeStageStatusValidator(v); err != nil {
+			return &ValidationError{Name: "time_stage_status", err: fmt.Errorf(`ent: validator failed for field "StageAssessment.time_stage_status": %w`, err)}
 		}
 	}
 	if v, ok := _c.mutation.ClinicalStage(); ok {
@@ -441,6 +573,22 @@ func (_c *StageAssessmentCreate) createSpec() (*StageAssessment, *sqlgraph.Creat
 		_spec.SetField(stageassessment.FieldOverrideReason, field.TypeString, value)
 		_node.OverrideReason = &value
 	}
+	if value, ok := _c.mutation.ProposedTimeStage(); ok {
+		_spec.SetField(stageassessment.FieldProposedTimeStage, field.TypeEnum, value)
+		_node.ProposedTimeStage = &value
+	}
+	if value, ok := _c.mutation.ProposedTimeStageReason(); ok {
+		_spec.SetField(stageassessment.FieldProposedTimeStageReason, field.TypeString, value)
+		_node.ProposedTimeStageReason = &value
+	}
+	if value, ok := _c.mutation.TimeStageStatus(); ok {
+		_spec.SetField(stageassessment.FieldTimeStageStatus, field.TypeEnum, value)
+		_node.TimeStageStatus = &value
+	}
+	if value, ok := _c.mutation.TimeStageDecisionNote(); ok {
+		_spec.SetField(stageassessment.FieldTimeStageDecisionNote, field.TypeString, value)
+		_node.TimeStageDecisionNote = &value
+	}
 	if value, ok := _c.mutation.ClinicalStage(); ok {
 		_spec.SetField(stageassessment.FieldClinicalStage, field.TypeEnum, value)
 		_node.ClinicalStage = &value
@@ -523,6 +671,40 @@ func (_c *StageAssessmentCreate) createSpec() (*StageAssessment, *sqlgraph.Creat
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.ConfirmedBy = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.TimeStageProposerIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   stageassessment.TimeStageProposerTable,
+			Columns: []string{stageassessment.TimeStageProposerColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.TimeStageProposedBy = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.TimeStageDeciderIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   stageassessment.TimeStageDeciderTable,
+			Columns: []string{stageassessment.TimeStageDeciderColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.TimeStageDecidedBy = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.CreatorIDs(); len(nodes) > 0 {
@@ -789,6 +971,114 @@ func (u *StageAssessmentUpsert) UpdateOverrideReason() *StageAssessmentUpsert {
 // ClearOverrideReason clears the value of the "override_reason" field.
 func (u *StageAssessmentUpsert) ClearOverrideReason() *StageAssessmentUpsert {
 	u.SetNull(stageassessment.FieldOverrideReason)
+	return u
+}
+
+// SetProposedTimeStage sets the "proposed_time_stage" field.
+func (u *StageAssessmentUpsert) SetProposedTimeStage(v stageassessment.ProposedTimeStage) *StageAssessmentUpsert {
+	u.Set(stageassessment.FieldProposedTimeStage, v)
+	return u
+}
+
+// UpdateProposedTimeStage sets the "proposed_time_stage" field to the value that was provided on create.
+func (u *StageAssessmentUpsert) UpdateProposedTimeStage() *StageAssessmentUpsert {
+	u.SetExcluded(stageassessment.FieldProposedTimeStage)
+	return u
+}
+
+// ClearProposedTimeStage clears the value of the "proposed_time_stage" field.
+func (u *StageAssessmentUpsert) ClearProposedTimeStage() *StageAssessmentUpsert {
+	u.SetNull(stageassessment.FieldProposedTimeStage)
+	return u
+}
+
+// SetProposedTimeStageReason sets the "proposed_time_stage_reason" field.
+func (u *StageAssessmentUpsert) SetProposedTimeStageReason(v string) *StageAssessmentUpsert {
+	u.Set(stageassessment.FieldProposedTimeStageReason, v)
+	return u
+}
+
+// UpdateProposedTimeStageReason sets the "proposed_time_stage_reason" field to the value that was provided on create.
+func (u *StageAssessmentUpsert) UpdateProposedTimeStageReason() *StageAssessmentUpsert {
+	u.SetExcluded(stageassessment.FieldProposedTimeStageReason)
+	return u
+}
+
+// ClearProposedTimeStageReason clears the value of the "proposed_time_stage_reason" field.
+func (u *StageAssessmentUpsert) ClearProposedTimeStageReason() *StageAssessmentUpsert {
+	u.SetNull(stageassessment.FieldProposedTimeStageReason)
+	return u
+}
+
+// SetTimeStageStatus sets the "time_stage_status" field.
+func (u *StageAssessmentUpsert) SetTimeStageStatus(v stageassessment.TimeStageStatus) *StageAssessmentUpsert {
+	u.Set(stageassessment.FieldTimeStageStatus, v)
+	return u
+}
+
+// UpdateTimeStageStatus sets the "time_stage_status" field to the value that was provided on create.
+func (u *StageAssessmentUpsert) UpdateTimeStageStatus() *StageAssessmentUpsert {
+	u.SetExcluded(stageassessment.FieldTimeStageStatus)
+	return u
+}
+
+// ClearTimeStageStatus clears the value of the "time_stage_status" field.
+func (u *StageAssessmentUpsert) ClearTimeStageStatus() *StageAssessmentUpsert {
+	u.SetNull(stageassessment.FieldTimeStageStatus)
+	return u
+}
+
+// SetTimeStageProposedBy sets the "time_stage_proposed_by" field.
+func (u *StageAssessmentUpsert) SetTimeStageProposedBy(v int64) *StageAssessmentUpsert {
+	u.Set(stageassessment.FieldTimeStageProposedBy, v)
+	return u
+}
+
+// UpdateTimeStageProposedBy sets the "time_stage_proposed_by" field to the value that was provided on create.
+func (u *StageAssessmentUpsert) UpdateTimeStageProposedBy() *StageAssessmentUpsert {
+	u.SetExcluded(stageassessment.FieldTimeStageProposedBy)
+	return u
+}
+
+// ClearTimeStageProposedBy clears the value of the "time_stage_proposed_by" field.
+func (u *StageAssessmentUpsert) ClearTimeStageProposedBy() *StageAssessmentUpsert {
+	u.SetNull(stageassessment.FieldTimeStageProposedBy)
+	return u
+}
+
+// SetTimeStageDecidedBy sets the "time_stage_decided_by" field.
+func (u *StageAssessmentUpsert) SetTimeStageDecidedBy(v int64) *StageAssessmentUpsert {
+	u.Set(stageassessment.FieldTimeStageDecidedBy, v)
+	return u
+}
+
+// UpdateTimeStageDecidedBy sets the "time_stage_decided_by" field to the value that was provided on create.
+func (u *StageAssessmentUpsert) UpdateTimeStageDecidedBy() *StageAssessmentUpsert {
+	u.SetExcluded(stageassessment.FieldTimeStageDecidedBy)
+	return u
+}
+
+// ClearTimeStageDecidedBy clears the value of the "time_stage_decided_by" field.
+func (u *StageAssessmentUpsert) ClearTimeStageDecidedBy() *StageAssessmentUpsert {
+	u.SetNull(stageassessment.FieldTimeStageDecidedBy)
+	return u
+}
+
+// SetTimeStageDecisionNote sets the "time_stage_decision_note" field.
+func (u *StageAssessmentUpsert) SetTimeStageDecisionNote(v string) *StageAssessmentUpsert {
+	u.Set(stageassessment.FieldTimeStageDecisionNote, v)
+	return u
+}
+
+// UpdateTimeStageDecisionNote sets the "time_stage_decision_note" field to the value that was provided on create.
+func (u *StageAssessmentUpsert) UpdateTimeStageDecisionNote() *StageAssessmentUpsert {
+	u.SetExcluded(stageassessment.FieldTimeStageDecisionNote)
+	return u
+}
+
+// ClearTimeStageDecisionNote clears the value of the "time_stage_decision_note" field.
+func (u *StageAssessmentUpsert) ClearTimeStageDecisionNote() *StageAssessmentUpsert {
+	u.SetNull(stageassessment.FieldTimeStageDecisionNote)
 	return u
 }
 
@@ -1164,6 +1454,132 @@ func (u *StageAssessmentUpsertOne) UpdateOverrideReason() *StageAssessmentUpsert
 func (u *StageAssessmentUpsertOne) ClearOverrideReason() *StageAssessmentUpsertOne {
 	return u.Update(func(s *StageAssessmentUpsert) {
 		s.ClearOverrideReason()
+	})
+}
+
+// SetProposedTimeStage sets the "proposed_time_stage" field.
+func (u *StageAssessmentUpsertOne) SetProposedTimeStage(v stageassessment.ProposedTimeStage) *StageAssessmentUpsertOne {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.SetProposedTimeStage(v)
+	})
+}
+
+// UpdateProposedTimeStage sets the "proposed_time_stage" field to the value that was provided on create.
+func (u *StageAssessmentUpsertOne) UpdateProposedTimeStage() *StageAssessmentUpsertOne {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.UpdateProposedTimeStage()
+	})
+}
+
+// ClearProposedTimeStage clears the value of the "proposed_time_stage" field.
+func (u *StageAssessmentUpsertOne) ClearProposedTimeStage() *StageAssessmentUpsertOne {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.ClearProposedTimeStage()
+	})
+}
+
+// SetProposedTimeStageReason sets the "proposed_time_stage_reason" field.
+func (u *StageAssessmentUpsertOne) SetProposedTimeStageReason(v string) *StageAssessmentUpsertOne {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.SetProposedTimeStageReason(v)
+	})
+}
+
+// UpdateProposedTimeStageReason sets the "proposed_time_stage_reason" field to the value that was provided on create.
+func (u *StageAssessmentUpsertOne) UpdateProposedTimeStageReason() *StageAssessmentUpsertOne {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.UpdateProposedTimeStageReason()
+	})
+}
+
+// ClearProposedTimeStageReason clears the value of the "proposed_time_stage_reason" field.
+func (u *StageAssessmentUpsertOne) ClearProposedTimeStageReason() *StageAssessmentUpsertOne {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.ClearProposedTimeStageReason()
+	})
+}
+
+// SetTimeStageStatus sets the "time_stage_status" field.
+func (u *StageAssessmentUpsertOne) SetTimeStageStatus(v stageassessment.TimeStageStatus) *StageAssessmentUpsertOne {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.SetTimeStageStatus(v)
+	})
+}
+
+// UpdateTimeStageStatus sets the "time_stage_status" field to the value that was provided on create.
+func (u *StageAssessmentUpsertOne) UpdateTimeStageStatus() *StageAssessmentUpsertOne {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.UpdateTimeStageStatus()
+	})
+}
+
+// ClearTimeStageStatus clears the value of the "time_stage_status" field.
+func (u *StageAssessmentUpsertOne) ClearTimeStageStatus() *StageAssessmentUpsertOne {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.ClearTimeStageStatus()
+	})
+}
+
+// SetTimeStageProposedBy sets the "time_stage_proposed_by" field.
+func (u *StageAssessmentUpsertOne) SetTimeStageProposedBy(v int64) *StageAssessmentUpsertOne {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.SetTimeStageProposedBy(v)
+	})
+}
+
+// UpdateTimeStageProposedBy sets the "time_stage_proposed_by" field to the value that was provided on create.
+func (u *StageAssessmentUpsertOne) UpdateTimeStageProposedBy() *StageAssessmentUpsertOne {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.UpdateTimeStageProposedBy()
+	})
+}
+
+// ClearTimeStageProposedBy clears the value of the "time_stage_proposed_by" field.
+func (u *StageAssessmentUpsertOne) ClearTimeStageProposedBy() *StageAssessmentUpsertOne {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.ClearTimeStageProposedBy()
+	})
+}
+
+// SetTimeStageDecidedBy sets the "time_stage_decided_by" field.
+func (u *StageAssessmentUpsertOne) SetTimeStageDecidedBy(v int64) *StageAssessmentUpsertOne {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.SetTimeStageDecidedBy(v)
+	})
+}
+
+// UpdateTimeStageDecidedBy sets the "time_stage_decided_by" field to the value that was provided on create.
+func (u *StageAssessmentUpsertOne) UpdateTimeStageDecidedBy() *StageAssessmentUpsertOne {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.UpdateTimeStageDecidedBy()
+	})
+}
+
+// ClearTimeStageDecidedBy clears the value of the "time_stage_decided_by" field.
+func (u *StageAssessmentUpsertOne) ClearTimeStageDecidedBy() *StageAssessmentUpsertOne {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.ClearTimeStageDecidedBy()
+	})
+}
+
+// SetTimeStageDecisionNote sets the "time_stage_decision_note" field.
+func (u *StageAssessmentUpsertOne) SetTimeStageDecisionNote(v string) *StageAssessmentUpsertOne {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.SetTimeStageDecisionNote(v)
+	})
+}
+
+// UpdateTimeStageDecisionNote sets the "time_stage_decision_note" field to the value that was provided on create.
+func (u *StageAssessmentUpsertOne) UpdateTimeStageDecisionNote() *StageAssessmentUpsertOne {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.UpdateTimeStageDecisionNote()
+	})
+}
+
+// ClearTimeStageDecisionNote clears the value of the "time_stage_decision_note" field.
+func (u *StageAssessmentUpsertOne) ClearTimeStageDecisionNote() *StageAssessmentUpsertOne {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.ClearTimeStageDecisionNote()
 	})
 }
 
@@ -1722,6 +2138,132 @@ func (u *StageAssessmentUpsertBulk) UpdateOverrideReason() *StageAssessmentUpser
 func (u *StageAssessmentUpsertBulk) ClearOverrideReason() *StageAssessmentUpsertBulk {
 	return u.Update(func(s *StageAssessmentUpsert) {
 		s.ClearOverrideReason()
+	})
+}
+
+// SetProposedTimeStage sets the "proposed_time_stage" field.
+func (u *StageAssessmentUpsertBulk) SetProposedTimeStage(v stageassessment.ProposedTimeStage) *StageAssessmentUpsertBulk {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.SetProposedTimeStage(v)
+	})
+}
+
+// UpdateProposedTimeStage sets the "proposed_time_stage" field to the value that was provided on create.
+func (u *StageAssessmentUpsertBulk) UpdateProposedTimeStage() *StageAssessmentUpsertBulk {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.UpdateProposedTimeStage()
+	})
+}
+
+// ClearProposedTimeStage clears the value of the "proposed_time_stage" field.
+func (u *StageAssessmentUpsertBulk) ClearProposedTimeStage() *StageAssessmentUpsertBulk {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.ClearProposedTimeStage()
+	})
+}
+
+// SetProposedTimeStageReason sets the "proposed_time_stage_reason" field.
+func (u *StageAssessmentUpsertBulk) SetProposedTimeStageReason(v string) *StageAssessmentUpsertBulk {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.SetProposedTimeStageReason(v)
+	})
+}
+
+// UpdateProposedTimeStageReason sets the "proposed_time_stage_reason" field to the value that was provided on create.
+func (u *StageAssessmentUpsertBulk) UpdateProposedTimeStageReason() *StageAssessmentUpsertBulk {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.UpdateProposedTimeStageReason()
+	})
+}
+
+// ClearProposedTimeStageReason clears the value of the "proposed_time_stage_reason" field.
+func (u *StageAssessmentUpsertBulk) ClearProposedTimeStageReason() *StageAssessmentUpsertBulk {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.ClearProposedTimeStageReason()
+	})
+}
+
+// SetTimeStageStatus sets the "time_stage_status" field.
+func (u *StageAssessmentUpsertBulk) SetTimeStageStatus(v stageassessment.TimeStageStatus) *StageAssessmentUpsertBulk {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.SetTimeStageStatus(v)
+	})
+}
+
+// UpdateTimeStageStatus sets the "time_stage_status" field to the value that was provided on create.
+func (u *StageAssessmentUpsertBulk) UpdateTimeStageStatus() *StageAssessmentUpsertBulk {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.UpdateTimeStageStatus()
+	})
+}
+
+// ClearTimeStageStatus clears the value of the "time_stage_status" field.
+func (u *StageAssessmentUpsertBulk) ClearTimeStageStatus() *StageAssessmentUpsertBulk {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.ClearTimeStageStatus()
+	})
+}
+
+// SetTimeStageProposedBy sets the "time_stage_proposed_by" field.
+func (u *StageAssessmentUpsertBulk) SetTimeStageProposedBy(v int64) *StageAssessmentUpsertBulk {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.SetTimeStageProposedBy(v)
+	})
+}
+
+// UpdateTimeStageProposedBy sets the "time_stage_proposed_by" field to the value that was provided on create.
+func (u *StageAssessmentUpsertBulk) UpdateTimeStageProposedBy() *StageAssessmentUpsertBulk {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.UpdateTimeStageProposedBy()
+	})
+}
+
+// ClearTimeStageProposedBy clears the value of the "time_stage_proposed_by" field.
+func (u *StageAssessmentUpsertBulk) ClearTimeStageProposedBy() *StageAssessmentUpsertBulk {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.ClearTimeStageProposedBy()
+	})
+}
+
+// SetTimeStageDecidedBy sets the "time_stage_decided_by" field.
+func (u *StageAssessmentUpsertBulk) SetTimeStageDecidedBy(v int64) *StageAssessmentUpsertBulk {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.SetTimeStageDecidedBy(v)
+	})
+}
+
+// UpdateTimeStageDecidedBy sets the "time_stage_decided_by" field to the value that was provided on create.
+func (u *StageAssessmentUpsertBulk) UpdateTimeStageDecidedBy() *StageAssessmentUpsertBulk {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.UpdateTimeStageDecidedBy()
+	})
+}
+
+// ClearTimeStageDecidedBy clears the value of the "time_stage_decided_by" field.
+func (u *StageAssessmentUpsertBulk) ClearTimeStageDecidedBy() *StageAssessmentUpsertBulk {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.ClearTimeStageDecidedBy()
+	})
+}
+
+// SetTimeStageDecisionNote sets the "time_stage_decision_note" field.
+func (u *StageAssessmentUpsertBulk) SetTimeStageDecisionNote(v string) *StageAssessmentUpsertBulk {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.SetTimeStageDecisionNote(v)
+	})
+}
+
+// UpdateTimeStageDecisionNote sets the "time_stage_decision_note" field to the value that was provided on create.
+func (u *StageAssessmentUpsertBulk) UpdateTimeStageDecisionNote() *StageAssessmentUpsertBulk {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.UpdateTimeStageDecisionNote()
+	})
+}
+
+// ClearTimeStageDecisionNote clears the value of the "time_stage_decision_note" field.
+func (u *StageAssessmentUpsertBulk) ClearTimeStageDecisionNote() *StageAssessmentUpsertBulk {
+	return u.Update(func(s *StageAssessmentUpsert) {
+		s.ClearTimeStageDecisionNote()
 	})
 }
 

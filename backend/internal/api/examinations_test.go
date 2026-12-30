@@ -1,12 +1,16 @@
 package api_test
 
 import (
+	"maps"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 
+	"preludehealth/backend/ent/clinicalfinding"
+	"preludehealth/backend/ent/clinicalrecord"
 	"preludehealth/backend/ent/roadmapversion"
+	"preludehealth/backend/ent/stageassessment"
 	"preludehealth/backend/ent/visit"
 	"preludehealth/backend/internal/platform/care"
 )
@@ -14,8 +18,9 @@ import (
 func (t *treated) examination(change M) M {
 	body := M{
 		"client_key": uuid.New(), "diagnosis": "Nhồi máu não", "is_stroke": true, "onset_at": t.clinic.Now().AddDate(0, 0, -30),
-		"stroke_type": "ischemic", "affected_side": "left", "clinical_stage": "spastic", "is_new_stroke_suspected": false,
-		"findings": []M{{"factor_code": "can_sit", "answer": "yes"}},
+		"stroke_type": "ischemic", "affected_side": "left", "clinical_stage": "spastic", "stage_reason": "Trương lực cơ tăng",
+		"is_new_stroke_suspected": false,
+		"findings":                []M{{"factor_code": "can_sit", "answer": "yes"}},
 	}
 	for key, value := range change {
 		if value == nil {
@@ -77,11 +82,14 @@ func TestAnExaminationMustBeComplete(t *testing.T) {
 	a := newApp(t)
 	p := a.treat()
 	record := func(change M) response { return a.post(p.doctor, p.path("/examinations"), p.examination(change)) }
-	for _, missing := range []string{"onset_at", "stroke_type", "affected_side", "clinical_stage", "is_new_stroke_suspected"} {
+	for _, missing := range []string{"onset_at", "stroke_type", "affected_side", "clinical_stage", "stage_reason", "is_new_stroke_suspected"} {
 		record(M{missing: nil}).want(422)
 	}
 	for _, wrong := range []M{
 		{"onset_at": a.clinic.Now().Add(time.Hour)}, {"nihss": 43}, {"mrs": 7}, {"barthel": 52}, {"diagnosis": " "},
+		{"stage_reason": " "}, {"barthel": 50, "fim": 17}, {"barthel": 50, "fim": 127}, {"fim": 80},
+		{"time_stage_override": "chronic"}, {"time_stage_override": "hyperacute", "time_stage_reason": "Ghi đè"},
+		{"is_stroke": false, "time_stage_override": "chronic", "time_stage_reason": "Ghi đè"},
 		{"findings": []M{{"factor_code": "can_sit", "answer": "yes"}, {"factor_code": "can_sit", "answer": "no"}}},
 		{"findings": []M{{"factor_code": "can_fly", "answer": "yes"}}}, {"visit_id": a.treat().arrived(nil)},
 		{"outpatient_fitness": fitness(M{"no_discharge_paper_reason": " "})},
@@ -95,6 +103,56 @@ func TestAnExaminationMustBeComplete(t *testing.T) {
 	// Without a stroke there's nothing to stage, and nothing to treat.
 	record(M{"is_stroke": false}).want(201).is("examination.clinical_stage", nil).is("examination.onset_at", nil)
 	p.approve(p.draft(a.technique("Tập ngồi"))).refused("not_stroke")
+}
+
+func TestFindingsNameTheirRegion(t *testing.T) {
+	a := newApp(t)
+	p := a.treat()
+	path := p.path("/examinations")
+	a.post(p.doctor, path, p.examination(M{"findings": []M{{"factor_code": "open_wound", "answer": "yes"}}})).want(422)
+	findings := []M{
+		{"factor_code": "muscle_strength", "answer": "graded", "body_region": "left_arm", "grade": 2},
+		{"factor_code": "muscle_strength", "answer": "graded", "body_region": "right_arm", "grade": 5},
+		{"factor_code": "unhealed_fracture", "answer": "yes", "body_region": "spine"},
+		{"factor_code": "unhealed_fracture", "answer": "yes", "body_region": "pelvis"},
+	}
+	a.post(p.doctor, path, p.examination(M{"findings": findings})).want(201).has("examination.findings", 4).
+		is("examination.findings.0.factor_code", "muscle_strength").is("examination.findings.2.factor_code", "unhealed_fracture")
+	strengths := a.db.ClinicalFinding.Query().Where(clinicalfinding.FactorCodeEQ("muscle_strength")).AllX(ctx)
+	grades := map[string]int{}
+	for _, strength := range strengths {
+		grades[*strength.BodyRegion] = *strength.Grade
+	}
+	a.check(grades["left_arm"] == 2 && grades["right_arm"] == 5, "the arms lost their own grades")
+}
+
+func TestADiagnosisAloneAllowsAnAssessmentOrder(t *testing.T) {
+	a := newApp(t)
+	p := a.treat()
+	path := p.path("/examinations")
+	onlyDiagnosis := func(change M) M {
+		body := M{"client_key": uuid.New(), "diagnosis": "Nhồi máu não", "is_stroke": true, "is_new_stroke_suspected": false,
+			"findings": []M{}, "is_diagnosis_only": true}
+		maps.Copy(body, change)
+		return body
+	}
+	a.post(p.doctor, path, onlyDiagnosis(nil)).refused("wrong_state")
+
+	a.db.StageAssessment.Delete().Where(stageassessment.EpisodeIDEQ(p.episode)).ExecX(ctx)
+	a.db.ClinicalRecord.Delete().Where(clinicalrecord.EpisodeIDEQ(p.episode)).ExecX(ctx)
+	order := M{"client_key": uuid.New(), "kind": "assessment", "skill": "physical"}
+	a.post(p.doctor, p.path("/therapy-orders"), order).want(409)
+	covering := a.doctor()
+	a.post(covering, path, onlyDiagnosis(M{"visit_id": p.arrived(&covering)})).want(422)
+	a.post(p.doctor, path, onlyDiagnosis(M{"visit_id": p.arrived(nil)})).want(422)
+	a.post(p.doctor, path, onlyDiagnosis(M{"clinical_stage": "spastic"})).want(422)
+	a.post(p.doctor, path, onlyDiagnosis(M{"is_diagnosis_only": false})).want(422)
+
+	a.post(p.doctor, path, onlyDiagnosis(M{"affected_side": "left"})).want(201).is("examination.version_no", 1).
+		is("examination.affected_side", "left").is("examination.time_stage", nil).is("examination.clinical_stage", nil)
+	a.post(p.doctor, p.path("/therapy-orders"), order).want(201)
+	a.post(p.doctor, p.path("/roadmap-drafts"), p.newDraft(everyDay(a.technique("Tập ngồi")))).want(409)
+	a.post(p.doctor, path, p.examination(nil)).want(201).is("examination.version_no", 2)
 }
 
 func TestAnEmergencyPausesTheRoadmap(t *testing.T) {

@@ -91,6 +91,11 @@ func OnsetEstimated(v bool) predicate.ClinicalRecord {
 	return predicate.ClinicalRecord(sql.FieldEQ(FieldOnsetEstimated, v))
 }
 
+// OnsetHourUnknown applies equality check predicate on the "onset_hour_unknown" field. It's identical to OnsetHourUnknownEQ.
+func OnsetHourUnknown(v bool) predicate.ClinicalRecord {
+	return predicate.ClinicalRecord(sql.FieldEQ(FieldOnsetHourUnknown, v))
+}
+
 // IsNewStrokeSuspected applies equality check predicate on the "is_new_stroke_suspected" field. It's identical to IsNewStrokeSuspectedEQ.
 func IsNewStrokeSuspected(v bool) predicate.ClinicalRecord {
 	return predicate.ClinicalRecord(sql.FieldEQ(FieldIsNewStrokeSuspected, v))
@@ -424,6 +429,16 @@ func OnsetEstimatedEQ(v bool) predicate.ClinicalRecord {
 // OnsetEstimatedNEQ applies the NEQ predicate on the "onset_estimated" field.
 func OnsetEstimatedNEQ(v bool) predicate.ClinicalRecord {
 	return predicate.ClinicalRecord(sql.FieldNEQ(FieldOnsetEstimated, v))
+}
+
+// OnsetHourUnknownEQ applies the EQ predicate on the "onset_hour_unknown" field.
+func OnsetHourUnknownEQ(v bool) predicate.ClinicalRecord {
+	return predicate.ClinicalRecord(sql.FieldEQ(FieldOnsetHourUnknown, v))
+}
+
+// OnsetHourUnknownNEQ applies the NEQ predicate on the "onset_hour_unknown" field.
+func OnsetHourUnknownNEQ(v bool) predicate.ClinicalRecord {
+	return predicate.ClinicalRecord(sql.FieldNEQ(FieldOnsetHourUnknown, v))
 }
 
 // IsNewStrokeSuspectedEQ applies the EQ predicate on the "is_new_stroke_suspected" field.

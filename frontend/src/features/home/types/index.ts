@@ -161,9 +161,17 @@ export type WaitingStage = {
   proposed_at: string
 }
 
+export type TimeStage =
+  "hyperacute" | "early_recovery" | "late_recovery" | "chronic"
+
+export type WaitingTimeStage = Omit<WaitingStage, "clinical_stage"> & {
+  time_stage: TimeStage
+}
+
 export type WaitingDecisions = {
   roadmap_drafts: Array<WaitingDraft>
   clinical_stages: Array<WaitingStage>
+  time_stages: Array<WaitingTimeStage>
 }
 
 export type RoadmapVersionDetail = {
@@ -319,6 +327,7 @@ export type Task =
   | TaskOf<"doctor_change", DoctorChange>
   | TaskOf<"draft", WaitingDraft>
   | TaskOf<"stage", WaitingStage>
+  | TaskOf<"time_stage", WaitingTimeStage>
   | TaskOf<"breach", DataBreach>
   | TaskOf<"closure", Closure>
 

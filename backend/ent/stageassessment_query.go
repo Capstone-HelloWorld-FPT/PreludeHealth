@@ -24,16 +24,18 @@ import (
 // StageAssessmentQuery is the builder for querying StageAssessment entities.
 type StageAssessmentQuery struct {
 	config
-	ctx                *QueryContext
-	order              []stageassessment.OrderOption
-	inters             []Interceptor
-	predicates         []predicate.StageAssessment
-	withEpisode        *TreatmentEpisodeQuery
-	withClinicalRecord *ClinicalRecordQuery
-	withOrder          *TherapyOrderQuery
-	withConfirmer      *AccountQuery
-	withCreator        *AccountQuery
-	modifiers          []func(*sql.Selector)
+	ctx                   *QueryContext
+	order                 []stageassessment.OrderOption
+	inters                []Interceptor
+	predicates            []predicate.StageAssessment
+	withEpisode           *TreatmentEpisodeQuery
+	withClinicalRecord    *ClinicalRecordQuery
+	withOrder             *TherapyOrderQuery
+	withConfirmer         *AccountQuery
+	withTimeStageProposer *AccountQuery
+	withTimeStageDecider  *AccountQuery
+	withCreator           *AccountQuery
+	modifiers             []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -151,6 +153,50 @@ func (_q *StageAssessmentQuery) QueryConfirmer() *AccountQuery {
 			sqlgraph.From(stageassessment.Table, stageassessment.FieldID, selector),
 			sqlgraph.To(account.Table, account.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, stageassessment.ConfirmerTable, stageassessment.ConfirmerColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryTimeStageProposer chains the current query on the "time_stage_proposer" edge.
+func (_q *StageAssessmentQuery) QueryTimeStageProposer() *AccountQuery {
+	query := (&AccountClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(stageassessment.Table, stageassessment.FieldID, selector),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, stageassessment.TimeStageProposerTable, stageassessment.TimeStageProposerColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryTimeStageDecider chains the current query on the "time_stage_decider" edge.
+func (_q *StageAssessmentQuery) QueryTimeStageDecider() *AccountQuery {
+	query := (&AccountClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(stageassessment.Table, stageassessment.FieldID, selector),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, stageassessment.TimeStageDeciderTable, stageassessment.TimeStageDeciderColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -367,16 +413,18 @@ func (_q *StageAssessmentQuery) Clone() *StageAssessmentQuery {
 		return nil
 	}
 	return &StageAssessmentQuery{
-		config:             _q.config,
-		ctx:                _q.ctx.Clone(),
-		order:              append([]stageassessment.OrderOption{}, _q.order...),
-		inters:             append([]Interceptor{}, _q.inters...),
-		predicates:         append([]predicate.StageAssessment{}, _q.predicates...),
-		withEpisode:        _q.withEpisode.Clone(),
-		withClinicalRecord: _q.withClinicalRecord.Clone(),
-		withOrder:          _q.withOrder.Clone(),
-		withConfirmer:      _q.withConfirmer.Clone(),
-		withCreator:        _q.withCreator.Clone(),
+		config:                _q.config,
+		ctx:                   _q.ctx.Clone(),
+		order:                 append([]stageassessment.OrderOption{}, _q.order...),
+		inters:                append([]Interceptor{}, _q.inters...),
+		predicates:            append([]predicate.StageAssessment{}, _q.predicates...),
+		withEpisode:           _q.withEpisode.Clone(),
+		withClinicalRecord:    _q.withClinicalRecord.Clone(),
+		withOrder:             _q.withOrder.Clone(),
+		withConfirmer:         _q.withConfirmer.Clone(),
+		withTimeStageProposer: _q.withTimeStageProposer.Clone(),
+		withTimeStageDecider:  _q.withTimeStageDecider.Clone(),
+		withCreator:           _q.withCreator.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -424,6 +472,28 @@ func (_q *StageAssessmentQuery) WithConfirmer(opts ...func(*AccountQuery)) *Stag
 		opt(query)
 	}
 	_q.withConfirmer = query
+	return _q
+}
+
+// WithTimeStageProposer tells the query-builder to eager-load the nodes that are connected to
+// the "time_stage_proposer" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *StageAssessmentQuery) WithTimeStageProposer(opts ...func(*AccountQuery)) *StageAssessmentQuery {
+	query := (&AccountClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withTimeStageProposer = query
+	return _q
+}
+
+// WithTimeStageDecider tells the query-builder to eager-load the nodes that are connected to
+// the "time_stage_decider" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *StageAssessmentQuery) WithTimeStageDecider(opts ...func(*AccountQuery)) *StageAssessmentQuery {
+	query := (&AccountClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withTimeStageDecider = query
 	return _q
 }
 
@@ -516,11 +586,13 @@ func (_q *StageAssessmentQuery) sqlAll(ctx context.Context, hooks ...queryHook) 
 	var (
 		nodes       = []*StageAssessment{}
 		_spec       = _q.querySpec()
-		loadedTypes = [5]bool{
+		loadedTypes = [7]bool{
 			_q.withEpisode != nil,
 			_q.withClinicalRecord != nil,
 			_q.withOrder != nil,
 			_q.withConfirmer != nil,
+			_q.withTimeStageProposer != nil,
+			_q.withTimeStageDecider != nil,
 			_q.withCreator != nil,
 		}
 	)
@@ -566,6 +638,18 @@ func (_q *StageAssessmentQuery) sqlAll(ctx context.Context, hooks ...queryHook) 
 	if query := _q.withConfirmer; query != nil {
 		if err := _q.loadConfirmer(ctx, query, nodes, nil,
 			func(n *StageAssessment, e *Account) { n.Edges.Confirmer = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withTimeStageProposer; query != nil {
+		if err := _q.loadTimeStageProposer(ctx, query, nodes, nil,
+			func(n *StageAssessment, e *Account) { n.Edges.TimeStageProposer = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withTimeStageDecider; query != nil {
+		if err := _q.loadTimeStageDecider(ctx, query, nodes, nil,
+			func(n *StageAssessment, e *Account) { n.Edges.TimeStageDecider = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -703,6 +787,70 @@ func (_q *StageAssessmentQuery) loadConfirmer(ctx context.Context, query *Accoun
 	}
 	return nil
 }
+func (_q *StageAssessmentQuery) loadTimeStageProposer(ctx context.Context, query *AccountQuery, nodes []*StageAssessment, init func(*StageAssessment), assign func(*StageAssessment, *Account)) error {
+	ids := make([]int64, 0, len(nodes))
+	nodeids := make(map[int64][]*StageAssessment)
+	for i := range nodes {
+		if nodes[i].TimeStageProposedBy == nil {
+			continue
+		}
+		fk := *nodes[i].TimeStageProposedBy
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(account.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "time_stage_proposed_by" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *StageAssessmentQuery) loadTimeStageDecider(ctx context.Context, query *AccountQuery, nodes []*StageAssessment, init func(*StageAssessment), assign func(*StageAssessment, *Account)) error {
+	ids := make([]int64, 0, len(nodes))
+	nodeids := make(map[int64][]*StageAssessment)
+	for i := range nodes {
+		if nodes[i].TimeStageDecidedBy == nil {
+			continue
+		}
+		fk := *nodes[i].TimeStageDecidedBy
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(account.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "time_stage_decided_by" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 func (_q *StageAssessmentQuery) loadCreator(ctx context.Context, query *AccountQuery, nodes []*StageAssessment, init func(*StageAssessment), assign func(*StageAssessment, *Account)) error {
 	ids := make([]int64, 0, len(nodes))
 	nodeids := make(map[int64][]*StageAssessment)
@@ -772,6 +920,12 @@ func (_q *StageAssessmentQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withConfirmer != nil {
 			_spec.Node.AddColumnOnce(stageassessment.FieldConfirmedBy)
+		}
+		if _q.withTimeStageProposer != nil {
+			_spec.Node.AddColumnOnce(stageassessment.FieldTimeStageProposedBy)
+		}
+		if _q.withTimeStageDecider != nil {
+			_spec.Node.AddColumnOnce(stageassessment.FieldTimeStageDecidedBy)
 		}
 		if _q.withCreator != nil {
 			_spec.Node.AddColumnOnce(stageassessment.FieldCreatedBy)
