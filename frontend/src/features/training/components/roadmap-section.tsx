@@ -25,7 +25,8 @@ import { DraftForm } from "./draft-form"
 import { ProposalDialog } from "./proposal-dialog"
 import { ExerciseRow } from "./exercise-row"
 import { ConsentDialog, OrderDialog, ReasonDialog } from "./forms"
-import { Orders, Scores } from "./orders"
+import { Orders } from "./orders"
+import { Scores } from "./scores"
 
 type Step =
   | "draft"

@@ -80,6 +80,8 @@ function FindingField(props: FieldProps) {
   const { question, answers, last, isRare, onAnswer } = props
   const { code, label, place } = question
   const before = describeFinding(last, code)
+    .map((it) => (it.place ? `${it.place} ${it.text}` : it.text))
+    .join(", ")
   const hint = before ? `Lần trước: ${before.toLowerCase()}` : undefined
   if (place === "limbs" || place === "arms") {
     return <LimbFields {...props} hint={hint} />

@@ -13,6 +13,7 @@ import {
   timeStageLabels,
 } from "@/features/home"
 import { openFile } from "@/lib/open-file"
+import { cn } from "@/lib/utils"
 
 import type { Examination } from "../api/examinations"
 import {
@@ -210,11 +211,13 @@ export function QuestionsSection({
     answers: questions.map(({ code, label }) => ({
       code,
       label,
-      text: describeFinding(examination.findings, code),
+      lines: describeFinding(examination.findings, code).map(
+        ({ place, text }) => (place ? `${place}: ${text.toLowerCase()}` : text)
+      ),
     })),
   }))
   const all = groups.flatMap(({ answers }) => answers)
-  const answered = all.filter(({ text }) => text !== null).length
+  const answered = all.filter(({ lines }) => lines.length > 0).length
   return (
     <Group title="Câu hỏi khám">
       <div className="px-3 py-2 text-sm text-muted-foreground">
@@ -236,18 +239,29 @@ export function QuestionsSection({
             aria-label={title}
             className="grid gap-x-6 px-3 text-sm sm:grid-cols-2"
           >
-            {answers.map(({ code, label, text }) => (
+            {answers.map(({ code, label, lines }) => (
               <li
                 key={code}
-                className="flex justify-between gap-4 border-t py-2"
+                className="flex flex-wrap content-start justify-between gap-x-4 border-t py-2"
               >
-                <span className={text ? undefined : "text-muted-foreground"}>
+                <span
+                  className={cn(
+                    "max-w-full shrink-0",
+                    lines.length === 0 && "text-muted-foreground"
+                  )}
+                >
                   {label}
                 </span>
-                {text ? (
-                  <span className="text-right font-medium">{text}</span>
+                {lines.length > 0 ? (
+                  <span className="ml-auto text-right font-medium">
+                    {lines.map((line) => (
+                      <span key={line} className="block">
+                        {line}
+                      </span>
+                    ))}
+                  </span>
                 ) : (
-                  <span className="shrink-0 text-muted-foreground">
+                  <span className="ml-auto text-muted-foreground">
                     Chưa trả lời
                   </span>
                 )}

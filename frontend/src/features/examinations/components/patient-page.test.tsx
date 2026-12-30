@@ -39,6 +39,7 @@ const assessment = {
   status: "assigned",
   therapist: { id: 9, full_name: "Therapist Nine" },
   created_at: "2026-01-02T01:00:00Z",
+  doctor: me,
 }
 
 const last = {
@@ -488,7 +489,7 @@ it("shows one examination in full, with what is still unanswered", async () => {
     within(movement).getByText(question).closest("li")
   expect(answerTo("Tự ngồi được")).toHaveTextContent("Có")
   expect(answerTo("Đứng được")).toHaveTextContent("Chưa trả lời")
-  expect(answerTo("Cơ lực")).toHaveTextContent("Tay trái bậc 2")
+  expect(answerTo("Cơ lực")).toHaveTextContent("Tay trái: bậc 2")
   expect(screen.getByText(/^Đã trả lời 3 trên \d+ câu\.$/)).toBeInTheDocument()
   expect(screen.getByText(/bị tính là thiếu dữ liệu/)).toBeInTheDocument()
   expect(screen.getAllByText("Chưa chấm")).toHaveLength(2)
@@ -780,9 +781,12 @@ it("shows the scores, and lets the main doctor score or cancel an open order", a
     "href",
     "/assessments/o"
   )
-  expect(screen.getAllByRole("button", { name: "Hủy chỉ định" })).toHaveLength(
-    1
+  await userEvent.click(
+    screen.getAllByRole("button", { name: /^Xem chi tiết chỉ định/ })[0]
   )
+  expect(
+    await screen.findByRole("button", { name: "Hủy chỉ định" })
+  ).toBeInTheDocument()
 })
 
 it("tells a therapist to wait for the order before they score", async () => {

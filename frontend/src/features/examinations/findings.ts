@@ -167,14 +167,12 @@ export function describeFinding(findings: Array<Finding>, code: string) {
     ...regionLabels,
     ...roughRegionLabels,
   }
-  const texts = findings
+  return findings
     .filter(({ factor_code }) => factor_code === code)
     .map(({ answer, body_region, grade }) => {
-      const region = body_region && (labels[body_region] ?? body_region)
-      if (answer === "graded") return `${region} bậc ${grade}`
-      const text = answerLabels[answer] ?? answer
+      const place = body_region ? (labels[body_region] ?? body_region) : null
+      if (answer === "graded") return { place, text: `bậc ${grade}` }
       const degree = grade === null ? "" : ` độ ${grade}`
-      return region ? `${text}, ${region.toLowerCase()}` : `${text}${degree}`
+      return { place, text: `${answerLabels[answer] ?? answer}${degree}` }
     })
-  return texts.length > 0 ? texts.join("; ") : null
 }

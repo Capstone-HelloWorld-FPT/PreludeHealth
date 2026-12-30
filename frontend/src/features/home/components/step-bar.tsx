@@ -19,7 +19,7 @@ export function StepBar({
   isOverdue: boolean
 }) {
   return (
-    <ol aria-label={label} className="grid grid-cols-4 gap-1.5">
+    <ol aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1.5">
       {steps.map(({ label: name, state, note }) => (
         <li
           key={name}
