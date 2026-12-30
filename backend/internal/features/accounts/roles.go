@@ -110,6 +110,15 @@ func (f *Feature) removeRole(ctx context.Context, in *RemoveRoleInput) (*struct{
 			if err := tx.AccountRole.DeleteOneID(membership.ID).Exec(ctx); err != nil {
 				return err
 			}
+			ended, err := rbac.EndLending(ctx, tx.Client(), in.AccountID, membership.RoleID)
+			if err != nil {
+				return err
+			}
+			for _, d := range ended {
+				if err := audit.By(p.Account.ID, "head_delegation.revoked").On("head_delegation", d.ID).Record(ctx, tx.Client()); err != nil {
+					return err
+				}
+			}
 			return audit.By(p.Account.ID, "account.role_removed").
 				On("account", in.AccountID).
 				With(map[string]any{"role_id": membership.RoleID}).

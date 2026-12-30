@@ -38,6 +38,7 @@ import (
 	"preludehealth/backend/ent/guidelinepageclaim"
 	"preludehealth/backend/ent/guidelinerelation"
 	"preludehealth/backend/ent/guidelinerevision"
+	"preludehealth/backend/ent/headdelegation"
 	"preludehealth/backend/ent/notification"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/pendinglogentry"
@@ -133,6 +134,8 @@ type Client struct {
 	GuidelineRelation *GuidelineRelationClient
 	// GuidelineRevision is the client for interacting with the GuidelineRevision builders.
 	GuidelineRevision *GuidelineRevisionClient
+	// HeadDelegation is the client for interacting with the HeadDelegation builders.
+	HeadDelegation *HeadDelegationClient
 	// Notification is the client for interacting with the Notification builders.
 	Notification *NotificationClient
 	// Patient is the client for interacting with the Patient builders.
@@ -223,6 +226,7 @@ func (c *Client) init() {
 	c.GuidelinePageClaim = NewGuidelinePageClaimClient(c.config)
 	c.GuidelineRelation = NewGuidelineRelationClient(c.config)
 	c.GuidelineRevision = NewGuidelineRevisionClient(c.config)
+	c.HeadDelegation = NewHeadDelegationClient(c.config)
 	c.Notification = NewNotificationClient(c.config)
 	c.Patient = NewPatientClient(c.config)
 	c.PendingLogEntry = NewPendingLogEntryClient(c.config)
@@ -368,6 +372,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		GuidelinePageClaim:  NewGuidelinePageClaimClient(cfg),
 		GuidelineRelation:   NewGuidelineRelationClient(cfg),
 		GuidelineRevision:   NewGuidelineRevisionClient(cfg),
+		HeadDelegation:      NewHeadDelegationClient(cfg),
 		Notification:        NewNotificationClient(cfg),
 		Patient:             NewPatientClient(cfg),
 		PendingLogEntry:     NewPendingLogEntryClient(cfg),
@@ -440,6 +445,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		GuidelinePageClaim:  NewGuidelinePageClaimClient(cfg),
 		GuidelineRelation:   NewGuidelineRelationClient(cfg),
 		GuidelineRevision:   NewGuidelineRevisionClient(cfg),
+		HeadDelegation:      NewHeadDelegationClient(cfg),
 		Notification:        NewNotificationClient(cfg),
 		Patient:             NewPatientClient(cfg),
 		PendingLogEntry:     NewPendingLogEntryClient(cfg),
@@ -501,13 +507,13 @@ func (c *Client) Use(hooks ...Hook) {
 		c.DocumentPage, c.EpisodeClosure, c.ExerciseLock, c.ExerciseResult,
 		c.Guideline, c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk,
 		c.GuidelineFile, c.GuidelinePageClaim, c.GuidelineRelation,
-		c.GuidelineRevision, c.Notification, c.Patient, c.PendingLogEntry,
-		c.PermissionNode, c.Proposal, c.RefreshToken, c.Representative,
-		c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role, c.RoleParent,
-		c.Shift, c.SlotWaitlistEntry, c.StageAssessment, c.StudioAuthorization,
-		c.Technique, c.TherapistSkill, c.TherapyOrder, c.TherapySession,
-		c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals, c.Upload,
-		c.VerificationCode, c.Visit,
+		c.GuidelineRevision, c.HeadDelegation, c.Notification, c.Patient,
+		c.PendingLogEntry, c.PermissionNode, c.Proposal, c.RefreshToken,
+		c.Representative, c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role,
+		c.RoleParent, c.Shift, c.SlotWaitlistEntry, c.StageAssessment,
+		c.StudioAuthorization, c.Technique, c.TherapistSkill, c.TherapyOrder,
+		c.TherapySession, c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals,
+		c.Upload, c.VerificationCode, c.Visit,
 	} {
 		n.Use(hooks...)
 	}
@@ -523,13 +529,13 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.DocumentPage, c.EpisodeClosure, c.ExerciseLock, c.ExerciseResult,
 		c.Guideline, c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk,
 		c.GuidelineFile, c.GuidelinePageClaim, c.GuidelineRelation,
-		c.GuidelineRevision, c.Notification, c.Patient, c.PendingLogEntry,
-		c.PermissionNode, c.Proposal, c.RefreshToken, c.Representative,
-		c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role, c.RoleParent,
-		c.Shift, c.SlotWaitlistEntry, c.StageAssessment, c.StudioAuthorization,
-		c.Technique, c.TherapistSkill, c.TherapyOrder, c.TherapySession,
-		c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals, c.Upload,
-		c.VerificationCode, c.Visit,
+		c.GuidelineRevision, c.HeadDelegation, c.Notification, c.Patient,
+		c.PendingLogEntry, c.PermissionNode, c.Proposal, c.RefreshToken,
+		c.Representative, c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role,
+		c.RoleParent, c.Shift, c.SlotWaitlistEntry, c.StageAssessment,
+		c.StudioAuthorization, c.Technique, c.TherapistSkill, c.TherapyOrder,
+		c.TherapySession, c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals,
+		c.Upload, c.VerificationCode, c.Visit,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -592,6 +598,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.GuidelineRelation.mutate(ctx, m)
 	case *GuidelineRevisionMutation:
 		return c.GuidelineRevision.mutate(ctx, m)
+	case *HeadDelegationMutation:
+		return c.HeadDelegation.mutate(ctx, m)
 	case *NotificationMutation:
 		return c.Notification.mutate(ctx, m)
 	case *PatientMutation:
@@ -5584,6 +5592,235 @@ func (c *GuidelineRevisionClient) mutate(ctx context.Context, m *GuidelineRevisi
 	}
 }
 
+// HeadDelegationClient is a client for the HeadDelegation schema.
+type HeadDelegationClient struct {
+	config
+}
+
+// NewHeadDelegationClient returns a client for the HeadDelegation from the given config.
+func NewHeadDelegationClient(c config) *HeadDelegationClient {
+	return &HeadDelegationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `headdelegation.Hooks(f(g(h())))`.
+func (c *HeadDelegationClient) Use(hooks ...Hook) {
+	c.hooks.HeadDelegation = append(c.hooks.HeadDelegation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `headdelegation.Intercept(f(g(h())))`.
+func (c *HeadDelegationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.HeadDelegation = append(c.inters.HeadDelegation, interceptors...)
+}
+
+// Create returns a builder for creating a HeadDelegation entity.
+func (c *HeadDelegationClient) Create() *HeadDelegationCreate {
+	mutation := newHeadDelegationMutation(c.config, OpCreate)
+	return &HeadDelegationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of HeadDelegation entities.
+func (c *HeadDelegationClient) CreateBulk(builders ...*HeadDelegationCreate) *HeadDelegationCreateBulk {
+	return &HeadDelegationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *HeadDelegationClient) MapCreateBulk(slice any, setFunc func(*HeadDelegationCreate, int)) *HeadDelegationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &HeadDelegationCreateBulk{err: fmt.Errorf("calling to HeadDelegationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*HeadDelegationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &HeadDelegationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for HeadDelegation.
+func (c *HeadDelegationClient) Update() *HeadDelegationUpdate {
+	mutation := newHeadDelegationMutation(c.config, OpUpdate)
+	return &HeadDelegationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *HeadDelegationClient) UpdateOne(_m *HeadDelegation) *HeadDelegationUpdateOne {
+	mutation := newHeadDelegationMutation(c.config, OpUpdateOne, withHeadDelegation(_m))
+	return &HeadDelegationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *HeadDelegationClient) UpdateOneID(id uuid.UUID) *HeadDelegationUpdateOne {
+	mutation := newHeadDelegationMutation(c.config, OpUpdateOne, withHeadDelegationID(id))
+	return &HeadDelegationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for HeadDelegation.
+func (c *HeadDelegationClient) Delete() *HeadDelegationDelete {
+	mutation := newHeadDelegationMutation(c.config, OpDelete)
+	return &HeadDelegationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *HeadDelegationClient) DeleteOne(_m *HeadDelegation) *HeadDelegationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *HeadDelegationClient) DeleteOneID(id uuid.UUID) *HeadDelegationDeleteOne {
+	builder := c.Delete().Where(headdelegation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &HeadDelegationDeleteOne{builder}
+}
+
+// Query returns a query builder for HeadDelegation.
+func (c *HeadDelegationClient) Query() *HeadDelegationQuery {
+	return &HeadDelegationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeHeadDelegation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a HeadDelegation entity by its id.
+func (c *HeadDelegationClient) Get(ctx context.Context, id uuid.UUID) (*HeadDelegation, error) {
+	return c.Query().Where(headdelegation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *HeadDelegationClient) GetX(ctx context.Context, id uuid.UUID) *HeadDelegation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryFromAccount queries the from_account edge of a HeadDelegation.
+func (c *HeadDelegationClient) QueryFromAccount(_m *HeadDelegation) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(headdelegation.Table, headdelegation.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, headdelegation.FromAccountTable, headdelegation.FromAccountColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryToAccount queries the to_account edge of a HeadDelegation.
+func (c *HeadDelegationClient) QueryToAccount(_m *HeadDelegation) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(headdelegation.Table, headdelegation.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, headdelegation.ToAccountTable, headdelegation.ToAccountColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRole queries the role edge of a HeadDelegation.
+func (c *HeadDelegationClient) QueryRole(_m *HeadDelegation) *RoleQuery {
+	query := (&RoleClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(headdelegation.Table, headdelegation.FieldID, id),
+			sqlgraph.To(role.Table, role.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, headdelegation.RoleTable, headdelegation.RoleColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryDocumentFile queries the document_file edge of a HeadDelegation.
+func (c *HeadDelegationClient) QueryDocumentFile(_m *HeadDelegation) *UploadQuery {
+	query := (&UploadClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(headdelegation.Table, headdelegation.FieldID, id),
+			sqlgraph.To(upload.Table, upload.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, headdelegation.DocumentFileTable, headdelegation.DocumentFileColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryApprovalFile queries the approval_file edge of a HeadDelegation.
+func (c *HeadDelegationClient) QueryApprovalFile(_m *HeadDelegation) *UploadQuery {
+	query := (&UploadClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(headdelegation.Table, headdelegation.FieldID, id),
+			sqlgraph.To(upload.Table, upload.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, headdelegation.ApprovalFileTable, headdelegation.ApprovalFileColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCreator queries the creator edge of a HeadDelegation.
+func (c *HeadDelegationClient) QueryCreator(_m *HeadDelegation) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(headdelegation.Table, headdelegation.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, headdelegation.CreatorTable, headdelegation.CreatorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *HeadDelegationClient) Hooks() []Hook {
+	return c.hooks.HeadDelegation
+}
+
+// Interceptors returns the client interceptors.
+func (c *HeadDelegationClient) Interceptors() []Interceptor {
+	return c.inters.HeadDelegation
+}
+
+func (c *HeadDelegationClient) mutate(ctx context.Context, m *HeadDelegationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&HeadDelegationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&HeadDelegationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&HeadDelegationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&HeadDelegationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown HeadDelegation mutation op: %q", m.Op())
+	}
+}
+
 // NotificationClient is a client for the Notification schema.
 type NotificationClient struct {
 	config
@@ -10378,11 +10615,12 @@ type (
 		DoctorChange, Document, DocumentPage, EpisodeClosure, ExerciseLock,
 		ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
 		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
-		Notification, Patient, PendingLogEntry, PermissionNode, Proposal, RefreshToken,
-		Representative, RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent,
-		Shift, SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
-		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
-		TreatmentEpisode, TreatmentGoals, Upload, VerificationCode, Visit []ent.Hook
+		HeadDelegation, Notification, Patient, PendingLogEntry, PermissionNode,
+		Proposal, RefreshToken, Representative, RoadmapCitation, RoadmapItem,
+		RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry, StageAssessment,
+		StudioAuthorization, Technique, TherapistSkill, TherapyOrder, TherapySession,
+		TreatmentConsent, TreatmentEpisode, TreatmentGoals, Upload, VerificationCode,
+		Visit []ent.Hook
 	}
 	inters struct {
 		AccessLog, Account, AccountRole, Alert, Assignment, CallTask, ClientRequest,
@@ -10390,11 +10628,11 @@ type (
 		DoctorChange, Document, DocumentPage, EpisodeClosure, ExerciseLock,
 		ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
 		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
-		Notification, Patient, PendingLogEntry, PermissionNode, Proposal, RefreshToken,
-		Representative, RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent,
-		Shift, SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
-		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
-		TreatmentEpisode, TreatmentGoals, Upload, VerificationCode,
+		HeadDelegation, Notification, Patient, PendingLogEntry, PermissionNode,
+		Proposal, RefreshToken, Representative, RoadmapCitation, RoadmapItem,
+		RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry, StageAssessment,
+		StudioAuthorization, Technique, TherapistSkill, TherapyOrder, TherapySession,
+		TreatmentConsent, TreatmentEpisode, TreatmentGoals, Upload, VerificationCode,
 		Visit []ent.Interceptor
 	}
 )
