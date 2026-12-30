@@ -4,6 +4,7 @@ import { apiError, apiFetch, authFetch } from "@/features/auth"
 import { homeKeys, retry } from "@/features/home"
 import type {
   AffectedSide,
+  DroppedSuggestion,
   ExerciseResult,
   Limb,
   Person,
@@ -43,6 +44,8 @@ export type RoadmapItem = {
   citations: Array<Citation>
   is_doctor_added: boolean
   is_self_checked: boolean
+  origin: "ai" | "doctor"
+  ai_reason?: string
 }
 
 export type Roadmap = {
@@ -51,6 +54,7 @@ export type Roadmap = {
   status:
     "draft" | "approved" | "rejected" | "outdated" | "archived" | "superseded"
   items: Array<RoadmapItem>
+  dropped_suggestions?: Array<DroppedSuggestion>
   needs_review_at: string | null
   paused_at: string | null
   pause_reason: string | null

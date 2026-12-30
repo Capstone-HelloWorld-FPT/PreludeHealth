@@ -187,11 +187,19 @@ export type WaitingClinicConsent = {
   patient: Patient
 }
 
+export type DroppedSuggestion = {
+  name: string
+  reason: "not_offered" | "repeated" | "no_citation" | "too_many"
+}
+
 export type RoadmapVersionDetail = {
   version: {
+    dropped_suggestions?: Array<DroppedSuggestion>
     items: Array<{
       id: string
       name: string
+      origin: "ai" | "doctor"
+      ai_reason?: string
       dose: string | null
       frequency: string | null
       stop_signs: string | null

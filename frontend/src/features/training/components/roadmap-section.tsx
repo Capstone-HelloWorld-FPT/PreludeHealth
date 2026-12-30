@@ -5,6 +5,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import {
+  DroppedSuggestions,
   Group,
   GroupNote,
   Loaded,
@@ -164,6 +165,7 @@ export function RoadmapSection({
                     {draft.items.length} bài tập.
                   </GroupNote>
                 )}
+                <DroppedSuggestions list={draft?.dropped_suggestions} />
                 {roadmap ? (
                   <Running
                     roadmap={roadmap}

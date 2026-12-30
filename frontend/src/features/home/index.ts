@@ -16,6 +16,7 @@ export {
   mondayOf,
   toInstant,
 } from "./clinic-time"
+export { AiSuggestion, DroppedSuggestions } from "./components/ai-suggestion"
 export { Choice } from "./components/choice"
 export { complaintDue } from "./complaint-due"
 export { dataRequestDue } from "./data-request-due"
@@ -64,6 +65,7 @@ export type {
   DataRequestHandler,
   DataRequestKind,
   DataRequestOutcome,
+  DroppedSuggestion,
   ExerciseResult,
   Limb,
   Person,

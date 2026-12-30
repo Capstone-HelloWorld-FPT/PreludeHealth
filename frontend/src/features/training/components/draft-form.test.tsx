@@ -16,6 +16,7 @@ vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }))
 
 const SAVE = "POST /api/episodes/e/roadmap-drafts"
 const SEND = "POST /api/episodes/e/proposals"
+const ASK = "POST /api/episodes/e/roadmap-suggestions"
 
 const option = (body_region: string, name: string, change: object = {}) => ({
   technique_id: "lift",
@@ -55,6 +56,7 @@ const item = (body_region: RoadmapItem["body_region"], name: string) => ({
   citations: [],
   is_doctor_added: true,
   is_self_checked: false,
+  origin: "doctor" as const,
 })
 
 function openDraft(last: Array<RoadmapItem> = [], change: object = {}) {
@@ -288,4 +290,113 @@ it("saves twice in a row, each time over the latest version", async () => {
     expect(api.count("PUT /api/roadmap-versions/v2/items")).toBe(1)
   )
   expect(api.count("PUT /api/roadmap-versions/v1/items")).toBe(1)
+})
+
+const notAgreed =
+  "Người bệnh chưa đồng ý cho AI gợi ý bài tập. Hãy lập lộ trình bằng tay."
+
+const oneExercise = {
+  body: {
+    missing: [],
+    carried_items: [],
+    options: [option("left_arm", "Lifting, left arm")],
+  },
+}
+
+it("says why AI can't help and keeps the form for drafting by hand", async () => {
+  const api = stubApi({
+    "GET /api/episodes/e/exercise-options": oneExercise,
+    [ASK]: { status: 409, body: { detail: notAgreed } },
+    [SAVE]: { status: 201, body: {} },
+  })
+  renderWithClient(<DraftForm episodeId="e" last={[]} onClose={vi.fn()} />)
+
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Nhờ AI gợi ý" })
+  )
+  expect(await screen.findByText(notAgreed)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole("checkbox", { name: /left arm/ }))
+  await userEvent.click(screen.getByRole("button", { name: "Lưu bản nháp" }))
+
+  await waitFor(() => expect(api.count(SAVE)).toBe(1))
+})
+
+function openSection() {
+  const versions = { body: { versions: [] as Array<object> } }
+  const api = stubApi({
+    "GET /api/episodes/e/roadmap": {
+      body: { roadmap: null, is_treatment_agreed: false },
+    },
+    "GET /api/episodes/e/roadmap-versions": versions,
+    "GET /api/episodes/e/exercise-options": oneExercise,
+    [ASK]: { status: 201, body: {} },
+  })
+  const suggest = () => {
+    versions.body.versions = [
+      {
+        id: "v1",
+        version_no: 1,
+        status: "draft",
+        created_at: "2026-12-30T08:00:00Z",
+        items: [
+          {
+            ...item("left_arm", "Lifting, left arm"),
+            dose: null,
+            origin: "ai",
+            ai_reason: "Fits this stage.",
+          },
+        ],
+        dropped_suggestions: [{ name: "Walking", reason: "no_citation" }],
+      },
+    ]
+  }
+  renderWithClient(
+    <RoadmapSection
+      patient={{ id: "p" } as Patient}
+      episodeId="e"
+      doctorId={1}
+      accountId={1}
+      nodes={["patients.roadmaps.approve"]}
+    />
+  )
+  return { api, suggest }
+}
+
+it("leaves the dose of an exercise that AI suggested to the doctor", async () => {
+  const { api, suggest } = openSection()
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Soạn lộ trình" })
+  )
+  const ask = await screen.findByRole("button", { name: "Nhờ AI gợi ý" })
+  suggest()
+  await userEvent.click(ask)
+
+  expect(await screen.findByText(/bản nháp gồm 1 bài tập/)).toBeInTheDocument()
+  expect(screen.getByText("Walking").closest("li")).toHaveTextContent(
+    "không có trích dẫn khớp"
+  )
+  expect(api.count(ASK)).toBe(1)
+  await userEvent.click(screen.getByRole("button", { name: "Sửa" }))
+  expect(await screen.findByLabelText("Liều lượng")).toHaveValue("")
+  expect(screen.getByText("AI gợi ý")).toBeInTheDocument()
+  expect(screen.getByText("Fits this stage.")).toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: "Nhờ AI gợi ý" })).toBeNull()
+})
+
+it("keeps what the doctor typed when the AI draft arrives", async () => {
+  const { suggest } = openSection()
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Soạn lộ trình" })
+  )
+  await userEvent.click(
+    await screen.findByRole("checkbox", { name: /left arm/ })
+  )
+  await userEvent.type(screen.getByLabelText("Liều lượng"), "2 kg")
+  suggest()
+  await userEvent.click(screen.getByRole("button", { name: "Nhờ AI gợi ý" }))
+
+  expect(
+    await screen.findByRole("button", { name: "Xem bản nháp của AI" })
+  ).toBeInTheDocument()
+  expect(screen.getByLabelText("Liều lượng")).toHaveValue("2 kg")
 })

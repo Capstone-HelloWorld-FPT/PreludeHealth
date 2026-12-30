@@ -1,4 +1,4 @@
-import { useId, useState } from "react"
+import { useId, useRef, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { ExpiredSource } from "@/components/expired-source"
@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import {
+  AiSuggestion,
   FormError,
   GroupNote,
   Labelled,
@@ -203,9 +204,22 @@ function Exercises({
       onClose()
     },
   })
+  const [askKey] = useState(() => crypto.randomUUID())
+  const hasEdited = useRef(false)
+  const ask = useChange({
+    success: "AI đã soạn bản nháp.",
+    onDone: async () => {
+      const { queryKey } = trainingQueries.versions(episodeId)
+      await queryClient.invalidateQueries({ queryKey })
+    },
+  })
   const groups = [...new Set(options.map((option) => option.group))]
+  const edit = (next: Array<Entry>) => {
+    hasEdited.current = true
+    setEntries(next)
+  }
   const change = (key: string, part: Partial<Entry>) =>
-    setEntries(
+    edit(
       entries.map((it) => (exerciseKey(it) === key ? { ...it, ...part } : it))
     )
 
@@ -246,6 +260,52 @@ function Exercises({
         )
       }}
     >
+      {ask.isSuccess ? (
+        <GroupNote
+          action={
+            <Button size="sm" onClick={onClose}>
+              Xem bản nháp của AI
+            </Button>
+          }
+        >
+          AI đã soạn xong một bản nháp. Lưu bản nháp ở đây sẽ thay bản đó.
+        </GroupNote>
+      ) : (
+        !draftId && (
+          <GroupNote
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={ask.isPending}
+                onClick={() =>
+                  ask.mutate(
+                    {
+                      method: "POST",
+                      path: `/api/episodes/${episodeId}/roadmap-suggestions`,
+                      body: { client_key: askKey },
+                    },
+                    {
+                      onSuccess: () => {
+                        if (!hasEdited.current) onClose()
+                      },
+                    }
+                  )
+                }
+              >
+                {ask.isPending ? "AI đang soạn…" : "Nhờ AI gợi ý"}
+              </Button>
+            }
+          >
+            {ask.isPending
+              ? "Chờ tối đa 45 giây. Bạn vẫn lập tay được ở dưới."
+              : "AI chọn bài trong nhóm Phù hợp. Liều lượng vẫn do bạn ghi."}
+          </GroupNote>
+        )
+      )}
+      <div className="px-3">
+        <FormError error={ask.error} />
+      </div>
       {withoutLimb.map((item) => (
         <GroupNote key={item.id}>
           Hãy chọn vùng tập cho bài: {item.name}.
@@ -270,8 +330,8 @@ function Exercises({
                 const key = exerciseKey(option)
                 const techniqueId = option.technique_id
                 const entry = entries.find((it) => exerciseKey(it) === key)
-                const known =
-                  last.find((it) => exerciseKey(it) === key)?.citations ?? []
+                const before = last.find((it) => exerciseKey(it) === key)
+                const known = before?.citations ?? []
                 const found =
                   sources.data?.find((it) => it.technique_id === techniqueId)
                     ?.citations ?? []
@@ -281,13 +341,18 @@ function Exercises({
                       option={option}
                       isChosen={entry !== undefined}
                       onChoose={(isChosen) =>
-                        setEntries(
+                        edit(
                           isChosen
                             ? [...entries, toEntry(option)]
                             : entries.filter((it) => exerciseKey(it) !== key)
                         )
                       }
                     />
+                    {entry && before?.origin === "ai" && (
+                      <div className="px-3 sm:pl-10">
+                        <AiSuggestion reason={before.ai_reason} />
+                      </div>
+                    )}
                     {entry && (
                       <EntryFields
                         entry={entry}
@@ -313,7 +378,7 @@ function Exercises({
         </details>
       ))}
       {entries.length > 0 && (
-        <DraftOrder chosen={entries} options={options} onChange={setEntries} />
+        <DraftOrder chosen={entries} options={options} onChange={edit} />
       )}
       <div className="mt-4 space-y-4 px-3">
         <FormError error={save.error ?? sources.error} />
