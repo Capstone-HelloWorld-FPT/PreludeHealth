@@ -193,6 +193,7 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 
 ### 9.7 Người bệnh (`patients`)
 - `GET/POST /api/patients`, `GET/PUT /api/patients/{id}`: thông tin hành chính, cần `patients.view/create/update`. Người đang điều trị (có `patients.roadmaps.view`) chỉ thấy người bệnh của mình. Trùng họ tên, ngày sinh và số điện thoại thì từ chối (`patient_exists`).
+- `GET /api/patients/{id}` trả thêm cho người có `patients.view`: `appointments` (lịch khám hoặc buổi tập gần nhất còn phía trước và lần đến gần nhất, bỏ lịch đã hủy và vắng mặt) cùng quan hệ và số điện thoại của người đại diện đang quyết định. Không có nội dung chuyên môn (BR-60-05).
 - Lễ tân ghi việc đồng ý dùng ứng dụng (`app_agreed_at`) và có thể nối với tài khoản đã xác thực email. Chưa đồng ý hoặc chưa có tài khoản thì mọi thông báo thành việc gọi điện.
 - Ai quyết định việc điều trị (`patients/decision_maker.go`, trả ở `decision_maker` của một người bệnh): xét theo tuổi, kết quả đánh giá và giấy tờ.
   - Dưới 18 tuổi: người đại diện theo pháp luật hoặc của tổ chức, rồi người nhà ký tạm (`contact_name`), rồi phòng khám. Người tự nguyện giúp (`contact_kind=volunteer`) chỉ để liên lạc.

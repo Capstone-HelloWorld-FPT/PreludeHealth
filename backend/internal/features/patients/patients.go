@@ -15,6 +15,7 @@ import (
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/episodeclosure"
 	"preludehealth/backend/ent/patient"
+	"preludehealth/backend/ent/representative"
 	"preludehealth/backend/ent/treatmentepisode"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rbac"
@@ -153,11 +154,14 @@ type DecisionMakerDTO struct {
 	Name              *string `json:"name" doc:"Nothing for the clinic and nobody"`
 	IsCapacityPending bool    `json:"is_capacity_pending" doc:"Whether a doctor has to assess the patient before examining them"`
 	MayConsentToData  bool    `json:"may_consent_to_data" doc:"Whether they decide about the use of the patient's data as well"`
+	Relationship      *string `json:"relationship,omitempty" doc:"Of a representative. Only for whoever sees every patient"`
+	Phone             *string `json:"phone,omitempty" doc:"Of a representative. Only for whoever sees every patient"`
 }
 
 type PatientDetailDTO struct {
 	PatientDTO
-	DecisionMaker DecisionMakerDTO `json:"decision_maker" doc:"Who decides about the treatment now"`
+	DecisionMaker DecisionMakerDTO     `json:"decision_maker" doc:"Who decides about the treatment now"`
+	Appointments  *AppointmentNotesDTO `json:"appointments,omitempty" doc:"Only for whoever sees every patient"`
 }
 
 type patientBody struct {
@@ -176,7 +180,34 @@ func (f *Feature) get(ctx context.Context, acc *ent.Account, in *rest.ID) (*rest
 	if err := f.LogView(ctx, actor, &care.Case{Patient: p}, "patient", p.ID); err != nil {
 		return nil, err
 	}
-	return f.show(ctx, p.ID)
+	shown, err := f.show(ctx, p.ID)
+	if err != nil {
+		return nil, err
+	}
+	seesAll, err := f.Holds(ctx, acc, rbac.PatientsView)
+	if err != nil {
+		return nil, err
+	}
+	if seesAll {
+		if err := f.addAdministrativeFacts(ctx, &shown.Body.Patient); err != nil {
+			return nil, err
+		}
+	}
+	return shown, nil
+}
+
+func (f *Feature) addAdministrativeFacts(ctx context.Context, shown *PatientDetailDTO) error {
+	if shown.DecisionMaker.Kind == string(care.RepresentativeDecides) {
+		named, err := f.DB.Representative.Query().
+			Where(representative.PatientIDEQ(shown.ID), representative.EndedAtIsNil()).Only(ctx)
+		if err != nil {
+			return err
+		}
+		shown.DecisionMaker.Relationship, shown.DecisionMaker.Phone = named.Relationship, named.Phone
+	}
+	var err error
+	shown.Appointments, err = f.appointmentsOf(ctx, shown.ID)
+	return err
 }
 
 func (f *Feature) show(ctx context.Context, id uuid.UUID) (*rest.Body[patientBody], error) {
@@ -204,5 +235,5 @@ func (f *Feature) show(ctx context.Context, id uuid.UUID) (*rest.Body[patientBod
 		}
 		dto.Name = &named.FullName
 	}
-	return rest.OK(patientBody{PatientDetailDTO{toDTO(p), dto}})
+	return rest.OK(patientBody{PatientDetailDTO{PatientDTO: toDTO(p), DecisionMaker: dto}})
 }

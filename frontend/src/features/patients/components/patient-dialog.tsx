@@ -15,20 +15,18 @@ import {
 } from "@/components/ui/dialog"
 import {
   BackButton,
-  Fact,
   FormError,
   ageOf,
   formatBirthDate,
   useChange,
-  titled,
 } from "@/features/home"
 
 import { openEpisode, patientQueries } from "../api/patients"
 import type { Patient, Sex } from "../api/patients"
-import { deciderOf } from "../decider"
 import { BookForm } from "./book-form"
 import { DetailsForm } from "./details-form"
 import { DoctorForm } from "./doctor-form"
+import { PatientFacts } from "./patient-facts"
 import { RepresentativeForm } from "./representative-form"
 import { TherapyForm } from "./therapy-form"
 
@@ -160,42 +158,7 @@ export function PatientDialog({
 
   return (
     <Frame title={patient.full_name} description={about} onClose={onClose}>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-        <Fact label="Số điện thoại">
-          {patient.phone ? (
-            <a className="hover:underline" href={`tel:${patient.phone}`}>
-              {patient.phone}
-            </a>
-          ) : (
-            "Chưa có"
-          )}
-        </Fact>
-        <Fact label="Bác sĩ chính">
-          {episode?.doctor
-            ? titled(episode.doctor.full_name, "doctor")
-            : "Chưa có"}
-        </Fact>
-        <Fact label="Người ký điều trị">
-          {decider
-            ? deciderOf(decider)
-            : (patient.contact_name ?? "Người bệnh")}
-        </Fact>
-        {decider?.is_capacity_pending && (
-          <Fact label="Khả năng tự quyết">Đang chờ bác sĩ đánh giá</Fact>
-        )}
-        <Fact label="Ứng dụng">
-          {!patient.uses_app
-            ? "Không dùng"
-            : patient.has_account
-              ? "Đang dùng"
-              : "Đã đồng ý, chưa có tài khoản"}
-        </Fact>
-        {(episode?.is_closing || episode?.hospitalized_at) && (
-          <Fact label="Đợt điều trị">
-            {episode.is_closing ? "Sắp đóng" : "Đang nằm viện"}
-          </Fact>
-        )}
-      </dl>
+      <PatientFacts patient={patient} detail={detail.data} />
       <FormError error={goOn.error ?? flag.error} />
       <DialogFooter className="sm:flex-wrap">
         {nodes.includes("patients.update") && (
