@@ -22,13 +22,16 @@ type fakes struct {
 	UsableFiles     []uuid.UUID
 	Purposes        map[uuid.UUID][]care.Purpose
 	Links           map[int64][]care.CaregiverLink
+	AIModel         string
+	AIAnswer        func(context.Context, care.SuggestionRequest) ([]care.SuggestedExercise, error)
+	AIRequests      []care.SuggestionRequest
 }
 
 func (f *fakes) ports() care.Ports {
 	return care.Ports{
 		Caregivers: fakeCaregivers{f}, Consents: fakeConsents{f}, DecisionMakers: fakeDecisionMakers{f},
 		ExerciseFits: fakeExerciseFits{f}, Files: fakeFiles{f}, Shifts: shifts.Calendar{},
-		DaysOff: care.WeeklyDaysOff{},
+		DaysOff: care.WeeklyDaysOff{}, Suggester: fakeSuggester{f},
 	}
 }
 
@@ -38,6 +41,7 @@ type (
 	fakeDecisionMakers struct{ *fakes }
 	fakeExerciseFits   struct{ *fakes }
 	fakeFiles          struct{ *fakes }
+	fakeSuggester      struct{ *fakes }
 )
 
 func (f fakeCaregivers) WhoMaySee(_ context.Context, _ *ent.Client, id uuid.UUID, group care.Group) ([]int64, error) {
@@ -96,4 +100,14 @@ func (f fakeExerciseFits) For(context.Context, *ent.Client, uuid.UUID) (map[uuid
 
 func (f fakeFiles) IsUsable(_ context.Context, _ *ent.Client, id uuid.UUID, _ string, _ int64) (bool, error) {
 	return slices.Contains(f.UsableFiles, id), nil
+}
+
+func (f fakeSuggester) Model() string { return f.AIModel }
+
+func (f fakeSuggester) Suggest(ctx context.Context, request care.SuggestionRequest) ([]care.SuggestedExercise, error) {
+	f.AIRequests = append(f.AIRequests, request)
+	if f.AIAnswer == nil {
+		return nil, nil
+	}
+	return f.AIAnswer(ctx, request)
 }

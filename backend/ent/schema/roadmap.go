@@ -263,6 +263,11 @@ type GroupedExercise struct {
 	HasOrderBasis   bool        `json:"has_order_basis" doc:"False when the guideline doesn't place it among the others"`
 }
 
+type DroppedSuggestion struct {
+	Name   string `json:"name"`
+	Reason string `json:"reason" enum:"not_offered,repeated,no_citation,too_many"`
+}
+
 // RoadmapChange is one exercise a therapist wants changed. The note is free text; the doctor writes the dose.
 type RoadmapChange struct {
 	Action      string    `json:"action" enum:"add,remove,reduce_dose,change"`
