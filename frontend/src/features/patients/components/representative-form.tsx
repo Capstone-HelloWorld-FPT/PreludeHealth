@@ -6,6 +6,7 @@ import { DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import {
+  RequiredNote,
   FormError,
   GroupNote,
   Labelled,
@@ -145,6 +146,7 @@ function Fields({
           />
         </Labelled>
         <FormError error={stop.error} />
+        <RequiredNote />
         <DialogFooter>
           <Button type="submit" disabled={isPending}>
             Kết thúc vai trò
@@ -362,6 +364,7 @@ function Fields({
         Đã xác nhận đồng ý làm người đại diện
       </TickField>
       <FormError error={upload.error ?? save.error} />
+      <RequiredNote />
       <DialogFooter>
         <Button type="submit" disabled={isPending}>
           Lưu người đại diện

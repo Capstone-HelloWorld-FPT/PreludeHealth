@@ -5,6 +5,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
+  RequiredNote,
   BackLink,
   Fact,
   FormError,
@@ -244,6 +245,7 @@ function ScoreForm({
           Lưu điểm sẽ hoàn tất chỉ định này. Điểm đã lưu không sửa được.
         </p>
         <FormError error={save.error} />
+        <RequiredNote />
         <div className="flex justify-end">
           <Button type="submit" disabled={save.isPending}>
             Lưu điểm

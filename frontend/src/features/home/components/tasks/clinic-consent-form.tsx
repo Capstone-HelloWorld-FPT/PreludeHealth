@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { homeQueries, useChange, useUploadAdvanceWish } from "../../api/home"
 import type { DialogTask } from "../../types"
 import { Labelled } from "../labelled"
+import { RequiredNote } from "../required-note"
 import { Exercise } from "./draft-decision"
 import { DecisionFooter, FormError, Loaded, TextField } from "./parts"
 
@@ -76,6 +77,7 @@ export function ClinicConsentForm({
         />
       </Labelled>
       <FormError error={upload.error ?? decide.error} />
+      <RequiredNote />
       <DecisionFooter
         accept="Đồng ý"
         reason={reason}

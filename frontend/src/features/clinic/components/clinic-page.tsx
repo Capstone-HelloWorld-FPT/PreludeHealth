@@ -13,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import {
+  RequiredNote,
   FormError,
   Group,
   Labelled,
@@ -202,6 +203,7 @@ function SettingDialog({
             </Labelled>
           )}
           <FormError error={save.error} />
+          <RequiredNote />
           <DialogFooter>
             <Button type="submit" disabled={save.isPending}>
               Lưu

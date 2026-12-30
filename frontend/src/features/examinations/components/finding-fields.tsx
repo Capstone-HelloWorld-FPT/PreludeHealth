@@ -105,6 +105,7 @@ function FindingField(props: FieldProps) {
       {place === "regions" && isYes && (
         <FieldCheck
           role="group"
+          data-required={!isRare || undefined}
           aria-label={`${label}: chọn mọi vùng bị`}
           error="Hãy chọn ít nhất một vùng."
           className="flex flex-wrap gap-x-4 gap-y-2 rounded-lg px-3 pt-1 pb-2 text-sm has-aria-invalid:ring-1 has-aria-invalid:ring-destructive"

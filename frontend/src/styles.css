@@ -160,3 +160,18 @@
 @utility bg-lagoon-wash {
   background: var(--lagoon) url("./assets/lagoon-wash.svg") center / cover;
 }
+
+:is(form, [role="dialog"]):has([data-required-note])
+  :is(
+    [data-field]:has(:required) > label,
+    [data-field]:is([role="radiogroup"], [role="group"]):has(:required)
+      > span:first-child,
+    [data-field][data-required] > span:first-child
+  )::after {
+  content: " *" / "";
+  color: var(--destructive);
+}
+
+:is(form, [role="dialog"]):not(:has(:required)) [data-required-note] {
+  display: none;
+}

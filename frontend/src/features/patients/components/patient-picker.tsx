@@ -54,6 +54,7 @@ export function PatientPicker({
           id={id}
           ref={(input) => input?.setCustomValidity(error ? "unchosen" : "")}
           type="search"
+          required={Boolean(error)}
           placeholder="Tên hoặc số điện thoại"
           value={search}
           onChange={(event) => setSearch(event.target.value)}

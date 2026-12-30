@@ -1,3 +1,5 @@
+import { SparklesIcon } from "lucide-react"
+
 import { Badge } from "@/components/ui/badge"
 
 import type { DroppedSuggestion } from "../types"
@@ -12,7 +14,10 @@ const droppedReasons: Record<DroppedSuggestion["reason"], string> = {
 export function AiSuggestion({ reason }: { reason?: string }) {
   return (
     <p className="text-sm">
-      <Badge variant="secondary">AI gợi ý</Badge>
+      <Badge className="bg-accent text-accent-foreground">
+        <SparklesIcon aria-hidden data-icon="inline-start" />
+        AI gợi ý
+      </Badge>
       {reason && <span className="ml-2 text-muted-foreground">{reason}</span>}
     </p>
   )

@@ -7,6 +7,7 @@ import { DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import {
+  RequiredNote,
   Choice,
   FormError,
   Labelled,
@@ -166,6 +167,7 @@ export function DataRequestForm({
           Đã kiểm giấy tờ của người yêu cầu
         </TickField>
         <FormError error={record.error} />
+        <RequiredNote />
         <DialogFooter>
           <Button type="submit" disabled={record.isPending}>
             Lưu yêu cầu

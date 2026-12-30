@@ -115,8 +115,10 @@ export function OrderDetails({
         )}
         {score && (
           <Fact label="Kết quả">
-            Barthel {score.barthel} trên 100
-            {score.fim !== null && ` · FIM ${score.fim} trên 126`}
+            <span className="block">Barthel {score.barthel} trên 100</span>
+            {score.fim !== null && (
+              <span className="block">FIM {score.fim} trên 126</span>
+            )}
           </Fact>
         )}
       </dl>

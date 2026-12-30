@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { DialogFooter } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 import {
+  RequiredNote,
   FormError,
   TextField,
   useChange,
@@ -94,6 +95,7 @@ export function SendComplaintDialog({
           answerWorkingDays={answerWorkingDays}
         />
         <FormError error={send.error} />
+        <RequiredNote />
         <DialogFooter>
           <Button type="submit" disabled={send.isPending}>
             Gửi khiếu nại

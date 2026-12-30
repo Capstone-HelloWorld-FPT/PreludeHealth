@@ -6,6 +6,7 @@ import { DialogFooter } from "@/components/ui/dialog"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { cn } from "@/lib/utils"
 import {
+  RequiredNote,
   FormError,
   Labelled,
   useChange,
@@ -106,6 +107,7 @@ export function SendDataRequestDialog({
           }
         />
         <FormError error={send.error} />
+        <RequiredNote />
         <DialogFooter>
           <Button type="submit" disabled={send.isPending}>
             Gửi yêu cầu

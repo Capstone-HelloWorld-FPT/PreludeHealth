@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dialog"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import {
+  RequiredNote,
   Fact,
   FormError,
   Group,
@@ -271,6 +272,7 @@ function CloseDialog({
             onChange={setSummary}
           />
           <FormError error={save.error} />
+          <RequiredNote />
           <DialogFooter>
             <Button
               type="submit"

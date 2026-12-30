@@ -6,6 +6,7 @@ import { DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import {
+  RequiredNote,
   Choice,
   FormError,
   Labelled,
@@ -162,6 +163,7 @@ export function ComplaintForm({
           onChange={setAcknowledged}
         />
         <FormError error={record.error} />
+        <RequiredNote />
         <DialogFooter>
           <Button type="submit" disabled={record.isPending}>
             Lưu khiếu nại

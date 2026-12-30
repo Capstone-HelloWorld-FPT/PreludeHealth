@@ -13,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import {
+  RequiredNote,
   Choice,
   FormError,
   Labelled,
@@ -62,6 +63,7 @@ export function FormDialog({
         >
           {children}
           <FormError error={error} />
+          <RequiredNote />
           <DialogFooter>
             <Button type="submit" disabled={isDisabled}>
               {submit}

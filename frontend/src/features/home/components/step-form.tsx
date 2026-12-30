@@ -12,6 +12,7 @@ import type { ToldNews } from "../told-notes"
 import type { ToldVia } from "../types"
 import { Choice } from "./choice"
 import { GroupNote } from "./group"
+import { RequiredNote } from "./required-note"
 import { FormError } from "./tasks/parts"
 
 export const popupFields =
@@ -38,6 +39,7 @@ export function StepForm({
     <form className={cn("space-y-3", popupFields)} noValidate onSubmit={send}>
       {children}
       <FormError error={error} />
+      <RequiredNote />
       <DialogFooter>
         <Button type="submit" disabled={isDisabled}>
           {submit}

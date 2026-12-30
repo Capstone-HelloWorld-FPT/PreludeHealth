@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import {
+  RequiredNote,
   AiSuggestion,
   FormError,
   GroupNote,
@@ -392,6 +393,7 @@ function Exercises({
       )}
       <div className="mt-4 space-y-4 px-3">
         <FormError error={save.error ?? sources.error} />
+        <RequiredNote />
         <div className="flex flex-wrap justify-end gap-2">
           <Button
             variant="outline"

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import {
+  RequiredNote,
   BackButton,
   Choice,
   FieldCheck,
@@ -446,6 +447,7 @@ export function ExaminationForm({
 
       <div className="mt-6 space-y-4 px-3">
         <FormError error={upload.error ?? save.error ?? saveToAssess.error} />
+        <RequiredNote />
         <div className="flex flex-wrap justify-end gap-2">
           {onSavedToAssess && (
             // Not a submit button: the first one of a form is what the Enter key presses.

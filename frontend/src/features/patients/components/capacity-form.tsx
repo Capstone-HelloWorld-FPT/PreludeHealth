@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 
 import { Button } from "@/components/ui/button"
 import {
+  RequiredNote,
   BackButton,
   Choice,
   FormError,
@@ -80,6 +81,7 @@ export function CapacityForm({
             <GroupNote>Lễ tân sẽ được giao việc tìm người đại diện.</GroupNote>
           )}
           <FormError error={save.error} />
+          <RequiredNote />
           <div className="flex flex-wrap justify-end gap-2 px-3">
             {onEmergency && (
               <Button
