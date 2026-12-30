@@ -13,20 +13,20 @@ export function ComplaintDetails({
 }) {
   return (
     <dl className="grid grid-cols-2 gap-3">
-      <Fact label="Người gửi">
+      <Fact label="Người gửi khiếu nại">
         {[details.sender_name, details.sender_phone].filter(Boolean).join(", ")}
       </Fact>
       {details.patient && (
         <Fact label="Người bệnh liên quan">{details.patient.full_name}</Fact>
       )}
       {details.is_about_head && (
-        <Fact label="Liên quan tới Trưởng khoa">Có</Fact>
+        <Fact label="Khiếu nại về chính Trưởng khoa">Có</Fact>
       )}
       <div className="col-span-2">
-        <Fact label="Nội dung">{details.content}</Fact>
+        <Fact label="Nội dung khiếu nại">{details.content}</Fact>
       </div>
       {details.acknowledged_at && (
-        <Fact label="Đã báo người gửi">
+        <Fact label="Đã báo cho người gửi là phòng khám đã nhận">
           {told(details.acknowledged_at, details.acknowledged_via)}
         </Fact>
       )}
@@ -37,7 +37,7 @@ export function ComplaintDetails({
       )}
       {details.reroute_reason && (
         <div className="col-span-2">
-          <Fact label="Lý do chuyển loại">{details.reroute_reason}</Fact>
+          <Fact label="Lý do đổi loại khiếu nại">{details.reroute_reason}</Fact>
         </div>
       )}
       {details.answer && (

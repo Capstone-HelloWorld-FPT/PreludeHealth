@@ -19,9 +19,9 @@ export function CategoryFields({
   onAboutHead: (aboutHead: YesNo) => void
 }) {
   return (
-    <div>
+    <div className="space-y-2">
       <Choice
-        label="Loại"
+        label="Loại khiếu nại"
         required
         options={complaintCategoryLabels}
         value={category}
@@ -32,12 +32,16 @@ export function CategoryFields({
         tục, chi phí và cách đón tiếp.
       </p>
       <Choice
-        label="Khiếu nại này có liên quan tới Trưởng khoa không?"
+        label="Đây có phải khiếu nại về chính Trưởng khoa không?"
         required
         options={yesNoLabels}
         value={aboutHead}
         onChange={onAboutHead}
       />
+      <p className="px-3 text-xs text-muted-foreground">
+        Nếu có, Trưởng khoa không đọc được khiếu nại này và người khác sẽ trả
+        lời.
+      </p>
     </div>
   )
 }
@@ -47,8 +51,8 @@ export function CalendarNote({ calendar }: { calendar?: Calendar }) {
   return (
     <GroupNote>
       {calendar === "none"
-        ? "Hạn chưa trừ ngày nghỉ."
-        : "Hạn đang tính theo ngày nghỉ mẫu."}
+        ? "Các hạn ở đây chưa trừ ngày nghỉ của phòng khám."
+        : "Các hạn ở đây tính theo lịch nghỉ mẫu, chưa phải lịch nghỉ thật của phòng khám."}
     </GroupNote>
   )
 }

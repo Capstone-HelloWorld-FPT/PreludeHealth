@@ -5,7 +5,7 @@ import {
   createRoute,
   createRouter,
 } from "@tanstack/react-router"
-import { screen, waitFor, within } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { expect, it } from "vitest"
 
@@ -13,6 +13,7 @@ import type { Complaint } from "@/features/home"
 import { stubApi } from "@/test/api"
 import { renderWithClient } from "@/test/render"
 
+import { ComplaintProgress } from "./complaint-progress"
 import { ComplaintsPage } from "./complaints-page"
 import { MyComplaints } from "./my-complaints"
 
@@ -119,7 +120,7 @@ it("shows only the deadlines of a complaint that somebody else answers", async (
   ).toBeInTheDocument()
   expect(within(dialog).queryByText("Người gửi")).not.toBeInTheDocument()
   expect(
-    within(dialog).queryByRole("button", { name: "Trả lời" })
+    within(dialog).queryByRole("button", { name: "Trả lời khiếu nại" })
   ).not.toBeInTheDocument()
 })
 
@@ -127,7 +128,9 @@ it("lets only the reception record a complaint", async () => {
   open("complaints.manage", reduced)
 
   await screen.findByRole("button", { name: /Chuyên môn/ })
-  expect(screen.getByText("Hạn chưa trừ ngày nghỉ.")).toBeInTheDocument()
+  expect(
+    screen.getByText("Các hạn ở đây chưa trừ ngày nghỉ của phòng khám.")
+  ).toBeInTheDocument()
   expect(
     screen.queryByRole("button", { name: "Ghi khiếu nại" })
   ).not.toBeInTheDocument()
@@ -146,7 +149,7 @@ it("warns who gets to read a clinical complaint before it is moved", async () =>
   const dialog = await openFirst()
   expect(await within(dialog).findByText(details.content)).toBeInTheDocument()
   await userEvent.click(
-    within(dialog).getByRole("button", { name: "Chuyển loại" })
+    within(dialog).getByRole("button", { name: "Đổi loại khiếu nại" })
   )
   const warning = /lễ tân và người theo dõi khiếu nại đọc được nội dung/
   expect(within(dialog).queryByText(warning)).not.toBeInTheDocument()
@@ -155,8 +158,13 @@ it("warns who gets to read a clinical complaint before it is moved", async () =>
     within(dialog).getByRole("radio", { name: "Hành chính" })
   )
   expect(within(dialog).getByText(warning)).toBeInTheDocument()
-  await userEvent.type(within(dialog).getByLabelText("Lý do"), "About a fee")
-  await userEvent.click(within(dialog).getByRole("button", { name: "Chuyển" }))
+  await userEvent.type(
+    within(dialog).getByLabelText("Lý do đổi loại"),
+    "About a fee"
+  )
+  await userEvent.click(
+    within(dialog).getByRole("button", { name: "Đổi loại" })
+  )
 
   await waitFor(() => expect(api.count(ROUTE)).toBe(1))
   expect(api.requests.find(({ route }) => route === ROUTE)?.body).toEqual({
@@ -174,7 +182,7 @@ it("asks a sender whether it is about the head before sending", async () => {
     await screen.findByRole("button", { name: "Gửi khiếu nại" })
   )
   const dialog = await screen.findByRole("dialog")
-  const send = within(dialog).getByRole("button", { name: "Gửi" })
+  const send = within(dialog).getByRole("button", { name: "Gửi khiếu nại" })
   await userEvent.click(
     within(dialog).getByRole("radio", { name: "Chuyên môn" })
   )
@@ -204,7 +212,39 @@ it("shows a sender the answer to their complaint", async () => {
   stubApi({ [MINE]: pageOf(answered) })
   renderWithClient(<MyComplaints />)
 
-  expect(
-    await screen.findByText("We will plan longer sessions")
-  ).toBeInTheDocument()
+  await userEvent.click(
+    await screen.findByRole("button", { name: /Bấm để đọc câu trả lời/ })
+  )
+
+  const dialog = within(await screen.findByRole("dialog"))
+  expect(dialog.getByText("We will plan longer sessions")).toBeInTheDocument()
+  expect(dialog.getByText("Đã trả lời")).toBeInTheDocument()
+})
+
+it.each([
+  ["received", false, "Chờ phòng khám xác nhận", /^Chậm nhất/],
+  ["acknowledged", false, "Đang xử lý", /^Chậm nhất/],
+  ["acknowledged", true, "Đang xử lý", /^Đã quá hạn/],
+] as const)(
+  "shows where a complaint stands when it is %s and overdue is %s",
+  (status, isOverdue, step, note) => {
+    const complaint = { ...reduced, status, is_overdue: isOverdue }
+
+    render(<ComplaintProgress complaint={complaint} />)
+
+    const current = screen
+      .getAllByRole("listitem")
+      .filter((item) => item.getAttribute("aria-current") === "step")
+    expect(current).toHaveLength(1)
+    expect(within(current[0]).getByText(step)).toBeInTheDocument()
+    expect(within(current[0]).getByText(note)).toBeInTheDocument()
+  }
+)
+
+it("has no step left once a complaint is answered", () => {
+  render(<ComplaintProgress complaint={{ ...reduced, status: "answered" }} />)
+
+  const steps = screen.getAllByRole("listitem")
+  expect(steps).toHaveLength(4)
+  expect(screen.getAllByText("Đã xong")).toHaveLength(4)
 })

@@ -70,7 +70,7 @@ export function SendComplaintDialog({ onClose }: { onClose: () => void }) {
           <FormError error={send.error} />
           <DialogFooter>
             <Button type="submit" disabled={send.isPending || !isComplete}>
-              Gửi
+              Gửi khiếu nại
             </Button>
           </DialogFooter>
         </form>

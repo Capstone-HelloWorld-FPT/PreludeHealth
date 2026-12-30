@@ -15,7 +15,6 @@ import {
   Fact,
   Loaded,
   complaintCategoryLabels,
-  complaintStatusLabels,
   formatShortDay,
 } from "@/features/home"
 import type { Complaint, ComplaintAction } from "@/features/home"
@@ -23,18 +22,19 @@ import type { Complaint, ComplaintAction } from "@/features/home"
 import { complaintQueries } from "../api/complaints"
 import { ActionForm } from "./complaint-actions"
 import { ComplaintDetails } from "./complaint-details"
+import { ComplaintProgress } from "./complaint-progress"
 
 const channelLabels: Record<Complaint["channel"], string> = {
-  app: "Ứng dụng",
+  app: "Trong ứng dụng",
   counter: "Tại quầy",
   phone: "Điện thoại",
 }
 
 const actionLabels: Record<ComplaintAction, string> = {
-  acknowledge: "Báo đã nhận",
-  answer: "Trả lời",
-  reroute: "Chuyển loại",
-  extend: "Gia hạn",
+  acknowledge: "Ghi đã báo người gửi",
+  answer: "Trả lời khiếu nại",
+  reroute: "Đổi loại khiếu nại",
+  extend: "Hẹn ngày trả lời mới",
 }
 
 export function ComplaintDialog({
@@ -50,10 +50,10 @@ export function ComplaintDialog({
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader className="pr-8">
-          <DialogTitle className="text-lg">Khiếu nại</DialogTitle>
+          <DialogTitle className="text-lg">Chi tiết khiếu nại</DialogTitle>
           <DialogDescription>
             {query.data &&
-              `${complaintCategoryLabels[query.data.category]}, nhận ngày ${formatShortDay(query.data.received_on)}`}
+              `Khiếu nại ${complaintCategoryLabels[query.data.category].toLowerCase()}, phòng khám nhận ngày ${formatShortDay(query.data.received_on)}`}
           </DialogDescription>
         </DialogHeader>
         <Loaded query={query}>
@@ -78,22 +78,19 @@ function OpenedComplaint({
 
   return (
     <>
+      <ComplaintProgress complaint={complaint} />
       <dl className="grid grid-cols-2 gap-3">
-        <Fact label="Trạng thái">
-          {complaintStatusLabels[complaint.status]}
-          {complaint.is_overdue && (
-            <span className="text-destructive"> · Quá hạn</span>
-          )}
-        </Fact>
-        <Fact label="Kênh">{channelLabels[complaint.channel]}</Fact>
-        <Fact label="Hạn báo đã nhận">
-          {formatShortDay(complaint.ack_due_on)}
-        </Fact>
+        <Fact label="Nhận qua">{channelLabels[complaint.channel]}</Fact>
+        {complaint.status === "received" && (
+          <Fact label="Hạn báo cho người gửi là đã nhận">
+            {formatShortDay(complaint.ack_due_on)}
+          </Fact>
+        )}
         <Fact label="Hạn trả lời">
           {formatShortDay(complaint.answer_due_on)}
         </Fact>
         {extended_due_on && (
-          <Fact label="Hạn mới">{formatShortDay(extended_due_on)}</Fact>
+          <Fact label="Hạn trả lời mới">{formatShortDay(extended_due_on)}</Fact>
         )}
       </dl>
       {details ? (

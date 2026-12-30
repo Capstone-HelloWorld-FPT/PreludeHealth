@@ -73,17 +73,18 @@ export function ComplaintForm({
         <DialogHeader className="pr-8">
           <DialogTitle className="text-lg">Ghi khiếu nại</DialogTitle>
           <DialogDescription>
-            Loại đã chọn quyết định ai đọc được nội dung.
+            Trưởng khoa trả lời khiếu nại chuyên môn. Quản trị trả lời khiếu nại
+            hành chính.
           </DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={submit}>
           <Choice
-            label="Nhận qua"
+            label="Nhận khiếu nại qua"
             options={{ counter: "Tại quầy", phone: "Điện thoại" }}
             value={channel}
             onChange={setChannel}
           />
-          <Labelled label="Ngày nhận" htmlFor={dayId}>
+          <Labelled label="Ngày nhận khiếu nại" htmlFor={dayId}>
             <Input
               id={dayId}
               type="date"
@@ -100,7 +101,7 @@ export function ComplaintForm({
             onAboutHead={setAboutHead}
           />
           <div className="grid gap-3 sm:grid-cols-2">
-            <Labelled label="Họ tên người gửi" htmlFor={nameId}>
+            <Labelled label="Họ tên người khiếu nại" htmlFor={nameId}>
               <Input
                 id={nameId}
                 required
@@ -109,7 +110,10 @@ export function ComplaintForm({
                 onChange={(event) => setName(event.target.value)}
               />
             </Labelled>
-            <Labelled label="Số điện thoại (nếu có)" htmlFor={phoneId}>
+            <Labelled
+              label="Số điện thoại người khiếu nại (nếu có)"
+              htmlFor={phoneId}
+            >
               <Input
                 id={phoneId}
                 type="tel"
@@ -133,7 +137,7 @@ export function ComplaintForm({
             onChange={setContent}
           />
           <Choice
-            label="Đã báo người gửi là phòng khám đã nhận?"
+            label="Đã báo cho người khiếu nại là phòng khám đã nhận chưa?"
             options={yesNoLabels}
             value={acknowledged}
             onChange={setAcknowledged}
@@ -141,7 +145,7 @@ export function ComplaintForm({
           <FormError error={record.error} />
           <DialogFooter>
             <Button type="submit" disabled={record.isPending || !isComplete}>
-              Ghi nhận
+              Lưu khiếu nại
             </Button>
           </DialogFooter>
         </form>

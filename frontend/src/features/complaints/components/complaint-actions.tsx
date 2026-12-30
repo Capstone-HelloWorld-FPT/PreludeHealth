@@ -62,12 +62,12 @@ function AcknowledgeForm(props: StepProps) {
     <StepForm
       error={step.error}
       isDisabled={step.isPending}
-      submit="Ghi đã báo"
+      submit="Lưu"
       onBack={props.onBack}
       onSubmit={() => step.send({ told_via: toldVia })}
     >
       <Choice
-        label="Đã báo người gửi qua"
+        label="Đã báo cho người gửi là phòng khám đã nhận, qua"
         options={{ phone: "Điện thoại", paper: "Bằng giấy" }}
         value={toldVia}
         onChange={setToldVia}
@@ -135,7 +135,7 @@ function ExtendForm(props: StepProps) {
     <StepForm
       error={step.error}
       isDisabled={step.isPending || !reason.trim() || !newDueOn}
-      submit="Gia hạn"
+      submit="Lưu ngày hẹn mới"
       onBack={props.onBack}
       onSubmit={() =>
         step.send({ reason, new_due_on: newDueOn, told_via: toldVia.value })
@@ -152,7 +152,7 @@ function ExtendForm(props: StepProps) {
         />
       </Labelled>
       <TextField
-        label="Lý do"
+        label="Lý do chưa trả lời kịp"
         hint="Người gửi đọc được lý do này."
         required
         value={reason}

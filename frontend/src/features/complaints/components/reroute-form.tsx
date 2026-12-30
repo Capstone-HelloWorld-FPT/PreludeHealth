@@ -12,7 +12,7 @@ import type { YesNo } from "./shared"
 export function RerouteForm(props: StepProps) {
   const { complaint } = props
   const wasAboutHead = complaint.details?.is_about_head ?? false
-  const step = useStep(props, "routing", "Đã chuyển khiếu nại.")
+  const step = useStep(props, "routing", "Đã đổi loại khiếu nại.")
   const [category, setCategory] = useState<ComplaintCategory>(
     complaint.category
   )
@@ -30,7 +30,7 @@ export function RerouteForm(props: StepProps) {
     <StepForm
       error={step.error}
       isDisabled={step.isPending || isUnchanged || !reason.trim()}
-      submit="Chuyển"
+      submit="Đổi loại"
       onBack={props.onBack}
       onSubmit={() =>
         step.send({ category, is_about_head: isAboutHead, reason })
@@ -42,13 +42,18 @@ export function RerouteForm(props: StepProps) {
         onCategory={setCategory}
         onAboutHead={setAboutHead}
       />
-      <TextField label="Lý do" required value={reason} onChange={setReason} />
+      <TextField
+        label="Lý do đổi loại"
+        required
+        value={reason}
+        onChange={setReason}
+      />
       {(opensToDesk || opensToHead) && (
         <Alert variant="destructive">
           <AlertDescription>
             {opensToDesk
-              ? "Sau khi chuyển, lễ tân và người theo dõi khiếu nại đọc được nội dung."
-              : "Sau khi chuyển, Trưởng khoa đọc được nội dung."}
+              ? "Sau khi đổi, lễ tân và người theo dõi khiếu nại đọc được nội dung."
+              : "Sau khi đổi, Trưởng khoa đọc được nội dung."}
           </AlertDescription>
         </Alert>
       )}
