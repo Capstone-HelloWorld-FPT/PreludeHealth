@@ -6,7 +6,6 @@ import type { Patient } from "@/features/patients"
 
 import { examinationQueries } from "../api/examinations"
 
-/** What the reader is to this patient: their main doctor, or covering today. */
 export function useTreatingDoctor(
   patient: Patient,
   access: Access,

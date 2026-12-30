@@ -223,7 +223,7 @@ export function QuestionsSection({
       <div className="px-3 py-2 text-sm text-muted-foreground">
         <p>
           {answered === 0
-            ? "Lần khám này mới ghi chẩn đoán, chưa trả lời câu hỏi khám nào."
+            ? "Lần khám này chưa trả lời câu hỏi khám nào."
             : `Đã trả lời ${answered} trên ${all.length} câu.`}
         </p>
         {answered < all.length && (

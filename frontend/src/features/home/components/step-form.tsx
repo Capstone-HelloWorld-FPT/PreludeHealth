@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { DialogFooter } from "@/components/ui/dialog"
 
 import { errorMessage } from "../api/home"
+import { checkFields } from "../field-check"
 import { toldNote } from "../told-notes"
 import type { ToldNews } from "../told-notes"
 import type { ToldVia } from "../types"
@@ -25,12 +26,12 @@ export function StepForm({
   onSubmit: () => void
   children: ReactNode
 }) {
-  const send = (event: FormEvent) => {
+  const send = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    onSubmit()
+    if (checkFields(event.currentTarget.elements)) onSubmit()
   }
   return (
-    <form className="space-y-3" onSubmit={send}>
+    <form className="space-y-3" noValidate onSubmit={send}>
       {children}
       <FormError error={error} />
       <DialogFooter>

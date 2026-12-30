@@ -8,16 +8,11 @@ import {
   TextField,
   useChange,
   ScrollingDialog,
+  checkFields,
 } from "@/features/home"
 import type { ComplaintCategory } from "@/features/home"
 
-import {
-  AnswerWishFields,
-  answerNotes,
-  isWishComplete,
-  noWish,
-  wishBody,
-} from "./answer-wish"
+import { AnswerWishFields, answerNotes, noWish, wishBody } from "./answer-wish"
 import { BeforeSending } from "./before-sending"
 import { CategoryFields } from "./shared"
 import type { YesNo } from "./shared"
@@ -40,11 +35,9 @@ export function SendComplaintDialog({
     success: "Phòng khám đã nhận khiếu nại của bạn.",
     onDone: onClose,
   })
-  const isComplete =
-    category && aboutHead && content.trim() && isWishComplete(wish, knownPhone)
-
-  const submit = (event: FormEvent) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (!checkFields(event.currentTarget.elements)) return
     send.mutate({
       method: "POST",
       path: "/api/me/complaints",
@@ -66,7 +59,7 @@ export function SendComplaintDialog({
       }
       onClose={onClose}
     >
-      <form className="space-y-4" onSubmit={submit}>
+      <form className="space-y-4" noValidate onSubmit={submit}>
         <CategoryFields
           category={category}
           aboutHead={aboutHead}
@@ -76,6 +69,7 @@ export function SendComplaintDialog({
         <TextField
           label="Nội dung khiếu nại"
           required
+          error="Hãy nhập nội dung khiếu nại."
           value={content}
           onChange={setContent}
         />
@@ -95,7 +89,7 @@ export function SendComplaintDialog({
         />
         <FormError error={send.error} />
         <DialogFooter>
-          <Button type="submit" disabled={send.isPending || !isComplete}>
+          <Button type="submit" disabled={send.isPending}>
             Gửi khiếu nại
           </Button>
         </DialogFooter>

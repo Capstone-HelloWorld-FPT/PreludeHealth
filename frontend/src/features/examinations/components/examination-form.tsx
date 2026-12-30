@@ -204,10 +204,11 @@ export function ExaminationForm({
       if (checkFields(fields)) submit({ isToAssess: true })
       return
     }
-    const needed = [
-      form.elements.namedItem("diagnosis"),
-      form.elements.namedItem("new-stroke"),
-    ]
+    const needed = fields.filter((element) => {
+      const { name, validity } = element as HTMLInputElement
+      const isSentWrong = !validity.valid && !validity.valueMissing
+      return name === "diagnosis" || name === "new-stroke" || isSentWrong
+    })
     if (checkFields(needed)) {
       submit({ isToAssess: true, isDiagnosisOnly: true })
     }

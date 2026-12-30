@@ -91,7 +91,7 @@ function AcknowledgeForm(props: StepProps) {
   return (
     <StepForm
       error={step.error}
-      isDisabled={step.isPending || (!!request.details && !plan.trim())}
+      isDisabled={step.isPending}
       submit="Lưu cách xử lý"
       onSubmit={() =>
         step.send({
@@ -107,6 +107,7 @@ function AcknowledgeForm(props: StepProps) {
           label="Phòng khám sẽ xử lý yêu cầu này thế nào?"
           hint="Người yêu cầu đọc được."
           required
+          error="Hãy ghi phòng khám sẽ xử lý thế nào."
           value={plan}
           onChange={setPlan}
         />
@@ -154,7 +155,7 @@ function ExtendForm(props: StepProps) {
   return (
     <StepForm
       error={step.error}
-      isDisabled={step.isPending || !reason.trim() || !newDueOn}
+      isDisabled={step.isPending}
       submit="Lưu ngày hẹn mới"
       onSubmit={() =>
         step.send({ reason, new_due_on: newDueOn, told_via: toldVia.value })
@@ -164,6 +165,7 @@ function ExtendForm(props: StepProps) {
         label="Ngày làm xong mới"
         htmlFor={dateId}
         hint="Mỗi yêu cầu chỉ được hẹn lại một lần."
+        error="Hãy chọn một ngày sau hạn hiện tại, trong khoảng lịch cho phép."
       >
         <Input
           id={dateId}
@@ -179,6 +181,7 @@ function ExtendForm(props: StepProps) {
         label="Lý do chưa làm xong kịp"
         hint="Người yêu cầu đọc được lý do này."
         required
+        error="Hãy nhập lý do chưa làm xong kịp."
         value={reason}
         onChange={setReason}
       />
@@ -209,7 +212,7 @@ function AnswerForm(props: StepProps) {
   return (
     <StepForm
       error={step.error}
-      isDisabled={step.isPending || !outcome || !answer.trim()}
+      isDisabled={step.isPending}
       submit="Gửi câu trả lời"
       onSubmit={() =>
         step.send({
@@ -223,6 +226,8 @@ function AnswerForm(props: StepProps) {
       <Choice
         label="Kết quả"
         required
+        name="outcome"
+        error="Hãy chọn kết quả."
         options={outcomes}
         value={outcome}
         onChange={setOutcome}
@@ -237,6 +242,7 @@ function AnswerForm(props: StepProps) {
         label="Câu trả lời"
         hint="Câu trả lời đã gửi thì không sửa được."
         required
+        error="Hãy nhập câu trả lời."
         value={answer}
         onChange={setAnswer}
       />

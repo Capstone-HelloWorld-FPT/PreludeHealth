@@ -14,7 +14,6 @@ function mark(field: Element, errorId: string, isWrong: boolean) {
   else field.removeAttribute("aria-invalid")
 }
 
-/** Marks a field red from when the form is checked until it is right. */
 export function useFieldCheck(error?: string) {
   const errorId = useId()
   const [isWrong, setIsWrong] = useState(false)
@@ -46,7 +45,6 @@ export function useFieldCheck(error?: string) {
   }
 }
 
-/** Marks every wrong field and goes to the first. True when nothing is wrong. */
 export function checkFields(fields: Iterable<Element | RadioNodeList | null>) {
   const wrong = [...fields]
     .flatMap((field) =>

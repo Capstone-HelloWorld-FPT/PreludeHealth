@@ -34,6 +34,8 @@ export function CategoryFields({
       <Choice
         label="Loại khiếu nại"
         required
+        name="category"
+        error="Hãy chọn loại khiếu nại."
         isStacked
         options={categoryDescriptions}
         value={category}
@@ -45,6 +47,8 @@ export function CategoryFields({
       <Choice
         label="Đây có phải khiếu nại về chính Trưởng khoa không?"
         required
+        name="about-head"
+        error="Hãy chọn Có hoặc Không."
         options={yesNoLabels}
         value={aboutHead}
         onChange={onAboutHead}

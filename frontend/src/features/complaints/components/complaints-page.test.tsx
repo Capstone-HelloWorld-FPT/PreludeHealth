@@ -327,7 +327,11 @@ it("asks why when the answer goes another way than the sender chose", async () =
   ).toBeInTheDocument()
   await userEvent.type(within(dialog).getByLabelText("Câu trả lời"), "Reply")
   const send = within(dialog).getByRole("button", { name: "Gửi câu trả lời" })
-  expect(send).toBeDisabled()
+  await userEvent.click(send)
+  expect(
+    within(dialog).getByLabelText(/Vì sao không trả lời/)
+  ).toHaveAccessibleDescription(/Hãy nhập lý do\./)
+  expect(api.count(route)).toBe(0)
   await userEvent.type(
     within(dialog).getByLabelText(/Vì sao không trả lời/),
     "No letter needed"

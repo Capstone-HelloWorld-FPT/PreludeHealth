@@ -2,7 +2,6 @@ import { useId, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
@@ -11,7 +10,9 @@ import {
   GroupNote,
   Labelled,
   Loaded,
+  TickField,
   ageOf,
+  checkFields,
   clinicToday,
   useChange,
 } from "@/features/home"
@@ -118,8 +119,10 @@ function Fields({
     return (
       <form
         className="space-y-4"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault()
+          if (!checkFields(event.currentTarget.elements)) return
           stop.mutate({
             method: "PUT",
             path: `/api/representatives/${current.id}/ending`,
@@ -130,18 +133,20 @@ function Fields({
         <Labelled
           label={`Lý do kết thúc vai trò của ${current.full_name} (người đại diện)`}
           htmlFor={`${id}-stop`}
+          error="Hãy nhập lý do kết thúc."
         >
           <Input
             id={`${id}-stop`}
             value={stopReason}
             onChange={(event) => setStopReason(event.target.value)}
             required
+            pattern=".*\S.*"
             maxLength={1000}
           />
         </Labelled>
         <FormError error={stop.error} />
         <DialogFooter>
-          <Button type="submit" disabled={isPending || !stopReason.trim()}>
+          <Button type="submit" disabled={isPending}>
             Kết thúc vai trò
           </Button>
         </DialogFooter>
@@ -152,8 +157,10 @@ function Fields({
   return (
     <form
       className="space-y-4"
+      noValidate
       onSubmit={(event) => {
         event.preventDefault()
+        if (!checkFields(event.currentTarget.elements)) return
         if (!paperFile || !identityFile) return
         upload.mutate(
           { paperFile, identityFile },
@@ -257,10 +264,23 @@ function Fields({
             ))}
           </NativeSelect>
         </Labelled>
-        <Labelled label="Họ tên người đại diện" htmlFor={`${id}-full_name`}>
-          <Input {...field("full_name")} required maxLength={200} />
+        <Labelled
+          label="Họ tên người đại diện"
+          htmlFor={`${id}-full_name`}
+          error="Hãy nhập họ tên."
+        >
+          <Input
+            {...field("full_name")}
+            required
+            pattern=".*\S.*"
+            maxLength={200}
+          />
         </Labelled>
-        <Labelled label="Ngày sinh" htmlFor={`${id}-date_of_birth`}>
+        <Labelled
+          label="Ngày sinh"
+          htmlFor={`${id}-date_of_birth`}
+          error="Hãy nhập ngày sinh, không sau hôm nay."
+        >
           <Input
             {...field("date_of_birth")}
             type="date"
@@ -276,10 +296,12 @@ function Fields({
               : "Quan hệ với người bệnh (không bắt buộc)"
           }
           htmlFor={`${id}-relationship`}
+          error="Hãy nhập quan hệ với người bệnh."
         >
           <Input
             {...field("relationship")}
             required={kind === "family_chosen"}
+            pattern={kind === "family_chosen" ? ".*\\S.*" : undefined}
             maxLength={100}
           />
         </Labelled>
@@ -290,46 +312,58 @@ function Fields({
           <Input {...field("phone")} type="tel" maxLength={20} />
         </Labelled>
         {kind === "organization" && (
-          <Labelled label="Tên tổ chức" htmlFor={`${id}-organization_name`}>
-            <Input {...field("organization_name")} required maxLength={200} />
+          <Labelled
+            label="Tên tổ chức"
+            htmlFor={`${id}-organization_name`}
+            error="Hãy nhập tên tổ chức."
+          >
+            <Input
+              {...field("organization_name")}
+              required
+              pattern=".*\S.*"
+              maxLength={200}
+            />
           </Labelled>
         )}
         <Labelled
           label="Email tài khoản (không bắt buộc)"
           htmlFor={`${id}-account_email`}
+          error="Hãy nhập đúng địa chỉ email, hoặc để trống."
         >
           <Input {...field("account_email")} type="email" maxLength={255} />
         </Labelled>
-        <Labelled label="Ảnh giấy tờ chứng minh" htmlFor={`${id}-paperFile`}>
-          <Input {...file("paperFile", setPaperFile)} />
+        <Labelled
+          label="Ảnh giấy tờ chứng minh"
+          htmlFor={`${id}-paperFile`}
+          error="Hãy chọn ảnh giấy tờ chứng minh."
+        >
+          <Input {...file("paperFile", setPaperFile)} required />
         </Labelled>
         <Labelled
           label="Ảnh giấy tờ tùy thân của người đại diện"
           htmlFor={`${id}-identityFile`}
+          error="Hãy chọn ảnh giấy tờ tùy thân."
         >
-          <Input {...file("identityFile", setIdentityFile)} />
+          <Input {...file("identityFile", setIdentityFile)} required />
         </Labelled>
       </div>
-      <label className="flex cursor-pointer items-center gap-3 px-1 text-sm">
-        <Checkbox checked={isCapable} onCheckedChange={setIsCapable} />
+      <TickField
+        checked={isCapable}
+        onChange={setIsCapable}
+        error="Chỉ người đủ năng lực hành vi dân sự mới làm đại diện. Hãy đánh dấu."
+      >
         Đủ năng lực hành vi dân sự
-      </label>
-      <label className="flex cursor-pointer items-center gap-3 px-1 text-sm">
-        <Checkbox checked={hasConfirmed} onCheckedChange={setHasConfirmed} />
+      </TickField>
+      <TickField
+        checked={hasConfirmed}
+        onChange={setHasConfirmed}
+        error="Hãy hỏi người đại diện rồi đánh dấu ô này."
+      >
         Đã xác nhận đồng ý làm người đại diện
-      </label>
+      </TickField>
       <FormError error={upload.error ?? save.error} />
       <DialogFooter>
-        <Button
-          type="submit"
-          disabled={
-            isPending ||
-            !paperFile ||
-            !identityFile ||
-            !isCapable ||
-            !hasConfirmed
-          }
-        >
+        <Button type="submit" disabled={isPending}>
           Lưu người đại diện
         </Button>
       </DialogFooter>

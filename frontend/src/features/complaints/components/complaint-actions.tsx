@@ -95,13 +95,10 @@ function AnswerForm(props: StepProps) {
   const [answer, setAnswer] = useState("")
   const [reason, setReason] = useState("")
   const isAnotherWay = !isByLetter && wanted && wanted !== toldVia.value
-  const isMissing =
-    !isByLetter && (!answer.trim() || (isAnotherWay && !reason.trim()))
-
   return (
     <StepForm
       error={step.error}
-      isDisabled={step.isPending || Boolean(isMissing)}
+      isDisabled={step.isPending}
       submit={isByLetter ? "Xác nhận đã gửi thư" : "Gửi câu trả lời"}
       onSubmit={() =>
         step.send(
@@ -123,6 +120,7 @@ function AnswerForm(props: StepProps) {
             label="Câu trả lời"
             hint="Câu trả lời đã gửi thì không sửa được."
             required
+            error="Hãy nhập câu trả lời."
             value={answer}
             onChange={setAnswer}
           />
@@ -136,6 +134,7 @@ function AnswerForm(props: StepProps) {
                   : "Lý do được lưu cùng khiếu nại."
               }
               required
+              error="Hãy nhập lý do."
               value={reason}
               onChange={setReason}
             />
@@ -166,13 +165,17 @@ function ExtendForm(props: StepProps) {
   return (
     <StepForm
       error={step.error}
-      isDisabled={step.isPending || !reason.trim() || !newDueOn}
+      isDisabled={step.isPending}
       submit="Lưu ngày hẹn mới"
       onSubmit={() =>
         step.send({ reason, new_due_on: newDueOn, told_via: toldVia.value })
       }
     >
-      <Labelled label="Ngày trả lời mới" htmlFor={dateId}>
+      <Labelled
+        label="Ngày trả lời mới"
+        htmlFor={dateId}
+        error="Hãy chọn một ngày sau hạn hiện tại."
+      >
         <Input
           id={dateId}
           type="date"
@@ -186,6 +189,7 @@ function ExtendForm(props: StepProps) {
         label="Lý do chưa trả lời kịp"
         hint="Người gửi đọc được lý do này."
         required
+        error="Hãy nhập lý do chưa trả lời kịp."
         value={reason}
         onChange={setReason}
       />

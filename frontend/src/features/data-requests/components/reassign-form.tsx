@@ -29,7 +29,7 @@ export function ReassignForm(props: StepProps) {
   return (
     <StepForm
       error={step.error}
-      isDisabled={step.isPending || isUnchanged || !reason.trim()}
+      isDisabled={step.isPending || isUnchanged}
       submit="Chuyển yêu cầu"
       onSubmit={() => step.send({ about, handler, reason })}
     >
@@ -55,6 +55,7 @@ export function ReassignForm(props: StepProps) {
         label="Lý do chuyển"
         hint={reasonHint}
         required
+        error="Hãy nhập lý do chuyển."
         value={reason}
         onChange={setReason}
       />

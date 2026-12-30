@@ -37,11 +37,6 @@ export function wishBody(wish: Wish, knownPhone?: string | null) {
   }
 }
 
-export const isWishComplete = (wish: Wish, knownPhone?: string | null) =>
-  wish.via === "phone"
-    ? Boolean(wishBody(wish, knownPhone).wanted_contact)
-    : Boolean(wish.via)
-
 export function AnswerWishFields({
   wish,
   onChange,
@@ -71,17 +66,24 @@ export function AnswerWishFields({
         }
         required
         isStacked
+        name="wanted-via"
+        error="Hãy chọn một cách nhận câu trả lời."
         options={(isForStaff ? atDesk : toldViaLabels) as typeof toldViaLabels}
         value={wish.via}
         onChange={(via) => onChange({ via, contact: null })}
       />
       <ToldNote>{wish.via && notes[wish.via]}</ToldNote>
       {wish.via === "phone" && (
-        <Labelled label="Số điện thoại để phòng khám gọi" htmlFor={id}>
+        <Labelled
+          label="Số điện thoại để phòng khám gọi"
+          htmlFor={id}
+          error="Hãy nhập số điện thoại để phòng khám gọi."
+        >
           <Input
             id={id}
             type="tel"
             required
+            pattern=".*\S.*"
             maxLength={20}
             value={contact}
             onChange={(event) =>

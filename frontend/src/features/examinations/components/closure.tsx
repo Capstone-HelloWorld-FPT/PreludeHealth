@@ -29,6 +29,7 @@ import {
   Labelled,
   Loaded,
   TextField,
+  checkFields,
   closeReasonLabels,
   errorMessage,
   formatBirthDate,
@@ -226,8 +227,10 @@ function CloseDialog({
         </DialogHeader>
         <form
           className="space-y-4"
+          noValidate
           onSubmit={(event) => {
             event.preventDefault()
+            if (!checkFields(event.currentTarget.elements)) return
             save.mutate({
               method: "PUT",
               path: `/api/episodes/${episodeId}/closure`,
@@ -262,6 +265,8 @@ function CloseDialog({
           <TextField
             label="Tổng kết"
             hint="Kết quả đã đạt được và bước tiếp theo."
+            required
+            error="Hãy nhập tổng kết."
             value={summary}
             onChange={setSummary}
           />
@@ -270,7 +275,7 @@ function CloseDialog({
             <Button
               type="submit"
               variant="destructive"
-              disabled={save.isPending || !summary.trim()}
+              disabled={save.isPending}
             >
               {isWaiting ? "Đề nghị đóng" : "Đóng đợt điều trị"}
             </Button>

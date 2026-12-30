@@ -36,7 +36,11 @@ export function useRequestFields(
           : null,
       fields: (
         <>
-          <Labelled label="Cần phòng khám làm gì" htmlFor={kindId}>
+          <Labelled
+            label="Cần phòng khám làm gì"
+            htmlFor={kindId}
+            error="Hãy chọn loại yêu cầu."
+          >
             <NativeSelect
               id={kindId}
               required
@@ -59,6 +63,8 @@ export function useRequestFields(
           <Choice
             label="Yêu cầu về phần dữ liệu nào"
             required
+            name="about"
+            error="Hãy chọn một phần dữ liệu."
             options={parts}
             value={aboutThisSubject}
             onChange={setAbout}
@@ -66,6 +72,7 @@ export function useRequestFields(
           <TextField
             label="Nội dung yêu cầu"
             required
+            error="Hãy nhập nội dung yêu cầu."
             value={details}
             onChange={setDetails}
           />

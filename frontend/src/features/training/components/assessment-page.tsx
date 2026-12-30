@@ -11,6 +11,7 @@ import {
   Group,
   GroupNote,
   Labelled,
+  checkFields,
   Loaded,
   ReportButton,
   WorkPage,
@@ -169,8 +170,10 @@ function ScoreForm({
   return (
     <form
       aria-label="Chấm điểm lượng giá"
+      noValidate
       onSubmit={(event) => {
         event.preventDefault()
+        if (!checkFields(event.currentTarget.elements)) return
         save.mutate({
           method: "POST",
           path: `/api/therapy-orders/${orderId}/assessment`,
@@ -188,6 +191,7 @@ function ScoreForm({
             label="Barthel, 0–100"
             htmlFor={`${id}-barthel`}
             hint="Mỗi mức cách nhau 5 điểm."
+            error="Hãy nhập điểm Barthel từ 0 đến 100, chia hết cho 5."
           >
             <Input
               id={`${id}-barthel`}
@@ -200,7 +204,11 @@ function ScoreForm({
               onChange={(event) => setBarthel(event.target.value)}
             />
           </Labelled>
-          <Labelled label="FIM, 18–126 (không bắt buộc)" htmlFor={`${id}-fim`}>
+          <Labelled
+            label="FIM, 18–126 (không bắt buộc)"
+            htmlFor={`${id}-fim`}
+            error="Hãy nhập điểm FIM từ 18 đến 126, hoặc để trống."
+          >
             <Input
               id={`${id}-fim`}
               type="number"

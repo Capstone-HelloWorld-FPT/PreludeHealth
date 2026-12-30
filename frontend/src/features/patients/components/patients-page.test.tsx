@@ -259,13 +259,26 @@ it("offers the papers that fit the representative, and keeps the one before", as
     within(paper).queryByRole("option", { name: "Giấy khai sinh" })
   ).toBeNull()
   await user.selectOptions(paper, "court_decision")
+  const save = dialog.getByRole("button", { name: "Lưu người đại diện" })
+  await user.click(save)
+  expect(dialog.getByText("Hãy nhập họ tên.")).toBeInTheDocument()
+  expect(
+    dialog.getByText("Hãy chọn ảnh giấy tờ chứng minh.")
+  ).toBeInTheDocument()
+  for (const tick of dialog.getAllByRole("checkbox")) {
+    expect(tick).toHaveAttribute("aria-invalid", "true")
+  }
+  expect(api.count(ASSIGN)).toBe(0)
   await user.type(dialog.getByLabelText("Họ tên người đại diện"), "New One")
   await user.type(dialog.getByLabelText("Ngày sinh"), "1980-01-31")
   const photo = new File(["x"], "paper.png", { type: "image/png" })
-  await user.upload(dialog.getByLabelText("Ảnh giấy tờ chứng minh"), photo)
-  await user.upload(dialog.getByLabelText(/^Ảnh giấy tờ tùy thân/), photo)
+  for (const label of ["Ảnh giấy tờ chứng minh", /^Ảnh giấy tờ tùy thân/]) {
+    const input = dialog.getByLabelText(label)
+    await user.upload(input, photo)
+    Object.assign(input, { checkValidity: () => true })
+  }
   for (const tick of dialog.getAllByRole("checkbox")) await user.click(tick)
-  await user.click(dialog.getByRole("button", { name: "Lưu người đại diện" }))
+  await user.click(save)
   await waitFor(() => expect(api.count(ASSIGN)).toBe(1))
   expect(
     api.requests.find(({ route }) => route === ASSIGN)?.body

@@ -3,7 +3,6 @@ import type { FormEvent } from "react"
 import { useQuery } from "@tanstack/react-query"
 
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import {
@@ -14,6 +13,9 @@ import {
   clinicToday,
   useChange,
   ScrollingDialog,
+  StillMissing,
+  TickField,
+  checkFields,
 } from "@/features/home"
 import type { Access } from "@/features/home"
 import { PatientPicker, patientQueries } from "@/features/patients"
@@ -45,15 +47,9 @@ export function DataRequestForm({
   const { body, fields } = useRequestFields()(subject)
   const record = useChange({ success: "Đã ghi yêu cầu.", onDone: onClose })
 
-  const isWho =
-    subject === "account"
-      ? email.trim() !== ""
-      : patient !== null &&
-        (requester === "patient" || representativeId !== null)
-  const isComplete = body && isWho && isIdentityChecked
-
-  const submit = (event: FormEvent) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (!checkFields(event.currentTarget.elements)) return
     const who =
       subject === "account"
         ? { requester_kind: "account_owner", account_email: email.trim() }
@@ -82,7 +78,7 @@ export function DataRequestForm({
       description={"Chỉ ghi sau khi đã xem giấy tờ của người đến yêu cầu."}
       onClose={onClose}
     >
-      <form className="space-y-4" onSubmit={submit}>
+      <form className="space-y-4" noValidate onSubmit={submit}>
         <Choice
           label="Yêu cầu về dữ liệu của ai"
           options={
@@ -100,6 +96,7 @@ export function DataRequestForm({
           <>
             <PatientPicker
               label="Người bệnh"
+              error="Hãy tìm rồi chọn người bệnh."
               value={patient}
               onChange={(chosen) => {
                 setPatient(chosen)
@@ -128,6 +125,7 @@ export function DataRequestForm({
             label="Email của tài khoản"
             htmlFor={emailId}
             hint="Tài khoản còn đăng nhập được thì chủ tài khoản tự gửi trong ứng dụng."
+            error="Hãy nhập đúng email của tài khoản."
           >
             <Input
               id={emailId}
@@ -139,7 +137,11 @@ export function DataRequestForm({
           </Labelled>
         )}
         {fields}
-        <Labelled label="Ngày nhận yêu cầu" htmlFor={dayId}>
+        <Labelled
+          label="Ngày nhận yêu cầu"
+          htmlFor={dayId}
+          error="Hãy chọn ngày nhận, không sau hôm nay."
+        >
           <Input
             id={dayId}
             type="date"
@@ -149,16 +151,17 @@ export function DataRequestForm({
             onChange={(event) => setReceivedOn(event.target.value)}
           />
         </Labelled>
-        <label className="flex cursor-pointer items-center gap-3 px-3 text-sm">
-          <Checkbox
-            checked={isIdentityChecked}
-            onCheckedChange={setIsIdentityChecked}
-          />
+        <TickField
+          className="px-3"
+          checked={isIdentityChecked}
+          onChange={setIsIdentityChecked}
+          error="Hãy kiểm giấy tờ rồi đánh dấu ô này."
+        >
           Đã kiểm giấy tờ của người yêu cầu
-        </label>
+        </TickField>
         <FormError error={record.error} />
         <DialogFooter>
-          <Button type="submit" disabled={record.isPending || !isComplete}>
+          <Button type="submit" disabled={record.isPending}>
             Lưu yêu cầu
           </Button>
         </DialogFooter>
@@ -183,11 +186,18 @@ function RepresentativeChoice({
       {(representatives) => {
         const current = representatives.filter((it) => !it.ended_at)
         return current.length === 0 ? (
-          <p className="px-3 text-sm">Người bệnh chưa có người đại diện.</p>
+          <StillMissing
+            label="Người đại diện"
+            error="Hãy chọn Người bệnh ở trên, hoặc thêm người đại diện vào hồ sơ trước."
+          >
+            <p className="text-sm">Người bệnh chưa có người đại diện.</p>
+          </StillMissing>
         ) : (
           <Choice
             label="Người đại diện"
             required
+            name="representative"
+            error="Hãy chọn người đại diện."
             options={Object.fromEntries(
               current.map((it) => [it.id, it.full_name])
             )}

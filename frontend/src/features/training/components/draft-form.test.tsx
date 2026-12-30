@@ -113,11 +113,14 @@ it("names the question that keeps an exercise from being chosen", async () => {
 })
 
 it("asks for the limb that a therapist left to the doctor", async () => {
-  openDraft([item("", "Lifting")])
+  const api = openDraft([item("", "Lifting")])
   expect(
     await screen.findByText("Hãy chọn vùng tập cho bài: Lifting.")
   ).toBeInTheDocument()
-  expect(screen.getByRole("button", { name: "Lưu bản nháp" })).toBeDisabled()
+  expect(screen.queryByText("Hãy chọn ít nhất một bài tập.")).toBeNull()
+  await userEvent.click(screen.getByRole("button", { name: "Lưu bản nháp" }))
+  expect(screen.getByText("Hãy chọn ít nhất một bài tập.")).toBeInTheDocument()
+  expect(api.count(SAVE)).toBe(0)
 })
 
 it("proposes an exercise for a limb that doesn't have it yet", async () => {
@@ -148,6 +151,12 @@ it("proposes an exercise for a limb that doesn't have it yet", async () => {
     "Thêm"
   )
   await screen.findByRole("option", { name: "Lifting" })
+  await userEvent.click(
+    screen.getByRole("button", { name: "Gửi bác sĩ chính" })
+  )
+  expect(screen.getByText("Hãy chọn bài tập.")).toBeInTheDocument()
+  expect(screen.getByLabelText("Bài tập")).toHaveFocus()
+  expect(api.count(SEND)).toBe(0)
   await userEvent.selectOptions(screen.getByLabelText("Bài tập"), "Lifting")
   const limbs = within(screen.getByLabelText("Vùng tập"))
   expect(limbs.queryByRole("option", { name: "Tay phải" })).toBeNull()

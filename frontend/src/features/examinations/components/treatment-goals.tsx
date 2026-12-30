@@ -177,6 +177,7 @@ function GoalsDialog({
       <TextField
         label="Mong muốn của người bệnh hoặc người đại diện"
         required
+        error="Hãy nhập mong muốn của người bệnh."
         value={wish}
         onChange={setWish}
       />
@@ -200,8 +201,13 @@ function GoalsDialog({
                 <Labelled
                   label="Việc cần làm được"
                   htmlFor={`${goal.id}-activity`}
+                  error="Hãy nhập việc người bệnh cần làm được."
                 >
-                  <Input {...field("activity")} maxLength={500} />
+                  <Input
+                    {...field("activity")}
+                    pattern=".*\S.*"
+                    maxLength={500}
+                  />
                 </Labelled>
               </div>
               {goals.length > 1 && (
@@ -215,10 +221,18 @@ function GoalsDialog({
                 </Button>
               )}
             </div>
-            <Labelled label="Cách đo" htmlFor={`${goal.id}-measure`}>
-              <Input {...field("measure")} maxLength={500} />
+            <Labelled
+              label="Cách đo"
+              htmlFor={`${goal.id}-measure`}
+              error="Hãy nhập cách đo."
+            >
+              <Input {...field("measure")} pattern=".*\S.*" maxLength={500} />
             </Labelled>
-            <Labelled label="Ngày xem lại" htmlFor={`${goal.id}-review_on`}>
+            <Labelled
+              label="Ngày xem lại"
+              htmlFor={`${goal.id}-review_on`}
+              error="Hãy chọn một ngày từ hôm nay trở đi."
+            >
               <Input {...field("review_on")} type="date" min={clinicToday()} />
             </Labelled>
           </fieldset>

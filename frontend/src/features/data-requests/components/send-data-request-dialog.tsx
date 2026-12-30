@@ -9,6 +9,7 @@ import {
   Labelled,
   useChange,
   ScrollingDialog,
+  checkFields,
 } from "@/features/home"
 
 import type { AskOptions } from "../api/data-requests"
@@ -39,8 +40,9 @@ export function SendDataRequestDialog({
     onDone: onClose,
   })
 
-  const submit = (event: FormEvent) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (!checkFields(event.currentTarget.elements)) return
     send.mutate({
       method: "POST",
       path: "/api/me/data-requests",
@@ -66,7 +68,7 @@ export function SendDataRequestDialog({
       }
       onClose={onClose}
     >
-      <form className="space-y-4" onSubmit={submit}>
+      <form className="space-y-4" noValidate onSubmit={submit}>
         <Labelled label="Yêu cầu về dữ liệu của ai" htmlFor={whoseId}>
           <NativeSelect
             id={whoseId}
@@ -96,7 +98,7 @@ export function SendDataRequestDialog({
         />
         <FormError error={send.error} />
         <DialogFooter>
-          <Button type="submit" disabled={send.isPending || !body}>
+          <Button type="submit" disabled={send.isPending}>
             Gửi yêu cầu
           </Button>
         </DialogFooter>

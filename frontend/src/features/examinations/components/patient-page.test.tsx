@@ -609,7 +609,6 @@ it("completes the visit when the Enter key saves the examination", async () => {
   await user.click(
     screen.getByRole("button", { name: "Lưu và chỉ định lượng giá" })
   )
-  // Something required is still missing, and each such field says so.
   expect(api.count(SAVE)).toBe(0)
   const newStroke = screen.getByRole("radiogroup", {
     name: "Có nghi đột quỵ mới không?",
@@ -669,6 +668,32 @@ it("orders an assessment once a first diagnosis is known", async () => {
   const sent = api.requests.find(({ route }) => route === SAVE)?.body
   expect(sent).toMatchObject({ diagnosis: "Stroke", is_diagnosis_only: true })
   expect(sent).not.toHaveProperty("visit_id")
+})
+
+it("marks a wrong score that a diagnosis alone would send", async () => {
+  const api = open(
+    me,
+    [...doctorMay, "patients.therapy_orders.manage"],
+    {},
+    {
+      ...noRoadmap,
+      "GET /api/episodes/e/examinations": {
+        body: { examinations: [], fitness_in_force: null },
+      },
+    }
+  )
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole("button", { name: "Khám mới" }))
+  await user.type(screen.getByLabelText("Chẩn đoán"), "Stroke")
+  await pick("Có nghi đột quỵ mới không?", "Không")
+  const score = screen.getByLabelText("NIHSS, 0–42")
+  await user.type(score, "99")
+  await user.click(
+    screen.getByRole("button", { name: "Lưu và chỉ định lượng giá" })
+  )
+  expect(score).toHaveAttribute("aria-invalid", "true")
+  expect(score).toHaveFocus()
+  expect(api.count(SAVE)).toBe(0)
 })
 
 it("treats a stroke of yesterday as fresh when nobody knows the hour", async () => {

@@ -11,6 +11,8 @@ import {
   GroupNote,
   Labelled,
   Loaded,
+  StillMissing,
+  checkFields,
   TextField,
   useChange,
 } from "@/features/home"
@@ -226,8 +228,10 @@ function Exercises({
   return (
     <form
       aria-label="Bản nháp lộ trình"
+      noValidate
       onSubmit={(event) => {
         event.preventDefault()
+        if (!checkFields(event.currentTarget.elements)) return
         const items = entries.map((it) => ({
           technique_id: it.technique_id,
           body_region: it.body_region || undefined,
@@ -311,6 +315,12 @@ function Exercises({
           Hãy chọn vùng tập cho bài: {item.name}.
         </GroupNote>
       ))}
+      {entries.length === 0 && (
+        <StillMissing
+          label="Bài tập trong bản nháp"
+          error="Hãy chọn ít nhất một bài tập."
+        />
+      )}
       {groups.map((group) => (
         <details
           key={group}
@@ -397,10 +407,7 @@ function Exercises({
           <Button variant="outline" onClick={onClose}>
             Hủy
           </Button>
-          <Button
-            type="submit"
-            disabled={save.isPending || entries.length === 0}
-          >
+          <Button type="submit" disabled={save.isPending}>
             Lưu bản nháp
           </Button>
         </div>
@@ -505,7 +512,11 @@ function EntryFields({
               })}
             </div>
           </fieldset>
-          <Labelled label="Số lần mỗi ngày" htmlFor={`${id}-times`}>
+          <Labelled
+            label="Số lần mỗi ngày"
+            htmlFor={`${id}-times`}
+            error="Hãy nhập số lần từ 1 đến 10."
+          >
             <Input {...text("times")} type="number" required min={1} max={10} />
           </Labelled>
           <TextField

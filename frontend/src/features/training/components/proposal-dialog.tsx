@@ -100,7 +100,7 @@ export function ProposalDialog({
       description="Chưa có gì thay đổi cho đến khi bác sĩ chính chấp nhận."
       submit="Gửi bác sĩ chính"
       error={save.error ?? catalogue.error}
-      isDisabled={save.isPending || !techniqueId || !reason.trim()}
+      isDisabled={save.isPending}
       onSubmit={() =>
         save.mutate({
           method: "POST",
@@ -139,9 +139,14 @@ export function ProposalDialog({
             ))}
           </NativeSelect>
         </Labelled>
-        <Labelled label="Bài tập" htmlFor={`${id}-exercise`}>
+        <Labelled
+          label="Bài tập"
+          htmlFor={`${id}-exercise`}
+          error="Hãy chọn bài tập."
+        >
           <NativeSelect
             id={`${id}-exercise`}
+            required
             className="w-full"
             value={techniqueId ? picked : ""}
             onChange={(event) => setPicked(event.target.value)}
@@ -177,7 +182,13 @@ export function ProposalDialog({
         value={note}
         onChange={setNote}
       />
-      <TextField label="Lý do" value={reason} onChange={setReason} />
+      <TextField
+        label="Lý do"
+        required
+        error="Hãy nhập lý do."
+        value={reason}
+        onChange={setReason}
+      />
     </FormDialog>
   )
 }

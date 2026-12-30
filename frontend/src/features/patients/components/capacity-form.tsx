@@ -9,6 +9,7 @@ import {
   Group,
   GroupNote,
   TextField,
+  checkFields,
   dayOf,
   formatBirthDate,
   useChange,
@@ -43,8 +44,10 @@ export function CapacityForm({
       <Group title="Đánh giá khả năng tự quyết">
         <form
           className="space-y-4"
+          noValidate
           onSubmit={(event) => {
             event.preventDefault()
+            if (!checkFields(event.currentTarget.elements)) return
             save.mutate({
               method: "POST",
               path: `/api/patients/${patientId}/capacity-assessments`,
@@ -61,10 +64,17 @@ export function CapacityForm({
             options={{ yes: "Có", no: "Không" }}
             value={answer}
             required
+            error="Hãy chọn Có hoặc Không."
             onChange={setAnswer}
           />
           <div className="px-3">
-            <TextField label="Lý do" value={reason} onChange={setReason} />
+            <TextField
+              label="Lý do"
+              required
+              error="Hãy nhập lý do."
+              value={reason}
+              onChange={setReason}
+            />
           </div>
           {answer === "no" && (
             <GroupNote>Lễ tân sẽ được giao việc tìm người đại diện.</GroupNote>
@@ -81,10 +91,7 @@ export function CapacityForm({
                 Cấp cứu, khám ngay
               </Button>
             )}
-            <Button
-              type="submit"
-              disabled={save.isPending || !answer || !reason.trim()}
-            >
+            <Button type="submit" disabled={save.isPending}>
               Lưu đánh giá
             </Button>
           </div>

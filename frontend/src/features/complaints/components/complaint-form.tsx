@@ -12,18 +12,13 @@ import {
   clinicToday,
   useChange,
   ScrollingDialog,
+  checkFields,
 } from "@/features/home"
 import type { Access, ComplaintCategory } from "@/features/home"
 import { PatientPicker } from "@/features/patients"
 import type { Patient } from "@/features/patients"
 
-import {
-  AnswerWishFields,
-  answerNotes,
-  isWishComplete,
-  noWish,
-  wishBody,
-} from "./answer-wish"
+import { AnswerWishFields, answerNotes, noWish, wishBody } from "./answer-wish"
 import { CategoryFields, yesNoLabels } from "./shared"
 import type { YesNo } from "./shared"
 
@@ -47,15 +42,9 @@ export function ComplaintForm({
   const [acknowledged, setAcknowledged] = useState<YesNo>("yes")
   const [dayId, nameId, phoneId] = [useId(), useId(), useId()]
   const record = useChange({ success: "Đã ghi khiếu nại.", onDone: onClose })
-  const isComplete =
-    category &&
-    aboutHead &&
-    name.trim() &&
-    content.trim() &&
-    isWishComplete(wish, phone)
-
-  const submit = (event: FormEvent) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (!checkFields(event.currentTarget.elements)) return
     record.mutate({
       method: "POST",
       path: "/api/complaints",
@@ -83,14 +72,18 @@ export function ComplaintForm({
       }
       onClose={onClose}
     >
-      <form className="space-y-4" onSubmit={submit}>
+      <form className="space-y-4" noValidate onSubmit={submit}>
         <Choice
           label="Nhận khiếu nại qua"
           options={{ counter: "Tại quầy", phone: "Điện thoại" }}
           value={channel}
           onChange={setChannel}
         />
-        <Labelled label="Ngày nhận khiếu nại" htmlFor={dayId}>
+        <Labelled
+          label="Ngày nhận khiếu nại"
+          htmlFor={dayId}
+          error="Hãy chọn ngày nhận, không sau hôm nay."
+        >
           <Input
             id={dayId}
             type="date"
@@ -108,10 +101,15 @@ export function ComplaintForm({
           onAboutHead={setAboutHead}
         />
         <div className="grid gap-3 sm:grid-cols-2">
-          <Labelled label="Họ tên người khiếu nại" htmlFor={nameId}>
+          <Labelled
+            label="Họ tên người khiếu nại"
+            htmlFor={nameId}
+            error="Hãy nhập họ tên người khiếu nại."
+          >
             <Input
               id={nameId}
               required
+              pattern=".*\S.*"
               maxLength={200}
               value={name}
               onChange={(event) => setName(event.target.value)}
@@ -140,6 +138,7 @@ export function ComplaintForm({
         <TextField
           label="Nội dung khiếu nại"
           required
+          error="Hãy nhập nội dung khiếu nại."
           value={content}
           onChange={setContent}
         />
@@ -158,7 +157,7 @@ export function ComplaintForm({
         />
         <FormError error={record.error} />
         <DialogFooter>
-          <Button type="submit" disabled={record.isPending || !isComplete}>
+          <Button type="submit" disabled={record.isPending}>
             Lưu khiếu nại
           </Button>
         </DialogFooter>

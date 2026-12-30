@@ -72,7 +72,6 @@ function Content({ patientId, ...reader }: Reader & { patientId: string }) {
   )
 }
 
-/** The examination may belong to an earlier episode. */
 function Found({
   patient,
   access,

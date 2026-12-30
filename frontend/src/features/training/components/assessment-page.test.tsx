@@ -104,6 +104,16 @@ it("saves the Barthel without a FIM, and leaves before the order is closed to th
   expect(api.count(LOAD)).toBe(1)
 })
 
+it("marks the Barthel that is missing and sends nothing", async () => {
+  const api = open()
+  await userEvent.click(await screen.findByRole("button", { name: "Lưu điểm" }))
+  expect(screen.getByLabelText(/^Barthel/)).toHaveAttribute(
+    "aria-invalid",
+    "true"
+  )
+  expect(api.count(SAVE)).toBe(0)
+})
+
 it("takes a doctor who scored back to the patient", async () => {
   open({ order: { ...assessment.order, status: "waiting", therapist: null } })
   await score("65")
