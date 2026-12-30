@@ -24,6 +24,8 @@ type RoadmapItem struct {
 	RoadmapVersionID uuid.UUID `json:"roadmap_version_id,omitempty"`
 	// TechniqueID holds the value of the "technique_id" field.
 	TechniqueID uuid.UUID `json:"technique_id,omitempty"`
+	// BodyRegion holds the value of the "body_region" field.
+	BodyRegion string `json:"body_region,omitempty"`
 	// Title holds the value of the "title" field.
 	Title string `json:"title,omitempty"`
 	// Position holds the value of the "position" field.
@@ -104,7 +106,7 @@ func (*RoadmapItem) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case roadmapitem.FieldPosition, roadmapitem.FieldHomeTimesPerDay:
 			values[i] = new(sql.NullInt64)
-		case roadmapitem.FieldTitle, roadmapitem.FieldChange, roadmapitem.FieldOrigin, roadmapitem.FieldDose, roadmapitem.FieldFrequency, roadmapitem.FieldStopSigns, roadmapitem.FieldFitGroup, roadmapitem.FieldGroupReason, roadmapitem.FieldSafetyNote, roadmapitem.FieldHomeSupport, roadmapitem.FieldHomeStopWhen:
+		case roadmapitem.FieldBodyRegion, roadmapitem.FieldTitle, roadmapitem.FieldChange, roadmapitem.FieldOrigin, roadmapitem.FieldDose, roadmapitem.FieldFrequency, roadmapitem.FieldStopSigns, roadmapitem.FieldFitGroup, roadmapitem.FieldGroupReason, roadmapitem.FieldSafetyNote, roadmapitem.FieldHomeSupport, roadmapitem.FieldHomeStopWhen:
 			values[i] = new(sql.NullString)
 		case roadmapitem.FieldID, roadmapitem.FieldRoadmapVersionID, roadmapitem.FieldTechniqueID:
 			values[i] = new(uuid.UUID)
@@ -140,6 +142,12 @@ func (_m *RoadmapItem) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field technique_id", values[i])
 			} else if value != nil {
 				_m.TechniqueID = *value
+			}
+		case roadmapitem.FieldBodyRegion:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field body_region", values[i])
+			} else if value.Valid {
+				_m.BodyRegion = value.String
 			}
 		case roadmapitem.FieldTitle:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -293,6 +301,9 @@ func (_m *RoadmapItem) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("technique_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.TechniqueID))
+	builder.WriteString(", ")
+	builder.WriteString("body_region=")
+	builder.WriteString(_m.BodyRegion)
 	builder.WriteString(", ")
 	builder.WriteString("title=")
 	builder.WriteString(_m.Title)

@@ -2,6 +2,7 @@ package treatment
 
 import (
 	"context"
+	"slices"
 
 	"github.com/google/uuid"
 
@@ -96,7 +97,8 @@ func (f *Feature) lockUnfit(ctx context.Context, db *ent.Client, cs *care.Case, 
 	hasNewLock, lacksData := false, false
 	for _, item := range items {
 		var reason exerciselock.Reason
-		switch fits[item.TechniqueID].Group {
+		fit := fits[item.TechniqueID].In(item.BodyRegion)
+		switch fit.Group {
 		case care.FitSuitable:
 			continue
 		case care.FitLocked:
@@ -112,7 +114,7 @@ func (f *Feature) lockUnfit(ctx context.Context, db *ent.Client, cs *care.Case, 
 			lacksData = true
 			continue
 		}
-		isNew, err := f.lockItem(ctx, db, cs, item.ID, reason, examinationID)
+		isNew, err := f.lockItem(ctx, db, cs, item, reason, fit, examinationID)
 		if err != nil {
 			return err
 		}
@@ -135,19 +137,34 @@ func (f *Feature) lockUnfit(ctx context.Context, db *ent.Client, cs *care.Case, 
 
 // lockItem returns false when the exercise was already locked for this reason.
 func (f *Feature) lockItem(
-	ctx context.Context, db *ent.Client, cs *care.Case, itemID uuid.UUID, reason exerciselock.Reason, examinationID uuid.UUID,
+	ctx context.Context, db *ent.Client, cs *care.Case, item *ent.RoadmapItem, reason exerciselock.Reason,
+	fit care.ExerciseFit, examinationID uuid.UUID,
 ) (bool, error) {
 	isLocked, err := db.ExerciseLock.Query().
-		Where(exerciselock.RoadmapItemIDEQ(itemID), exerciselock.ReasonEQ(reason), exerciselock.UnlockedAtIsNil()).Exist(ctx)
+		Where(exerciselock.RoadmapItemIDEQ(item.ID), exerciselock.ReasonEQ(reason), exerciselock.UnlockedAtIsNil()).Exist(ctx)
 	if err != nil || isLocked {
 		return false, err
 	}
-	err = db.ExerciseLock.Create().SetPatientID(cs.Patient.ID).SetRoadmapItemID(itemID).SetReason(reason).
+	err = db.ExerciseLock.Create().SetPatientID(cs.Patient.ID).SetRoadmapItemID(item.ID).SetReason(reason).
 		SetClinicalRecordID(examinationID).SetIsHomeOnly(reason == exerciselock.ReasonCaution).SetLockedAt(f.Now()).Exec(ctx)
 	if err != nil {
 		return false, err
 	}
-	return true, f.SystemEntry(cs, "exercise.locked", "roadmap_item", itemID).Record(ctx, db)
+	details := map[string]any{
+		"technique_code": item.Edges.Technique.Code, "body_region": item.BodyRegion, "factor_codes": decisiveFactors(fit),
+		"clinical_record_id": examinationID,
+	}
+	return true, f.SystemEntry(cs, "exercise.locked", "roadmap_item", item.ID).With(details).Record(ctx, db)
+}
+
+func decisiveFactors(fit care.ExerciseFit) []string {
+	factors := []string{}
+	for _, cause := range fit.Causes {
+		if cause.Kind == fit.Causes[0].Kind && !slices.Contains(factors, cause.FactorCode) {
+			factors = append(factors, cause.FactorCode)
+		}
+	}
+	return factors
 }
 
 func (f *Feature) askForReview(ctx context.Context, db *ent.Client, version *ent.RoadmapVersion, reason string) error {

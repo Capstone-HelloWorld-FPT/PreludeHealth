@@ -64,7 +64,7 @@
 - **Ngoại lệ (SRS, QC-25)**: việc cấp cứu không được dừng vì nhật ký lỗi. Lần khám cấp cứu chạy với `audit.MayWait`: mọi dòng nhật ký của transaction đó, nếu không ghi được, nằm trong `pending_log_entries` kèm giờ xảy ra thật. Việc nền `audit.write_pending` ghi bù mỗi phút và báo một lần cho người có `audit_logs.view`. Việc cấp cứu mới (như cảnh báo triệu chứng) dùng cùng cách; mở lại lộ trình, mở khóa bài và xem hồ sơ thì không.
 
 ## ADR-15: Quy tắc cố định chọn bài tập, AI chỉ tìm nguồn
-- **Quyết định**: `exercises/rules.go` xếp nhóm bài từ kết quả khám; mức khẩn cấp của cảnh báo cũng là danh sách cố định. AI chỉ tìm đoạn hướng dẫn cho tên bài tập. Bác sĩ chính ghi liều và duyệt.
+- **Quyết định**: `exercises/catalogue.go` xếp nhóm bài từ kết quả khám; mức khẩn cấp của cảnh báo cũng là danh sách cố định. AI chỉ tìm đoạn hướng dẫn cho tên bài tập. Bác sĩ chính ghi liều và duyệt.
 - **Lý do**: Người bệnh có thể ngã hoặc đột quỵ lại. Quy tắc cố định đọc được, kiểm thử được và luôn cho cùng một kết quả; dữ liệu người bệnh không rời khỏi server.
 - **Hệ quả**: Thêm bài tập là thêm quy tắc trong code, rồi phòng khám phải duyệt bài đó.
 

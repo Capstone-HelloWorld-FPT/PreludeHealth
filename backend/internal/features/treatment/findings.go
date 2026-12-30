@@ -26,9 +26,11 @@ const (
 	aboutPatient findingScope = iota
 	aboutRegions
 	aboutLimbs
+	aboutArms
 )
 
 var (
+	arms        = []string{"left_arm", "right_arm"}
 	limbs       = []string{"left_arm", "right_arm", "left_leg", "right_leg"}
 	bodyRegions = slices.Concat(limbs, []string{"spine", "pelvis", "chest", "head"})
 )
@@ -68,6 +70,7 @@ var factors = map[string]findingScope{
 	"muscle_strength":   aboutLimbs,
 	"spasticity":        aboutLimbs,
 	"reduced_sensation": aboutLimbs,
+	"arm_bears_weight":  aboutArms,
 
 	"unhealed_fracture":      aboutRegions,
 	"recent_injury":          aboutRegions,
@@ -123,6 +126,8 @@ func hasRightRegion(finding FindingInput, scope findingScope) bool {
 	switch scope {
 	case aboutLimbs:
 		return hasRegion && slices.Contains(limbs, *finding.BodyRegion)
+	case aboutArms:
+		return hasRegion && slices.Contains(arms, *finding.BodyRegion)
 	case aboutRegions:
 		if finding.Answer == "no" {
 			return !hasRegion

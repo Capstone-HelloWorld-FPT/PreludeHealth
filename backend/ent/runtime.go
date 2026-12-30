@@ -970,20 +970,26 @@ func init() {
 	roadmapcitation.DefaultID = roadmapcitationDescID.Default.(func() uuid.UUID)
 	roadmapitemFields := schema.RoadmapItem{}.Fields()
 	_ = roadmapitemFields
+	// roadmapitemDescBodyRegion is the schema descriptor for body_region field.
+	roadmapitemDescBodyRegion := roadmapitemFields[3].Descriptor()
+	// roadmapitem.DefaultBodyRegion holds the default value on creation for the body_region field.
+	roadmapitem.DefaultBodyRegion = roadmapitemDescBodyRegion.Default.(string)
+	// roadmapitem.BodyRegionValidator is a validator for the "body_region" field. It is called by the builders before save.
+	roadmapitem.BodyRegionValidator = roadmapitemDescBodyRegion.Validators[0].(func(string) error)
 	// roadmapitemDescTitle is the schema descriptor for title field.
-	roadmapitemDescTitle := roadmapitemFields[3].Descriptor()
+	roadmapitemDescTitle := roadmapitemFields[4].Descriptor()
 	// roadmapitem.TitleValidator is a validator for the "title" field. It is called by the builders before save.
 	roadmapitem.TitleValidator = roadmapitemDescTitle.Validators[0].(func(string) error)
 	// roadmapitemDescPosition is the schema descriptor for position field.
-	roadmapitemDescPosition := roadmapitemFields[4].Descriptor()
+	roadmapitemDescPosition := roadmapitemFields[5].Descriptor()
 	// roadmapitem.PositionValidator is a validator for the "position" field. It is called by the builders before save.
 	roadmapitem.PositionValidator = roadmapitemDescPosition.Validators[0].(func(int) error)
 	// roadmapitemDescIsHome is the schema descriptor for is_home field.
-	roadmapitemDescIsHome := roadmapitemFields[13].Descriptor()
+	roadmapitemDescIsHome := roadmapitemFields[14].Descriptor()
 	// roadmapitem.DefaultIsHome holds the default value on creation for the is_home field.
 	roadmapitem.DefaultIsHome = roadmapitemDescIsHome.Default.(bool)
 	// roadmapitemDescHomeDays is the schema descriptor for home_days field.
-	roadmapitemDescHomeDays := roadmapitemFields[14].Descriptor()
+	roadmapitemDescHomeDays := roadmapitemFields[15].Descriptor()
 	// roadmapitem.DefaultHomeDays holds the default value on creation for the home_days field.
 	roadmapitem.DefaultHomeDays = roadmapitemDescHomeDays.Default.([]int)
 	// roadmapitemDescID is the schema descriptor for id field.
@@ -1173,13 +1179,13 @@ func init() {
 	// technique.DefaultIsActive holds the default value on creation for the is_active field.
 	technique.DefaultIsActive = techniqueDescIsActive.Default.(bool)
 	// techniqueDescReference is the schema descriptor for reference field.
-	techniqueDescReference := techniqueFields[5].Descriptor()
+	techniqueDescReference := techniqueFields[6].Descriptor()
 	// technique.DefaultReference holds the default value on creation for the reference field.
 	technique.DefaultReference = techniqueDescReference.Default.(string)
 	// technique.ReferenceValidator is a validator for the "reference" field. It is called by the builders before save.
 	technique.ReferenceValidator = techniqueDescReference.Validators[0].(func(string) error)
 	// techniqueDescUsualTime is the schema descriptor for usual_time field.
-	techniqueDescUsualTime := techniqueFields[6].Descriptor()
+	techniqueDescUsualTime := techniqueFields[7].Descriptor()
 	// technique.DefaultUsualTime holds the default value on creation for the usual_time field.
 	technique.DefaultUsualTime = techniqueDescUsualTime.Default.(string)
 	// technique.UsualTimeValidator is a validator for the "usual_time" field. It is called by the builders before save.

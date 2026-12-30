@@ -24,22 +24,39 @@ func newClinicApp(t *testing.T) *app {
 	return a
 }
 
-// useExercises approves the whole catalogue and answers its IDs by code.
-func (a *app) useExercises() map[string]uuid.UUID {
+// useExercises approves six exercises of the catalogue, and more if asked, and answers their IDs by code.
+func (a *app) useExercises(more ...string) map[string]uuid.UUID {
 	a.Helper()
 	head := a.person(headMay...)
 	ids := map[string]uuid.UUID{}
-	for _, t := range a.db.Technique.Query().Where(technique.CodeIn("32", "34", "35", "36", "37", "42")).AllX(ctx) {
-		a.put(head, "/api/exercises/"+t.ID.String()+"/review", M{"approved": true}).want(200).is("exercise.is_active", true)
+	codes := append([]string{"32", "34", "35", "36", "37", "42"}, more...)
+	for _, t := range a.db.Technique.Query().Where(technique.CodeIn(codes...)).AllX(ctx) {
+		approval := M{"approved": true, "rules_version": exercises.RulesVersion(t.Code)}
+		a.put(head, "/api/exercises/"+t.ID.String()+"/review", approval).want(200).is("exercise.is_active", true)
 		ids[t.Code] = t.ID
 	}
 	return ids
 }
 
 func answers(changes M) []M {
-	all := M{
-		"can_sit": "yes", "keeps_balance": "yes", "can_stand": "yes", "follows_commands": "yes", "arms_bear_weight": "yes",
-		"orthostatic_hypotension": "no", "unstable_heart_disease": "no", "unhealed_fracture": "no",
+	all := M{}
+	for _, factor := range []string{
+		"can_sit", "keeps_sitting_balance", "keeps_balance", "can_stand", "follows_commands", "cooperates",
+		"arms_bear_weight", "extends_wrist_and_fingers", "controls_movement", "holds_posture",
+	} {
+		all[factor] = "yes"
+	}
+	for _, factor := range []string{
+		"cognitive_impairment", "headache_or_dizziness", "acute_illness_phase", "orthostatic_hypotension",
+		"acute_myocardial_infarction", "unstable_angina", "heart_failure", "hypertensive_crisis", "unstable_heart_disease",
+		"shock", "bleeding_risk", "acute_respiratory_failure", "severe_internal_disease", "spinal_deformity",
+		"spinal_instability", "disc_herniation", "severe_osteoporosis", "pseudohypertrophic_atrophy",
+		"nasopharyngeal_cancer", "electrode_allergy",
+		"unhealed_fracture", "recent_injury", "unhealed_injury", "joint_dislocation", "joint_inflammation", "open_wound",
+		"pressure_ulcer", "recent_surgery", "movement_may_harm", "bony_joint_block", "acute_movement_pain", "hematoma",
+		"edema", "protective_contracture",
+	} {
+		all[factor] = "no"
 	}
 	out := []M{}
 	for factor, answer := range all {
@@ -47,6 +64,21 @@ func answers(changes M) []M {
 			answer = changed
 		}
 		out = append(out, M{"factor_code": factor, "answer": answer})
+	}
+
+	for _, limb := range []string{"left_arm", "right_arm", "left_leg", "right_leg"} {
+		isLeg := strings.HasSuffix(limb, "leg")
+		spasticity := "no"
+		if isLeg {
+			spasticity = "yes"
+		}
+		out = append(out,
+			M{"factor_code": "muscle_strength", "answer": "graded", "body_region": limb, "grade": 5},
+			M{"factor_code": "spasticity", "answer": spasticity, "body_region": limb},
+			M{"factor_code": "reduced_sensation", "answer": "no", "body_region": limb})
+		if !isLeg {
+			out = append(out, M{"factor_code": "arm_bears_weight", "answer": "yes", "body_region": limb})
+		}
 	}
 	return out
 }
@@ -75,12 +107,13 @@ func (t *treated) inTraining(items ...M) uuid.UUID {
 func TestAnExerciseIsUsedOnlyAfterTheClinicApprovedIt(t *testing.T) {
 	a := newClinicApp(t)
 	p, head := a.treat(), a.person(headMay...)
-	list := a.get(head, "/api/exercises").want(200).has("exercises", 6).is("exercises.0.code", "34").is("exercises.0.is_active", false)
+	list := a.get(head, "/api/exercises").want(200).has("exercises", 28).is("exercises.0.code", "33").is("exercises.0.is_active", false)
 	a.get(a.person(deskMay...), "/api/exercises").want(403)
 	p.get(p.doctor, p.path("/exercise-options")).want(200).has("options", 0)
 	path := "/api/exercises/" + list.id("exercises.0.id").String() + "/review"
-	a.send("PUT", path, p.doctor.token, M{"approved": true}).want(403)
-	a.put(head, path, M{"approved": true}).want(200).is("exercise.reviewed_by.id", head.id)
+	approval := M{"approved": true, "rules_version": 1}
+	a.send("PUT", path, p.doctor.token, approval).want(403)
+	a.put(head, path, approval).want(200).is("exercise.reviewed_by.id", head.id)
 	p.get(p.doctor, p.path("/exercise-options")).want(200).has("options", 1).is("options.0.group", "missing_data")
 	a.put(head, path, M{"approved": false}).want(200).is("exercise.is_active", false)
 }

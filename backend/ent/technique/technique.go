@@ -23,6 +23,8 @@ const (
 	FieldSkill = "skill"
 	// FieldIsActive holds the string denoting the is_active field in the database.
 	FieldIsActive = "is_active"
+	// FieldApprovedRulesVersion holds the string denoting the approved_rules_version field in the database.
+	FieldApprovedRulesVersion = "approved_rules_version"
 	// FieldReference holds the string denoting the reference field in the database.
 	FieldReference = "reference"
 	// FieldUsualTime holds the string denoting the usual_time field in the database.
@@ -62,6 +64,7 @@ var Columns = []string{
 	FieldName,
 	FieldSkill,
 	FieldIsActive,
+	FieldApprovedRulesVersion,
 	FieldReference,
 	FieldUsualTime,
 	FieldReviewedBy,
@@ -148,6 +151,11 @@ func BySkill(opts ...sql.OrderTermOption) OrderOption {
 // ByIsActive orders the results by the is_active field.
 func ByIsActive(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldIsActive, opts...).ToFunc()
+}
+
+// ByApprovedRulesVersion orders the results by the approved_rules_version field.
+func ByApprovedRulesVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldApprovedRulesVersion, opts...).ToFunc()
 }
 
 // ByReference orders the results by the reference field.

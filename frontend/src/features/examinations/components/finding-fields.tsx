@@ -1,12 +1,12 @@
 import { Checkbox } from "@/components/ui/checkbox"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
-import { Choice } from "@/features/home"
+import { Choice, limbLabels } from "@/features/home"
 
 import type { Finding } from "../api/examinations"
 import {
   answerKey,
   describeFinding,
-  limbLabels,
+  limbsOf,
   questionGroups,
   rareQuestions,
   regionLabels,
@@ -81,7 +81,9 @@ function FindingField(props: FieldProps) {
   const { code, label, place } = question
   const before = describeFinding(last, code)
   const hint = before ? `Lần trước: ${before.toLowerCase()}` : undefined
-  if (place === "limbs") return <LimbFields {...props} hint={hint} />
+  if (place === "limbs" || place === "arms") {
+    return <LimbFields {...props} hint={hint} />
+  }
 
   const isYes = answers[code] === "yes"
   const picked = Object.keys(regionLabels).filter(
@@ -140,11 +142,12 @@ function FindingField(props: FieldProps) {
 }
 
 function LimbFields({
-  question: { code, label },
+  question,
   answers,
   hint,
   onAnswer,
 }: FieldProps & { hint?: string }) {
+  const { code, label } = question
   const options = code === "muscle_strength" ? strengths : yesNo
   return (
     <div role="group" aria-label={label} className="px-3 py-1.5 text-sm">
@@ -153,10 +156,10 @@ function LimbFields({
         {hint && <span className="text-muted-foreground"> · {hint}</span>}
       </p>
       <div className="mt-1 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {Object.entries(limbLabels).map(([region, text]) => (
+        {limbsOf(question).map((region) => (
           <AnswerSelect
             key={region}
-            label={text}
+            label={limbLabels[region]}
             options={options}
             value={answers[answerKey(code, region)]}
             onChange={(answer) => onAnswer(answerKey(code, region), answer)}

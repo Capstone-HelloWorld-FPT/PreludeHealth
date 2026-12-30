@@ -72,10 +72,42 @@ const (
 	FitLocked      FitGroup = "locked"
 )
 
+type CauseKind string
+
+const (
+	CauseLock    CauseKind = "lock"
+	CauseNotYet  CauseKind = "not_yet"
+	CauseMissing CauseKind = "missing"
+	CauseCaution CauseKind = "caution"
+)
+
+const UnknownValue = "unknown"
+
+type FitCause struct {
+	Kind       CauseKind
+	Reason     string
+	FactorCode string
+	BodyRegion string
+	Value      string
+	Grade      *int
+}
+
 type ExerciseFit struct {
 	Group FitGroup
-	// Reasons say why it isn't simply suitable.
-	Reasons []string
+	// Reasons say why it isn't simply suitable: those of the causes that decided the group.
+	Reasons        []string
+	Causes         []FitCause
+	Regions        map[string]ExerciseFit
+	NotStated      []string
+	NeedsSelfCheck bool
+	After          []uuid.UUID
+}
+
+func (fit ExerciseFit) In(region string) ExerciseFit {
+	if at, isDoneThere := fit.Regions[region]; isDoneThere {
+		return at
+	}
+	return fit
 }
 
 type ExerciseFits interface {

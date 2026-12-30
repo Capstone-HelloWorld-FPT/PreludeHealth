@@ -16,6 +16,10 @@ const actionLabels: Record<Proposal["changes"][number]["action"], string> = {
   change: "Đổi",
 }
 
+type Change = Proposal["changes"][number]
+
+const keyOf = (change: Change) => `${change.technique_id}:${change.body_region}`
+
 export function ProposalDecision({
   proposal,
   onDone,
@@ -27,9 +31,10 @@ export function ProposalDecision({
   const isStage = proposal.kind === "clinical_stage"
   const [reason, setReason] = useState("")
   const [stage, setStage] = useState(proposal.target_stage)
-  const [chosen, setChosen] = useState(
-    proposal.changes.map((change) => change.technique_id)
-  )
+  const [chosen, setChosen] = useState(proposal.changes.map(keyOf))
+  const accepted_changes = proposal.changes
+    .filter((change) => chosen.includes(keyOf(change)))
+    .map(({ technique_id, body_region }) => ({ technique_id, body_region }))
   const decide = useChange({ success: "Đã lưu quyết định của bạn.", onDone })
   const isOtherStage = isStage && stage !== proposal.target_stage
 
@@ -74,17 +79,17 @@ export function ProposalDecision({
           </legend>
           {proposal.changes.map((change) => (
             <label
-              key={change.technique_id}
+              key={keyOf(change)}
               className="flex cursor-pointer items-start gap-3"
             >
               <Checkbox
                 className="mt-0.5"
-                checked={chosen.includes(change.technique_id)}
+                checked={chosen.includes(keyOf(change))}
                 onCheckedChange={(isChecked) =>
                   setChosen(
                     isChecked
-                      ? [...chosen, change.technique_id]
-                      : chosen.filter((it) => it !== change.technique_id)
+                      ? [...chosen, keyOf(change)]
+                      : chosen.filter((it) => it !== keyOf(change))
                   )
                 }
               />
@@ -124,7 +129,7 @@ export function ProposalDecision({
               accepted,
               reason: reason.trim() || undefined,
               ...(accepted && isStage && { target_stage: stage }),
-              ...(accepted && !isStage && { accepted_technique_ids: chosen }),
+              ...(accepted && !isStage && { accepted_changes }),
             },
           })
         }

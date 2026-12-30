@@ -1,6 +1,5 @@
 import { useId, useState } from "react"
 import type { ReactNode } from "react"
-import { useQuery } from "@tanstack/react-query"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -18,15 +17,11 @@ import {
   FormError,
   Labelled,
   TextField,
-  homeKeys,
-  retry,
   skillLabels,
   useChange,
 } from "@/features/home"
-import { apiFetch } from "@/features/auth"
 
 import { useUploadConsent } from "../api/training"
-import type { RoadmapItem } from "../api/training"
 
 type Skill = keyof typeof skillLabels
 
@@ -264,123 +259,6 @@ export function OrderDialog({
           </Labelled>
         )}
       </div>
-    </FormDialog>
-  )
-}
-
-const actions = {
-  reduce_dose: "Giảm liều",
-  change: "Thay đổi",
-  remove: "Bỏ",
-  add: "Thêm",
-}
-
-/** A therapist asks the main doctor for one change of the roadmap. */
-export function ProposalDialog({
-  episodeId,
-  items,
-  onClose,
-}: {
-  episodeId: string
-  items: Array<RoadmapItem>
-  onClose: () => void
-}) {
-  const id = useId()
-  const [clientKey] = useState(() => crypto.randomUUID())
-  const [action, setAction] = useState<keyof typeof actions>("reduce_dose")
-  const [picked, setPicked] = useState("")
-  const [note, setNote] = useState("")
-  const [reason, setReason] = useState("")
-  const save = useChange({
-    success: "Đã gửi đề nghị cho bác sĩ chính.",
-    onDone: onClose,
-  })
-  const catalogue = useQuery({
-    retry,
-    // The clinic page reads the same list.
-    queryKey: [...homeKeys.all, "exercises", "rules"],
-    queryFn: async () =>
-      (
-        await apiFetch<{
-          exercises: Array<{ id: string; name: string; is_active: boolean }>
-        }>("/api/exercises")
-      ).exercises,
-  })
-  const current = items.map((it) => ({ id: it.technique_id, name: it.name }))
-  const choices =
-    action === "add"
-      ? (catalogue.data ?? []).filter(
-          (it) => it.is_active && current.every((old) => old.id !== it.id)
-        )
-      : current
-  const exercise = choices.some((it) => it.id === picked) ? picked : ""
-
-  return (
-    <FormDialog
-      title="Đề nghị thay đổi"
-      description="Chưa có gì thay đổi cho đến khi bác sĩ chính chấp nhận."
-      submit="Gửi"
-      error={save.error ?? catalogue.error}
-      isDisabled={save.isPending || !exercise || !reason.trim()}
-      onSubmit={() =>
-        save.mutate({
-          method: "POST",
-          path: `/api/episodes/${episodeId}/proposals`,
-          body: {
-            client_key: clientKey,
-            kind: "roadmap_change",
-            changes: [
-              {
-                action,
-                technique_id: exercise,
-                note: note.trim() || undefined,
-              },
-            ],
-            reason: reason.trim(),
-          },
-        })
-      }
-      onClose={onClose}
-    >
-      <div className="grid grid-cols-2 gap-4">
-        <Labelled label="Thay đổi" htmlFor={`${id}-action`}>
-          <NativeSelect
-            id={`${id}-action`}
-            className="w-full"
-            value={action}
-            onChange={(event) =>
-              setAction(event.target.value as keyof typeof actions)
-            }
-          >
-            {Object.entries(actions).map(([value, label]) => (
-              <NativeSelectOption key={value} value={value}>
-                {label}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </Labelled>
-        <Labelled label="Bài tập" htmlFor={`${id}-exercise`}>
-          <NativeSelect
-            id={`${id}-exercise`}
-            className="w-full"
-            value={exercise}
-            onChange={(event) => setPicked(event.target.value)}
-          >
-            <NativeSelectOption value="">Chọn…</NativeSelectOption>
-            {choices.map((it) => (
-              <NativeSelectOption key={it.id} value={it.id}>
-                {it.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </Labelled>
-      </div>
-      <TextField
-        label="Chi tiết (không bắt buộc)"
-        value={note}
-        onChange={setNote}
-      />
-      <TextField label="Lý do" value={reason} onChange={setReason} />
     </FormDialog>
   )
 }

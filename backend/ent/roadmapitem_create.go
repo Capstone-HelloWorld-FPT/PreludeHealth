@@ -37,6 +37,20 @@ func (_c *RoadmapItemCreate) SetTechniqueID(v uuid.UUID) *RoadmapItemCreate {
 	return _c
 }
 
+// SetBodyRegion sets the "body_region" field.
+func (_c *RoadmapItemCreate) SetBodyRegion(v string) *RoadmapItemCreate {
+	_c.mutation.SetBodyRegion(v)
+	return _c
+}
+
+// SetNillableBodyRegion sets the "body_region" field if the given value is not nil.
+func (_c *RoadmapItemCreate) SetNillableBodyRegion(v *string) *RoadmapItemCreate {
+	if v != nil {
+		_c.SetBodyRegion(*v)
+	}
+	return _c
+}
+
 // SetTitle sets the "title" field.
 func (_c *RoadmapItemCreate) SetTitle(v string) *RoadmapItemCreate {
 	_c.mutation.SetTitle(v)
@@ -282,6 +296,10 @@ func (_c *RoadmapItemCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *RoadmapItemCreate) defaults() {
+	if _, ok := _c.mutation.BodyRegion(); !ok {
+		v := roadmapitem.DefaultBodyRegion
+		_c.mutation.SetBodyRegion(v)
+	}
 	if _, ok := _c.mutation.Change(); !ok {
 		v := roadmapitem.DefaultChange
 		_c.mutation.SetChange(v)
@@ -311,6 +329,14 @@ func (_c *RoadmapItemCreate) check() error {
 	}
 	if _, ok := _c.mutation.TechniqueID(); !ok {
 		return &ValidationError{Name: "technique_id", err: errors.New(`ent: missing required field "RoadmapItem.technique_id"`)}
+	}
+	if _, ok := _c.mutation.BodyRegion(); !ok {
+		return &ValidationError{Name: "body_region", err: errors.New(`ent: missing required field "RoadmapItem.body_region"`)}
+	}
+	if v, ok := _c.mutation.BodyRegion(); ok {
+		if err := roadmapitem.BodyRegionValidator(v); err != nil {
+			return &ValidationError{Name: "body_region", err: fmt.Errorf(`ent: validator failed for field "RoadmapItem.body_region": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.Title(); !ok {
 		return &ValidationError{Name: "title", err: errors.New(`ent: missing required field "RoadmapItem.title"`)}
@@ -396,6 +422,10 @@ func (_c *RoadmapItemCreate) createSpec() (*RoadmapItem, *sqlgraph.CreateSpec) {
 	if id, ok := _c.mutation.ID(); ok {
 		_node.ID = id
 		_spec.ID.Value = &id
+	}
+	if value, ok := _c.mutation.BodyRegion(); ok {
+		_spec.SetField(roadmapitem.FieldBodyRegion, field.TypeString, value)
+		_node.BodyRegion = value
 	}
 	if value, ok := _c.mutation.Title(); ok {
 		_spec.SetField(roadmapitem.FieldTitle, field.TypeString, value)
@@ -564,6 +594,18 @@ func (u *RoadmapItemUpsert) SetTechniqueID(v uuid.UUID) *RoadmapItemUpsert {
 // UpdateTechniqueID sets the "technique_id" field to the value that was provided on create.
 func (u *RoadmapItemUpsert) UpdateTechniqueID() *RoadmapItemUpsert {
 	u.SetExcluded(roadmapitem.FieldTechniqueID)
+	return u
+}
+
+// SetBodyRegion sets the "body_region" field.
+func (u *RoadmapItemUpsert) SetBodyRegion(v string) *RoadmapItemUpsert {
+	u.Set(roadmapitem.FieldBodyRegion, v)
+	return u
+}
+
+// UpdateBodyRegion sets the "body_region" field to the value that was provided on create.
+func (u *RoadmapItemUpsert) UpdateBodyRegion() *RoadmapItemUpsert {
+	u.SetExcluded(roadmapitem.FieldBodyRegion)
 	return u
 }
 
@@ -886,6 +928,20 @@ func (u *RoadmapItemUpsertOne) SetTechniqueID(v uuid.UUID) *RoadmapItemUpsertOne
 func (u *RoadmapItemUpsertOne) UpdateTechniqueID() *RoadmapItemUpsertOne {
 	return u.Update(func(s *RoadmapItemUpsert) {
 		s.UpdateTechniqueID()
+	})
+}
+
+// SetBodyRegion sets the "body_region" field.
+func (u *RoadmapItemUpsertOne) SetBodyRegion(v string) *RoadmapItemUpsertOne {
+	return u.Update(func(s *RoadmapItemUpsert) {
+		s.SetBodyRegion(v)
+	})
+}
+
+// UpdateBodyRegion sets the "body_region" field to the value that was provided on create.
+func (u *RoadmapItemUpsertOne) UpdateBodyRegion() *RoadmapItemUpsertOne {
+	return u.Update(func(s *RoadmapItemUpsert) {
+		s.UpdateBodyRegion()
 	})
 }
 
@@ -1416,6 +1472,20 @@ func (u *RoadmapItemUpsertBulk) SetTechniqueID(v uuid.UUID) *RoadmapItemUpsertBu
 func (u *RoadmapItemUpsertBulk) UpdateTechniqueID() *RoadmapItemUpsertBulk {
 	return u.Update(func(s *RoadmapItemUpsert) {
 		s.UpdateTechniqueID()
+	})
+}
+
+// SetBodyRegion sets the "body_region" field.
+func (u *RoadmapItemUpsertBulk) SetBodyRegion(v string) *RoadmapItemUpsertBulk {
+	return u.Update(func(s *RoadmapItemUpsert) {
+		s.SetBodyRegion(v)
+	})
+}
+
+// UpdateBodyRegion sets the "body_region" field to the value that was provided on create.
+func (u *RoadmapItemUpsertBulk) UpdateBodyRegion() *RoadmapItemUpsertBulk {
+	return u.Update(func(s *RoadmapItemUpsert) {
+		s.UpdateBodyRegion()
 	})
 }
 

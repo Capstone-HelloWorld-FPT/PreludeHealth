@@ -19,13 +19,9 @@ import type { Patient } from "@/features/patients"
 import { trainingQueries } from "../api/training"
 import type { Roadmap } from "../api/training"
 import { DraftForm } from "./draft-form"
+import { ProposalDialog } from "./proposal-dialog"
 import { ExerciseRow } from "./exercise-row"
-import {
-  ConsentDialog,
-  OrderDialog,
-  ProposalDialog,
-  ReasonDialog,
-} from "./forms"
+import { ConsentDialog, OrderDialog, ReasonDialog } from "./forms"
 import { Orders, Scores } from "./orders"
 
 type Step =

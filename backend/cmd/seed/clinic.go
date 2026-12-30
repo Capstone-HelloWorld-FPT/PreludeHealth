@@ -191,6 +191,9 @@ func (s *seeder) examinations() error {
 		if err != nil {
 			return err
 		}
+		if err := s.otherFindings(record, stage); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -224,9 +227,7 @@ func (s *seeder) goals() error {
 
 // roadmaps approves the exercises, and gives whoever has a therapist two of them that they agreed to.
 func (s *seeder) roadmaps() error {
-	err := s.db.Technique.Update().Where(technique.ReviewedAtIsNil()).SetIsActive(true).SetReviewedAt(s.now).
-		SetReviewedBy(s.accounts["truongkhoa@example.test"]).Exec(s.ctx)
-	if err != nil {
+	if err := s.approveExercises(); err != nil {
 		return err
 	}
 	therapists := []int64{s.accounts["ktv1@example.test"], s.accounts["ktv2@example.test"]}

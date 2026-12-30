@@ -1,126 +1,118 @@
 package exercises
 
 import (
-	"context"
+	"cmp"
 	"slices"
 
-	"github.com/google/uuid"
-
-	"preludehealth/backend/ent"
-	"preludehealth/backend/ent/clinicalfinding"
-	"preludehealth/backend/ent/technique"
 	"preludehealth/backend/internal/platform/care"
 )
 
-// condition is an answer of the examination, and what it means for the exercise.
-type condition struct{ factor, answer, reason string }
-
-// rule says when an exercise fits. An answer in locks rules it out, one in tooEarly means the patient isn't there yet,
-// and one in cautions needs the doctor's note. A question the rule asks and nobody answered is missing data.
+// rule is a row of the guideline's table of contraindications. A lock rules the exercise out, notYet means the patient
+// isn't there yet, and a caution needs the doctor's note.
 type rule struct {
-	code                      string
-	locks, tooEarly, cautions []condition
-	notFlaccid                bool
+	code, name              string
+	page                    int
+	version                 int
+	limbs                   []string
+	after                   []string
+	locks, notYet, cautions []condition
+	notStated               []string
 }
 
-var (
-	fracture        = condition{"unhealed_fracture", "yes", "Có gãy xương chưa liền"}
-	pressureDrops   = condition{"orthostatic_hypotension", "yes", "Huyết áp tụt khi đứng"}
-	weakArms        = condition{"arms_bear_weight", "no", "Tay chưa chịu được lực"}
-	cannotSit       = condition{"can_sit", "no", "Chưa tự ngồi được"}
-	losesBalance    = condition{"keeps_balance", "no", "Chưa giữ được thăng bằng"}
-	unstableHeart   = condition{"unstable_heart_disease", "yes", "Bệnh tim mạch chưa ổn định"}
-	followsNoOrders = condition{"follows_commands", "no", "Chưa làm theo được yêu cầu"}
-)
-
-// rules follow Bộ Y tế's decision 3553/QĐ-BYT, in the order the exercises build on each other. It doesn't mention
-// fractures for the standing ones, or a drop in blood pressure for the walking ones (32 and 42): those two are ours. A clinician still has to approve each exercise.
-var rules = []rule{
-	{code: "34", locks: []condition{fracture}, cautions: []condition{followsNoOrders}},
-	{code: "35", locks: []condition{fracture}, cautions: []condition{followsNoOrders}},
-	{code: "36", locks: []condition{pressureDrops}, cautions: []condition{losesBalance, followsNoOrders, fracture}},
-	{code: "37", locks: []condition{pressureDrops}, cautions: []condition{followsNoOrders, fracture}},
-	{code: "32", tooEarly: []condition{cannotSit, losesBalance, unstableHeart, pressureDrops}, cautions: []condition{fracture}, notFlaccid: true},
-	{code: "42", locks: []condition{weakArms}, tooEarly: []condition{pressureDrops}, cautions: []condition{losesBalance, followsNoOrders, fracture}},
+func ruleOf(code string) (rule, bool) {
+	if place := placeOf(code); place < len(catalogue) {
+		return catalogue[place], true
+	}
+	return rule{}, false
 }
 
 // placeOf puts exercises without a rule last.
 func placeOf(code string) int {
-	i := slices.IndexFunc(rules, func(r rule) bool { return r.code == code })
+	i := slices.IndexFunc(catalogue, func(r rule) bool { return r.code == code })
 	if i < 0 {
-		return len(rules)
+		return len(catalogue)
 	}
 	return i
 }
 
-// fit is the first group that applies, from the strictest on.
-func (r rule) fit(answers map[string]string, stage string) care.ExerciseFit {
-	matching := func(conditions []condition) []string {
-		var reasons []string
-		for _, c := range conditions {
-			if answers[c.factor] == c.answer {
-				reasons = append(reasons, c.reason)
+func (r rule) fit(examined state) care.ExerciseFit {
+	if len(r.limbs) == 0 {
+		return r.fitOn(examined, "")
+	}
+
+	onEach := map[string]care.ExerciseFit{}
+	var causes []care.FitCause
+	for _, limb := range r.limbs {
+		onEach[limb] = r.fitOn(examined, limb)
+		for _, cause := range onEach[limb].Causes {
+			if !slices.Contains(causes, cause) {
+				causes = append(causes, cause)
 			}
 		}
-		return reasons
 	}
-	if reasons := matching(r.locks); reasons != nil {
-		return care.ExerciseFit{Group: care.FitLocked, Reasons: reasons}
-	}
-	if reasons := matching(r.tooEarly); reasons != nil {
-		return care.ExerciseFit{Group: care.FitNotYet, Reasons: reasons}
-	}
-	for _, c := range slices.Concat(r.locks, r.tooEarly, r.cautions) {
-		if answers[c.factor] == "" {
-			return care.ExerciseFit{Group: care.FitMissingData, Reasons: []string{"Lần khám còn bỏ trống một câu hỏi"}}
-		}
-	}
-	reasons := matching(r.cautions)
-	if r.notFlaccid && stage == "" {
-		return care.ExerciseFit{Group: care.FitMissingData, Reasons: []string{"Chưa xác nhận giai đoạn lâm sàng"}}
-	}
-	if r.notFlaccid && stage == "flaccid" {
-		reasons = append(reasons, "Vẫn còn ở giai đoạn liệt mềm")
-	}
-	if reasons != nil {
-		return care.ExerciseFit{Group: care.FitCaution, Reasons: reasons}
-	}
-	return care.ExerciseFit{Group: care.FitSuitable}
+
+	strictest := grouped(causes)
+	strictest.NotStated, strictest.Regions = r.notStated, onEach
+	return strictest
 }
 
-// Fits is care.ExerciseFits on the fixed rules.
-type Fits struct{}
+func (r rule) fitOn(examined state, limb string) care.ExerciseFit {
+	var causes []care.FitCause
+	for _, c := range r.locks {
+		causes = append(causes, c.causes(examined, limb, care.CauseLock, care.CauseMissing)...)
+	}
+	for _, c := range r.notYet {
+		causes = append(causes, c.causes(examined, limb, care.CauseNotYet, care.CauseMissing)...)
+	}
+	for _, c := range r.cautions {
+		causes = append(causes, c.causes(examined, limb, care.CauseCaution, care.CauseCaution)...)
+	}
 
-var _ care.ExerciseFits = Fits{}
+	fit := grouped(causes)
+	fit.NotStated = r.notStated
+	return fit
+}
 
-func (Fits) For(ctx context.Context, db *ent.Client, examinationID uuid.UUID) (map[uuid.UUID]care.ExerciseFit, error) {
-	examination, err := db.ClinicalRecord.Get(ctx, examinationID)
-	if err != nil {
-		return nil, err
-	}
-	findings, err := db.ClinicalFinding.Query().Where(clinicalfinding.ClinicalRecordIDEQ(examinationID)).All(ctx)
-	if err != nil {
-		return nil, err
-	}
-	answers := map[string]string{}
-	for _, finding := range findings {
-		answers[finding.FactorCode] = finding.Value
-	}
-	stage, err := care.ConfirmedStage(ctx, db, examination.EpisodeID)
-	if err != nil {
-		return nil, err
-	}
-	inUse, err := db.Technique.Query().Where(technique.IsActiveEQ(true)).All(ctx)
-	if err != nil {
-		return nil, err
-	}
-	fits := make(map[uuid.UUID]care.ExerciseFit, len(inUse))
-	for _, t := range inUse {
-		if place := placeOf(t.Code); place < len(rules) {
-			fits[t.ID] = rules[place].fit(answers, string(stage))
-		} else {
-			fits[t.ID] = care.ExerciseFit{Group: care.FitMissingData, Reasons: []string{"Bài tập này chưa có quy tắc đánh giá"}}
+func fitWithoutRule() care.ExerciseFit {
+	fit := grouped([]care.FitCause{{
+		Kind: care.CauseCaution, Value: care.UnknownValue,
+		Reason: "Bài này chưa có dữ liệu chống chỉ định. Bác sĩ phải tự kiểm và ghi lại.",
+	}})
+	fit.NeedsSelfCheck = true
+	return fit
+}
+
+var strictness = []struct {
+	kind  care.CauseKind
+	group care.FitGroup
+}{
+	{care.CauseLock, care.FitLocked},
+	{care.CauseNotYet, care.FitNotYet},
+	{care.CauseMissing, care.FitMissingData},
+	{care.CauseCaution, care.FitCaution},
+}
+
+func rankOf(kind care.CauseKind) int {
+	for rank, level := range strictness {
+		if level.kind == kind {
+			return rank
 		}
 	}
-	return fits, nil
+	return len(strictness)
+}
+
+func grouped(causes []care.FitCause) care.ExerciseFit {
+	if len(causes) == 0 {
+		return care.ExerciseFit{Group: care.FitSuitable}
+	}
+	slices.SortStableFunc(causes, func(a, b care.FitCause) int { return cmp.Compare(rankOf(a.Kind), rankOf(b.Kind)) })
+
+	decisive := causes[0].Kind
+	fit := care.ExerciseFit{Group: strictness[rankOf(decisive)].group, Causes: causes}
+	for _, cause := range causes {
+		if cause.Kind == decisive && !slices.Contains(fit.Reasons, cause.Reason) {
+			fit.Reasons = append(fit.Reasons, cause.Reason)
+		}
+	}
+	return fit
 }

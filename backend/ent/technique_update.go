@@ -86,6 +86,33 @@ func (_u *TechniqueUpdate) SetNillableIsActive(v *bool) *TechniqueUpdate {
 	return _u
 }
 
+// SetApprovedRulesVersion sets the "approved_rules_version" field.
+func (_u *TechniqueUpdate) SetApprovedRulesVersion(v int) *TechniqueUpdate {
+	_u.mutation.ResetApprovedRulesVersion()
+	_u.mutation.SetApprovedRulesVersion(v)
+	return _u
+}
+
+// SetNillableApprovedRulesVersion sets the "approved_rules_version" field if the given value is not nil.
+func (_u *TechniqueUpdate) SetNillableApprovedRulesVersion(v *int) *TechniqueUpdate {
+	if v != nil {
+		_u.SetApprovedRulesVersion(*v)
+	}
+	return _u
+}
+
+// AddApprovedRulesVersion adds value to the "approved_rules_version" field.
+func (_u *TechniqueUpdate) AddApprovedRulesVersion(v int) *TechniqueUpdate {
+	_u.mutation.AddApprovedRulesVersion(v)
+	return _u
+}
+
+// ClearApprovedRulesVersion clears the value of the "approved_rules_version" field.
+func (_u *TechniqueUpdate) ClearApprovedRulesVersion() *TechniqueUpdate {
+	_u.mutation.ClearApprovedRulesVersion()
+	return _u
+}
+
 // SetReference sets the "reference" field.
 func (_u *TechniqueUpdate) SetReference(v string) *TechniqueUpdate {
 	_u.mutation.SetReference(v)
@@ -310,6 +337,15 @@ func (_u *TechniqueUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.IsActive(); ok {
 		_spec.SetField(technique.FieldIsActive, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.ApprovedRulesVersion(); ok {
+		_spec.SetField(technique.FieldApprovedRulesVersion, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedApprovedRulesVersion(); ok {
+		_spec.AddField(technique.FieldApprovedRulesVersion, field.TypeInt, value)
+	}
+	if _u.mutation.ApprovedRulesVersionCleared() {
+		_spec.ClearField(technique.FieldApprovedRulesVersion, field.TypeInt)
+	}
 	if value, ok := _u.mutation.Reference(); ok {
 		_spec.SetField(technique.FieldReference, field.TypeString, value)
 	}
@@ -453,6 +489,33 @@ func (_u *TechniqueUpdateOne) SetNillableIsActive(v *bool) *TechniqueUpdateOne {
 	if v != nil {
 		_u.SetIsActive(*v)
 	}
+	return _u
+}
+
+// SetApprovedRulesVersion sets the "approved_rules_version" field.
+func (_u *TechniqueUpdateOne) SetApprovedRulesVersion(v int) *TechniqueUpdateOne {
+	_u.mutation.ResetApprovedRulesVersion()
+	_u.mutation.SetApprovedRulesVersion(v)
+	return _u
+}
+
+// SetNillableApprovedRulesVersion sets the "approved_rules_version" field if the given value is not nil.
+func (_u *TechniqueUpdateOne) SetNillableApprovedRulesVersion(v *int) *TechniqueUpdateOne {
+	if v != nil {
+		_u.SetApprovedRulesVersion(*v)
+	}
+	return _u
+}
+
+// AddApprovedRulesVersion adds value to the "approved_rules_version" field.
+func (_u *TechniqueUpdateOne) AddApprovedRulesVersion(v int) *TechniqueUpdateOne {
+	_u.mutation.AddApprovedRulesVersion(v)
+	return _u
+}
+
+// ClearApprovedRulesVersion clears the value of the "approved_rules_version" field.
+func (_u *TechniqueUpdateOne) ClearApprovedRulesVersion() *TechniqueUpdateOne {
+	_u.mutation.ClearApprovedRulesVersion()
 	return _u
 }
 
@@ -709,6 +772,15 @@ func (_u *TechniqueUpdateOne) sqlSave(ctx context.Context) (_node *Technique, er
 	}
 	if value, ok := _u.mutation.IsActive(); ok {
 		_spec.SetField(technique.FieldIsActive, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.ApprovedRulesVersion(); ok {
+		_spec.SetField(technique.FieldApprovedRulesVersion, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedApprovedRulesVersion(); ok {
+		_spec.AddField(technique.FieldApprovedRulesVersion, field.TypeInt, value)
+	}
+	if _u.mutation.ApprovedRulesVersionCleared() {
+		_spec.ClearField(technique.FieldApprovedRulesVersion, field.TypeInt)
 	}
 	if value, ok := _u.mutation.Reference(); ok {
 		_spec.SetField(technique.FieldReference, field.TypeString, value)

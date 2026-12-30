@@ -111,6 +111,8 @@ export type StrokeType = "ischemic" | "hemorrhagic" | "unknown"
 
 export type AffectedSide = "left" | "right" | "bilateral"
 
+export type Limb = "left_arm" | "right_arm" | "left_leg" | "right_leg"
+
 export type Proposal = {
   id: string
   patient: Patient
@@ -119,6 +121,7 @@ export type Proposal = {
   changes: Array<{
     action: "add" | "remove" | "reduce_dose" | "change"
     technique_id: string
+    body_region: Limb | ""
     name: string
     note?: string
   }>

@@ -65,6 +65,11 @@ func TechniqueID(v uuid.UUID) predicate.RoadmapItem {
 	return predicate.RoadmapItem(sql.FieldEQ(FieldTechniqueID, v))
 }
 
+// BodyRegion applies equality check predicate on the "body_region" field. It's identical to BodyRegionEQ.
+func BodyRegion(v string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldEQ(FieldBodyRegion, v))
+}
+
 // Title applies equality check predicate on the "title" field. It's identical to TitleEQ.
 func Title(v string) predicate.RoadmapItem {
 	return predicate.RoadmapItem(sql.FieldEQ(FieldTitle, v))
@@ -158,6 +163,71 @@ func TechniqueIDIn(vs ...uuid.UUID) predicate.RoadmapItem {
 // TechniqueIDNotIn applies the NotIn predicate on the "technique_id" field.
 func TechniqueIDNotIn(vs ...uuid.UUID) predicate.RoadmapItem {
 	return predicate.RoadmapItem(sql.FieldNotIn(FieldTechniqueID, vs...))
+}
+
+// BodyRegionEQ applies the EQ predicate on the "body_region" field.
+func BodyRegionEQ(v string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldEQ(FieldBodyRegion, v))
+}
+
+// BodyRegionNEQ applies the NEQ predicate on the "body_region" field.
+func BodyRegionNEQ(v string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldNEQ(FieldBodyRegion, v))
+}
+
+// BodyRegionIn applies the In predicate on the "body_region" field.
+func BodyRegionIn(vs ...string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldIn(FieldBodyRegion, vs...))
+}
+
+// BodyRegionNotIn applies the NotIn predicate on the "body_region" field.
+func BodyRegionNotIn(vs ...string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldNotIn(FieldBodyRegion, vs...))
+}
+
+// BodyRegionGT applies the GT predicate on the "body_region" field.
+func BodyRegionGT(v string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldGT(FieldBodyRegion, v))
+}
+
+// BodyRegionGTE applies the GTE predicate on the "body_region" field.
+func BodyRegionGTE(v string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldGTE(FieldBodyRegion, v))
+}
+
+// BodyRegionLT applies the LT predicate on the "body_region" field.
+func BodyRegionLT(v string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldLT(FieldBodyRegion, v))
+}
+
+// BodyRegionLTE applies the LTE predicate on the "body_region" field.
+func BodyRegionLTE(v string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldLTE(FieldBodyRegion, v))
+}
+
+// BodyRegionContains applies the Contains predicate on the "body_region" field.
+func BodyRegionContains(v string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldContains(FieldBodyRegion, v))
+}
+
+// BodyRegionHasPrefix applies the HasPrefix predicate on the "body_region" field.
+func BodyRegionHasPrefix(v string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldHasPrefix(FieldBodyRegion, v))
+}
+
+// BodyRegionHasSuffix applies the HasSuffix predicate on the "body_region" field.
+func BodyRegionHasSuffix(v string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldHasSuffix(FieldBodyRegion, v))
+}
+
+// BodyRegionEqualFold applies the EqualFold predicate on the "body_region" field.
+func BodyRegionEqualFold(v string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldEqualFold(FieldBodyRegion, v))
+}
+
+// BodyRegionContainsFold applies the ContainsFold predicate on the "body_region" field.
+func BodyRegionContainsFold(v string) predicate.RoadmapItem {
+	return predicate.RoadmapItem(sql.FieldContainsFold(FieldBodyRegion, v))
 }
 
 // TitleEQ applies the EQ predicate on the "title" field.

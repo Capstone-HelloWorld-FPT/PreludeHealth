@@ -25,7 +25,7 @@ const setting = (key: string, change: object) => ({
   ...change,
 })
 
-function open() {
+function open(exercise: object = {}) {
   const api = stubApi({
     "GET /api/auth/me": {
       body: {
@@ -65,8 +65,15 @@ function open() {
             locks: ["A fracture"],
             too_early: [],
             cautions: [],
+            not_stated: ["cautions"],
+            procedure_number: "34",
+            body_regions: [],
+            prerequisites: [{ code: "33", name: "Rolling over" }],
+            rules_version: 3,
+            needs_new_review: false,
             reviewed_by: null,
             reviewed_at: null,
+            ...exercise,
           },
         ],
       },
@@ -100,11 +107,31 @@ it("approves an exercise after showing its rules", async () => {
   const api = open()
   await userEvent.click(await screen.findByText("Sitting up"))
   expect(screen.getByText("A fracture")).toBeInTheDocument()
+  expect(screen.getByText("Rolling over")).toBeInTheDocument()
+  const cautions = screen.getByText("Cần thận trọng khi").parentElement
+  const tooEarly = screen.getByText("Chưa phù hợp khi").parentElement
+  expect(cautions).toHaveTextContent("Tài liệu không ghi")
+  expect(tooEarly).toHaveTextContent("–")
   await userEvent.click(screen.getByRole("button", { name: "Duyệt" }))
   await waitFor(() =>
     expect(api.requests).toContainEqual({
       route: "PUT /api/exercises/x/review",
-      body: { approved: true },
+      body: { approved: true, rules_version: 3 },
+    })
+  )
+})
+
+it("asks for a new approval once the rules changed", async () => {
+  const api = open({ is_active: true, needs_new_review: true })
+  await userEvent.click(
+    await screen.findByText("Quy tắc đã đổi, cần duyệt lại")
+  )
+  expect(screen.getByRole("button", { name: "Ngừng sử dụng" })).toBeEnabled()
+  await userEvent.click(screen.getByRole("button", { name: "Duyệt lại" }))
+  await waitFor(() =>
+    expect(api.requests).toContainEqual({
+      route: "PUT /api/exercises/x/review",
+      body: { approved: true, rules_version: 3 },
     })
   )
 })

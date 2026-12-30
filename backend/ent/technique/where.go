@@ -71,6 +71,11 @@ func IsActive(v bool) predicate.Technique {
 	return predicate.Technique(sql.FieldEQ(FieldIsActive, v))
 }
 
+// ApprovedRulesVersion applies equality check predicate on the "approved_rules_version" field. It's identical to ApprovedRulesVersionEQ.
+func ApprovedRulesVersion(v int) predicate.Technique {
+	return predicate.Technique(sql.FieldEQ(FieldApprovedRulesVersion, v))
+}
+
 // Reference applies equality check predicate on the "reference" field. It's identical to ReferenceEQ.
 func Reference(v string) predicate.Technique {
 	return predicate.Technique(sql.FieldEQ(FieldReference, v))
@@ -254,6 +259,56 @@ func IsActiveEQ(v bool) predicate.Technique {
 // IsActiveNEQ applies the NEQ predicate on the "is_active" field.
 func IsActiveNEQ(v bool) predicate.Technique {
 	return predicate.Technique(sql.FieldNEQ(FieldIsActive, v))
+}
+
+// ApprovedRulesVersionEQ applies the EQ predicate on the "approved_rules_version" field.
+func ApprovedRulesVersionEQ(v int) predicate.Technique {
+	return predicate.Technique(sql.FieldEQ(FieldApprovedRulesVersion, v))
+}
+
+// ApprovedRulesVersionNEQ applies the NEQ predicate on the "approved_rules_version" field.
+func ApprovedRulesVersionNEQ(v int) predicate.Technique {
+	return predicate.Technique(sql.FieldNEQ(FieldApprovedRulesVersion, v))
+}
+
+// ApprovedRulesVersionIn applies the In predicate on the "approved_rules_version" field.
+func ApprovedRulesVersionIn(vs ...int) predicate.Technique {
+	return predicate.Technique(sql.FieldIn(FieldApprovedRulesVersion, vs...))
+}
+
+// ApprovedRulesVersionNotIn applies the NotIn predicate on the "approved_rules_version" field.
+func ApprovedRulesVersionNotIn(vs ...int) predicate.Technique {
+	return predicate.Technique(sql.FieldNotIn(FieldApprovedRulesVersion, vs...))
+}
+
+// ApprovedRulesVersionGT applies the GT predicate on the "approved_rules_version" field.
+func ApprovedRulesVersionGT(v int) predicate.Technique {
+	return predicate.Technique(sql.FieldGT(FieldApprovedRulesVersion, v))
+}
+
+// ApprovedRulesVersionGTE applies the GTE predicate on the "approved_rules_version" field.
+func ApprovedRulesVersionGTE(v int) predicate.Technique {
+	return predicate.Technique(sql.FieldGTE(FieldApprovedRulesVersion, v))
+}
+
+// ApprovedRulesVersionLT applies the LT predicate on the "approved_rules_version" field.
+func ApprovedRulesVersionLT(v int) predicate.Technique {
+	return predicate.Technique(sql.FieldLT(FieldApprovedRulesVersion, v))
+}
+
+// ApprovedRulesVersionLTE applies the LTE predicate on the "approved_rules_version" field.
+func ApprovedRulesVersionLTE(v int) predicate.Technique {
+	return predicate.Technique(sql.FieldLTE(FieldApprovedRulesVersion, v))
+}
+
+// ApprovedRulesVersionIsNil applies the IsNil predicate on the "approved_rules_version" field.
+func ApprovedRulesVersionIsNil() predicate.Technique {
+	return predicate.Technique(sql.FieldIsNull(FieldApprovedRulesVersion))
+}
+
+// ApprovedRulesVersionNotNil applies the NotNil predicate on the "approved_rules_version" field.
+func ApprovedRulesVersionNotNil() predicate.Technique {
+	return predicate.Technique(sql.FieldNotNull(FieldApprovedRulesVersion))
 }
 
 // ReferenceEQ applies the EQ predicate on the "reference" field.

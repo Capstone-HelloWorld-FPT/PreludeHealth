@@ -58,6 +58,20 @@ func (_c *TechniqueCreate) SetNillableIsActive(v *bool) *TechniqueCreate {
 	return _c
 }
 
+// SetApprovedRulesVersion sets the "approved_rules_version" field.
+func (_c *TechniqueCreate) SetApprovedRulesVersion(v int) *TechniqueCreate {
+	_c.mutation.SetApprovedRulesVersion(v)
+	return _c
+}
+
+// SetNillableApprovedRulesVersion sets the "approved_rules_version" field if the given value is not nil.
+func (_c *TechniqueCreate) SetNillableApprovedRulesVersion(v *int) *TechniqueCreate {
+	if v != nil {
+		_c.SetApprovedRulesVersion(*v)
+	}
+	return _c
+}
+
 // SetReference sets the "reference" field.
 func (_c *TechniqueCreate) SetReference(v string) *TechniqueCreate {
 	_c.mutation.SetReference(v)
@@ -330,6 +344,10 @@ func (_c *TechniqueCreate) createSpec() (*Technique, *sqlgraph.CreateSpec) {
 		_spec.SetField(technique.FieldIsActive, field.TypeBool, value)
 		_node.IsActive = value
 	}
+	if value, ok := _c.mutation.ApprovedRulesVersion(); ok {
+		_spec.SetField(technique.FieldApprovedRulesVersion, field.TypeInt, value)
+		_node.ApprovedRulesVersion = &value
+	}
 	if value, ok := _c.mutation.Reference(); ok {
 		_spec.SetField(technique.FieldReference, field.TypeString, value)
 		_node.Reference = value
@@ -473,6 +491,30 @@ func (u *TechniqueUpsert) SetIsActive(v bool) *TechniqueUpsert {
 // UpdateIsActive sets the "is_active" field to the value that was provided on create.
 func (u *TechniqueUpsert) UpdateIsActive() *TechniqueUpsert {
 	u.SetExcluded(technique.FieldIsActive)
+	return u
+}
+
+// SetApprovedRulesVersion sets the "approved_rules_version" field.
+func (u *TechniqueUpsert) SetApprovedRulesVersion(v int) *TechniqueUpsert {
+	u.Set(technique.FieldApprovedRulesVersion, v)
+	return u
+}
+
+// UpdateApprovedRulesVersion sets the "approved_rules_version" field to the value that was provided on create.
+func (u *TechniqueUpsert) UpdateApprovedRulesVersion() *TechniqueUpsert {
+	u.SetExcluded(technique.FieldApprovedRulesVersion)
+	return u
+}
+
+// AddApprovedRulesVersion adds v to the "approved_rules_version" field.
+func (u *TechniqueUpsert) AddApprovedRulesVersion(v int) *TechniqueUpsert {
+	u.Add(technique.FieldApprovedRulesVersion, v)
+	return u
+}
+
+// ClearApprovedRulesVersion clears the value of the "approved_rules_version" field.
+func (u *TechniqueUpsert) ClearApprovedRulesVersion() *TechniqueUpsert {
+	u.SetNull(technique.FieldApprovedRulesVersion)
 	return u
 }
 
@@ -655,6 +697,34 @@ func (u *TechniqueUpsertOne) SetIsActive(v bool) *TechniqueUpsertOne {
 func (u *TechniqueUpsertOne) UpdateIsActive() *TechniqueUpsertOne {
 	return u.Update(func(s *TechniqueUpsert) {
 		s.UpdateIsActive()
+	})
+}
+
+// SetApprovedRulesVersion sets the "approved_rules_version" field.
+func (u *TechniqueUpsertOne) SetApprovedRulesVersion(v int) *TechniqueUpsertOne {
+	return u.Update(func(s *TechniqueUpsert) {
+		s.SetApprovedRulesVersion(v)
+	})
+}
+
+// AddApprovedRulesVersion adds v to the "approved_rules_version" field.
+func (u *TechniqueUpsertOne) AddApprovedRulesVersion(v int) *TechniqueUpsertOne {
+	return u.Update(func(s *TechniqueUpsert) {
+		s.AddApprovedRulesVersion(v)
+	})
+}
+
+// UpdateApprovedRulesVersion sets the "approved_rules_version" field to the value that was provided on create.
+func (u *TechniqueUpsertOne) UpdateApprovedRulesVersion() *TechniqueUpsertOne {
+	return u.Update(func(s *TechniqueUpsert) {
+		s.UpdateApprovedRulesVersion()
+	})
+}
+
+// ClearApprovedRulesVersion clears the value of the "approved_rules_version" field.
+func (u *TechniqueUpsertOne) ClearApprovedRulesVersion() *TechniqueUpsertOne {
+	return u.Update(func(s *TechniqueUpsert) {
+		s.ClearApprovedRulesVersion()
 	})
 }
 
@@ -1017,6 +1087,34 @@ func (u *TechniqueUpsertBulk) SetIsActive(v bool) *TechniqueUpsertBulk {
 func (u *TechniqueUpsertBulk) UpdateIsActive() *TechniqueUpsertBulk {
 	return u.Update(func(s *TechniqueUpsert) {
 		s.UpdateIsActive()
+	})
+}
+
+// SetApprovedRulesVersion sets the "approved_rules_version" field.
+func (u *TechniqueUpsertBulk) SetApprovedRulesVersion(v int) *TechniqueUpsertBulk {
+	return u.Update(func(s *TechniqueUpsert) {
+		s.SetApprovedRulesVersion(v)
+	})
+}
+
+// AddApprovedRulesVersion adds v to the "approved_rules_version" field.
+func (u *TechniqueUpsertBulk) AddApprovedRulesVersion(v int) *TechniqueUpsertBulk {
+	return u.Update(func(s *TechniqueUpsert) {
+		s.AddApprovedRulesVersion(v)
+	})
+}
+
+// UpdateApprovedRulesVersion sets the "approved_rules_version" field to the value that was provided on create.
+func (u *TechniqueUpsertBulk) UpdateApprovedRulesVersion() *TechniqueUpsertBulk {
+	return u.Update(func(s *TechniqueUpsert) {
+		s.UpdateApprovedRulesVersion()
+	})
+}
+
+// ClearApprovedRulesVersion clears the value of the "approved_rules_version" field.
+func (u *TechniqueUpsertBulk) ClearApprovedRulesVersion() *TechniqueUpsertBulk {
+	return u.Update(func(s *TechniqueUpsert) {
+		s.ClearApprovedRulesVersion()
 	})
 }
 

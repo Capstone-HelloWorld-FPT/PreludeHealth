@@ -1747,6 +1747,7 @@ var (
 	// RoadmapItemsColumns holds the columns for the "roadmap_items" table.
 	RoadmapItemsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
+		{Name: "body_region", Type: field.TypeString, Size: 20, Default: ""},
 		{Name: "title", Type: field.TypeString, Size: 200},
 		{Name: "position", Type: field.TypeInt},
 		{Name: "change", Type: field.TypeEnum, Enums: []string{"new", "kept", "changed"}, Default: "new"},
@@ -1773,22 +1774,22 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "roadmap_items_roadmap_versions_roadmap_version",
-				Columns:    []*schema.Column{RoadmapItemsColumns[16]},
+				Columns:    []*schema.Column{RoadmapItemsColumns[17]},
 				RefColumns: []*schema.Column{RoadmapVersionsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "roadmap_items_techniques_technique",
-				Columns:    []*schema.Column{RoadmapItemsColumns[17]},
+				Columns:    []*schema.Column{RoadmapItemsColumns[18]},
 				RefColumns: []*schema.Column{TechniquesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "roadmapitem_roadmap_version_id_technique_id",
+				Name:    "roadmapitem_roadmap_version_id_technique_id_body_region",
 				Unique:  true,
-				Columns: []*schema.Column{RoadmapItemsColumns[16], RoadmapItemsColumns[17]},
+				Columns: []*schema.Column{RoadmapItemsColumns[17], RoadmapItemsColumns[18], RoadmapItemsColumns[1]},
 			},
 		},
 	}
@@ -2151,6 +2152,7 @@ var (
 		{Name: "name", Type: field.TypeString, Size: 200},
 		{Name: "skill", Type: field.TypeEnum, Enums: []string{"physical", "occupational", "speech"}},
 		{Name: "is_active", Type: field.TypeBool, Default: true},
+		{Name: "approved_rules_version", Type: field.TypeInt, Nullable: true},
 		{Name: "reference", Type: field.TypeString, Size: 300, Default: ""},
 		{Name: "usual_time", Type: field.TypeString, Size: 100, Default: ""},
 		{Name: "reviewed_at", Type: field.TypeTime, Nullable: true},
@@ -2165,13 +2167,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "techniques_guideline_chunks_source",
-				Columns:    []*schema.Column{TechniquesColumns[8]},
+				Columns:    []*schema.Column{TechniquesColumns[9]},
 				RefColumns: []*schema.Column{GuidelineChunksColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "techniques_accounts_reviewer",
-				Columns:    []*schema.Column{TechniquesColumns[9]},
+				Columns:    []*schema.Column{TechniquesColumns[10]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
