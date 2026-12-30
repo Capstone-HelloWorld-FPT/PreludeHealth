@@ -27,7 +27,7 @@ var (
 	keptMedicalRecord = KeptPartDTO{
 		Code: "medical_record", Name: "Bệnh án",
 		Reason: "Phải lưu 10 năm, người bệnh đã mất thì 30 năm.",
-		Basis:  "Thông tư 33/2025/TT-BYT về thời hạn lưu trữ hồ sơ; Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15, Điều 14.",
+		Basis:  "Thông tư 33/2025/TT-BYT về thời hạn lưu trữ hồ sơ, và Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15, Điều 14.",
 	}
 	keptConsentEvidence = KeptPartDTO{
 		Code: "consent_evidence", Name: "Bằng chứng đồng ý",

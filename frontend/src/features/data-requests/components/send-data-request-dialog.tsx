@@ -2,36 +2,40 @@ import { useId, useState } from "react"
 import type { FormEvent } from "react"
 
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { DialogFooter } from "@/components/ui/dialog"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
-import { FormError, Labelled, useChange } from "@/features/home"
+import { cn } from "@/lib/utils"
+import {
+  RequiredNote,
+  FormError,
+  Labelled,
+  useChange,
+  ScrollingDialog,
+  checkFields,
+  popupFields,
+} from "@/features/home"
 
-import type { AskablePatient } from "../api/data-requests"
+import type { AskOptions } from "../api/data-requests"
+import { BeforeSending } from "./before-sending"
 import { useRequestFields } from "./request-fields"
 
 const ACCOUNT = "account"
 
 export function SendDataRequestDialog({
-  patients,
+  options,
   isCorrectingName = false,
   onClose,
 }: {
-  patients: Array<AskablePatient>
+  options: AskOptions
   isCorrectingName?: boolean
   onClose: () => void
 }) {
+  const { patients } = options
   const [clientKey] = useState(() => crypto.randomUUID())
   const [whose, setWhose] = useState(patients[0]?.patient.id ?? ACCOUNT)
   const whoseId = useId()
   const isAccount = whose === ACCOUNT
-  const { body, fields } = useRequestFields(
+  const { chosen, body, fields } = useRequestFields(
     isCorrectingName ? { kind: "correct", about: "administrative" } : undefined
   )(isAccount ? "account" : "patient")
   const send = useChange({
@@ -39,8 +43,9 @@ export function SendDataRequestDialog({
     onDone: onClose,
   })
 
-  const submit = (event: FormEvent) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (!checkFields(event.currentTarget.elements)) return
     send.mutate({
       method: "POST",
       path: "/api/me/data-requests",
@@ -53,51 +58,62 @@ export function SendDataRequestDialog({
   }
 
   return (
-    <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader className="pr-8">
-          <DialogTitle className="text-lg">
-            {isCorrectingName
-              ? "Báo sai họ tên, ngày sinh"
-              : "Yêu cầu về dữ liệu"}
-          </DialogTitle>
-          <DialogDescription>
-            {isCorrectingName
-              ? "Ghi thông tin đúng. Phòng khám đối chiếu giấy tờ rồi sửa."
-              : "Sau khi gửi, bạn thấy ngay hạn phòng khám phải làm xong."}
-          </DialogDescription>
-        </DialogHeader>
-        <form className="space-y-4" onSubmit={submit}>
-          <Labelled label="Dữ liệu của" htmlFor={whoseId}>
-            <NativeSelect
-              id={whoseId}
-              className="w-full"
-              value={whose}
-              onChange={(event) => setWhose(event.target.value)}
-            >
-              {patients.map(({ patient, requester_kind }) => (
-                <NativeSelectOption key={patient.id} value={patient.id}>
-                  {requester_kind === "patient"
-                    ? "Hồ sơ người bệnh của tôi"
-                    : patient.full_name}
-                </NativeSelectOption>
-              ))}
-              {!isCorrectingName && (
-                <NativeSelectOption value={ACCOUNT}>
-                  Tài khoản của tôi
-                </NativeSelectOption>
-              )}
-            </NativeSelect>
-          </Labelled>
-          {fields}
-          <FormError error={send.error} />
-          <DialogFooter>
-            <Button type="submit" disabled={send.isPending || !body}>
-              Gửi
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <ScrollingDialog
+      title={
+        isCorrectingName
+          ? "Báo sai họ tên, ngày sinh"
+          : "Yêu cầu về dữ liệu cá nhân"
+      }
+      description={
+        isCorrectingName
+          ? "Ghi thông tin đúng. Phòng khám đối chiếu giấy tờ rồi sửa."
+          : 'Đọc phần "Sau khi bạn gửi" để biết ai nhận và bao giờ xong.'
+      }
+      onClose={onClose}
+    >
+      <form
+        className={cn("space-y-4", popupFields)}
+        noValidate
+        onSubmit={submit}
+      >
+        <Labelled label="Yêu cầu về dữ liệu của ai" htmlFor={whoseId}>
+          <NativeSelect
+            id={whoseId}
+            className="w-full"
+            value={whose}
+            onChange={(event) => setWhose(event.target.value)}
+          >
+            {patients.map(({ patient, requester_kind }) => (
+              <NativeSelectOption key={patient.id} value={patient.id}>
+                {requester_kind === "patient"
+                  ? "Hồ sơ người bệnh của tôi"
+                  : patient.full_name}
+              </NativeSelectOption>
+            ))}
+            {!isCorrectingName && (
+              <NativeSelectOption value={ACCOUNT}>
+                Tài khoản của tôi
+              </NativeSelectOption>
+            )}
+          </NativeSelect>
+        </Labelled>
+        {fields}
+        <BeforeSending
+          kind={chosen.kind}
+          about={chosen.about}
+          deadlines={options}
+          doctor={
+            patients.find(({ patient }) => patient.id === whose)?.main_doctor
+          }
+        />
+        <FormError error={send.error} />
+        <RequiredNote />
+        <DialogFooter>
+          <Button type="submit" disabled={send.isPending}>
+            Gửi yêu cầu
+          </Button>
+        </DialogFooter>
+      </form>
+    </ScrollingDialog>
   )
 }

@@ -138,6 +138,15 @@ it("registers a patient, then goes on to their doctor and first visit", async ()
   await user.type(dialog.getByLabelText(/^Mã chẩn đoán/), "i63")
   await user.click(dialog.getByRole("button", { name: "Bắt đầu điều trị" }))
 
+  await dialog.findByRole("button", { name: "08:00" })
+  await user.click(dialog.getByRole("button", { name: "Quay lại" }))
+  expect(dialog.getByText("Bác sĩ chính")).toBeInTheDocument()
+  expect(dialog.queryByLabelText("Họ")).not.toBeInTheDocument()
+  expect(
+    api.requests.filter(({ route }) => route.startsWith("POST /api/patients"))
+  ).toHaveLength(2)
+
+  await user.click(dialog.getByRole("button", { name: "Đặt lịch khám" }))
   await user.click(await dialog.findByRole("button", { name: "08:00" }))
   await user.click(dialog.getByRole("button", { name: "Đặt lịch" }))
 
@@ -232,7 +241,9 @@ it("offers the papers that fit the representative, and keeps the one before", as
   const user = userEvent.setup()
   await user.click(await screen.findByRole("button", { name: /^First/ }))
   const dialog = within(await screen.findByRole("dialog"))
-  expect(await dialog.findByText("Người đại diện: Old One")).toBeInTheDocument()
+  expect(
+    await dialog.findByText("Old One (người đại diện)")
+  ).toBeInTheDocument()
   await user.click(dialog.getByRole("button", { name: "Người đại diện" }))
   expect(await dialog.findByText(/Old One vẫn là/)).toBeInTheDocument()
   vi.spyOn(window, "open").mockReturnValue(null)
@@ -248,13 +259,26 @@ it("offers the papers that fit the representative, and keeps the one before", as
     within(paper).queryByRole("option", { name: "Giấy khai sinh" })
   ).toBeNull()
   await user.selectOptions(paper, "court_decision")
+  const save = dialog.getByRole("button", { name: "Lưu người đại diện" })
+  await user.click(save)
+  expect(dialog.getByText("Hãy nhập họ tên.")).toBeInTheDocument()
+  expect(
+    dialog.getByText("Hãy chọn ảnh giấy tờ chứng minh.")
+  ).toBeInTheDocument()
+  for (const tick of dialog.getAllByRole("checkbox")) {
+    expect(tick).toHaveAttribute("aria-invalid", "true")
+  }
+  expect(api.count(ASSIGN)).toBe(0)
   await user.type(dialog.getByLabelText("Họ tên người đại diện"), "New One")
   await user.type(dialog.getByLabelText("Ngày sinh"), "1980-01-31")
   const photo = new File(["x"], "paper.png", { type: "image/png" })
-  await user.upload(dialog.getByLabelText("Ảnh giấy tờ chứng minh"), photo)
-  await user.upload(dialog.getByLabelText(/^Ảnh giấy tờ tùy thân/), photo)
+  for (const label of ["Ảnh giấy tờ chứng minh", /^Ảnh giấy tờ tùy thân/]) {
+    const input = dialog.getByLabelText(label)
+    await user.upload(input, photo)
+    Object.assign(input, { checkValidity: () => true })
+  }
   for (const tick of dialog.getAllByRole("checkbox")) await user.click(tick)
-  await user.click(dialog.getByRole("button", { name: "Lưu người đại diện" }))
+  await user.click(save)
   await waitFor(() => expect(api.count(ASSIGN)).toBe(1))
   expect(
     api.requests.find(({ route }) => route === ASSIGN)?.body
@@ -270,11 +294,24 @@ it("offers the papers that fit the representative, and keeps the one before", as
 it("groups patients, and shows a therapist nothing to change", async () => {
   open(["patients.roadmaps.view"])
   expect(
-    await screen.findByRole("heading", { name: /Chờ bác sĩ/ })
+    await screen.findByRole("heading", { name: /Chưa có bác sĩ chính/ })
   ).toBeInTheDocument()
   expect(screen.queryByRole("button", { name: /^Thêm/ })).toBeNull()
   await userEvent.click(screen.getByRole("button", { name: /^Treated/ }))
   const dialog = within(await screen.findByRole("dialog"))
-  expect(dialog.getByText("Doctor Five")).toBeInTheDocument()
+  expect(dialog.getByText("Bác sĩ Doctor Five")).toBeInTheDocument()
   expect(dialog.queryByRole("button", { name: /Sửa|Đặt|Chọn/ })).toBeNull()
+})
+
+it.each([
+  ["patients.roadmaps.view", "Người bệnh của tôi"],
+  ["patients.view", "Danh sách người bệnh"],
+])("says whose patients %s lists", async (permission, title) => {
+  open([permission])
+
+  const heading = await screen.findByRole("heading", { level: 1, name: title })
+
+  expect(heading).toBeInTheDocument()
+  expect(screen.getByRole("link", { name: "Người bệnh" })).toBeInTheDocument()
+  expect(await screen.findAllByText("Bác sĩ Doctor Five")).not.toHaveLength(0)
 })

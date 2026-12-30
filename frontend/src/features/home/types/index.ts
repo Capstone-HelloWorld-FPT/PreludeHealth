@@ -155,6 +155,7 @@ export type WaitingDraft = {
   id: string
   patient: Patient
   version_no: number
+  name?: string
   created_at: string
 }
 
@@ -183,15 +184,25 @@ export type WaitingDecisions = {
 export type WaitingClinicConsent = {
   roadmap_version_id: string
   version_no: number
+  name?: string
   approved_at: string
   patient: Patient
 }
 
+export type DroppedSuggestion = {
+  name: string
+  reason: "not_offered" | "repeated" | "no_citation" | "too_many"
+}
+
 export type RoadmapVersionDetail = {
   version: {
+    name?: string
+    dropped_suggestions?: Array<DroppedSuggestion>
     items: Array<{
       id: string
       name: string
+      origin: "ai" | "doctor"
+      ai_reason?: string
       dose: string | null
       frequency: string | null
       stop_signs: string | null
@@ -345,7 +356,7 @@ export type Task =
       "clinic_consent",
       Pick<
         WaitingClinicConsent,
-        "roadmap_version_id" | "version_no" | "patient"
+        "roadmap_version_id" | "version_no" | "name" | "patient"
       >
     >
   | TaskOf<"stage", WaitingStage>
@@ -368,6 +379,8 @@ export type DataRequestAbout =
   "administrative" | "clinical" | "account" | "files"
 
 export type DataRequestHandler = "reception" | "main_doctor" | "admin"
+
+export type DataRequestHandlerRole = DataRequestHandler | "head"
 
 export type DataRequestAction = "acknowledge" | "reassign" | "extend" | "answer"
 
@@ -399,13 +412,24 @@ export type DataRequest = {
     plan: string | null
     acknowledged_at: string | null
     acknowledged_via: ToldVia | null
+    acknowledged_by: string | null
+    acknowledged_by_title?: Title | null
     extension_reason: string | null
     extension_told_via: ToldVia | null
+    extended_at: string | null
     outcome: DataRequestOutcome | null
     answer: string | null
     answered_at: string | null
     answered_via: ToldVia | null
+    answered_by: string | null
+    answered_by_title?: Title | null
+    handler_changed_at: string | null
+    handler_changed_by: string | null
+    handler_changed_by_title?: Title | null
     handler_reason: string | null
+    handler_role: DataRequestHandlerRole
+    main_doctor?: string | null
+    sent_at: string
     kept: Array<{ code: string; name: string; reason: string; basis: string }>
     erased: Array<"avatar">
     erasable: Array<"avatar">
@@ -417,6 +441,11 @@ export type ComplaintCategory = "clinical" | "administrative"
 export type ToldVia = "app" | "phone" | "paper"
 
 export type ComplaintAction = "acknowledge" | "answer" | "reroute" | "extend"
+
+export type AnsweringRole = "head" | "second_approver" | "admin" | "nobody"
+
+export type Title =
+  "head" | "second_approver" | "doctor" | "therapist" | "reception" | "admin"
 
 export type Complaint = {
   id: string
@@ -439,12 +468,37 @@ export type Complaint = {
     content: string
     acknowledged_at: string | null
     acknowledged_via: ToldVia | null
+    acknowledged_by: string | null
+    acknowledged_by_title?: Title | null
     extension_reason: string | null
     extension_told_via: ToldVia | null
+    extended_at: string | null
     answer: string | null
     answered_at: string | null
     answered_via: ToldVia | null
+    answered_by: string | null
+    answered_by_title?: Title | null
+    rerouted_at: string | null
+    rerouted_by: string | null
+    rerouted_by_title?: Title | null
     reroute_reason: string | null
+    answering_role: AnsweringRole
+    wanted_via?: ToldVia | null
+    wanted_contact?: string | null
+    other_via_reason?: string | null
+    sent_at: string
+    handling?: {
+      answerers: Array<{
+        name: string
+        title?: Title | null
+        is_system_account: boolean
+      }>
+      main_doctor: string | null
+      is_patient_sender: boolean
+      can_open_record: boolean
+      recorded_by: string | null
+      recorded_by_title?: Title | null
+    }
   }
 }
 

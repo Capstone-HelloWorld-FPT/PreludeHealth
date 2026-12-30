@@ -14,7 +14,7 @@ import (
 func Unconnected() Ports {
 	return Ports{
 		Caregivers: noCaregivers{}, Consents: noConsents{}, DecisionMakers: noDecisionMakers{},
-		ExerciseFits: noExerciseFits{}, Files: noFiles{}, Shifts: noShifts{}, DaysOff: noDaysOff{},
+		ExerciseFits: noExerciseFits{}, Files: noFiles{}, Shifts: noShifts{}, DaysOff: noDaysOff{}, Suggester: noSuggester{},
 	}
 }
 
@@ -26,6 +26,7 @@ type (
 	noExerciseFits   struct{}
 	noFiles          struct{}
 	noShifts         struct{}
+	noSuggester      struct{}
 )
 
 func (noCaregivers) WhoMaySee(context.Context, *ent.Client, uuid.UUID, Group) ([]int64, error) {
@@ -82,4 +83,10 @@ func (noShifts) NextFree(context.Context, *ent.Client, int64, time.Time, int) ([
 
 func (noDaysOff) Between(context.Context, *ent.Client, DeadlineKind, time.Time, time.Time) ([]time.Time, error) {
 	return nil, rest.NotConnected("lịch nghỉ")
+}
+
+func (noSuggester) Model() string { return "" }
+
+func (noSuggester) Suggest(context.Context, SuggestionRequest) ([]SuggestedExercise, error) {
+	return nil, rest.NotConnected("AI gợi ý bài tập")
 }

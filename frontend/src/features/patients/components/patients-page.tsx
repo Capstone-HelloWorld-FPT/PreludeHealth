@@ -22,6 +22,7 @@ import {
   ageOf,
   errorMessage,
   formatBirthDate,
+  patientsLabel,
 } from "@/features/home"
 import type { Access } from "@/features/home"
 
@@ -32,7 +33,7 @@ import { PatientDialog } from "./patient-dialog"
 export function PatientsPage() {
   return (
     <WorkPage
-      title="Người bệnh"
+      title={patientsLabel}
       needs={["patients.view", "patients.roadmaps.view"]}
     >
       {(access) => <Patients access={access} />}
@@ -43,7 +44,7 @@ export function PatientsPage() {
 /** Who still needs a doctor comes first. */
 const groups = [
   {
-    title: "Chờ bác sĩ",
+    title: "Chưa có bác sĩ chính",
     icon: CircleDashedIcon,
     color: "text-muted-foreground",
     has: (patient: Patient) => patient.episodes.length === 0,
@@ -55,7 +56,7 @@ const groups = [
     has: (patient: Patient) => openEpisode(patient) !== undefined,
   },
   {
-    title: "Đã kết thúc",
+    title: "Đã kết thúc điều trị",
     icon: CircleCheckIcon,
     color: "text-cite",
     has: (patient: Patient) =>
@@ -202,7 +203,7 @@ function PatientRow({
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{full_name}</span>
         <span className="block truncate text-xs text-muted-foreground sm:hidden">
-          {[phone, doctor].filter(Boolean).join(" · ")}
+          {[phone, doctor && `Bác sĩ ${doctor}`].filter(Boolean).join(" · ")}
         </span>
       </span>
       {date_of_birth && (
@@ -217,7 +218,7 @@ function PatientRow({
         {phone}
       </span>
       <span className="hidden w-44 shrink-0 truncate text-right text-muted-foreground sm:block">
-        {doctor}
+        {doctor && `Bác sĩ ${doctor}`}
       </span>
     </button>
   )

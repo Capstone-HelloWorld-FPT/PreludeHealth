@@ -342,6 +342,26 @@ func (_u *DataRequestUpdate) ClearExtensionToldVia() *DataRequestUpdate {
 	return _u
 }
 
+// SetExtendedAt sets the "extended_at" field.
+func (_u *DataRequestUpdate) SetExtendedAt(v time.Time) *DataRequestUpdate {
+	_u.mutation.SetExtendedAt(v)
+	return _u
+}
+
+// SetNillableExtendedAt sets the "extended_at" field if the given value is not nil.
+func (_u *DataRequestUpdate) SetNillableExtendedAt(v *time.Time) *DataRequestUpdate {
+	if v != nil {
+		_u.SetExtendedAt(*v)
+	}
+	return _u
+}
+
+// ClearExtendedAt clears the value of the "extended_at" field.
+func (_u *DataRequestUpdate) ClearExtendedAt() *DataRequestUpdate {
+	_u.mutation.ClearExtendedAt()
+	return _u
+}
+
 // SetStatus sets the "status" field.
 func (_u *DataRequestUpdate) SetStatus(v datarequest.Status) *DataRequestUpdate {
 	_u.mutation.SetStatus(v)
@@ -387,6 +407,20 @@ func (_u *DataRequestUpdate) SetNillableHandlerReason(v *string) *DataRequestUpd
 // ClearHandlerReason clears the value of the "handler_reason" field.
 func (_u *DataRequestUpdate) ClearHandlerReason() *DataRequestUpdate {
 	_u.mutation.ClearHandlerReason()
+	return _u
+}
+
+// SetIsHandlerReasonShared sets the "is_handler_reason_shared" field.
+func (_u *DataRequestUpdate) SetIsHandlerReasonShared(v bool) *DataRequestUpdate {
+	_u.mutation.SetIsHandlerReasonShared(v)
+	return _u
+}
+
+// SetNillableIsHandlerReasonShared sets the "is_handler_reason_shared" field if the given value is not nil.
+func (_u *DataRequestUpdate) SetNillableIsHandlerReasonShared(v *bool) *DataRequestUpdate {
+	if v != nil {
+		_u.SetIsHandlerReasonShared(*v)
+	}
 	return _u
 }
 
@@ -1018,6 +1052,12 @@ func (_u *DataRequestUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	if _u.mutation.ExtensionToldViaCleared() {
 		_spec.ClearField(datarequest.FieldExtensionToldVia, field.TypeEnum)
 	}
+	if value, ok := _u.mutation.ExtendedAt(); ok {
+		_spec.SetField(datarequest.FieldExtendedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ExtendedAtCleared() {
+		_spec.ClearField(datarequest.FieldExtendedAt, field.TypeTime)
+	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(datarequest.FieldStatus, field.TypeEnum, value)
 	}
@@ -1029,6 +1069,9 @@ func (_u *DataRequestUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if _u.mutation.HandlerReasonCleared() {
 		_spec.ClearField(datarequest.FieldHandlerReason, field.TypeString)
+	}
+	if value, ok := _u.mutation.IsHandlerReasonShared(); ok {
+		_spec.SetField(datarequest.FieldIsHandlerReasonShared, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.HandlerChangedAt(); ok {
 		_spec.SetField(datarequest.FieldHandlerChangedAt, field.TypeTime, value)
@@ -1672,6 +1715,26 @@ func (_u *DataRequestUpdateOne) ClearExtensionToldVia() *DataRequestUpdateOne {
 	return _u
 }
 
+// SetExtendedAt sets the "extended_at" field.
+func (_u *DataRequestUpdateOne) SetExtendedAt(v time.Time) *DataRequestUpdateOne {
+	_u.mutation.SetExtendedAt(v)
+	return _u
+}
+
+// SetNillableExtendedAt sets the "extended_at" field if the given value is not nil.
+func (_u *DataRequestUpdateOne) SetNillableExtendedAt(v *time.Time) *DataRequestUpdateOne {
+	if v != nil {
+		_u.SetExtendedAt(*v)
+	}
+	return _u
+}
+
+// ClearExtendedAt clears the value of the "extended_at" field.
+func (_u *DataRequestUpdateOne) ClearExtendedAt() *DataRequestUpdateOne {
+	_u.mutation.ClearExtendedAt()
+	return _u
+}
+
 // SetStatus sets the "status" field.
 func (_u *DataRequestUpdateOne) SetStatus(v datarequest.Status) *DataRequestUpdateOne {
 	_u.mutation.SetStatus(v)
@@ -1717,6 +1780,20 @@ func (_u *DataRequestUpdateOne) SetNillableHandlerReason(v *string) *DataRequest
 // ClearHandlerReason clears the value of the "handler_reason" field.
 func (_u *DataRequestUpdateOne) ClearHandlerReason() *DataRequestUpdateOne {
 	_u.mutation.ClearHandlerReason()
+	return _u
+}
+
+// SetIsHandlerReasonShared sets the "is_handler_reason_shared" field.
+func (_u *DataRequestUpdateOne) SetIsHandlerReasonShared(v bool) *DataRequestUpdateOne {
+	_u.mutation.SetIsHandlerReasonShared(v)
+	return _u
+}
+
+// SetNillableIsHandlerReasonShared sets the "is_handler_reason_shared" field if the given value is not nil.
+func (_u *DataRequestUpdateOne) SetNillableIsHandlerReasonShared(v *bool) *DataRequestUpdateOne {
+	if v != nil {
+		_u.SetIsHandlerReasonShared(*v)
+	}
 	return _u
 }
 
@@ -2378,6 +2455,12 @@ func (_u *DataRequestUpdateOne) sqlSave(ctx context.Context) (_node *DataRequest
 	if _u.mutation.ExtensionToldViaCleared() {
 		_spec.ClearField(datarequest.FieldExtensionToldVia, field.TypeEnum)
 	}
+	if value, ok := _u.mutation.ExtendedAt(); ok {
+		_spec.SetField(datarequest.FieldExtendedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ExtendedAtCleared() {
+		_spec.ClearField(datarequest.FieldExtendedAt, field.TypeTime)
+	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(datarequest.FieldStatus, field.TypeEnum, value)
 	}
@@ -2389,6 +2472,9 @@ func (_u *DataRequestUpdateOne) sqlSave(ctx context.Context) (_node *DataRequest
 	}
 	if _u.mutation.HandlerReasonCleared() {
 		_spec.ClearField(datarequest.FieldHandlerReason, field.TypeString)
+	}
+	if value, ok := _u.mutation.IsHandlerReasonShared(); ok {
+		_spec.SetField(datarequest.FieldIsHandlerReasonShared, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.HandlerChangedAt(); ok {
 		_spec.SetField(datarequest.FieldHandlerChangedAt, field.TypeTime, value)

@@ -76,6 +76,7 @@ func isDraftedAs(ctx context.Context, db *ent.Client, id uuid.UUID, wanted []Ite
 // storeItems refuses exercises that the latest examination rules out, so nobody works on a draft that can't be approved.
 func (f *Feature) storeItems(
 	ctx context.Context, db *ent.Client, draft *ent.RoadmapVersion, fits map[uuid.UUID]care.ExerciseFit, wanted []ItemInput,
+	suggested suggestedByAI,
 ) error {
 	var before []*ent.RoadmapItem
 	if draft.BasedOnVersionID != nil {
@@ -117,12 +118,16 @@ func (f *Feature) storeItems(
 				change = roadmapitem.ChangeChanged
 			}
 		}
-		stored, err := db.RoadmapItem.Create().SetRoadmapVersionID(draft.ID).SetTechniqueID(t.ID).
+		create := db.RoadmapItem.Create().SetRoadmapVersionID(draft.ID).SetTechniqueID(t.ID).
 			SetBodyRegion(item.BodyRegion).SetTitle(item.Title).SetPosition(i + 1).SetChange(change).SetNillableDose(item.Dose).SetNillableFrequency(item.Frequency).
 			SetNillableStopSigns(item.StopSigns).SetFitGroup(group).SetNillableGroupReason(textOrNil(strings.Join(fit.Reasons, "\n"))).
 			SetNillableSafetyNote(item.SafetyNote).SetIsSelfChecked(item.IsSelfChecked).SetIsHome(item.IsHome).SetHomeDays(item.HomeDays).
 			SetNillableHomeTimesPerDay(item.HomeTimesPerDay).SetNillableHomeSupport(item.HomeSupport).
-			SetNillableHomeStopWhen(item.HomeStopWhen).Save(ctx)
+			SetNillableHomeStopWhen(item.HomeStopWhen)
+		if reason, isSuggested := suggested[exerciseOf(item)]; isSuggested {
+			create.SetOrigin(roadmapitem.OriginAi).SetNillableAiReason(reason)
+		}
+		stored, err := create.Save(ctx)
 		if err != nil {
 			return err
 		}

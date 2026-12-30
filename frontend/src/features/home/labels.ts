@@ -147,15 +147,15 @@ export const dataRequestKindLabels: Record<DataRequestKind, string> = {
   access: "Xem dữ liệu",
   correct: "Sửa dữ liệu",
   provide: "Cung cấp bản sao",
-  restrict: "Hạn chế xử lý",
-  object: "Phản đối xử lý",
+  restrict: "Hạn chế việc dùng dữ liệu",
+  object: "Phản đối việc dùng dữ liệu",
   erase: "Xóa dữ liệu",
 }
 
 export const dataRequestAboutLabels: Record<DataRequestAbout, string> = {
-  administrative: "Hành chính",
-  clinical: "Chuyên môn",
-  account: "Tài khoản",
+  administrative: "Thông tin hành chính",
+  clinical: "Hồ sơ khám và điều trị",
+  account: "Tài khoản đăng nhập",
   files: "Ảnh và tệp",
 }
 
@@ -163,4 +163,11 @@ export const dataRequestStatusLabels: Record<DataRequest["status"], string> = {
   received: "Mới nhận",
   in_progress: "Đang xử lý",
   answered: "Đã trả lời",
+}
+
+export function patientsLabel(permissions: Array<string>) {
+  if (permissions.includes("patients.view")) return "Danh sách người bệnh"
+  if (permissions.includes("patients.roadmaps.view"))
+    return "Người bệnh của tôi"
+  return "Người bệnh"
 }

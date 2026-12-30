@@ -60,6 +60,8 @@ const (
 	FieldCreatedBy = "created_by"
 	// FieldRecordedAt holds the string denoting the recorded_at field in the database.
 	FieldRecordedAt = "recorded_at"
+	// FieldIsViewTracked holds the string denoting the is_view_tracked field in the database.
+	FieldIsViewTracked = "is_view_tracked"
 	// EdgeEpisode holds the string denoting the episode edge name in mutations.
 	EdgeEpisode = "episode"
 	// EdgeVisit holds the string denoting the visit edge name in mutations.
@@ -116,6 +118,7 @@ var Columns = []string{
 	FieldDischargePaperMissingReason,
 	FieldCreatedBy,
 	FieldRecordedAt,
+	FieldIsViewTracked,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -145,6 +148,8 @@ var (
 	DefaultCurrentMedicines []string
 	// DefaultRecordedAt holds the default value on creation for the "recorded_at" field.
 	DefaultRecordedAt func() time.Time
+	// DefaultIsViewTracked holds the default value on creation for the "is_view_tracked" field.
+	DefaultIsViewTracked bool
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -303,6 +308,11 @@ func ByCreatedBy(opts ...sql.OrderTermOption) OrderOption {
 // ByRecordedAt orders the results by the recorded_at field.
 func ByRecordedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRecordedAt, opts...).ToFunc()
+}
+
+// ByIsViewTracked orders the results by the is_view_tracked field.
+func ByIsViewTracked(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldIsViewTracked, opts...).ToFunc()
 }
 
 // ByEpisodeField orders the results by episode field.

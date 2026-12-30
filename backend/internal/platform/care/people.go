@@ -84,6 +84,14 @@ func (p People) Optional(id *int64) *AccountRef {
 	return &ref
 }
 
+func (p People) Name(id *int64) *string {
+	person := p.Optional(id)
+	if person == nil {
+		return nil
+	}
+	return &person.FullName
+}
+
 // Or0 turns nobody into the zero ID, for Tell, LoadPeople and About.
 func Or0[T any](id *T) (zero T) {
 	if id == nil {

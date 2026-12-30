@@ -1,54 +1,105 @@
-import { Fact, formatMoment, toldViaLabels } from "@/features/home"
-import type { Complaint, ToldVia } from "@/features/home"
+import { Link } from "@tanstack/react-router"
 
-const told = (at: string | null, via: ToldVia | null) =>
-  [at && formatMoment(at), via && toldViaLabels[via].toLowerCase()]
-    .filter(Boolean)
-    .join(", ")
+import { DialogSection, Fact, nameWithAge, titled } from "@/features/home"
+import type { Complaint } from "@/features/home"
 
-export function ComplaintDetails({
+import { ComplaintHistory } from "./complaint-history"
+import { wishText } from "./complaint-words"
+
+type Details = NonNullable<Complaint["details"]>
+
+export function ComplaintDetails({ complaint }: { complaint: Complaint }) {
+  const details = complaint.details!
+  const isAboutSomebodyElse =
+    details.patient && !details.handling?.is_patient_sender
+
+  return (
+    <>
+      <DialogSection
+        title={
+          isAboutSomebodyElse
+            ? "Người gửi và người bệnh"
+            : "Người gửi khiếu nại"
+        }
+      >
+        <People category={complaint.category} details={details} />
+      </DialogSection>
+      <DialogSection title="Nội dung khiếu nại">
+        <p className="whitespace-pre-wrap">{details.content}</p>
+      </DialogSection>
+      {details.answer && (
+        <DialogSection title="Câu trả lời đã gửi">
+          <p className="whitespace-pre-wrap">{details.answer}</p>
+        </DialogSection>
+      )}
+      <DialogSection title="Quá trình xử lý">
+        <ComplaintHistory
+          complaint={complaint}
+          label="Quá trình xử lý"
+          isForStaff
+        />
+      </DialogSection>
+    </>
+  )
+}
+
+function People({
+  category,
   details,
 }: {
-  details: NonNullable<Complaint["details"]>
+  category: Complaint["category"]
+  details: Details
 }) {
+  const { patient, handling, sender_name: sender } = details
+  const isSender = handling?.is_patient_sender
+
   return (
-    <dl className="grid grid-cols-2 gap-3">
-      <Fact label="Người gửi">
-        {[details.sender_name, details.sender_phone].filter(Boolean).join(", ")}
+    <dl className="grid gap-3 sm:grid-cols-2">
+      <Fact label="Họ tên người gửi">
+        {patient && isSender
+          ? nameWithAge(`${sender} (người bệnh)`, patient.date_of_birth)
+          : sender}
       </Fact>
-      {details.patient && (
-        <Fact label="Người bệnh liên quan">{details.patient.full_name}</Fact>
+      <Fact label="Số điện thoại người gửi">
+        {details.sender_phone ?? "Chưa ghi số điện thoại"}
+      </Fact>
+      {details.wanted_via && (
+        <Fact label="Nhận câu trả lời qua">
+          {wishText(details.wanted_via, details.wanted_contact)}
+        </Fact>
+      )}
+      {handling?.recorded_by && (
+        <Fact label="Người ghi lại khiếu nại">
+          {titled(handling.recorded_by, handling.recorded_by_title)}
+        </Fact>
+      )}
+      {patient && !isSender && (
+        <Fact label="Người bệnh">
+          {nameWithAge(patient.full_name, patient.date_of_birth)}
+        </Fact>
+      )}
+      {patient && handling && category === "clinical" && (
+        <Fact label="Bác sĩ chính của người bệnh">
+          {handling.main_doctor
+            ? titled(handling.main_doctor, "doctor")
+            : "Chưa có bác sĩ chính"}
+        </Fact>
       )}
       {details.is_about_head && (
-        <Fact label="Liên quan tới Trưởng khoa">Có</Fact>
-      )}
-      <div className="col-span-2">
-        <Fact label="Nội dung">{details.content}</Fact>
-      </div>
-      {details.acknowledged_at && (
-        <Fact label="Đã báo người gửi">
-          {told(details.acknowledged_at, details.acknowledged_via)}
+        <Fact label="Khiếu nại về chính Trưởng khoa">
+          Đúng. Trưởng khoa không đọc được khiếu nại này.
         </Fact>
       )}
-      {details.extension_reason && (
-        <div className="col-span-2">
-          <Fact label="Lý do gia hạn">{details.extension_reason}</Fact>
+      {patient && handling?.can_open_record && (
+        <div className="sm:col-span-2">
+          <Link
+            to="/patients/$patientId"
+            params={{ patientId: patient.id }}
+            className="font-medium underline underline-offset-4"
+          >
+            Mở hồ sơ người bệnh
+          </Link>
         </div>
-      )}
-      {details.reroute_reason && (
-        <div className="col-span-2">
-          <Fact label="Lý do chuyển loại">{details.reroute_reason}</Fact>
-        </div>
-      )}
-      {details.answer && (
-        <div className="col-span-2">
-          <Fact label="Câu trả lời">{details.answer}</Fact>
-        </div>
-      )}
-      {details.answered_at && (
-        <Fact label="Đã trả lời">
-          {told(details.answered_at, details.answered_via)}
-        </Fact>
       )}
     </dl>
   )

@@ -5,7 +5,7 @@ import {
   createRoute,
   createRouter,
 } from "@tanstack/react-router"
-import { screen } from "@testing-library/react"
+import { screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { expect, it } from "vitest"
 
@@ -48,6 +48,7 @@ function open(
   change: object = {},
   answer: Parameters<typeof stubApi>[0][string] = { status: 201 }
 ) {
+  const load = { body: { assessment: { ...assessment, ...change } } }
   const api = stubApi({
     "GET /api/auth/me": {
       body: {
@@ -70,7 +71,7 @@ function open(
     "GET /api/me/notifications": {
       body: { notifications: [], unread_count: 0, next_cursor: null },
     },
-    [LOAD]: { body: { assessment: { ...assessment, ...change } } },
+    [LOAD]: load,
     [SAVE]: answer,
   })
   const root = createRootRoute()
@@ -85,7 +86,7 @@ function open(
     history: createMemoryHistory({ initialEntries: ["/assessments/o"] }),
   })
   renderWithClient(<RouterProvider router={router} />)
-  return api
+  return { ...api, load }
 }
 
 async function score(barthel: string) {
@@ -102,6 +103,16 @@ it("saves the Barthel without a FIM, and leaves before the order is closed to th
   const sent = api.requests.find(({ route }) => route === SAVE)?.body
   expect(sent).toEqual({ client_key: expect.any(String), barthel: 65 })
   expect(api.count(LOAD)).toBe(1)
+})
+
+it("marks the Barthel that is missing and sends nothing", async () => {
+  const api = open()
+  await userEvent.click(await screen.findByRole("button", { name: "Lưu điểm" }))
+  expect(screen.getByLabelText(/^Barthel/)).toHaveAttribute(
+    "aria-invalid",
+    "true"
+  )
+  expect(api.count(SAVE)).toBe(0)
 })
 
 it("takes a doctor who scored back to the patient", async () => {
@@ -150,4 +161,27 @@ it("only shows a score that was saved", async () => {
   expect(await screen.findByText("65")).toBeInTheDocument()
   expect(screen.getByText(/Therapist Nine/)).toBeInTheDocument()
   expect(screen.queryByRole("button", { name: "Lưu điểm" })).toBeNull()
+})
+
+it("keeps saying the score was not saved after the order ended elsewhere", async () => {
+  const api = open(
+    {},
+    { status: 409, body: { detail: "Chỉ định này đã kết thúc." } }
+  )
+  await screen.findByText("Ischemic stroke")
+  api.load.body.assessment = {
+    ...assessment,
+    status: "completed",
+    may_score: false,
+  } as typeof assessment
+  await score("50")
+
+  await waitFor(() =>
+    expect(screen.queryByLabelText(/^Barthel/)).not.toBeInTheDocument()
+  )
+  expect(screen.getByText(/chưa được lưu/)).toHaveTextContent(
+    "Chỉ định này đã kết thúc."
+  )
+  await userEvent.click(screen.getByRole("button", { name: "Đóng" }))
+  expect(screen.queryByText(/chưa được lưu/)).not.toBeInTheDocument()
 })

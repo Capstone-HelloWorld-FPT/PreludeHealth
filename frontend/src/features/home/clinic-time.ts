@@ -121,6 +121,18 @@ export function ageOf(birthDate: string) {
   return today.slice(5) < birthDate.slice(5) ? years - 1 : years
 }
 
+export const nameWithAge = (name: string, birthDate: string | null) =>
+  birthDate
+    ? `${name}, ${ageOf(birthDate)} tuổi`
+    : `${name}, chưa ghi ngày sinh`
+
+export function timeLeft(day: string) {
+  const days = (Date.parse(day) - Date.parse(clinicToday())) / 86_400_000
+  if (days > 0) return `còn ${days} ngày`
+  if (days === 0) return "hôm nay"
+  return `đã quá hạn ${-days} ngày`
+}
+
 /** The instant of a `datetime-local` value typed at the clinic. */
 export const toInstant = (local: string) =>
   new Date(`${local}+07:00`).toISOString()

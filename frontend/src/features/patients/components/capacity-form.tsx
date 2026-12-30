@@ -3,14 +3,18 @@ import { useQuery } from "@tanstack/react-query"
 
 import { Button } from "@/components/ui/button"
 import {
+  RequiredNote,
+  BackButton,
   Choice,
   FormError,
   Group,
   GroupNote,
   TextField,
+  checkFields,
   dayOf,
   formatBirthDate,
   useChange,
+  titled,
 } from "@/features/home"
 
 import { patientQueries } from "../api/patients"
@@ -34,59 +38,68 @@ export function CapacityForm({
   const save = useChange({ success: "Đã lưu đánh giá.", onDone })
 
   return (
-    <Group title="Đánh giá khả năng tự quyết">
-      <form
-        className="space-y-4"
-        onSubmit={(event) => {
-          event.preventDefault()
-          save.mutate({
-            method: "POST",
-            path: `/api/patients/${patientId}/capacity-assessments`,
-            body: {
-              client_key: clientKey,
-              can_decide: answer === "yes",
-              reason: reason.trim(),
-            },
-          })
-        }}
-      >
-        <Choice<Answer>
-          label="Người bệnh tự quyết được việc điều trị?"
-          options={{ yes: "Có", no: "Không" }}
-          value={answer}
-          required
-          onChange={setAnswer}
-        />
-        <div className="px-3">
-          <TextField label="Lý do" value={reason} onChange={setReason} />
-        </div>
-        {answer === "no" && (
-          <GroupNote>Lễ tân sẽ được giao việc tìm người đại diện.</GroupNote>
-        )}
-        <FormError error={save.error} />
-        <div className="flex flex-wrap justify-end gap-2 px-3">
-          {onEmergency && (
-            <Button
-              type="button"
-              variant="destructive"
-              className="mr-auto"
-              onClick={onEmergency}
-            >
-              Cấp cứu, khám ngay
-            </Button>
+    <>
+      <div className="mt-4 px-3">
+        <BackButton onBack={onCancel} />
+      </div>
+      <Group title="Đánh giá khả năng tự quyết">
+        <form
+          className="space-y-4"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (!checkFields(event.currentTarget.elements)) return
+            save.mutate({
+              method: "POST",
+              path: `/api/patients/${patientId}/capacity-assessments`,
+              body: {
+                client_key: clientKey,
+                can_decide: answer === "yes",
+                reason: reason.trim(),
+              },
+            })
+          }}
+        >
+          <Choice<Answer>
+            label="Người bệnh tự quyết được việc điều trị?"
+            options={{ yes: "Có", no: "Không" }}
+            value={answer}
+            required
+            error="Hãy chọn Có hoặc Không."
+            onChange={setAnswer}
+          />
+          <div className="px-3">
+            <TextField
+              label="Lý do"
+              required
+              error="Hãy nhập lý do."
+              value={reason}
+              onChange={setReason}
+            />
+          </div>
+          {answer === "no" && (
+            <GroupNote>Lễ tân sẽ được giao việc tìm người đại diện.</GroupNote>
           )}
-          <Button type="button" variant="outline" onClick={onCancel}>
-            Hủy
-          </Button>
-          <Button
-            type="submit"
-            disabled={save.isPending || !answer || !reason.trim()}
-          >
-            Lưu đánh giá
-          </Button>
-        </div>
-      </form>
-    </Group>
+          <FormError error={save.error} />
+          <RequiredNote />
+          <div className="flex flex-wrap justify-end gap-2 px-3">
+            {onEmergency && (
+              <Button
+                type="button"
+                variant="destructive"
+                className="mr-auto"
+                onClick={onEmergency}
+              >
+                Cấp cứu, khám ngay
+              </Button>
+            )}
+            <Button type="submit" disabled={save.isPending}>
+              Lưu đánh giá
+            </Button>
+          </div>
+        </form>
+      </Group>
+    </>
   )
 }
 
@@ -109,7 +122,7 @@ export function CapacityHistory({ patientId }: { patientId: string }) {
             </span>
             <span className="text-muted-foreground">{assessment.reason}</span>
             <span className="ml-auto text-muted-foreground">
-              {assessment.assessed_by.full_name}
+              {titled(assessment.assessed_by.full_name, "doctor")}
             </span>
           </li>
         ))}

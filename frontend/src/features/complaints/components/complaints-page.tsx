@@ -9,24 +9,24 @@ import {
   Choice,
   Group,
   LoadFailure,
+  OpenableRow,
   WorkPage,
   complaintCategoryLabels,
   complaintDue,
-  complaintStatusLabels,
   formatShortDay,
 } from "@/features/home"
 import type { Access, Complaint } from "@/features/home"
-import { cn } from "@/lib/utils"
 
 import { complaintQueries } from "../api/complaints"
 import { ComplaintDialog } from "./complaint-dialog"
 import { ComplaintForm } from "./complaint-form"
+import { stepsOf } from "./complaint-steps"
 import { CalendarNote } from "./shared"
 
 export function ComplaintsPage() {
   return (
     <WorkPage
-      title="Khiếu nại"
+      title="Khiếu nại gửi phòng khám"
       needs={[
         "complaints.receive",
         "complaints.manage",
@@ -125,41 +125,26 @@ function ComplaintRow({
   complaint: Complaint
   onOpen: () => void
 }) {
-  const due = complaintDue(complaint)
+  const receivedOn = formatShortDay(complaint.received_on)
+  const category = complaintCategoryLabels[complaint.category]
+  const sender = complaint.details?.sender_name
+  const which = [`khiếu nại nhận ngày ${receivedOn}: ${category}`, sender]
+    .filter(Boolean)
+    .join(", ")
 
   return (
-    <button
-      type="button"
-      className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left text-sm outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
-      onClick={onOpen}
+    <OpenableRow
+      openLabel={`Xem chi tiết ${which}`}
+      steps={stepsOf(complaint)}
+      due={complaintDue(complaint) ?? null}
+      isOverdue={complaint.is_overdue}
+      onOpen={onOpen}
     >
-      <span className="w-12 shrink-0 text-muted-foreground tabular-nums">
-        {formatShortDay(complaint.received_on)}
-      </span>
-      <span className="min-w-0 flex-1 truncate">
-        <span className="font-medium">
-          {complaintCategoryLabels[complaint.category]}
-        </span>
-        {complaint.details && (
-          <span className="text-muted-foreground">
-            {" · "}
-            {complaint.details.sender_name}
-          </span>
-        )}
-      </span>
-      <span className="hidden w-24 shrink-0 text-muted-foreground sm:block">
-        {complaintStatusLabels[complaint.status]}
-      </span>
-      <span
-        className={cn(
-          "w-28 shrink-0 text-right text-muted-foreground tabular-nums",
-          complaint.is_overdue && "font-medium text-destructive"
-        )}
-      >
-        {due
-          ? `${complaint.is_overdue ? "Quá hạn" : "Hạn"} ${formatShortDay(due)}`
-          : "Đã trả lời"}
-      </span>
-    </button>
+      <p className="text-muted-foreground">Nhận ngày {receivedOn}</p>
+      <p>
+        <span className="font-medium">{category}</span>
+        {sender && <span className="text-muted-foreground"> · {sender}</span>}
+      </p>
+    </OpenableRow>
   )
 }

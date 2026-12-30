@@ -338,7 +338,7 @@ func (f *Feature) trainable(ctx context.Context, db *ent.Client, cs *care.Case) 
 	if version.PausedAt != nil {
 		return version, rest.Refuse("roadmap_paused", "Lộ trình đang tạm dừng.")
 	}
-	consent, err := latestConsent(ctx, db, version)
+	consent, err := care.LatestConsent(ctx, db, version)
 	if err != nil {
 		return nil, err
 	}

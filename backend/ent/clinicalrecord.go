@@ -66,6 +66,8 @@ type ClinicalRecord struct {
 	CreatedBy int64 `json:"created_by,omitempty"`
 	// RecordedAt holds the value of the "recorded_at" field.
 	RecordedAt time.Time `json:"recorded_at,omitempty"`
+	// IsViewTracked holds the value of the "is_view_tracked" field.
+	IsViewTracked bool `json:"is_view_tracked,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ClinicalRecordQuery when eager-loading is set.
 	Edges        ClinicalRecordEdges `json:"edges"`
@@ -127,7 +129,7 @@ func (*ClinicalRecord) scanValues(columns []string) ([]any, error) {
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case clinicalrecord.FieldComorbidities, clinicalrecord.FieldCurrentMedicines:
 			values[i] = new([]byte)
-		case clinicalrecord.FieldIsStroke, clinicalrecord.FieldOnsetEstimated, clinicalrecord.FieldOnsetHourUnknown, clinicalrecord.FieldIsNewStrokeSuspected, clinicalrecord.FieldIsOutpatientFit:
+		case clinicalrecord.FieldIsStroke, clinicalrecord.FieldOnsetEstimated, clinicalrecord.FieldOnsetHourUnknown, clinicalrecord.FieldIsNewStrokeSuspected, clinicalrecord.FieldIsOutpatientFit, clinicalrecord.FieldIsViewTracked:
 			values[i] = new(sql.NullBool)
 		case clinicalrecord.FieldVersionNo, clinicalrecord.FieldCreatedBy:
 			values[i] = new(sql.NullInt64)
@@ -305,6 +307,12 @@ func (_m *ClinicalRecord) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.RecordedAt = value.Time
 			}
+		case clinicalrecord.FieldIsViewTracked:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field is_view_tracked", values[i])
+			} else if value.Valid {
+				_m.IsViewTracked = value.Bool
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -443,6 +451,9 @@ func (_m *ClinicalRecord) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("recorded_at=")
 	builder.WriteString(_m.RecordedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("is_view_tracked=")
+	builder.WriteString(fmt.Sprintf("%v", _m.IsViewTracked))
 	builder.WriteByte(')')
 	return builder.String()
 }

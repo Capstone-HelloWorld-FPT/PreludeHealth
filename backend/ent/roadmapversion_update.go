@@ -69,6 +69,26 @@ func (_u *RoadmapVersionUpdate) AddVersionNo(v int) *RoadmapVersionUpdate {
 	return _u
 }
 
+// SetName sets the "name" field.
+func (_u *RoadmapVersionUpdate) SetName(v string) *RoadmapVersionUpdate {
+	_u.mutation.SetName(v)
+	return _u
+}
+
+// SetNillableName sets the "name" field if the given value is not nil.
+func (_u *RoadmapVersionUpdate) SetNillableName(v *string) *RoadmapVersionUpdate {
+	if v != nil {
+		_u.SetName(*v)
+	}
+	return _u
+}
+
+// ClearName clears the value of the "name" field.
+func (_u *RoadmapVersionUpdate) ClearName() *RoadmapVersionUpdate {
+	_u.mutation.ClearName()
+	return _u
+}
+
 // SetStatus sets the "status" field.
 func (_u *RoadmapVersionUpdate) SetStatus(v roadmapversion.Status) *RoadmapVersionUpdate {
 	_u.mutation.SetStatus(v)
@@ -228,6 +248,26 @@ func (_u *RoadmapVersionUpdate) SetNillableApprovedAt(v *time.Time) *RoadmapVers
 // ClearApprovedAt clears the value of the "approved_at" field.
 func (_u *RoadmapVersionUpdate) ClearApprovedAt() *RoadmapVersionUpdate {
 	_u.mutation.ClearApprovedAt()
+	return _u
+}
+
+// SetClinicAskedAt sets the "clinic_asked_at" field.
+func (_u *RoadmapVersionUpdate) SetClinicAskedAt(v time.Time) *RoadmapVersionUpdate {
+	_u.mutation.SetClinicAskedAt(v)
+	return _u
+}
+
+// SetNillableClinicAskedAt sets the "clinic_asked_at" field if the given value is not nil.
+func (_u *RoadmapVersionUpdate) SetNillableClinicAskedAt(v *time.Time) *RoadmapVersionUpdate {
+	if v != nil {
+		_u.SetClinicAskedAt(*v)
+	}
+	return _u
+}
+
+// ClearClinicAskedAt clears the value of the "clinic_asked_at" field.
+func (_u *RoadmapVersionUpdate) ClearClinicAskedAt() *RoadmapVersionUpdate {
+	_u.mutation.ClearClinicAskedAt()
 	return _u
 }
 
@@ -427,6 +467,24 @@ func (_u *RoadmapVersionUpdate) SetNillableWaitingSince(v *time.Time) *RoadmapVe
 // ClearWaitingSince clears the value of the "waiting_since" field.
 func (_u *RoadmapVersionUpdate) ClearWaitingSince() *RoadmapVersionUpdate {
 	_u.mutation.ClearWaitingSince()
+	return _u
+}
+
+// SetDroppedSuggestions sets the "dropped_suggestions" field.
+func (_u *RoadmapVersionUpdate) SetDroppedSuggestions(v []schema.DroppedSuggestion) *RoadmapVersionUpdate {
+	_u.mutation.SetDroppedSuggestions(v)
+	return _u
+}
+
+// AppendDroppedSuggestions appends value to the "dropped_suggestions" field.
+func (_u *RoadmapVersionUpdate) AppendDroppedSuggestions(v []schema.DroppedSuggestion) *RoadmapVersionUpdate {
+	_u.mutation.AppendDroppedSuggestions(v)
+	return _u
+}
+
+// ClearDroppedSuggestions clears the value of the "dropped_suggestions" field.
+func (_u *RoadmapVersionUpdate) ClearDroppedSuggestions() *RoadmapVersionUpdate {
+	_u.mutation.ClearDroppedSuggestions()
 	return _u
 }
 
@@ -697,6 +755,12 @@ func (_u *RoadmapVersionUpdate) sqlSave(ctx context.Context) (_node int, err err
 	if value, ok := _u.mutation.AddedVersionNo(); ok {
 		_spec.AddField(roadmapversion.FieldVersionNo, field.TypeInt, value)
 	}
+	if value, ok := _u.mutation.Name(); ok {
+		_spec.SetField(roadmapversion.FieldName, field.TypeString, value)
+	}
+	if _u.mutation.NameCleared() {
+		_spec.ClearField(roadmapversion.FieldName, field.TypeString)
+	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(roadmapversion.FieldStatus, field.TypeEnum, value)
 	}
@@ -714,6 +778,12 @@ func (_u *RoadmapVersionUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if _u.mutation.ApprovedAtCleared() {
 		_spec.ClearField(roadmapversion.FieldApprovedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.ClinicAskedAt(); ok {
+		_spec.SetField(roadmapversion.FieldClinicAskedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ClinicAskedAtCleared() {
+		_spec.ClearField(roadmapversion.FieldClinicAskedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.PausedAt(); ok {
 		_spec.SetField(roadmapversion.FieldPausedAt, field.TypeTime, value)
@@ -773,6 +843,17 @@ func (_u *RoadmapVersionUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if _u.mutation.WaitingSinceCleared() {
 		_spec.ClearField(roadmapversion.FieldWaitingSince, field.TypeTime)
+	}
+	if value, ok := _u.mutation.DroppedSuggestions(); ok {
+		_spec.SetField(roadmapversion.FieldDroppedSuggestions, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedDroppedSuggestions(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, roadmapversion.FieldDroppedSuggestions, value)
+		})
+	}
+	if _u.mutation.DroppedSuggestionsCleared() {
+		_spec.ClearField(roadmapversion.FieldDroppedSuggestions, field.TypeJSON)
 	}
 	if _u.mutation.EpisodeCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1122,6 +1203,26 @@ func (_u *RoadmapVersionUpdateOne) AddVersionNo(v int) *RoadmapVersionUpdateOne 
 	return _u
 }
 
+// SetName sets the "name" field.
+func (_u *RoadmapVersionUpdateOne) SetName(v string) *RoadmapVersionUpdateOne {
+	_u.mutation.SetName(v)
+	return _u
+}
+
+// SetNillableName sets the "name" field if the given value is not nil.
+func (_u *RoadmapVersionUpdateOne) SetNillableName(v *string) *RoadmapVersionUpdateOne {
+	if v != nil {
+		_u.SetName(*v)
+	}
+	return _u
+}
+
+// ClearName clears the value of the "name" field.
+func (_u *RoadmapVersionUpdateOne) ClearName() *RoadmapVersionUpdateOne {
+	_u.mutation.ClearName()
+	return _u
+}
+
 // SetStatus sets the "status" field.
 func (_u *RoadmapVersionUpdateOne) SetStatus(v roadmapversion.Status) *RoadmapVersionUpdateOne {
 	_u.mutation.SetStatus(v)
@@ -1281,6 +1382,26 @@ func (_u *RoadmapVersionUpdateOne) SetNillableApprovedAt(v *time.Time) *RoadmapV
 // ClearApprovedAt clears the value of the "approved_at" field.
 func (_u *RoadmapVersionUpdateOne) ClearApprovedAt() *RoadmapVersionUpdateOne {
 	_u.mutation.ClearApprovedAt()
+	return _u
+}
+
+// SetClinicAskedAt sets the "clinic_asked_at" field.
+func (_u *RoadmapVersionUpdateOne) SetClinicAskedAt(v time.Time) *RoadmapVersionUpdateOne {
+	_u.mutation.SetClinicAskedAt(v)
+	return _u
+}
+
+// SetNillableClinicAskedAt sets the "clinic_asked_at" field if the given value is not nil.
+func (_u *RoadmapVersionUpdateOne) SetNillableClinicAskedAt(v *time.Time) *RoadmapVersionUpdateOne {
+	if v != nil {
+		_u.SetClinicAskedAt(*v)
+	}
+	return _u
+}
+
+// ClearClinicAskedAt clears the value of the "clinic_asked_at" field.
+func (_u *RoadmapVersionUpdateOne) ClearClinicAskedAt() *RoadmapVersionUpdateOne {
+	_u.mutation.ClearClinicAskedAt()
 	return _u
 }
 
@@ -1480,6 +1601,24 @@ func (_u *RoadmapVersionUpdateOne) SetNillableWaitingSince(v *time.Time) *Roadma
 // ClearWaitingSince clears the value of the "waiting_since" field.
 func (_u *RoadmapVersionUpdateOne) ClearWaitingSince() *RoadmapVersionUpdateOne {
 	_u.mutation.ClearWaitingSince()
+	return _u
+}
+
+// SetDroppedSuggestions sets the "dropped_suggestions" field.
+func (_u *RoadmapVersionUpdateOne) SetDroppedSuggestions(v []schema.DroppedSuggestion) *RoadmapVersionUpdateOne {
+	_u.mutation.SetDroppedSuggestions(v)
+	return _u
+}
+
+// AppendDroppedSuggestions appends value to the "dropped_suggestions" field.
+func (_u *RoadmapVersionUpdateOne) AppendDroppedSuggestions(v []schema.DroppedSuggestion) *RoadmapVersionUpdateOne {
+	_u.mutation.AppendDroppedSuggestions(v)
+	return _u
+}
+
+// ClearDroppedSuggestions clears the value of the "dropped_suggestions" field.
+func (_u *RoadmapVersionUpdateOne) ClearDroppedSuggestions() *RoadmapVersionUpdateOne {
+	_u.mutation.ClearDroppedSuggestions()
 	return _u
 }
 
@@ -1780,6 +1919,12 @@ func (_u *RoadmapVersionUpdateOne) sqlSave(ctx context.Context) (_node *RoadmapV
 	if value, ok := _u.mutation.AddedVersionNo(); ok {
 		_spec.AddField(roadmapversion.FieldVersionNo, field.TypeInt, value)
 	}
+	if value, ok := _u.mutation.Name(); ok {
+		_spec.SetField(roadmapversion.FieldName, field.TypeString, value)
+	}
+	if _u.mutation.NameCleared() {
+		_spec.ClearField(roadmapversion.FieldName, field.TypeString)
+	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(roadmapversion.FieldStatus, field.TypeEnum, value)
 	}
@@ -1797,6 +1942,12 @@ func (_u *RoadmapVersionUpdateOne) sqlSave(ctx context.Context) (_node *RoadmapV
 	}
 	if _u.mutation.ApprovedAtCleared() {
 		_spec.ClearField(roadmapversion.FieldApprovedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.ClinicAskedAt(); ok {
+		_spec.SetField(roadmapversion.FieldClinicAskedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ClinicAskedAtCleared() {
+		_spec.ClearField(roadmapversion.FieldClinicAskedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.PausedAt(); ok {
 		_spec.SetField(roadmapversion.FieldPausedAt, field.TypeTime, value)
@@ -1856,6 +2007,17 @@ func (_u *RoadmapVersionUpdateOne) sqlSave(ctx context.Context) (_node *RoadmapV
 	}
 	if _u.mutation.WaitingSinceCleared() {
 		_spec.ClearField(roadmapversion.FieldWaitingSince, field.TypeTime)
+	}
+	if value, ok := _u.mutation.DroppedSuggestions(); ok {
+		_spec.SetField(roadmapversion.FieldDroppedSuggestions, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedDroppedSuggestions(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, roadmapversion.FieldDroppedSuggestions, value)
+		})
+	}
+	if _u.mutation.DroppedSuggestionsCleared() {
+		_spec.ClearField(roadmapversion.FieldDroppedSuggestions, field.TypeJSON)
 	}
 	if _u.mutation.EpisodeCleared() {
 		edge := &sqlgraph.EdgeSpec{

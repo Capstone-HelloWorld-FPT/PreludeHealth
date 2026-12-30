@@ -6,33 +6,36 @@ import { Button } from "@/components/ui/button"
 import {
   Group,
   LoadFailure,
+  OpenableRow,
   dataRequestAboutLabels,
+  dataRequestDue,
   dataRequestKindLabels,
-  dataRequestStatusLabels,
   formatShortDay,
 } from "@/features/home"
 import type { DataRequest } from "@/features/home"
 
 import { dataRequestQueries } from "../api/data-requests"
 import { outcomeLabels } from "./data-request-details"
-import { KeptParts } from "./kept-parts"
+import { stepsOf } from "./data-request-steps"
+import { MyDataRequestDialog } from "./my-data-request-dialog"
 import { SendDataRequestDialog } from "./send-data-request-dialog"
 
 export function MyDataRequests() {
   const query = useInfiniteQuery(dataRequestQueries.mine())
   const options = useQuery(dataRequestQueries.options())
   const [sending, setSending] = useState<"any" | "name" | null>(null)
+  const [opened, setOpened] = useState<DataRequest | null>(null)
   const requests = query.data?.pages.flatMap((page) => page.data_requests) ?? []
-  const patients = options.data
+  const askOptions = options.data
 
   return (
     <>
       <Group
-        title="Yêu cầu về dữ liệu của tôi"
+        title="Yêu cầu về dữ liệu cá nhân của bạn"
         actions={
-          patients && (
+          askOptions && (
             <>
-              {patients.length > 0 && (
+              {askOptions.patients.length > 0 && (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -65,7 +68,11 @@ export function MyDataRequests() {
         ) : (
           <ul>
             {requests.map((request) => (
-              <MyDataRequest key={request.id} request={request} />
+              <MyDataRequest
+                key={request.id}
+                request={request}
+                onOpen={() => setOpened(request)}
+              />
             ))}
           </ul>
         )}
@@ -79,9 +86,12 @@ export function MyDataRequests() {
           </Button>
         )}
       </Group>
-      {sending && patients && (
+      {opened && (
+        <MyDataRequestDialog request={opened} onClose={() => setOpened(null)} />
+      )}
+      {sending && askOptions && (
         <SendDataRequestDialog
-          patients={patients}
+          options={askOptions}
           isCorrectingName={sending === "name"}
           onClose={() => setSending(null)}
         />
@@ -90,53 +100,34 @@ export function MyDataRequests() {
   )
 }
 
-function MyDataRequest({ request }: { request: DataRequest }) {
-  const { details, status } = request
-  const isAnswered = status === "answered"
-  const due = request.extended_due_on ?? request.due_on
+function MyDataRequest({
+  request,
+  onOpen,
+}: {
+  request: DataRequest
+  onOpen: () => void
+}) {
+  const sentOn = formatShortDay(request.received_on)
+  const kind = dataRequestKindLabels[request.kind]
+  const outcome = request.details?.outcome
 
   return (
-    <li className="space-y-1 px-3 py-3 text-sm">
-      <p className="flex flex-wrap justify-between gap-x-4">
-        <span className="font-medium">
-          Gửi ngày {formatShortDay(request.received_on)} ·{" "}
-          {dataRequestKindLabels[request.kind]} ·{" "}
-          {dataRequestAboutLabels[request.about]}
-        </span>
-        <span className="text-muted-foreground">
-          {dataRequestStatusLabels[status]}
-        </span>
-      </p>
-      <p className="line-clamp-3 whitespace-pre-wrap">{details?.content}</p>
-      {!isAnswered && details?.plan && (
-        <p>
-          <span className="font-medium">Phòng khám sẽ làm: </span>
-          {details.plan}
+    <li>
+      <OpenableRow
+        openLabel={`Xem chi tiết yêu cầu gửi ngày ${sentOn}: ${kind}`}
+        steps={stepsOf(request)}
+        due={dataRequestDue(request) ?? null}
+        isOverdue={request.is_overdue}
+        onOpen={onOpen}
+      >
+        <p className="font-medium">
+          Gửi ngày {sentOn} · {kind} · {dataRequestAboutLabels[request.about]}
         </p>
-      )}
-      {!isAnswered && (
-        <p className="text-muted-foreground">
-          {request.is_overdue
-            ? `Phòng khám đã trễ hạn. Hạn làm xong là ngày ${formatShortDay(due)}.`
-            : `Phòng khám làm xong chậm nhất ngày ${formatShortDay(due)}.`}
+        <p className="line-clamp-2 whitespace-pre-wrap">
+          {request.details?.content}
         </p>
-      )}
-      {!isAnswered && details?.extension_reason && (
-        <p className="text-muted-foreground">
-          Lý do cần thêm thời gian: {details.extension_reason}
-        </p>
-      )}
-      {isAnswered && details?.outcome && (
-        <p className="whitespace-pre-wrap">
-          <span className="font-medium">
-            {outcomeLabels[details.outcome]}:{" "}
-          </span>
-          {details.answer}
-        </p>
-      )}
-      {isAnswered && details && (
-        <KeptParts kept={details.kept} erased={details.erased} />
-      )}
+        {outcome && <p>Kết quả: {outcomeLabels[outcome]}</p>}
+      </OpenableRow>
     </li>
   )
 }

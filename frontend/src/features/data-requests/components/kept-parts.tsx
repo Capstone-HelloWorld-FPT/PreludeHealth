@@ -13,7 +13,7 @@ export function KeptParts({
 
   return (
     <section className="space-y-2">
-      <h3 className="text-sm font-medium">Phần còn giữ</h3>
+      <h3 className="text-sm font-medium">Dữ liệu phòng khám vẫn phải giữ</h3>
       <ul className="divide-y rounded-lg border">
         {kept.map((part) => (
           <li key={part.code} className="space-y-1 px-3 py-2 text-sm">

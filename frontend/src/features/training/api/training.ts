@@ -4,11 +4,13 @@ import { apiError, apiFetch, authFetch } from "@/features/auth"
 import { homeKeys, retry } from "@/features/home"
 import type {
   AffectedSide,
+  DroppedSuggestion,
   ExerciseResult,
   Limb,
   Person,
   StrokeType,
   TherapyOrder,
+  Title,
 } from "@/features/home"
 import type { EpisodeOrder } from "@/features/patients"
 
@@ -43,18 +45,29 @@ export type RoadmapItem = {
   citations: Array<Citation>
   is_doctor_added: boolean
   is_self_checked: boolean
+  origin: "ai" | "doctor"
+  ai_reason?: string
 }
 
 export type Roadmap = {
   id: string
   version_no: number
+  name?: string
   status:
     "draft" | "approved" | "rejected" | "outdated" | "archived" | "superseded"
   items: Array<RoadmapItem>
+  dropped_suggestions?: Array<DroppedSuggestion>
+  has_newer_examination?: boolean
   needs_review_at: string | null
   paused_at: string | null
   pause_reason: string | null
   created_at: string
+}
+
+export type ClinicRefusal = {
+  decision: "refused" | "withdrawn"
+  decided_at: string
+  reason?: string
 }
 
 export type ExerciseOption = {
@@ -97,6 +110,7 @@ export type Score = {
   /** Null for a score from an examination. */
   order_id: string | null
   recorded_by: Person
+  recorded_by_title?: Title | null
   recorded_at: string
 }
 
@@ -143,9 +157,11 @@ export const trainingQueries = {
       retry,
       queryKey: [...homeKeys.all, "roadmap", episodeId],
       queryFn: () =>
-        apiFetch<{ roadmap: Roadmap | null; is_treatment_agreed: boolean }>(
-          `/api/episodes/${episodeId}/roadmap`
-        ),
+        apiFetch<{
+          roadmap: Roadmap | null
+          is_treatment_agreed: boolean
+          clinic_refusal?: ClinicRefusal
+        }>(`/api/episodes/${episodeId}/roadmap`),
     }),
   versions: (episodeId: string) =>
     queryOptions({

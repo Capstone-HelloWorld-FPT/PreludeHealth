@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
+  RequiredNote,
   Choice,
   Fact,
   FormError,
@@ -232,16 +233,21 @@ function RecordForm({ session }: { session: SessionWork }) {
                 />
                 {result && result !== "done" && (
                   <div className="px-3 pb-2">
-                    <Input
-                      aria-label={`Lý do ${item.name} chưa tập đủ`}
-                      placeholder="Lý do?"
-                      required
-                      maxLength={500}
-                      value={reason}
-                      onChange={(event) =>
-                        change(item.id, { reason: event.target.value })
-                      }
-                    />
+                    <div className="flex items-center gap-1">
+                      <Input
+                        aria-label={`Lý do ${item.name} chưa tập đủ`}
+                        placeholder="Lý do?"
+                        required
+                        maxLength={500}
+                        value={reason}
+                        onChange={(event) =>
+                          change(item.id, { reason: event.target.value })
+                        }
+                      />
+                      <span aria-hidden="true" className="text-destructive">
+                        *
+                      </span>
+                    </div>
                   </div>
                 )}
               </div>
@@ -257,6 +263,7 @@ function RecordForm({ session }: { session: SessionWork }) {
       </Group>
       <div className="mt-4 space-y-4 px-3">
         <FormError error={save.error} />
+        <RequiredNote />
         <div className="flex justify-end">
           <Button type="submit" disabled={save.isPending}>
             Lưu và hoàn tất

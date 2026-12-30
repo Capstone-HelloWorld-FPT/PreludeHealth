@@ -1,43 +1,65 @@
-import { Choice, GroupNote, complaintCategoryLabels } from "@/features/home"
+import { Choice, GroupNote } from "@/features/home"
 import type { ComplaintCategory } from "@/features/home"
 
 import type { Calendar } from "../api/complaints"
+import { categoryDescriptions } from "./complaint-words"
 
 export type YesNo = "yes" | "no"
 
 export const yesNoLabels: Record<YesNo, string> = { no: "Không", yes: "Có" }
 
+const examplesFor = (who: string): Record<ComplaintCategory, string> => ({
+  clinical: `Ví dụ: bác sĩ khám qua loa, bài tập làm ${who} đau hơn, kỹ thuật viên hướng dẫn không kỹ.`,
+  administrative:
+    "Ví dụ: chờ quá lâu, bị đổi lịch không báo, thu sai tiền, thái độ ở quầy, không đăng nhập được.",
+})
+
 export function CategoryFields({
+  isForStaff = false,
   category,
   aboutHead,
+  categoryRefusal,
   onCategory,
   onAboutHead,
 }: {
+  isForStaff?: boolean
   category: ComplaintCategory | null
   aboutHead: YesNo | null
+  categoryRefusal?: string
   onCategory: (category: ComplaintCategory) => void
   onAboutHead: (aboutHead: YesNo) => void
 }) {
+  const examples = examplesFor(isForStaff ? "người bệnh" : "bạn")
+
   return (
-    <div>
+    <div className="space-y-2">
       <Choice
-        label="Loại"
+        label="Loại khiếu nại"
         required
-        options={complaintCategoryLabels}
+        name="category"
+        error="Hãy chọn loại khiếu nại."
+        refusal={categoryRefusal}
+        isStacked
+        options={categoryDescriptions}
         value={category}
         onChange={onCategory}
       />
-      <p className="px-3 text-xs text-muted-foreground">
-        Chuyên môn: việc khám, điều trị và tập luyện. Hành chính: lịch hẹn, thủ
-        tục, chi phí và cách đón tiếp.
+      <p aria-live="polite" className="px-3 text-xs text-muted-foreground">
+        {category && examples[category]}
       </p>
       <Choice
-        label="Khiếu nại này có liên quan tới Trưởng khoa không?"
+        label="Đây có phải khiếu nại về chính Trưởng khoa không?"
         required
+        name="about-head"
+        error="Hãy chọn Có hoặc Không."
         options={yesNoLabels}
         value={aboutHead}
         onChange={onAboutHead}
       />
+      <p className="px-3 text-xs text-muted-foreground">
+        Nếu có, Trưởng khoa không đọc được khiếu nại này và người khác sẽ trả
+        lời.
+      </p>
     </div>
   )
 }
@@ -47,8 +69,8 @@ export function CalendarNote({ calendar }: { calendar?: Calendar }) {
   return (
     <GroupNote>
       {calendar === "none"
-        ? "Hạn chưa trừ ngày nghỉ."
-        : "Hạn đang tính theo ngày nghỉ mẫu."}
+        ? "Các hạn ở đây chưa trừ ngày nghỉ của phòng khám."
+        : "Các hạn ở đây tính theo lịch nghỉ mẫu, chưa phải lịch nghỉ thật của phòng khám."}
     </GroupNote>
   )
 }

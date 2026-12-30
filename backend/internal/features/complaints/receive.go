@@ -16,7 +16,10 @@ import (
 	"preludehealth/backend/internal/platform/settings"
 )
 
-const acknowledgeWithinDays = 3
+const (
+	acknowledgeWithinDays    = 3
+	answerWorkingDaysSetting = "complaint_answer_working_days"
+)
 
 type SendInput struct {
 	Body struct {
@@ -24,6 +27,9 @@ type SendInput struct {
 		Category    string    `json:"category" enum:"clinical,administrative"`
 		IsAboutHead bool      `json:"is_about_head" doc:"It is about the Trưởng khoa, who then never sees it"`
 		Content     string    `json:"content" maxLength:"4000"`
+
+		WantedVia     string  `json:"wanted_via" enum:"app,phone,paper" doc:"How the sender wants the answer"`
+		WantedContact *string `json:"wanted_contact,omitempty" maxLength:"300" nullable:"true" doc:"The number to call, or the address to write to; no address means they collect it"`
 	}
 }
 
@@ -39,6 +45,9 @@ type ReceiveInput struct {
 		Content        string     `json:"content" maxLength:"4000"`
 		ReceivedOn     string     `json:"received_on" format:"date"`
 		IsAcknowledged bool       `json:"is_acknowledged" doc:"The sender has been told that it arrived"`
+
+		WantedVia     string  `json:"wanted_via" enum:"phone,paper" doc:"How the sender wants the answer"`
+		WantedContact *string `json:"wanted_contact,omitempty" maxLength:"300" nullable:"true" doc:"The number to call, or the address to write to; no address means they collect it"`
 	}
 }
 
@@ -48,10 +57,14 @@ func (f *Feature) send(ctx context.Context, acc *ent.Account, in *SendInput) (*r
 		return nil, errNoContent()
 	}
 	id, err := f.Once(ctx, acc.ID, in.Body.ClientKey, "complaint.send", func(db *ent.Client) (uuid.UUID, error) {
+		now := f.Now()
 		create := db.Complaint.Create().SetChannel(complaint.ChannelApp).SetSenderName(care.AccountName(acc)).
-			SetSenderAccountID(acc.ID).SetAcknowledgedAt(f.Now()).SetAcknowledgedVia(complaint.AcknowledgedViaApp).
+			SetSenderAccountID(acc.ID).SetCreatedAt(now).SetAcknowledgedAt(now).SetAcknowledgedVia(complaint.AcknowledgedViaApp).
 			SetStatus(complaint.StatusAcknowledged).SetCategory(complaint.Category(in.Body.Category)).
 			SetIsAboutHead(in.Body.IsAboutHead).SetContent(content).SetCreatedBy(acc.ID)
+		if err := setWish(create, in.Body.WantedVia, in.Body.WantedContact); err != nil {
+			return uuid.Nil, err
+		}
 		filed, err := f.store(ctx, db, create, f.Today())
 		if err != nil {
 			return uuid.Nil, err
@@ -85,9 +98,13 @@ func (f *Feature) receive(ctx context.Context, acc *ent.Account, in *ReceiveInpu
 	}
 
 	id, err := f.Once(ctx, acc.ID, in.Body.ClientKey, "complaint.receive", func(db *ent.Client) (uuid.UUID, error) {
-		create := db.Complaint.Create().SetChannel(complaint.Channel(in.Body.Channel)).SetSenderName(senderName).
+		now := f.Now()
+		create := db.Complaint.Create().SetChannel(complaint.Channel(in.Body.Channel)).SetSenderName(senderName).SetCreatedAt(now).
 			SetCategory(complaint.Category(in.Body.Category)).SetIsAboutHead(in.Body.IsAboutHead).
 			SetContent(content).SetCreatedBy(acc.ID)
+		if err := setWish(create, in.Body.WantedVia, in.Body.WantedContact); err != nil {
+			return uuid.Nil, err
+		}
 		if phone := strings.TrimSpace(care.Or0(in.Body.SenderPhone)); phone != "" {
 			create.SetSenderPhone(phone)
 		}
@@ -99,7 +116,7 @@ func (f *Feature) receive(ctx context.Context, acc *ent.Account, in *ReceiveInpu
 			create.SetPatientID(about.ID)
 		}
 		if in.Body.IsAcknowledged {
-			create.SetStatus(complaint.StatusAcknowledged).SetAcknowledgedAt(f.Now()).SetAcknowledgedBy(acc.ID)
+			create.SetStatus(complaint.StatusAcknowledged).SetAcknowledgedAt(now).SetAcknowledgedBy(acc.ID)
 			if in.Body.Channel == string(complaint.ChannelPhone) {
 				create.SetAcknowledgedVia(complaint.AcknowledgedViaPhone)
 			}
@@ -119,7 +136,7 @@ func (f *Feature) receive(ctx context.Context, acc *ent.Account, in *ReceiveInpu
 func (f *Feature) store(
 	ctx context.Context, db *ent.Client, create *ent.ComplaintCreate, receivedOn time.Time,
 ) (*ent.Complaint, error) {
-	answerWithinDays, err := settings.Number(ctx, db, "complaint_answer_working_days")
+	answerWithinDays, err := settings.Number(ctx, db, answerWorkingDaysSetting)
 	if err != nil {
 		return nil, err
 	}
@@ -131,8 +148,7 @@ func (f *Feature) store(
 	if err != nil {
 		return nil, err
 	}
-	stored, err := create.SetReceivedOn(receivedOn).SetAckDueOn(ackDueOn).SetAnswerDueOn(answerDueOn).
-		SetCreatedAt(f.Now()).Save(ctx)
+	stored, err := create.SetReceivedOn(receivedOn).SetAckDueOn(ackDueOn).SetAnswerDueOn(answerDueOn).Save(ctx)
 	if err != nil {
 		return nil, err
 	}

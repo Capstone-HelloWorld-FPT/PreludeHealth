@@ -80,6 +80,15 @@ func (c *Checker) Decisions(ctx context.Context, acc *ent.Account, scope Scope) 
 	return out, nil
 }
 
+func (c *Checker) Assigned(ctx context.Context, accountID int64) (func(Permission) bool, error) {
+	now := time.Now()
+	grants, err := c.grantsOf(ctx, accountID, now)
+	if err != nil {
+		return nil, err
+	}
+	return func(perm Permission) bool { return Resolve(grants, perm, Global(), now).Allowed }, nil
+}
+
 // In returns a checker that reads through this client, so it can join a transaction.
 func (c *Checker) In(client *ent.Client) *Checker {
 	return &Checker{DB: client, SuperAdmins: c.SuperAdmins}

@@ -1,4 +1,4 @@
-import { Fact, formatMoment, toldViaLabels } from "@/features/home"
+import { Fact, formatMoment, nameWithAge, toldWays } from "@/features/home"
 import type { DataRequest, DataRequestOutcome, ToldVia } from "@/features/home"
 
 import { KeptParts } from "./kept-parts"
@@ -16,7 +16,7 @@ const requesterLabels = {
 }
 
 const told = (at: string | null, via: ToldVia | null) =>
-  [at && formatMoment(at), via && toldViaLabels[via].toLowerCase()]
+  [at && formatMoment(at), via && toldWays[via].toLowerCase()]
     .filter(Boolean)
     .join(", ")
 
@@ -26,32 +26,42 @@ export function DataRequestDetails({
   details: NonNullable<DataRequest["details"]>
 }) {
   const { patient, account, outcome } = details
+  const isPatient = details.requester_kind === "patient"
+  const kind = requesterLabels[details.requester_kind].toLowerCase()
+  const requester = `${details.requester_name} (${kind})`
 
   return (
     <>
       <dl className="grid grid-cols-2 gap-3">
-        <Fact label="Người yêu cầu">
-          {details.requester_name},{" "}
-          {requesterLabels[details.requester_kind].toLowerCase()}
+        <Fact label="Người gửi yêu cầu">
+          {patient && isPatient
+            ? nameWithAge(requester, patient.date_of_birth)
+            : requester}
         </Fact>
-        {patient && <Fact label="Người bệnh">{patient.full_name}</Fact>}
-        {account && <Fact label="Tài khoản">{account.full_name}</Fact>}
+        {patient && !isPatient && (
+          <Fact label="Người bệnh">
+            {nameWithAge(patient.full_name, patient.date_of_birth)}
+          </Fact>
+        )}
+        {account && (
+          <Fact label="Tài khoản đăng nhập của">{account.full_name}</Fact>
+        )}
         <div className="col-span-2">
-          <Fact label="Nội dung">{details.content}</Fact>
+          <Fact label="Nội dung yêu cầu">{details.content}</Fact>
         </div>
         {details.plan && (
           <div className="col-span-2">
-            <Fact label="Phòng khám sẽ làm">{details.plan}</Fact>
+            <Fact label="Phòng khám sẽ xử lý thế nào">{details.plan}</Fact>
           </div>
         )}
         {details.acknowledged_at && (
-          <Fact label="Đã báo người yêu cầu">
+          <Fact label="Đã báo cách xử lý cho người yêu cầu">
             {told(details.acknowledged_at, details.acknowledged_via)}
           </Fact>
         )}
         {details.extension_reason && (
           <div className="col-span-2">
-            <Fact label="Lý do gia hạn">{details.extension_reason}</Fact>
+            <Fact label="Lý do dời hạn">{details.extension_reason}</Fact>
           </div>
         )}
         {details.handler_reason && (
@@ -63,7 +73,7 @@ export function DataRequestDetails({
         )}
         {outcome && <Fact label="Kết quả">{outcomeLabels[outcome]}</Fact>}
         {details.answered_at && (
-          <Fact label="Đã trả lời">
+          <Fact label="Đã trả lời người yêu cầu">
             {told(details.answered_at, details.answered_via)}
           </Fact>
         )}

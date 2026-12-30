@@ -14,7 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import {
-  Fact,
+  BackButton,
   FormError,
   ageOf,
   formatBirthDate,
@@ -23,10 +23,10 @@ import {
 
 import { openEpisode, patientQueries } from "../api/patients"
 import type { Patient, Sex } from "../api/patients"
-import { deciderOf } from "../decider"
 import { BookForm } from "./book-form"
 import { DetailsForm } from "./details-form"
 import { DoctorForm } from "./doctor-form"
+import { PatientFacts } from "./patient-facts"
 import { RepresentativeForm } from "./representative-form"
 import { TherapyForm } from "./therapy-form"
 
@@ -61,6 +61,7 @@ export function PatientDialog({
   onClose: () => void
 }) {
   const [step, setStep] = useState<Step>("details")
+  const [stopReason, setStopReason] = useState<string | null>(null)
   // What the last change answered, until the list has loaded it too.
   const [changed, setChanged] = useState<Patient | null>(null)
   const patient = changed ?? shown
@@ -69,7 +70,9 @@ export function PatientDialog({
     enabled: patient !== null,
   })
   const decider = detail.data?.decision_maker
-  const flag = useChange({ success: "Đã nhờ bác sĩ đánh giá." })
+  const flag = useChange({
+    success: "Đã nhờ bác sĩ đánh giá khả năng tự quyết.",
+  })
   const goOn = useChange({
     success: "Đợt điều trị tiếp tục.",
     onDone: onClose,
@@ -98,7 +101,10 @@ export function PatientDialog({
 
   const episode = openEpisode(patient)
   const books = episode && !episode.is_closing
-  const back = () => setStep("details")
+  const back = () => {
+    setStopReason(null)
+    setStep("details")
+  }
   const isAdult = !patient.date_of_birth || ageOf(patient.date_of_birth) >= 18
   const about = [
     patient.date_of_birth &&
@@ -113,6 +119,7 @@ export function PatientDialog({
       <Frame
         title={titles[step]}
         description={patient.full_name}
+        onBack={stopReason === null ? back : () => setStopReason(null)}
         onClose={onClose}
       >
         {step === "edit" && (
@@ -134,7 +141,12 @@ export function PatientDialog({
           />
         )}
         {step === "representative" && (
-          <RepresentativeForm patient={patient} onDone={back} />
+          <RepresentativeForm
+            patient={patient}
+            stopReason={stopReason}
+            onStopReason={setStopReason}
+            onDone={back}
+          />
         )}
         {step === "book" && <BookForm patient={patient} onDone={onClose} />}
         {step === "therapy" && episode && (
@@ -146,42 +158,9 @@ export function PatientDialog({
 
   return (
     <Frame title={patient.full_name} description={about} onClose={onClose}>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-        <Fact label="Số điện thoại">
-          {patient.phone ? (
-            <a className="hover:underline" href={`tel:${patient.phone}`}>
-              {patient.phone}
-            </a>
-          ) : (
-            "Chưa có"
-          )}
-        </Fact>
-        <Fact label="Bác sĩ chính">
-          {episode?.doctor?.full_name ?? "Chưa có"}
-        </Fact>
-        <Fact label="Người ký điều trị">
-          {decider
-            ? deciderOf(decider)
-            : (patient.contact_name ?? "Người bệnh")}
-        </Fact>
-        {decider?.is_capacity_pending && (
-          <Fact label="Khả năng tự quyết">Đang chờ bác sĩ đánh giá</Fact>
-        )}
-        <Fact label="Ứng dụng">
-          {!patient.uses_app
-            ? "Không dùng"
-            : patient.has_account
-              ? "Đang dùng"
-              : "Đã đồng ý, chưa có tài khoản"}
-        </Fact>
-        {(episode?.is_closing || episode?.hospitalized_at) && (
-          <Fact label="Đợt điều trị">
-            {episode.is_closing ? "Sắp đóng" : "Đang nằm viện"}
-          </Fact>
-        )}
-      </dl>
+      <PatientFacts patient={patient} detail={detail.data} />
       <FormError error={goOn.error ?? flag.error} />
-      <DialogFooter>
+      <DialogFooter className="sm:flex-wrap">
         {nodes.includes("patients.update") && (
           <Button variant="outline" onClick={() => setStep("edit")}>
             Sửa
@@ -206,7 +185,7 @@ export function PatientDialog({
                 })
               }
             >
-              Cần bác sĩ đánh giá
+              Nhờ bác sĩ đánh giá khả năng tự quyết
             </Button>
           )}
         {episode && seesRecord && (
@@ -255,11 +234,13 @@ export function PatientDialog({
 function Frame({
   title,
   description,
+  onBack,
   onClose,
   children,
 }: {
   title: string
   description?: string
+  onBack?: () => void
   onClose: () => void
   children: ReactNode
 }) {
@@ -267,6 +248,7 @@ function Frame({
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader className="pr-8">
+          {onBack && <BackButton onBack={onBack} />}
           <DialogTitle className="text-lg">{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>

@@ -86,7 +86,7 @@ func checkToldVia(ctx context.Context, db *ent.Client, filed *ent.DataRequest, t
 	if err != nil || isActive {
 		return err
 	}
-	return rest.Invalid("told_via", "Người yêu cầu không dùng ứng dụng. Hãy báo qua điện thoại hoặc bằng giấy.")
+	return rest.Invalid("told_via", "Người yêu cầu không dùng ứng dụng. Hãy báo qua điện thoại hoặc bằng văn bản.")
 }
 
 func planOf(s step, written string) (string, error) {
@@ -156,7 +156,8 @@ func (f *Feature) acknowledge(ctx context.Context, acc *ent.Account, in *Acknowl
 		}
 		isPassedOn := filed.Handler != handler
 		if isPassedOn {
-			update.SetHandler(handler).SetHandlerChangedBy(acc.ID).SetHandlerChangedAt(f.Now())
+			update.SetHandler(handler).SetHandlerChangedBy(acc.ID).SetHandlerChangedAt(f.Now()).
+				ClearHandlerReason().SetIsHandlerReasonShared(false)
 			changed = append(changed, "handler")
 		}
 		if err := update.Exec(ctx); err != nil {
@@ -173,8 +174,8 @@ func (f *Feature) acknowledge(ctx context.Context, acc *ent.Account, in *Acknowl
 			}
 		}
 		return f.Tell(ctx, s.db, care.Notice{
-			Type: "data_request.acknowledged", Title: "Phòng khám đã cho biết cách làm yêu cầu về dữ liệu",
-			Body: "Mở ứng dụng để xem cách làm và hạn.",
+			Type: "data_request.acknowledged", Title: "Phòng khám đã báo cách xử lý yêu cầu về dữ liệu của bạn",
+			Body: "Mở ứng dụng để xem phòng khám sẽ làm gì và hạn làm xong.",
 		}, care.Or0(filed.RequesterAccountID))
 	})
 }
@@ -186,7 +187,7 @@ var newsOfPassingOn = care.Notice{
 
 func (f *Feature) giveMoreDays(ctx context.Context, s step, update *ent.DataRequestUpdateOne) error {
 	if s.filed.ExtendedDueOn != nil {
-		return rest.Invalid("needs_outside_party", "Yêu cầu đã được gia hạn nên không đổi hạn luật được nữa.")
+		return rest.Invalid("needs_outside_party", "Yêu cầu đã được dời hạn nên không đổi hạn luật được nữa.")
 	}
 	if f.IsOverdue(s.filed.DueOn) {
 		return rest.Refuse("overdue", "Đã quá hạn nên không lùi được hạn. Hãy trả lời ngay.")
@@ -227,7 +228,7 @@ func (f *Feature) reassign(ctx context.Context, acc *ent.Account, in *ReassignIn
 			return err
 		}
 		err := s.db.DataRequest.UpdateOne(filed).SetAbout(about).SetHandler(handler).SetHandlerReason(reason).
-			SetHandlerChangedBy(acc.ID).SetHandlerChangedAt(f.Now()).Exec(ctx)
+			SetIsHandlerReasonShared(true).SetHandlerChangedBy(acc.ID).SetHandlerChangedAt(f.Now()).Exec(ctx)
 		if err != nil {
 			return err
 		}

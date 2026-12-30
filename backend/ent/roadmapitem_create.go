@@ -91,6 +91,20 @@ func (_c *RoadmapItemCreate) SetNillableOrigin(v *roadmapitem.Origin) *RoadmapIt
 	return _c
 }
 
+// SetAiReason sets the "ai_reason" field.
+func (_c *RoadmapItemCreate) SetAiReason(v string) *RoadmapItemCreate {
+	_c.mutation.SetAiReason(v)
+	return _c
+}
+
+// SetNillableAiReason sets the "ai_reason" field if the given value is not nil.
+func (_c *RoadmapItemCreate) SetNillableAiReason(v *string) *RoadmapItemCreate {
+	if v != nil {
+		_c.SetAiReason(*v)
+	}
+	return _c
+}
+
 // SetDose sets the "dose" field.
 func (_c *RoadmapItemCreate) SetDose(v string) *RoadmapItemCreate {
 	_c.mutation.SetDose(v)
@@ -464,6 +478,10 @@ func (_c *RoadmapItemCreate) createSpec() (*RoadmapItem, *sqlgraph.CreateSpec) {
 		_spec.SetField(roadmapitem.FieldOrigin, field.TypeEnum, value)
 		_node.Origin = value
 	}
+	if value, ok := _c.mutation.AiReason(); ok {
+		_spec.SetField(roadmapitem.FieldAiReason, field.TypeString, value)
+		_node.AiReason = &value
+	}
 	if value, ok := _c.mutation.Dose(); ok {
 		_spec.SetField(roadmapitem.FieldDose, field.TypeString, value)
 		_node.Dose = &value
@@ -685,6 +703,24 @@ func (u *RoadmapItemUpsert) SetOrigin(v roadmapitem.Origin) *RoadmapItemUpsert {
 // UpdateOrigin sets the "origin" field to the value that was provided on create.
 func (u *RoadmapItemUpsert) UpdateOrigin() *RoadmapItemUpsert {
 	u.SetExcluded(roadmapitem.FieldOrigin)
+	return u
+}
+
+// SetAiReason sets the "ai_reason" field.
+func (u *RoadmapItemUpsert) SetAiReason(v string) *RoadmapItemUpsert {
+	u.Set(roadmapitem.FieldAiReason, v)
+	return u
+}
+
+// UpdateAiReason sets the "ai_reason" field to the value that was provided on create.
+func (u *RoadmapItemUpsert) UpdateAiReason() *RoadmapItemUpsert {
+	u.SetExcluded(roadmapitem.FieldAiReason)
+	return u
+}
+
+// ClearAiReason clears the value of the "ai_reason" field.
+func (u *RoadmapItemUpsert) ClearAiReason() *RoadmapItemUpsert {
+	u.SetNull(roadmapitem.FieldAiReason)
 	return u
 }
 
@@ -1042,6 +1078,27 @@ func (u *RoadmapItemUpsertOne) SetOrigin(v roadmapitem.Origin) *RoadmapItemUpser
 func (u *RoadmapItemUpsertOne) UpdateOrigin() *RoadmapItemUpsertOne {
 	return u.Update(func(s *RoadmapItemUpsert) {
 		s.UpdateOrigin()
+	})
+}
+
+// SetAiReason sets the "ai_reason" field.
+func (u *RoadmapItemUpsertOne) SetAiReason(v string) *RoadmapItemUpsertOne {
+	return u.Update(func(s *RoadmapItemUpsert) {
+		s.SetAiReason(v)
+	})
+}
+
+// UpdateAiReason sets the "ai_reason" field to the value that was provided on create.
+func (u *RoadmapItemUpsertOne) UpdateAiReason() *RoadmapItemUpsertOne {
+	return u.Update(func(s *RoadmapItemUpsert) {
+		s.UpdateAiReason()
+	})
+}
+
+// ClearAiReason clears the value of the "ai_reason" field.
+func (u *RoadmapItemUpsertOne) ClearAiReason() *RoadmapItemUpsertOne {
+	return u.Update(func(s *RoadmapItemUpsert) {
+		s.ClearAiReason()
 	})
 }
 
@@ -1600,6 +1657,27 @@ func (u *RoadmapItemUpsertBulk) SetOrigin(v roadmapitem.Origin) *RoadmapItemUpse
 func (u *RoadmapItemUpsertBulk) UpdateOrigin() *RoadmapItemUpsertBulk {
 	return u.Update(func(s *RoadmapItemUpsert) {
 		s.UpdateOrigin()
+	})
+}
+
+// SetAiReason sets the "ai_reason" field.
+func (u *RoadmapItemUpsertBulk) SetAiReason(v string) *RoadmapItemUpsertBulk {
+	return u.Update(func(s *RoadmapItemUpsert) {
+		s.SetAiReason(v)
+	})
+}
+
+// UpdateAiReason sets the "ai_reason" field to the value that was provided on create.
+func (u *RoadmapItemUpsertBulk) UpdateAiReason() *RoadmapItemUpsertBulk {
+	return u.Update(func(s *RoadmapItemUpsert) {
+		s.UpdateAiReason()
+	})
+}
+
+// ClearAiReason clears the value of the "ai_reason" field.
+func (u *RoadmapItemUpsertBulk) ClearAiReason() *RoadmapItemUpsertBulk {
+	return u.Update(func(s *RoadmapItemUpsert) {
+		s.ClearAiReason()
 	})
 }
 

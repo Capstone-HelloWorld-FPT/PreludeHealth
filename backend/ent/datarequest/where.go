@@ -121,9 +121,19 @@ func ExtensionReason(v string) predicate.DataRequest {
 	return predicate.DataRequest(sql.FieldEQ(FieldExtensionReason, v))
 }
 
+// ExtendedAt applies equality check predicate on the "extended_at" field. It's identical to ExtendedAtEQ.
+func ExtendedAt(v time.Time) predicate.DataRequest {
+	return predicate.DataRequest(sql.FieldEQ(FieldExtendedAt, v))
+}
+
 // HandlerReason applies equality check predicate on the "handler_reason" field. It's identical to HandlerReasonEQ.
 func HandlerReason(v string) predicate.DataRequest {
 	return predicate.DataRequest(sql.FieldEQ(FieldHandlerReason, v))
+}
+
+// IsHandlerReasonShared applies equality check predicate on the "is_handler_reason_shared" field. It's identical to IsHandlerReasonSharedEQ.
+func IsHandlerReasonShared(v bool) predicate.DataRequest {
+	return predicate.DataRequest(sql.FieldEQ(FieldIsHandlerReasonShared, v))
 }
 
 // HandlerChangedBy applies equality check predicate on the "handler_changed_by" field. It's identical to HandlerChangedByEQ.
@@ -831,6 +841,56 @@ func ExtensionToldViaNotNil() predicate.DataRequest {
 	return predicate.DataRequest(sql.FieldNotNull(FieldExtensionToldVia))
 }
 
+// ExtendedAtEQ applies the EQ predicate on the "extended_at" field.
+func ExtendedAtEQ(v time.Time) predicate.DataRequest {
+	return predicate.DataRequest(sql.FieldEQ(FieldExtendedAt, v))
+}
+
+// ExtendedAtNEQ applies the NEQ predicate on the "extended_at" field.
+func ExtendedAtNEQ(v time.Time) predicate.DataRequest {
+	return predicate.DataRequest(sql.FieldNEQ(FieldExtendedAt, v))
+}
+
+// ExtendedAtIn applies the In predicate on the "extended_at" field.
+func ExtendedAtIn(vs ...time.Time) predicate.DataRequest {
+	return predicate.DataRequest(sql.FieldIn(FieldExtendedAt, vs...))
+}
+
+// ExtendedAtNotIn applies the NotIn predicate on the "extended_at" field.
+func ExtendedAtNotIn(vs ...time.Time) predicate.DataRequest {
+	return predicate.DataRequest(sql.FieldNotIn(FieldExtendedAt, vs...))
+}
+
+// ExtendedAtGT applies the GT predicate on the "extended_at" field.
+func ExtendedAtGT(v time.Time) predicate.DataRequest {
+	return predicate.DataRequest(sql.FieldGT(FieldExtendedAt, v))
+}
+
+// ExtendedAtGTE applies the GTE predicate on the "extended_at" field.
+func ExtendedAtGTE(v time.Time) predicate.DataRequest {
+	return predicate.DataRequest(sql.FieldGTE(FieldExtendedAt, v))
+}
+
+// ExtendedAtLT applies the LT predicate on the "extended_at" field.
+func ExtendedAtLT(v time.Time) predicate.DataRequest {
+	return predicate.DataRequest(sql.FieldLT(FieldExtendedAt, v))
+}
+
+// ExtendedAtLTE applies the LTE predicate on the "extended_at" field.
+func ExtendedAtLTE(v time.Time) predicate.DataRequest {
+	return predicate.DataRequest(sql.FieldLTE(FieldExtendedAt, v))
+}
+
+// ExtendedAtIsNil applies the IsNil predicate on the "extended_at" field.
+func ExtendedAtIsNil() predicate.DataRequest {
+	return predicate.DataRequest(sql.FieldIsNull(FieldExtendedAt))
+}
+
+// ExtendedAtNotNil applies the NotNil predicate on the "extended_at" field.
+func ExtendedAtNotNil() predicate.DataRequest {
+	return predicate.DataRequest(sql.FieldNotNull(FieldExtendedAt))
+}
+
 // StatusEQ applies the EQ predicate on the "status" field.
 func StatusEQ(v Status) predicate.DataRequest {
 	return predicate.DataRequest(sql.FieldEQ(FieldStatus, v))
@@ -944,6 +1004,16 @@ func HandlerReasonEqualFold(v string) predicate.DataRequest {
 // HandlerReasonContainsFold applies the ContainsFold predicate on the "handler_reason" field.
 func HandlerReasonContainsFold(v string) predicate.DataRequest {
 	return predicate.DataRequest(sql.FieldContainsFold(FieldHandlerReason, v))
+}
+
+// IsHandlerReasonSharedEQ applies the EQ predicate on the "is_handler_reason_shared" field.
+func IsHandlerReasonSharedEQ(v bool) predicate.DataRequest {
+	return predicate.DataRequest(sql.FieldEQ(FieldIsHandlerReasonShared, v))
+}
+
+// IsHandlerReasonSharedNEQ applies the NEQ predicate on the "is_handler_reason_shared" field.
+func IsHandlerReasonSharedNEQ(v bool) predicate.DataRequest {
+	return predicate.DataRequest(sql.FieldNEQ(FieldIsHandlerReasonShared, v))
 }
 
 // HandlerChangedByEQ applies the EQ predicate on the "handler_changed_by" field.

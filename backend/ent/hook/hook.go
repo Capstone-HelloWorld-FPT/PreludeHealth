@@ -236,6 +236,18 @@ func (f EpisodeClosureFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Val
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.EpisodeClosureMutation", m)
 }
 
+// The ExaminationViewFunc type is an adapter to allow the use of ordinary
+// function as ExaminationView mutator.
+type ExaminationViewFunc func(context.Context, *ent.ExaminationViewMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ExaminationViewFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ExaminationViewMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ExaminationViewMutation", m)
+}
+
 // The ExerciseLockFunc type is an adapter to allow the use of ordinary
 // function as ExerciseLock mutator.
 type ExerciseLockFunc func(context.Context, *ent.ExerciseLockMutation) (ent.Value, error)

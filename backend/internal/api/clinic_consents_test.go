@@ -79,6 +79,18 @@ func TestARefusedRoadmapIsAskedAboutAgainOnceItWasRewritten(t *testing.T) {
 	p.get(head, "/api/waiting-clinic-consents").want(200).has("waiting_clinic_consents", 0)
 }
 
+func TestOnlyTheClinicReadsWhyTheHeadRefused(t *testing.T) {
+	p, head, version := adultWithNobodyAndAnApprovedRoadmap(t)
+	p.get(p.doctor, p.path("/roadmap")).want(200).is("clinic_refusal", nil)
+	p.put(head, clinicConsentPath(version), headSays("refused")).want(200)
+
+	reason := headSays("refused")["reason"]
+	p.get(p.doctor, p.path("/roadmap")).want(200).is("clinic_refusal.decision", "refused").is("clinic_refusal.reason", reason)
+	p.get(head, p.path("/roadmap")).want(200).is("clinic_refusal.reason", reason)
+	p.get(p.account, p.path("/roadmap")).want(200).
+		is("clinic_refusal.decision", "refused").is("clinic_refusal.reason", nil)
+}
+
 func TestNobodyDecidesAboutThemselves(t *testing.T) {
 	p, head, version := adultWithNobodyAndAnApprovedRoadmap(t)
 	p.patient.Update().SetAccountID(head.id).ExecX(ctx)
@@ -87,6 +99,27 @@ func TestNobodyDecidesAboutThemselves(t *testing.T) {
 
 	p.approved(p.technique("Tập đứng"))
 	p.check(p.hears(head, "treatment_consent.clinic_decision_needed") == 1, "they were asked about their own roadmap")
+}
+
+func TestTheHeadIsAskedOnceWhenNobodyIsLeftToDecideAfterApproval(t *testing.T) {
+	p, desk := atTheDesk(t)
+	head := p.person(headMay...)
+	p.approved(p.technique("Tập ngồi"))
+	p.assess(p.doctor, false).want(201)
+	p.check(p.hears(head, "treatment_consent.clinic_decision_needed") == 1, "the head wasn't asked")
+
+	id := p.post(desk, p.about("/representatives"), p.represented(desk, nil)).want(201).id("representative.id")
+	p.put(desk, "/api/representatives/"+id.String()+"/ending", M{"reason": "Không liên lạc được"}).want(200)
+	p.check(p.hears(head, "treatment_consent.clinic_decision_needed") == 1, "asked twice about one version")
+}
+
+func TestAConsentThatStillCountsAsksNobody(t *testing.T) {
+	p := deciding(t)
+	head, desk := p.person(headMay...), p.person(deskMay...)
+	version := p.approved(p.technique("Tập ngồi"))
+	p.consent(desk, version, byCode(p, "agreed")).want(201)
+	p.assess(p.doctor, false).want(201)
+	p.check(p.hears(head, "treatment_consent.clinic_decision_needed") == 0, "asked although the patient had agreed")
 }
 
 func TestTheHeadOnlyDecidesWhenNobodyElseDoes(t *testing.T) {

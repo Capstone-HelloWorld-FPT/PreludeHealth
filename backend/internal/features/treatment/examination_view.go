@@ -43,6 +43,7 @@ type ExaminationDTO struct {
 	OutpatientFitness    *FitnessDTO           `json:"outpatient_fitness" doc:"Null until a doctor decided"`
 	RecordedBy           care.AccountRef       `json:"recorded_by"`
 	RecordedAt           time.Time             `json:"recorded_at"`
+	IsUnseen             bool                  `json:"is_unseen,omitempty" doc:"Nobody using this account has opened it. Only in a list"`
 }
 
 type TimeStageProposalDTO struct {

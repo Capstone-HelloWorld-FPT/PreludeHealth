@@ -14,19 +14,40 @@ export {
   formatShortDay,
   formatTime,
   mondayOf,
+  nameWithAge,
+  timeLeft,
   toInstant,
 } from "./clinic-time"
+export { AiSuggestion, DroppedSuggestions } from "./components/ai-suggestion"
 export { Choice } from "./components/choice"
 export { complaintDue } from "./complaint-due"
 export { dataRequestDue } from "./data-request-due"
 export { DateToolbar } from "./components/date-toolbar"
+export { AnswerBox, DialogSection } from "./components/dialog-section"
+export { BackButton, BackLink } from "./components/back-button"
+export { OpenableRow } from "./components/openable-row"
+export { ScrollingDialog } from "./components/scrolling-dialog"
+export { StepBar } from "./components/step-bar"
+export { Timeline } from "./components/timeline"
+export type { Step } from "./steps"
+export { RequiredNote } from "./components/required-note"
+export { afterEverything, sendingEntry, timelineEntry } from "./timeline"
+export { titled } from "./titles"
+export type { TimelineEntry } from "./timeline"
 export { Group, GroupNote } from "./components/group"
 export { Labelled } from "./components/labelled"
+export { FieldCheck } from "./components/field-check"
+export { StillMissing } from "./components/still-missing"
+export { TickField } from "./components/tick-field"
+export { checkFields } from "./field-check"
 export { Fact, FormError, Loaded, TextField } from "./components/tasks/parts"
 export {
   LoadFailure,
   StepForm,
+  popupFields,
   toldViaLabels,
+  toldWays,
+  ToldNote,
   useToldVia,
 } from "./components/step-form"
 export { WorkPage } from "./components/work-page"
@@ -41,6 +62,7 @@ export {
   dataRequestStatusLabels,
   kindLabels,
   limbLabels,
+  patientsLabel,
   resultLabels,
   sideLabels,
   skillLabels,
@@ -52,6 +74,7 @@ export {
 export type {
   Access,
   AffectedSide,
+  AnsweringRole,
   ClinicalStage,
   CloseReason,
   Closure,
@@ -62,8 +85,10 @@ export type {
   DataRequestAbout,
   DataRequestAction,
   DataRequestHandler,
+  DataRequestHandlerRole,
   DataRequestKind,
   DataRequestOutcome,
+  DroppedSuggestion,
   ExerciseResult,
   Limb,
   Person,
@@ -71,6 +96,8 @@ export type {
   Symptom,
   TherapyOrder,
   TimeStage,
+  Title,
   ToldVia,
   Visit,
 } from "./types"
+export { toldNote } from "./told-notes"

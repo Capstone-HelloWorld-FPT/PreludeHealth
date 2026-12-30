@@ -115,7 +115,10 @@ func (f *Feature) assessmentOf(ctx context.Context, acc *ent.Account, cs *care.C
 		return nil, err
 	}
 	if score != nil {
-		dto := treatment.ToScoreDTO(score)
+		dto, err := treatment.ToScoreDTO(ctx, f.Titles(), score)
+		if err != nil {
+			return nil, err
+		}
 		out.Score = &dto
 	}
 

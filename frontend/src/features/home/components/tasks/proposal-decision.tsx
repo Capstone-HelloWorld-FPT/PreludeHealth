@@ -8,6 +8,7 @@ import { stageLabels } from "../../labels"
 import type { ClinicalStage, Proposal } from "../../types"
 import { Labelled } from "../labelled"
 import { DecisionFooter, Fact, FormError, TextField } from "./parts"
+import { titled } from "../../titles"
 
 const actionLabels: Record<Proposal["changes"][number]["action"], string> = {
   add: "Thêm",
@@ -41,7 +42,9 @@ export function ProposalDecision({
   return (
     <>
       <dl className="space-y-3">
-        <Fact label={`Lý do ${proposal.sent_by.full_name} đề nghị`}>
+        <Fact
+          label={`Lý do ${titled(proposal.sent_by.full_name, "therapist")} đề nghị`}
+        >
           {proposal.reason}
         </Fact>
       </dl>
@@ -75,7 +78,7 @@ export function ProposalDecision({
         <fieldset className="space-y-3">
           <legend className="mb-2 text-xs text-muted-foreground">
             Chọn các thay đổi muốn chấp nhận. Chúng sẽ được đưa vào bản nháp
-            mới; lộ trình đang dùng vẫn giữ nguyên cho đến khi bạn duyệt.
+            mới. Lộ trình đang dùng vẫn giữ nguyên cho đến khi bạn duyệt.
           </legend>
           {proposal.changes.map((change) => (
             <label

@@ -32,6 +32,10 @@ const (
 	FieldIsAboutHead = "is_about_head"
 	// FieldContent holds the string denoting the content field in the database.
 	FieldContent = "content"
+	// FieldWantedVia holds the string denoting the wanted_via field in the database.
+	FieldWantedVia = "wanted_via"
+	// FieldWantedContact holds the string denoting the wanted_contact field in the database.
+	FieldWantedContact = "wanted_contact"
 	// FieldReceivedOn holds the string denoting the received_on field in the database.
 	FieldReceivedOn = "received_on"
 	// FieldAckDueOn holds the string denoting the ack_due_on field in the database.
@@ -44,6 +48,8 @@ const (
 	FieldExtensionReason = "extension_reason"
 	// FieldExtensionToldVia holds the string denoting the extension_told_via field in the database.
 	FieldExtensionToldVia = "extension_told_via"
+	// FieldExtendedAt holds the string denoting the extended_at field in the database.
+	FieldExtendedAt = "extended_at"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
 	// FieldAcknowledgedAt holds the string denoting the acknowledged_at field in the database.
@@ -60,8 +66,12 @@ const (
 	FieldAnsweredBy = "answered_by"
 	// FieldAnsweredVia holds the string denoting the answered_via field in the database.
 	FieldAnsweredVia = "answered_via"
+	// FieldOtherViaReason holds the string denoting the other_via_reason field in the database.
+	FieldOtherViaReason = "other_via_reason"
 	// FieldRerouteReason holds the string denoting the reroute_reason field in the database.
 	FieldRerouteReason = "reroute_reason"
+	// FieldIsRerouteReasonShared holds the string denoting the is_reroute_reason_shared field in the database.
+	FieldIsRerouteReasonShared = "is_reroute_reason_shared"
 	// FieldReroutedBy holds the string denoting the rerouted_by field in the database.
 	FieldReroutedBy = "rerouted_by"
 	// FieldReroutedAt holds the string denoting the rerouted_at field in the database.
@@ -143,12 +153,15 @@ var Columns = []string{
 	FieldCategory,
 	FieldIsAboutHead,
 	FieldContent,
+	FieldWantedVia,
+	FieldWantedContact,
 	FieldReceivedOn,
 	FieldAckDueOn,
 	FieldAnswerDueOn,
 	FieldExtendedDueOn,
 	FieldExtensionReason,
 	FieldExtensionToldVia,
+	FieldExtendedAt,
 	FieldStatus,
 	FieldAcknowledgedAt,
 	FieldAcknowledgedBy,
@@ -157,7 +170,9 @@ var Columns = []string{
 	FieldAnsweredAt,
 	FieldAnsweredBy,
 	FieldAnsweredVia,
+	FieldOtherViaReason,
 	FieldRerouteReason,
+	FieldIsRerouteReasonShared,
 	FieldReroutedBy,
 	FieldReroutedAt,
 	FieldAckRemindersSent,
@@ -183,6 +198,10 @@ var (
 	SenderPhoneValidator func(string) error
 	// DefaultIsAboutHead holds the default value on creation for the "is_about_head" field.
 	DefaultIsAboutHead bool
+	// WantedContactValidator is a validator for the "wanted_contact" field. It is called by the builders before save.
+	WantedContactValidator func(string) error
+	// DefaultIsRerouteReasonShared holds the default value on creation for the "is_reroute_reason_shared" field.
+	DefaultIsRerouteReasonShared bool
 	// DefaultAckRemindersSent holds the default value on creation for the "ack_reminders_sent" field.
 	DefaultAckRemindersSent int
 	// DefaultAnswerRemindersSent holds the default value on creation for the "answer_reminders_sent" field.
@@ -237,6 +256,30 @@ func CategoryValidator(c Category) error {
 		return nil
 	default:
 		return fmt.Errorf("complaint: invalid enum value for category field: %q", c)
+	}
+}
+
+// WantedVia defines the type for the "wanted_via" enum field.
+type WantedVia string
+
+// WantedVia values.
+const (
+	WantedViaApp   WantedVia = "app"
+	WantedViaPhone WantedVia = "phone"
+	WantedViaPaper WantedVia = "paper"
+)
+
+func (wv WantedVia) String() string {
+	return string(wv)
+}
+
+// WantedViaValidator is a validator for the "wanted_via" field enum values. It is called by the builders before save.
+func WantedViaValidator(wv WantedVia) error {
+	switch wv {
+	case WantedViaApp, WantedViaPhone, WantedViaPaper:
+		return nil
+	default:
+		return fmt.Errorf("complaint: invalid enum value for wanted_via field: %q", wv)
 	}
 }
 
@@ -387,6 +430,16 @@ func ByContent(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldContent, opts...).ToFunc()
 }
 
+// ByWantedVia orders the results by the wanted_via field.
+func ByWantedVia(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWantedVia, opts...).ToFunc()
+}
+
+// ByWantedContact orders the results by the wanted_contact field.
+func ByWantedContact(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWantedContact, opts...).ToFunc()
+}
+
 // ByReceivedOn orders the results by the received_on field.
 func ByReceivedOn(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldReceivedOn, opts...).ToFunc()
@@ -415,6 +468,11 @@ func ByExtensionReason(opts ...sql.OrderTermOption) OrderOption {
 // ByExtensionToldVia orders the results by the extension_told_via field.
 func ByExtensionToldVia(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldExtensionToldVia, opts...).ToFunc()
+}
+
+// ByExtendedAt orders the results by the extended_at field.
+func ByExtendedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldExtendedAt, opts...).ToFunc()
 }
 
 // ByStatus orders the results by the status field.
@@ -457,9 +515,19 @@ func ByAnsweredVia(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAnsweredVia, opts...).ToFunc()
 }
 
+// ByOtherViaReason orders the results by the other_via_reason field.
+func ByOtherViaReason(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOtherViaReason, opts...).ToFunc()
+}
+
 // ByRerouteReason orders the results by the reroute_reason field.
 func ByRerouteReason(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRerouteReason, opts...).ToFunc()
+}
+
+// ByIsRerouteReasonShared orders the results by the is_reroute_reason_shared field.
+func ByIsRerouteReasonShared(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldIsRerouteReasonShared, opts...).ToFunc()
 }
 
 // ByReroutedBy orders the results by the rerouted_by field.

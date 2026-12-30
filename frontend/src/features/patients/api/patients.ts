@@ -17,6 +17,14 @@ export type DecisionMaker = {
   name: string | null
   is_capacity_pending: boolean
   may_consent_to_data: boolean
+  relationship?: string | null
+  phone?: string | null
+}
+
+export type AppointmentNote = {
+  kind: "first" | "follow_up" | "review" | "therapy_session"
+  starts_at: string
+  staff: Person
 }
 
 export type CapacityAssessment = {
@@ -64,6 +72,10 @@ export type Patient = {
   uses_app: boolean
   has_account: boolean
   decision_maker?: DecisionMaker
+  appointments?: {
+    next: AppointmentNote | null
+    last: AppointmentNote | null
+  }
   /** Newest first. */
   episodes: Array<{
     id: string
@@ -87,6 +99,9 @@ export type Doctor = Person & {
 export type EpisodeOrder = TherapyOrder & {
   status: "waiting" | "assigned" | "completed" | "cancelled"
   therapist: Person | null
+  doctor: Person
+  assigned_at?: string | null
+  ended_at?: string | null
 }
 
 export type FreeSlot = {

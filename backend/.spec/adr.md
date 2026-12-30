@@ -57,17 +57,17 @@
 ## ADR-13: Phần chưa xây dựng là interface trả 503
 - **Quyết định**: Điều trị gọi các phần chưa có qua `care.Ports`. Bản chạy thật nối phần đã có trong `api.NewClinic`; phần còn lại là `care.Unconnected()`, luôn trả `503`; bản giả lập chỉ có trong test.
 - **Lý do**: Không đoán thay phần an toàn: thiếu phần cần đến thì từ chối, chứ không coi là đạt.
-- **Ngoại lệ (lịch nghỉ)**: `DaysOff` chưa có phần quản lý nhưng bản chạy thật không trả `503`: `api.NewClinic` nối `care.WeeklyDaysOff`, vì trả `503` sẽ chặn việc nhận khiếu nại và mọi việc nhắc, còn đếm không trừ ngày nghỉ thì hạn luật định chỉ có thể sớm hơn. Phần demo (`internal/demo`: lịch nghỉ mẫu, đồng ý từng mục đích, liên kết người nhà) chỉ bật khi `APP_ENV=local` và `DEMO_PARTS`; server từ chối khởi động nếu đặt `DEMO_PARTS` ở môi trường khác.
+- **Ngoại lệ (lịch nghỉ)**: `DaysOff` chưa có phần quản lý nhưng bản chạy thật không trả `503`: `api.NewClinic` nối `care.WeeklyDaysOff`, vì trả `503` sẽ chặn việc nhận khiếu nại và mọi việc nhắc, còn đếm không trừ ngày nghỉ thì hạn luật định chỉ có thể sớm hơn. Phần demo (`internal/demo`: lịch nghỉ mẫu, đồng ý từng mục đích, liên kết người nhà, AI gợi ý lộ trình) chỉ bật khi `APP_ENV=local` và `DEMO_PARTS`; server từ chối khởi động nếu đặt `DEMO_PARTS` ở môi trường khác.
 
 ## ADR-14: Nhắc việc bằng `gocron`, không có hàng đợi
 - **Quyết định**: `api.ScheduleReminders` chạy các việc kiểm tra định kỳ. Mỗi lần nhắc được lưu cùng việc cần nhắc, nên khởi động lại không nhắc hai lần. Thông báo và nhật ký ghi trong cùng transaction với thay đổi.
 - **Hệ quả**: Bỏ hộp thư SMS và hàng đợi nhật ký của các PR Rust. Nhật ký không ghi được thì thay đổi cũng bị hủy.
 - **Ngoại lệ (SRS, QC-25)**: việc cấp cứu không được dừng vì nhật ký lỗi. Lần khám cấp cứu chạy với `audit.MayWait`: mọi dòng nhật ký của transaction đó, nếu không ghi được, nằm trong `pending_log_entries` kèm giờ xảy ra thật. Việc nền `audit.write_pending` ghi bù mỗi phút và báo một lần cho người có `audit_logs.view`. Việc cấp cứu mới (như cảnh báo triệu chứng) dùng cùng cách; mở lại lộ trình, mở khóa bài và xem hồ sơ thì không.
 
-## ADR-15: Quy tắc cố định chọn bài tập, AI chỉ tìm nguồn
-- **Quyết định**: `exercises/catalogue.go` xếp nhóm bài từ kết quả khám; mức khẩn cấp của cảnh báo cũng là danh sách cố định. AI chỉ tìm đoạn hướng dẫn cho tên bài tập. Bác sĩ chính ghi liều và duyệt.
-- **Lý do**: Người bệnh có thể ngã hoặc đột quỵ lại. Quy tắc cố định đọc được, kiểm thử được và luôn cho cùng một kết quả; dữ liệu người bệnh không rời khỏi server.
-- **Hệ quả**: Thêm bài tập là thêm quy tắc trong code, rồi phòng khám phải duyệt bài đó.
+## ADR-15: Quy tắc cố định chọn bài tập, AI chỉ gợi ý trong đó
+- **Quyết định**: `exercises/catalogue.go` xếp nhóm bài từ kết quả khám; mức khẩn cấp của cảnh báo cũng là danh sách cố định. AI tìm đoạn hướng dẫn cho tên bài tập; khi người bệnh đồng ý mục đích (5) thì AI còn chọn trong nhóm Phù hợp từ một gói đã lọc (spec 9.3), và hệ thống kiểm lại mọi thứ AI trả về. Bác sĩ chính ghi liều và duyệt.
+- **Lý do**: Người bệnh có thể ngã hoặc đột quỵ lại. Quy tắc cố định đọc được, kiểm thử được và luôn cho cùng một kết quả, nên AI không quyết bài nào an toàn. Rời khỏi server chỉ có tên bài tập, và khi mục (5) là Có thì thêm gói đã lọc, không có gì chỉ ra người bệnh là ai.
+- **Hệ quả**: Thêm bài tập là thêm quy tắc trong code, rồi phòng khám phải duyệt bài đó. Gói gửi đi là một kiểu riêng (`care.SuggestionRequest`): muốn gửi thêm gì phải thêm trường ở đó và sửa test liệt kê các trường được phép. Gói này chưa chắc là khử nhận dạng theo luật; trước khi dùng dữ liệu thật còn phải làm các điều kiện ở ADR-10.
 
 ## ADR-16: Ủy quyền trưởng khoa là cho mượn vai trò có thời hạn
 - **Bối cảnh**: Không còn khái niệm một Trưởng khoa cố định (ADR-01), nhưng luật yêu cầu văn bản, điều kiện hành nghề và mốc 90 ngày khi người chịu trách nhiệm chuyên môn vắng.

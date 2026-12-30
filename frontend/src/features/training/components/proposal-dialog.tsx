@@ -96,11 +96,11 @@ export function ProposalDialog({
 
   return (
     <FormDialog
-      title="Đề nghị thay đổi"
+      title="Đề nghị thay đổi lộ trình tập"
       description="Chưa có gì thay đổi cho đến khi bác sĩ chính chấp nhận."
-      submit="Gửi"
+      submit="Gửi bác sĩ chính"
       error={save.error ?? catalogue.error}
-      isDisabled={save.isPending || !techniqueId || !reason.trim()}
+      isDisabled={save.isPending}
       onSubmit={() =>
         save.mutate({
           method: "POST",
@@ -123,7 +123,7 @@ export function ProposalDialog({
       onClose={onClose}
     >
       <div className="grid grid-cols-2 gap-4">
-        <Labelled label="Thay đổi" htmlFor={`${id}-action`}>
+        <Labelled label="Muốn thay đổi gì" htmlFor={`${id}-action`}>
           <NativeSelect
             id={`${id}-action`}
             className="w-full"
@@ -139,9 +139,14 @@ export function ProposalDialog({
             ))}
           </NativeSelect>
         </Labelled>
-        <Labelled label="Bài tập" htmlFor={`${id}-exercise`}>
+        <Labelled
+          label="Bài tập"
+          htmlFor={`${id}-exercise`}
+          error="Hãy chọn bài tập."
+        >
           <NativeSelect
             id={`${id}-exercise`}
+            required
             className="w-full"
             value={techniqueId ? picked : ""}
             onChange={(event) => setPicked(event.target.value)}
@@ -177,7 +182,13 @@ export function ProposalDialog({
         value={note}
         onChange={setNote}
       />
-      <TextField label="Lý do" value={reason} onChange={setReason} />
+      <TextField
+        label="Lý do"
+        required
+        error="Hãy nhập lý do."
+        value={reason}
+        onChange={setReason}
+      />
     </FormDialog>
   )
 }

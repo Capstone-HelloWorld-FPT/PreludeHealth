@@ -9,6 +9,7 @@ import (
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/stageassessment"
 	"preludehealth/backend/internal/platform/care"
+	"preludehealth/backend/internal/platform/rbac"
 	"preludehealth/backend/internal/platform/rest"
 )
 
@@ -19,14 +20,26 @@ type ScoreDTO struct {
 	OrderID    *uuid.UUID      `json:"order_id" doc:"Null for a score from an examination"`
 	RecordedBy care.AccountRef `json:"recorded_by"`
 	RecordedAt time.Time       `json:"recorded_at"`
+
+	RecordedByTitle *care.Title `json:"recorded_by_title" enum:"head,second_approver,doctor,therapist,reception,admin"`
 }
 
+var (
+	asDoctor    = care.TitleRule{Permission: rbac.VisitsManage, Title: care.TitleDoctor}
+	asTherapist = care.TitleRule{Permission: rbac.TherapySessionsRecord, Title: care.TitleTherapist}
+)
+
 // ToScoreDTO needs the score's creator loaded.
-func ToScoreDTO(score *ent.StageAssessment) ScoreDTO {
+func ToScoreDTO(ctx context.Context, titles *care.Titles, score *ent.StageAssessment) (ScoreDTO, error) {
+	rules := []care.TitleRule{asDoctor, asTherapist}
+	if score.OrderID != nil {
+		rules = []care.TitleRule{asTherapist, asDoctor}
+	}
+	title, err := titles.Of(ctx, &score.Edges.Creator.ID, rules...)
 	return ScoreDTO{
 		ID: score.ID, Barthel: *score.Barthel, FIM: score.Fim, OrderID: score.OrderID,
-		RecordedBy: care.ToAccountRef(score.Edges.Creator), RecordedAt: score.RecordedAt,
-	}
+		RecordedBy: care.ToAccountRef(score.Edges.Creator), RecordedByTitle: title, RecordedAt: score.RecordedAt,
+	}, err
 }
 
 type scoresBody struct {
@@ -45,9 +58,12 @@ func (f *Feature) listScores(ctx context.Context, acc *ent.Account, in *rest.ID)
 	if err != nil {
 		return nil, err
 	}
+	titles := f.Titles()
 	scores := make([]ScoreDTO, len(rows))
 	for i, row := range rows {
-		scores[i] = ToScoreDTO(row)
+		if scores[i], err = ToScoreDTO(ctx, titles, row); err != nil {
+			return nil, err
+		}
 	}
 	return rest.OK(scoresBody{scores})
 }

@@ -52,23 +52,30 @@ export function TextField({
   label,
   hint,
   required,
+  error,
   value,
   onChange,
 }: {
   label: string
   hint?: string
   required?: boolean
+  error?: string
   value: string
   onChange: (value: string) => void
 }) {
   const id = useId()
   return (
-    <Labelled label={label} htmlFor={id} hint={hint}>
+    <Labelled label={label} htmlFor={id} hint={hint} error={error}>
       <Textarea
         id={id}
         required={required}
         value={value}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => {
+          const typed = event.target.value
+          const isBlank = required && typed !== "" && !typed.trim()
+          event.target.setCustomValidity(isBlank ? "blank" : "")
+          onChange(typed)
+        }}
       />
     </Labelled>
   )

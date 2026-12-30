@@ -19,7 +19,8 @@ import (
 type Feature struct {
 	*care.Clinic
 	// Library finds the passages a roadmap can cite. Nil when the search isn't set up.
-	Library *guidelines.Searcher
+	Library   *guidelines.Searcher
+	MayCallAI func(model string) bool
 }
 
 func (f *Feature) Register(grp *huma.Group) {
@@ -37,6 +38,7 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, roadmaps, "exercise-options", http.MethodGet, "/episodes/{id}/exercise-options", "Group the exercises for a new roadmap", 200, f.options)
 	rest.Add(grp, roadmaps, "exercise-sources", http.MethodGet, "/episodes/{id}/exercise-sources", "Find guideline passages about exercises", 200, f.sources)
 	rest.Add(grp, roadmaps, "roadmap-drafts-create", http.MethodPost, "/episodes/{id}/roadmap-drafts", "Draft a roadmap", 201, f.createDraft)
+	rest.Add(grp, roadmaps, "roadmap-suggestions-create", http.MethodPost, "/episodes/{id}/roadmap-suggestions", "Ask an AI to draft a roadmap", 201, f.suggest)
 	rest.Add(grp, roadmaps, "roadmap-drafts-change", http.MethodPut, "/roadmap-versions/{id}/items", "Change the exercises of a draft", 200, f.changeDraft)
 	rest.Add(grp, training, "exercise-results-list", http.MethodGet, "/episodes/{id}/exercise-results", "Show how the exercises went", 200, f.results)
 	rest.Add(grp, training, "therapy-sessions-open", http.MethodGet, "/therapy-sessions/{id}/work", "Open a therapy session", 200, f.sessionWork)
@@ -50,6 +52,7 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, alerts, "alerts-close", http.MethodPut, "/alerts/{id}/closure", "Record what was done, and allow exercises again", 200, f.closeAlert)
 	rest.Add(grp, examinations, "examinations-list", http.MethodGet, "/episodes/{id}/examinations", "List an episode's examinations", 200, f.listExaminations)
 	rest.Add(grp, examinations, "examinations-record", http.MethodPost, "/episodes/{id}/examinations", "Record an examination, and complete its visit", 201, f.examine)
+	rest.Add(grp, examinations, "examinations-see", http.MethodPut, "/examinations/{id}/view", "Note that the caller opened an examination", 204, f.seeExamination)
 	rest.Add(grp, examinations, "scores-list", http.MethodGet, "/episodes/{id}/scores", "List an episode's Barthel and FIM scores", 200, f.listScores)
 	rest.Add(grp, examinations, "treatment-goals-list", http.MethodGet, "/episodes/{id}/treatment-goals", "List the versions of an episode's goals", 200, f.listGoals)
 	rest.Add(grp, examinations, "treatment-goals-set", http.MethodPost, "/episodes/{id}/treatment-goals", "Set the goals, or propose them to the main doctor", 201, f.setGoals)

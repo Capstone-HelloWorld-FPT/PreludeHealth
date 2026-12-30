@@ -89,12 +89,22 @@ export function FitnessFields({
             </p>
           )}
           <div className="sm:col-span-2">
-            <Labelled label="Lý do" htmlFor={`${id}-reason`}>
-              <Input {...field("reason")} required maxLength={2000} />
+            <Labelled
+              label="Lý do"
+              htmlFor={`${id}-reason`}
+              error="Hãy ghi lý do."
+            >
+              <Input
+                {...field("reason")}
+                required
+                pattern=".*\S.*"
+                maxLength={2000}
+              />
             </Labelled>
           </div>
           <ListOrNone
             label="Bệnh kèm theo (mỗi dòng một bệnh)"
+            error="Hãy ghi bệnh kèm theo, hoặc chọn Không có bệnh kèm theo."
             noneLabel="Không có bệnh kèm theo"
             value={value.comorbidities}
             isNone={value.hasNoComorbidity}
@@ -103,6 +113,7 @@ export function FitnessFields({
           />
           <ListOrNone
             label="Thuốc đang dùng (mỗi dòng một thuốc)"
+            error="Hãy ghi thuốc đang dùng, hoặc chọn Không dùng thuốc."
             noneLabel="Không dùng thuốc"
             value={value.medicines}
             isNone={value.takesNoMedicine}
@@ -114,7 +125,11 @@ export function FitnessFields({
           </Labelled>
           {value.issuer ? (
             <>
-              <Labelled label="Ngày cấp" htmlFor={`${id}-paperDate`}>
+              <Labelled
+                label="Ngày cấp"
+                htmlFor={`${id}-paperDate`}
+                error="Hãy chọn ngày cấp, không muộn hơn hôm nay."
+              >
                 <Input
                   {...field("paperDate")}
                   type="date"
@@ -147,10 +162,12 @@ export function FitnessFields({
             <Labelled
               label="Lý do không có giấy ra viện"
               htmlFor={`${id}-noPaper`}
+              error="Hãy ghi lý do không có giấy ra viện."
             >
               <Input
                 {...field("noPaper")}
                 required={value.decision === "yes"}
+                pattern=".*\S.*"
                 maxLength={500}
               />
             </Labelled>
@@ -163,6 +180,7 @@ export function FitnessFields({
 
 function ListOrNone({
   label,
+  error,
   noneLabel,
   value,
   isNone,
@@ -170,6 +188,7 @@ function ListOrNone({
   onNone,
 }: {
   label: string
+  error: string
   noneLabel: string
   value: string
   isNone: boolean
@@ -179,7 +198,13 @@ function ListOrNone({
   return (
     <div className="space-y-2">
       {!isNone && (
-        <TextField label={label} required value={value} onChange={onChange} />
+        <TextField
+          label={label}
+          required
+          error={error}
+          value={value}
+          onChange={onChange}
+        />
       )}
       <label className="flex cursor-pointer items-center gap-2 text-sm">
         <Checkbox checked={isNone} onCheckedChange={onNone} />

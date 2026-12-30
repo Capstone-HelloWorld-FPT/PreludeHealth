@@ -6,19 +6,23 @@ import { Button } from "@/components/ui/button"
 import {
   Group,
   LoadFailure,
+  OpenableRow,
   complaintCategoryLabels,
-  complaintStatusLabels,
+  complaintDue,
   formatShortDay,
 } from "@/features/home"
 import type { Complaint } from "@/features/home"
 
 import { complaintQueries } from "../api/complaints"
+import { stepsOf } from "./complaint-steps"
+import { MyComplaintDialog } from "./my-complaint-dialog"
 import { SendComplaintDialog } from "./send-complaint-dialog"
 import { CalendarNote } from "./shared"
 
 export function MyComplaints() {
   const query = useInfiniteQuery(complaintQueries.mine())
   const [isSending, setIsSending] = useState(false)
+  const [opened, setOpened] = useState<Complaint | null>(null)
   const complaints = query.data?.pages.flatMap((page) => page.complaints) ?? []
 
   return (
@@ -47,7 +51,11 @@ export function MyComplaints() {
             <CalendarNote calendar={query.data?.pages[0].calendar} />
             <ul>
               {complaints.map((complaint) => (
-                <MyComplaint key={complaint.id} complaint={complaint} />
+                <MyComplaint
+                  key={complaint.id}
+                  complaint={complaint}
+                  onOpen={() => setOpened(complaint)}
+                />
               ))}
             </ul>
           </>
@@ -62,49 +70,46 @@ export function MyComplaints() {
           </Button>
         )}
       </Group>
-      {isSending && <SendComplaintDialog onClose={() => setIsSending(false)} />}
+      {opened && (
+        <MyComplaintDialog complaint={opened} onClose={() => setOpened(null)} />
+      )}
+      {isSending && (
+        <SendComplaintDialog
+          answerWorkingDays={query.data?.pages[0].answer_working_days ?? null}
+          knownPhone={query.data?.pages[0].known_phone}
+          onClose={() => setIsSending(false)}
+        />
+      )}
     </>
   )
 }
 
-function MyComplaint({ complaint }: { complaint: Complaint }) {
-  const { details, status } = complaint
-  const isAnswered = status === "answered"
-  const due = complaint.extended_due_on ?? complaint.answer_due_on
+function MyComplaint({
+  complaint,
+  onOpen,
+}: {
+  complaint: Complaint
+  onOpen: () => void
+}) {
+  const sentOn = formatShortDay(complaint.received_on)
+  const category = complaintCategoryLabels[complaint.category]
 
   return (
-    <li className="space-y-1 px-3 py-3 text-sm">
-      <p className="flex flex-wrap justify-between gap-x-4">
-        <span className="font-medium">
-          Gửi ngày {formatShortDay(complaint.received_on)} ·{" "}
-          {complaintCategoryLabels[complaint.category]}
-        </span>
-        <span className="text-muted-foreground">
-          {complaintStatusLabels[status]}
-        </span>
-      </p>
-      <p className="line-clamp-3 whitespace-pre-wrap">{details?.content}</p>
-      {!isAnswered && (
-        <p className="text-muted-foreground">
-          {complaint.is_overdue
-            ? `Đã quá hạn trả lời, ngày ${formatShortDay(due)}.`
-            : `Phòng khám trả lời chậm nhất ngày ${formatShortDay(due)}.`}
+    <li>
+      <OpenableRow
+        openLabel={`Xem chi tiết khiếu nại gửi ngày ${sentOn}: ${category}`}
+        steps={stepsOf(complaint)}
+        due={complaintDue(complaint) ?? null}
+        isOverdue={complaint.is_overdue}
+        onOpen={onOpen}
+      >
+        <p className="font-medium">
+          Gửi ngày {sentOn} · {category}
         </p>
-      )}
-      {!isAnswered && details?.extension_reason && (
-        <p className="text-muted-foreground">
-          Lý do cần thêm thời gian: {details.extension_reason}
+        <p className="line-clamp-2 whitespace-pre-wrap">
+          {complaint.details?.content}
         </p>
-      )}
-      {details?.answer && (
-        <p className="whitespace-pre-wrap">
-          <span className="font-medium">Trả lời: </span>
-          {details.answer}
-        </p>
-      )}
-      {isAnswered && !details?.answer && (
-        <p>Phòng khám gửi câu trả lời cho bạn bằng giấy.</p>
-      )}
+      </OpenableRow>
     </li>
   )
 }

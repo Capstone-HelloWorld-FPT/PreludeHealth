@@ -13,9 +13,11 @@ const SHOWN = 5
 export function PatientPicker({
   label,
   value,
+  error,
   onChange,
 }: {
   label: string
+  error?: string
   value: Patient | null
   onChange: (patient: Patient | null) => void
 }) {
@@ -47,10 +49,12 @@ export function PatientPicker({
 
   return (
     <div>
-      <Labelled label={label} htmlFor={id}>
+      <Labelled label={label} htmlFor={id} error={error}>
         <Input
           id={id}
+          ref={(input) => input?.setCustomValidity(error ? "unchosen" : "")}
           type="search"
+          required={Boolean(error)}
           placeholder="Tên hoặc số điện thoại"
           value={search}
           onChange={(event) => setSearch(event.target.value)}

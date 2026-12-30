@@ -20,6 +20,8 @@ const (
 	FieldEpisodeID = "episode_id"
 	// FieldVersionNo holds the string denoting the version_no field in the database.
 	FieldVersionNo = "version_no"
+	// FieldName holds the string denoting the name field in the database.
+	FieldName = "name"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
 	// FieldSource holds the string denoting the source field in the database.
@@ -38,6 +40,8 @@ const (
 	FieldApprovedBy = "approved_by"
 	// FieldApprovedAt holds the string denoting the approved_at field in the database.
 	FieldApprovedAt = "approved_at"
+	// FieldClinicAskedAt holds the string denoting the clinic_asked_at field in the database.
+	FieldClinicAskedAt = "clinic_asked_at"
 	// FieldPausedAt holds the string denoting the paused_at field in the database.
 	FieldPausedAt = "paused_at"
 	// FieldPauseReason holds the string denoting the pause_reason field in the database.
@@ -58,6 +62,8 @@ const (
 	FieldExerciseGroups = "exercise_groups"
 	// FieldWaitingSince holds the string denoting the waiting_since field in the database.
 	FieldWaitingSince = "waiting_since"
+	// FieldDroppedSuggestions holds the string denoting the dropped_suggestions field in the database.
+	FieldDroppedSuggestions = "dropped_suggestions"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
 	// EdgeEpisode holds the string denoting the episode edge name in mutations.
@@ -138,6 +144,7 @@ var Columns = []string{
 	FieldID,
 	FieldEpisodeID,
 	FieldVersionNo,
+	FieldName,
 	FieldStatus,
 	FieldSource,
 	FieldRejectionReason,
@@ -147,6 +154,7 @@ var Columns = []string{
 	FieldCreatedBy,
 	FieldApprovedBy,
 	FieldApprovedAt,
+	FieldClinicAskedAt,
 	FieldPausedAt,
 	FieldPauseReason,
 	FieldPausedByRecordID,
@@ -157,6 +165,7 @@ var Columns = []string{
 	FieldRemindersSent,
 	FieldExerciseGroups,
 	FieldWaitingSince,
+	FieldDroppedSuggestions,
 	FieldCreatedAt,
 }
 
@@ -255,6 +264,11 @@ func ByVersionNo(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldVersionNo, opts...).ToFunc()
 }
 
+// ByName orders the results by the name field.
+func ByName(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldName, opts...).ToFunc()
+}
+
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
@@ -298,6 +312,11 @@ func ByApprovedBy(opts ...sql.OrderTermOption) OrderOption {
 // ByApprovedAt orders the results by the approved_at field.
 func ByApprovedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldApprovedAt, opts...).ToFunc()
+}
+
+// ByClinicAskedAt orders the results by the clinic_asked_at field.
+func ByClinicAskedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldClinicAskedAt, opts...).ToFunc()
 }
 
 // ByPausedAt orders the results by the paused_at field.

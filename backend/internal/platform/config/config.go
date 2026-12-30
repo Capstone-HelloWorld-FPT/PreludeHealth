@@ -17,7 +17,9 @@ const DemoConsents = "consents"
 
 const DemoCaregivers = "caregivers"
 
-var demoParts = []string{DemoDaysOff, DemoConsents, DemoCaregivers}
+const DemoSuggester = "suggester"
+
+var demoParts = []string{DemoDaysOff, DemoConsents, DemoCaregivers, DemoSuggester}
 
 type Config struct {
 	AppName     string   `env:"APP_NAME" envDefault:"PreludeHealth"`

@@ -52,11 +52,29 @@ func (f *Feature) toDTOs(ctx context.Context, v viewer, rows []*ent.DataRequest)
 		canSignIn[id] = true
 	}
 
+	var handlerIDs []int64
+	for _, filed := range rows {
+		handlerIDs = append(handlerIDs, care.Or0(filed.AcknowledgedBy), care.Or0(filed.HandlerChangedBy),
+			care.Or0(filed.AnsweredBy), care.Or0(mainDoctorOf(filed, doctors)))
+	}
+	handlers, err := care.LoadPeople(ctx, f.DB, handlerIDs, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	titles := f.Titles()
 	out := make([]DataRequestDTO, len(rows))
 	for i, filed := range rows {
 		out[i] = f.toDTO(v, filed, doctors)
 		if details := out[i].Details; details != nil {
-			details.CanTellInApp = canSignIn[care.Or0(filed.RequesterAccountID)]
+			details.CanTellInApp = canSignIn[care.Or0(filed.RequesterAccountID)] && !hasRepresentativeLeft(filed)
+			details.AcknowledgedBy = handlers.Name(filed.AcknowledgedBy)
+			details.HandlerChangedBy = handlers.Name(filed.HandlerChangedBy)
+			details.AnsweredBy = handlers.Name(filed.AnsweredBy)
+			details.MainDoctor = handlers.Name(mainDoctorOf(filed, doctors))
+			if err := titleActors(ctx, titles, filed, details); err != nil {
+				return nil, err
+			}
 			if err := f.describeErasure(ctx, v, filed, doctors, details); err != nil {
 				return nil, err
 			}
@@ -105,6 +123,10 @@ func (f *Feature) toDTO(v viewer, filed *ent.DataRequest, doctors mainDoctors) D
 		Answer:           filed.Answer,
 		AnsweredAt:       filed.AnsweredAt,
 		AnsweredVia:      text(filed.AnsweredVia),
+		ExtendedAt:       filed.ExtendedAt,
+		HandlerChangedAt: filed.HandlerChangedAt,
+		SentAt:           filed.CreatedAt,
+		HandlerRole:      handlerRole(filed, doctors),
 		Kept:             []KeptPartDTO{},
 		Erased:           []string{},
 		Erasable:         []string{},
@@ -117,7 +139,7 @@ func (f *Feature) toDTO(v viewer, filed *ent.DataRequest, doctors mainDoctors) D
 		owner := care.ToAccountRef(filed.Edges.Account)
 		details.Account = &owner
 	}
-	if !v.isRequester(filed) {
+	if !v.isRequester(filed) || filed.IsHandlerReasonShared {
 		details.HandlerReason = filed.HandlerReason
 	}
 	dto.Details = details

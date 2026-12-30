@@ -36,6 +36,10 @@ type Complaint struct {
 	IsAboutHead bool `json:"is_about_head,omitempty"`
 	// Content holds the value of the "content" field.
 	Content string `json:"content,omitempty"`
+	// WantedVia holds the value of the "wanted_via" field.
+	WantedVia *complaint.WantedVia `json:"wanted_via,omitempty"`
+	// WantedContact holds the value of the "wanted_contact" field.
+	WantedContact *string `json:"wanted_contact,omitempty"`
 	// ReceivedOn holds the value of the "received_on" field.
 	ReceivedOn time.Time `json:"received_on,omitempty"`
 	// AckDueOn holds the value of the "ack_due_on" field.
@@ -48,6 +52,8 @@ type Complaint struct {
 	ExtensionReason *string `json:"extension_reason,omitempty"`
 	// ExtensionToldVia holds the value of the "extension_told_via" field.
 	ExtensionToldVia *complaint.ExtensionToldVia `json:"extension_told_via,omitempty"`
+	// ExtendedAt holds the value of the "extended_at" field.
+	ExtendedAt *time.Time `json:"extended_at,omitempty"`
 	// Status holds the value of the "status" field.
 	Status complaint.Status `json:"status,omitempty"`
 	// AcknowledgedAt holds the value of the "acknowledged_at" field.
@@ -64,8 +70,12 @@ type Complaint struct {
 	AnsweredBy *int64 `json:"answered_by,omitempty"`
 	// AnsweredVia holds the value of the "answered_via" field.
 	AnsweredVia *complaint.AnsweredVia `json:"answered_via,omitempty"`
+	// OtherViaReason holds the value of the "other_via_reason" field.
+	OtherViaReason *string `json:"other_via_reason,omitempty"`
 	// RerouteReason holds the value of the "reroute_reason" field.
 	RerouteReason *string `json:"reroute_reason,omitempty"`
+	// IsRerouteReasonShared holds the value of the "is_reroute_reason_shared" field.
+	IsRerouteReasonShared bool `json:"is_reroute_reason_shared,omitempty"`
 	// ReroutedBy holds the value of the "rerouted_by" field.
 	ReroutedBy *int64 `json:"rerouted_by,omitempty"`
 	// ReroutedAt holds the value of the "rerouted_at" field.
@@ -176,13 +186,13 @@ func (*Complaint) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case complaint.FieldPatientID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case complaint.FieldIsAboutHead:
+		case complaint.FieldIsAboutHead, complaint.FieldIsRerouteReasonShared:
 			values[i] = new(sql.NullBool)
 		case complaint.FieldSenderAccountID, complaint.FieldAcknowledgedBy, complaint.FieldAnsweredBy, complaint.FieldReroutedBy, complaint.FieldAckRemindersSent, complaint.FieldAnswerRemindersSent, complaint.FieldCreatedBy:
 			values[i] = new(sql.NullInt64)
-		case complaint.FieldChannel, complaint.FieldSenderName, complaint.FieldSenderPhone, complaint.FieldCategory, complaint.FieldContent, complaint.FieldExtensionReason, complaint.FieldExtensionToldVia, complaint.FieldStatus, complaint.FieldAcknowledgedVia, complaint.FieldAnswer, complaint.FieldAnsweredVia, complaint.FieldRerouteReason:
+		case complaint.FieldChannel, complaint.FieldSenderName, complaint.FieldSenderPhone, complaint.FieldCategory, complaint.FieldContent, complaint.FieldWantedVia, complaint.FieldWantedContact, complaint.FieldExtensionReason, complaint.FieldExtensionToldVia, complaint.FieldStatus, complaint.FieldAcknowledgedVia, complaint.FieldAnswer, complaint.FieldAnsweredVia, complaint.FieldOtherViaReason, complaint.FieldRerouteReason:
 			values[i] = new(sql.NullString)
-		case complaint.FieldReceivedOn, complaint.FieldAckDueOn, complaint.FieldAnswerDueOn, complaint.FieldExtendedDueOn, complaint.FieldAcknowledgedAt, complaint.FieldAnsweredAt, complaint.FieldReroutedAt, complaint.FieldCreatedAt:
+		case complaint.FieldReceivedOn, complaint.FieldAckDueOn, complaint.FieldAnswerDueOn, complaint.FieldExtendedDueOn, complaint.FieldExtendedAt, complaint.FieldAcknowledgedAt, complaint.FieldAnsweredAt, complaint.FieldReroutedAt, complaint.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
 		case complaint.FieldID:
 			values[i] = new(uuid.UUID)
@@ -258,6 +268,20 @@ func (_m *Complaint) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Content = value.String
 			}
+		case complaint.FieldWantedVia:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field wanted_via", values[i])
+			} else if value.Valid {
+				_m.WantedVia = new(complaint.WantedVia)
+				*_m.WantedVia = complaint.WantedVia(value.String)
+			}
+		case complaint.FieldWantedContact:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field wanted_contact", values[i])
+			} else if value.Valid {
+				_m.WantedContact = new(string)
+				*_m.WantedContact = value.String
+			}
 		case complaint.FieldReceivedOn:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field received_on", values[i])
@@ -296,6 +320,13 @@ func (_m *Complaint) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.ExtensionToldVia = new(complaint.ExtensionToldVia)
 				*_m.ExtensionToldVia = complaint.ExtensionToldVia(value.String)
+			}
+		case complaint.FieldExtendedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field extended_at", values[i])
+			} else if value.Valid {
+				_m.ExtendedAt = new(time.Time)
+				*_m.ExtendedAt = value.Time
 			}
 		case complaint.FieldStatus:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -352,12 +383,25 @@ func (_m *Complaint) assignValues(columns []string, values []any) error {
 				_m.AnsweredVia = new(complaint.AnsweredVia)
 				*_m.AnsweredVia = complaint.AnsweredVia(value.String)
 			}
+		case complaint.FieldOtherViaReason:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field other_via_reason", values[i])
+			} else if value.Valid {
+				_m.OtherViaReason = new(string)
+				*_m.OtherViaReason = value.String
+			}
 		case complaint.FieldRerouteReason:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field reroute_reason", values[i])
 			} else if value.Valid {
 				_m.RerouteReason = new(string)
 				*_m.RerouteReason = value.String
+			}
+		case complaint.FieldIsRerouteReasonShared:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field is_reroute_reason_shared", values[i])
+			} else if value.Valid {
+				_m.IsRerouteReasonShared = value.Bool
 			}
 		case complaint.FieldReroutedBy:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -493,6 +537,16 @@ func (_m *Complaint) String() string {
 	builder.WriteString("content=")
 	builder.WriteString(_m.Content)
 	builder.WriteString(", ")
+	if v := _m.WantedVia; v != nil {
+		builder.WriteString("wanted_via=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.WantedContact; v != nil {
+		builder.WriteString("wanted_contact=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
 	builder.WriteString("received_on=")
 	builder.WriteString(_m.ReceivedOn.Format(time.ANSIC))
 	builder.WriteString(", ")
@@ -515,6 +569,11 @@ func (_m *Complaint) String() string {
 	if v := _m.ExtensionToldVia; v != nil {
 		builder.WriteString("extension_told_via=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.ExtendedAt; v != nil {
+		builder.WriteString("extended_at=")
+		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")
 	builder.WriteString("status=")
@@ -555,10 +614,18 @@ func (_m *Complaint) String() string {
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
+	if v := _m.OtherViaReason; v != nil {
+		builder.WriteString("other_via_reason=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
 	if v := _m.RerouteReason; v != nil {
 		builder.WriteString("reroute_reason=")
 		builder.WriteString(*v)
 	}
+	builder.WriteString(", ")
+	builder.WriteString("is_reroute_reason_shared=")
+	builder.WriteString(fmt.Sprintf("%v", _m.IsRerouteReasonShared))
 	builder.WriteString(", ")
 	if v := _m.ReroutedBy; v != nil {
 		builder.WriteString("rerouted_by=")

@@ -2,7 +2,6 @@ package treatment
 
 import (
 	"context"
-	"slices"
 	"strings"
 	"time"
 
@@ -24,6 +23,32 @@ type ClinicConsentInput struct {
 		Reason            string     `json:"reason" minLength:"1" maxLength:"1000" pattern:"\\S"`
 		AdvanceWishFileID *uuid.UUID `json:"advance_wish_file_id,omitempty" doc:"A copy of the treatment wishes the patient put in writing before"`
 	}
+}
+
+type ClinicRefusalDTO struct {
+	Decision  string    `json:"decision" enum:"refused,withdrawn"`
+	DecidedAt time.Time `json:"decided_at"`
+	Reason    string    `json:"reason,omitempty" doc:"Only for the main doctor and those who see every roadmap"`
+}
+
+func (f *Feature) clinicRefusal(
+	ctx context.Context, actor care.Actor, version *ent.RoadmapVersion, consent *ent.TreatmentConsent,
+) (*ClinicRefusalDTO, error) {
+	if isAgreed(consent) || care.IsOpenForClinic(consent, version) {
+		return nil, nil
+	}
+	refusal := &ClinicRefusalDTO{Decision: string(consent.Decision), DecidedAt: consent.DecidedAt}
+	mayReadReason := seesDrafts(actor)
+	if !mayReadReason && !actor.IsPatientSide() {
+		var err error
+		if mayReadReason, err = f.Holds(ctx, actor.Account, rbac.RoadmapsViewAll); err != nil {
+			return nil, err
+		}
+	}
+	if mayReadReason {
+		refusal.Reason = care.Or0(consent.Reason)
+	}
+	return refusal, nil
 }
 
 func (f *Feature) decideForClinic(ctx context.Context, acc *ent.Account, in *ClinicConsentInput) (*rest.Body[consentBody], error) {
@@ -64,7 +89,7 @@ func (f *Feature) storeClinicConsent(
 	}
 
 	reason := strings.TrimSpace(in.Body.Reason)
-	latest, err := latestConsent(ctx, db, version)
+	latest, err := care.LatestConsent(ctx, db, version)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -128,35 +153,21 @@ func isSameDecision(latest *ent.TreatmentConsent, deciderID int64, in *ClinicCon
 func (f *Feature) isWaitingForClinic(
 	ctx context.Context, db *ent.Client, version *ent.RoadmapVersion, patientID uuid.UUID,
 ) (bool, error) {
-	consent, err := latestConsent(ctx, db, version)
+	consent, err := care.LatestConsent(ctx, db, version)
 	if err != nil {
 		return false, err
 	}
-	hasClinicAnswered := consent != nil && consent.DeciderKind == treatmentconsent.DeciderKindClinic &&
-		consent.RoadmapVersionID == version.ID
-	if isAgreed(consent) || hasClinicAnswered {
+	if !care.IsOpenForClinic(consent, version) {
 		return false, nil
 	}
 	maker, err := f.DecisionMakers.For(ctx, db, patientID)
 	return maker.Kind == care.ClinicDecides, err
 }
 
-func (f *Feature) askClinicToDecide(ctx context.Context, db *ent.Client, cs *care.Case) error {
-	deciders, err := f.HolderIDs(ctx, db, rbac.TreatmentConsentsDecide)
-	if err != nil {
-		return err
-	}
-	patientAccount := care.Or0(cs.Patient.AccountID)
-	everyoneElse := slices.DeleteFunc(deciders, func(id int64) bool { return id == patientAccount })
-	return f.Tell(ctx, db, care.Notice{
-		Type: "treatment_consent.clinic_decision_needed", Title: "Cần quyết việc điều trị",
-		Body: "Một lộ trình đang chờ bạn quyết định thay người bệnh. Mở ứng dụng để xem.",
-	}, everyoneElse...)
-}
-
 type WaitingClinicConsentDTO struct {
 	RoadmapVersionID uuid.UUID       `json:"roadmap_version_id"`
 	VersionNo        int             `json:"version_no"`
+	Name             *string         `json:"name,omitempty"`
 	ApprovedAt       time.Time       `json:"approved_at"`
 	Patient          care.PatientRef `json:"patient"`
 }
@@ -197,7 +208,7 @@ func (f *Feature) waitingClinicConsents(
 			continue
 		}
 		waiting = append(waiting, WaitingClinicConsentDTO{
-			RoadmapVersionID: version.ID, VersionNo: version.VersionNo, ApprovedAt: *version.ApprovedAt,
+			RoadmapVersionID: version.ID, VersionNo: version.VersionNo, Name: version.Name, ApprovedAt: *version.ApprovedAt,
 			Patient: care.ToPatientRef(person),
 		})
 	}

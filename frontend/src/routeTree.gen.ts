@@ -34,6 +34,7 @@ import { Route as ManagementDocumentsIndexRouteImport } from './routes/managemen
 import { Route as ManagementGuidelinesIndexRouteImport } from './routes/management/guidelines.index'
 import { Route as ManagementGuidelinesGuidelineIdRouteImport } from './routes/management/guidelines.$guidelineId'
 import { Route as ManagementDocumentsDocumentIdReviewRouteImport } from './routes/management/documents.$documentId.review'
+import { Route as PatientsPatientIdExaminationsExaminationIdRouteImport } from './routes/patients_.$patientId_.examinations.$examinationId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -164,6 +165,12 @@ const ManagementDocumentsDocumentIdReviewRoute =
     path: '/documents/$documentId/review',
     getParentRoute: () => ManagementRoute,
   } as any)
+const PatientsPatientIdExaminationsExaminationIdRoute =
+  PatientsPatientIdExaminationsExaminationIdRouteImport.update({
+    id: '/patients_/$patientId_/examinations/$examinationId',
+    path: '/patients/$patientId/examinations/$examinationId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -191,6 +198,7 @@ export interface FileRoutesByFullPath {
   '/management/documents/': typeof ManagementDocumentsIndexRoute
   '/management/guidelines/': typeof ManagementGuidelinesIndexRoute
   '/management/documents/$documentId/review': typeof ManagementDocumentsDocumentIdReviewRoute
+  '/patients/$patientId/examinations/$examinationId': typeof PatientsPatientIdExaminationsExaminationIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -217,6 +225,7 @@ export interface FileRoutesByTo {
   '/management/documents': typeof ManagementDocumentsIndexRoute
   '/management/guidelines': typeof ManagementGuidelinesIndexRoute
   '/management/documents/$documentId/review': typeof ManagementDocumentsDocumentIdReviewRoute
+  '/patients/$patientId/examinations/$examinationId': typeof PatientsPatientIdExaminationsExaminationIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -245,6 +254,7 @@ export interface FileRoutesById {
   '/management/documents/': typeof ManagementDocumentsIndexRoute
   '/management/guidelines/': typeof ManagementGuidelinesIndexRoute
   '/management/documents/$documentId/review': typeof ManagementDocumentsDocumentIdReviewRoute
+  '/patients_/$patientId_/examinations/$examinationId': typeof PatientsPatientIdExaminationsExaminationIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -274,6 +284,7 @@ export interface FileRouteTypes {
     | '/management/documents/'
     | '/management/guidelines/'
     | '/management/documents/$documentId/review'
+    | '/patients/$patientId/examinations/$examinationId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -300,6 +311,7 @@ export interface FileRouteTypes {
     | '/management/documents'
     | '/management/guidelines'
     | '/management/documents/$documentId/review'
+    | '/patients/$patientId/examinations/$examinationId'
   id:
     | '__root__'
     | '/'
@@ -327,6 +339,7 @@ export interface FileRouteTypes {
     | '/management/documents/'
     | '/management/guidelines/'
     | '/management/documents/$documentId/review'
+    | '/patients_/$patientId_/examinations/$examinationId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -346,6 +359,7 @@ export interface RootRouteChildren {
   PatientsPatientIdRoute: typeof PatientsPatientIdRoute
   SessionsSessionIdRoute: typeof SessionsSessionIdRoute
   StudioAuthorizeRoute: typeof StudioAuthorizeRoute
+  PatientsPatientIdExaminationsExaminationIdRoute: typeof PatientsPatientIdExaminationsExaminationIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -525,6 +539,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ManagementDocumentsDocumentIdReviewRouteImport
       parentRoute: typeof ManagementRoute
     }
+    '/patients_/$patientId_/examinations/$examinationId': {
+      id: '/patients_/$patientId_/examinations/$examinationId'
+      path: '/patients/$patientId/examinations/$examinationId'
+      fullPath: '/patients/$patientId/examinations/$examinationId'
+      preLoaderRoute: typeof PatientsPatientIdExaminationsExaminationIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -574,6 +595,8 @@ const rootRouteChildren: RootRouteChildren = {
   PatientsPatientIdRoute: PatientsPatientIdRoute,
   SessionsSessionIdRoute: SessionsSessionIdRoute,
   StudioAuthorizeRoute: StudioAuthorizeRoute,
+  PatientsPatientIdExaminationsExaminationIdRoute:
+    PatientsPatientIdExaminationsExaminationIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -5,6 +5,7 @@ import { formatMoment } from "../../clinic-time"
 import { closeReasonLabels } from "../../labels"
 import type { Closure } from "../../types"
 import { DecisionFooter, Fact, FormError, TextField } from "./parts"
+import { titled } from "../../titles"
 
 /** The second side of a treatment that ends early. */
 export function ClosureDecision({
@@ -22,7 +23,8 @@ export function ClosureDecision({
       <dl className="grid gap-3 sm:grid-cols-2">
         <Fact label="Lý do">{closeReasonLabels[closure.reason]}</Fact>
         <Fact label="Người đề nghị">
-          {closure.requested_by.full_name}, {formatMoment(closure.requested_at)}
+          {titled(closure.requested_by.full_name, "doctor")},{" "}
+          {formatMoment(closure.requested_at)}
         </Fact>
         <div className="sm:col-span-2">
           <Fact label="Tóm tắt">{closure.summary}</Fact>

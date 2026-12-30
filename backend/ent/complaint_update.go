@@ -161,6 +161,46 @@ func (_u *ComplaintUpdate) SetNillableContent(v *string) *ComplaintUpdate {
 	return _u
 }
 
+// SetWantedVia sets the "wanted_via" field.
+func (_u *ComplaintUpdate) SetWantedVia(v complaint.WantedVia) *ComplaintUpdate {
+	_u.mutation.SetWantedVia(v)
+	return _u
+}
+
+// SetNillableWantedVia sets the "wanted_via" field if the given value is not nil.
+func (_u *ComplaintUpdate) SetNillableWantedVia(v *complaint.WantedVia) *ComplaintUpdate {
+	if v != nil {
+		_u.SetWantedVia(*v)
+	}
+	return _u
+}
+
+// ClearWantedVia clears the value of the "wanted_via" field.
+func (_u *ComplaintUpdate) ClearWantedVia() *ComplaintUpdate {
+	_u.mutation.ClearWantedVia()
+	return _u
+}
+
+// SetWantedContact sets the "wanted_contact" field.
+func (_u *ComplaintUpdate) SetWantedContact(v string) *ComplaintUpdate {
+	_u.mutation.SetWantedContact(v)
+	return _u
+}
+
+// SetNillableWantedContact sets the "wanted_contact" field if the given value is not nil.
+func (_u *ComplaintUpdate) SetNillableWantedContact(v *string) *ComplaintUpdate {
+	if v != nil {
+		_u.SetWantedContact(*v)
+	}
+	return _u
+}
+
+// ClearWantedContact clears the value of the "wanted_contact" field.
+func (_u *ComplaintUpdate) ClearWantedContact() *ComplaintUpdate {
+	_u.mutation.ClearWantedContact()
+	return _u
+}
+
 // SetReceivedOn sets the "received_on" field.
 func (_u *ComplaintUpdate) SetReceivedOn(v time.Time) *ComplaintUpdate {
 	_u.mutation.SetReceivedOn(v)
@@ -260,6 +300,26 @@ func (_u *ComplaintUpdate) SetNillableExtensionToldVia(v *complaint.ExtensionTol
 // ClearExtensionToldVia clears the value of the "extension_told_via" field.
 func (_u *ComplaintUpdate) ClearExtensionToldVia() *ComplaintUpdate {
 	_u.mutation.ClearExtensionToldVia()
+	return _u
+}
+
+// SetExtendedAt sets the "extended_at" field.
+func (_u *ComplaintUpdate) SetExtendedAt(v time.Time) *ComplaintUpdate {
+	_u.mutation.SetExtendedAt(v)
+	return _u
+}
+
+// SetNillableExtendedAt sets the "extended_at" field if the given value is not nil.
+func (_u *ComplaintUpdate) SetNillableExtendedAt(v *time.Time) *ComplaintUpdate {
+	if v != nil {
+		_u.SetExtendedAt(*v)
+	}
+	return _u
+}
+
+// ClearExtendedAt clears the value of the "extended_at" field.
+func (_u *ComplaintUpdate) ClearExtendedAt() *ComplaintUpdate {
+	_u.mutation.ClearExtendedAt()
 	return _u
 }
 
@@ -417,6 +477,26 @@ func (_u *ComplaintUpdate) ClearAnsweredVia() *ComplaintUpdate {
 	return _u
 }
 
+// SetOtherViaReason sets the "other_via_reason" field.
+func (_u *ComplaintUpdate) SetOtherViaReason(v string) *ComplaintUpdate {
+	_u.mutation.SetOtherViaReason(v)
+	return _u
+}
+
+// SetNillableOtherViaReason sets the "other_via_reason" field if the given value is not nil.
+func (_u *ComplaintUpdate) SetNillableOtherViaReason(v *string) *ComplaintUpdate {
+	if v != nil {
+		_u.SetOtherViaReason(*v)
+	}
+	return _u
+}
+
+// ClearOtherViaReason clears the value of the "other_via_reason" field.
+func (_u *ComplaintUpdate) ClearOtherViaReason() *ComplaintUpdate {
+	_u.mutation.ClearOtherViaReason()
+	return _u
+}
+
 // SetRerouteReason sets the "reroute_reason" field.
 func (_u *ComplaintUpdate) SetRerouteReason(v string) *ComplaintUpdate {
 	_u.mutation.SetRerouteReason(v)
@@ -434,6 +514,20 @@ func (_u *ComplaintUpdate) SetNillableRerouteReason(v *string) *ComplaintUpdate 
 // ClearRerouteReason clears the value of the "reroute_reason" field.
 func (_u *ComplaintUpdate) ClearRerouteReason() *ComplaintUpdate {
 	_u.mutation.ClearRerouteReason()
+	return _u
+}
+
+// SetIsRerouteReasonShared sets the "is_reroute_reason_shared" field.
+func (_u *ComplaintUpdate) SetIsRerouteReasonShared(v bool) *ComplaintUpdate {
+	_u.mutation.SetIsRerouteReasonShared(v)
+	return _u
+}
+
+// SetNillableIsRerouteReasonShared sets the "is_reroute_reason_shared" field if the given value is not nil.
+func (_u *ComplaintUpdate) SetNillableIsRerouteReasonShared(v *bool) *ComplaintUpdate {
+	if v != nil {
+		_u.SetIsRerouteReasonShared(*v)
+	}
 	return _u
 }
 
@@ -715,6 +809,16 @@ func (_u *ComplaintUpdate) check() error {
 			return &ValidationError{Name: "category", err: fmt.Errorf(`ent: validator failed for field "Complaint.category": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.WantedVia(); ok {
+		if err := complaint.WantedViaValidator(v); err != nil {
+			return &ValidationError{Name: "wanted_via", err: fmt.Errorf(`ent: validator failed for field "Complaint.wanted_via": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.WantedContact(); ok {
+		if err := complaint.WantedContactValidator(v); err != nil {
+			return &ValidationError{Name: "wanted_contact", err: fmt.Errorf(`ent: validator failed for field "Complaint.wanted_contact": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.ExtensionToldVia(); ok {
 		if err := complaint.ExtensionToldViaValidator(v); err != nil {
 			return &ValidationError{Name: "extension_told_via", err: fmt.Errorf(`ent: validator failed for field "Complaint.extension_told_via": %w`, err)}
@@ -774,6 +878,18 @@ func (_u *ComplaintUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.Content(); ok {
 		_spec.SetField(complaint.FieldContent, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.WantedVia(); ok {
+		_spec.SetField(complaint.FieldWantedVia, field.TypeEnum, value)
+	}
+	if _u.mutation.WantedViaCleared() {
+		_spec.ClearField(complaint.FieldWantedVia, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.WantedContact(); ok {
+		_spec.SetField(complaint.FieldWantedContact, field.TypeString, value)
+	}
+	if _u.mutation.WantedContactCleared() {
+		_spec.ClearField(complaint.FieldWantedContact, field.TypeString)
+	}
 	if value, ok := _u.mutation.ReceivedOn(); ok {
 		_spec.SetField(complaint.FieldReceivedOn, field.TypeTime, value)
 	}
@@ -800,6 +916,12 @@ func (_u *ComplaintUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.ExtensionToldViaCleared() {
 		_spec.ClearField(complaint.FieldExtensionToldVia, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.ExtendedAt(); ok {
+		_spec.SetField(complaint.FieldExtendedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ExtendedAtCleared() {
+		_spec.ClearField(complaint.FieldExtendedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(complaint.FieldStatus, field.TypeEnum, value)
@@ -834,11 +956,20 @@ func (_u *ComplaintUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.AnsweredViaCleared() {
 		_spec.ClearField(complaint.FieldAnsweredVia, field.TypeEnum)
 	}
+	if value, ok := _u.mutation.OtherViaReason(); ok {
+		_spec.SetField(complaint.FieldOtherViaReason, field.TypeString, value)
+	}
+	if _u.mutation.OtherViaReasonCleared() {
+		_spec.ClearField(complaint.FieldOtherViaReason, field.TypeString)
+	}
 	if value, ok := _u.mutation.RerouteReason(); ok {
 		_spec.SetField(complaint.FieldRerouteReason, field.TypeString, value)
 	}
 	if _u.mutation.RerouteReasonCleared() {
 		_spec.ClearField(complaint.FieldRerouteReason, field.TypeString)
+	}
+	if value, ok := _u.mutation.IsRerouteReasonShared(); ok {
+		_spec.SetField(complaint.FieldIsRerouteReasonShared, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.ReroutedAt(); ok {
 		_spec.SetField(complaint.FieldReroutedAt, field.TypeTime, value)
@@ -1182,6 +1313,46 @@ func (_u *ComplaintUpdateOne) SetNillableContent(v *string) *ComplaintUpdateOne 
 	return _u
 }
 
+// SetWantedVia sets the "wanted_via" field.
+func (_u *ComplaintUpdateOne) SetWantedVia(v complaint.WantedVia) *ComplaintUpdateOne {
+	_u.mutation.SetWantedVia(v)
+	return _u
+}
+
+// SetNillableWantedVia sets the "wanted_via" field if the given value is not nil.
+func (_u *ComplaintUpdateOne) SetNillableWantedVia(v *complaint.WantedVia) *ComplaintUpdateOne {
+	if v != nil {
+		_u.SetWantedVia(*v)
+	}
+	return _u
+}
+
+// ClearWantedVia clears the value of the "wanted_via" field.
+func (_u *ComplaintUpdateOne) ClearWantedVia() *ComplaintUpdateOne {
+	_u.mutation.ClearWantedVia()
+	return _u
+}
+
+// SetWantedContact sets the "wanted_contact" field.
+func (_u *ComplaintUpdateOne) SetWantedContact(v string) *ComplaintUpdateOne {
+	_u.mutation.SetWantedContact(v)
+	return _u
+}
+
+// SetNillableWantedContact sets the "wanted_contact" field if the given value is not nil.
+func (_u *ComplaintUpdateOne) SetNillableWantedContact(v *string) *ComplaintUpdateOne {
+	if v != nil {
+		_u.SetWantedContact(*v)
+	}
+	return _u
+}
+
+// ClearWantedContact clears the value of the "wanted_contact" field.
+func (_u *ComplaintUpdateOne) ClearWantedContact() *ComplaintUpdateOne {
+	_u.mutation.ClearWantedContact()
+	return _u
+}
+
 // SetReceivedOn sets the "received_on" field.
 func (_u *ComplaintUpdateOne) SetReceivedOn(v time.Time) *ComplaintUpdateOne {
 	_u.mutation.SetReceivedOn(v)
@@ -1281,6 +1452,26 @@ func (_u *ComplaintUpdateOne) SetNillableExtensionToldVia(v *complaint.Extension
 // ClearExtensionToldVia clears the value of the "extension_told_via" field.
 func (_u *ComplaintUpdateOne) ClearExtensionToldVia() *ComplaintUpdateOne {
 	_u.mutation.ClearExtensionToldVia()
+	return _u
+}
+
+// SetExtendedAt sets the "extended_at" field.
+func (_u *ComplaintUpdateOne) SetExtendedAt(v time.Time) *ComplaintUpdateOne {
+	_u.mutation.SetExtendedAt(v)
+	return _u
+}
+
+// SetNillableExtendedAt sets the "extended_at" field if the given value is not nil.
+func (_u *ComplaintUpdateOne) SetNillableExtendedAt(v *time.Time) *ComplaintUpdateOne {
+	if v != nil {
+		_u.SetExtendedAt(*v)
+	}
+	return _u
+}
+
+// ClearExtendedAt clears the value of the "extended_at" field.
+func (_u *ComplaintUpdateOne) ClearExtendedAt() *ComplaintUpdateOne {
+	_u.mutation.ClearExtendedAt()
 	return _u
 }
 
@@ -1438,6 +1629,26 @@ func (_u *ComplaintUpdateOne) ClearAnsweredVia() *ComplaintUpdateOne {
 	return _u
 }
 
+// SetOtherViaReason sets the "other_via_reason" field.
+func (_u *ComplaintUpdateOne) SetOtherViaReason(v string) *ComplaintUpdateOne {
+	_u.mutation.SetOtherViaReason(v)
+	return _u
+}
+
+// SetNillableOtherViaReason sets the "other_via_reason" field if the given value is not nil.
+func (_u *ComplaintUpdateOne) SetNillableOtherViaReason(v *string) *ComplaintUpdateOne {
+	if v != nil {
+		_u.SetOtherViaReason(*v)
+	}
+	return _u
+}
+
+// ClearOtherViaReason clears the value of the "other_via_reason" field.
+func (_u *ComplaintUpdateOne) ClearOtherViaReason() *ComplaintUpdateOne {
+	_u.mutation.ClearOtherViaReason()
+	return _u
+}
+
 // SetRerouteReason sets the "reroute_reason" field.
 func (_u *ComplaintUpdateOne) SetRerouteReason(v string) *ComplaintUpdateOne {
 	_u.mutation.SetRerouteReason(v)
@@ -1455,6 +1666,20 @@ func (_u *ComplaintUpdateOne) SetNillableRerouteReason(v *string) *ComplaintUpda
 // ClearRerouteReason clears the value of the "reroute_reason" field.
 func (_u *ComplaintUpdateOne) ClearRerouteReason() *ComplaintUpdateOne {
 	_u.mutation.ClearRerouteReason()
+	return _u
+}
+
+// SetIsRerouteReasonShared sets the "is_reroute_reason_shared" field.
+func (_u *ComplaintUpdateOne) SetIsRerouteReasonShared(v bool) *ComplaintUpdateOne {
+	_u.mutation.SetIsRerouteReasonShared(v)
+	return _u
+}
+
+// SetNillableIsRerouteReasonShared sets the "is_reroute_reason_shared" field if the given value is not nil.
+func (_u *ComplaintUpdateOne) SetNillableIsRerouteReasonShared(v *bool) *ComplaintUpdateOne {
+	if v != nil {
+		_u.SetIsRerouteReasonShared(*v)
+	}
 	return _u
 }
 
@@ -1749,6 +1974,16 @@ func (_u *ComplaintUpdateOne) check() error {
 			return &ValidationError{Name: "category", err: fmt.Errorf(`ent: validator failed for field "Complaint.category": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.WantedVia(); ok {
+		if err := complaint.WantedViaValidator(v); err != nil {
+			return &ValidationError{Name: "wanted_via", err: fmt.Errorf(`ent: validator failed for field "Complaint.wanted_via": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.WantedContact(); ok {
+		if err := complaint.WantedContactValidator(v); err != nil {
+			return &ValidationError{Name: "wanted_contact", err: fmt.Errorf(`ent: validator failed for field "Complaint.wanted_contact": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.ExtensionToldVia(); ok {
 		if err := complaint.ExtensionToldViaValidator(v); err != nil {
 			return &ValidationError{Name: "extension_told_via", err: fmt.Errorf(`ent: validator failed for field "Complaint.extension_told_via": %w`, err)}
@@ -1825,6 +2060,18 @@ func (_u *ComplaintUpdateOne) sqlSave(ctx context.Context) (_node *Complaint, er
 	if value, ok := _u.mutation.Content(); ok {
 		_spec.SetField(complaint.FieldContent, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.WantedVia(); ok {
+		_spec.SetField(complaint.FieldWantedVia, field.TypeEnum, value)
+	}
+	if _u.mutation.WantedViaCleared() {
+		_spec.ClearField(complaint.FieldWantedVia, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.WantedContact(); ok {
+		_spec.SetField(complaint.FieldWantedContact, field.TypeString, value)
+	}
+	if _u.mutation.WantedContactCleared() {
+		_spec.ClearField(complaint.FieldWantedContact, field.TypeString)
+	}
 	if value, ok := _u.mutation.ReceivedOn(); ok {
 		_spec.SetField(complaint.FieldReceivedOn, field.TypeTime, value)
 	}
@@ -1851,6 +2098,12 @@ func (_u *ComplaintUpdateOne) sqlSave(ctx context.Context) (_node *Complaint, er
 	}
 	if _u.mutation.ExtensionToldViaCleared() {
 		_spec.ClearField(complaint.FieldExtensionToldVia, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.ExtendedAt(); ok {
+		_spec.SetField(complaint.FieldExtendedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ExtendedAtCleared() {
+		_spec.ClearField(complaint.FieldExtendedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(complaint.FieldStatus, field.TypeEnum, value)
@@ -1885,11 +2138,20 @@ func (_u *ComplaintUpdateOne) sqlSave(ctx context.Context) (_node *Complaint, er
 	if _u.mutation.AnsweredViaCleared() {
 		_spec.ClearField(complaint.FieldAnsweredVia, field.TypeEnum)
 	}
+	if value, ok := _u.mutation.OtherViaReason(); ok {
+		_spec.SetField(complaint.FieldOtherViaReason, field.TypeString, value)
+	}
+	if _u.mutation.OtherViaReasonCleared() {
+		_spec.ClearField(complaint.FieldOtherViaReason, field.TypeString)
+	}
 	if value, ok := _u.mutation.RerouteReason(); ok {
 		_spec.SetField(complaint.FieldRerouteReason, field.TypeString, value)
 	}
 	if _u.mutation.RerouteReasonCleared() {
 		_spec.ClearField(complaint.FieldRerouteReason, field.TypeString)
+	}
+	if value, ok := _u.mutation.IsRerouteReasonShared(); ok {
+		_spec.SetField(complaint.FieldIsRerouteReasonShared, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.ReroutedAt(); ok {
 		_spec.SetField(complaint.FieldReroutedAt, field.TypeTime, value)

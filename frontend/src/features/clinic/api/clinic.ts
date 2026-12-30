@@ -2,7 +2,7 @@ import { queryOptions } from "@tanstack/react-query"
 
 import { apiFetch } from "@/features/auth"
 import { homeKeys, retry } from "@/features/home"
-import type { Limb, Person } from "@/features/home"
+import type { Limb, Person, Title } from "@/features/home"
 
 export type SettingValue = number | boolean | string
 
@@ -36,6 +36,7 @@ export type Exercise = {
   rules_version: number
   needs_new_review: boolean
   reviewed_by: Person | null
+  reviewed_by_title?: Title | null
   reviewed_at: string | null
 }
 

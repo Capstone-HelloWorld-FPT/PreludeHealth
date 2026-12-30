@@ -22,6 +22,7 @@ import (
 	"preludehealth/backend/ent/document"
 	"preludehealth/backend/ent/documentpage"
 	"preludehealth/backend/ent/episodeclosure"
+	"preludehealth/backend/ent/examinationview"
 	"preludehealth/backend/ent/exerciselock"
 	"preludehealth/backend/ent/exerciseresult"
 	"preludehealth/backend/ent/guideline"
@@ -346,6 +347,10 @@ func init() {
 	clinicalrecordDescRecordedAt := clinicalrecordFields[22].Descriptor()
 	// clinicalrecord.DefaultRecordedAt holds the default value on creation for the recorded_at field.
 	clinicalrecord.DefaultRecordedAt = clinicalrecordDescRecordedAt.Default.(func() time.Time)
+	// clinicalrecordDescIsViewTracked is the schema descriptor for is_view_tracked field.
+	clinicalrecordDescIsViewTracked := clinicalrecordFields[23].Descriptor()
+	// clinicalrecord.DefaultIsViewTracked holds the default value on creation for the is_view_tracked field.
+	clinicalrecord.DefaultIsViewTracked = clinicalrecordDescIsViewTracked.Default.(bool)
 	// clinicalrecordDescID is the schema descriptor for id field.
 	clinicalrecordDescID := clinicalrecordFields[0].Descriptor()
 	// clinicalrecord.DefaultID holds the default value on creation for the id field.
@@ -364,16 +369,24 @@ func init() {
 	complaintDescIsAboutHead := complaintFields[7].Descriptor()
 	// complaint.DefaultIsAboutHead holds the default value on creation for the is_about_head field.
 	complaint.DefaultIsAboutHead = complaintDescIsAboutHead.Default.(bool)
+	// complaintDescWantedContact is the schema descriptor for wanted_contact field.
+	complaintDescWantedContact := complaintFields[10].Descriptor()
+	// complaint.WantedContactValidator is a validator for the "wanted_contact" field. It is called by the builders before save.
+	complaint.WantedContactValidator = complaintDescWantedContact.Validators[0].(func(string) error)
+	// complaintDescIsRerouteReasonShared is the schema descriptor for is_reroute_reason_shared field.
+	complaintDescIsRerouteReasonShared := complaintFields[28].Descriptor()
+	// complaint.DefaultIsRerouteReasonShared holds the default value on creation for the is_reroute_reason_shared field.
+	complaint.DefaultIsRerouteReasonShared = complaintDescIsRerouteReasonShared.Default.(bool)
 	// complaintDescAckRemindersSent is the schema descriptor for ack_reminders_sent field.
-	complaintDescAckRemindersSent := complaintFields[26].Descriptor()
+	complaintDescAckRemindersSent := complaintFields[31].Descriptor()
 	// complaint.DefaultAckRemindersSent holds the default value on creation for the ack_reminders_sent field.
 	complaint.DefaultAckRemindersSent = complaintDescAckRemindersSent.Default.(int)
 	// complaintDescAnswerRemindersSent is the schema descriptor for answer_reminders_sent field.
-	complaintDescAnswerRemindersSent := complaintFields[27].Descriptor()
+	complaintDescAnswerRemindersSent := complaintFields[32].Descriptor()
 	// complaint.DefaultAnswerRemindersSent holds the default value on creation for the answer_reminders_sent field.
 	complaint.DefaultAnswerRemindersSent = complaintDescAnswerRemindersSent.Default.(int)
 	// complaintDescCreatedAt is the schema descriptor for created_at field.
-	complaintDescCreatedAt := complaintFields[29].Descriptor()
+	complaintDescCreatedAt := complaintFields[34].Descriptor()
 	// complaint.DefaultCreatedAt holds the default value on creation for the created_at field.
 	complaint.DefaultCreatedAt = complaintDescCreatedAt.Default.(func() time.Time)
 	// complaintDescID is the schema descriptor for id field.
@@ -424,16 +437,20 @@ func init() {
 	datarequestDescNeedsOutsideParty := datarequestFields[16].Descriptor()
 	// datarequest.DefaultNeedsOutsideParty holds the default value on creation for the needs_outside_party field.
 	datarequest.DefaultNeedsOutsideParty = datarequestDescNeedsOutsideParty.Default.(bool)
+	// datarequestDescIsHandlerReasonShared is the schema descriptor for is_handler_reason_shared field.
+	datarequestDescIsHandlerReasonShared := datarequestFields[24].Descriptor()
+	// datarequest.DefaultIsHandlerReasonShared holds the default value on creation for the is_handler_reason_shared field.
+	datarequest.DefaultIsHandlerReasonShared = datarequestDescIsHandlerReasonShared.Default.(bool)
 	// datarequestDescAckRemindersSent is the schema descriptor for ack_reminders_sent field.
-	datarequestDescAckRemindersSent := datarequestFields[36].Descriptor()
+	datarequestDescAckRemindersSent := datarequestFields[38].Descriptor()
 	// datarequest.DefaultAckRemindersSent holds the default value on creation for the ack_reminders_sent field.
 	datarequest.DefaultAckRemindersSent = datarequestDescAckRemindersSent.Default.(int)
 	// datarequestDescAnswerRemindersSent is the schema descriptor for answer_reminders_sent field.
-	datarequestDescAnswerRemindersSent := datarequestFields[37].Descriptor()
+	datarequestDescAnswerRemindersSent := datarequestFields[39].Descriptor()
 	// datarequest.DefaultAnswerRemindersSent holds the default value on creation for the answer_reminders_sent field.
 	datarequest.DefaultAnswerRemindersSent = datarequestDescAnswerRemindersSent.Default.(int)
 	// datarequestDescCreatedAt is the schema descriptor for created_at field.
-	datarequestDescCreatedAt := datarequestFields[39].Descriptor()
+	datarequestDescCreatedAt := datarequestFields[41].Descriptor()
 	// datarequest.DefaultCreatedAt holds the default value on creation for the created_at field.
 	datarequest.DefaultCreatedAt = datarequestDescCreatedAt.Default.(func() time.Time)
 	// datarequestDescID is the schema descriptor for id field.
@@ -556,6 +573,16 @@ func init() {
 	episodeclosureDescID := episodeclosureFields[0].Descriptor()
 	// episodeclosure.DefaultID holds the default value on creation for the id field.
 	episodeclosure.DefaultID = episodeclosureDescID.Default.(func() uuid.UUID)
+	examinationviewFields := schema.ExaminationView{}.Fields()
+	_ = examinationviewFields
+	// examinationviewDescCreatedAt is the schema descriptor for created_at field.
+	examinationviewDescCreatedAt := examinationviewFields[3].Descriptor()
+	// examinationview.DefaultCreatedAt holds the default value on creation for the created_at field.
+	examinationview.DefaultCreatedAt = examinationviewDescCreatedAt.Default.(func() time.Time)
+	// examinationviewDescID is the schema descriptor for id field.
+	examinationviewDescID := examinationviewFields[0].Descriptor()
+	// examinationview.DefaultID holds the default value on creation for the id field.
+	examinationview.DefaultID = examinationviewDescID.Default.(func() uuid.UUID)
 	exerciselockFields := schema.ExerciseLock{}.Fields()
 	_ = exerciselockFields
 	// exerciselockDescIsHomeOnly is the schema descriptor for is_home_only field.
@@ -1043,15 +1070,15 @@ func init() {
 	// roadmapitem.PositionValidator is a validator for the "position" field. It is called by the builders before save.
 	roadmapitem.PositionValidator = roadmapitemDescPosition.Validators[0].(func(int) error)
 	// roadmapitemDescIsSelfChecked is the schema descriptor for is_self_checked field.
-	roadmapitemDescIsSelfChecked := roadmapitemFields[14].Descriptor()
+	roadmapitemDescIsSelfChecked := roadmapitemFields[15].Descriptor()
 	// roadmapitem.DefaultIsSelfChecked holds the default value on creation for the is_self_checked field.
 	roadmapitem.DefaultIsSelfChecked = roadmapitemDescIsSelfChecked.Default.(bool)
 	// roadmapitemDescIsHome is the schema descriptor for is_home field.
-	roadmapitemDescIsHome := roadmapitemFields[15].Descriptor()
+	roadmapitemDescIsHome := roadmapitemFields[16].Descriptor()
 	// roadmapitem.DefaultIsHome holds the default value on creation for the is_home field.
 	roadmapitem.DefaultIsHome = roadmapitemDescIsHome.Default.(bool)
 	// roadmapitemDescHomeDays is the schema descriptor for home_days field.
-	roadmapitemDescHomeDays := roadmapitemFields[16].Descriptor()
+	roadmapitemDescHomeDays := roadmapitemFields[17].Descriptor()
 	// roadmapitem.DefaultHomeDays holds the default value on creation for the home_days field.
 	roadmapitem.DefaultHomeDays = roadmapitemDescHomeDays.Default.([]int)
 	// roadmapitemDescID is the schema descriptor for id field.
@@ -1065,11 +1092,11 @@ func init() {
 	// roadmapversion.VersionNoValidator is a validator for the "version_no" field. It is called by the builders before save.
 	roadmapversion.VersionNoValidator = roadmapversionDescVersionNo.Validators[0].(func(int) error)
 	// roadmapversionDescRemindersSent is the schema descriptor for reminders_sent field.
-	roadmapversionDescRemindersSent := roadmapversionFields[19].Descriptor()
+	roadmapversionDescRemindersSent := roadmapversionFields[21].Descriptor()
 	// roadmapversion.DefaultRemindersSent holds the default value on creation for the reminders_sent field.
 	roadmapversion.DefaultRemindersSent = roadmapversionDescRemindersSent.Default.(int)
 	// roadmapversionDescCreatedAt is the schema descriptor for created_at field.
-	roadmapversionDescCreatedAt := roadmapversionFields[22].Descriptor()
+	roadmapversionDescCreatedAt := roadmapversionFields[25].Descriptor()
 	// roadmapversion.DefaultCreatedAt holds the default value on creation for the created_at field.
 	roadmapversion.DefaultCreatedAt = roadmapversionDescCreatedAt.Default.(func() time.Time)
 	// roadmapversionDescID is the schema descriptor for id field.

@@ -120,7 +120,7 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 	(&exercises.Feature{Clinic: clinic}).Register(authed)
 	(&uploads.Feature{Clinic: clinic, Bucket: s3}).Register(mux, authenticator)
 	searcher := &guidelines.Searcher{DB: client, Embedder: embedder}
-	treating := &treatment.Feature{Clinic: clinic}
+	treating := &treatment.Feature{Clinic: clinic, MayCallAI: cfg.MayCallAI}
 	maySearchByMeaning := cfg.MayCallAI(cfg.EmbeddingsModel)
 	if maySearchByMeaning {
 		treating.Library = searcher

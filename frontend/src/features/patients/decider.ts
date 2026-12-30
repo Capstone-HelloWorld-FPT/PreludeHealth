@@ -11,5 +11,7 @@ const kinds: Record<DecisionMaker["kind"], string> = {
 export function deciderOf({ kind, name }: DecisionMaker) {
   const isSomebodyElse =
     kind === "representative" || kind === "temporary_signer"
-  return isSomebodyElse && name ? `${kinds[kind]}: ${name}` : kinds[kind]
+  return isSomebodyElse && name
+    ? `${name} (${kinds[kind].toLowerCase()})`
+    : kinds[kind]
 }

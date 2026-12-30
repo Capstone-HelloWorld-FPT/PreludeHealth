@@ -20,6 +20,7 @@ type Ports struct {
 	ExerciseFits   ExerciseFits
 	Files          Files
 	Shifts         Shifts
+	Suggester      Suggester
 }
 
 // Group is a part of the record that a patient may open to a caregiver.

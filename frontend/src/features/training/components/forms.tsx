@@ -13,10 +13,12 @@ import {
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import {
+  RequiredNote,
   Choice,
   FormError,
   Labelled,
   TextField,
+  checkFields,
   skillLabels,
   useChange,
 } from "@/features/home"
@@ -53,13 +55,15 @@ export function FormDialog({
         </DialogHeader>
         <form
           className="space-y-4"
+          noValidate
           onSubmit={(event) => {
             event.preventDefault()
-            onSubmit()
+            if (checkFields(event.currentTarget.elements)) onSubmit()
           }}
         >
           {children}
           <FormError error={error} />
+          <RequiredNote />
           <DialogFooter>
             <Button type="submit" disabled={isDisabled}>
               {submit}
@@ -93,13 +97,19 @@ export function ReasonDialog({
       description={description}
       submit={submit}
       error={save.error}
-      isDisabled={save.isPending || !reason.trim()}
+      isDisabled={save.isPending}
       onSubmit={() =>
         save.mutate({ method: "PUT", path, body: { reason: reason.trim() } })
       }
       onClose={onClose}
     >
-      <TextField label="Lý do" value={reason} onChange={setReason} />
+      <TextField
+        label="Lý do"
+        required
+        error="Hãy nhập lý do."
+        value={reason}
+        onChange={setReason}
+      />
     </FormDialog>
   )
 }
@@ -130,7 +140,7 @@ export function ConsentDialog({
       description="Giải thích lộ trình trước, sau đó đính kèm ảnh hoặc bản quét giấy đã ký."
       submit="Lưu"
       error={upload.error ?? save.error}
-      isDisabled={upload.isPending || save.isPending || !file}
+      isDisabled={upload.isPending || save.isPending}
       onSubmit={() => {
         if (!file) return
         upload.mutate(file, {
@@ -160,9 +170,11 @@ export function ConsentDialog({
         label="Giấy đã ký"
         htmlFor={`${id}-file`}
         hint="PDF, JPEG hoặc PNG, tối đa 10 MB."
+        error="Hãy chọn ảnh hoặc bản quét giấy đã ký."
       >
         <Input
           id={`${id}-file`}
+          required
           type="file"
           accept="application/pdf,image/jpeg,image/png"
           onChange={(event) => setFile(event.target.files?.[0] ?? null)}
@@ -174,20 +186,17 @@ export function ConsentDialog({
 
 export function OrderDialog({
   episodeId,
+  kind,
   hasRoadmap,
-  startsWithAssessment,
   onClose,
 }: {
   episodeId: string
+  kind: "therapy" | "assessment"
   hasRoadmap: boolean
-  startsWithAssessment: boolean
   onClose: () => void
 }) {
   const id = useId()
   const [clientKey] = useState(() => crypto.randomUUID())
-  const [kind, setKind] = useState<"therapy" | "assessment">(
-    hasRoadmap && !startsWithAssessment ? "therapy" : "assessment"
-  )
   const isTherapy = kind === "therapy"
   const [skill, setSkill] = useState<Skill>("physical")
   const [count, setCount] = useState("10")
@@ -220,16 +229,8 @@ export function OrderDialog({
       }
       onClose={onClose}
     >
-      {hasRoadmap && (
-        <Choice
-          label="Loại"
-          options={{ therapy: "Tập trị liệu", assessment: "Lượng giá" }}
-          value={kind}
-          onChange={setKind}
-        />
-      )}
       <div className="grid grid-cols-2 gap-4">
-        <Labelled label="Kỹ thuật viên" htmlFor={`${id}-skill`}>
+        <Labelled label="Chuyên môn của kỹ thuật viên" htmlFor={`${id}-skill`}>
           <NativeSelect
             id={`${id}-skill`}
             className="w-full"
@@ -246,7 +247,11 @@ export function OrderDialog({
           </NativeSelect>
         </Labelled>
         {isTherapy && (
-          <Labelled label="Số buổi tập" htmlFor={`${id}-count`}>
+          <Labelled
+            label="Số buổi tập"
+            htmlFor={`${id}-count`}
+            error="Hãy nhập số buổi từ 1 đến 100."
+          >
             <Input
               id={`${id}-count`}
               type="number"

@@ -28,7 +28,10 @@ type OrderDTO struct {
 	PreferredTherapist *care.AccountRef `json:"preferred_therapist"`
 	Status             string           `json:"status" enum:"waiting,assigned,completed,cancelled"`
 	Therapist          *care.AccountRef `json:"therapist" doc:"Responsible now, or when the order ended"`
+	Doctor             care.AccountRef  `json:"doctor" doc:"Who gave the order"`
 	CreatedAt          time.Time        `json:"created_at"`
+	AssignedAt         *time.Time       `json:"assigned_at" doc:"When the therapist above was given the order"`
+	EndedAt            *time.Time       `json:"ended_at" doc:"When it was completed or cancelled"`
 }
 
 func withOrderPatient(q *ent.TherapyOrderQuery) *ent.TherapyOrderQuery {
@@ -38,6 +41,7 @@ func withOrderPatient(q *ent.TherapyOrderQuery) *ent.TherapyOrderQuery {
 // toOrderDTOs needs the episodes and patients loaded.
 func (f *Feature) toOrderDTOs(ctx context.Context, orders []*ent.TherapyOrder) ([]OrderDTO, error) {
 	therapists := make([]*int64, len(orders))
+	assignedAt := make([]*time.Time, len(orders))
 	var accounts []int64
 	for i, order := range orders {
 		a, err := f.assignmentOf(ctx, order)
@@ -45,9 +49,9 @@ func (f *Feature) toOrderDTOs(ctx context.Context, orders []*ent.TherapyOrder) (
 			return nil, err
 		}
 		if a != nil {
-			therapists[i] = a.TherapistID
+			therapists[i], assignedAt[i] = a.TherapistID, &a.StartedAt
 		}
-		accounts = append(accounts, care.Or0(therapists[i]), care.Or0(order.PreferredTherapistID))
+		accounts = append(accounts, care.Or0(therapists[i]), care.Or0(order.PreferredTherapistID), order.DoctorID)
 	}
 	people, err := care.LoadPeople(ctx, f.DB, accounts, nil)
 	out := make([]OrderDTO, len(orders))
@@ -56,7 +60,7 @@ func (f *Feature) toOrderDTOs(ctx context.Context, orders []*ent.TherapyOrder) (
 			ID: order.ID, EpisodeID: order.EpisodeID, Patient: care.ToPatientRef(order.Edges.Episode.Edges.Patient),
 			Kind: string(order.Kind), Skill: string(order.Skill), SessionCount: order.SessionCount, Status: string(order.Status),
 			PreferredTherapist: people.Optional(order.PreferredTherapistID), Therapist: people.Optional(therapists[i]),
-			CreatedAt: order.CreatedAt,
+			Doctor: people.Account(order.DoctorID), CreatedAt: order.CreatedAt, AssignedAt: assignedAt[i], EndedAt: order.EndedAt,
 		}
 	}
 	return out, err

@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dialog"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import {
+  RequiredNote,
   Fact,
   FormError,
   Group,
@@ -29,11 +30,13 @@ import {
   Labelled,
   Loaded,
   TextField,
+  checkFields,
   closeReasonLabels,
   errorMessage,
   formatBirthDate,
   formatMoment,
   useChange,
+  titled,
 } from "@/features/home"
 import type { CloseReason, Closure as ClosureData } from "@/features/home"
 import type { Patient } from "@/features/patients"
@@ -167,7 +170,7 @@ export function EndTreatment({
           </AlertDialogHeader>
           <FormError error={stay.error} />
           <AlertDialogFooter>
-            <AlertDialogCancel>Hủy</AlertDialogCancel>
+            <AlertDialogCancel>Quay lại</AlertDialogCancel>
             <Button
               disabled={stay.isPending}
               onClick={() =>
@@ -225,8 +228,10 @@ function CloseDialog({
         </DialogHeader>
         <form
           className="space-y-4"
+          noValidate
           onSubmit={(event) => {
             event.preventDefault()
+            if (!checkFields(event.currentTarget.elements)) return
             save.mutate({
               method: "PUT",
               path: `/api/episodes/${episodeId}/closure`,
@@ -261,15 +266,18 @@ function CloseDialog({
           <TextField
             label="Tổng kết"
             hint="Kết quả đã đạt được và bước tiếp theo."
+            required
+            error="Hãy nhập tổng kết."
             value={summary}
             onChange={setSummary}
           />
           <FormError error={save.error} />
+          <RequiredNote />
           <DialogFooter>
             <Button
               type="submit"
               variant="destructive"
-              disabled={save.isPending || !summary.trim()}
+              disabled={save.isPending}
             >
               {isWaiting ? "Đề nghị đóng" : "Đóng đợt điều trị"}
             </Button>
@@ -294,7 +302,7 @@ export function Closure({ episodeId }: { episodeId: string }) {
               </Fact>
               <Fact label="Lý do">{closeReasonLabels[ended.reason]}</Fact>
               <Fact label="Người thực hiện">
-                {ended.requested_by.full_name}
+                {titled(ended.requested_by.full_name, "doctor")}
               </Fact>
               <div className="sm:col-span-3">
                 <Fact label="Tổng kết">{ended.summary}</Fact>

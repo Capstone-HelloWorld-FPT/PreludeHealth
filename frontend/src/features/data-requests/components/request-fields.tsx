@@ -29,13 +29,18 @@ export function useRequestFields(
     const parts = partsOf(subject)
     const aboutThisSubject = about && about in parts ? about : null
     return {
+      chosen: { kind: kind || null, about: aboutThisSubject },
       body:
         kind && aboutThisSubject && details.trim()
           ? { subject, kind, about: aboutThisSubject, details }
           : null,
       fields: (
         <>
-          <Labelled label="Yêu cầu" htmlFor={kindId}>
+          <Labelled
+            label="Cần phòng khám làm gì"
+            htmlFor={kindId}
+            error="Hãy chọn loại yêu cầu."
+          >
             <NativeSelect
               id={kindId}
               required
@@ -56,8 +61,10 @@ export function useRequestFields(
             </NativeSelect>
           </Labelled>
           <Choice
-            label="Phần dữ liệu"
+            label="Yêu cầu về phần dữ liệu nào"
             required
+            name="about"
+            error="Hãy chọn một phần dữ liệu."
             options={parts}
             value={aboutThisSubject}
             onChange={setAbout}
@@ -65,6 +72,7 @@ export function useRequestFields(
           <TextField
             label="Nội dung yêu cầu"
             required
+            error="Hãy nhập nội dung yêu cầu."
             value={details}
             onChange={setDetails}
           />

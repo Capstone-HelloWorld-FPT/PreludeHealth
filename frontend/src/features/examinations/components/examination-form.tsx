@@ -7,11 +7,15 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import {
+  RequiredNote,
+  BackButton,
   Choice,
+  FieldCheck,
   FormError,
   Labelled,
   TextField,
   addDays,
+  checkFields,
   clinicToday,
   dayOf,
   formatTime,
@@ -37,6 +41,11 @@ type SaveOptions = { isToAssess?: boolean; isDiagnosisOnly?: boolean }
 
 const DAY = 24 * 60 * 60 * 1000
 const yesNo: Record<Answer, string> = { yes: "Có", no: "Không" }
+
+function clinicNow() {
+  const now = new Date().toISOString()
+  return `${dayOf(now)}T${formatTime(now)}`
+}
 
 /**
  * A new examination. What rarely changes is filled in from the last one; what a
@@ -109,13 +118,13 @@ export function ExaminationForm({
   })
   const upload = useUploadDischargePaper()
   const isPending = upload.isPending || save.isPending || saveToAssess.isPending
-  const [lacksDiagnosis, setLacksDiagnosis] = useState(false)
 
   const isStroke = stroke === "yes"
   const onsetDay = text.onset.slice(0, 10)
   const onset = isHourUnknown ? onsetDay && `${onsetDay}T00:00` : text.onset
   const onsetAt = onset.includes("T") ? toInstant(onset) : undefined
   const [openedAt] = useState(() => Date.now())
+  const [latestOnset, setLatestOnset] = useState(clinicNow)
   const mayBeFresh = isHourUnknown
     ? onsetDay >= addDays(clinicToday(), -1)
     : onsetAt !== undefined && openedAt - Date.parse(onsetAt) < DAY
@@ -194,31 +203,50 @@ export function ExaminationForm({
   }
 
   function saveAndAssess(form: HTMLFormElement) {
-    setLacksDiagnosis(false)
-    const mayBeginOnly = !last && !form.checkValidity()
-    if (!mayBeginOnly) {
-      if (form.reportValidity()) submit({ isToAssess: true })
+    const fields = [...form.elements]
+    const isComplete = fields.every(
+      (element) => (element as HTMLInputElement).validity.valid
+    )
+    if (last || isComplete) {
+      if (checkFields(fields)) submit({ isToAssess: true })
       return
     }
-    if (text.diagnosis.trim() && newStroke) {
+    const needed = fields.filter((element) => {
+      const { name, validity } = element as HTMLInputElement
+      const isSentWrong = !validity.valid && !validity.valueMissing
+      return name === "diagnosis" || name === "new-stroke" || isSentWrong
+    })
+    if (checkFields(needed)) {
       submit({ isToAssess: true, isDiagnosisOnly: true })
-    } else {
-      setLacksDiagnosis(true)
     }
   }
 
   return (
     <form
       aria-label="Lần khám mới"
+      noValidate
       onSubmit={(event) => {
         event.preventDefault()
-        submit()
+        if (checkFields(event.currentTarget.elements)) submit()
       }}
     >
+      <div className="mt-4 px-3">
+        <BackButton onBack={onCancel} />
+      </div>
       <Section title="Chẩn đoán">
         <div className="px-3 py-1.5">
-          <Labelled label="Chẩn đoán" htmlFor={`${id}-diagnosis`}>
-            <Input {...field("diagnosis")} required maxLength={2000} />
+          <Labelled
+            label="Chẩn đoán"
+            htmlFor={`${id}-diagnosis`}
+            error="Hãy nhập chẩn đoán."
+          >
+            <Input
+              {...field("diagnosis")}
+              name="diagnosis"
+              required
+              pattern=".*\S.*"
+              maxLength={2000}
+            />
           </Labelled>
         </div>
         <Choice
@@ -232,6 +260,7 @@ export function ExaminationForm({
             <Choice
               label="Loại"
               required
+              error="Hãy chọn loại đột quỵ."
               options={strokeTypeLabels}
               value={type}
               onChange={setType}
@@ -239,11 +268,19 @@ export function ExaminationForm({
             <Choice
               label="Bên bị ảnh hưởng"
               required
+              error="Hãy chọn bên bị ảnh hưởng."
               options={sideLabels}
               value={side}
               onChange={setSide}
             />
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-1.5 text-sm">
+            <FieldCheck
+              error={
+                isHourUnknown
+                  ? "Hãy nhập thời điểm khởi phát, không muộn hơn hôm nay."
+                  : "Hãy nhập thời điểm khởi phát, không muộn hơn lúc này."
+              }
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-1.5 text-sm"
+            >
               <label htmlFor={`${id}-onset`}>Thời điểm khởi phát</label>
               <span className="flex flex-wrap items-center gap-4">
                 <label className="flex cursor-pointer items-center gap-2 text-muted-foreground">
@@ -272,14 +309,18 @@ export function ExaminationForm({
                 ) : (
                   <Input
                     {...field("onset")}
+                    onChange={(event) => {
+                      setLatestOnset(clinicNow())
+                      field("onset").onChange(event)
+                    }}
                     type="datetime-local"
                     required
-                    max={`${clinicToday()}T23:59`}
+                    max={latestOnset}
                     className="w-52"
                   />
                 )}
               </span>
-            </div>
+            </FieldCheck>
             <TimeStageFields
               override={timeStage}
               reason={text.timeStageReason}
@@ -293,7 +334,9 @@ export function ExaminationForm({
         )}
         <Choice
           label="Có nghi đột quỵ mới không?"
+          name="new-stroke"
           required
+          error="Hãy chọn Có hoặc Không."
           options={yesNo}
           value={newStroke}
           onChange={setNewStroke}
@@ -327,6 +370,7 @@ export function ExaminationForm({
                 : undefined
             }
             required
+            error="Hãy chọn giai đoạn lâm sàng."
             options={stageLabels}
             value={stage}
             onChange={setStage}
@@ -335,6 +379,7 @@ export function ExaminationForm({
             <TextField
               label="Lý do chọn giai đoạn"
               required
+              error="Hãy ghi lý do chọn giai đoạn."
               hint={
                 isMain
                   ? undefined
@@ -356,13 +401,25 @@ export function ExaminationForm({
 
       <Section title="Thang điểm">
         <div className="grid grid-cols-2 gap-4 px-3 py-1.5 sm:grid-cols-4">
-          <Labelled label="NIHSS, 0–42" htmlFor={`${id}-nihss`}>
+          <Labelled
+            label="NIHSS, 0–42"
+            htmlFor={`${id}-nihss`}
+            error="Hãy nhập số từ 0 đến 42."
+          >
             <Input {...field("nihss")} type="number" min={0} max={42} />
           </Labelled>
-          <Labelled label="mRS, 0–6" htmlFor={`${id}-mrs`}>
+          <Labelled
+            label="mRS, 0–6"
+            htmlFor={`${id}-mrs`}
+            error="Hãy nhập số từ 0 đến 6."
+          >
             <Input {...field("mrs")} type="number" min={0} max={6} />
           </Labelled>
-          <Labelled label="Barthel, 0–100" htmlFor={`${id}-barthel`}>
+          <Labelled
+            label="Barthel, 0–100"
+            htmlFor={`${id}-barthel`}
+            error="Hãy nhập Barthel từ 0 đến 100, chia hết cho 5."
+          >
             <Input
               {...field("barthel")}
               type="number"
@@ -372,7 +429,11 @@ export function ExaminationForm({
               required={text.fim !== ""}
             />
           </Labelled>
-          <Labelled label="FIM, 18–126" htmlFor={`${id}-fim`}>
+          <Labelled
+            label="FIM, 18–126"
+            htmlFor={`${id}-fim`}
+            error="Hãy nhập số từ 18 đến 126."
+          >
             <Input {...field("fim")} type="number" min={18} max={126} />
           </Labelled>
         </div>
@@ -386,16 +447,8 @@ export function ExaminationForm({
 
       <div className="mt-6 space-y-4 px-3">
         <FormError error={upload.error ?? save.error ?? saveToAssess.error} />
-        {lacksDiagnosis && (
-          <p role="alert" className="text-sm text-destructive">
-            Hãy nhập chẩn đoán và trả lời có nghi đột quỵ mới không, rồi chỉ
-            định lượng giá.
-          </p>
-        )}
+        <RequiredNote />
         <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="outline" onClick={onCancel}>
-            Hủy
-          </Button>
           {onSavedToAssess && (
             // Not a submit button: the first one of a form is what the Enter key presses.
             <Button

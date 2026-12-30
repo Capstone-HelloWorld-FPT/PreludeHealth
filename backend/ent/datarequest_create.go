@@ -214,6 +214,20 @@ func (_c *DataRequestCreate) SetNillableExtensionToldVia(v *datarequest.Extensio
 	return _c
 }
 
+// SetExtendedAt sets the "extended_at" field.
+func (_c *DataRequestCreate) SetExtendedAt(v time.Time) *DataRequestCreate {
+	_c.mutation.SetExtendedAt(v)
+	return _c
+}
+
+// SetNillableExtendedAt sets the "extended_at" field if the given value is not nil.
+func (_c *DataRequestCreate) SetNillableExtendedAt(v *time.Time) *DataRequestCreate {
+	if v != nil {
+		_c.SetExtendedAt(*v)
+	}
+	return _c
+}
+
 // SetStatus sets the "status" field.
 func (_c *DataRequestCreate) SetStatus(v datarequest.Status) *DataRequestCreate {
 	_c.mutation.SetStatus(v)
@@ -244,6 +258,20 @@ func (_c *DataRequestCreate) SetHandlerReason(v string) *DataRequestCreate {
 func (_c *DataRequestCreate) SetNillableHandlerReason(v *string) *DataRequestCreate {
 	if v != nil {
 		_c.SetHandlerReason(*v)
+	}
+	return _c
+}
+
+// SetIsHandlerReasonShared sets the "is_handler_reason_shared" field.
+func (_c *DataRequestCreate) SetIsHandlerReasonShared(v bool) *DataRequestCreate {
+	_c.mutation.SetIsHandlerReasonShared(v)
+	return _c
+}
+
+// SetNillableIsHandlerReasonShared sets the "is_handler_reason_shared" field if the given value is not nil.
+func (_c *DataRequestCreate) SetNillableIsHandlerReasonShared(v *bool) *DataRequestCreate {
+	if v != nil {
+		_c.SetIsHandlerReasonShared(*v)
 	}
 	return _c
 }
@@ -625,6 +653,10 @@ func (_c *DataRequestCreate) defaults() {
 		v := datarequest.DefaultStatus
 		_c.mutation.SetStatus(v)
 	}
+	if _, ok := _c.mutation.IsHandlerReasonShared(); !ok {
+		v := datarequest.DefaultIsHandlerReasonShared
+		_c.mutation.SetIsHandlerReasonShared(v)
+	}
 	if _, ok := _c.mutation.AckRemindersSent(); !ok {
 		v := datarequest.DefaultAckRemindersSent
 		_c.mutation.SetAckRemindersSent(v)
@@ -731,6 +763,9 @@ func (_c *DataRequestCreate) check() error {
 		if err := datarequest.HandlerValidator(v); err != nil {
 			return &ValidationError{Name: "handler", err: fmt.Errorf(`ent: validator failed for field "DataRequest.handler": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.IsHandlerReasonShared(); !ok {
+		return &ValidationError{Name: "is_handler_reason_shared", err: errors.New(`ent: missing required field "DataRequest.is_handler_reason_shared"`)}
 	}
 	if v, ok := _c.mutation.AcknowledgedVia(); ok {
 		if err := datarequest.AcknowledgedViaValidator(v); err != nil {
@@ -858,6 +893,10 @@ func (_c *DataRequestCreate) createSpec() (*DataRequest, *sqlgraph.CreateSpec) {
 		_spec.SetField(datarequest.FieldExtensionToldVia, field.TypeEnum, value)
 		_node.ExtensionToldVia = &value
 	}
+	if value, ok := _c.mutation.ExtendedAt(); ok {
+		_spec.SetField(datarequest.FieldExtendedAt, field.TypeTime, value)
+		_node.ExtendedAt = &value
+	}
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(datarequest.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
@@ -869,6 +908,10 @@ func (_c *DataRequestCreate) createSpec() (*DataRequest, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.HandlerReason(); ok {
 		_spec.SetField(datarequest.FieldHandlerReason, field.TypeString, value)
 		_node.HandlerReason = &value
+	}
+	if value, ok := _c.mutation.IsHandlerReasonShared(); ok {
+		_spec.SetField(datarequest.FieldIsHandlerReasonShared, field.TypeBool, value)
+		_node.IsHandlerReasonShared = value
 	}
 	if value, ok := _c.mutation.HandlerChangedAt(); ok {
 		_spec.SetField(datarequest.FieldHandlerChangedAt, field.TypeTime, value)
@@ -1380,6 +1423,24 @@ func (u *DataRequestUpsert) ClearExtensionToldVia() *DataRequestUpsert {
 	return u
 }
 
+// SetExtendedAt sets the "extended_at" field.
+func (u *DataRequestUpsert) SetExtendedAt(v time.Time) *DataRequestUpsert {
+	u.Set(datarequest.FieldExtendedAt, v)
+	return u
+}
+
+// UpdateExtendedAt sets the "extended_at" field to the value that was provided on create.
+func (u *DataRequestUpsert) UpdateExtendedAt() *DataRequestUpsert {
+	u.SetExcluded(datarequest.FieldExtendedAt)
+	return u
+}
+
+// ClearExtendedAt clears the value of the "extended_at" field.
+func (u *DataRequestUpsert) ClearExtendedAt() *DataRequestUpsert {
+	u.SetNull(datarequest.FieldExtendedAt)
+	return u
+}
+
 // SetStatus sets the "status" field.
 func (u *DataRequestUpsert) SetStatus(v datarequest.Status) *DataRequestUpsert {
 	u.Set(datarequest.FieldStatus, v)
@@ -1419,6 +1480,18 @@ func (u *DataRequestUpsert) UpdateHandlerReason() *DataRequestUpsert {
 // ClearHandlerReason clears the value of the "handler_reason" field.
 func (u *DataRequestUpsert) ClearHandlerReason() *DataRequestUpsert {
 	u.SetNull(datarequest.FieldHandlerReason)
+	return u
+}
+
+// SetIsHandlerReasonShared sets the "is_handler_reason_shared" field.
+func (u *DataRequestUpsert) SetIsHandlerReasonShared(v bool) *DataRequestUpsert {
+	u.Set(datarequest.FieldIsHandlerReasonShared, v)
+	return u
+}
+
+// UpdateIsHandlerReasonShared sets the "is_handler_reason_shared" field to the value that was provided on create.
+func (u *DataRequestUpsert) UpdateIsHandlerReasonShared() *DataRequestUpsert {
+	u.SetExcluded(datarequest.FieldIsHandlerReasonShared)
 	return u
 }
 
@@ -2070,6 +2143,27 @@ func (u *DataRequestUpsertOne) ClearExtensionToldVia() *DataRequestUpsertOne {
 	})
 }
 
+// SetExtendedAt sets the "extended_at" field.
+func (u *DataRequestUpsertOne) SetExtendedAt(v time.Time) *DataRequestUpsertOne {
+	return u.Update(func(s *DataRequestUpsert) {
+		s.SetExtendedAt(v)
+	})
+}
+
+// UpdateExtendedAt sets the "extended_at" field to the value that was provided on create.
+func (u *DataRequestUpsertOne) UpdateExtendedAt() *DataRequestUpsertOne {
+	return u.Update(func(s *DataRequestUpsert) {
+		s.UpdateExtendedAt()
+	})
+}
+
+// ClearExtendedAt clears the value of the "extended_at" field.
+func (u *DataRequestUpsertOne) ClearExtendedAt() *DataRequestUpsertOne {
+	return u.Update(func(s *DataRequestUpsert) {
+		s.ClearExtendedAt()
+	})
+}
+
 // SetStatus sets the "status" field.
 func (u *DataRequestUpsertOne) SetStatus(v datarequest.Status) *DataRequestUpsertOne {
 	return u.Update(func(s *DataRequestUpsert) {
@@ -2116,6 +2210,20 @@ func (u *DataRequestUpsertOne) UpdateHandlerReason() *DataRequestUpsertOne {
 func (u *DataRequestUpsertOne) ClearHandlerReason() *DataRequestUpsertOne {
 	return u.Update(func(s *DataRequestUpsert) {
 		s.ClearHandlerReason()
+	})
+}
+
+// SetIsHandlerReasonShared sets the "is_handler_reason_shared" field.
+func (u *DataRequestUpsertOne) SetIsHandlerReasonShared(v bool) *DataRequestUpsertOne {
+	return u.Update(func(s *DataRequestUpsert) {
+		s.SetIsHandlerReasonShared(v)
+	})
+}
+
+// UpdateIsHandlerReasonShared sets the "is_handler_reason_shared" field to the value that was provided on create.
+func (u *DataRequestUpsertOne) UpdateIsHandlerReasonShared() *DataRequestUpsertOne {
+	return u.Update(func(s *DataRequestUpsert) {
+		s.UpdateIsHandlerReasonShared()
 	})
 }
 
@@ -2981,6 +3089,27 @@ func (u *DataRequestUpsertBulk) ClearExtensionToldVia() *DataRequestUpsertBulk {
 	})
 }
 
+// SetExtendedAt sets the "extended_at" field.
+func (u *DataRequestUpsertBulk) SetExtendedAt(v time.Time) *DataRequestUpsertBulk {
+	return u.Update(func(s *DataRequestUpsert) {
+		s.SetExtendedAt(v)
+	})
+}
+
+// UpdateExtendedAt sets the "extended_at" field to the value that was provided on create.
+func (u *DataRequestUpsertBulk) UpdateExtendedAt() *DataRequestUpsertBulk {
+	return u.Update(func(s *DataRequestUpsert) {
+		s.UpdateExtendedAt()
+	})
+}
+
+// ClearExtendedAt clears the value of the "extended_at" field.
+func (u *DataRequestUpsertBulk) ClearExtendedAt() *DataRequestUpsertBulk {
+	return u.Update(func(s *DataRequestUpsert) {
+		s.ClearExtendedAt()
+	})
+}
+
 // SetStatus sets the "status" field.
 func (u *DataRequestUpsertBulk) SetStatus(v datarequest.Status) *DataRequestUpsertBulk {
 	return u.Update(func(s *DataRequestUpsert) {
@@ -3027,6 +3156,20 @@ func (u *DataRequestUpsertBulk) UpdateHandlerReason() *DataRequestUpsertBulk {
 func (u *DataRequestUpsertBulk) ClearHandlerReason() *DataRequestUpsertBulk {
 	return u.Update(func(s *DataRequestUpsert) {
 		s.ClearHandlerReason()
+	})
+}
+
+// SetIsHandlerReasonShared sets the "is_handler_reason_shared" field.
+func (u *DataRequestUpsertBulk) SetIsHandlerReasonShared(v bool) *DataRequestUpsertBulk {
+	return u.Update(func(s *DataRequestUpsert) {
+		s.SetIsHandlerReasonShared(v)
+	})
+}
+
+// UpdateIsHandlerReasonShared sets the "is_handler_reason_shared" field to the value that was provided on create.
+func (u *DataRequestUpsertBulk) UpdateIsHandlerReasonShared() *DataRequestUpsertBulk {
+	return u.Update(func(s *DataRequestUpsert) {
+		s.UpdateIsHandlerReasonShared()
 	})
 }
 

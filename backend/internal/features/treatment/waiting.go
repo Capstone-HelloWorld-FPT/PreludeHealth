@@ -18,6 +18,7 @@ type WaitingDraftDTO struct {
 	ID        uuid.UUID       `json:"id"`
 	Patient   care.PatientRef `json:"patient"`
 	VersionNo int             `json:"version_no"`
+	Name      *string         `json:"name,omitempty"`
 	CreatedAt time.Time       `json:"created_at"`
 }
 
@@ -74,7 +75,7 @@ func (f *Feature) waitingDecisions(ctx context.Context, acc *ent.Account, _ *str
 	}
 	for i, draft := range drafts {
 		out.RoadmapDrafts[i] = WaitingDraftDTO{
-			draft.ID, care.ToPatientRef(draft.Edges.Episode.Edges.Patient), draft.VersionNo, draft.CreatedAt,
+			draft.ID, care.ToPatientRef(draft.Edges.Episode.Edges.Patient), draft.VersionNo, draft.Name, draft.CreatedAt,
 		}
 	}
 	for _, stage := range stages {

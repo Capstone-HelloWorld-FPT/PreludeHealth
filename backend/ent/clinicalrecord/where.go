@@ -146,6 +146,11 @@ func RecordedAt(v time.Time) predicate.ClinicalRecord {
 	return predicate.ClinicalRecord(sql.FieldEQ(FieldRecordedAt, v))
 }
 
+// IsViewTracked applies equality check predicate on the "is_view_tracked" field. It's identical to IsViewTrackedEQ.
+func IsViewTracked(v bool) predicate.ClinicalRecord {
+	return predicate.ClinicalRecord(sql.FieldEQ(FieldIsViewTracked, v))
+}
+
 // EpisodeIDEQ applies the EQ predicate on the "episode_id" field.
 func EpisodeIDEQ(v uuid.UUID) predicate.ClinicalRecord {
 	return predicate.ClinicalRecord(sql.FieldEQ(FieldEpisodeID, v))
@@ -929,6 +934,16 @@ func RecordedAtLT(v time.Time) predicate.ClinicalRecord {
 // RecordedAtLTE applies the LTE predicate on the "recorded_at" field.
 func RecordedAtLTE(v time.Time) predicate.ClinicalRecord {
 	return predicate.ClinicalRecord(sql.FieldLTE(FieldRecordedAt, v))
+}
+
+// IsViewTrackedEQ applies the EQ predicate on the "is_view_tracked" field.
+func IsViewTrackedEQ(v bool) predicate.ClinicalRecord {
+	return predicate.ClinicalRecord(sql.FieldEQ(FieldIsViewTracked, v))
+}
+
+// IsViewTrackedNEQ applies the NEQ predicate on the "is_view_tracked" field.
+func IsViewTrackedNEQ(v bool) predicate.ClinicalRecord {
+	return predicate.ClinicalRecord(sql.FieldNEQ(FieldIsViewTracked, v))
 }
 
 // HasEpisode applies the HasEdge predicate on the "episode" edge.

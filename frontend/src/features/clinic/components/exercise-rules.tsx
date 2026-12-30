@@ -8,6 +8,7 @@ import {
   GroupNote,
   Loaded,
   formatMoment,
+  titled,
   limbLabels,
   useChange,
 } from "@/features/home"
@@ -19,7 +20,7 @@ export function ExerciseCatalogue() {
   const exercises = useQuery(clinicQueries.exercises())
   return (
     <Group
-      title="Bài tập"
+      title="Duyệt bài tập bác sĩ được dùng"
       count={exercises.data?.filter((it) => it.is_active).length}
     >
       <GroupNote>
@@ -55,6 +56,7 @@ function stateOf(exercise: Exercise) {
 function ExerciseRules({ exercise }: { exercise: Exercise }) {
   const review = useChange({ success: "Đã lưu." })
   const { is_active: isActive, reviewed_by, reviewed_at } = exercise
+  const { reviewed_by_title: reviewerTitle } = exercise
   const state = stateOf(exercise)
 
   const decide = (body: { approved: boolean; rules_version?: number }) =>
@@ -95,12 +97,12 @@ function ExerciseRules({ exercise }: { exercise: Exercise }) {
             {cell(exercise.cautions, "cautions")}
           </Fact>
           {exercise.prerequisites.length > 0 && (
-            <Fact label="Phải có trước">
+            <Fact label="Điều kiện cần có trước khi tập">
               {exercise.prerequisites.map((it) => it.name).join("\n")}
             </Fact>
           )}
           {exercise.body_regions.length > 0 && (
-            <Fact label="Xét riêng từng vùng">
+            <Fact label="Xét riêng từng vùng cơ thể">
               {exercise.body_regions
                 .map((region) => limbLabels[region])
                 .join(", ")}
@@ -112,7 +114,8 @@ function ExerciseRules({ exercise }: { exercise: Exercise }) {
           )}
           {reviewed_by && reviewed_at && (
             <Fact label="Người quyết định">
-              {reviewed_by.full_name}, {formatMoment(reviewed_at)}
+              {titled(reviewed_by.full_name, reviewerTitle)},{" "}
+              {formatMoment(reviewed_at)}
             </Fact>
           )}
         </dl>

@@ -1,4 +1,4 @@
-import { useId, useState } from "react"
+import { useId, useRef, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { ExpiredSource } from "@/components/expired-source"
@@ -6,10 +6,14 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import {
+  RequiredNote,
+  AiSuggestion,
   FormError,
   GroupNote,
   Labelled,
   Loaded,
+  StillMissing,
+  checkFields,
   TextField,
   useChange,
 } from "@/features/home"
@@ -54,7 +58,7 @@ const toEntry = (
   safetyNote: item?.safety_note ?? "",
   isSelfChecked: item?.is_self_checked ?? false,
   isHome: item?.is_home ?? false,
-  days: item?.home_days.length ? item.home_days : [1, 2, 3, 4, 5, 6, 7],
+  days: item?.is_home ? item.home_days : [1, 2, 3, 4, 5, 6, 7],
   times: String(item?.home_times_per_day ?? 2),
   support: item?.home_support ?? "",
   stopWhen: item?.home_stop_when ?? "",
@@ -91,6 +95,7 @@ function wayToSettle(
 export function DraftForm(props: {
   episodeId: string
   draftId?: string
+  name?: string
   last: Array<RoadmapItem>
   onClose: () => void
   onExamine?: () => void
@@ -160,12 +165,14 @@ export function DraftForm(props: {
 function Exercises({
   episodeId,
   draftId,
+  name: savedName,
   last,
   options,
   onClose,
 }: {
   episodeId: string
   draftId?: string
+  name?: string
   last: Array<RoadmapItem>
   options: Array<ExerciseOption>
   onClose: () => void
@@ -189,6 +196,8 @@ function Exercises({
       isSelfChecked: draftId !== undefined && item.is_self_checked,
     }))
   )
+  const [name, setName] = useState(savedName ?? "")
+  const nameId = useId()
   const [searched, setSearched] = useState<Array<string>>([])
   const sources = useQuery({
     ...trainingQueries.sources(episodeId, searched),
@@ -203,17 +212,32 @@ function Exercises({
       onClose()
     },
   })
+  const [askKey] = useState(() => crypto.randomUUID())
+  const hasEdited = useRef(false)
+  const ask = useChange({
+    success: "AI đã soạn bản nháp.",
+    onDone: async () => {
+      const { queryKey } = trainingQueries.versions(episodeId)
+      await queryClient.invalidateQueries({ queryKey })
+    },
+  })
   const groups = [...new Set(options.map((option) => option.group))]
+  const edit = (next: Array<Entry>) => {
+    hasEdited.current = true
+    setEntries(next)
+  }
   const change = (key: string, part: Partial<Entry>) =>
-    setEntries(
+    edit(
       entries.map((it) => (exerciseKey(it) === key ? { ...it, ...part } : it))
     )
 
   return (
     <form
       aria-label="Bản nháp lộ trình"
+      noValidate
       onSubmit={(event) => {
         event.preventDefault()
+        if (!checkFields(event.currentTarget.elements)) return
         const items = entries.map((it) => ({
           technique_id: it.technique_id,
           body_region: it.body_region || undefined,
@@ -236,21 +260,73 @@ function Exercises({
             ? {
                 method: "PUT",
                 path: `/api/roadmap-versions/${draftId}/items`,
-                body: { items },
+                body: { name, items },
               }
             : {
                 method: "POST",
                 path: `/api/episodes/${episodeId}/roadmap-drafts`,
-                body: { client_key: clientKey, items },
+                body: { client_key: clientKey, name, items },
               }
         )
       }}
     >
+      {ask.isSuccess ? (
+        <GroupNote
+          action={
+            <Button size="sm" onClick={onClose}>
+              Xem bản nháp của AI
+            </Button>
+          }
+        >
+          AI đã soạn xong một bản nháp. Lưu bản nháp ở đây sẽ thay bản đó.
+        </GroupNote>
+      ) : (
+        !draftId && (
+          <GroupNote
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={ask.isPending}
+                onClick={() =>
+                  ask.mutate(
+                    {
+                      method: "POST",
+                      path: `/api/episodes/${episodeId}/roadmap-suggestions`,
+                      body: { client_key: askKey },
+                    },
+                    {
+                      onSuccess: () => {
+                        if (!hasEdited.current) onClose()
+                      },
+                    }
+                  )
+                }
+              >
+                {ask.isPending ? "AI đang soạn…" : "Nhờ AI gợi ý"}
+              </Button>
+            }
+          >
+            {ask.isPending
+              ? "Chờ tối đa 45 giây. Bạn vẫn lập tay được ở dưới."
+              : "AI chọn bài trong nhóm Phù hợp. Liều lượng vẫn do bạn ghi."}
+          </GroupNote>
+        )
+      )}
+      <div className="px-3">
+        <FormError error={ask.error} />
+      </div>
       {withoutLimb.map((item) => (
         <GroupNote key={item.id}>
           Hãy chọn vùng tập cho bài: {item.name}.
         </GroupNote>
       ))}
+      {entries.length === 0 && (
+        <StillMissing
+          label="Bài tập trong bản nháp"
+          error="Hãy chọn ít nhất một bài tập."
+        />
+      )}
       {groups.map((group) => (
         <details
           key={group}
@@ -270,8 +346,8 @@ function Exercises({
                 const key = exerciseKey(option)
                 const techniqueId = option.technique_id
                 const entry = entries.find((it) => exerciseKey(it) === key)
-                const known =
-                  last.find((it) => exerciseKey(it) === key)?.citations ?? []
+                const before = last.find((it) => exerciseKey(it) === key)
+                const known = before?.citations ?? []
                 const found =
                   sources.data?.find((it) => it.technique_id === techniqueId)
                     ?.citations ?? []
@@ -281,13 +357,18 @@ function Exercises({
                       option={option}
                       isChosen={entry !== undefined}
                       onChoose={(isChosen) =>
-                        setEntries(
+                        edit(
                           isChosen
                             ? [...entries, toEntry(option)]
                             : entries.filter((it) => exerciseKey(it) !== key)
                         )
                       }
                     />
+                    {entry && before?.origin === "ai" && (
+                      <div className="px-3 sm:pl-10">
+                        <AiSuggestion reason={before.ai_reason} />
+                      </div>
+                    )}
                     {entry && (
                       <EntryFields
                         entry={entry}
@@ -312,11 +393,26 @@ function Exercises({
           </ul>
         </details>
       ))}
+      <div className="mt-4 px-3">
+        <Labelled
+          label="Tên phiên bản"
+          htmlFor={nameId}
+          hint="Để trống thì hệ thống tự đặt tên."
+        >
+          <Input
+            id={nameId}
+            maxLength={100}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </Labelled>
+      </div>
       {entries.length > 0 && (
-        <DraftOrder chosen={entries} options={options} onChange={setEntries} />
+        <DraftOrder chosen={entries} options={options} onChange={edit} />
       )}
       <div className="mt-4 space-y-4 px-3">
         <FormError error={save.error ?? sources.error} />
+        <RequiredNote />
         <div className="flex flex-wrap justify-end gap-2">
           <Button
             variant="outline"
@@ -332,10 +428,7 @@ function Exercises({
           <Button variant="outline" onClick={onClose}>
             Hủy
           </Button>
-          <Button
-            type="submit"
-            disabled={save.isPending || entries.length === 0}
-          >
+          <Button type="submit" disabled={save.isPending}>
             Lưu bản nháp
           </Button>
         </div>
@@ -440,7 +533,11 @@ function EntryFields({
               })}
             </div>
           </fieldset>
-          <Labelled label="Số lần mỗi ngày" htmlFor={`${id}-times`}>
+          <Labelled
+            label="Số lần mỗi ngày"
+            htmlFor={`${id}-times`}
+            error="Hãy nhập số lần từ 1 đến 10."
+          >
             <Input {...text("times")} type="number" required min={1} max={10} />
           </Labelled>
           <TextField

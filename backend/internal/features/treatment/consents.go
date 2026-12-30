@@ -209,21 +209,6 @@ func setDecider(
 	return nil
 }
 
-// latestConsent is the latest decision about this version, or an earlier one it adds nothing to. Nil without any.
-func latestConsent(ctx context.Context, db *ent.Client, version *ent.RoadmapVersion) (*ent.TreatmentConsent, error) {
-	root := version.ID
-	if version.ConsentRootID != nil {
-		root = *version.ConsentRootID
-	}
-	consent, err := db.TreatmentConsent.Query().
-		Where(treatmentconsent.HasRoadmapVersionWith(roadmapversion.Or(roadmapversion.IDEQ(root), roadmapversion.ConsentRootIDEQ(root)))).
-		Order(ent.Desc(treatmentconsent.FieldDecidedAt, treatmentconsent.FieldID)).WithExplainer().First(ctx)
-	if ent.IsNotFound(err) {
-		return nil, nil
-	}
-	return consent, err
-}
-
 func (f *Feature) isInForce(ctx context.Context, db *ent.Client, patientID uuid.UUID, consent *ent.TreatmentConsent) (bool, error) {
 	if !isAgreed(consent) || consent.DeciderKind == treatmentconsent.DeciderKindPatient {
 		return isAgreed(consent), nil

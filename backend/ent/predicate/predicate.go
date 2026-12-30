@@ -63,6 +63,9 @@ type DocumentPage func(*sql.Selector)
 // EpisodeClosure is the predicate function for episodeclosure builders.
 type EpisodeClosure func(*sql.Selector)
 
+// ExaminationView is the predicate function for examinationview builders.
+type ExaminationView func(*sql.Selector)
+
 // ExerciseLock is the predicate function for exerciselock builders.
 type ExerciseLock func(*sql.Selector)
 

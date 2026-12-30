@@ -40,6 +40,20 @@ func (_c *RoadmapVersionCreate) SetVersionNo(v int) *RoadmapVersionCreate {
 	return _c
 }
 
+// SetName sets the "name" field.
+func (_c *RoadmapVersionCreate) SetName(v string) *RoadmapVersionCreate {
+	_c.mutation.SetName(v)
+	return _c
+}
+
+// SetNillableName sets the "name" field if the given value is not nil.
+func (_c *RoadmapVersionCreate) SetNillableName(v *string) *RoadmapVersionCreate {
+	if v != nil {
+		_c.SetName(*v)
+	}
+	return _c
+}
+
 // SetStatus sets the "status" field.
 func (_c *RoadmapVersionCreate) SetStatus(v roadmapversion.Status) *RoadmapVersionCreate {
 	_c.mutation.SetStatus(v)
@@ -154,6 +168,20 @@ func (_c *RoadmapVersionCreate) SetApprovedAt(v time.Time) *RoadmapVersionCreate
 func (_c *RoadmapVersionCreate) SetNillableApprovedAt(v *time.Time) *RoadmapVersionCreate {
 	if v != nil {
 		_c.SetApprovedAt(*v)
+	}
+	return _c
+}
+
+// SetClinicAskedAt sets the "clinic_asked_at" field.
+func (_c *RoadmapVersionCreate) SetClinicAskedAt(v time.Time) *RoadmapVersionCreate {
+	_c.mutation.SetClinicAskedAt(v)
+	return _c
+}
+
+// SetNillableClinicAskedAt sets the "clinic_asked_at" field if the given value is not nil.
+func (_c *RoadmapVersionCreate) SetNillableClinicAskedAt(v *time.Time) *RoadmapVersionCreate {
+	if v != nil {
+		_c.SetClinicAskedAt(*v)
 	}
 	return _c
 }
@@ -287,6 +315,12 @@ func (_c *RoadmapVersionCreate) SetNillableWaitingSince(v *time.Time) *RoadmapVe
 	if v != nil {
 		_c.SetWaitingSince(*v)
 	}
+	return _c
+}
+
+// SetDroppedSuggestions sets the "dropped_suggestions" field.
+func (_c *RoadmapVersionCreate) SetDroppedSuggestions(v []schema.DroppedSuggestion) *RoadmapVersionCreate {
+	_c.mutation.SetDroppedSuggestions(v)
 	return _c
 }
 
@@ -566,6 +600,10 @@ func (_c *RoadmapVersionCreate) createSpec() (*RoadmapVersion, *sqlgraph.CreateS
 		_spec.SetField(roadmapversion.FieldVersionNo, field.TypeInt, value)
 		_node.VersionNo = value
 	}
+	if value, ok := _c.mutation.Name(); ok {
+		_spec.SetField(roadmapversion.FieldName, field.TypeString, value)
+		_node.Name = &value
+	}
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(roadmapversion.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
@@ -581,6 +619,10 @@ func (_c *RoadmapVersionCreate) createSpec() (*RoadmapVersion, *sqlgraph.CreateS
 	if value, ok := _c.mutation.ApprovedAt(); ok {
 		_spec.SetField(roadmapversion.FieldApprovedAt, field.TypeTime, value)
 		_node.ApprovedAt = &value
+	}
+	if value, ok := _c.mutation.ClinicAskedAt(); ok {
+		_spec.SetField(roadmapversion.FieldClinicAskedAt, field.TypeTime, value)
+		_node.ClinicAskedAt = &value
 	}
 	if value, ok := _c.mutation.PausedAt(); ok {
 		_spec.SetField(roadmapversion.FieldPausedAt, field.TypeTime, value)
@@ -617,6 +659,10 @@ func (_c *RoadmapVersionCreate) createSpec() (*RoadmapVersion, *sqlgraph.CreateS
 	if value, ok := _c.mutation.WaitingSince(); ok {
 		_spec.SetField(roadmapversion.FieldWaitingSince, field.TypeTime, value)
 		_node.WaitingSince = &value
+	}
+	if value, ok := _c.mutation.DroppedSuggestions(); ok {
+		_spec.SetField(roadmapversion.FieldDroppedSuggestions, field.TypeJSON, value)
+		_node.DroppedSuggestions = value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(roadmapversion.FieldCreatedAt, field.TypeTime, value)
@@ -855,6 +901,24 @@ func (u *RoadmapVersionUpsert) AddVersionNo(v int) *RoadmapVersionUpsert {
 	return u
 }
 
+// SetName sets the "name" field.
+func (u *RoadmapVersionUpsert) SetName(v string) *RoadmapVersionUpsert {
+	u.Set(roadmapversion.FieldName, v)
+	return u
+}
+
+// UpdateName sets the "name" field to the value that was provided on create.
+func (u *RoadmapVersionUpsert) UpdateName() *RoadmapVersionUpsert {
+	u.SetExcluded(roadmapversion.FieldName)
+	return u
+}
+
+// ClearName clears the value of the "name" field.
+func (u *RoadmapVersionUpsert) ClearName() *RoadmapVersionUpsert {
+	u.SetNull(roadmapversion.FieldName)
+	return u
+}
+
 // SetStatus sets the "status" field.
 func (u *RoadmapVersionUpsert) SetStatus(v roadmapversion.Status) *RoadmapVersionUpsert {
 	u.Set(roadmapversion.FieldStatus, v)
@@ -996,6 +1060,24 @@ func (u *RoadmapVersionUpsert) UpdateApprovedAt() *RoadmapVersionUpsert {
 // ClearApprovedAt clears the value of the "approved_at" field.
 func (u *RoadmapVersionUpsert) ClearApprovedAt() *RoadmapVersionUpsert {
 	u.SetNull(roadmapversion.FieldApprovedAt)
+	return u
+}
+
+// SetClinicAskedAt sets the "clinic_asked_at" field.
+func (u *RoadmapVersionUpsert) SetClinicAskedAt(v time.Time) *RoadmapVersionUpsert {
+	u.Set(roadmapversion.FieldClinicAskedAt, v)
+	return u
+}
+
+// UpdateClinicAskedAt sets the "clinic_asked_at" field to the value that was provided on create.
+func (u *RoadmapVersionUpsert) UpdateClinicAskedAt() *RoadmapVersionUpsert {
+	u.SetExcluded(roadmapversion.FieldClinicAskedAt)
+	return u
+}
+
+// ClearClinicAskedAt clears the value of the "clinic_asked_at" field.
+func (u *RoadmapVersionUpsert) ClearClinicAskedAt() *RoadmapVersionUpsert {
+	u.SetNull(roadmapversion.FieldClinicAskedAt)
 	return u
 }
 
@@ -1179,6 +1261,24 @@ func (u *RoadmapVersionUpsert) ClearWaitingSince() *RoadmapVersionUpsert {
 	return u
 }
 
+// SetDroppedSuggestions sets the "dropped_suggestions" field.
+func (u *RoadmapVersionUpsert) SetDroppedSuggestions(v []schema.DroppedSuggestion) *RoadmapVersionUpsert {
+	u.Set(roadmapversion.FieldDroppedSuggestions, v)
+	return u
+}
+
+// UpdateDroppedSuggestions sets the "dropped_suggestions" field to the value that was provided on create.
+func (u *RoadmapVersionUpsert) UpdateDroppedSuggestions() *RoadmapVersionUpsert {
+	u.SetExcluded(roadmapversion.FieldDroppedSuggestions)
+	return u
+}
+
+// ClearDroppedSuggestions clears the value of the "dropped_suggestions" field.
+func (u *RoadmapVersionUpsert) ClearDroppedSuggestions() *RoadmapVersionUpsert {
+	u.SetNull(roadmapversion.FieldDroppedSuggestions)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -1262,6 +1362,27 @@ func (u *RoadmapVersionUpsertOne) AddVersionNo(v int) *RoadmapVersionUpsertOne {
 func (u *RoadmapVersionUpsertOne) UpdateVersionNo() *RoadmapVersionUpsertOne {
 	return u.Update(func(s *RoadmapVersionUpsert) {
 		s.UpdateVersionNo()
+	})
+}
+
+// SetName sets the "name" field.
+func (u *RoadmapVersionUpsertOne) SetName(v string) *RoadmapVersionUpsertOne {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.SetName(v)
+	})
+}
+
+// UpdateName sets the "name" field to the value that was provided on create.
+func (u *RoadmapVersionUpsertOne) UpdateName() *RoadmapVersionUpsertOne {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.UpdateName()
+	})
+}
+
+// ClearName clears the value of the "name" field.
+func (u *RoadmapVersionUpsertOne) ClearName() *RoadmapVersionUpsertOne {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.ClearName()
 	})
 }
 
@@ -1430,6 +1551,27 @@ func (u *RoadmapVersionUpsertOne) UpdateApprovedAt() *RoadmapVersionUpsertOne {
 func (u *RoadmapVersionUpsertOne) ClearApprovedAt() *RoadmapVersionUpsertOne {
 	return u.Update(func(s *RoadmapVersionUpsert) {
 		s.ClearApprovedAt()
+	})
+}
+
+// SetClinicAskedAt sets the "clinic_asked_at" field.
+func (u *RoadmapVersionUpsertOne) SetClinicAskedAt(v time.Time) *RoadmapVersionUpsertOne {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.SetClinicAskedAt(v)
+	})
+}
+
+// UpdateClinicAskedAt sets the "clinic_asked_at" field to the value that was provided on create.
+func (u *RoadmapVersionUpsertOne) UpdateClinicAskedAt() *RoadmapVersionUpsertOne {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.UpdateClinicAskedAt()
+	})
+}
+
+// ClearClinicAskedAt clears the value of the "clinic_asked_at" field.
+func (u *RoadmapVersionUpsertOne) ClearClinicAskedAt() *RoadmapVersionUpsertOne {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.ClearClinicAskedAt()
 	})
 }
 
@@ -1640,6 +1782,27 @@ func (u *RoadmapVersionUpsertOne) UpdateWaitingSince() *RoadmapVersionUpsertOne 
 func (u *RoadmapVersionUpsertOne) ClearWaitingSince() *RoadmapVersionUpsertOne {
 	return u.Update(func(s *RoadmapVersionUpsert) {
 		s.ClearWaitingSince()
+	})
+}
+
+// SetDroppedSuggestions sets the "dropped_suggestions" field.
+func (u *RoadmapVersionUpsertOne) SetDroppedSuggestions(v []schema.DroppedSuggestion) *RoadmapVersionUpsertOne {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.SetDroppedSuggestions(v)
+	})
+}
+
+// UpdateDroppedSuggestions sets the "dropped_suggestions" field to the value that was provided on create.
+func (u *RoadmapVersionUpsertOne) UpdateDroppedSuggestions() *RoadmapVersionUpsertOne {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.UpdateDroppedSuggestions()
+	})
+}
+
+// ClearDroppedSuggestions clears the value of the "dropped_suggestions" field.
+func (u *RoadmapVersionUpsertOne) ClearDroppedSuggestions() *RoadmapVersionUpsertOne {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.ClearDroppedSuggestions()
 	})
 }
 
@@ -1896,6 +2059,27 @@ func (u *RoadmapVersionUpsertBulk) UpdateVersionNo() *RoadmapVersionUpsertBulk {
 	})
 }
 
+// SetName sets the "name" field.
+func (u *RoadmapVersionUpsertBulk) SetName(v string) *RoadmapVersionUpsertBulk {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.SetName(v)
+	})
+}
+
+// UpdateName sets the "name" field to the value that was provided on create.
+func (u *RoadmapVersionUpsertBulk) UpdateName() *RoadmapVersionUpsertBulk {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.UpdateName()
+	})
+}
+
+// ClearName clears the value of the "name" field.
+func (u *RoadmapVersionUpsertBulk) ClearName() *RoadmapVersionUpsertBulk {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.ClearName()
+	})
+}
+
 // SetStatus sets the "status" field.
 func (u *RoadmapVersionUpsertBulk) SetStatus(v roadmapversion.Status) *RoadmapVersionUpsertBulk {
 	return u.Update(func(s *RoadmapVersionUpsert) {
@@ -2061,6 +2245,27 @@ func (u *RoadmapVersionUpsertBulk) UpdateApprovedAt() *RoadmapVersionUpsertBulk 
 func (u *RoadmapVersionUpsertBulk) ClearApprovedAt() *RoadmapVersionUpsertBulk {
 	return u.Update(func(s *RoadmapVersionUpsert) {
 		s.ClearApprovedAt()
+	})
+}
+
+// SetClinicAskedAt sets the "clinic_asked_at" field.
+func (u *RoadmapVersionUpsertBulk) SetClinicAskedAt(v time.Time) *RoadmapVersionUpsertBulk {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.SetClinicAskedAt(v)
+	})
+}
+
+// UpdateClinicAskedAt sets the "clinic_asked_at" field to the value that was provided on create.
+func (u *RoadmapVersionUpsertBulk) UpdateClinicAskedAt() *RoadmapVersionUpsertBulk {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.UpdateClinicAskedAt()
+	})
+}
+
+// ClearClinicAskedAt clears the value of the "clinic_asked_at" field.
+func (u *RoadmapVersionUpsertBulk) ClearClinicAskedAt() *RoadmapVersionUpsertBulk {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.ClearClinicAskedAt()
 	})
 }
 
@@ -2271,6 +2476,27 @@ func (u *RoadmapVersionUpsertBulk) UpdateWaitingSince() *RoadmapVersionUpsertBul
 func (u *RoadmapVersionUpsertBulk) ClearWaitingSince() *RoadmapVersionUpsertBulk {
 	return u.Update(func(s *RoadmapVersionUpsert) {
 		s.ClearWaitingSince()
+	})
+}
+
+// SetDroppedSuggestions sets the "dropped_suggestions" field.
+func (u *RoadmapVersionUpsertBulk) SetDroppedSuggestions(v []schema.DroppedSuggestion) *RoadmapVersionUpsertBulk {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.SetDroppedSuggestions(v)
+	})
+}
+
+// UpdateDroppedSuggestions sets the "dropped_suggestions" field to the value that was provided on create.
+func (u *RoadmapVersionUpsertBulk) UpdateDroppedSuggestions() *RoadmapVersionUpsertBulk {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.UpdateDroppedSuggestions()
+	})
+}
+
+// ClearDroppedSuggestions clears the value of the "dropped_suggestions" field.
+func (u *RoadmapVersionUpsertBulk) ClearDroppedSuggestions() *RoadmapVersionUpsertBulk {
+	return u.Update(func(s *RoadmapVersionUpsert) {
+		s.ClearDroppedSuggestions()
 	})
 }
 

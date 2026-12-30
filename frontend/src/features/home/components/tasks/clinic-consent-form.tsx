@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { homeQueries, useChange, useUploadAdvanceWish } from "../../api/home"
 import type { DialogTask } from "../../types"
 import { Labelled } from "../labelled"
+import { RequiredNote } from "../required-note"
 import { Exercise } from "./draft-decision"
 import { DecisionFooter, FormError, Loaded, TextField } from "./parts"
 
@@ -43,7 +44,7 @@ export function ClinicConsentForm({
   return (
     <>
       <p className="text-muted-foreground">
-        Không có ai quyết thay người bệnh.{" "}
+        Người bệnh chưa có ai quyết định thay, nên cần bạn quyết định.{" "}
         <Link
           to="/patients/$patientId"
           params={{ patientId: consent.patient.id }}
@@ -76,6 +77,7 @@ export function ClinicConsentForm({
         />
       </Labelled>
       <FormError error={upload.error ?? decide.error} />
+      <RequiredNote />
       <DecisionFooter
         accept="Đồng ý"
         reason={reason}

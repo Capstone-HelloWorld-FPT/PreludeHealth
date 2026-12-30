@@ -54,12 +54,16 @@ const (
 	FieldExtensionReason = "extension_reason"
 	// FieldExtensionToldVia holds the string denoting the extension_told_via field in the database.
 	FieldExtensionToldVia = "extension_told_via"
+	// FieldExtendedAt holds the string denoting the extended_at field in the database.
+	FieldExtendedAt = "extended_at"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
 	// FieldHandler holds the string denoting the handler field in the database.
 	FieldHandler = "handler"
 	// FieldHandlerReason holds the string denoting the handler_reason field in the database.
 	FieldHandlerReason = "handler_reason"
+	// FieldIsHandlerReasonShared holds the string denoting the is_handler_reason_shared field in the database.
+	FieldIsHandlerReasonShared = "is_handler_reason_shared"
 	// FieldHandlerChangedBy holds the string denoting the handler_changed_by field in the database.
 	FieldHandlerChangedBy = "handler_changed_by"
 	// FieldHandlerChangedAt holds the string denoting the handler_changed_at field in the database.
@@ -192,9 +196,11 @@ var Columns = []string{
 	FieldExtendedDueOn,
 	FieldExtensionReason,
 	FieldExtensionToldVia,
+	FieldExtendedAt,
 	FieldStatus,
 	FieldHandler,
 	FieldHandlerReason,
+	FieldIsHandlerReasonShared,
 	FieldHandlerChangedBy,
 	FieldHandlerChangedAt,
 	FieldPlan,
@@ -231,6 +237,8 @@ var (
 	DefaultIsIdentityChecked bool
 	// DefaultNeedsOutsideParty holds the default value on creation for the "needs_outside_party" field.
 	DefaultNeedsOutsideParty bool
+	// DefaultIsHandlerReasonShared holds the default value on creation for the "is_handler_reason_shared" field.
+	DefaultIsHandlerReasonShared bool
 	// DefaultAckRemindersSent holds the default value on creation for the "ack_reminders_sent" field.
 	DefaultAckRemindersSent int
 	// DefaultAnswerRemindersSent holds the default value on creation for the "answer_reminders_sent" field.
@@ -613,6 +621,11 @@ func ByExtensionToldVia(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldExtensionToldVia, opts...).ToFunc()
 }
 
+// ByExtendedAt orders the results by the extended_at field.
+func ByExtendedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldExtendedAt, opts...).ToFunc()
+}
+
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
@@ -626,6 +639,11 @@ func ByHandler(opts ...sql.OrderTermOption) OrderOption {
 // ByHandlerReason orders the results by the handler_reason field.
 func ByHandlerReason(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldHandlerReason, opts...).ToFunc()
+}
+
+// ByIsHandlerReasonShared orders the results by the is_handler_reason_shared field.
+func ByIsHandlerReasonShared(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldIsHandlerReasonShared, opts...).ToFunc()
 }
 
 // ByHandlerChangedBy orders the results by the handler_changed_by field.

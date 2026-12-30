@@ -3,40 +3,44 @@ import type { FormEvent, ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import { DialogFooter } from "@/components/ui/dialog"
+import { cn } from "@/lib/utils"
 
 import { errorMessage } from "../api/home"
+import { checkFields } from "../field-check"
+import { toldNote } from "../told-notes"
+import type { ToldNews } from "../told-notes"
 import type { ToldVia } from "../types"
 import { Choice } from "./choice"
 import { GroupNote } from "./group"
+import { RequiredNote } from "./required-note"
 import { FormError } from "./tasks/parts"
+
+export const popupFields =
+  "[&_[aria-live]]:px-0 [&_[data-field]>label]:px-0 [&_[data-field]>p]:px-0 [&_[role=radiogroup]]:px-0 [&>label]:px-0 [&>p]:px-0"
 
 export function StepForm({
   error,
   isDisabled,
   submit,
-  onBack,
   onSubmit,
   children,
 }: {
   error: unknown
   isDisabled: boolean
   submit: string
-  onBack: () => void
   onSubmit: () => void
   children: ReactNode
 }) {
-  const send = (event: FormEvent) => {
+  const send = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    onSubmit()
+    if (checkFields(event.currentTarget.elements)) onSubmit()
   }
   return (
-    <form className="space-y-3" onSubmit={send}>
+    <form className={cn("space-y-3", popupFields)} noValidate onSubmit={send}>
       {children}
       <FormError error={error} />
+      <RequiredNote />
       <DialogFooter>
-        <Button type="button" variant="ghost" onClick={onBack}>
-          Quay lại
-        </Button>
         <Button type="submit" disabled={isDisabled}>
           {submit}
         </Button>
@@ -46,23 +50,54 @@ export function StepForm({
 }
 
 export const toldViaLabels: Record<ToldVia, string> = {
-  app: "Trong ứng dụng",
+  app: "Ứng dụng",
   phone: "Điện thoại",
-  paper: "Bằng giấy",
+  paper: "Văn bản",
 }
 
-export function useToldVia(label: string, canTellInApp: boolean) {
-  const [value, setValue] = useState<ToldVia>(canTellInApp ? "app" : "phone")
+export const toldWays: Record<ToldVia, string> = {
+  app: "Qua ứng dụng",
+  phone: "Qua điện thoại",
+  paper: "Bằng văn bản",
+}
+
+export function ToldNote({ children }: { children: ReactNode }) {
+  return (
+    <p aria-live="polite" className="px-3 text-xs text-muted-foreground">
+      {children}
+    </p>
+  )
+}
+
+export function useToldVia({
+  label,
+  canTellInApp,
+  news,
+  person,
+  wanted,
+}: {
+  label: string
+  canTellInApp: boolean
+  news: ToldNews
+  person: string
+  wanted?: ToldVia | null
+}) {
+  const usual = canTellInApp ? "app" : "phone"
+  const isOffered = wanted && (wanted !== "app" || canTellInApp)
+  const [value, setValue] = useState<ToldVia>(isOffered ? wanted : usual)
   const { app, ...elsewhere } = toldViaLabels
   const field = (
-    <Choice
-      label={label}
-      options={
-        (canTellInApp ? toldViaLabels : elsewhere) as typeof toldViaLabels
-      }
-      value={value}
-      onChange={setValue}
-    />
+    <div className="space-y-1">
+      <Choice
+        label={label}
+        options={
+          (canTellInApp ? toldViaLabels : elsewhere) as typeof toldViaLabels
+        }
+        value={value}
+        onChange={setValue}
+      />
+      <ToldNote>{toldNote(value, news, person, canTellInApp)}</ToldNote>
+    </div>
   )
   return { value, field }
 }

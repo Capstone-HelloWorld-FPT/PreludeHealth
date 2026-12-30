@@ -1,14 +1,10 @@
-import { useId, useState } from "react"
+import { useState } from "react"
 
 import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
 import {
   Choice,
-  Labelled,
   StepForm,
   TextField,
-  addDays,
-  clinicToday,
   useChange,
   useToldVia,
 } from "@/features/home"
@@ -20,12 +16,12 @@ import type {
 } from "@/features/home"
 
 import { outcomeLabels } from "./data-request-details"
+import { ExtendForm } from "./extend-form"
 import { ReassignForm } from "./reassign-form"
 
 export type StepProps = {
   request: DataRequest
   onDone: () => void
-  onBack: () => void
 }
 
 export function ActionForm({
@@ -61,17 +57,27 @@ export function useStep(
   }
 }
 
-function useToldRequester(label: string, { details, channel }: DataRequest) {
-  return useToldVia(
+export function useToldRequester(
+  label: string,
+  news: "answer" | "date" | "plan",
+  { details, channel }: DataRequest
+) {
+  return useToldVia({
     label,
-    details ? details.can_tell_in_app : channel === "app"
-  )
+    canTellInApp: details ? details.can_tell_in_app : channel === "app",
+    news,
+    person: "người yêu cầu",
+  })
 }
 
 function AcknowledgeForm(props: StepProps) {
   const { request } = props
-  const step = useStep(props, "acknowledgement", "Đã ghi cách làm.")
-  const toldVia = useToldRequester("Báo cách làm qua", request)
+  const step = useStep(props, "acknowledgement", "Đã lưu cách xử lý.")
+  const toldVia = useToldRequester(
+    "Người yêu cầu nhận tin qua",
+    "plan",
+    request
+  )
   const isClinical = request.about === "clinical"
   const [plan, setPlan] = useState(request.details?.plan ?? "")
   const [handler, setHandler] = useState<DataRequestHandler>(request.handler)
@@ -82,9 +88,8 @@ function AcknowledgeForm(props: StepProps) {
   return (
     <StepForm
       error={step.error}
-      isDisabled={step.isPending || (!!request.details && !plan.trim())}
-      submit="Ghi cách làm"
-      onBack={props.onBack}
+      isDisabled={step.isPending}
+      submit="Lưu cách xử lý"
       onSubmit={() =>
         step.send({
           plan: request.details ? plan : undefined,
@@ -96,9 +101,10 @@ function AcknowledgeForm(props: StepProps) {
     >
       {request.details ? (
         <TextField
-          label="Phòng khám sẽ làm thế nào"
+          label="Phòng khám sẽ xử lý yêu cầu này thế nào?"
           hint="Người yêu cầu đọc được."
           required
+          error="Hãy ghi phòng khám sẽ xử lý thế nào."
           value={plan}
           onChange={setPlan}
         />
@@ -122,55 +128,8 @@ function AcknowledgeForm(props: StepProps) {
           disabled={request.needs_outside_party}
           onCheckedChange={setNeedsOutsideParty}
         />
-        Cần bên khác cùng làm (luật cho thêm ngày)
+        Cần đơn vị bên ngoài cùng xử lý (luật cho thêm ngày làm)
       </label>
-      {toldVia.field}
-    </StepForm>
-  )
-}
-
-function ExtendForm(props: StepProps) {
-  const { request } = props
-  const step = useStep(props, "extension", "Đã hẹn ngày làm xong mới.")
-  const toldVia = useToldRequester("Báo ngày làm xong mới qua", request)
-  const [reason, setReason] = useState("")
-  const [newDueOn, setNewDueOn] = useState("")
-  const dateId = useId()
-  const afterDue = addDays(request.due_on, 1)
-  const today = clinicToday()
-
-  return (
-    <StepForm
-      error={step.error}
-      isDisabled={step.isPending || !reason.trim() || !newDueOn}
-      submit="Gia hạn"
-      onBack={props.onBack}
-      onSubmit={() =>
-        step.send({ reason, new_due_on: newDueOn, told_via: toldVia.value })
-      }
-    >
-      <Labelled
-        label="Ngày làm xong mới"
-        htmlFor={dateId}
-        hint="Chỉ gia hạn được một lần."
-      >
-        <Input
-          id={dateId}
-          type="date"
-          required
-          min={afterDue > today ? afterDue : today}
-          max={request.extendable_until ?? undefined}
-          value={newDueOn}
-          onChange={(event) => setNewDueOn(event.target.value)}
-        />
-      </Labelled>
-      <TextField
-        label="Lý do"
-        hint="Người yêu cầu đọc được lý do này."
-        required
-        value={reason}
-        onChange={setReason}
-      />
       {toldVia.field}
     </StepForm>
   )
@@ -179,7 +138,11 @@ function ExtendForm(props: StepProps) {
 function AnswerForm(props: StepProps) {
   const { request } = props
   const step = useStep(props, "answer", "Đã ghi câu trả lời.")
-  const toldVia = useToldRequester("Trả lời yêu cầu qua", request)
+  const toldVia = useToldRequester(
+    "Người yêu cầu nhận kết quả qua",
+    "answer",
+    request
+  )
   const isErasure = request.kind === "erase"
   const [outcome, setOutcome] = useState<DataRequestOutcome | null>(null)
   const [answer, setAnswer] = useState("")
@@ -194,9 +157,8 @@ function AnswerForm(props: StepProps) {
   return (
     <StepForm
       error={step.error}
-      isDisabled={step.isPending || !outcome || !answer.trim()}
+      isDisabled={step.isPending}
       submit="Gửi câu trả lời"
-      onBack={props.onBack}
       onSubmit={() =>
         step.send({
           outcome,
@@ -209,6 +171,8 @@ function AnswerForm(props: StepProps) {
       <Choice
         label="Kết quả"
         required
+        name="outcome"
+        error="Hãy chọn kết quả."
         options={outcomes}
         value={outcome}
         onChange={setOutcome}
@@ -221,8 +185,9 @@ function AnswerForm(props: StepProps) {
       )}
       <TextField
         label="Câu trả lời"
-        hint="Đã gửi thì không sửa được."
+        hint="Câu trả lời đã gửi thì không sửa được."
         required
+        error="Hãy nhập câu trả lời."
         value={answer}
         onChange={setAnswer}
       />

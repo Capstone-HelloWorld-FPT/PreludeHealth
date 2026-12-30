@@ -36,6 +36,7 @@ it("labels the citations whose document is no longer in force", () => {
         citations: [citation(1, true), citation(2, false)],
         is_doctor_added: false,
         is_self_checked: false,
+        origin: "doctor",
       }}
     />
   )

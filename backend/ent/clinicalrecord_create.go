@@ -287,6 +287,20 @@ func (_c *ClinicalRecordCreate) SetNillableRecordedAt(v *time.Time) *ClinicalRec
 	return _c
 }
 
+// SetIsViewTracked sets the "is_view_tracked" field.
+func (_c *ClinicalRecordCreate) SetIsViewTracked(v bool) *ClinicalRecordCreate {
+	_c.mutation.SetIsViewTracked(v)
+	return _c
+}
+
+// SetNillableIsViewTracked sets the "is_view_tracked" field if the given value is not nil.
+func (_c *ClinicalRecordCreate) SetNillableIsViewTracked(v *bool) *ClinicalRecordCreate {
+	if v != nil {
+		_c.SetIsViewTracked(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *ClinicalRecordCreate) SetID(v uuid.UUID) *ClinicalRecordCreate {
 	_c.mutation.SetID(v)
@@ -385,6 +399,10 @@ func (_c *ClinicalRecordCreate) defaults() {
 		v := clinicalrecord.DefaultRecordedAt()
 		_c.mutation.SetRecordedAt(v)
 	}
+	if _, ok := _c.mutation.IsViewTracked(); !ok {
+		v := clinicalrecord.DefaultIsViewTracked
+		_c.mutation.SetIsViewTracked(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := clinicalrecord.DefaultID()
 		_c.mutation.SetID(v)
@@ -440,6 +458,9 @@ func (_c *ClinicalRecordCreate) check() error {
 	}
 	if _, ok := _c.mutation.RecordedAt(); !ok {
 		return &ValidationError{Name: "recorded_at", err: errors.New(`ent: missing required field "ClinicalRecord.recorded_at"`)}
+	}
+	if _, ok := _c.mutation.IsViewTracked(); !ok {
+		return &ValidationError{Name: "is_view_tracked", err: errors.New(`ent: missing required field "ClinicalRecord.is_view_tracked"`)}
 	}
 	if len(_c.mutation.EpisodeIDs()) == 0 {
 		return &ValidationError{Name: "episode", err: errors.New(`ent: missing required edge "ClinicalRecord.episode"`)}
@@ -558,6 +579,10 @@ func (_c *ClinicalRecordCreate) createSpec() (*ClinicalRecord, *sqlgraph.CreateS
 	if value, ok := _c.mutation.RecordedAt(); ok {
 		_spec.SetField(clinicalrecord.FieldRecordedAt, field.TypeTime, value)
 		_node.RecordedAt = value
+	}
+	if value, ok := _c.mutation.IsViewTracked(); ok {
+		_spec.SetField(clinicalrecord.FieldIsViewTracked, field.TypeBool, value)
+		_node.IsViewTracked = value
 	}
 	if nodes := _c.mutation.EpisodeIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -998,6 +1023,18 @@ func (u *ClinicalRecordUpsert) UpdateRecordedAt() *ClinicalRecordUpsert {
 	return u
 }
 
+// SetIsViewTracked sets the "is_view_tracked" field.
+func (u *ClinicalRecordUpsert) SetIsViewTracked(v bool) *ClinicalRecordUpsert {
+	u.Set(clinicalrecord.FieldIsViewTracked, v)
+	return u
+}
+
+// UpdateIsViewTracked sets the "is_view_tracked" field to the value that was provided on create.
+func (u *ClinicalRecordUpsert) UpdateIsViewTracked() *ClinicalRecordUpsert {
+	u.SetExcluded(clinicalrecord.FieldIsViewTracked)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -1435,6 +1472,20 @@ func (u *ClinicalRecordUpsertOne) SetRecordedAt(v time.Time) *ClinicalRecordUpse
 func (u *ClinicalRecordUpsertOne) UpdateRecordedAt() *ClinicalRecordUpsertOne {
 	return u.Update(func(s *ClinicalRecordUpsert) {
 		s.UpdateRecordedAt()
+	})
+}
+
+// SetIsViewTracked sets the "is_view_tracked" field.
+func (u *ClinicalRecordUpsertOne) SetIsViewTracked(v bool) *ClinicalRecordUpsertOne {
+	return u.Update(func(s *ClinicalRecordUpsert) {
+		s.SetIsViewTracked(v)
+	})
+}
+
+// UpdateIsViewTracked sets the "is_view_tracked" field to the value that was provided on create.
+func (u *ClinicalRecordUpsertOne) UpdateIsViewTracked() *ClinicalRecordUpsertOne {
+	return u.Update(func(s *ClinicalRecordUpsert) {
+		s.UpdateIsViewTracked()
 	})
 }
 
@@ -2042,6 +2093,20 @@ func (u *ClinicalRecordUpsertBulk) SetRecordedAt(v time.Time) *ClinicalRecordUps
 func (u *ClinicalRecordUpsertBulk) UpdateRecordedAt() *ClinicalRecordUpsertBulk {
 	return u.Update(func(s *ClinicalRecordUpsert) {
 		s.UpdateRecordedAt()
+	})
+}
+
+// SetIsViewTracked sets the "is_view_tracked" field.
+func (u *ClinicalRecordUpsertBulk) SetIsViewTracked(v bool) *ClinicalRecordUpsertBulk {
+	return u.Update(func(s *ClinicalRecordUpsert) {
+		s.SetIsViewTracked(v)
+	})
+}
+
+// UpdateIsViewTracked sets the "is_view_tracked" field to the value that was provided on create.
+func (u *ClinicalRecordUpsertBulk) UpdateIsViewTracked() *ClinicalRecordUpsertBulk {
+	return u.Update(func(s *ClinicalRecordUpsert) {
+		s.UpdateIsViewTracked()
 	})
 }
 

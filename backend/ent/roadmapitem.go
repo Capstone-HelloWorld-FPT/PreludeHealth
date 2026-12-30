@@ -34,6 +34,8 @@ type RoadmapItem struct {
 	Change roadmapitem.Change `json:"change,omitempty"`
 	// Origin holds the value of the "origin" field.
 	Origin roadmapitem.Origin `json:"origin,omitempty"`
+	// AiReason holds the value of the "ai_reason" field.
+	AiReason *string `json:"ai_reason,omitempty"`
 	// Dose holds the value of the "dose" field.
 	Dose *string `json:"dose,omitempty"`
 	// Frequency holds the value of the "frequency" field.
@@ -108,7 +110,7 @@ func (*RoadmapItem) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case roadmapitem.FieldPosition, roadmapitem.FieldHomeTimesPerDay:
 			values[i] = new(sql.NullInt64)
-		case roadmapitem.FieldBodyRegion, roadmapitem.FieldTitle, roadmapitem.FieldChange, roadmapitem.FieldOrigin, roadmapitem.FieldDose, roadmapitem.FieldFrequency, roadmapitem.FieldStopSigns, roadmapitem.FieldFitGroup, roadmapitem.FieldGroupReason, roadmapitem.FieldSafetyNote, roadmapitem.FieldHomeSupport, roadmapitem.FieldHomeStopWhen:
+		case roadmapitem.FieldBodyRegion, roadmapitem.FieldTitle, roadmapitem.FieldChange, roadmapitem.FieldOrigin, roadmapitem.FieldAiReason, roadmapitem.FieldDose, roadmapitem.FieldFrequency, roadmapitem.FieldStopSigns, roadmapitem.FieldFitGroup, roadmapitem.FieldGroupReason, roadmapitem.FieldSafetyNote, roadmapitem.FieldHomeSupport, roadmapitem.FieldHomeStopWhen:
 			values[i] = new(sql.NullString)
 		case roadmapitem.FieldID, roadmapitem.FieldRoadmapVersionID, roadmapitem.FieldTechniqueID:
 			values[i] = new(uuid.UUID)
@@ -174,6 +176,13 @@ func (_m *RoadmapItem) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field origin", values[i])
 			} else if value.Valid {
 				_m.Origin = roadmapitem.Origin(value.String)
+			}
+		case roadmapitem.FieldAiReason:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field ai_reason", values[i])
+			} else if value.Valid {
+				_m.AiReason = new(string)
+				*_m.AiReason = value.String
 			}
 		case roadmapitem.FieldDose:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -324,6 +333,11 @@ func (_m *RoadmapItem) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("origin=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Origin))
+	builder.WriteString(", ")
+	if v := _m.AiReason; v != nil {
+		builder.WriteString("ai_reason=")
+		builder.WriteString(*v)
+	}
 	builder.WriteString(", ")
 	if v := _m.Dose; v != nil {
 		builder.WriteString("dose=")

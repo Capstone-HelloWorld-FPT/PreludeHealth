@@ -5,6 +5,7 @@ import { ExpiredSource } from "@/components/expired-source"
 import { Badge } from "@/components/ui/badge"
 
 import { homeQueries, useChange } from "../../api/home"
+import { AiSuggestion, DroppedSuggestions } from "../ai-suggestion"
 import type { RoadmapVersionDetail, WaitingDraft } from "../../types"
 import { DecisionFooter, Fact, FormError, Loaded, TextField } from "./parts"
 
@@ -24,6 +25,11 @@ export function DraftDecision({
       <Loaded query={detail}>
         {({ version, changes_from_current: changes }) => (
           <div className="space-y-4">
+            {version.name && (
+              <dl>
+                <Fact label="Tên phiên bản">{version.name}</Fact>
+              </dl>
+            )}
             {changes.removed.length > 0 && (
               <dl>
                 <Fact label="Đã bỏ khỏi lộ trình đang dùng">
@@ -46,6 +52,7 @@ export function DraftDecision({
                 />
               ))}
             </ul>
+            <DroppedSuggestions list={version.dropped_suggestions} />
           </div>
         )}
       </Loaded>
@@ -96,6 +103,7 @@ export function Exercise({
           <Badge variant="destructive">Thận trọng</Badge>
         )}
       </p>
+      {item.origin === "ai" && <AiSuggestion reason={item.ai_reason} />}
       <p>
         {item.dose ?? (
           <span className="text-destructive">Chưa ghi liều lượng</span>

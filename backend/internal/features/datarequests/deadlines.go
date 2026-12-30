@@ -2,6 +2,8 @@ package datarequests
 
 import (
 	"context"
+	"slices"
+	"strings"
 	"time"
 
 	"preludehealth/backend/ent"
@@ -24,6 +26,15 @@ var allowances = map[datarequest.Kind]allowance{
 	datarequest.KindRestrict: {answer: 15, answerWithOutsideParty: 20, extension: 15},
 	datarequest.KindObject:   {answer: 15, answerWithOutsideParty: 20, extension: 15},
 	datarequest.KindErase:    {answer: 20, answerWithOutsideParty: 30, extension: 20},
+}
+
+func allowanceList() []AllowanceDTO {
+	list := make([]AllowanceDTO, 0, len(allowances))
+	for kind, days := range allowances {
+		list = append(list, AllowanceDTO{string(kind), days.answer, days.answerWithOutsideParty, days.extension})
+	}
+	slices.SortFunc(list, func(first, second AllowanceDTO) int { return strings.Compare(first.Kind, second.Kind) })
+	return list
 }
 
 func ackDueOn(ctx context.Context, clinic *care.Clinic, db *ent.Client, receivedOn time.Time) (time.Time, error) {

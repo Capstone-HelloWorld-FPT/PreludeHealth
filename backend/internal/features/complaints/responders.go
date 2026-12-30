@@ -34,6 +34,23 @@ func needsLetter(filed *ent.Complaint, approvers []int64) bool {
 	return filed.IsAboutHead && !isLeft
 }
 
+func answeringRole(filed *ent.Complaint, isLetterNeeded bool) string {
+	isByLetter := isLetterNeeded
+	if filed.Status == complaint.StatusAnswered {
+		isByLetter = filed.Answer == nil
+	}
+	switch {
+	case isByLetter:
+		return "nobody"
+	case filed.IsAboutHead:
+		return "second_approver"
+	case filed.Category == complaint.CategoryClinical:
+		return "head"
+	default:
+		return "admin"
+	}
+}
+
 func (f *Feature) staffAmong(ctx context.Context, db *ent.Client, filed *ent.Complaint, ids []int64) ([]int64, error) {
 	var heads []int64
 	if filed.IsAboutHead {

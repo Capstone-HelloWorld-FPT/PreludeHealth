@@ -52,6 +52,7 @@ func (RoadmapVersion) Fields() []ent.Field {
 		recordID(),
 		field.UUID("episode_id", uuidType),
 		field.Int("version_no").Positive(),
+		field.Text("name").Optional().Nillable(),
 		// Outdated: the examination or a source changed, so the draft can't be approved any more. Archived: it was in use
 		// until a newer version replaced it. Superseded: the doctor saved the draft again, as the next version.
 		field.Enum("status").Values("draft", "approved", "rejected", "outdated", "archived", "superseded").Default("draft"),
@@ -65,6 +66,7 @@ func (RoadmapVersion) Fields() []ent.Field {
 		field.Int64("created_by").Optional().Nillable(),
 		field.Int64("approved_by").Optional().Nillable(),
 		field.Time("approved_at").Optional().Nillable(),
+		field.Time("clinic_asked_at").Optional().Nillable(),
 		field.Time("paused_at").Optional().Nillable(),
 		field.Text("pause_reason").Optional().Nillable(),
 		// The examination that paused it for a suspected new stroke; only a later one may resume it.
@@ -76,6 +78,7 @@ func (RoadmapVersion) Fields() []ent.Field {
 		field.Int("reminders_sent").Default(0),
 		field.JSON("exercise_groups", []GroupedExercise{}).Optional(),
 		field.Time("waiting_since").Optional().Nillable(),
+		field.JSON("dropped_suggestions", []DroppedSuggestion{}).Optional(),
 		createdAt(),
 	}
 }
@@ -119,6 +122,7 @@ func (RoadmapItem) Fields() []ent.Field {
 		// Compared with the version it is based on.
 		field.Enum("change").Values("new", "kept", "changed").Default("new"),
 		field.Enum("origin").Values("ai", "doctor").Default("doctor"),
+		field.Text("ai_reason").Optional().Nillable(),
 		// Only a doctor writes the dose, and approval needs it. The system never fills it in.
 		field.Text("dose").Optional().Nillable(),
 		field.String("frequency").Optional().Nillable(),
@@ -261,6 +265,11 @@ type GroupedExercise struct {
 	Prerequisites   []uuid.UUID `json:"prerequisites"`
 	Step            int         `json:"step" doc:"Where it comes among the others, from 1"`
 	HasOrderBasis   bool        `json:"has_order_basis" doc:"False when the guideline doesn't place it among the others"`
+}
+
+type DroppedSuggestion struct {
+	Name   string `json:"name"`
+	Reason string `json:"reason" enum:"not_offered,repeated,no_citation,too_many"`
 }
 
 // RoadmapChange is one exercise a therapist wants changed. The note is free text; the doctor writes the dose.

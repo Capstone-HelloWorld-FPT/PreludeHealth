@@ -228,7 +228,7 @@ func (f *Feature) draftFrom(
 
 func copyItem(ctx context.Context, db *ent.Client, versionID uuid.UUID, item *ent.RoadmapItem, change roadmapitem.Change) error {
 	copied, err := db.RoadmapItem.Create().SetRoadmapVersionID(versionID).SetTechniqueID(item.TechniqueID).
-		SetBodyRegion(item.BodyRegion).SetTitle(item.Title).SetPosition(item.Position).SetChange(change).SetOrigin(item.Origin).SetNillableDose(item.Dose).
+		SetBodyRegion(item.BodyRegion).SetTitle(item.Title).SetPosition(item.Position).SetChange(change).SetOrigin(item.Origin).SetNillableAiReason(item.AiReason).SetNillableDose(item.Dose).
 		SetNillableFrequency(item.Frequency).SetNillableStopSigns(item.StopSigns).SetNillableFitGroup(item.FitGroup).
 		SetNillableGroupReason(item.GroupReason).SetNillableSafetyNote(item.SafetyNote).SetIsHome(item.IsHome).
 		SetHomeDays(item.HomeDays).SetNillableHomeTimesPerDay(item.HomeTimesPerDay).SetNillableHomeSupport(item.HomeSupport).

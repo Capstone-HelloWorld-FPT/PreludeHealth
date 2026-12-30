@@ -56,6 +56,13 @@ const details: NonNullable<DataRequest["details"]> = {
   answered_at: null,
   answered_via: null,
   handler_reason: null,
+  handler_role: "admin",
+  handler_changed_at: null,
+  handler_changed_by: null,
+  acknowledged_by: null,
+  extended_at: null,
+  answered_by: null,
+  sent_at: "2026-01-05T02:00:00Z",
   kept: [
     {
       code: "medical_record",
@@ -130,15 +137,22 @@ const openFirst = async () => {
 }
 
 const requestsOf = (
-  patients: Array<{ id: string; kind: "patient" | "representative" }>
+  patients: Array<{
+    id: string
+    kind: "patient" | "representative"
+    doctor?: string
+  }>
 ) =>
   stubApi({
     [MINE]: pageOf(),
     [OPTIONS]: {
       body: {
-        patients: patients.map(({ id, kind }) => ({
+        acknowledge_working_days: 2,
+        allowances: [],
+        patients: patients.map(({ id, kind, doctor }) => ({
           patient: { id, full_name: "Child Patient" },
           requester_kind: kind,
+          main_doctor: doctor,
         })),
       },
     },
@@ -153,14 +167,14 @@ it("offers only the account to somebody who may not ask about a patient", async 
     await screen.findByRole("button", { name: "Gửi yêu cầu" })
   )
   const dialog = await screen.findByRole("dialog")
-  const whose = within(dialog).getByLabelText("Dữ liệu của")
+  const whose = within(dialog).getByLabelText("Yêu cầu về dữ liệu của ai")
   expect(
     within(whose)
       .getAllByRole("option")
       .map((option) => option.textContent)
   ).toEqual(["Tài khoản của tôi"])
   expect(
-    within(dialog).queryByRole("radio", { name: "Chuyên môn" })
+    within(dialog).queryByRole("radio", { name: "Hồ sơ khám và điều trị" })
   ).not.toBeInTheDocument()
   expect(
     screen.queryByRole("button", { name: "Báo sai họ tên, ngày sinh" })
@@ -179,7 +193,9 @@ it("sends a correction of the name about the patient that the server offered", a
     within(dialog).getByLabelText("Nội dung yêu cầu"),
     "The name is misspelt"
   )
-  await userEvent.click(within(dialog).getByRole("button", { name: "Gửi" }))
+  await userEvent.click(
+    within(dialog).getByRole("button", { name: "Gửi yêu cầu" })
+  )
 
   await waitFor(() => expect(api.count(SEND)).toBe(1))
   expect(api.requests.find(({ route }) => route === SEND)?.body).toMatchObject({
@@ -191,16 +207,61 @@ it("sends a correction of the name about the patient that the server offered", a
   })
 })
 
+it("names the main doctor before a request about their care is sent", async () => {
+  requestsOf([{ id: "p", kind: "patient", doctor: "Minh Nguyễn" }])
+  renderWithClient(<MyDataRequests />)
+
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Gửi yêu cầu" })
+  )
+  const dialog = within(await screen.findByRole("dialog"))
+  await userEvent.click(
+    dialog.getByRole("radio", { name: "Hồ sơ khám và điều trị" })
+  )
+
+  expect(
+    dialog.getAllByText("Minh Nguyễn (bác sĩ phụ trách chính)")
+  ).toHaveLength(2)
+})
+
+it("names the main doctor to staff and counts the days left", async () => {
+  open({
+    ...reduced,
+    about: "clinical",
+    handler: "main_doctor",
+    status: "received",
+    ack_due_on: "2099-01-02",
+    due_on: "2099-01-09",
+    details: {
+      ...details,
+      handler_role: "main_doctor",
+      main_doctor: "Minh Nguyễn",
+    },
+  })
+
+  const dialog = await openFirst()
+  expect(
+    await within(dialog).findByText("Minh Nguyễn (bác sĩ phụ trách chính)")
+  ).toBeInTheDocument()
+  expect(
+    within(dialog).getByRole("list", { name: "Tiến trình yêu cầu" })
+  ).toBeInTheDocument()
+  expect(within(dialog).getByText(/^2\/1, còn \d+ ngày$/)).toBeInTheDocument()
+  expect(within(dialog).getByText(/^9\/1, còn \d+ ngày$/)).toBeInTheDocument()
+})
+
 it("shows only the deadlines of a request that somebody else handles", async () => {
   open({ ...reduced, about: "clinical", handler: "main_doctor" })
 
   const dialog = await openFirst()
   expect(
-    await within(dialog).findByText("Chỉ người xử lý xem được nội dung.")
+    await within(dialog).findByText(/Người xử lý yêu cầu đọc được/)
   ).toBeInTheDocument()
-  expect(within(dialog).queryByText("Người yêu cầu")).not.toBeInTheDocument()
   expect(
-    within(dialog).queryByRole("button", { name: "Trả lời" })
+    within(dialog).queryByText("Người gửi yêu cầu")
+  ).not.toBeInTheDocument()
+  expect(
+    within(dialog).queryByRole("button", { name: "Trả lời yêu cầu" })
   ).not.toBeInTheDocument()
 })
 
@@ -211,8 +272,11 @@ it("shows what an erasure keeps, and never calls it done in full", async () => {
   )
 
   const dialog = await openFirst()
+  expect(
+    await within(dialog).findByText("Some Requester (người bệnh)")
+  ).toBeInTheDocument()
   await userEvent.click(
-    await within(dialog).findByRole("button", { name: "Trả lời" })
+    await within(dialog).findByRole("button", { name: "Trả lời yêu cầu" })
   )
   expect(within(dialog).getByText("Bệnh án")).toBeInTheDocument()
   expect(within(dialog).getByText("Phải lưu 10 năm.")).toBeInTheDocument()
@@ -248,9 +312,9 @@ it("has no button to extend once the server offers none", async () => {
 
   const dialog = await openFirst()
   expect(
-    await within(dialog).findByRole("button", { name: "Trả lời" })
+    await within(dialog).findByRole("button", { name: "Trả lời yêu cầu" })
   ).toBeInTheDocument()
   expect(
-    within(dialog).queryByRole("button", { name: "Gia hạn" })
+    within(dialog).queryByRole("button", { name: "Dời hạn làm xong" })
   ).not.toBeInTheDocument()
 })

@@ -52,6 +52,8 @@ type Tx struct {
 	DocumentPage *DocumentPageClient
 	// EpisodeClosure is the client for interacting with the EpisodeClosure builders.
 	EpisodeClosure *EpisodeClosureClient
+	// ExaminationView is the client for interacting with the ExaminationView builders.
+	ExaminationView *ExaminationViewClient
 	// ExerciseLock is the client for interacting with the ExerciseLock builders.
 	ExerciseLock *ExerciseLockClient
 	// ExerciseResult is the client for interacting with the ExerciseResult builders.
@@ -276,6 +278,7 @@ func (tx *Tx) init() {
 	tx.Document = NewDocumentClient(tx.config)
 	tx.DocumentPage = NewDocumentPageClient(tx.config)
 	tx.EpisodeClosure = NewEpisodeClosureClient(tx.config)
+	tx.ExaminationView = NewExaminationViewClient(tx.config)
 	tx.ExerciseLock = NewExerciseLockClient(tx.config)
 	tx.ExerciseResult = NewExerciseResultClient(tx.config)
 	tx.Guideline = NewGuidelineClient(tx.config)

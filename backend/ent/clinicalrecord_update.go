@@ -410,6 +410,20 @@ func (_u *ClinicalRecordUpdate) SetNillableRecordedAt(v *time.Time) *ClinicalRec
 	return _u
 }
 
+// SetIsViewTracked sets the "is_view_tracked" field.
+func (_u *ClinicalRecordUpdate) SetIsViewTracked(v bool) *ClinicalRecordUpdate {
+	_u.mutation.SetIsViewTracked(v)
+	return _u
+}
+
+// SetNillableIsViewTracked sets the "is_view_tracked" field if the given value is not nil.
+func (_u *ClinicalRecordUpdate) SetNillableIsViewTracked(v *bool) *ClinicalRecordUpdate {
+	if v != nil {
+		_u.SetIsViewTracked(*v)
+	}
+	return _u
+}
+
 // SetEpisode sets the "episode" edge to the TreatmentEpisode entity.
 func (_u *ClinicalRecordUpdate) SetEpisode(v *TreatmentEpisode) *ClinicalRecordUpdate {
 	return _u.SetEpisodeID(v.ID)
@@ -618,6 +632,9 @@ func (_u *ClinicalRecordUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if value, ok := _u.mutation.RecordedAt(); ok {
 		_spec.SetField(clinicalrecord.FieldRecordedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.IsViewTracked(); ok {
+		_spec.SetField(clinicalrecord.FieldIsViewTracked, field.TypeBool, value)
 	}
 	if _u.mutation.EpisodeCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1103,6 +1120,20 @@ func (_u *ClinicalRecordUpdateOne) SetNillableRecordedAt(v *time.Time) *Clinical
 	return _u
 }
 
+// SetIsViewTracked sets the "is_view_tracked" field.
+func (_u *ClinicalRecordUpdateOne) SetIsViewTracked(v bool) *ClinicalRecordUpdateOne {
+	_u.mutation.SetIsViewTracked(v)
+	return _u
+}
+
+// SetNillableIsViewTracked sets the "is_view_tracked" field if the given value is not nil.
+func (_u *ClinicalRecordUpdateOne) SetNillableIsViewTracked(v *bool) *ClinicalRecordUpdateOne {
+	if v != nil {
+		_u.SetIsViewTracked(*v)
+	}
+	return _u
+}
+
 // SetEpisode sets the "episode" edge to the TreatmentEpisode entity.
 func (_u *ClinicalRecordUpdateOne) SetEpisode(v *TreatmentEpisode) *ClinicalRecordUpdateOne {
 	return _u.SetEpisodeID(v.ID)
@@ -1341,6 +1372,9 @@ func (_u *ClinicalRecordUpdateOne) sqlSave(ctx context.Context) (_node *Clinical
 	}
 	if value, ok := _u.mutation.RecordedAt(); ok {
 		_spec.SetField(clinicalrecord.FieldRecordedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.IsViewTracked(); ok {
+		_spec.SetField(clinicalrecord.FieldIsViewTracked, field.TypeBool, value)
 	}
 	if _u.mutation.EpisodeCleared() {
 		edge := &sqlgraph.EdgeSpec{

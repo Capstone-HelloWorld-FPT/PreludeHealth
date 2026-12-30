@@ -16,6 +16,7 @@ vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }))
 
 const SAVE = "POST /api/episodes/e/roadmap-drafts"
 const SEND = "POST /api/episodes/e/proposals"
+const ASK = "POST /api/episodes/e/roadmap-suggestions"
 
 const option = (body_region: string, name: string, change: object = {}) => ({
   technique_id: "lift",
@@ -55,6 +56,7 @@ const item = (body_region: RoadmapItem["body_region"], name: string) => ({
   citations: [],
   is_doctor_added: true,
   is_self_checked: false,
+  origin: "doctor" as const,
 })
 
 function openDraft(last: Array<RoadmapItem> = [], change: object = {}) {
@@ -111,11 +113,14 @@ it("names the question that keeps an exercise from being chosen", async () => {
 })
 
 it("asks for the limb that a therapist left to the doctor", async () => {
-  openDraft([item("", "Lifting")])
+  const api = openDraft([item("", "Lifting")])
   expect(
     await screen.findByText("Hãy chọn vùng tập cho bài: Lifting.")
   ).toBeInTheDocument()
-  expect(screen.getByRole("button", { name: "Lưu bản nháp" })).toBeDisabled()
+  expect(screen.queryByText("Hãy chọn ít nhất một bài tập.")).toBeNull()
+  await userEvent.click(screen.getByRole("button", { name: "Lưu bản nháp" }))
+  expect(screen.getByText("Hãy chọn ít nhất một bài tập.")).toBeInTheDocument()
+  expect(api.count(SAVE)).toBe(0)
 })
 
 it("proposes an exercise for a limb that doesn't have it yet", async () => {
@@ -141,14 +146,25 @@ it("proposes an exercise for a limb that doesn't have it yet", async () => {
       onClose={vi.fn()}
     />
   )
-  await userEvent.selectOptions(screen.getByLabelText("Thay đổi"), "Thêm")
+  await userEvent.selectOptions(
+    screen.getByLabelText("Muốn thay đổi gì"),
+    "Thêm"
+  )
   await screen.findByRole("option", { name: "Lifting" })
+  await userEvent.click(
+    screen.getByRole("button", { name: "Gửi bác sĩ chính" })
+  )
+  expect(screen.getByText("Hãy chọn bài tập.")).toBeInTheDocument()
+  expect(screen.getByLabelText("Bài tập")).toHaveFocus()
+  expect(api.count(SEND)).toBe(0)
   await userEvent.selectOptions(screen.getByLabelText("Bài tập"), "Lifting")
   const limbs = within(screen.getByLabelText("Vùng tập"))
   expect(limbs.queryByRole("option", { name: "Tay phải" })).toBeNull()
   await userEvent.selectOptions(screen.getByLabelText("Vùng tập"), "Tay trái")
   await userEvent.type(screen.getByLabelText("Lý do"), "Stronger now")
-  await userEvent.click(screen.getByRole("button", { name: "Gửi" }))
+  await userEvent.click(
+    screen.getByRole("button", { name: "Gửi bác sĩ chính" })
+  )
 
   await waitFor(() => expect(api.count(SEND)).toBe(1))
   expect(api.requests.find(({ route }) => route === SEND)?.body).toMatchObject({
@@ -236,6 +252,21 @@ it("starts from what an outdated draft had", async () => {
   expect(screen.getByText(/Đã điền lại/)).toBeInTheDocument()
 })
 
+it("keeps a home exercise with no days empty, not every day", async () => {
+  const api = openDraft([
+    { ...item("left_arm", "Lifting, left arm"), is_home: true },
+  ])
+  expect(await screen.findByRole("button", { name: "T2" })).toHaveAttribute(
+    "aria-pressed",
+    "false"
+  )
+  await userEvent.click(screen.getByRole("button", { name: "Lưu bản nháp" }))
+  await waitFor(() => expect(api.count(SAVE)).toBe(1))
+  expect(api.requests.find(({ route }) => route === SAVE)?.body).toMatchObject({
+    items: [{ home_days: [] }],
+  })
+})
+
 it("saves twice in a row, each time over the latest version", async () => {
   const draft = (id: string, versionNo: number) => ({
     id,
@@ -288,4 +319,126 @@ it("saves twice in a row, each time over the latest version", async () => {
     expect(api.count("PUT /api/roadmap-versions/v2/items")).toBe(1)
   )
   expect(api.count("PUT /api/roadmap-versions/v1/items")).toBe(1)
+})
+
+const notAgreed =
+  "Người bệnh chưa đồng ý cho AI gợi ý bài tập. Hãy lập lộ trình bằng tay."
+
+const oneExercise = {
+  body: {
+    missing: [],
+    carried_items: [],
+    options: [option("left_arm", "Lifting, left arm")],
+  },
+}
+
+it("says why AI can't help and keeps the form for drafting by hand", async () => {
+  const api = stubApi({
+    "GET /api/episodes/e/exercise-options": oneExercise,
+    [ASK]: { status: 409, body: { detail: notAgreed } },
+    [SAVE]: { status: 201, body: {} },
+  })
+  renderWithClient(<DraftForm episodeId="e" last={[]} onClose={vi.fn()} />)
+
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Nhờ AI gợi ý" })
+  )
+  expect(await screen.findByText(notAgreed)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole("checkbox", { name: /left arm/ }))
+  await userEvent.click(screen.getByRole("button", { name: "Lưu bản nháp" }))
+
+  await waitFor(() => expect(api.count(SAVE)).toBe(1))
+})
+
+function openSection() {
+  const versions = { body: { versions: [] as Array<object> } }
+  const api = stubApi({
+    "GET /api/episodes/e/roadmap": {
+      body: { roadmap: null, is_treatment_agreed: false },
+    },
+    "GET /api/episodes/e/roadmap-versions": versions,
+    "GET /api/episodes/e/exercise-options": oneExercise,
+    [ASK]: { status: 201, body: {} },
+  })
+  const suggest = () => {
+    versions.body.versions = [
+      {
+        id: "v1",
+        version_no: 1,
+        status: "draft",
+        created_at: "2026-12-30T08:00:00Z",
+        items: [
+          {
+            ...item("left_arm", "Lifting, left arm"),
+            dose: null,
+            origin: "ai",
+            ai_reason: "Fits this stage.",
+          },
+        ],
+        dropped_suggestions: [{ name: "Walking", reason: "no_citation" }],
+      },
+    ]
+  }
+  renderWithClient(
+    <RoadmapSection
+      patient={{ id: "p" } as Patient}
+      episodeId="e"
+      doctorId={1}
+      accountId={1}
+      nodes={["patients.roadmaps.approve"]}
+    />
+  )
+  return { api, suggest }
+}
+
+it("leaves the dose of an exercise that AI suggested to the doctor", async () => {
+  const { api, suggest } = openSection()
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Soạn lộ trình" })
+  )
+  const ask = await screen.findByRole("button", { name: "Nhờ AI gợi ý" })
+  suggest()
+  await userEvent.click(ask)
+
+  expect(await screen.findByText(/bản nháp gồm 1 bài tập/)).toBeInTheDocument()
+  expect(screen.getByText("Walking").closest("li")).toHaveTextContent(
+    "không có trích dẫn khớp"
+  )
+  expect(api.count(ASK)).toBe(1)
+  await userEvent.click(screen.getByRole("button", { name: "Sửa" }))
+  expect(await screen.findByLabelText("Liều lượng")).toHaveValue("")
+  expect(screen.getByText("AI gợi ý")).toBeInTheDocument()
+  expect(screen.getByText("Fits this stage.")).toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: "Nhờ AI gợi ý" })).toBeNull()
+})
+
+it("keeps what the doctor typed when the AI draft arrives", async () => {
+  const { suggest } = openSection()
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Soạn lộ trình" })
+  )
+  await userEvent.click(
+    await screen.findByRole("checkbox", { name: /left arm/ })
+  )
+  await userEvent.type(screen.getByLabelText("Liều lượng"), "2 kg")
+  suggest()
+  await userEvent.click(screen.getByRole("button", { name: "Nhờ AI gợi ý" }))
+
+  expect(
+    await screen.findByRole("button", { name: "Xem bản nháp của AI" })
+  ).toBeInTheDocument()
+  expect(screen.getByLabelText("Liều lượng")).toHaveValue("2 kg")
+})
+
+it("saves the draft under the name it was given", async () => {
+  const api = openDraft([item("left_arm", "Lifting, left arm")])
+  const name = await screen.findByRole("textbox", { name: "Tên phiên bản" })
+  expect(name).toHaveValue("")
+  await userEvent.type(name, "First week")
+  await userEvent.click(screen.getByRole("button", { name: "Lưu bản nháp" }))
+
+  await waitFor(() => expect(api.count(SAVE)).toBe(1))
+  expect(api.requests.find(({ route }) => route === SAVE)?.body).toMatchObject({
+    name: "First week",
+  })
 })

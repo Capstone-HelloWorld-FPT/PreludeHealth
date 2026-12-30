@@ -1,118 +1,122 @@
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
 
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import {
   Group,
   Loaded,
-  dayOf,
-  formatBirthDate,
+  formatMoment,
   skillLabels,
   useChange,
 } from "@/features/home"
 import { patientQueries } from "@/features/patients"
 import type { EpisodeOrder } from "@/features/patients"
 
-import { trainingQueries } from "../api/training"
 import { FormDialog } from "./forms"
+import { AssessButton, ScoreButton } from "./order-buttons"
+import { OrderDetails } from "./order-details"
+import {
+  isOpenAssessment,
+  orderName,
+  orderStatus,
+  therapistOf,
+} from "./order-words"
 
-const orderStatus: Record<EpisodeOrder["status"], string> = {
-  waiting: "Chờ kỹ thuật viên",
-  assigned: "",
-  completed: "Hoàn thành",
-  cancelled: "Đã hủy",
-}
-
-const isOpenAssessment = ({ kind, status }: EpisodeOrder) =>
-  kind === "assessment" && (status === "waiting" || status === "assigned")
-
-/** What the main doctor ordered. `onOrder` is only there for who may order. */
+/** What the main doctor ordered. The buttons are only there for who may order. */
 export function Orders({
   episodeId,
   mayScore,
-  onOrder,
+  onAssess,
+  onTrain,
 }: {
   episodeId: string
   mayScore: boolean
-  onOrder?: () => void
+  onAssess?: () => void
+  onTrain?: () => void
 }) {
   const orders = useQuery(patientQueries.orders(episodeId))
   const [cancelling, setCancelling] = useState<EpisodeOrder | null>(null)
+  const [openedId, setOpenedId] = useState<string | null>(null)
+  const opened = orders.data?.find((order) => order.id === openedId)
   // Whoever only looks may not list orders.
-  if (orders.isError && !onOrder) return null
+  if (orders.isError && !onAssess) return null
 
   return (
     <Group
-      title="Chỉ định tập"
+      title="Chỉ định tập và lượng giá"
       count={orders.data?.length}
       actions={
-        onOrder && (
-          <Button variant="outline" size="sm" onClick={onOrder}>
-            Chỉ định tập
-          </Button>
+        onAssess && (
+          <>
+            <AssessButton onClick={onAssess} />
+            {onTrain && (
+              <Button variant="outline" size="sm" onClick={onTrain}>
+                Chỉ định tập
+              </Button>
+            )}
+          </>
         )
       }
     >
       <Loaded query={orders}>
         {(list) =>
           list.length === 0 ? (
-            <EmptyState title="Chưa có chỉ định nào" />
+            <EmptyState
+              title="Chưa có chỉ định nào"
+              description={
+                onAssess && !onTrain
+                  ? "Chưa có lộ trình được duyệt nên chỉ chỉ định lượng giá được."
+                  : undefined
+              }
+            />
           ) : (
             <ul>
               {list.map((order) => (
                 <li
                   key={order.id}
-                  className="flex min-h-11 flex-wrap items-center gap-x-3 px-3 py-1.5 text-sm"
+                  className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 text-sm"
                 >
-                  <span className="font-medium">
-                    {skillLabels[order.skill]}
-                    {order.kind === "assessment" && " (lượng giá)"}
-                  </span>
+                  <span className="font-medium">{orderName(order)}</span>
                   <span className="text-muted-foreground">
-                    {[
-                      order.therapist?.full_name,
-                      order.session_count && `${order.session_count} buổi tập`,
-                      orderStatus[order.status],
-                    ]
+                    {[therapistOf(order), orderStatus[order.status]]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
-                  {isOpenAssessment(order) && (
-                    <span className="ml-auto flex gap-1">
-                      {onOrder && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setCancelling(order)}
-                        >
-                          Hủy chỉ định
-                        </Button>
-                      )}
-                      {mayScore && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          nativeButton={false}
-                          render={
-                            <Link
-                              to="/assessments/$orderId"
-                              params={{ orderId: order.id }}
-                            />
-                          }
-                        >
-                          Tự chấm
-                        </Button>
-                      )}
-                    </span>
-                  )}
+                  <span className="ml-auto flex gap-1">
+                    {mayScore && isOpenAssessment(order) && (
+                      <ScoreButton orderId={order.id} />
+                    )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={`Xem chi tiết chỉ định ${skillLabels[order.skill]} lúc ${formatMoment(order.created_at)}`}
+                      onClick={() => setOpenedId(order.id)}
+                    >
+                      Xem chi tiết
+                    </Button>
+                  </span>
                 </li>
               ))}
             </ul>
           )
         }
       </Loaded>
+      {opened && (
+        <OrderDetails
+          order={opened}
+          episodeId={episodeId}
+          mayScore={mayScore}
+          onCancel={
+            onAssess &&
+            (() => {
+              setOpenedId(null)
+              setCancelling(opened)
+            })
+          }
+          onClose={() => setOpenedId(null)}
+        />
+      )}
       {cancelling && (
         <CancelDialog order={cancelling} onClose={() => setCancelling(null)} />
       )}
@@ -143,57 +147,5 @@ function CancelDialog({
       }
       onClose={onClose}
     />
-  )
-}
-
-/** Every Barthel and FIM, whoever measured it. */
-export function Scores({
-  episodeId,
-  isTherapist,
-}: {
-  episodeId: string
-  isTherapist: boolean
-}) {
-  const scores = useQuery(trainingQueries.scores(episodeId))
-  const orders = useQuery(patientQueries.orders(episodeId))
-  // A therapist may measure only once the doctor ordered it.
-  const waitsForOrder =
-    isTherapist && orders.data && !orders.data.some(isOpenAssessment)
-
-  return (
-    <Group title="Điểm lượng giá" count={scores.data?.length}>
-      <Loaded query={scores}>
-        {(list) =>
-          list.length === 0 ? (
-            <EmptyState
-              title="Chưa có điểm lượng giá"
-              description={
-                waitsForOrder ? "Chờ bác sĩ chẩn đoán và chỉ định." : undefined
-              }
-            />
-          ) : (
-            <ul>
-              {list.map((score) => (
-                <li
-                  key={score.id}
-                  className="flex min-h-9 flex-wrap items-center gap-x-3 px-3 py-1.5 text-sm"
-                >
-                  <span className="w-20 text-muted-foreground tabular-nums">
-                    {formatBirthDate(dayOf(score.recorded_at))}
-                  </span>
-                  <span className="font-medium">
-                    Barthel {score.barthel}
-                    {score.fim !== null && ` · FIM ${score.fim}`}
-                  </span>
-                  <span className="ml-auto text-muted-foreground">
-                    Người thực hiện: {score.recorded_by.full_name}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )
-        }
-      </Loaded>
-    </Group>
   )
 }

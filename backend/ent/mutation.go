@@ -26,6 +26,7 @@ import (
 	"preludehealth/backend/ent/document"
 	"preludehealth/backend/ent/documentpage"
 	"preludehealth/backend/ent/episodeclosure"
+	"preludehealth/backend/ent/examinationview"
 	"preludehealth/backend/ent/exerciselock"
 	"preludehealth/backend/ent/exerciseresult"
 	"preludehealth/backend/ent/guideline"
@@ -102,6 +103,7 @@ const (
 	TypeDocument            = "Document"
 	TypeDocumentPage        = "DocumentPage"
 	TypeEpisodeClosure      = "EpisodeClosure"
+	TypeExaminationView     = "ExaminationView"
 	TypeExerciseLock        = "ExerciseLock"
 	TypeExerciseResult      = "ExerciseResult"
 	TypeGuideline           = "Guideline"
@@ -10402,6 +10404,7 @@ type ClinicalRecordMutation struct {
 	discharge_paper_date           *time.Time
 	discharge_paper_missing_reason *string
 	recorded_at                    *time.Time
+	is_view_tracked                *bool
 	clearedFields                  map[string]struct{}
 	episode                        *uuid.UUID
 	clearedepisode                 bool
@@ -11503,6 +11506,42 @@ func (m *ClinicalRecordMutation) ResetRecordedAt() {
 	m.recorded_at = nil
 }
 
+// SetIsViewTracked sets the "is_view_tracked" field.
+func (m *ClinicalRecordMutation) SetIsViewTracked(b bool) {
+	m.is_view_tracked = &b
+}
+
+// IsViewTracked returns the value of the "is_view_tracked" field in the mutation.
+func (m *ClinicalRecordMutation) IsViewTracked() (r bool, exists bool) {
+	v := m.is_view_tracked
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIsViewTracked returns the old "is_view_tracked" field's value of the ClinicalRecord entity.
+// If the ClinicalRecord object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ClinicalRecordMutation) OldIsViewTracked(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIsViewTracked is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIsViewTracked requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIsViewTracked: %w", err)
+	}
+	return oldValue.IsViewTracked, nil
+}
+
+// ResetIsViewTracked resets all changes to the "is_view_tracked" field.
+func (m *ClinicalRecordMutation) ResetIsViewTracked() {
+	m.is_view_tracked = nil
+}
+
 // ClearEpisode clears the "episode" edge to the TreatmentEpisode entity.
 func (m *ClinicalRecordMutation) ClearEpisode() {
 	m.clearedepisode = true
@@ -11631,7 +11670,7 @@ func (m *ClinicalRecordMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ClinicalRecordMutation) Fields() []string {
-	fields := make([]string, 0, 22)
+	fields := make([]string, 0, 23)
 	if m.episode != nil {
 		fields = append(fields, clinicalrecord.FieldEpisodeID)
 	}
@@ -11698,6 +11737,9 @@ func (m *ClinicalRecordMutation) Fields() []string {
 	if m.recorded_at != nil {
 		fields = append(fields, clinicalrecord.FieldRecordedAt)
 	}
+	if m.is_view_tracked != nil {
+		fields = append(fields, clinicalrecord.FieldIsViewTracked)
+	}
 	return fields
 }
 
@@ -11750,6 +11792,8 @@ func (m *ClinicalRecordMutation) Field(name string) (ent.Value, bool) {
 		return m.CreatedBy()
 	case clinicalrecord.FieldRecordedAt:
 		return m.RecordedAt()
+	case clinicalrecord.FieldIsViewTracked:
+		return m.IsViewTracked()
 	}
 	return nil, false
 }
@@ -11803,6 +11847,8 @@ func (m *ClinicalRecordMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldCreatedBy(ctx)
 	case clinicalrecord.FieldRecordedAt:
 		return m.OldRecordedAt(ctx)
+	case clinicalrecord.FieldIsViewTracked:
+		return m.OldIsViewTracked(ctx)
 	}
 	return nil, fmt.Errorf("unknown ClinicalRecord field %s", name)
 }
@@ -11965,6 +12011,13 @@ func (m *ClinicalRecordMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetRecordedAt(v)
+		return nil
+	case clinicalrecord.FieldIsViewTracked:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIsViewTracked(v)
 		return nil
 	}
 	return fmt.Errorf("unknown ClinicalRecord field %s", name)
@@ -12165,6 +12218,9 @@ func (m *ClinicalRecordMutation) ResetField(name string) error {
 	case clinicalrecord.FieldRecordedAt:
 		m.ResetRecordedAt()
 		return nil
+	case clinicalrecord.FieldIsViewTracked:
+		m.ResetIsViewTracked()
+		return nil
 	}
 	return fmt.Errorf("unknown ClinicalRecord field %s", name)
 }
@@ -12291,19 +12347,24 @@ type ComplaintMutation struct {
 	category                 *complaint.Category
 	is_about_head            *bool
 	content                  *string
+	wanted_via               *complaint.WantedVia
+	wanted_contact           *string
 	received_on              *time.Time
 	ack_due_on               *time.Time
 	answer_due_on            *time.Time
 	extended_due_on          *time.Time
 	extension_reason         *string
 	extension_told_via       *complaint.ExtensionToldVia
+	extended_at              *time.Time
 	status                   *complaint.Status
 	acknowledged_at          *time.Time
 	acknowledged_via         *complaint.AcknowledgedVia
 	answer                   *string
 	answered_at              *time.Time
 	answered_via             *complaint.AnsweredVia
+	other_via_reason         *string
 	reroute_reason           *string
+	is_reroute_reason_shared *bool
 	rerouted_at              *time.Time
 	ack_reminders_sent       *int
 	addack_reminders_sent    *int
@@ -12759,6 +12820,104 @@ func (m *ComplaintMutation) ResetContent() {
 	m.content = nil
 }
 
+// SetWantedVia sets the "wanted_via" field.
+func (m *ComplaintMutation) SetWantedVia(cv complaint.WantedVia) {
+	m.wanted_via = &cv
+}
+
+// WantedVia returns the value of the "wanted_via" field in the mutation.
+func (m *ComplaintMutation) WantedVia() (r complaint.WantedVia, exists bool) {
+	v := m.wanted_via
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWantedVia returns the old "wanted_via" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldWantedVia(ctx context.Context) (v *complaint.WantedVia, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWantedVia is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWantedVia requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWantedVia: %w", err)
+	}
+	return oldValue.WantedVia, nil
+}
+
+// ClearWantedVia clears the value of the "wanted_via" field.
+func (m *ComplaintMutation) ClearWantedVia() {
+	m.wanted_via = nil
+	m.clearedFields[complaint.FieldWantedVia] = struct{}{}
+}
+
+// WantedViaCleared returns if the "wanted_via" field was cleared in this mutation.
+func (m *ComplaintMutation) WantedViaCleared() bool {
+	_, ok := m.clearedFields[complaint.FieldWantedVia]
+	return ok
+}
+
+// ResetWantedVia resets all changes to the "wanted_via" field.
+func (m *ComplaintMutation) ResetWantedVia() {
+	m.wanted_via = nil
+	delete(m.clearedFields, complaint.FieldWantedVia)
+}
+
+// SetWantedContact sets the "wanted_contact" field.
+func (m *ComplaintMutation) SetWantedContact(s string) {
+	m.wanted_contact = &s
+}
+
+// WantedContact returns the value of the "wanted_contact" field in the mutation.
+func (m *ComplaintMutation) WantedContact() (r string, exists bool) {
+	v := m.wanted_contact
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWantedContact returns the old "wanted_contact" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldWantedContact(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWantedContact is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWantedContact requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWantedContact: %w", err)
+	}
+	return oldValue.WantedContact, nil
+}
+
+// ClearWantedContact clears the value of the "wanted_contact" field.
+func (m *ComplaintMutation) ClearWantedContact() {
+	m.wanted_contact = nil
+	m.clearedFields[complaint.FieldWantedContact] = struct{}{}
+}
+
+// WantedContactCleared returns if the "wanted_contact" field was cleared in this mutation.
+func (m *ComplaintMutation) WantedContactCleared() bool {
+	_, ok := m.clearedFields[complaint.FieldWantedContact]
+	return ok
+}
+
+// ResetWantedContact resets all changes to the "wanted_contact" field.
+func (m *ComplaintMutation) ResetWantedContact() {
+	m.wanted_contact = nil
+	delete(m.clearedFields, complaint.FieldWantedContact)
+}
+
 // SetReceivedOn sets the "received_on" field.
 func (m *ComplaintMutation) SetReceivedOn(t time.Time) {
 	m.received_on = &t
@@ -13012,6 +13171,55 @@ func (m *ComplaintMutation) ExtensionToldViaCleared() bool {
 func (m *ComplaintMutation) ResetExtensionToldVia() {
 	m.extension_told_via = nil
 	delete(m.clearedFields, complaint.FieldExtensionToldVia)
+}
+
+// SetExtendedAt sets the "extended_at" field.
+func (m *ComplaintMutation) SetExtendedAt(t time.Time) {
+	m.extended_at = &t
+}
+
+// ExtendedAt returns the value of the "extended_at" field in the mutation.
+func (m *ComplaintMutation) ExtendedAt() (r time.Time, exists bool) {
+	v := m.extended_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExtendedAt returns the old "extended_at" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldExtendedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExtendedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExtendedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExtendedAt: %w", err)
+	}
+	return oldValue.ExtendedAt, nil
+}
+
+// ClearExtendedAt clears the value of the "extended_at" field.
+func (m *ComplaintMutation) ClearExtendedAt() {
+	m.extended_at = nil
+	m.clearedFields[complaint.FieldExtendedAt] = struct{}{}
+}
+
+// ExtendedAtCleared returns if the "extended_at" field was cleared in this mutation.
+func (m *ComplaintMutation) ExtendedAtCleared() bool {
+	_, ok := m.clearedFields[complaint.FieldExtendedAt]
+	return ok
+}
+
+// ResetExtendedAt resets all changes to the "extended_at" field.
+func (m *ComplaintMutation) ResetExtendedAt() {
+	m.extended_at = nil
+	delete(m.clearedFields, complaint.FieldExtendedAt)
 }
 
 // SetStatus sets the "status" field.
@@ -13393,6 +13601,55 @@ func (m *ComplaintMutation) ResetAnsweredVia() {
 	delete(m.clearedFields, complaint.FieldAnsweredVia)
 }
 
+// SetOtherViaReason sets the "other_via_reason" field.
+func (m *ComplaintMutation) SetOtherViaReason(s string) {
+	m.other_via_reason = &s
+}
+
+// OtherViaReason returns the value of the "other_via_reason" field in the mutation.
+func (m *ComplaintMutation) OtherViaReason() (r string, exists bool) {
+	v := m.other_via_reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOtherViaReason returns the old "other_via_reason" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldOtherViaReason(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOtherViaReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOtherViaReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOtherViaReason: %w", err)
+	}
+	return oldValue.OtherViaReason, nil
+}
+
+// ClearOtherViaReason clears the value of the "other_via_reason" field.
+func (m *ComplaintMutation) ClearOtherViaReason() {
+	m.other_via_reason = nil
+	m.clearedFields[complaint.FieldOtherViaReason] = struct{}{}
+}
+
+// OtherViaReasonCleared returns if the "other_via_reason" field was cleared in this mutation.
+func (m *ComplaintMutation) OtherViaReasonCleared() bool {
+	_, ok := m.clearedFields[complaint.FieldOtherViaReason]
+	return ok
+}
+
+// ResetOtherViaReason resets all changes to the "other_via_reason" field.
+func (m *ComplaintMutation) ResetOtherViaReason() {
+	m.other_via_reason = nil
+	delete(m.clearedFields, complaint.FieldOtherViaReason)
+}
+
 // SetRerouteReason sets the "reroute_reason" field.
 func (m *ComplaintMutation) SetRerouteReason(s string) {
 	m.reroute_reason = &s
@@ -13440,6 +13697,42 @@ func (m *ComplaintMutation) RerouteReasonCleared() bool {
 func (m *ComplaintMutation) ResetRerouteReason() {
 	m.reroute_reason = nil
 	delete(m.clearedFields, complaint.FieldRerouteReason)
+}
+
+// SetIsRerouteReasonShared sets the "is_reroute_reason_shared" field.
+func (m *ComplaintMutation) SetIsRerouteReasonShared(b bool) {
+	m.is_reroute_reason_shared = &b
+}
+
+// IsRerouteReasonShared returns the value of the "is_reroute_reason_shared" field in the mutation.
+func (m *ComplaintMutation) IsRerouteReasonShared() (r bool, exists bool) {
+	v := m.is_reroute_reason_shared
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIsRerouteReasonShared returns the old "is_reroute_reason_shared" field's value of the Complaint entity.
+// If the Complaint object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ComplaintMutation) OldIsRerouteReasonShared(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIsRerouteReasonShared is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIsRerouteReasonShared requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIsRerouteReasonShared: %w", err)
+	}
+	return oldValue.IsRerouteReasonShared, nil
+}
+
+// ResetIsRerouteReasonShared resets all changes to the "is_reroute_reason_shared" field.
+func (m *ComplaintMutation) ResetIsRerouteReasonShared() {
+	m.is_reroute_reason_shared = nil
 }
 
 // SetReroutedBy sets the "rerouted_by" field.
@@ -13985,7 +14278,7 @@ func (m *ComplaintMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ComplaintMutation) Fields() []string {
-	fields := make([]string, 0, 29)
+	fields := make([]string, 0, 34)
 	if m.channel != nil {
 		fields = append(fields, complaint.FieldChannel)
 	}
@@ -14010,6 +14303,12 @@ func (m *ComplaintMutation) Fields() []string {
 	if m.content != nil {
 		fields = append(fields, complaint.FieldContent)
 	}
+	if m.wanted_via != nil {
+		fields = append(fields, complaint.FieldWantedVia)
+	}
+	if m.wanted_contact != nil {
+		fields = append(fields, complaint.FieldWantedContact)
+	}
 	if m.received_on != nil {
 		fields = append(fields, complaint.FieldReceivedOn)
 	}
@@ -14027,6 +14326,9 @@ func (m *ComplaintMutation) Fields() []string {
 	}
 	if m.extension_told_via != nil {
 		fields = append(fields, complaint.FieldExtensionToldVia)
+	}
+	if m.extended_at != nil {
+		fields = append(fields, complaint.FieldExtendedAt)
 	}
 	if m.status != nil {
 		fields = append(fields, complaint.FieldStatus)
@@ -14052,8 +14354,14 @@ func (m *ComplaintMutation) Fields() []string {
 	if m.answered_via != nil {
 		fields = append(fields, complaint.FieldAnsweredVia)
 	}
+	if m.other_via_reason != nil {
+		fields = append(fields, complaint.FieldOtherViaReason)
+	}
 	if m.reroute_reason != nil {
 		fields = append(fields, complaint.FieldRerouteReason)
+	}
+	if m.is_reroute_reason_shared != nil {
+		fields = append(fields, complaint.FieldIsRerouteReasonShared)
 	}
 	if m.rerouter != nil {
 		fields = append(fields, complaint.FieldReroutedBy)
@@ -14097,6 +14405,10 @@ func (m *ComplaintMutation) Field(name string) (ent.Value, bool) {
 		return m.IsAboutHead()
 	case complaint.FieldContent:
 		return m.Content()
+	case complaint.FieldWantedVia:
+		return m.WantedVia()
+	case complaint.FieldWantedContact:
+		return m.WantedContact()
 	case complaint.FieldReceivedOn:
 		return m.ReceivedOn()
 	case complaint.FieldAckDueOn:
@@ -14109,6 +14421,8 @@ func (m *ComplaintMutation) Field(name string) (ent.Value, bool) {
 		return m.ExtensionReason()
 	case complaint.FieldExtensionToldVia:
 		return m.ExtensionToldVia()
+	case complaint.FieldExtendedAt:
+		return m.ExtendedAt()
 	case complaint.FieldStatus:
 		return m.Status()
 	case complaint.FieldAcknowledgedAt:
@@ -14125,8 +14439,12 @@ func (m *ComplaintMutation) Field(name string) (ent.Value, bool) {
 		return m.AnsweredBy()
 	case complaint.FieldAnsweredVia:
 		return m.AnsweredVia()
+	case complaint.FieldOtherViaReason:
+		return m.OtherViaReason()
 	case complaint.FieldRerouteReason:
 		return m.RerouteReason()
+	case complaint.FieldIsRerouteReasonShared:
+		return m.IsRerouteReasonShared()
 	case complaint.FieldReroutedBy:
 		return m.ReroutedBy()
 	case complaint.FieldReroutedAt:
@@ -14164,6 +14482,10 @@ func (m *ComplaintMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldIsAboutHead(ctx)
 	case complaint.FieldContent:
 		return m.OldContent(ctx)
+	case complaint.FieldWantedVia:
+		return m.OldWantedVia(ctx)
+	case complaint.FieldWantedContact:
+		return m.OldWantedContact(ctx)
 	case complaint.FieldReceivedOn:
 		return m.OldReceivedOn(ctx)
 	case complaint.FieldAckDueOn:
@@ -14176,6 +14498,8 @@ func (m *ComplaintMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldExtensionReason(ctx)
 	case complaint.FieldExtensionToldVia:
 		return m.OldExtensionToldVia(ctx)
+	case complaint.FieldExtendedAt:
+		return m.OldExtendedAt(ctx)
 	case complaint.FieldStatus:
 		return m.OldStatus(ctx)
 	case complaint.FieldAcknowledgedAt:
@@ -14192,8 +14516,12 @@ func (m *ComplaintMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldAnsweredBy(ctx)
 	case complaint.FieldAnsweredVia:
 		return m.OldAnsweredVia(ctx)
+	case complaint.FieldOtherViaReason:
+		return m.OldOtherViaReason(ctx)
 	case complaint.FieldRerouteReason:
 		return m.OldRerouteReason(ctx)
+	case complaint.FieldIsRerouteReasonShared:
+		return m.OldIsRerouteReasonShared(ctx)
 	case complaint.FieldReroutedBy:
 		return m.OldReroutedBy(ctx)
 	case complaint.FieldReroutedAt:
@@ -14271,6 +14599,20 @@ func (m *ComplaintMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetContent(v)
 		return nil
+	case complaint.FieldWantedVia:
+		v, ok := value.(complaint.WantedVia)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWantedVia(v)
+		return nil
+	case complaint.FieldWantedContact:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWantedContact(v)
+		return nil
 	case complaint.FieldReceivedOn:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -14312,6 +14654,13 @@ func (m *ComplaintMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetExtensionToldVia(v)
+		return nil
+	case complaint.FieldExtendedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExtendedAt(v)
 		return nil
 	case complaint.FieldStatus:
 		v, ok := value.(complaint.Status)
@@ -14369,12 +14718,26 @@ func (m *ComplaintMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetAnsweredVia(v)
 		return nil
+	case complaint.FieldOtherViaReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOtherViaReason(v)
+		return nil
 	case complaint.FieldRerouteReason:
 		v, ok := value.(string)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetRerouteReason(v)
+		return nil
+	case complaint.FieldIsRerouteReasonShared:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIsRerouteReasonShared(v)
 		return nil
 	case complaint.FieldReroutedBy:
 		v, ok := value.(int64)
@@ -14484,6 +14847,12 @@ func (m *ComplaintMutation) ClearedFields() []string {
 	if m.FieldCleared(complaint.FieldPatientID) {
 		fields = append(fields, complaint.FieldPatientID)
 	}
+	if m.FieldCleared(complaint.FieldWantedVia) {
+		fields = append(fields, complaint.FieldWantedVia)
+	}
+	if m.FieldCleared(complaint.FieldWantedContact) {
+		fields = append(fields, complaint.FieldWantedContact)
+	}
 	if m.FieldCleared(complaint.FieldExtendedDueOn) {
 		fields = append(fields, complaint.FieldExtendedDueOn)
 	}
@@ -14492,6 +14861,9 @@ func (m *ComplaintMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(complaint.FieldExtensionToldVia) {
 		fields = append(fields, complaint.FieldExtensionToldVia)
+	}
+	if m.FieldCleared(complaint.FieldExtendedAt) {
+		fields = append(fields, complaint.FieldExtendedAt)
 	}
 	if m.FieldCleared(complaint.FieldAcknowledgedAt) {
 		fields = append(fields, complaint.FieldAcknowledgedAt)
@@ -14513,6 +14885,9 @@ func (m *ComplaintMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(complaint.FieldAnsweredVia) {
 		fields = append(fields, complaint.FieldAnsweredVia)
+	}
+	if m.FieldCleared(complaint.FieldOtherViaReason) {
+		fields = append(fields, complaint.FieldOtherViaReason)
 	}
 	if m.FieldCleared(complaint.FieldRerouteReason) {
 		fields = append(fields, complaint.FieldRerouteReason)
@@ -14546,6 +14921,12 @@ func (m *ComplaintMutation) ClearField(name string) error {
 	case complaint.FieldPatientID:
 		m.ClearPatientID()
 		return nil
+	case complaint.FieldWantedVia:
+		m.ClearWantedVia()
+		return nil
+	case complaint.FieldWantedContact:
+		m.ClearWantedContact()
+		return nil
 	case complaint.FieldExtendedDueOn:
 		m.ClearExtendedDueOn()
 		return nil
@@ -14554,6 +14935,9 @@ func (m *ComplaintMutation) ClearField(name string) error {
 		return nil
 	case complaint.FieldExtensionToldVia:
 		m.ClearExtensionToldVia()
+		return nil
+	case complaint.FieldExtendedAt:
+		m.ClearExtendedAt()
 		return nil
 	case complaint.FieldAcknowledgedAt:
 		m.ClearAcknowledgedAt()
@@ -14575,6 +14959,9 @@ func (m *ComplaintMutation) ClearField(name string) error {
 		return nil
 	case complaint.FieldAnsweredVia:
 		m.ClearAnsweredVia()
+		return nil
+	case complaint.FieldOtherViaReason:
+		m.ClearOtherViaReason()
 		return nil
 	case complaint.FieldRerouteReason:
 		m.ClearRerouteReason()
@@ -14617,6 +15004,12 @@ func (m *ComplaintMutation) ResetField(name string) error {
 	case complaint.FieldContent:
 		m.ResetContent()
 		return nil
+	case complaint.FieldWantedVia:
+		m.ResetWantedVia()
+		return nil
+	case complaint.FieldWantedContact:
+		m.ResetWantedContact()
+		return nil
 	case complaint.FieldReceivedOn:
 		m.ResetReceivedOn()
 		return nil
@@ -14634,6 +15027,9 @@ func (m *ComplaintMutation) ResetField(name string) error {
 		return nil
 	case complaint.FieldExtensionToldVia:
 		m.ResetExtensionToldVia()
+		return nil
+	case complaint.FieldExtendedAt:
+		m.ResetExtendedAt()
 		return nil
 	case complaint.FieldStatus:
 		m.ResetStatus()
@@ -14659,8 +15055,14 @@ func (m *ComplaintMutation) ResetField(name string) error {
 	case complaint.FieldAnsweredVia:
 		m.ResetAnsweredVia()
 		return nil
+	case complaint.FieldOtherViaReason:
+		m.ResetOtherViaReason()
+		return nil
 	case complaint.FieldRerouteReason:
 		m.ResetRerouteReason()
+		return nil
+	case complaint.FieldIsRerouteReasonShared:
+		m.ResetIsRerouteReasonShared()
 		return nil
 	case complaint.FieldReroutedBy:
 		m.ResetReroutedBy()
@@ -16574,9 +16976,11 @@ type DataRequestMutation struct {
 	extended_due_on          *time.Time
 	extension_reason         *string
 	extension_told_via       *datarequest.ExtensionToldVia
+	extended_at              *time.Time
 	status                   *datarequest.Status
 	handler                  *datarequest.Handler
 	handler_reason           *string
+	is_handler_reason_shared *bool
 	handler_changed_at       *time.Time
 	plan                     *string
 	acknowledged_at          *time.Time
@@ -17495,6 +17899,55 @@ func (m *DataRequestMutation) ResetExtensionToldVia() {
 	delete(m.clearedFields, datarequest.FieldExtensionToldVia)
 }
 
+// SetExtendedAt sets the "extended_at" field.
+func (m *DataRequestMutation) SetExtendedAt(t time.Time) {
+	m.extended_at = &t
+}
+
+// ExtendedAt returns the value of the "extended_at" field in the mutation.
+func (m *DataRequestMutation) ExtendedAt() (r time.Time, exists bool) {
+	v := m.extended_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExtendedAt returns the old "extended_at" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldExtendedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExtendedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExtendedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExtendedAt: %w", err)
+	}
+	return oldValue.ExtendedAt, nil
+}
+
+// ClearExtendedAt clears the value of the "extended_at" field.
+func (m *DataRequestMutation) ClearExtendedAt() {
+	m.extended_at = nil
+	m.clearedFields[datarequest.FieldExtendedAt] = struct{}{}
+}
+
+// ExtendedAtCleared returns if the "extended_at" field was cleared in this mutation.
+func (m *DataRequestMutation) ExtendedAtCleared() bool {
+	_, ok := m.clearedFields[datarequest.FieldExtendedAt]
+	return ok
+}
+
+// ResetExtendedAt resets all changes to the "extended_at" field.
+func (m *DataRequestMutation) ResetExtendedAt() {
+	m.extended_at = nil
+	delete(m.clearedFields, datarequest.FieldExtendedAt)
+}
+
 // SetStatus sets the "status" field.
 func (m *DataRequestMutation) SetStatus(d datarequest.Status) {
 	m.status = &d
@@ -17614,6 +18067,42 @@ func (m *DataRequestMutation) HandlerReasonCleared() bool {
 func (m *DataRequestMutation) ResetHandlerReason() {
 	m.handler_reason = nil
 	delete(m.clearedFields, datarequest.FieldHandlerReason)
+}
+
+// SetIsHandlerReasonShared sets the "is_handler_reason_shared" field.
+func (m *DataRequestMutation) SetIsHandlerReasonShared(b bool) {
+	m.is_handler_reason_shared = &b
+}
+
+// IsHandlerReasonShared returns the value of the "is_handler_reason_shared" field in the mutation.
+func (m *DataRequestMutation) IsHandlerReasonShared() (r bool, exists bool) {
+	v := m.is_handler_reason_shared
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIsHandlerReasonShared returns the old "is_handler_reason_shared" field's value of the DataRequest entity.
+// If the DataRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DataRequestMutation) OldIsHandlerReasonShared(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIsHandlerReasonShared is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIsHandlerReasonShared requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIsHandlerReasonShared: %w", err)
+	}
+	return oldValue.IsHandlerReasonShared, nil
+}
+
+// ResetIsHandlerReasonShared resets all changes to the "is_handler_reason_shared" field.
+func (m *DataRequestMutation) ResetIsHandlerReasonShared() {
+	m.is_handler_reason_shared = nil
 }
 
 // SetHandlerChangedBy sets the "handler_changed_by" field.
@@ -18784,7 +19273,7 @@ func (m *DataRequestMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *DataRequestMutation) Fields() []string {
-	fields := make([]string, 0, 39)
+	fields := make([]string, 0, 41)
 	if m.subject != nil {
 		fields = append(fields, datarequest.FieldSubject)
 	}
@@ -18842,6 +19331,9 @@ func (m *DataRequestMutation) Fields() []string {
 	if m.extension_told_via != nil {
 		fields = append(fields, datarequest.FieldExtensionToldVia)
 	}
+	if m.extended_at != nil {
+		fields = append(fields, datarequest.FieldExtendedAt)
+	}
 	if m.status != nil {
 		fields = append(fields, datarequest.FieldStatus)
 	}
@@ -18850,6 +19342,9 @@ func (m *DataRequestMutation) Fields() []string {
 	}
 	if m.handler_reason != nil {
 		fields = append(fields, datarequest.FieldHandlerReason)
+	}
+	if m.is_handler_reason_shared != nil {
+		fields = append(fields, datarequest.FieldIsHandlerReasonShared)
 	}
 	if m.handler_changer != nil {
 		fields = append(fields, datarequest.FieldHandlerChangedBy)
@@ -18948,12 +19443,16 @@ func (m *DataRequestMutation) Field(name string) (ent.Value, bool) {
 		return m.ExtensionReason()
 	case datarequest.FieldExtensionToldVia:
 		return m.ExtensionToldVia()
+	case datarequest.FieldExtendedAt:
+		return m.ExtendedAt()
 	case datarequest.FieldStatus:
 		return m.Status()
 	case datarequest.FieldHandler:
 		return m.Handler()
 	case datarequest.FieldHandlerReason:
 		return m.HandlerReason()
+	case datarequest.FieldIsHandlerReasonShared:
+		return m.IsHandlerReasonShared()
 	case datarequest.FieldHandlerChangedBy:
 		return m.HandlerChangedBy()
 	case datarequest.FieldHandlerChangedAt:
@@ -19035,12 +19534,16 @@ func (m *DataRequestMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldExtensionReason(ctx)
 	case datarequest.FieldExtensionToldVia:
 		return m.OldExtensionToldVia(ctx)
+	case datarequest.FieldExtendedAt:
+		return m.OldExtendedAt(ctx)
 	case datarequest.FieldStatus:
 		return m.OldStatus(ctx)
 	case datarequest.FieldHandler:
 		return m.OldHandler(ctx)
 	case datarequest.FieldHandlerReason:
 		return m.OldHandlerReason(ctx)
+	case datarequest.FieldIsHandlerReasonShared:
+		return m.OldIsHandlerReasonShared(ctx)
 	case datarequest.FieldHandlerChangedBy:
 		return m.OldHandlerChangedBy(ctx)
 	case datarequest.FieldHandlerChangedAt:
@@ -19217,6 +19720,13 @@ func (m *DataRequestMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetExtensionToldVia(v)
 		return nil
+	case datarequest.FieldExtendedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExtendedAt(v)
+		return nil
 	case datarequest.FieldStatus:
 		v, ok := value.(datarequest.Status)
 		if !ok {
@@ -19237,6 +19747,13 @@ func (m *DataRequestMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetHandlerReason(v)
+		return nil
+	case datarequest.FieldIsHandlerReasonShared:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIsHandlerReasonShared(v)
 		return nil
 	case datarequest.FieldHandlerChangedBy:
 		v, ok := value.(int64)
@@ -19435,6 +19952,9 @@ func (m *DataRequestMutation) ClearedFields() []string {
 	if m.FieldCleared(datarequest.FieldExtensionToldVia) {
 		fields = append(fields, datarequest.FieldExtensionToldVia)
 	}
+	if m.FieldCleared(datarequest.FieldExtendedAt) {
+		fields = append(fields, datarequest.FieldExtendedAt)
+	}
 	if m.FieldCleared(datarequest.FieldHandlerReason) {
 		fields = append(fields, datarequest.FieldHandlerReason)
 	}
@@ -19511,6 +20031,9 @@ func (m *DataRequestMutation) ClearField(name string) error {
 		return nil
 	case datarequest.FieldExtensionToldVia:
 		m.ClearExtensionToldVia()
+		return nil
+	case datarequest.FieldExtendedAt:
+		m.ClearExtendedAt()
 		return nil
 	case datarequest.FieldHandlerReason:
 		m.ClearHandlerReason()
@@ -19619,6 +20142,9 @@ func (m *DataRequestMutation) ResetField(name string) error {
 	case datarequest.FieldExtensionToldVia:
 		m.ResetExtensionToldVia()
 		return nil
+	case datarequest.FieldExtendedAt:
+		m.ResetExtendedAt()
+		return nil
 	case datarequest.FieldStatus:
 		m.ResetStatus()
 		return nil
@@ -19627,6 +20153,9 @@ func (m *DataRequestMutation) ResetField(name string) error {
 		return nil
 	case datarequest.FieldHandlerReason:
 		m.ResetHandlerReason()
+		return nil
+	case datarequest.FieldIsHandlerReasonShared:
+		m.ResetIsHandlerReasonShared()
 		return nil
 	case datarequest.FieldHandlerChangedBy:
 		m.ResetHandlerChangedBy()
@@ -25185,6 +25714,549 @@ func (m *EpisodeClosureMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown EpisodeClosure edge %s", name)
+}
+
+// ExaminationViewMutation represents an operation that mutates the ExaminationView nodes in the graph.
+type ExaminationViewMutation struct {
+	config
+	op                     Op
+	typ                    string
+	id                     *uuid.UUID
+	created_at             *time.Time
+	clearedFields          map[string]struct{}
+	account                *int64
+	clearedaccount         bool
+	clinical_record        *uuid.UUID
+	clearedclinical_record bool
+	done                   bool
+	oldValue               func(context.Context) (*ExaminationView, error)
+	predicates             []predicate.ExaminationView
+}
+
+var _ ent.Mutation = (*ExaminationViewMutation)(nil)
+
+// examinationviewOption allows management of the mutation configuration using functional options.
+type examinationviewOption func(*ExaminationViewMutation)
+
+// newExaminationViewMutation creates new mutation for the ExaminationView entity.
+func newExaminationViewMutation(c config, op Op, opts ...examinationviewOption) *ExaminationViewMutation {
+	m := &ExaminationViewMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeExaminationView,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withExaminationViewID sets the ID field of the mutation.
+func withExaminationViewID(id uuid.UUID) examinationviewOption {
+	return func(m *ExaminationViewMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ExaminationView
+		)
+		m.oldValue = func(ctx context.Context) (*ExaminationView, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ExaminationView.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withExaminationView sets the old ExaminationView of the mutation.
+func withExaminationView(node *ExaminationView) examinationviewOption {
+	return func(m *ExaminationViewMutation) {
+		m.oldValue = func(context.Context) (*ExaminationView, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ExaminationViewMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ExaminationViewMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of ExaminationView entities.
+func (m *ExaminationViewMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ExaminationViewMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ExaminationViewMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ExaminationView.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetAccountID sets the "account_id" field.
+func (m *ExaminationViewMutation) SetAccountID(i int64) {
+	m.account = &i
+}
+
+// AccountID returns the value of the "account_id" field in the mutation.
+func (m *ExaminationViewMutation) AccountID() (r int64, exists bool) {
+	v := m.account
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAccountID returns the old "account_id" field's value of the ExaminationView entity.
+// If the ExaminationView object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ExaminationViewMutation) OldAccountID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAccountID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAccountID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAccountID: %w", err)
+	}
+	return oldValue.AccountID, nil
+}
+
+// ResetAccountID resets all changes to the "account_id" field.
+func (m *ExaminationViewMutation) ResetAccountID() {
+	m.account = nil
+}
+
+// SetClinicalRecordID sets the "clinical_record_id" field.
+func (m *ExaminationViewMutation) SetClinicalRecordID(u uuid.UUID) {
+	m.clinical_record = &u
+}
+
+// ClinicalRecordID returns the value of the "clinical_record_id" field in the mutation.
+func (m *ExaminationViewMutation) ClinicalRecordID() (r uuid.UUID, exists bool) {
+	v := m.clinical_record
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClinicalRecordID returns the old "clinical_record_id" field's value of the ExaminationView entity.
+// If the ExaminationView object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ExaminationViewMutation) OldClinicalRecordID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClinicalRecordID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClinicalRecordID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClinicalRecordID: %w", err)
+	}
+	return oldValue.ClinicalRecordID, nil
+}
+
+// ResetClinicalRecordID resets all changes to the "clinical_record_id" field.
+func (m *ExaminationViewMutation) ResetClinicalRecordID() {
+	m.clinical_record = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ExaminationViewMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ExaminationViewMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ExaminationView entity.
+// If the ExaminationView object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ExaminationViewMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ExaminationViewMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// ClearAccount clears the "account" edge to the Account entity.
+func (m *ExaminationViewMutation) ClearAccount() {
+	m.clearedaccount = true
+	m.clearedFields[examinationview.FieldAccountID] = struct{}{}
+}
+
+// AccountCleared reports if the "account" edge to the Account entity was cleared.
+func (m *ExaminationViewMutation) AccountCleared() bool {
+	return m.clearedaccount
+}
+
+// AccountIDs returns the "account" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// AccountID instead. It exists only for internal usage by the builders.
+func (m *ExaminationViewMutation) AccountIDs() (ids []int64) {
+	if id := m.account; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetAccount resets all changes to the "account" edge.
+func (m *ExaminationViewMutation) ResetAccount() {
+	m.account = nil
+	m.clearedaccount = false
+}
+
+// ClearClinicalRecord clears the "clinical_record" edge to the ClinicalRecord entity.
+func (m *ExaminationViewMutation) ClearClinicalRecord() {
+	m.clearedclinical_record = true
+	m.clearedFields[examinationview.FieldClinicalRecordID] = struct{}{}
+}
+
+// ClinicalRecordCleared reports if the "clinical_record" edge to the ClinicalRecord entity was cleared.
+func (m *ExaminationViewMutation) ClinicalRecordCleared() bool {
+	return m.clearedclinical_record
+}
+
+// ClinicalRecordIDs returns the "clinical_record" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ClinicalRecordID instead. It exists only for internal usage by the builders.
+func (m *ExaminationViewMutation) ClinicalRecordIDs() (ids []uuid.UUID) {
+	if id := m.clinical_record; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetClinicalRecord resets all changes to the "clinical_record" edge.
+func (m *ExaminationViewMutation) ResetClinicalRecord() {
+	m.clinical_record = nil
+	m.clearedclinical_record = false
+}
+
+// Where appends a list predicates to the ExaminationViewMutation builder.
+func (m *ExaminationViewMutation) Where(ps ...predicate.ExaminationView) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ExaminationViewMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ExaminationViewMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ExaminationView, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ExaminationViewMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ExaminationViewMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ExaminationView).
+func (m *ExaminationViewMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ExaminationViewMutation) Fields() []string {
+	fields := make([]string, 0, 3)
+	if m.account != nil {
+		fields = append(fields, examinationview.FieldAccountID)
+	}
+	if m.clinical_record != nil {
+		fields = append(fields, examinationview.FieldClinicalRecordID)
+	}
+	if m.created_at != nil {
+		fields = append(fields, examinationview.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ExaminationViewMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case examinationview.FieldAccountID:
+		return m.AccountID()
+	case examinationview.FieldClinicalRecordID:
+		return m.ClinicalRecordID()
+	case examinationview.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ExaminationViewMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case examinationview.FieldAccountID:
+		return m.OldAccountID(ctx)
+	case examinationview.FieldClinicalRecordID:
+		return m.OldClinicalRecordID(ctx)
+	case examinationview.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown ExaminationView field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ExaminationViewMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case examinationview.FieldAccountID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAccountID(v)
+		return nil
+	case examinationview.FieldClinicalRecordID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClinicalRecordID(v)
+		return nil
+	case examinationview.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ExaminationView field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ExaminationViewMutation) AddedFields() []string {
+	var fields []string
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ExaminationViewMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ExaminationViewMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown ExaminationView numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ExaminationViewMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ExaminationViewMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ExaminationViewMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown ExaminationView nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ExaminationViewMutation) ResetField(name string) error {
+	switch name {
+	case examinationview.FieldAccountID:
+		m.ResetAccountID()
+		return nil
+	case examinationview.FieldClinicalRecordID:
+		m.ResetClinicalRecordID()
+		return nil
+	case examinationview.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown ExaminationView field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ExaminationViewMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.account != nil {
+		edges = append(edges, examinationview.EdgeAccount)
+	}
+	if m.clinical_record != nil {
+		edges = append(edges, examinationview.EdgeClinicalRecord)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ExaminationViewMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case examinationview.EdgeAccount:
+		if id := m.account; id != nil {
+			return []ent.Value{*id}
+		}
+	case examinationview.EdgeClinicalRecord:
+		if id := m.clinical_record; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ExaminationViewMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ExaminationViewMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ExaminationViewMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedaccount {
+		edges = append(edges, examinationview.EdgeAccount)
+	}
+	if m.clearedclinical_record {
+		edges = append(edges, examinationview.EdgeClinicalRecord)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ExaminationViewMutation) EdgeCleared(name string) bool {
+	switch name {
+	case examinationview.EdgeAccount:
+		return m.clearedaccount
+	case examinationview.EdgeClinicalRecord:
+		return m.clearedclinical_record
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ExaminationViewMutation) ClearEdge(name string) error {
+	switch name {
+	case examinationview.EdgeAccount:
+		m.ClearAccount()
+		return nil
+	case examinationview.EdgeClinicalRecord:
+		m.ClearClinicalRecord()
+		return nil
+	}
+	return fmt.Errorf("unknown ExaminationView unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ExaminationViewMutation) ResetEdge(name string) error {
+	switch name {
+	case examinationview.EdgeAccount:
+		m.ResetAccount()
+		return nil
+	case examinationview.EdgeClinicalRecord:
+		m.ResetClinicalRecord()
+		return nil
+	}
+	return fmt.Errorf("unknown ExaminationView edge %s", name)
 }
 
 // ExerciseLockMutation represents an operation that mutates the ExerciseLock nodes in the graph.
@@ -46968,6 +48040,7 @@ type RoadmapItemMutation struct {
 	addposition            *int
 	change                 *roadmapitem.Change
 	origin                 *roadmapitem.Origin
+	ai_reason              *string
 	dose                   *string
 	frequency              *string
 	stop_signs             *string
@@ -47366,6 +48439,55 @@ func (m *RoadmapItemMutation) OldOrigin(ctx context.Context) (v roadmapitem.Orig
 // ResetOrigin resets all changes to the "origin" field.
 func (m *RoadmapItemMutation) ResetOrigin() {
 	m.origin = nil
+}
+
+// SetAiReason sets the "ai_reason" field.
+func (m *RoadmapItemMutation) SetAiReason(s string) {
+	m.ai_reason = &s
+}
+
+// AiReason returns the value of the "ai_reason" field in the mutation.
+func (m *RoadmapItemMutation) AiReason() (r string, exists bool) {
+	v := m.ai_reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAiReason returns the old "ai_reason" field's value of the RoadmapItem entity.
+// If the RoadmapItem object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RoadmapItemMutation) OldAiReason(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAiReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAiReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAiReason: %w", err)
+	}
+	return oldValue.AiReason, nil
+}
+
+// ClearAiReason clears the value of the "ai_reason" field.
+func (m *RoadmapItemMutation) ClearAiReason() {
+	m.ai_reason = nil
+	m.clearedFields[roadmapitem.FieldAiReason] = struct{}{}
+}
+
+// AiReasonCleared returns if the "ai_reason" field was cleared in this mutation.
+func (m *RoadmapItemMutation) AiReasonCleared() bool {
+	_, ok := m.clearedFields[roadmapitem.FieldAiReason]
+	return ok
+}
+
+// ResetAiReason resets all changes to the "ai_reason" field.
+func (m *RoadmapItemMutation) ResetAiReason() {
+	m.ai_reason = nil
+	delete(m.clearedFields, roadmapitem.FieldAiReason)
 }
 
 // SetDose sets the "dose" field.
@@ -48041,7 +49163,7 @@ func (m *RoadmapItemMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *RoadmapItemMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 20)
 	if m.roadmap_version != nil {
 		fields = append(fields, roadmapitem.FieldRoadmapVersionID)
 	}
@@ -48062,6 +49184,9 @@ func (m *RoadmapItemMutation) Fields() []string {
 	}
 	if m.origin != nil {
 		fields = append(fields, roadmapitem.FieldOrigin)
+	}
+	if m.ai_reason != nil {
+		fields = append(fields, roadmapitem.FieldAiReason)
 	}
 	if m.dose != nil {
 		fields = append(fields, roadmapitem.FieldDose)
@@ -48121,6 +49246,8 @@ func (m *RoadmapItemMutation) Field(name string) (ent.Value, bool) {
 		return m.Change()
 	case roadmapitem.FieldOrigin:
 		return m.Origin()
+	case roadmapitem.FieldAiReason:
+		return m.AiReason()
 	case roadmapitem.FieldDose:
 		return m.Dose()
 	case roadmapitem.FieldFrequency:
@@ -48168,6 +49295,8 @@ func (m *RoadmapItemMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldChange(ctx)
 	case roadmapitem.FieldOrigin:
 		return m.OldOrigin(ctx)
+	case roadmapitem.FieldAiReason:
+		return m.OldAiReason(ctx)
 	case roadmapitem.FieldDose:
 		return m.OldDose(ctx)
 	case roadmapitem.FieldFrequency:
@@ -48249,6 +49378,13 @@ func (m *RoadmapItemMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetOrigin(v)
+		return nil
+	case roadmapitem.FieldAiReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAiReason(v)
 		return nil
 	case roadmapitem.FieldDose:
 		v, ok := value.(string)
@@ -48391,6 +49527,9 @@ func (m *RoadmapItemMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *RoadmapItemMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(roadmapitem.FieldAiReason) {
+		fields = append(fields, roadmapitem.FieldAiReason)
+	}
 	if m.FieldCleared(roadmapitem.FieldDose) {
 		fields = append(fields, roadmapitem.FieldDose)
 	}
@@ -48432,6 +49571,9 @@ func (m *RoadmapItemMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *RoadmapItemMutation) ClearField(name string) error {
 	switch name {
+	case roadmapitem.FieldAiReason:
+		m.ClearAiReason()
+		return nil
 	case roadmapitem.FieldDose:
 		m.ClearDose()
 		return nil
@@ -48487,6 +49629,9 @@ func (m *RoadmapItemMutation) ResetField(name string) error {
 		return nil
 	case roadmapitem.FieldOrigin:
 		m.ResetOrigin()
+		return nil
+	case roadmapitem.FieldAiReason:
+		m.ResetAiReason()
 		return nil
 	case roadmapitem.FieldDose:
 		m.ResetDose()
@@ -48623,51 +49768,55 @@ func (m *RoadmapItemMutation) ResetEdge(name string) error {
 // RoadmapVersionMutation represents an operation that mutates the RoadmapVersion nodes in the graph.
 type RoadmapVersionMutation struct {
 	config
-	op                      Op
-	typ                     string
-	id                      *uuid.UUID
-	version_no              *int
-	addversion_no           *int
-	status                  *roadmapversion.Status
-	source                  *roadmapversion.Source
-	rejection_reason        *string
-	approved_at             *time.Time
-	paused_at               *time.Time
-	pause_reason            *string
-	needs_review_at         *time.Time
-	review_reason           *string
-	review_note             *string
-	reviewed_at             *time.Time
-	reminders_sent          *int
-	addreminders_sent       *int
-	exercise_groups         *[]schema.GroupedExercise
-	appendexercise_groups   []schema.GroupedExercise
-	waiting_since           *time.Time
-	created_at              *time.Time
-	clearedFields           map[string]struct{}
-	episode                 *uuid.UUID
-	clearedepisode          bool
-	clinical_record         *uuid.UUID
-	clearedclinical_record  bool
-	pausing_record          *uuid.UUID
-	clearedpausing_record   bool
-	creator                 *int64
-	clearedcreator          bool
-	approver                *int64
-	clearedapprover         bool
-	based_on_version        *uuid.UUID
-	clearedbased_on_version bool
-	later_versions          map[uuid.UUID]struct{}
-	removedlater_versions   map[uuid.UUID]struct{}
-	clearedlater_versions   bool
-	consent_root            *uuid.UUID
-	clearedconsent_root     bool
-	covered_versions        map[uuid.UUID]struct{}
-	removedcovered_versions map[uuid.UUID]struct{}
-	clearedcovered_versions bool
-	done                    bool
-	oldValue                func(context.Context) (*RoadmapVersion, error)
-	predicates              []predicate.RoadmapVersion
+	op                        Op
+	typ                       string
+	id                        *uuid.UUID
+	version_no                *int
+	addversion_no             *int
+	name                      *string
+	status                    *roadmapversion.Status
+	source                    *roadmapversion.Source
+	rejection_reason          *string
+	approved_at               *time.Time
+	clinic_asked_at           *time.Time
+	paused_at                 *time.Time
+	pause_reason              *string
+	needs_review_at           *time.Time
+	review_reason             *string
+	review_note               *string
+	reviewed_at               *time.Time
+	reminders_sent            *int
+	addreminders_sent         *int
+	exercise_groups           *[]schema.GroupedExercise
+	appendexercise_groups     []schema.GroupedExercise
+	waiting_since             *time.Time
+	dropped_suggestions       *[]schema.DroppedSuggestion
+	appenddropped_suggestions []schema.DroppedSuggestion
+	created_at                *time.Time
+	clearedFields             map[string]struct{}
+	episode                   *uuid.UUID
+	clearedepisode            bool
+	clinical_record           *uuid.UUID
+	clearedclinical_record    bool
+	pausing_record            *uuid.UUID
+	clearedpausing_record     bool
+	creator                   *int64
+	clearedcreator            bool
+	approver                  *int64
+	clearedapprover           bool
+	based_on_version          *uuid.UUID
+	clearedbased_on_version   bool
+	later_versions            map[uuid.UUID]struct{}
+	removedlater_versions     map[uuid.UUID]struct{}
+	clearedlater_versions     bool
+	consent_root              *uuid.UUID
+	clearedconsent_root       bool
+	covered_versions          map[uuid.UUID]struct{}
+	removedcovered_versions   map[uuid.UUID]struct{}
+	clearedcovered_versions   bool
+	done                      bool
+	oldValue                  func(context.Context) (*RoadmapVersion, error)
+	predicates                []predicate.RoadmapVersion
 }
 
 var _ ent.Mutation = (*RoadmapVersionMutation)(nil)
@@ -48864,6 +50013,55 @@ func (m *RoadmapVersionMutation) AddedVersionNo() (r int, exists bool) {
 func (m *RoadmapVersionMutation) ResetVersionNo() {
 	m.version_no = nil
 	m.addversion_no = nil
+}
+
+// SetName sets the "name" field.
+func (m *RoadmapVersionMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *RoadmapVersionMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the RoadmapVersion entity.
+// If the RoadmapVersion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RoadmapVersionMutation) OldName(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ClearName clears the value of the "name" field.
+func (m *RoadmapVersionMutation) ClearName() {
+	m.name = nil
+	m.clearedFields[roadmapversion.FieldName] = struct{}{}
+}
+
+// NameCleared returns if the "name" field was cleared in this mutation.
+func (m *RoadmapVersionMutation) NameCleared() bool {
+	_, ok := m.clearedFields[roadmapversion.FieldName]
+	return ok
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *RoadmapVersionMutation) ResetName() {
+	m.name = nil
+	delete(m.clearedFields, roadmapversion.FieldName)
 }
 
 // SetStatus sets the "status" field.
@@ -49266,6 +50464,55 @@ func (m *RoadmapVersionMutation) ApprovedAtCleared() bool {
 func (m *RoadmapVersionMutation) ResetApprovedAt() {
 	m.approved_at = nil
 	delete(m.clearedFields, roadmapversion.FieldApprovedAt)
+}
+
+// SetClinicAskedAt sets the "clinic_asked_at" field.
+func (m *RoadmapVersionMutation) SetClinicAskedAt(t time.Time) {
+	m.clinic_asked_at = &t
+}
+
+// ClinicAskedAt returns the value of the "clinic_asked_at" field in the mutation.
+func (m *RoadmapVersionMutation) ClinicAskedAt() (r time.Time, exists bool) {
+	v := m.clinic_asked_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClinicAskedAt returns the old "clinic_asked_at" field's value of the RoadmapVersion entity.
+// If the RoadmapVersion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RoadmapVersionMutation) OldClinicAskedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClinicAskedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClinicAskedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClinicAskedAt: %w", err)
+	}
+	return oldValue.ClinicAskedAt, nil
+}
+
+// ClearClinicAskedAt clears the value of the "clinic_asked_at" field.
+func (m *RoadmapVersionMutation) ClearClinicAskedAt() {
+	m.clinic_asked_at = nil
+	m.clearedFields[roadmapversion.FieldClinicAskedAt] = struct{}{}
+}
+
+// ClinicAskedAtCleared returns if the "clinic_asked_at" field was cleared in this mutation.
+func (m *RoadmapVersionMutation) ClinicAskedAtCleared() bool {
+	_, ok := m.clearedFields[roadmapversion.FieldClinicAskedAt]
+	return ok
+}
+
+// ResetClinicAskedAt resets all changes to the "clinic_asked_at" field.
+func (m *RoadmapVersionMutation) ResetClinicAskedAt() {
+	m.clinic_asked_at = nil
+	delete(m.clearedFields, roadmapversion.FieldClinicAskedAt)
 }
 
 // SetPausedAt sets the "paused_at" field.
@@ -49781,6 +51028,71 @@ func (m *RoadmapVersionMutation) ResetWaitingSince() {
 	delete(m.clearedFields, roadmapversion.FieldWaitingSince)
 }
 
+// SetDroppedSuggestions sets the "dropped_suggestions" field.
+func (m *RoadmapVersionMutation) SetDroppedSuggestions(ss []schema.DroppedSuggestion) {
+	m.dropped_suggestions = &ss
+	m.appenddropped_suggestions = nil
+}
+
+// DroppedSuggestions returns the value of the "dropped_suggestions" field in the mutation.
+func (m *RoadmapVersionMutation) DroppedSuggestions() (r []schema.DroppedSuggestion, exists bool) {
+	v := m.dropped_suggestions
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDroppedSuggestions returns the old "dropped_suggestions" field's value of the RoadmapVersion entity.
+// If the RoadmapVersion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RoadmapVersionMutation) OldDroppedSuggestions(ctx context.Context) (v []schema.DroppedSuggestion, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDroppedSuggestions is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDroppedSuggestions requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDroppedSuggestions: %w", err)
+	}
+	return oldValue.DroppedSuggestions, nil
+}
+
+// AppendDroppedSuggestions adds ss to the "dropped_suggestions" field.
+func (m *RoadmapVersionMutation) AppendDroppedSuggestions(ss []schema.DroppedSuggestion) {
+	m.appenddropped_suggestions = append(m.appenddropped_suggestions, ss...)
+}
+
+// AppendedDroppedSuggestions returns the list of values that were appended to the "dropped_suggestions" field in this mutation.
+func (m *RoadmapVersionMutation) AppendedDroppedSuggestions() ([]schema.DroppedSuggestion, bool) {
+	if len(m.appenddropped_suggestions) == 0 {
+		return nil, false
+	}
+	return m.appenddropped_suggestions, true
+}
+
+// ClearDroppedSuggestions clears the value of the "dropped_suggestions" field.
+func (m *RoadmapVersionMutation) ClearDroppedSuggestions() {
+	m.dropped_suggestions = nil
+	m.appenddropped_suggestions = nil
+	m.clearedFields[roadmapversion.FieldDroppedSuggestions] = struct{}{}
+}
+
+// DroppedSuggestionsCleared returns if the "dropped_suggestions" field was cleared in this mutation.
+func (m *RoadmapVersionMutation) DroppedSuggestionsCleared() bool {
+	_, ok := m.clearedFields[roadmapversion.FieldDroppedSuggestions]
+	return ok
+}
+
+// ResetDroppedSuggestions resets all changes to the "dropped_suggestions" field.
+func (m *RoadmapVersionMutation) ResetDroppedSuggestions() {
+	m.dropped_suggestions = nil
+	m.appenddropped_suggestions = nil
+	delete(m.clearedFields, roadmapversion.FieldDroppedSuggestions)
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (m *RoadmapVersionMutation) SetCreatedAt(t time.Time) {
 	m.created_at = &t
@@ -50187,12 +51499,15 @@ func (m *RoadmapVersionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *RoadmapVersionMutation) Fields() []string {
-	fields := make([]string, 0, 22)
+	fields := make([]string, 0, 25)
 	if m.episode != nil {
 		fields = append(fields, roadmapversion.FieldEpisodeID)
 	}
 	if m.version_no != nil {
 		fields = append(fields, roadmapversion.FieldVersionNo)
+	}
+	if m.name != nil {
+		fields = append(fields, roadmapversion.FieldName)
 	}
 	if m.status != nil {
 		fields = append(fields, roadmapversion.FieldStatus)
@@ -50220,6 +51535,9 @@ func (m *RoadmapVersionMutation) Fields() []string {
 	}
 	if m.approved_at != nil {
 		fields = append(fields, roadmapversion.FieldApprovedAt)
+	}
+	if m.clinic_asked_at != nil {
+		fields = append(fields, roadmapversion.FieldClinicAskedAt)
 	}
 	if m.paused_at != nil {
 		fields = append(fields, roadmapversion.FieldPausedAt)
@@ -50251,6 +51569,9 @@ func (m *RoadmapVersionMutation) Fields() []string {
 	if m.waiting_since != nil {
 		fields = append(fields, roadmapversion.FieldWaitingSince)
 	}
+	if m.dropped_suggestions != nil {
+		fields = append(fields, roadmapversion.FieldDroppedSuggestions)
+	}
 	if m.created_at != nil {
 		fields = append(fields, roadmapversion.FieldCreatedAt)
 	}
@@ -50266,6 +51587,8 @@ func (m *RoadmapVersionMutation) Field(name string) (ent.Value, bool) {
 		return m.EpisodeID()
 	case roadmapversion.FieldVersionNo:
 		return m.VersionNo()
+	case roadmapversion.FieldName:
+		return m.Name()
 	case roadmapversion.FieldStatus:
 		return m.Status()
 	case roadmapversion.FieldSource:
@@ -50284,6 +51607,8 @@ func (m *RoadmapVersionMutation) Field(name string) (ent.Value, bool) {
 		return m.ApprovedBy()
 	case roadmapversion.FieldApprovedAt:
 		return m.ApprovedAt()
+	case roadmapversion.FieldClinicAskedAt:
+		return m.ClinicAskedAt()
 	case roadmapversion.FieldPausedAt:
 		return m.PausedAt()
 	case roadmapversion.FieldPauseReason:
@@ -50304,6 +51629,8 @@ func (m *RoadmapVersionMutation) Field(name string) (ent.Value, bool) {
 		return m.ExerciseGroups()
 	case roadmapversion.FieldWaitingSince:
 		return m.WaitingSince()
+	case roadmapversion.FieldDroppedSuggestions:
+		return m.DroppedSuggestions()
 	case roadmapversion.FieldCreatedAt:
 		return m.CreatedAt()
 	}
@@ -50319,6 +51646,8 @@ func (m *RoadmapVersionMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldEpisodeID(ctx)
 	case roadmapversion.FieldVersionNo:
 		return m.OldVersionNo(ctx)
+	case roadmapversion.FieldName:
+		return m.OldName(ctx)
 	case roadmapversion.FieldStatus:
 		return m.OldStatus(ctx)
 	case roadmapversion.FieldSource:
@@ -50337,6 +51666,8 @@ func (m *RoadmapVersionMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldApprovedBy(ctx)
 	case roadmapversion.FieldApprovedAt:
 		return m.OldApprovedAt(ctx)
+	case roadmapversion.FieldClinicAskedAt:
+		return m.OldClinicAskedAt(ctx)
 	case roadmapversion.FieldPausedAt:
 		return m.OldPausedAt(ctx)
 	case roadmapversion.FieldPauseReason:
@@ -50357,6 +51688,8 @@ func (m *RoadmapVersionMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldExerciseGroups(ctx)
 	case roadmapversion.FieldWaitingSince:
 		return m.OldWaitingSince(ctx)
+	case roadmapversion.FieldDroppedSuggestions:
+		return m.OldDroppedSuggestions(ctx)
 	case roadmapversion.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
 	}
@@ -50381,6 +51714,13 @@ func (m *RoadmapVersionMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetVersionNo(v)
+		return nil
+	case roadmapversion.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
 		return nil
 	case roadmapversion.FieldStatus:
 		v, ok := value.(roadmapversion.Status)
@@ -50444,6 +51784,13 @@ func (m *RoadmapVersionMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetApprovedAt(v)
+		return nil
+	case roadmapversion.FieldClinicAskedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClinicAskedAt(v)
 		return nil
 	case roadmapversion.FieldPausedAt:
 		v, ok := value.(time.Time)
@@ -50515,6 +51862,13 @@ func (m *RoadmapVersionMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetWaitingSince(v)
 		return nil
+	case roadmapversion.FieldDroppedSuggestions:
+		v, ok := value.([]schema.DroppedSuggestion)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDroppedSuggestions(v)
+		return nil
 	case roadmapversion.FieldCreatedAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -50579,6 +51933,9 @@ func (m *RoadmapVersionMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *RoadmapVersionMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(roadmapversion.FieldName) {
+		fields = append(fields, roadmapversion.FieldName)
+	}
 	if m.FieldCleared(roadmapversion.FieldRejectionReason) {
 		fields = append(fields, roadmapversion.FieldRejectionReason)
 	}
@@ -50596,6 +51953,9 @@ func (m *RoadmapVersionMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(roadmapversion.FieldApprovedAt) {
 		fields = append(fields, roadmapversion.FieldApprovedAt)
+	}
+	if m.FieldCleared(roadmapversion.FieldClinicAskedAt) {
+		fields = append(fields, roadmapversion.FieldClinicAskedAt)
 	}
 	if m.FieldCleared(roadmapversion.FieldPausedAt) {
 		fields = append(fields, roadmapversion.FieldPausedAt)
@@ -50624,6 +51984,9 @@ func (m *RoadmapVersionMutation) ClearedFields() []string {
 	if m.FieldCleared(roadmapversion.FieldWaitingSince) {
 		fields = append(fields, roadmapversion.FieldWaitingSince)
 	}
+	if m.FieldCleared(roadmapversion.FieldDroppedSuggestions) {
+		fields = append(fields, roadmapversion.FieldDroppedSuggestions)
+	}
 	return fields
 }
 
@@ -50638,6 +52001,9 @@ func (m *RoadmapVersionMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *RoadmapVersionMutation) ClearField(name string) error {
 	switch name {
+	case roadmapversion.FieldName:
+		m.ClearName()
+		return nil
 	case roadmapversion.FieldRejectionReason:
 		m.ClearRejectionReason()
 		return nil
@@ -50655,6 +52021,9 @@ func (m *RoadmapVersionMutation) ClearField(name string) error {
 		return nil
 	case roadmapversion.FieldApprovedAt:
 		m.ClearApprovedAt()
+		return nil
+	case roadmapversion.FieldClinicAskedAt:
+		m.ClearClinicAskedAt()
 		return nil
 	case roadmapversion.FieldPausedAt:
 		m.ClearPausedAt()
@@ -50683,6 +52052,9 @@ func (m *RoadmapVersionMutation) ClearField(name string) error {
 	case roadmapversion.FieldWaitingSince:
 		m.ClearWaitingSince()
 		return nil
+	case roadmapversion.FieldDroppedSuggestions:
+		m.ClearDroppedSuggestions()
+		return nil
 	}
 	return fmt.Errorf("unknown RoadmapVersion nullable field %s", name)
 }
@@ -50696,6 +52068,9 @@ func (m *RoadmapVersionMutation) ResetField(name string) error {
 		return nil
 	case roadmapversion.FieldVersionNo:
 		m.ResetVersionNo()
+		return nil
+	case roadmapversion.FieldName:
+		m.ResetName()
 		return nil
 	case roadmapversion.FieldStatus:
 		m.ResetStatus()
@@ -50723,6 +52098,9 @@ func (m *RoadmapVersionMutation) ResetField(name string) error {
 		return nil
 	case roadmapversion.FieldApprovedAt:
 		m.ResetApprovedAt()
+		return nil
+	case roadmapversion.FieldClinicAskedAt:
+		m.ResetClinicAskedAt()
 		return nil
 	case roadmapversion.FieldPausedAt:
 		m.ResetPausedAt()
@@ -50753,6 +52131,9 @@ func (m *RoadmapVersionMutation) ResetField(name string) error {
 		return nil
 	case roadmapversion.FieldWaitingSince:
 		m.ResetWaitingSince()
+		return nil
+	case roadmapversion.FieldDroppedSuggestions:
+		m.ResetDroppedSuggestions()
 		return nil
 	case roadmapversion.FieldCreatedAt:
 		m.ResetCreatedAt()

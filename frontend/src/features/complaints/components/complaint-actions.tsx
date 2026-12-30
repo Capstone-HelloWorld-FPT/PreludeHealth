@@ -3,11 +3,15 @@ import { useId, useState } from "react"
 import { Input } from "@/components/ui/input"
 import {
   Choice,
+  DialogSection,
   Labelled,
   StepForm,
   TextField,
+  ToldNote,
   addDays,
   clinicToday,
+  formatShortDay,
+  toldNote,
   useChange,
   useToldVia,
 } from "@/features/home"
@@ -18,7 +22,6 @@ import { RerouteForm } from "./reroute-form"
 export type StepProps = {
   complaint: Complaint
   onDone: () => void
-  onBack: () => void
 }
 
 export function ActionForm({
@@ -56,22 +59,27 @@ export function useStep(
 
 function AcknowledgeForm(props: StepProps) {
   const step = useStep(props, "acknowledgement", "Đã ghi là đã báo người gửi.")
-  const [toldVia, setToldVia] = useState<"phone" | "paper">("phone")
+  const wanted = props.complaint.details?.wanted_via
+  const [toldVia, setToldVia] = useState<"phone" | "paper">(
+    wanted === "paper" ? "paper" : "phone"
+  )
 
   return (
     <StepForm
       error={step.error}
       isDisabled={step.isPending}
-      submit="Ghi đã báo"
-      onBack={props.onBack}
+      submit="Xác nhận đã báo"
       onSubmit={() => step.send({ told_via: toldVia })}
     >
       <Choice
-        label="Đã báo người gửi qua"
-        options={{ phone: "Điện thoại", paper: "Bằng giấy" }}
+        label="Đã báo người khiếu nại qua"
+        options={{ phone: "Điện thoại", paper: "Văn bản" }}
         value={toldVia}
         onChange={setToldVia}
       />
+      <ToldNote>
+        {toldNote(toldVia, "receipt", "người khiếu nại", false)}
+      </ToldNote>
     </StepForm>
   )
 }
@@ -79,38 +87,62 @@ function AcknowledgeForm(props: StepProps) {
 function AnswerForm(props: StepProps) {
   const isByLetter = props.complaint.needs_paper_answer
   const step = useStep(props, "answer", "Đã ghi câu trả lời.")
-  const toldVia = useToldVia(
-    "Trả lời khiếu nại qua",
-    props.complaint.details?.can_tell_in_app ?? false
-  )
+  const canTellInApp = props.complaint.details?.can_tell_in_app ?? false
+  const wanted = props.complaint.details?.wanted_via
+  const toldVia = useToldVia({
+    label: "Người khiếu nại nhận câu trả lời qua",
+    canTellInApp,
+    news: "answer",
+    person: "người khiếu nại",
+    wanted,
+  })
   const [answer, setAnswer] = useState("")
-
+  const [reason, setReason] = useState("")
+  const isAnotherWay = !isByLetter && wanted && wanted !== toldVia.value
   return (
     <StepForm
       error={step.error}
-      isDisabled={step.isPending || (!isByLetter && !answer.trim())}
+      isDisabled={step.isPending}
       submit={isByLetter ? "Xác nhận đã gửi thư" : "Gửi câu trả lời"}
-      onBack={props.onBack}
       onSubmit={() =>
         step.send(
           isByLetter
             ? { told_via: "paper" }
-            : { answer, told_via: toldVia.value }
+            : {
+                answer,
+                told_via: toldVia.value,
+                other_via_reason: isAnotherWay ? reason : undefined,
+              }
         )
       }
     >
       {isByLetter ? (
-        <p>Chỉ ghi sau khi thư đã được gửi cho người khiếu nại.</p>
+        <p>Hãy gửi thư cho người khiếu nại trước, rồi mới xác nhận ở đây.</p>
       ) : (
         <>
           <TextField
             label="Câu trả lời"
-            hint="Đã gửi thì không sửa được."
+            hint="Câu trả lời đã gửi thì không sửa được."
             required
+            error="Hãy nhập câu trả lời."
             value={answer}
             onChange={setAnswer}
           />
           {toldVia.field}
+          {isAnotherWay && (
+            <TextField
+              label="Vì sao không trả lời theo cách người gửi chọn?"
+              hint={
+                canTellInApp
+                  ? "Người gửi đọc được lý do này."
+                  : "Lý do được lưu cùng khiếu nại."
+              }
+              required
+              error="Hãy nhập lý do."
+              value={reason}
+              onChange={setReason}
+            />
+          )}
         </>
       )}
     </StepForm>
@@ -119,11 +151,14 @@ function AnswerForm(props: StepProps) {
 
 function ExtendForm(props: StepProps) {
   const { complaint } = props
-  const step = useStep(props, "extension", "Đã hẹn ngày trả lời mới.")
-  const toldVia = useToldVia(
-    "Báo ngày trả lời mới qua",
-    complaint.details?.can_tell_in_app ?? false
-  )
+  const step = useStep(props, "extension", "Đã dời hạn trả lời.")
+  const toldVia = useToldVia({
+    label: "Người khiếu nại nhận tin qua",
+    canTellInApp: complaint.details?.can_tell_in_app ?? false,
+    news: "date",
+    person: "người khiếu nại",
+    wanted: complaint.details?.wanted_via,
+  })
   const [reason, setReason] = useState("")
   const [newDueOn, setNewDueOn] = useState("")
   const dateId = useId()
@@ -134,14 +169,23 @@ function ExtendForm(props: StepProps) {
   return (
     <StepForm
       error={step.error}
-      isDisabled={step.isPending || !reason.trim() || !newDueOn}
-      submit="Gia hạn"
-      onBack={props.onBack}
+      isDisabled={step.isPending}
+      submit="Lưu hạn mới"
       onSubmit={() =>
         step.send({ reason, new_due_on: newDueOn, told_via: toldVia.value })
       }
     >
-      <Labelled label="Ngày trả lời mới" htmlFor={dateId}>
+      <DialogSection title="Dời hạn trả lời">
+        <p className="text-muted-foreground">
+          Dùng khi không kịp trả lời trước ngày {formatShortDay(due)}. Hạn mới
+          phải sau hạn này, và phải báo lý do cho người gửi.
+        </p>
+      </DialogSection>
+      <Labelled
+        label="Hạn trả lời mới"
+        htmlFor={dateId}
+        error="Hãy chọn một ngày sau hạn hiện tại."
+      >
         <Input
           id={dateId}
           type="date"
@@ -152,9 +196,10 @@ function ExtendForm(props: StepProps) {
         />
       </Labelled>
       <TextField
-        label="Lý do"
+        label="Lý do chưa trả lời kịp"
         hint="Người gửi đọc được lý do này."
         required
+        error="Hãy nhập lý do chưa trả lời kịp."
         value={reason}
         onChange={setReason}
       />

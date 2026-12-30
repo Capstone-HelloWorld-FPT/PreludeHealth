@@ -46,20 +46,34 @@ type ComplaintDTO struct {
 }
 
 type ComplaintDetailsDTO struct {
-	IsAboutHead      bool             `json:"is_about_head"`
-	SenderName       string           `json:"sender_name"`
-	SenderPhone      *string          `json:"sender_phone"`
-	CanTellInApp     bool             `json:"can_tell_in_app" doc:"The sender has an account that may sign in"`
-	Patient          *care.PatientRef `json:"patient,omitempty"`
-	Content          string           `json:"content"`
-	AcknowledgedAt   *time.Time       `json:"acknowledged_at"`
-	AcknowledgedVia  *string          `json:"acknowledged_via" enum:"app,phone,paper"`
-	ExtensionReason  *string          `json:"extension_reason"`
-	ExtensionToldVia *string          `json:"extension_told_via" enum:"app,phone,paper"`
-	Answer           *string          `json:"answer" doc:"Null when the answer was a letter written elsewhere"`
-	AnsweredAt       *time.Time       `json:"answered_at"`
-	AnsweredVia      *string          `json:"answered_via" enum:"app,phone,paper"`
-	RerouteReason    *string          `json:"reroute_reason" doc:"Only for staff"`
+	IsAboutHead         bool             `json:"is_about_head"`
+	SenderName          string           `json:"sender_name"`
+	SenderPhone         *string          `json:"sender_phone"`
+	CanTellInApp        bool             `json:"can_tell_in_app" doc:"The sender has an account that may sign in"`
+	Patient             *care.PatientRef `json:"patient,omitempty"`
+	Content             string           `json:"content"`
+	AcknowledgedAt      *time.Time       `json:"acknowledged_at"`
+	AcknowledgedVia     *string          `json:"acknowledged_via" enum:"app,phone,paper"`
+	AcknowledgedBy      *string          `json:"acknowledged_by" doc:"Null when the application did it"`
+	AcknowledgedByTitle *care.Title      `json:"acknowledged_by_title" enum:"head,second_approver,doctor,therapist,reception,admin"`
+	ExtensionReason     *string          `json:"extension_reason"`
+	ExtensionToldVia    *string          `json:"extension_told_via" enum:"app,phone,paper"`
+	ExtendedAt          *time.Time       `json:"extended_at"`
+	Answer              *string          `json:"answer" doc:"Null when the answer was a letter written elsewhere"`
+	AnsweredAt          *time.Time       `json:"answered_at"`
+	AnsweredVia         *string          `json:"answered_via" enum:"app,phone,paper"`
+	AnsweredBy          *string          `json:"answered_by" doc:"Who wrote the answer, or who recorded the letter when answer is null"`
+	AnsweredByTitle     *care.Title      `json:"answered_by_title" enum:"head,second_approver,doctor,therapist,reception,admin"`
+	ReroutedAt          *time.Time       `json:"rerouted_at"`
+	ReroutedBy          *string          `json:"rerouted_by"`
+	ReroutedByTitle     *care.Title      `json:"rerouted_by_title" enum:"head,second_approver,doctor,therapist,reception,admin"`
+	RerouteReason       *string          `json:"reroute_reason" doc:"The sender gets it only if it was written for them to read"`
+	AnsweringRole       string           `json:"answering_role" enum:"head,second_approver,admin,nobody" doc:"Who answers it, or did. Nobody in the application when a letter does"`
+	SentAt              time.Time        `json:"sent_at" doc:"When it was sent, or recorded at the desk"`
+	WantedVia           *string          `json:"wanted_via" enum:"app,phone,paper" doc:"Null when the sender wasn't asked"`
+	WantedContact       *string          `json:"wanted_contact" doc:"The number to call, or the address to write to"`
+	OtherViaReason      *string          `json:"other_via_reason" doc:"Why the answer didn't go the way the sender asked"`
+	Handling            *HandlingDTO     `json:"handling,omitempty" doc:"Only when somebody else than the sender opens it"`
 }
 
 type complaintBody struct {
@@ -70,6 +84,9 @@ type complaintsBody struct {
 	Complaints []ComplaintDTO `json:"complaints" doc:"Newest first"`
 	NextCursor *string        `json:"next_cursor"`
 	Calendar   string         `json:"calendar" enum:"none,sample,clinic" doc:"Which days off new deadlines skip"`
+
+	AnswerWorkingDays *int    `json:"answer_working_days" doc:"How long a new complaint waits for its answer at most"`
+	KnownPhone        *string `json:"known_phone,omitempty" doc:"On the sender's own list: the number on their record"`
 }
 
 func currentDue(filed *ent.Complaint) time.Time {

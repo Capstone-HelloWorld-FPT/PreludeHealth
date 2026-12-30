@@ -27,6 +27,8 @@ type RoadmapVersion struct {
 	EpisodeID uuid.UUID `json:"episode_id,omitempty"`
 	// VersionNo holds the value of the "version_no" field.
 	VersionNo int `json:"version_no,omitempty"`
+	// Name holds the value of the "name" field.
+	Name *string `json:"name,omitempty"`
 	// Status holds the value of the "status" field.
 	Status roadmapversion.Status `json:"status,omitempty"`
 	// Source holds the value of the "source" field.
@@ -45,6 +47,8 @@ type RoadmapVersion struct {
 	ApprovedBy *int64 `json:"approved_by,omitempty"`
 	// ApprovedAt holds the value of the "approved_at" field.
 	ApprovedAt *time.Time `json:"approved_at,omitempty"`
+	// ClinicAskedAt holds the value of the "clinic_asked_at" field.
+	ClinicAskedAt *time.Time `json:"clinic_asked_at,omitempty"`
 	// PausedAt holds the value of the "paused_at" field.
 	PausedAt *time.Time `json:"paused_at,omitempty"`
 	// PauseReason holds the value of the "pause_reason" field.
@@ -65,6 +69,8 @@ type RoadmapVersion struct {
 	ExerciseGroups []schema.GroupedExercise `json:"exercise_groups,omitempty"`
 	// WaitingSince holds the value of the "waiting_since" field.
 	WaitingSince *time.Time `json:"waiting_since,omitempty"`
+	// DroppedSuggestions holds the value of the "dropped_suggestions" field.
+	DroppedSuggestions []schema.DroppedSuggestion `json:"dropped_suggestions,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -200,13 +206,13 @@ func (*RoadmapVersion) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case roadmapversion.FieldBasedOnVersionID, roadmapversion.FieldConsentRootID, roadmapversion.FieldPausedByRecordID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case roadmapversion.FieldExerciseGroups:
+		case roadmapversion.FieldExerciseGroups, roadmapversion.FieldDroppedSuggestions:
 			values[i] = new([]byte)
 		case roadmapversion.FieldVersionNo, roadmapversion.FieldCreatedBy, roadmapversion.FieldApprovedBy, roadmapversion.FieldRemindersSent:
 			values[i] = new(sql.NullInt64)
-		case roadmapversion.FieldStatus, roadmapversion.FieldSource, roadmapversion.FieldRejectionReason, roadmapversion.FieldPauseReason, roadmapversion.FieldReviewReason, roadmapversion.FieldReviewNote:
+		case roadmapversion.FieldName, roadmapversion.FieldStatus, roadmapversion.FieldSource, roadmapversion.FieldRejectionReason, roadmapversion.FieldPauseReason, roadmapversion.FieldReviewReason, roadmapversion.FieldReviewNote:
 			values[i] = new(sql.NullString)
-		case roadmapversion.FieldApprovedAt, roadmapversion.FieldPausedAt, roadmapversion.FieldNeedsReviewAt, roadmapversion.FieldReviewedAt, roadmapversion.FieldWaitingSince, roadmapversion.FieldCreatedAt:
+		case roadmapversion.FieldApprovedAt, roadmapversion.FieldClinicAskedAt, roadmapversion.FieldPausedAt, roadmapversion.FieldNeedsReviewAt, roadmapversion.FieldReviewedAt, roadmapversion.FieldWaitingSince, roadmapversion.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
 		case roadmapversion.FieldID, roadmapversion.FieldEpisodeID, roadmapversion.FieldClinicalRecordID:
 			values[i] = new(uuid.UUID)
@@ -242,6 +248,13 @@ func (_m *RoadmapVersion) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field version_no", values[i])
 			} else if value.Valid {
 				_m.VersionNo = int(value.Int64)
+			}
+		case roadmapversion.FieldName:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field name", values[i])
+			} else if value.Valid {
+				_m.Name = new(string)
+				*_m.Name = value.String
 			}
 		case roadmapversion.FieldStatus:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -302,6 +315,13 @@ func (_m *RoadmapVersion) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.ApprovedAt = new(time.Time)
 				*_m.ApprovedAt = value.Time
+			}
+		case roadmapversion.FieldClinicAskedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field clinic_asked_at", values[i])
+			} else if value.Valid {
+				_m.ClinicAskedAt = new(time.Time)
+				*_m.ClinicAskedAt = value.Time
 			}
 		case roadmapversion.FieldPausedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -372,6 +392,14 @@ func (_m *RoadmapVersion) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.WaitingSince = new(time.Time)
 				*_m.WaitingSince = value.Time
+			}
+		case roadmapversion.FieldDroppedSuggestions:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field dropped_suggestions", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.DroppedSuggestions); err != nil {
+					return fmt.Errorf("unmarshal field dropped_suggestions: %w", err)
+				}
 			}
 		case roadmapversion.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -466,6 +494,11 @@ func (_m *RoadmapVersion) String() string {
 	builder.WriteString("version_no=")
 	builder.WriteString(fmt.Sprintf("%v", _m.VersionNo))
 	builder.WriteString(", ")
+	if v := _m.Name; v != nil {
+		builder.WriteString("name=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
 	builder.WriteString(", ")
@@ -502,6 +535,11 @@ func (_m *RoadmapVersion) String() string {
 	builder.WriteString(", ")
 	if v := _m.ApprovedAt; v != nil {
 		builder.WriteString("approved_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.ClinicAskedAt; v != nil {
+		builder.WriteString("clinic_asked_at=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")
@@ -550,6 +588,9 @@ func (_m *RoadmapVersion) String() string {
 		builder.WriteString("waiting_since=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
+	builder.WriteString(", ")
+	builder.WriteString("dropped_suggestions=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DroppedSuggestions))
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))

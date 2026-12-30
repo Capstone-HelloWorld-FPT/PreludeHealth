@@ -40,6 +40,7 @@ func (ClinicalRecord) Fields() []ent.Field {
 		field.Text("discharge_paper_missing_reason").Optional().Nillable(),
 		field.Int64("created_by"),
 		field.Time("recorded_at").Default(time.Now),
+		field.Bool("is_view_tracked").Default(false),
 	}
 }
 
@@ -166,4 +167,28 @@ func (StageAssessment) Edges() []ent.Edge {
 
 func (StageAssessment) Indexes() []ent.Index {
 	return []ent.Index{index.Fields("episode_id", "recorded_at"), index.Fields("clinical_record_id")}
+}
+
+type ExaminationView struct {
+	ent.Schema
+}
+
+func (ExaminationView) Fields() []ent.Field {
+	return []ent.Field{
+		recordID(),
+		field.Int64("account_id"),
+		field.UUID("clinical_record_id", uuidType),
+		createdAt(),
+	}
+}
+
+func (ExaminationView) Edges() []ent.Edge {
+	return []ent.Edge{
+		link("account", Account.Type, "account_id"),
+		link("clinical_record", ClinicalRecord.Type, "clinical_record_id"),
+	}
+}
+
+func (ExaminationView) Indexes() []ent.Index {
+	return []ent.Index{index.Fields("account_id", "clinical_record_id").Unique()}
 }

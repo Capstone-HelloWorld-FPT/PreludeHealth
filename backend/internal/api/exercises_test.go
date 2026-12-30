@@ -1,6 +1,8 @@
 package api_test
 
 import (
+	"preludehealth/backend/internal/platform/rbac"
+	"slices"
 	"strconv"
 	"testing"
 
@@ -14,14 +16,15 @@ func (a *app) exercisePath(code string) string {
 
 func TestOnlyTheHeadOfDepartmentApprovesTheRulesThatRunNow(t *testing.T) {
 	a := newClinicApp(t)
-	head, path := a.person(headMay...), a.exercisePath("36")
+	head, path := a.person(append(slices.Clone(headMay), rbac.ComplaintsClinicalAnswer)...), a.exercisePath("36")
 	for _, somebody := range []person{a.person(deskMay...), a.therapist("physical"), a.doctor()} {
 		a.send("PUT", path, somebody.token, M{"approved": true, "rules_version": 1}).want(403)
 	}
 	a.send("PUT", path, head.token, M{"approved": true}).refused("wrong_state")
 	a.send("PUT", path, head.token, M{"approved": true, "rules_version": 2}).refused("wrong_state")
 	a.put(head, path, M{"approved": true, "rules_version": 1}).want(200).is("exercise.is_active", true).
-		is("exercise.needs_new_review", false).is("exercise.procedure_number", "36").is("exercise.prerequisites.0.code", "35")
+		is("exercise.needs_new_review", false).is("exercise.procedure_number", "36").is("exercise.prerequisites.0.code", "35").
+		is("exercise.reviewed_by_title", "head")
 	a.put(head, path, M{"approved": false}).want(200).is("exercise.is_active", false)
 }
 

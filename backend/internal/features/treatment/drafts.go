@@ -16,13 +16,17 @@ type DraftInput struct {
 	rest.ID
 	Body struct {
 		ClientKey uuid.UUID `json:"client_key"`
+		Name      *string   `json:"name,omitempty" maxLength:"100" doc:"Only staff see it. Left out or empty, the server names the draft"`
 		DraftItems
 	}
 }
 
 type RedraftInput struct {
 	rest.ID
-	Body DraftItems
+	Body struct {
+		Name *string `json:"name,omitempty" maxLength:"100" doc:"Left out, the name stays. Empty, the server names the draft again"`
+		DraftItems
+	}
 }
 
 // requireNoDraft keeps an episode to one draft at a time.
@@ -49,7 +53,16 @@ func (f *Feature) createDraft(ctx context.Context, acc *ent.Account, in *DraftIn
 		if err != nil {
 			return uuid.Nil, err
 		}
-		return draft.ID, f.storeItems(ctx, db, draft, fits, in.Body.Items)
+		if name := nameAfterSaving(draft, actor.Account, in.Body.Name); name != draft.Name {
+			if err := draft.Update().SetNillableName(name).Exec(ctx); err != nil {
+				return uuid.Nil, err
+			}
+		}
+		suggested, err := suggestedBefore(ctx, db, draft)
+		if err != nil {
+			return uuid.Nil, err
+		}
+		return draft.ID, f.storeItems(ctx, db, draft, fits, in.Body.Items, suggested)
 	})
 	if err != nil {
 		return nil, err
@@ -85,6 +98,7 @@ func (f *Feature) startDraft(
 
 	create := db.RoadmapVersion.Create().SetEpisodeID(cs.Episode.ID).SetVersionNo(versionNo).
 		SetClinicalRecordID(examination.ID).SetExerciseGroups(toGroupedExercises(options)).
+		SetName(defaultVersionName(f.Now(), care.AccountName(actor.Account))).
 		SetCreatedBy(actor.Account.ID).SetCreatedAt(f.Now()).SetWaitingSince(f.Now())
 	running, err := care.ApprovedRoadmap(ctx, db, cs.Episode.ID)
 	if err != nil {
@@ -137,7 +151,7 @@ func (f *Feature) changeDraft(ctx context.Context, acc *ent.Account, in *Redraft
 			return err
 		}
 		if draft.Status == roadmapversion.StatusSuperseded {
-			open, err := draftSavedAs(ctx, db, draft.EpisodeID, in.Body.Items)
+			open, err := draftSavedAs(ctx, db, actor.Account, draft.EpisodeID, in.Body.Name, in.Body.Items)
 			if open != nil {
 				savedID = open.ID
 				return nil
@@ -149,11 +163,16 @@ func (f *Feature) changeDraft(ctx context.Context, acc *ent.Account, in *Redraft
 		if err := requireDraft(draft); err != nil {
 			return err
 		}
+		name := nameAfterSaving(draft, actor.Account, in.Body.Name)
 		isSame, err := isDraftedAs(ctx, db, draft.ID, in.Body.Items)
-		if err != nil || isSame {
+		if err != nil || isSame && care.Or0(name) == care.Or0(draft.Name) {
 			return err
 		}
-		next, err := f.supersede(ctx, db, actor, draft)
+		before, err := itemsOf(ctx, db, draft.ID)
+		if err != nil {
+			return err
+		}
+		next, err := f.supersede(ctx, db, actor, draft, name)
 		if err != nil {
 			return err
 		}
@@ -161,7 +180,7 @@ func (f *Feature) changeDraft(ctx context.Context, acc *ent.Account, in *Redraft
 		if err != nil {
 			return err
 		}
-		if err := f.storeItems(ctx, db, next, fits, in.Body.Items); err != nil {
+		if err := f.storeItems(ctx, db, next, fits, in.Body.Items, suggestedAmong(before)); err != nil {
 			return err
 		}
 		savedID = next.ID
@@ -173,7 +192,9 @@ func (f *Feature) changeDraft(ctx context.Context, acc *ent.Account, in *Redraft
 	return f.showRoadmap(ctx, actor, savedID)
 }
 
-func draftSavedAs(ctx context.Context, db *ent.Client, episodeID uuid.UUID, items []ItemInput) (*ent.RoadmapVersion, error) {
+func draftSavedAs(
+	ctx context.Context, db *ent.Client, acc *ent.Account, episodeID uuid.UUID, name *string, items []ItemInput,
+) (*ent.RoadmapVersion, error) {
 	open, err := db.RoadmapVersion.Query().
 		Where(roadmapversion.EpisodeIDEQ(episodeID), roadmapversion.StatusEQ(roadmapversion.StatusDraft)).Only(ctx)
 	if ent.IsNotFound(err) {
@@ -183,13 +204,15 @@ func draftSavedAs(ctx context.Context, db *ent.Client, episodeID uuid.UUID, item
 		return nil, err
 	}
 	isSame, err := isDraftedAs(ctx, db, open.ID, items)
-	if err != nil || !isSame {
+	if err != nil || !isSame || care.Or0(nameAfterSaving(open, acc, name)) != care.Or0(open.Name) {
 		return nil, err
 	}
 	return open, nil
 }
 
-func (f *Feature) supersede(ctx context.Context, db *ent.Client, actor care.Actor, draft *ent.RoadmapVersion) (*ent.RoadmapVersion, error) {
+func (f *Feature) supersede(
+	ctx context.Context, db *ent.Client, actor care.Actor, draft *ent.RoadmapVersion, name *string,
+) (*ent.RoadmapVersion, error) {
 	if err := draft.Update().SetStatus(roadmapversion.StatusSuperseded).Exec(ctx); err != nil {
 		return nil, err
 	}
@@ -199,10 +222,13 @@ func (f *Feature) supersede(ctx context.Context, db *ent.Client, actor care.Acto
 	}
 	create := db.RoadmapVersion.Create().SetEpisodeID(draft.EpisodeID).SetVersionNo(versionNo).SetSource(draft.Source).
 		SetClinicalRecordID(draft.ClinicalRecordID).SetNillableBasedOnVersionID(draft.BasedOnVersionID).
-		SetCreatedBy(actor.Account.ID).SetCreatedAt(f.Now()).
+		SetCreatedBy(actor.Account.ID).SetCreatedAt(f.Now()).SetNillableName(name).
 		SetWaitingSince(waitingSince(draft)).SetRemindersSent(draft.RemindersSent)
 	if draft.ExerciseGroups != nil {
 		create.SetExerciseGroups(draft.ExerciseGroups)
+	}
+	if draft.DroppedSuggestions != nil {
+		create.SetDroppedSuggestions(draft.DroppedSuggestions)
 	}
 	return create.Save(ctx)
 }
