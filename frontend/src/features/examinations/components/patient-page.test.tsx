@@ -37,6 +37,7 @@ const assessment = {
   session_count: null,
   status: "assigned",
   therapist: { id: 9, full_name: "Therapist Nine" },
+  created_at: "2026-01-02T01:00:00Z",
 }
 
 const last = {
@@ -550,12 +551,24 @@ it("completes the visit when the Enter key saves the examination", async () => {
   await user.click(
     screen.getByRole("button", { name: "Lưu và chỉ định lượng giá" })
   )
-  // Something required is still missing.
+  // Something required is still missing, and each such field says so.
   expect(api.count(SAVE)).toBe(0)
+  const newStroke = screen.getByRole("radiogroup", {
+    name: "Có nghi đột quỵ mới không?",
+  })
+  expect(newStroke).toHaveAttribute("aria-invalid", "true")
+  expect(newStroke).toHaveAccessibleDescription("Hãy chọn Có hoặc Không.")
+  expect(screen.getByLabelText(stageReason)).toHaveAttribute(
+    "aria-invalid",
+    "true"
+  )
+  expect(screen.getByText("Hãy chọn giai đoạn lâm sàng.")).toBeInTheDocument()
 
   await pick("Có nghi đột quỵ mới không?", "Không")
   await pick(/^Giai đoạn lâm sàng/, "Liệt cứng")
   await user.type(screen.getByLabelText(stageReason), "Stiff")
+  expect(newStroke).not.toHaveAttribute("aria-invalid")
+  expect(screen.queryByText(/^Hãy /)).not.toBeInTheDocument()
   await user.type(screen.getByLabelText("Chẩn đoán"), "{Enter}")
   await waitFor(() => expect(api.count(SAVE)).toBe(1))
   expect(api.requests.find(({ route }) => route === SAVE)?.body).toMatchObject({
@@ -580,11 +593,18 @@ it("orders an assessment once a first diagnosis is known", async () => {
   const assess = screen.getByRole("button", {
     name: "Lưu và chỉ định lượng giá",
   })
-  await user.type(screen.getByLabelText("Chẩn đoán"), "Stroke")
+  const diagnosis = screen.getByLabelText("Chẩn đoán")
+  expect(screen.queryByText(/^Hãy /)).not.toBeInTheDocument()
   await user.click(assess)
-  expect(screen.getByRole("alert")).toHaveTextContent("nghi đột quỵ mới")
+  expect(diagnosis).toHaveFocus()
+  expect(diagnosis).toHaveAccessibleDescription("Hãy nhập chẩn đoán.")
+  expect(
+    screen.getAllByText(/^Hãy /).map((shown) => shown.textContent)
+  ).toEqual(["Hãy nhập chẩn đoán.", "Hãy chọn Có hoặc Không."])
   expect(api.count(SAVE)).toBe(0)
 
+  await user.type(diagnosis, "Stroke")
+  expect(diagnosis).not.toHaveAttribute("aria-invalid")
   await pick("Có nghi đột quỵ mới không?", "Không")
   await user.click(assess)
   await screen.findByRole("dialog", { name: "Chỉ định lượng giá" })

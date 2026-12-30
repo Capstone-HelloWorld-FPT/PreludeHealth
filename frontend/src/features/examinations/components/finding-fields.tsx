@@ -1,6 +1,6 @@
 import { Checkbox } from "@/components/ui/checkbox"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
-import { Choice, limbLabels } from "@/features/home"
+import { Choice, FieldCheck, limbLabels } from "@/features/home"
 
 import type { Finding } from "../api/examinations"
 import {
@@ -101,10 +101,11 @@ function FindingField(props: FieldProps) {
         }
       />
       {place === "regions" && isYes && (
-        <div
+        <FieldCheck
           role="group"
           aria-label={`${label}: chọn mọi vùng bị`}
-          className="flex flex-wrap gap-x-4 gap-y-2 px-3 pt-1 pb-2 text-sm"
+          error="Hãy chọn ít nhất một vùng."
+          className="flex flex-wrap gap-x-4 gap-y-2 rounded-lg px-3 pt-1 pb-2 text-sm has-aria-invalid:ring-1 has-aria-invalid:ring-destructive"
         >
           <span className="text-muted-foreground">Chọn mọi vùng bị:</span>
           {Object.entries(regionLabels).map(([region, text]) => (
@@ -125,7 +126,7 @@ function FindingField(props: FieldProps) {
               {text}
             </label>
           ))}
-        </div>
+        </FieldCheck>
       )}
       {code === "heart_failure" && isYes && (
         <div className="flex items-center justify-end gap-2 px-3 pb-2 text-sm">

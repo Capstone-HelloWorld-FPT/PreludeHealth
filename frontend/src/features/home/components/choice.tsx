@@ -2,6 +2,9 @@ import { useId } from "react"
 
 import { cn } from "@/lib/utils"
 
+import { useFieldCheck } from "../field-check"
+import { FieldError } from "./field-error"
+
 /** A few answers side by side, of which one may be picked. */
 export function Choice<TValue extends string>({
   label,
@@ -10,6 +13,8 @@ export function Choice<TValue extends string>({
   value,
   required = false,
   isStacked = false,
+  name,
+  error,
   onChange,
 }: {
   label: string
@@ -18,13 +23,20 @@ export function Choice<TValue extends string>({
   value: TValue | null
   required?: boolean
   isStacked?: boolean
+  name?: string
+  error?: string
   onChange: (value: TValue) => void
 }) {
   const id = useId()
+  const check = useFieldCheck(error)
   return (
     <div
       role="radiogroup"
       aria-labelledby={id}
+      aria-invalid={check.isWrong || undefined}
+      aria-describedby={check.errorId}
+      data-field
+      {...check.events}
       className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-1.5 text-sm"
     >
       <span id={id}>
@@ -33,7 +45,7 @@ export function Choice<TValue extends string>({
       </span>
       <span
         className={cn(
-          "flex flex-wrap rounded-lg bg-muted/70 p-0.5",
+          "flex flex-wrap rounded-lg bg-muted/70 p-0.5 has-aria-invalid:ring-1 has-aria-invalid:ring-destructive",
           isStacked && "w-full flex-col"
         )}
       >
@@ -48,7 +60,7 @@ export function Choice<TValue extends string>({
             >
               <input
                 type="radio"
-                name={id}
+                name={name ?? id}
                 required={required}
                 className="peer absolute inset-0 cursor-pointer opacity-0"
                 checked={value === option}
@@ -65,6 +77,12 @@ export function Choice<TValue extends string>({
           )
         )}
       </span>
+      <FieldError
+        id={check.errorId}
+        className={cn("w-full", !isStacked && "text-right")}
+      >
+        {check.error}
+      </FieldError>
     </div>
   )
 }

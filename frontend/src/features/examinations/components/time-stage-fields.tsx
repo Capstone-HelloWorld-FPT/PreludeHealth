@@ -55,6 +55,7 @@ export function TimeStageFields({
             label="Lý do chọn giai đoạn khác với ngày khởi phát"
             hint={hints.join(" ") || undefined}
             required
+            error="Hãy ghi lý do chọn giai đoạn này."
             value={reason}
             onChange={onReason}
           />

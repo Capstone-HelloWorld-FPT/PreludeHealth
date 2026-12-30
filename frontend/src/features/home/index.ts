@@ -35,6 +35,8 @@ export { titled } from "./titles"
 export type { TimelineEntry } from "./timeline"
 export { Group, GroupNote } from "./components/group"
 export { Labelled } from "./components/labelled"
+export { FieldCheck } from "./components/field-check"
+export { checkFields } from "./field-check"
 export { Fact, FormError, Loaded, TextField } from "./components/tasks/parts"
 export {
   LoadFailure,
