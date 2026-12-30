@@ -38,6 +38,8 @@ func (c *Checker) requireHolds(ctx context.Context, actor *ent.Account, changed 
 	if err != nil {
 		return err
 	}
+	// What is lent can't be handed on, or a stand-in could keep it after the delegation ends.
+	held = own(held)
 	for _, change := range changed {
 		for _, perm := range All() {
 			if _, covers := change.Pattern.coverageOf(perm); covers && !Resolve(held, perm, change.Scope, now).Allowed {

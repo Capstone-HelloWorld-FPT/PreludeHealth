@@ -66,3 +66,8 @@
 - **Quyết định**: `exercises/rules.go` xếp nhóm bài từ kết quả khám; mức khẩn cấp của cảnh báo cũng là danh sách cố định. AI chỉ tìm đoạn hướng dẫn cho tên bài tập. Bác sĩ chính ghi liều và duyệt.
 - **Lý do**: Người bệnh có thể ngã hoặc đột quỵ lại. Quy tắc cố định đọc được, kiểm thử được và luôn cho cùng một kết quả; dữ liệu người bệnh không rời khỏi server.
 - **Hệ quả**: Thêm bài tập là thêm quy tắc trong code, rồi phòng khám phải duyệt bài đó.
+
+## ADR-16: Ủy quyền trưởng khoa là cho mượn vai trò có thời hạn
+- **Bối cảnh**: Không còn khái niệm một Trưởng khoa cố định (ADR-01), nhưng luật yêu cầu văn bản, điều kiện hành nghề và mốc 90 ngày khi người chịu trách nhiệm chuyên môn vắng.
+- **Quyết định**: Bảng `head_delegations` cho mượn một vai trò; `rbac` đọc bảng này ở mỗi lần kiểm quyền thay vì tạo `account_roles` có `expires_at`. Quyền mượn không dùng để thay đổi quyền của ai (ADR-08). Người thứ hai duyệt yêu cầu của chính trưởng khoa theo ADR-12.
+- **Hệ quả**: Không cần việc nền để bật hay tắt. Mỗi lần kiểm quyền thêm một truy vấn. Vai trò từng được ủy quyền không xóa được, để giữ bằng chứng.

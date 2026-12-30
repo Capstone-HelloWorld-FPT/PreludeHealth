@@ -49,6 +49,7 @@ type AuditLogDTO struct {
 	EntityID   *string        `json:"entity_id,omitempty"`
 	Metadata   map[string]any `json:"metadata"`
 	Actor      *PersonDTO     `json:"actor,omitempty" doc:"Who did it, while their account exists"`
+	ActingFor  *PersonDTO     `json:"acting_for,omitempty" doc:"The absent department head whose lent permission they used"`
 	Target     *string        `json:"target,omitempty" doc:"The name of the account or role it changed, while that exists"`
 	OccurredAt time.Time      `json:"occurred_at"`
 }
@@ -83,9 +84,12 @@ func (f *Feature) list(ctx context.Context, _ *struct{}) (*AuditLogsResponse, er
 	resp.Body.Limit = maxAuditLogs
 	resp.Body.Logs = make([]AuditLogDTO, 0, len(rows))
 	for _, row := range rows {
-		var actor *PersonDTO
+		var actor, actingFor *PersonDTO
 		if row.AccountID != nil {
 			actor = people[*row.AccountID]
+		}
+		if row.ActingForID != nil {
+			actingFor = people[*row.ActingForID]
 		}
 		resp.Body.Logs = append(resp.Body.Logs, AuditLogDTO{
 			ID:         row.ID,
@@ -100,6 +104,7 @@ func (f *Feature) list(ctx context.Context, _ *struct{}) (*AuditLogsResponse, er
 			Metadata:   row.Metadata,
 			OccurredAt: row.OccurredAt,
 			Actor:      actor,
+			ActingFor:  actingFor,
 			Target:     targetName(row, people, roleLabels),
 		})
 	}
@@ -112,6 +117,9 @@ func namesIn(ctx context.Context, client *ent.Client, logs []*ent.AccessLog) (ma
 	for _, log := range logs {
 		if log.AccountID != nil {
 			accountIDs = append(accountIDs, *log.AccountID)
+		}
+		if log.ActingForID != nil {
+			accountIDs = append(accountIDs, *log.ActingForID)
 		}
 		switch entityType, id := entity(log); entityType {
 		case "account":

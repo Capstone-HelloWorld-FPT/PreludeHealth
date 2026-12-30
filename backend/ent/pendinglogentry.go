@@ -21,6 +21,8 @@ type PendingLogEntry struct {
 	ID int `json:"id,omitempty"`
 	// AccountID holds the value of the "account_id" field.
 	AccountID *int64 `json:"account_id,omitempty"`
+	// ActingForID holds the value of the "acting_for_id" field.
+	ActingForID *int64 `json:"acting_for_id,omitempty"`
 	// ActorRole holds the value of the "actor_role" field.
 	ActorRole *string `json:"actor_role,omitempty"`
 	// PatientID holds the value of the "patient_id" field.
@@ -55,7 +57,7 @@ func (*PendingLogEntry) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case pendinglogentry.FieldIsReported:
 			values[i] = new(sql.NullBool)
-		case pendinglogentry.FieldID, pendinglogentry.FieldAccountID:
+		case pendinglogentry.FieldID, pendinglogentry.FieldAccountID, pendinglogentry.FieldActingForID:
 			values[i] = new(sql.NullInt64)
 		case pendinglogentry.FieldActorRole, pendinglogentry.FieldAction, pendinglogentry.FieldResult, pendinglogentry.FieldEntityType, pendinglogentry.FieldEntityID:
 			values[i] = new(sql.NullString)
@@ -88,6 +90,13 @@ func (_m *PendingLogEntry) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.AccountID = new(int64)
 				*_m.AccountID = value.Int64
+			}
+		case pendinglogentry.FieldActingForID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field acting_for_id", values[i])
+			} else if value.Valid {
+				_m.ActingForID = new(int64)
+				*_m.ActingForID = value.Int64
 			}
 		case pendinglogentry.FieldActorRole:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -194,6 +203,11 @@ func (_m *PendingLogEntry) String() string {
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
 	if v := _m.AccountID; v != nil {
 		builder.WriteString("account_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.ActingForID; v != nil {
+		builder.WriteString("acting_for_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

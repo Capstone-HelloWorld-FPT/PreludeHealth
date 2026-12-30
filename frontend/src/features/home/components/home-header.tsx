@@ -50,7 +50,11 @@ const areas: Array<Area> = [
     to: "/clinic",
     label: "Phòng khám",
     icon: SlidersHorizontalIcon,
-    permissions: ["clinic.settings.manage", "clinic.clinical_settings.manage"],
+    permissions: [
+      "clinic.settings.manage",
+      "clinic.clinical_settings.manage",
+      "clinic.head_delegations.manage",
+    ],
   },
   {
     to: "/chat",

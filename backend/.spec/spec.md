@@ -172,7 +172,7 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - Người bệnh không dùng ứng dụng thì mọi thông báo thành việc gọi điện của lễ tân (`/api/call-tasks`).
 
 ### 9.6 Phần chưa xây dựng
-`care.Ports` khai báo những gì điều trị cần từ các phần chưa có: mã ký. Khi chưa nối, việc cần đến chúng trả `503`. Người bệnh chưa mở được hồ sơ cho người nhà, nên chưa người nhà nào xem được gì. Chưa có hình ảnh hướng dẫn cho từng bài tập, và AI chưa tự viết bản nháp lộ trình. So với SRS còn thiếu: năm mục đích đồng ý riêng, hồ sơ tạm khi cấp cứu, báo cáo sự cố y khoa, trưởng khoa ủy quyền, danh sách kiểm (gồm mục tiêu điều trị) khi đóng đợt, theo dõi sau khi đóng đợt, nhắc khi người bệnh bỏ tập, hẹn ngày gọi lại khi nằm viện, lịch nghỉ lễ và dùng ngoại tuyến.
+`care.Ports` khai báo những gì điều trị cần từ các phần chưa có: mã ký. Khi chưa nối, việc cần đến chúng trả `503`. Người bệnh chưa mở được hồ sơ cho người nhà, nên chưa người nhà nào xem được gì. Chưa có hình ảnh hướng dẫn cho từng bài tập, và AI chưa tự viết bản nháp lộ trình. So với SRS còn thiếu: năm mục đích đồng ý riêng, hồ sơ tạm khi cấp cứu, báo cáo sự cố y khoa, danh sách kiểm (gồm mục tiêu điều trị) khi đóng đợt, theo dõi sau khi đóng đợt, nhắc khi người bệnh bỏ tập, hẹn ngày gọi lại khi nằm viện, lịch nghỉ lễ và dùng ngoại tuyến.
 
 ### 9.7 Người bệnh (`patients`)
 - `GET/POST /api/patients`, `GET/PUT /api/patients/{id}`: thông tin hành chính, cần `patients.view/create/update`. Người đang điều trị (có `patients.roadmaps.view`) chỉ thấy người bệnh của mình. Trùng họ tên, ngày sinh và số điện thoại thì từ chối (`patient_exists`).
@@ -193,13 +193,13 @@ Phòng khám tự tạo role; code không biết tên role nào.
 | Bác sĩ | `patients.roadmaps.view`, `patients.roadmaps.approve`, `patients.therapy_orders.manage`, `patients.proposals.decide`, `patients.visits.manage`, `patients.handovers.write`, `data_breaches.report`, `guidelines.ask` |
 | KTV | `patients.roadmaps.view`, `patients.proposals.send`, `patients.therapy_sessions.record`, `patients.handovers.write`, `data_breaches.report`, `guidelines.ask` |
 | Lễ tân | `patients.view`, `patients.create`, `patients.update`, `appointments.manage`, `appointments.staff.assign`, `patients.treatment_consents.record`, `data_breaches.report` |
-| Trưởng khoa | `patients.view`, `patients.roadmaps.view_all`, `patients.doctor_changes.decide`, `patients.closures.decide`, `patients.treatment_consents.decide`, `appointments.covers.assign`, `clinic.shifts.manage`, `clinic.clinical_settings.manage`, `data_breaches.conclude`, `guidelines.ask` |
+| Trưởng khoa | `patients.view`, `patients.roadmaps.view_all`, `patients.doctor_changes.decide`, `patients.closures.decide`, `patients.treatment_consents.decide`, `appointments.covers.assign`, `clinic.shifts.manage`, `clinic.clinical_settings.manage`, `clinic.head_delegations.manage`, `data_breaches.conclude`, `guidelines.ask` |
 | Quản trị | `clinic.settings.manage`, `accounts.view`, `accounts.update`, `accounts.roles.manage`, `roles.view`, `audit_logs.view`, `data_breaches.report`, `data_breaches.manage` |
 | Người quản lý thư viện | `guidelines.view`, `guidelines.import`, `guidelines.edit`, `guidelines.review`, `guidelines.publish`, `guidelines.archive` |
 
 Trưởng khoa vẫn khám thì có thêm role bác sĩ. Quản trị không đọc hồ sơ bệnh án.
 
-Permission chưa đủ để được chọn làm bác sĩ chính hay KTV: `PUT /api/accounts/{account}/clinic-role` (`accounts.roles.manage`) đặt số người bệnh tối đa của bác sĩ và kỹ năng của KTV. Không bỏ được vai trò khi người đó còn đang điều trị cho ai (`still_treating`).
+Permission chưa đủ để được chọn làm bác sĩ chính hay KTV: `PUT /api/accounts/{account}/clinic-role` (`accounts.roles.manage`) đặt số người bệnh tối đa, ngày bắt đầu hành nghề phục hồi chức năng và hạn chứng chỉ của bác sĩ, và kỹ năng của KTV. Không bỏ được vai trò khi người đó còn đang điều trị cho ai (`still_treating`).
 
 ### 9.10 Bài tập (`exercises`)
 - Sáu bài đầu tiên (quy trình 32, 34, 35, 36, 37, 42 của Quyết định 3553/QĐ-BYT) có sẵn nhưng chưa dùng được. Người có `clinic.clinical_settings.manage` xem quy tắc rồi duyệt từng bài (`PUT /api/exercises/{id}/review`).
@@ -231,3 +231,13 @@ Permission chưa đủ để được chọn làm bác sĩ chính hay KTV: `PUT 
 ## 11. Sự cố lộ dữ liệu (`databreaches`)
 - `POST /api/data-breaches` (`data_breaches.report`), `GET`, `PATCH /api/data-breaches/{id}` (`data_breaches.manage` hoặc `data_breaches.conclude`). Chỉ `data_breaches.conclude` được kết luận mức độ.
 - Hạn tính theo giờ liên tục, không trừ ngày nghỉ: 24 giờ để báo một vụ tấn công, 72 giờ để báo cơ quan chuyên trách và người bệnh. Server nhắc người có quyền khi đã qua nửa thời hạn và khi hết hạn.
+
+## 12. Ủy quyền khi trưởng khoa vắng (`delegations`)
+- `GET/POST /api/head-delegations`, `DELETE /api/head-delegations/{id}` (`clinic.head_delegations.manage`): cho một bác sĩ khác mượn một vai trò mà trưởng khoa đang giữ trực tiếp, từ ngày đến hết ngày. Người tạo hoặc thu hồi phải tự có mọi quyền của vai trò đó (3.4); quyền đang mượn không tính, nên người thay không tự gia hạn được. Quản trị không có quyền chuyên môn thì không ủy quyền thay được, trừ `SUPER_ADMINS`.
+- `GET /api/head-delegations/options`: những vai trò tài khoản này được cho mượn (và người đang giữ), cùng các bác sĩ có thể thay. Trưởng khoa không cần quyền xem mọi tài khoản và vai trò.
+- Người thay phải là bác sĩ đang hoạt động, hành nghề phục hồi chức năng từ 36 tháng, chứng chỉ còn hạn đến hết ngày cuối.
+- Bắt buộc có file văn bản (`POST /api/head-delegation-files`, đọc lại ở `GET /api/head-delegations/{id}/document` và `/approval`). Mỗi vai trò của một người chỉ có một người thay mỗi lúc (`delegation_overlaps`).
+- Vắng từ 90 ngày phải có văn bản chấp thuận (`approval_document_missing`). Các ủy quyền nối tiếp nhau tính là một lần vắng.
+- Quyền được tính lại ở mỗi request nên tự có hiệu lực, tự hết hạn và mất ngay khi thu hồi hoặc khi trưởng khoa không còn giữ vai trò. Vai trò mượn chỉ thêm quyền. Trưởng khoa vẫn giữ quyền của mình trong lúc vắng.
+- Nhật ký ghi `acting_for` khi request dùng quyền chỉ có nhờ ủy quyền. Ủy quyền hết hạn cũng được ghi.
+- Nhắc trưởng khoa, người thay và người có `clinic.head_delegations.manage` khi vắng đủ 15, 90 và 180 ngày.

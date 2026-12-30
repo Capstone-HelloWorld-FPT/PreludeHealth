@@ -37,6 +37,20 @@ func (_c *PendingLogEntryCreate) SetNillableAccountID(v *int64) *PendingLogEntry
 	return _c
 }
 
+// SetActingForID sets the "acting_for_id" field.
+func (_c *PendingLogEntryCreate) SetActingForID(v int64) *PendingLogEntryCreate {
+	_c.mutation.SetActingForID(v)
+	return _c
+}
+
+// SetNillableActingForID sets the "acting_for_id" field if the given value is not nil.
+func (_c *PendingLogEntryCreate) SetNillableActingForID(v *int64) *PendingLogEntryCreate {
+	if v != nil {
+		_c.SetActingForID(*v)
+	}
+	return _c
+}
+
 // SetActorRole sets the "actor_role" field.
 func (_c *PendingLogEntryCreate) SetActorRole(v string) *PendingLogEntryCreate {
 	_c.mutation.SetActorRole(v)
@@ -263,6 +277,10 @@ func (_c *PendingLogEntryCreate) createSpec() (*PendingLogEntry, *sqlgraph.Creat
 		_spec.SetField(pendinglogentry.FieldAccountID, field.TypeInt64, value)
 		_node.AccountID = &value
 	}
+	if value, ok := _c.mutation.ActingForID(); ok {
+		_spec.SetField(pendinglogentry.FieldActingForID, field.TypeInt64, value)
+		_node.ActingForID = &value
+	}
 	if value, ok := _c.mutation.ActorRole(); ok {
 		_spec.SetField(pendinglogentry.FieldActorRole, field.TypeString, value)
 		_node.ActorRole = &value
@@ -376,6 +394,30 @@ func (u *PendingLogEntryUpsert) AddAccountID(v int64) *PendingLogEntryUpsert {
 // ClearAccountID clears the value of the "account_id" field.
 func (u *PendingLogEntryUpsert) ClearAccountID() *PendingLogEntryUpsert {
 	u.SetNull(pendinglogentry.FieldAccountID)
+	return u
+}
+
+// SetActingForID sets the "acting_for_id" field.
+func (u *PendingLogEntryUpsert) SetActingForID(v int64) *PendingLogEntryUpsert {
+	u.Set(pendinglogentry.FieldActingForID, v)
+	return u
+}
+
+// UpdateActingForID sets the "acting_for_id" field to the value that was provided on create.
+func (u *PendingLogEntryUpsert) UpdateActingForID() *PendingLogEntryUpsert {
+	u.SetExcluded(pendinglogentry.FieldActingForID)
+	return u
+}
+
+// AddActingForID adds v to the "acting_for_id" field.
+func (u *PendingLogEntryUpsert) AddActingForID(v int64) *PendingLogEntryUpsert {
+	u.Add(pendinglogentry.FieldActingForID, v)
+	return u
+}
+
+// ClearActingForID clears the value of the "acting_for_id" field.
+func (u *PendingLogEntryUpsert) ClearActingForID() *PendingLogEntryUpsert {
+	u.SetNull(pendinglogentry.FieldActingForID)
 	return u
 }
 
@@ -587,6 +629,34 @@ func (u *PendingLogEntryUpsertOne) UpdateAccountID() *PendingLogEntryUpsertOne {
 func (u *PendingLogEntryUpsertOne) ClearAccountID() *PendingLogEntryUpsertOne {
 	return u.Update(func(s *PendingLogEntryUpsert) {
 		s.ClearAccountID()
+	})
+}
+
+// SetActingForID sets the "acting_for_id" field.
+func (u *PendingLogEntryUpsertOne) SetActingForID(v int64) *PendingLogEntryUpsertOne {
+	return u.Update(func(s *PendingLogEntryUpsert) {
+		s.SetActingForID(v)
+	})
+}
+
+// AddActingForID adds v to the "acting_for_id" field.
+func (u *PendingLogEntryUpsertOne) AddActingForID(v int64) *PendingLogEntryUpsertOne {
+	return u.Update(func(s *PendingLogEntryUpsert) {
+		s.AddActingForID(v)
+	})
+}
+
+// UpdateActingForID sets the "acting_for_id" field to the value that was provided on create.
+func (u *PendingLogEntryUpsertOne) UpdateActingForID() *PendingLogEntryUpsertOne {
+	return u.Update(func(s *PendingLogEntryUpsert) {
+		s.UpdateActingForID()
+	})
+}
+
+// ClearActingForID clears the value of the "acting_for_id" field.
+func (u *PendingLogEntryUpsertOne) ClearActingForID() *PendingLogEntryUpsertOne {
+	return u.Update(func(s *PendingLogEntryUpsert) {
+		s.ClearActingForID()
 	})
 }
 
@@ -987,6 +1057,34 @@ func (u *PendingLogEntryUpsertBulk) UpdateAccountID() *PendingLogEntryUpsertBulk
 func (u *PendingLogEntryUpsertBulk) ClearAccountID() *PendingLogEntryUpsertBulk {
 	return u.Update(func(s *PendingLogEntryUpsert) {
 		s.ClearAccountID()
+	})
+}
+
+// SetActingForID sets the "acting_for_id" field.
+func (u *PendingLogEntryUpsertBulk) SetActingForID(v int64) *PendingLogEntryUpsertBulk {
+	return u.Update(func(s *PendingLogEntryUpsert) {
+		s.SetActingForID(v)
+	})
+}
+
+// AddActingForID adds v to the "acting_for_id" field.
+func (u *PendingLogEntryUpsertBulk) AddActingForID(v int64) *PendingLogEntryUpsertBulk {
+	return u.Update(func(s *PendingLogEntryUpsert) {
+		s.AddActingForID(v)
+	})
+}
+
+// UpdateActingForID sets the "acting_for_id" field to the value that was provided on create.
+func (u *PendingLogEntryUpsertBulk) UpdateActingForID() *PendingLogEntryUpsertBulk {
+	return u.Update(func(s *PendingLogEntryUpsert) {
+		s.UpdateActingForID()
+	})
+}
+
+// ClearActingForID clears the value of the "acting_for_id" field.
+func (u *PendingLogEntryUpsertBulk) ClearActingForID() *PendingLogEntryUpsertBulk {
+	return u.Update(func(s *PendingLogEntryUpsert) {
+		s.ClearActingForID()
 	})
 }
 
