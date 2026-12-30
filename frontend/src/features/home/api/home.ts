@@ -6,7 +6,7 @@ import {
 } from "@tanstack/react-query"
 import { toast } from "sonner"
 
-import { ApiError, apiFetch } from "@/features/auth"
+import { ApiError, apiError, apiFetch, authFetch } from "@/features/auth"
 
 import type {
   Access,
@@ -29,6 +29,7 @@ import type {
   TherapySession,
   UnwellAlert,
   Visit,
+  WaitingClinicConsent,
   WaitingDecisions,
 } from "../types"
 
@@ -194,6 +195,17 @@ export const homeQueries = {
       queryKey: ["home", "waiting-decisions"],
       queryFn: () => apiFetch<WaitingDecisions>("/api/me/waiting-decisions"),
     }),
+  waitingClinicConsents: () =>
+    queryOptions({
+      ...live,
+      queryKey: ["home", "waiting-clinic-consents"],
+      queryFn: async () =>
+        (
+          await apiFetch<{
+            waiting_clinic_consents: Array<WaitingClinicConsent>
+          }>("/api/waiting-clinic-consents")
+        ).waiting_clinic_consents,
+    }),
   roadmapVersion: (id: string) =>
     queryOptions({
       retry,
@@ -309,6 +321,18 @@ function sessionEntry(session: TherapySession): DayEntry {
 }
 
 export const useAccess = () => useQuery(homeQueries.access())
+
+export const useUploadAdvanceWish = () =>
+  useMutation({
+    mutationFn: async (file: File) => {
+      const response = await authFetch("/api/advance-wish-files", {
+        method: "POST",
+        body: file,
+      })
+      if (!response.ok) throw await apiError(response)
+      return ((await response.json()) as { file_id: string }).file_id
+    },
+  })
 
 export function errorMessage(error: unknown) {
   if (!(error instanceof ApiError)) {

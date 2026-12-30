@@ -188,6 +188,9 @@ func (s *seeder) people() error {
 		if err := s.patients(); err != nil {
 			return err
 		}
+		if err := s.addPatientsWhoDoNotDecide(); err != nil {
+			return err
+		}
 	}
 	if err := s.examinations(); err != nil {
 		return err

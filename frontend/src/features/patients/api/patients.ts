@@ -2,13 +2,51 @@ import {
   infiniteQueryOptions,
   keepPreviousData,
   queryOptions,
+  useMutation,
 } from "@tanstack/react-query"
 
-import { apiFetch } from "@/features/auth"
+import { apiError, apiFetch, authFetch } from "@/features/auth"
 import { homeKeys, retry } from "@/features/home"
 import type { Person, TherapyOrder } from "@/features/home"
 
 export type Sex = "male" | "female" | "intersex"
+
+/** Who decides about the treatment now. */
+export type DecisionMaker = {
+  kind: "patient" | "representative" | "temporary_signer" | "clinic" | "nobody"
+  name: string | null
+  is_capacity_pending: boolean
+  may_consent_to_data: boolean
+}
+
+export type CapacityAssessment = {
+  id: string
+  can_decide: boolean
+  reason: string
+  assessed_by: Person
+  assessed_at: string
+}
+
+export type RepresentativeKind =
+  "patient_chosen" | "family_chosen" | "legal" | "organization"
+
+export type PaperKind =
+  | "patient_letter"
+  | "family_letter"
+  | "power_of_attorney"
+  | "birth_certificate"
+  | "guardianship_decision"
+  | "court_decision"
+  | "organization_letter"
+
+export type Representative = {
+  id: string
+  kind: RepresentativeKind | null
+  paper_kind: PaperKind | null
+  full_name: string
+  has_papers: boolean
+  ended_at: string | null
+}
 
 export type Patient = {
   id: string
@@ -20,11 +58,12 @@ export type Patient = {
   date_of_birth: string | null
   biological_sex: Sex | null
   phone: string | null
-  /** The relative who signs for now. */
   contact_name: string | null
+  contact_kind: "relative" | "volunteer" | null
   /** Whether they agreed to use the application. */
   uses_app: boolean
   has_account: boolean
+  decision_maker?: DecisionMaker
   /** Newest first. */
   episodes: Array<{
     id: string
@@ -86,6 +125,30 @@ export const patientQueries = {
       queryFn: async () =>
         (await apiFetch<{ patient: Patient }>(`/api/patients/${id}`)).patient,
     }),
+  /** Newest first. */
+  assessments: (id: string) =>
+    queryOptions({
+      retry,
+      queryKey: [...homeKeys.all, "patient", id, "capacity-assessments"],
+      queryFn: async () =>
+        (
+          await apiFetch<{ capacity_assessments: Array<CapacityAssessment> }>(
+            `/api/patients/${id}/capacity-assessments`
+          )
+        ).capacity_assessments,
+    }),
+  /** Newest first. */
+  representatives: (id: string) =>
+    queryOptions({
+      retry,
+      queryKey: [...homeKeys.all, "patient", id, "representatives"],
+      queryFn: async () =>
+        (
+          await apiFetch<{ representatives: Array<Representative> }>(
+            `/api/patients/${id}/representatives`
+          )
+        ).representatives,
+    }),
   doctors: () =>
     queryOptions({
       retry,
@@ -119,3 +182,23 @@ export const patientQueries = {
       },
     }),
 }
+
+async function storePaper(path: string, file: File) {
+  const response = await authFetch(path, { method: "POST", body: file })
+  if (!response.ok) throw await apiError(response)
+  return ((await response.json()) as { file_id: string }).file_id
+}
+
+export const useUploadPapers = () =>
+  useMutation({
+    mutationFn: async (papers: { paperFile: File; identityFile: File }) => ({
+      paper_file_id: await storePaper(
+        "/api/representative-paper-files",
+        papers.paperFile
+      ),
+      identity_file_id: await storePaper(
+        "/api/identity-paper-files",
+        papers.identityFile
+      ),
+    }),
+  })

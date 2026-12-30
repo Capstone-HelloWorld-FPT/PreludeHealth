@@ -7,6 +7,7 @@ import (
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/representative"
+	"preludehealth/backend/ent/upload"
 	"strings"
 	"time"
 
@@ -26,8 +27,32 @@ type Representative struct {
 	AccountID *int64 `json:"account_id,omitempty"`
 	// FullName holds the value of the "full_name" field.
 	FullName string `json:"full_name,omitempty"`
+	// Kind holds the value of the "kind" field.
+	Kind *representative.Kind `json:"kind,omitempty"`
+	// PaperKind holds the value of the "paper_kind" field.
+	PaperKind *representative.PaperKind `json:"paper_kind,omitempty"`
+	// Relationship holds the value of the "relationship" field.
+	Relationship *string `json:"relationship,omitempty"`
+	// OrganizationName holds the value of the "organization_name" field.
+	OrganizationName *string `json:"organization_name,omitempty"`
+	// DateOfBirth holds the value of the "date_of_birth" field.
+	DateOfBirth *time.Time `json:"date_of_birth,omitempty"`
+	// Phone holds the value of the "phone" field.
+	Phone *string `json:"phone,omitempty"`
+	// PaperFileID holds the value of the "paper_file_id" field.
+	PaperFileID *uuid.UUID `json:"paper_file_id,omitempty"`
+	// IdentityFileID holds the value of the "identity_file_id" field.
+	IdentityFileID *uuid.UUID `json:"identity_file_id,omitempty"`
+	// CreatedBy holds the value of the "created_by" field.
+	CreatedBy *int64 `json:"created_by,omitempty"`
 	// EndedAt holds the value of the "ended_at" field.
 	EndedAt *time.Time `json:"ended_at,omitempty"`
+	// EndedBy holds the value of the "ended_by" field.
+	EndedBy *int64 `json:"ended_by,omitempty"`
+	// EndReason holds the value of the "end_reason" field.
+	EndReason *representative.EndReason `json:"end_reason,omitempty"`
+	// EndNote holds the value of the "end_note" field.
+	EndNote *string `json:"end_note,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -42,9 +67,17 @@ type RepresentativeEdges struct {
 	Patient *Patient `json:"patient,omitempty"`
 	// Account holds the value of the account edge.
 	Account *Account `json:"account,omitempty"`
+	// PaperFile holds the value of the paper_file edge.
+	PaperFile *Upload `json:"paper_file,omitempty"`
+	// IdentityFile holds the value of the identity_file edge.
+	IdentityFile *Upload `json:"identity_file,omitempty"`
+	// Creator holds the value of the creator edge.
+	Creator *Account `json:"creator,omitempty"`
+	// Ender holds the value of the ender edge.
+	Ender *Account `json:"ender,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [6]bool
 }
 
 // PatientOrErr returns the Patient value or an error if the edge
@@ -69,16 +102,62 @@ func (e RepresentativeEdges) AccountOrErr() (*Account, error) {
 	return nil, &NotLoadedError{edge: "account"}
 }
 
+// PaperFileOrErr returns the PaperFile value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e RepresentativeEdges) PaperFileOrErr() (*Upload, error) {
+	if e.PaperFile != nil {
+		return e.PaperFile, nil
+	} else if e.loadedTypes[2] {
+		return nil, &NotFoundError{label: upload.Label}
+	}
+	return nil, &NotLoadedError{edge: "paper_file"}
+}
+
+// IdentityFileOrErr returns the IdentityFile value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e RepresentativeEdges) IdentityFileOrErr() (*Upload, error) {
+	if e.IdentityFile != nil {
+		return e.IdentityFile, nil
+	} else if e.loadedTypes[3] {
+		return nil, &NotFoundError{label: upload.Label}
+	}
+	return nil, &NotLoadedError{edge: "identity_file"}
+}
+
+// CreatorOrErr returns the Creator value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e RepresentativeEdges) CreatorOrErr() (*Account, error) {
+	if e.Creator != nil {
+		return e.Creator, nil
+	} else if e.loadedTypes[4] {
+		return nil, &NotFoundError{label: account.Label}
+	}
+	return nil, &NotLoadedError{edge: "creator"}
+}
+
+// EnderOrErr returns the Ender value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e RepresentativeEdges) EnderOrErr() (*Account, error) {
+	if e.Ender != nil {
+		return e.Ender, nil
+	} else if e.loadedTypes[5] {
+		return nil, &NotFoundError{label: account.Label}
+	}
+	return nil, &NotLoadedError{edge: "ender"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*Representative) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case representative.FieldAccountID:
+		case representative.FieldPaperFileID, representative.FieldIdentityFileID:
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
+		case representative.FieldAccountID, representative.FieldCreatedBy, representative.FieldEndedBy:
 			values[i] = new(sql.NullInt64)
-		case representative.FieldFullName:
+		case representative.FieldFullName, representative.FieldKind, representative.FieldPaperKind, representative.FieldRelationship, representative.FieldOrganizationName, representative.FieldPhone, representative.FieldEndReason, representative.FieldEndNote:
 			values[i] = new(sql.NullString)
-		case representative.FieldEndedAt, representative.FieldCreatedAt:
+		case representative.FieldDateOfBirth, representative.FieldEndedAt, representative.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
 		case representative.FieldID, representative.FieldPatientID:
 			values[i] = new(uuid.UUID)
@@ -122,12 +201,96 @@ func (_m *Representative) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.FullName = value.String
 			}
+		case representative.FieldKind:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field kind", values[i])
+			} else if value.Valid {
+				_m.Kind = new(representative.Kind)
+				*_m.Kind = representative.Kind(value.String)
+			}
+		case representative.FieldPaperKind:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field paper_kind", values[i])
+			} else if value.Valid {
+				_m.PaperKind = new(representative.PaperKind)
+				*_m.PaperKind = representative.PaperKind(value.String)
+			}
+		case representative.FieldRelationship:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field relationship", values[i])
+			} else if value.Valid {
+				_m.Relationship = new(string)
+				*_m.Relationship = value.String
+			}
+		case representative.FieldOrganizationName:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field organization_name", values[i])
+			} else if value.Valid {
+				_m.OrganizationName = new(string)
+				*_m.OrganizationName = value.String
+			}
+		case representative.FieldDateOfBirth:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field date_of_birth", values[i])
+			} else if value.Valid {
+				_m.DateOfBirth = new(time.Time)
+				*_m.DateOfBirth = value.Time
+			}
+		case representative.FieldPhone:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field phone", values[i])
+			} else if value.Valid {
+				_m.Phone = new(string)
+				*_m.Phone = value.String
+			}
+		case representative.FieldPaperFileID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field paper_file_id", values[i])
+			} else if value.Valid {
+				_m.PaperFileID = new(uuid.UUID)
+				*_m.PaperFileID = *value.S.(*uuid.UUID)
+			}
+		case representative.FieldIdentityFileID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field identity_file_id", values[i])
+			} else if value.Valid {
+				_m.IdentityFileID = new(uuid.UUID)
+				*_m.IdentityFileID = *value.S.(*uuid.UUID)
+			}
+		case representative.FieldCreatedBy:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field created_by", values[i])
+			} else if value.Valid {
+				_m.CreatedBy = new(int64)
+				*_m.CreatedBy = value.Int64
+			}
 		case representative.FieldEndedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field ended_at", values[i])
 			} else if value.Valid {
 				_m.EndedAt = new(time.Time)
 				*_m.EndedAt = value.Time
+			}
+		case representative.FieldEndedBy:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field ended_by", values[i])
+			} else if value.Valid {
+				_m.EndedBy = new(int64)
+				*_m.EndedBy = value.Int64
+			}
+		case representative.FieldEndReason:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field end_reason", values[i])
+			} else if value.Valid {
+				_m.EndReason = new(representative.EndReason)
+				*_m.EndReason = representative.EndReason(value.String)
+			}
+		case representative.FieldEndNote:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field end_note", values[i])
+			} else if value.Valid {
+				_m.EndNote = new(string)
+				*_m.EndNote = value.String
 			}
 		case representative.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -156,6 +319,26 @@ func (_m *Representative) QueryPatient() *PatientQuery {
 // QueryAccount queries the "account" edge of the Representative entity.
 func (_m *Representative) QueryAccount() *AccountQuery {
 	return NewRepresentativeClient(_m.config).QueryAccount(_m)
+}
+
+// QueryPaperFile queries the "paper_file" edge of the Representative entity.
+func (_m *Representative) QueryPaperFile() *UploadQuery {
+	return NewRepresentativeClient(_m.config).QueryPaperFile(_m)
+}
+
+// QueryIdentityFile queries the "identity_file" edge of the Representative entity.
+func (_m *Representative) QueryIdentityFile() *UploadQuery {
+	return NewRepresentativeClient(_m.config).QueryIdentityFile(_m)
+}
+
+// QueryCreator queries the "creator" edge of the Representative entity.
+func (_m *Representative) QueryCreator() *AccountQuery {
+	return NewRepresentativeClient(_m.config).QueryCreator(_m)
+}
+
+// QueryEnder queries the "ender" edge of the Representative entity.
+func (_m *Representative) QueryEnder() *AccountQuery {
+	return NewRepresentativeClient(_m.config).QueryEnder(_m)
 }
 
 // Update returns a builder for updating this Representative.
@@ -192,9 +375,69 @@ func (_m *Representative) String() string {
 	builder.WriteString("full_name=")
 	builder.WriteString(_m.FullName)
 	builder.WriteString(", ")
+	if v := _m.Kind; v != nil {
+		builder.WriteString("kind=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.PaperKind; v != nil {
+		builder.WriteString("paper_kind=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.Relationship; v != nil {
+		builder.WriteString("relationship=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.OrganizationName; v != nil {
+		builder.WriteString("organization_name=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.DateOfBirth; v != nil {
+		builder.WriteString("date_of_birth=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.Phone; v != nil {
+		builder.WriteString("phone=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.PaperFileID; v != nil {
+		builder.WriteString("paper_file_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.IdentityFileID; v != nil {
+		builder.WriteString("identity_file_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.CreatedBy; v != nil {
+		builder.WriteString("created_by=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
 	if v := _m.EndedAt; v != nil {
 		builder.WriteString("ended_at=")
 		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.EndedBy; v != nil {
+		builder.WriteString("ended_by=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.EndReason; v != nil {
+		builder.WriteString("end_reason=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.EndNote; v != nil {
+		builder.WriteString("end_note=")
+		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")

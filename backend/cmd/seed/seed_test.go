@@ -9,6 +9,7 @@ import (
 	"preludehealth/backend/ent/roadmapitem"
 	"preludehealth/backend/ent/roadmapversion"
 	"preludehealth/backend/internal/features/exercises"
+	"preludehealth/backend/internal/features/patients"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/config"
 	"preludehealth/backend/internal/platform/dbtest"
@@ -33,9 +34,11 @@ func TestSeedingAgainOnlyAddsNewDays(t *testing.T) {
 		}
 		return count(client)
 	}
+	const whoDoNotDecide = 2
+	examinedFromTheList := len(demoPatients) - 1
 	now := time.Now()
 	first := seed(now)
-	if again := seed(now); first != again || first[1] != len(demoPatients) || first[2] != 14*len(demoShifts) || first[4] != len(demoPatients)-1 || first[5] != 6 {
+	if again := seed(now); first != again || first[1] != len(demoPatients)+whoDoNotDecide || first[2] != 14*len(demoShifts) || first[4] != examinedFromTheList+whoDoNotDecide || first[5] != 6 {
 		t.Fatalf("seeded %v, then %v", first, again)
 	}
 	later := seed(now.AddDate(0, 0, 7))
@@ -71,6 +74,28 @@ func TestEverySampleExaminationAnswersTheExercisesQuestions(t *testing.T) {
 				t.Errorf("%s is in a sample roadmap but %s: %v", item.Title, fit.Group, fit.Reasons)
 			}
 		}
+	}
+}
+
+func TestSomeSamplePatientsDoNotDecideByThemselves(t *testing.T) {
+	client, _ := dbtest.New(t)
+	ctx := context.Background()
+	s := &seeder{ctx: ctx, db: client, now: time.Now(), password: "hash"}
+	if err := s.people(); err != nil {
+		t.Fatal(err)
+	}
+
+	found := map[care.DecisionMakerKind]int{}
+	for _, person := range client.Patient.Query().AllX(ctx) {
+		maker, err := patients.DecisionMakers{}.For(ctx, client, person.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		found[maker.Kind]++
+	}
+
+	if found[care.NobodyDecidesYet] != 1 || found[care.ClinicDecides] != 1 || found[care.PatientDecides] != len(demoPatients) {
+		t.Errorf("who decides for the sample patients: %v", found)
 	}
 }
 

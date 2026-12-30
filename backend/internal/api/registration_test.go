@@ -34,7 +34,7 @@ func TestTheReceptionRegistersAPatient(t *testing.T) {
 	a.post(a.person(deskMay...), "/api/patients", newPatient(nil)).want(403)
 	for _, wrong := range []M{
 		{"first_name": "  "}, {"phone": "call me"}, {"date_of_birth": a.clinic.Today().AddDate(0, 0, 2).Format(time.DateOnly)},
-		{"date_of_birth": a.clinic.Today().AddDate(-10, 0, 0).Format(time.DateOnly)},
+		{"contact_name": "Lê Chi", "uses_app": true},
 		{"account_email": email}, {"uses_app": true, "account_email": "nobody@example.test"},
 	} {
 		a.post(desk, "/api/patients", newPatient(wrong)).want(422)

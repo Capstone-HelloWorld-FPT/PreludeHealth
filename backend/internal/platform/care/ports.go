@@ -40,7 +40,18 @@ type Consents interface {
 	UsesApp(ctx context.Context, db *ent.Client, patientID uuid.UUID) (bool, error)
 	// UseSigningCode uses up the code sent to the signer's own phone, and returns whether it was right.
 	UseSigningCode(ctx context.Context, db *ent.Client, patientID uuid.UUID, code string) (bool, error)
+	Agrees(ctx context.Context, db *ent.Client, patientID uuid.UUID, purpose Purpose) (bool, error)
 }
+
+type Purpose string
+
+const (
+	UseAppPurpose        Purpose = "app"
+	ChatPurpose          Purpose = "chat"
+	SharingPurpose       Purpose = "sharing"
+	AISuggestionsPurpose Purpose = "ai_suggestions"
+	VideoPurpose         Purpose = "video"
+)
 
 type DecisionMakerKind string
 
@@ -50,12 +61,15 @@ const (
 	// TemporarySignerDecides: a relative signs until a doctor has assessed whether the patient can decide.
 	TemporarySignerDecides DecisionMakerKind = "temporary_signer"
 	// ClinicDecides: the patient can't decide and has no representative.
-	ClinicDecides DecisionMakerKind = "clinic"
+	ClinicDecides    DecisionMakerKind = "clinic"
+	NobodyDecidesYet DecisionMakerKind = "nobody"
 )
 
 type DecisionMaker struct {
-	Kind             DecisionMakerKind
-	RepresentativeID uuid.UUID
+	Kind              DecisionMakerKind
+	RepresentativeID  uuid.UUID
+	IsCapacityPending bool
+	MayConsentToData  bool
 }
 
 type DecisionMakers interface {

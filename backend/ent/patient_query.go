@@ -23,14 +23,15 @@ import (
 // PatientQuery is the builder for querying Patient entities.
 type PatientQuery struct {
 	config
-	ctx          *QueryContext
-	order        []patient.OrderOption
-	inters       []Interceptor
-	predicates   []predicate.Patient
-	withAccount  *AccountQuery
-	withCreator  *AccountQuery
-	withEpisodes *TreatmentEpisodeQuery
-	modifiers    []func(*sql.Selector)
+	ctx                 *QueryContext
+	order               []patient.OrderOption
+	inters              []Interceptor
+	predicates          []predicate.Patient
+	withAccount         *AccountQuery
+	withCreator         *AccountQuery
+	withCapacityFlagger *AccountQuery
+	withEpisodes        *TreatmentEpisodeQuery
+	modifiers           []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -104,6 +105,28 @@ func (_q *PatientQuery) QueryCreator() *AccountQuery {
 			sqlgraph.From(patient.Table, patient.FieldID, selector),
 			sqlgraph.To(account.Table, account.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, patient.CreatorTable, patient.CreatorColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryCapacityFlagger chains the current query on the "capacity_flagger" edge.
+func (_q *PatientQuery) QueryCapacityFlagger() *AccountQuery {
+	query := (&AccountClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(patient.Table, patient.FieldID, selector),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, patient.CapacityFlaggerTable, patient.CapacityFlaggerColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -320,14 +343,15 @@ func (_q *PatientQuery) Clone() *PatientQuery {
 		return nil
 	}
 	return &PatientQuery{
-		config:       _q.config,
-		ctx:          _q.ctx.Clone(),
-		order:        append([]patient.OrderOption{}, _q.order...),
-		inters:       append([]Interceptor{}, _q.inters...),
-		predicates:   append([]predicate.Patient{}, _q.predicates...),
-		withAccount:  _q.withAccount.Clone(),
-		withCreator:  _q.withCreator.Clone(),
-		withEpisodes: _q.withEpisodes.Clone(),
+		config:              _q.config,
+		ctx:                 _q.ctx.Clone(),
+		order:               append([]patient.OrderOption{}, _q.order...),
+		inters:              append([]Interceptor{}, _q.inters...),
+		predicates:          append([]predicate.Patient{}, _q.predicates...),
+		withAccount:         _q.withAccount.Clone(),
+		withCreator:         _q.withCreator.Clone(),
+		withCapacityFlagger: _q.withCapacityFlagger.Clone(),
+		withEpisodes:        _q.withEpisodes.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -353,6 +377,17 @@ func (_q *PatientQuery) WithCreator(opts ...func(*AccountQuery)) *PatientQuery {
 		opt(query)
 	}
 	_q.withCreator = query
+	return _q
+}
+
+// WithCapacityFlagger tells the query-builder to eager-load the nodes that are connected to
+// the "capacity_flagger" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *PatientQuery) WithCapacityFlagger(opts ...func(*AccountQuery)) *PatientQuery {
+	query := (&AccountClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCapacityFlagger = query
 	return _q
 }
 
@@ -445,9 +480,10 @@ func (_q *PatientQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Pati
 	var (
 		nodes       = []*Patient{}
 		_spec       = _q.querySpec()
-		loadedTypes = [3]bool{
+		loadedTypes = [4]bool{
 			_q.withAccount != nil,
 			_q.withCreator != nil,
+			_q.withCapacityFlagger != nil,
 			_q.withEpisodes != nil,
 		}
 	)
@@ -481,6 +517,12 @@ func (_q *PatientQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Pati
 	if query := _q.withCreator; query != nil {
 		if err := _q.loadCreator(ctx, query, nodes, nil,
 			func(n *Patient, e *Account) { n.Edges.Creator = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withCapacityFlagger; query != nil {
+		if err := _q.loadCapacityFlagger(ctx, query, nodes, nil,
+			func(n *Patient, e *Account) { n.Edges.CapacityFlagger = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -555,6 +597,38 @@ func (_q *PatientQuery) loadCreator(ctx context.Context, query *AccountQuery, no
 	}
 	return nil
 }
+func (_q *PatientQuery) loadCapacityFlagger(ctx context.Context, query *AccountQuery, nodes []*Patient, init func(*Patient), assign func(*Patient, *Account)) error {
+	ids := make([]int64, 0, len(nodes))
+	nodeids := make(map[int64][]*Patient)
+	for i := range nodes {
+		if nodes[i].CapacityFlaggedBy == nil {
+			continue
+		}
+		fk := *nodes[i].CapacityFlaggedBy
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(account.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "capacity_flagged_by" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 func (_q *PatientQuery) loadEpisodes(ctx context.Context, query *TreatmentEpisodeQuery, nodes []*Patient, init func(*Patient), assign func(*Patient, *TreatmentEpisode)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[uuid.UUID]*Patient)
@@ -619,6 +693,9 @@ func (_q *PatientQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withCreator != nil {
 			_spec.Node.AddColumnOnce(patient.FieldCreatedBy)
+		}
+		if _q.withCapacityFlagger != nil {
+			_spec.Node.AddColumnOnce(patient.FieldCapacityFlaggedBy)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

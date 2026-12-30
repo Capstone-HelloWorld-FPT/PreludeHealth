@@ -31,6 +31,12 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, tag, "patients-register", http.MethodPost, "/patients", "Register a patient", 201, f.register)
 	rest.Add(grp, tag, "patients-get", http.MethodGet, "/patients/{id}", "Show a patient's details", 200, f.get)
 	rest.Add(grp, tag, "patients-update", http.MethodPut, "/patients/{id}", "Correct a patient's details", 200, f.update)
+	rest.Add(grp, tag, "capacity-flag", http.MethodPut, "/patients/{id}/capacity-flag", "Ask a doctor whether the patient can decide", 200, f.flagCapacity)
+	rest.Add(grp, tag, "capacity-assessments-record", http.MethodPost, "/patients/{id}/capacity-assessments", "Record whether the patient can decide", 201, f.assessCapacity)
+	rest.Add(grp, tag, "capacity-assessments-list", http.MethodGet, "/patients/{id}/capacity-assessments", "List the assessments of whether the patient can decide", 200, f.listCapacityAssessments)
+	rest.Add(grp, tag, "representatives-list", http.MethodGet, "/patients/{id}/representatives", "List who decides, or decided, for the patient", 200, f.listRepresentatives)
+	rest.Add(grp, tag, "representatives-assign", http.MethodPost, "/patients/{id}/representatives", "Assign a representative, in place of the one now", 201, f.assignRepresentative)
+	rest.Add(grp, tag, "representatives-stop", http.MethodPut, "/representatives/{id}/ending", "End the role of a representative", 200, f.stopRepresentative)
 	rest.Add(grp, tag, "episodes-open", http.MethodPost, "/patients/{id}/episodes", "Start treatment with a main doctor", 201, f.openEpisode)
 	rest.Add(grp, tag, "doctors-list", http.MethodGet, "/doctors", "List doctors and how many patients they have", 200, f.listDoctors)
 }
@@ -55,6 +61,7 @@ type PatientDTO struct {
 	BiologicalSex *string      `json:"biological_sex" enum:"male,female,intersex"`
 	Phone         *string      `json:"phone"`
 	ContactName   *string      `json:"contact_name" doc:"The relative who signs until a doctor has assessed whether the patient can decide"`
+	ContactKind   *string      `json:"contact_kind" enum:"relative,volunteer" doc:"A volunteer never decides. Nothing means a relative"`
 	UsesApp       bool         `json:"uses_app" doc:"Whether they agreed to use the application"`
 	HasAccount    bool         `json:"has_account"`
 	Episodes      []EpisodeDTO `json:"episodes" doc:"Newest first"`
@@ -74,7 +81,8 @@ func toDTO(p *ent.Patient) PatientDTO {
 	dto := PatientDTO{
 		PatientRef: care.ToPatientRef(p), FirstName: p.FirstName, MiddleName: p.MiddleName, LastName: p.LastName,
 		BiologicalSex: (*string)(p.BiologicalSex), Phone: p.Phone, ContactName: p.ContactName,
-		UsesApp: p.AppAgreedAt != nil, HasAccount: p.AccountID != nil, Episodes: make([]EpisodeDTO, len(p.Edges.Episodes)),
+		ContactKind: (*string)(p.ContactKind),
+		UsesApp:     p.AppAgreedAt != nil, HasAccount: p.AccountID != nil, Episodes: make([]EpisodeDTO, len(p.Edges.Episodes)),
 	}
 	for i, e := range p.Edges.Episodes {
 		dto.Episodes[i] = EpisodeDTO{ID: e.ID, Status: string(e.Status), AdmittedAt: e.AdmittedAt, ClosedAt: e.ClosedAt,
@@ -140,8 +148,20 @@ func (f *Feature) list(ctx context.Context, acc *ent.Account, in *ListInput) (*r
 	return rest.OK(patientsBody{out, next})
 }
 
+type DecisionMakerDTO struct {
+	Kind              string  `json:"kind" enum:"patient,representative,temporary_signer,clinic,nobody" doc:"nobody until a doctor has assessed the patient"`
+	Name              *string `json:"name" doc:"Nothing for the clinic and nobody"`
+	IsCapacityPending bool    `json:"is_capacity_pending" doc:"Whether a doctor has to assess the patient before examining them"`
+	MayConsentToData  bool    `json:"may_consent_to_data" doc:"Whether they decide about the use of the patient's data as well"`
+}
+
+type PatientDetailDTO struct {
+	PatientDTO
+	DecisionMaker DecisionMakerDTO `json:"decision_maker" doc:"Who decides about the treatment now"`
+}
+
 type patientBody struct {
-	Patient PatientDTO `json:"patient"`
+	Patient PatientDetailDTO `json:"patient"`
 }
 
 func (f *Feature) get(ctx context.Context, acc *ent.Account, in *rest.ID) (*rest.Body[patientBody], error) {
@@ -169,5 +189,25 @@ func (f *Feature) show(ctx context.Context, id uuid.UUID) (*rest.Body[patientBod
 	if err != nil {
 		return nil, err
 	}
-	return rest.OK(patientBody{toDTO(p)})
+	maker, err := f.DecisionMakers.For(ctx, f.DB, id)
+	if err != nil {
+		return nil, err
+	}
+	dto := DecisionMakerDTO{
+		Kind: string(maker.Kind), IsCapacityPending: maker.IsCapacityPending, MayConsentToData: maker.MayConsentToData,
+	}
+	switch maker.Kind {
+	case care.PatientDecides:
+		name := care.PatientName(p)
+		dto.Name = &name
+	case care.TemporarySignerDecides:
+		dto.Name = p.ContactName
+	case care.RepresentativeDecides:
+		named, err := f.DB.Representative.Get(ctx, maker.RepresentativeID)
+		if err != nil {
+			return nil, err
+		}
+		dto.Name = &named.FullName
+	}
+	return rest.OK(patientBody{PatientDetailDTO{toDTO(p), dto}})
 }

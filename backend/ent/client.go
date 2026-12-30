@@ -17,6 +17,7 @@ import (
 	"preludehealth/backend/ent/alert"
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/calltask"
+	"preludehealth/backend/ent/capacityassessment"
 	"preludehealth/backend/ent/clientrequest"
 	"preludehealth/backend/ent/clinicalfinding"
 	"preludehealth/backend/ent/clinicalrecord"
@@ -92,6 +93,8 @@ type Client struct {
 	Assignment *AssignmentClient
 	// CallTask is the client for interacting with the CallTask builders.
 	CallTask *CallTaskClient
+	// CapacityAssessment is the client for interacting with the CapacityAssessment builders.
+	CapacityAssessment *CapacityAssessmentClient
 	// ClientRequest is the client for interacting with the ClientRequest builders.
 	ClientRequest *ClientRequestClient
 	// ClinicSetting is the client for interacting with the ClinicSetting builders.
@@ -205,6 +208,7 @@ func (c *Client) init() {
 	c.Alert = NewAlertClient(c.config)
 	c.Assignment = NewAssignmentClient(c.config)
 	c.CallTask = NewCallTaskClient(c.config)
+	c.CapacityAssessment = NewCapacityAssessmentClient(c.config)
 	c.ClientRequest = NewClientRequestClient(c.config)
 	c.ClinicSetting = NewClinicSettingClient(c.config)
 	c.ClinicalFinding = NewClinicalFindingClient(c.config)
@@ -351,6 +355,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Alert:               NewAlertClient(cfg),
 		Assignment:          NewAssignmentClient(cfg),
 		CallTask:            NewCallTaskClient(cfg),
+		CapacityAssessment:  NewCapacityAssessmentClient(cfg),
 		ClientRequest:       NewClientRequestClient(cfg),
 		ClinicSetting:       NewClinicSettingClient(cfg),
 		ClinicalFinding:     NewClinicalFindingClient(cfg),
@@ -424,6 +429,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Alert:               NewAlertClient(cfg),
 		Assignment:          NewAssignmentClient(cfg),
 		CallTask:            NewCallTaskClient(cfg),
+		CapacityAssessment:  NewCapacityAssessmentClient(cfg),
 		ClientRequest:       NewClientRequestClient(cfg),
 		ClinicSetting:       NewClinicSettingClient(cfg),
 		ClinicalFinding:     NewClinicalFindingClient(cfg),
@@ -502,9 +508,9 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.CallTask,
-		c.ClientRequest, c.ClinicSetting, c.ClinicalFinding, c.ClinicalRecord,
-		c.Complaint, c.DataBreach, c.Doctor, c.DoctorChange, c.Document,
-		c.DocumentPage, c.EpisodeClosure, c.ExerciseLock, c.ExerciseResult,
+		c.CapacityAssessment, c.ClientRequest, c.ClinicSetting, c.ClinicalFinding,
+		c.ClinicalRecord, c.Complaint, c.DataBreach, c.Doctor, c.DoctorChange,
+		c.Document, c.DocumentPage, c.EpisodeClosure, c.ExerciseLock, c.ExerciseResult,
 		c.Guideline, c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk,
 		c.GuidelineFile, c.GuidelinePageClaim, c.GuidelineRelation,
 		c.GuidelineRevision, c.HeadDelegation, c.Notification, c.Patient,
@@ -524,9 +530,9 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.CallTask,
-		c.ClientRequest, c.ClinicSetting, c.ClinicalFinding, c.ClinicalRecord,
-		c.Complaint, c.DataBreach, c.Doctor, c.DoctorChange, c.Document,
-		c.DocumentPage, c.EpisodeClosure, c.ExerciseLock, c.ExerciseResult,
+		c.CapacityAssessment, c.ClientRequest, c.ClinicSetting, c.ClinicalFinding,
+		c.ClinicalRecord, c.Complaint, c.DataBreach, c.Doctor, c.DoctorChange,
+		c.Document, c.DocumentPage, c.EpisodeClosure, c.ExerciseLock, c.ExerciseResult,
 		c.Guideline, c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk,
 		c.GuidelineFile, c.GuidelinePageClaim, c.GuidelineRelation,
 		c.GuidelineRevision, c.HeadDelegation, c.Notification, c.Patient,
@@ -556,6 +562,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Assignment.mutate(ctx, m)
 	case *CallTaskMutation:
 		return c.CallTask.mutate(ctx, m)
+	case *CapacityAssessmentMutation:
+		return c.CapacityAssessment.mutate(ctx, m)
 	case *ClientRequestMutation:
 		return c.ClientRequest.mutate(ctx, m)
 	case *ClinicSettingMutation:
@@ -1788,6 +1796,187 @@ func (c *CallTaskClient) mutate(ctx context.Context, m *CallTaskMutation) (Value
 		return (&CallTaskDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown CallTask mutation op: %q", m.Op())
+	}
+}
+
+// CapacityAssessmentClient is a client for the CapacityAssessment schema.
+type CapacityAssessmentClient struct {
+	config
+}
+
+// NewCapacityAssessmentClient returns a client for the CapacityAssessment from the given config.
+func NewCapacityAssessmentClient(c config) *CapacityAssessmentClient {
+	return &CapacityAssessmentClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `capacityassessment.Hooks(f(g(h())))`.
+func (c *CapacityAssessmentClient) Use(hooks ...Hook) {
+	c.hooks.CapacityAssessment = append(c.hooks.CapacityAssessment, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `capacityassessment.Intercept(f(g(h())))`.
+func (c *CapacityAssessmentClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CapacityAssessment = append(c.inters.CapacityAssessment, interceptors...)
+}
+
+// Create returns a builder for creating a CapacityAssessment entity.
+func (c *CapacityAssessmentClient) Create() *CapacityAssessmentCreate {
+	mutation := newCapacityAssessmentMutation(c.config, OpCreate)
+	return &CapacityAssessmentCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CapacityAssessment entities.
+func (c *CapacityAssessmentClient) CreateBulk(builders ...*CapacityAssessmentCreate) *CapacityAssessmentCreateBulk {
+	return &CapacityAssessmentCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CapacityAssessmentClient) MapCreateBulk(slice any, setFunc func(*CapacityAssessmentCreate, int)) *CapacityAssessmentCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CapacityAssessmentCreateBulk{err: fmt.Errorf("calling to CapacityAssessmentClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CapacityAssessmentCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CapacityAssessmentCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CapacityAssessment.
+func (c *CapacityAssessmentClient) Update() *CapacityAssessmentUpdate {
+	mutation := newCapacityAssessmentMutation(c.config, OpUpdate)
+	return &CapacityAssessmentUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CapacityAssessmentClient) UpdateOne(_m *CapacityAssessment) *CapacityAssessmentUpdateOne {
+	mutation := newCapacityAssessmentMutation(c.config, OpUpdateOne, withCapacityAssessment(_m))
+	return &CapacityAssessmentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CapacityAssessmentClient) UpdateOneID(id uuid.UUID) *CapacityAssessmentUpdateOne {
+	mutation := newCapacityAssessmentMutation(c.config, OpUpdateOne, withCapacityAssessmentID(id))
+	return &CapacityAssessmentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CapacityAssessment.
+func (c *CapacityAssessmentClient) Delete() *CapacityAssessmentDelete {
+	mutation := newCapacityAssessmentMutation(c.config, OpDelete)
+	return &CapacityAssessmentDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CapacityAssessmentClient) DeleteOne(_m *CapacityAssessment) *CapacityAssessmentDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CapacityAssessmentClient) DeleteOneID(id uuid.UUID) *CapacityAssessmentDeleteOne {
+	builder := c.Delete().Where(capacityassessment.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CapacityAssessmentDeleteOne{builder}
+}
+
+// Query returns a query builder for CapacityAssessment.
+func (c *CapacityAssessmentClient) Query() *CapacityAssessmentQuery {
+	return &CapacityAssessmentQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCapacityAssessment},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CapacityAssessment entity by its id.
+func (c *CapacityAssessmentClient) Get(ctx context.Context, id uuid.UUID) (*CapacityAssessment, error) {
+	return c.Query().Where(capacityassessment.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CapacityAssessmentClient) GetX(ctx context.Context, id uuid.UUID) *CapacityAssessment {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryPatient queries the patient edge of a CapacityAssessment.
+func (c *CapacityAssessmentClient) QueryPatient(_m *CapacityAssessment) *PatientQuery {
+	query := (&PatientClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(capacityassessment.Table, capacityassessment.FieldID, id),
+			sqlgraph.To(patient.Table, patient.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, capacityassessment.PatientTable, capacityassessment.PatientColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAssessor queries the assessor edge of a CapacityAssessment.
+func (c *CapacityAssessmentClient) QueryAssessor(_m *CapacityAssessment) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(capacityassessment.Table, capacityassessment.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, capacityassessment.AssessorTable, capacityassessment.AssessorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryVisit queries the visit edge of a CapacityAssessment.
+func (c *CapacityAssessmentClient) QueryVisit(_m *CapacityAssessment) *VisitQuery {
+	query := (&VisitClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(capacityassessment.Table, capacityassessment.FieldID, id),
+			sqlgraph.To(visit.Table, visit.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, capacityassessment.VisitTable, capacityassessment.VisitColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CapacityAssessmentClient) Hooks() []Hook {
+	return c.hooks.CapacityAssessment
+}
+
+// Interceptors returns the client interceptors.
+func (c *CapacityAssessmentClient) Interceptors() []Interceptor {
+	return c.inters.CapacityAssessment
+}
+
+func (c *CapacityAssessmentClient) mutate(ctx context.Context, m *CapacityAssessmentMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CapacityAssessmentCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CapacityAssessmentUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CapacityAssessmentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CapacityAssessmentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CapacityAssessment mutation op: %q", m.Op())
 	}
 }
 
@@ -6110,6 +6299,22 @@ func (c *PatientClient) QueryCreator(_m *Patient) *AccountQuery {
 	return query
 }
 
+// QueryCapacityFlagger queries the capacity_flagger edge of a Patient.
+func (c *PatientClient) QueryCapacityFlagger(_m *Patient) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(patient.Table, patient.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, patient.CapacityFlaggerTable, patient.CapacityFlaggerColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryEpisodes queries the episodes edge of a Patient.
 func (c *PatientClient) QueryEpisodes(_m *Patient) *TreatmentEpisodeQuery {
 	query := (&TreatmentEpisodeClient{config: c.config}).Query()
@@ -6960,6 +7165,70 @@ func (c *RepresentativeClient) QueryAccount(_m *Representative) *AccountQuery {
 			sqlgraph.From(representative.Table, representative.FieldID, id),
 			sqlgraph.To(account.Table, account.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, representative.AccountTable, representative.AccountColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPaperFile queries the paper_file edge of a Representative.
+func (c *RepresentativeClient) QueryPaperFile(_m *Representative) *UploadQuery {
+	query := (&UploadClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(representative.Table, representative.FieldID, id),
+			sqlgraph.To(upload.Table, upload.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, representative.PaperFileTable, representative.PaperFileColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryIdentityFile queries the identity_file edge of a Representative.
+func (c *RepresentativeClient) QueryIdentityFile(_m *Representative) *UploadQuery {
+	query := (&UploadClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(representative.Table, representative.FieldID, id),
+			sqlgraph.To(upload.Table, upload.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, representative.IdentityFileTable, representative.IdentityFileColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCreator queries the creator edge of a Representative.
+func (c *RepresentativeClient) QueryCreator(_m *Representative) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(representative.Table, representative.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, representative.CreatorTable, representative.CreatorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEnder queries the ender edge of a Representative.
+func (c *RepresentativeClient) QueryEnder(_m *Representative) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(representative.Table, representative.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, representative.EnderTable, representative.EnderColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -10610,29 +10879,30 @@ func (c *VisitClient) mutate(ctx context.Context, m *VisitMutation) (Value, erro
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		AccessLog, Account, AccountRole, Alert, Assignment, CallTask, ClientRequest,
-		ClinicSetting, ClinicalFinding, ClinicalRecord, Complaint, DataBreach, Doctor,
-		DoctorChange, Document, DocumentPage, EpisodeClosure, ExerciseLock,
-		ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
-		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
-		HeadDelegation, Notification, Patient, PendingLogEntry, PermissionNode,
-		Proposal, RefreshToken, Representative, RoadmapCitation, RoadmapItem,
-		RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry, StageAssessment,
-		StudioAuthorization, Technique, TherapistSkill, TherapyOrder, TherapySession,
-		TreatmentConsent, TreatmentEpisode, TreatmentGoals, Upload, VerificationCode,
-		Visit []ent.Hook
+		AccessLog, Account, AccountRole, Alert, Assignment, CallTask,
+		CapacityAssessment, ClientRequest, ClinicSetting, ClinicalFinding,
+		ClinicalRecord, Complaint, DataBreach, Doctor, DoctorChange, Document,
+		DocumentPage, EpisodeClosure, ExerciseLock, ExerciseResult, Guideline,
+		GuidelineBlock, GuidelineBlockEdit, GuidelineChunk, GuidelineFile,
+		GuidelinePageClaim, GuidelineRelation, GuidelineRevision, HeadDelegation,
+		Notification, Patient, PendingLogEntry, PermissionNode, Proposal, RefreshToken,
+		Representative, RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent,
+		Shift, SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
+		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
+		TreatmentEpisode, TreatmentGoals, Upload, VerificationCode, Visit []ent.Hook
 	}
 	inters struct {
-		AccessLog, Account, AccountRole, Alert, Assignment, CallTask, ClientRequest,
-		ClinicSetting, ClinicalFinding, ClinicalRecord, Complaint, DataBreach, Doctor,
-		DoctorChange, Document, DocumentPage, EpisodeClosure, ExerciseLock,
-		ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
-		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
-		HeadDelegation, Notification, Patient, PendingLogEntry, PermissionNode,
-		Proposal, RefreshToken, Representative, RoadmapCitation, RoadmapItem,
-		RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry, StageAssessment,
-		StudioAuthorization, Technique, TherapistSkill, TherapyOrder, TherapySession,
-		TreatmentConsent, TreatmentEpisode, TreatmentGoals, Upload, VerificationCode,
+		AccessLog, Account, AccountRole, Alert, Assignment, CallTask,
+		CapacityAssessment, ClientRequest, ClinicSetting, ClinicalFinding,
+		ClinicalRecord, Complaint, DataBreach, Doctor, DoctorChange, Document,
+		DocumentPage, EpisodeClosure, ExerciseLock, ExerciseResult, Guideline,
+		GuidelineBlock, GuidelineBlockEdit, GuidelineChunk, GuidelineFile,
+		GuidelinePageClaim, GuidelineRelation, GuidelineRevision, HeadDelegation,
+		Notification, Patient, PendingLogEntry, PermissionNode, Proposal, RefreshToken,
+		Representative, RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent,
+		Shift, SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
+		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
+		TreatmentEpisode, TreatmentGoals, Upload, VerificationCode,
 		Visit []ent.Interceptor
 	}
 )

@@ -208,7 +208,7 @@ func TestFieldsThatDoNotApplyMayBeNull(t *testing.T) {
 	p.fakes.UsableFiles = []uuid.UUID{file}
 	p.consent(p.doctor, version, M{
 		"client_key": uuid.New(), "explained_by_id": p.doctor.id, "decision": "agreed", "method": "paper", "otp": nil,
-		"evidence_file_id": file, "decided_by_id": nil, "reason": nil,
+		"evidence_file_id": file, "reason": nil,
 	}).want(201)
 	p.post(p.doctor, p.path("/therapy-orders"), M{
 		"client_key": uuid.New(), "kind": "therapy", "skill": "physical", "session_count": nil, "preferred_therapist_id": nil,

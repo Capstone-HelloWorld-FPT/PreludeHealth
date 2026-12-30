@@ -3,6 +3,7 @@
 package representative
 
 import (
+	"fmt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -21,14 +22,46 @@ const (
 	FieldAccountID = "account_id"
 	// FieldFullName holds the string denoting the full_name field in the database.
 	FieldFullName = "full_name"
+	// FieldKind holds the string denoting the kind field in the database.
+	FieldKind = "kind"
+	// FieldPaperKind holds the string denoting the paper_kind field in the database.
+	FieldPaperKind = "paper_kind"
+	// FieldRelationship holds the string denoting the relationship field in the database.
+	FieldRelationship = "relationship"
+	// FieldOrganizationName holds the string denoting the organization_name field in the database.
+	FieldOrganizationName = "organization_name"
+	// FieldDateOfBirth holds the string denoting the date_of_birth field in the database.
+	FieldDateOfBirth = "date_of_birth"
+	// FieldPhone holds the string denoting the phone field in the database.
+	FieldPhone = "phone"
+	// FieldPaperFileID holds the string denoting the paper_file_id field in the database.
+	FieldPaperFileID = "paper_file_id"
+	// FieldIdentityFileID holds the string denoting the identity_file_id field in the database.
+	FieldIdentityFileID = "identity_file_id"
+	// FieldCreatedBy holds the string denoting the created_by field in the database.
+	FieldCreatedBy = "created_by"
 	// FieldEndedAt holds the string denoting the ended_at field in the database.
 	FieldEndedAt = "ended_at"
+	// FieldEndedBy holds the string denoting the ended_by field in the database.
+	FieldEndedBy = "ended_by"
+	// FieldEndReason holds the string denoting the end_reason field in the database.
+	FieldEndReason = "end_reason"
+	// FieldEndNote holds the string denoting the end_note field in the database.
+	FieldEndNote = "end_note"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
 	// EdgePatient holds the string denoting the patient edge name in mutations.
 	EdgePatient = "patient"
 	// EdgeAccount holds the string denoting the account edge name in mutations.
 	EdgeAccount = "account"
+	// EdgePaperFile holds the string denoting the paper_file edge name in mutations.
+	EdgePaperFile = "paper_file"
+	// EdgeIdentityFile holds the string denoting the identity_file edge name in mutations.
+	EdgeIdentityFile = "identity_file"
+	// EdgeCreator holds the string denoting the creator edge name in mutations.
+	EdgeCreator = "creator"
+	// EdgeEnder holds the string denoting the ender edge name in mutations.
+	EdgeEnder = "ender"
 	// Table holds the table name of the representative in the database.
 	Table = "representatives"
 	// PatientTable is the table that holds the patient relation/edge.
@@ -45,6 +78,34 @@ const (
 	AccountInverseTable = "accounts"
 	// AccountColumn is the table column denoting the account relation/edge.
 	AccountColumn = "account_id"
+	// PaperFileTable is the table that holds the paper_file relation/edge.
+	PaperFileTable = "representatives"
+	// PaperFileInverseTable is the table name for the Upload entity.
+	// It exists in this package in order to avoid circular dependency with the "upload" package.
+	PaperFileInverseTable = "uploads"
+	// PaperFileColumn is the table column denoting the paper_file relation/edge.
+	PaperFileColumn = "paper_file_id"
+	// IdentityFileTable is the table that holds the identity_file relation/edge.
+	IdentityFileTable = "representatives"
+	// IdentityFileInverseTable is the table name for the Upload entity.
+	// It exists in this package in order to avoid circular dependency with the "upload" package.
+	IdentityFileInverseTable = "uploads"
+	// IdentityFileColumn is the table column denoting the identity_file relation/edge.
+	IdentityFileColumn = "identity_file_id"
+	// CreatorTable is the table that holds the creator relation/edge.
+	CreatorTable = "representatives"
+	// CreatorInverseTable is the table name for the Account entity.
+	// It exists in this package in order to avoid circular dependency with the "account" package.
+	CreatorInverseTable = "accounts"
+	// CreatorColumn is the table column denoting the creator relation/edge.
+	CreatorColumn = "created_by"
+	// EnderTable is the table that holds the ender relation/edge.
+	EnderTable = "representatives"
+	// EnderInverseTable is the table name for the Account entity.
+	// It exists in this package in order to avoid circular dependency with the "account" package.
+	EnderInverseTable = "accounts"
+	// EnderColumn is the table column denoting the ender relation/edge.
+	EnderColumn = "ended_by"
 )
 
 // Columns holds all SQL columns for representative fields.
@@ -53,7 +114,19 @@ var Columns = []string{
 	FieldPatientID,
 	FieldAccountID,
 	FieldFullName,
+	FieldKind,
+	FieldPaperKind,
+	FieldRelationship,
+	FieldOrganizationName,
+	FieldDateOfBirth,
+	FieldPhone,
+	FieldPaperFileID,
+	FieldIdentityFileID,
+	FieldCreatedBy,
 	FieldEndedAt,
+	FieldEndedBy,
+	FieldEndReason,
+	FieldEndNote,
 	FieldCreatedAt,
 }
 
@@ -70,11 +143,96 @@ func ValidColumn(column string) bool {
 var (
 	// FullNameValidator is a validator for the "full_name" field. It is called by the builders before save.
 	FullNameValidator func(string) error
+	// RelationshipValidator is a validator for the "relationship" field. It is called by the builders before save.
+	RelationshipValidator func(string) error
+	// OrganizationNameValidator is a validator for the "organization_name" field. It is called by the builders before save.
+	OrganizationNameValidator func(string) error
+	// PhoneValidator is a validator for the "phone" field. It is called by the builders before save.
+	PhoneValidator func(string) error
+	// EndNoteValidator is a validator for the "end_note" field. It is called by the builders before save.
+	EndNoteValidator func(string) error
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
+
+// Kind defines the type for the "kind" enum field.
+type Kind string
+
+// Kind values.
+const (
+	KindPatientChosen Kind = "patient_chosen"
+	KindFamilyChosen  Kind = "family_chosen"
+	KindLegal         Kind = "legal"
+	KindOrganization  Kind = "organization"
+)
+
+func (k Kind) String() string {
+	return string(k)
+}
+
+// KindValidator is a validator for the "kind" field enum values. It is called by the builders before save.
+func KindValidator(k Kind) error {
+	switch k {
+	case KindPatientChosen, KindFamilyChosen, KindLegal, KindOrganization:
+		return nil
+	default:
+		return fmt.Errorf("representative: invalid enum value for kind field: %q", k)
+	}
+}
+
+// PaperKind defines the type for the "paper_kind" enum field.
+type PaperKind string
+
+// PaperKind values.
+const (
+	PaperKindPatientLetter        PaperKind = "patient_letter"
+	PaperKindFamilyLetter         PaperKind = "family_letter"
+	PaperKindPowerOfAttorney      PaperKind = "power_of_attorney"
+	PaperKindBirthCertificate     PaperKind = "birth_certificate"
+	PaperKindGuardianshipDecision PaperKind = "guardianship_decision"
+	PaperKindCourtDecision        PaperKind = "court_decision"
+	PaperKindOrganizationLetter   PaperKind = "organization_letter"
+)
+
+func (pk PaperKind) String() string {
+	return string(pk)
+}
+
+// PaperKindValidator is a validator for the "paper_kind" field enum values. It is called by the builders before save.
+func PaperKindValidator(pk PaperKind) error {
+	switch pk {
+	case PaperKindPatientLetter, PaperKindFamilyLetter, PaperKindPowerOfAttorney, PaperKindBirthCertificate, PaperKindGuardianshipDecision, PaperKindCourtDecision, PaperKindOrganizationLetter:
+		return nil
+	default:
+		return fmt.Errorf("representative: invalid enum value for paper_kind field: %q", pk)
+	}
+}
+
+// EndReason defines the type for the "end_reason" enum field.
+type EndReason string
+
+// EndReason values.
+const (
+	EndReasonReplaced       EndReason = "replaced"
+	EndReasonPatientDecides EndReason = "patient_decides"
+	EndReasonStopped        EndReason = "stopped"
+)
+
+func (er EndReason) String() string {
+	return string(er)
+}
+
+// EndReasonValidator is a validator for the "end_reason" field enum values. It is called by the builders before save.
+func EndReasonValidator(er EndReason) error {
+	switch er {
+	case EndReasonReplaced, EndReasonPatientDecides, EndReasonStopped:
+		return nil
+	default:
+		return fmt.Errorf("representative: invalid enum value for end_reason field: %q", er)
+	}
+}
 
 // OrderOption defines the ordering options for the Representative queries.
 type OrderOption func(*sql.Selector)
@@ -99,9 +257,69 @@ func ByFullName(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldFullName, opts...).ToFunc()
 }
 
+// ByKind orders the results by the kind field.
+func ByKind(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldKind, opts...).ToFunc()
+}
+
+// ByPaperKind orders the results by the paper_kind field.
+func ByPaperKind(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPaperKind, opts...).ToFunc()
+}
+
+// ByRelationship orders the results by the relationship field.
+func ByRelationship(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRelationship, opts...).ToFunc()
+}
+
+// ByOrganizationName orders the results by the organization_name field.
+func ByOrganizationName(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOrganizationName, opts...).ToFunc()
+}
+
+// ByDateOfBirth orders the results by the date_of_birth field.
+func ByDateOfBirth(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDateOfBirth, opts...).ToFunc()
+}
+
+// ByPhone orders the results by the phone field.
+func ByPhone(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPhone, opts...).ToFunc()
+}
+
+// ByPaperFileID orders the results by the paper_file_id field.
+func ByPaperFileID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPaperFileID, opts...).ToFunc()
+}
+
+// ByIdentityFileID orders the results by the identity_file_id field.
+func ByIdentityFileID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldIdentityFileID, opts...).ToFunc()
+}
+
+// ByCreatedBy orders the results by the created_by field.
+func ByCreatedBy(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCreatedBy, opts...).ToFunc()
+}
+
 // ByEndedAt orders the results by the ended_at field.
 func ByEndedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldEndedAt, opts...).ToFunc()
+}
+
+// ByEndedBy orders the results by the ended_by field.
+func ByEndedBy(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEndedBy, opts...).ToFunc()
+}
+
+// ByEndReason orders the results by the end_reason field.
+func ByEndReason(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEndReason, opts...).ToFunc()
+}
+
+// ByEndNote orders the results by the end_note field.
+func ByEndNote(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEndNote, opts...).ToFunc()
 }
 
 // ByCreatedAt orders the results by the created_at field.
@@ -122,6 +340,34 @@ func ByAccountField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newAccountStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByPaperFileField orders the results by paper_file field.
+func ByPaperFileField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newPaperFileStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByIdentityFileField orders the results by identity_file field.
+func ByIdentityFileField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newIdentityFileStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByCreatorField orders the results by creator field.
+func ByCreatorField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCreatorStep(), sql.OrderByField(field, opts...))
+	}
+}
+
+// ByEnderField orders the results by ender field.
+func ByEnderField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newEnderStep(), sql.OrderByField(field, opts...))
+	}
+}
 func newPatientStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -134,5 +380,33 @@ func newAccountStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(AccountInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, false, AccountTable, AccountColumn),
+	)
+}
+func newPaperFileStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(PaperFileInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, PaperFileTable, PaperFileColumn),
+	)
+}
+func newIdentityFileStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(IdentityFileInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, IdentityFileTable, IdentityFileColumn),
+	)
+}
+func newCreatorStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CreatorInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, CreatorTable, CreatorColumn),
+	)
+}
+func newEnderStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(EnderInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, EnderTable, EnderColumn),
 	)
 }

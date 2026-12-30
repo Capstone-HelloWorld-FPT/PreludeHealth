@@ -79,6 +79,8 @@ export type CallTask = {
     | "tell_change"
     | "ask_why_cancelled"
     | "stop_exercising"
+    | "sign_again"
+    | "find_representative"
   visit_id: string | null
   created_at: string
 }
@@ -176,6 +178,13 @@ export type WaitingDecisions = {
   roadmap_drafts: Array<WaitingDraft>
   clinical_stages: Array<WaitingStage>
   time_stages: Array<WaitingTimeStage>
+}
+
+export type WaitingClinicConsent = {
+  roadmap_version_id: string
+  version_no: number
+  approved_at: string
+  patient: Patient
 }
 
 export type RoadmapVersionDetail = {
@@ -330,6 +339,13 @@ export type Task =
   | TaskOf<"handover", DoctorChange>
   | TaskOf<"doctor_change", DoctorChange>
   | TaskOf<"draft", WaitingDraft>
+  | TaskOf<
+      "clinic_consent",
+      Pick<
+        WaitingClinicConsent,
+        "roadmap_version_id" | "version_no" | "patient"
+      >
+    >
   | TaskOf<"stage", WaitingStage>
   | TaskOf<"time_stage", WaitingTimeStage>
   | TaskOf<"breach", DataBreach>

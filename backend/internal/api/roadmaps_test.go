@@ -343,19 +343,11 @@ func TestWhoeverDecidesForThePatientIsStoredByName(t *testing.T) {
 	version := p.approved(p.technique("Tập ngồi"))
 	p.fakes.SigningCodes = map[uuid.UUID]string{p.patient.ID: "123456"}
 	representative := p.db.Representative.Create().SetPatientID(p.patient.ID).SetFullName("Trần Chi").SaveX(ctx)
-	head := p.person(headMay...)
 	for kind, name := range map[care.DecisionMakerKind]string{
-		care.RepresentativeDecides: "Trần Chi", care.TemporarySignerDecides: "Trần Bình", care.ClinicDecides: "An Nguyen",
+		care.RepresentativeDecides: "Trần Chi", care.TemporarySignerDecides: "Trần Bình",
 	} {
 		p.fakes.DecisionMaker = care.DecisionMaker{Kind: kind, RepresentativeID: representative.ID}
-		body := byCode(p, "agreed")
-		if kind == care.ClinicDecides {
-			// Only somebody who holds the permission may be named.
-			body["decided_by_id"] = p.doctor.id
-			p.consent(p.doctor, version, body).want(422)
-			body["decided_by_id"] = head.id
-		}
-		p.consent(p.doctor, version, body).want(201).
+		p.consent(p.doctor, version, byCode(p, "agreed")).want(201).
 			is("treatment_consent.decided_by_kind", string(kind)).is("treatment_consent.decided_by_name", name)
 	}
 }

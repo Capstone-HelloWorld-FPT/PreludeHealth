@@ -14,8 +14,9 @@ import (
 	"preludehealth/backend/ent/therapyorder"
 )
 
-// About is what a phone call is about: one of them, or nothing in particular.
+// About is what a phone call is about: one of them. The patient alone when it is nothing in particular.
 type About struct {
+	PatientID uuid.UUID
 	EpisodeID uuid.UUID
 	VisitID   uuid.UUID
 	SessionID uuid.UUID
@@ -31,7 +32,7 @@ func (a About) open() []predicate.CallTask {
 	case a.EpisodeID != uuid.Nil:
 		return append(isOpen, calltask.EpisodeIDEQ(a.EpisodeID))
 	default:
-		return append(isOpen, calltask.VisitIDIsNil(), calltask.TherapySessionIDIsNil(), calltask.EpisodeIDIsNil())
+		return append(isOpen, calltask.PatientIDEQ(a.PatientID), calltask.VisitIDIsNil(), calltask.TherapySessionIDIsNil(), calltask.EpisodeIDIsNil())
 	}
 }
 

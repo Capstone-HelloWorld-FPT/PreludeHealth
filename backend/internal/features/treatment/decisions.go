@@ -109,8 +109,8 @@ func (f *Feature) approve(ctx context.Context, actor care.Actor, cs *care.Case, 
 		if err != nil {
 			return err
 		}
-		err = version.Update().SetStatus(roadmapversion.StatusApproved).SetApprovedBy(actor.Account.ID).SetApprovedAt(f.Now()).
-			SetClinicalRecordID(examination.ID).SetConsentRootID(consentRoot).Exec(ctx)
+		approved, err := version.Update().SetStatus(roadmapversion.StatusApproved).SetApprovedBy(actor.Account.ID).
+			SetApprovedAt(f.Now()).SetClinicalRecordID(examination.ID).SetConsentRootID(consentRoot).Save(ctx)
 		if err != nil {
 			return err
 		}
@@ -121,7 +121,7 @@ func (f *Feature) approve(ctx context.Context, actor care.Actor, cs *care.Case, 
 		if err := f.FinishCalls(ctx, db, about, actor.Account.ID, calltask.KindStopExercising); err != nil {
 			return err
 		}
-		return f.tellAboutApproval(ctx, db, cs)
+		return f.tellAboutApproval(ctx, db, cs, approved)
 	})
 	if err != nil {
 		return err
@@ -129,7 +129,18 @@ func (f *Feature) approve(ctx context.Context, actor care.Actor, cs *care.Case, 
 	return refusal
 }
 
-func (f *Feature) tellAboutApproval(ctx context.Context, db *ent.Client, cs *care.Case) error {
+func (f *Feature) tellAboutApproval(
+	ctx context.Context, db *ent.Client, cs *care.Case, version *ent.RoadmapVersion,
+) error {
+	isWaiting, err := f.isWaitingForClinic(ctx, db, version, cs.Patient.ID)
+	if err != nil {
+		return err
+	}
+	if isWaiting {
+		if err := f.askClinicToDecide(ctx, db, cs); err != nil {
+			return err
+		}
+	}
 	news := care.Notice{Type: "roadmap.approved", Title: "Lộ trình mới", Body: "Có lộ trình mới được duyệt. Mở ứng dụng để xem."}
 	therapists, err := care.TherapistIDs(ctx, db, cs.Episode.ID)
 	if err != nil {

@@ -80,6 +80,10 @@ export const callLabels: Record<CallTask["kind"], string> = {
   ask_why_cancelled: "Người bệnh hủy hoặc vắng nhiều lần. Hỏi lý do.",
   stop_exercising:
     "Lộ trình đang tạm dừng. Báo người bệnh ngừng tập cho đến khi bác sĩ khám lại.",
+  sign_again:
+    "Người bệnh đã tự quyết được. Mời người bệnh ký lại đồng ý điều trị.",
+  find_representative:
+    "Người bệnh chưa tự quyết được. Liên hệ gia đình để có người đại diện và giấy tờ.",
 }
 
 export const symptomLabels: Record<Symptom, string> = {

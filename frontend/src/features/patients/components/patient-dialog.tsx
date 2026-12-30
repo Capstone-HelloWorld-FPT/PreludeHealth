@@ -1,6 +1,7 @@
 import { useState } from "react"
 import type { ReactNode } from "react"
 
+import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
@@ -20,20 +21,24 @@ import {
   useChange,
 } from "@/features/home"
 
-import { openEpisode } from "../api/patients"
+import { openEpisode, patientQueries } from "../api/patients"
 import type { Patient, Sex } from "../api/patients"
+import { deciderOf } from "../decider"
 import { BookForm } from "./book-form"
 import { DetailsForm } from "./details-form"
 import { DoctorForm } from "./doctor-form"
+import { RepresentativeForm } from "./representative-form"
 import { TherapyForm } from "./therapy-form"
 
-type Step = "details" | "edit" | "doctor" | "book" | "therapy"
+type Step =
+  "details" | "edit" | "doctor" | "book" | "therapy" | "representative"
 
 const titles: Record<Exclude<Step, "details">, string> = {
   edit: "Sửa thông tin",
   doctor: "Chọn bác sĩ chính",
   book: "Đặt lịch khám",
   therapy: "Đặt buổi tập",
+  representative: "Người đại diện",
 }
 
 const sexLabels: Record<Sex, string> = {
@@ -59,6 +64,12 @@ export function PatientDialog({
   // What the last change answered, until the list has loaded it too.
   const [changed, setChanged] = useState<Patient | null>(null)
   const patient = changed ?? shown
+  const detail = useQuery({
+    ...patientQueries.detail(patient?.id ?? ""),
+    enabled: patient !== null,
+  })
+  const decider = detail.data?.decision_maker
+  const flag = useChange({ success: "Đã nhờ bác sĩ đánh giá." })
   const goOn = useChange({
     success: "Đợt điều trị tiếp tục.",
     onDone: onClose,
@@ -88,6 +99,7 @@ export function PatientDialog({
   const episode = openEpisode(patient)
   const books = episode && !episode.is_closing
   const back = () => setStep("details")
+  const isAdult = !patient.date_of_birth || ageOf(patient.date_of_birth) >= 18
   const about = [
     patient.date_of_birth &&
       `${ageOf(patient.date_of_birth)} tuổi · ${formatBirthDate(patient.date_of_birth)}`,
@@ -105,7 +117,7 @@ export function PatientDialog({
       >
         {step === "edit" && (
           <DetailsForm
-            patient={patient}
+            patient={detail.data ?? patient}
             onDone={(saved) => {
               setChanged(saved)
               back()
@@ -120,6 +132,9 @@ export function PatientDialog({
               setStep(mayBook ? "book" : "details")
             }}
           />
+        )}
+        {step === "representative" && (
+          <RepresentativeForm patient={patient} onDone={back} />
         )}
         {step === "book" && <BookForm patient={patient} onDone={onClose} />}
         {step === "therapy" && episode && (
@@ -145,8 +160,13 @@ export function PatientDialog({
           {episode?.doctor?.full_name ?? "Chưa có"}
         </Fact>
         <Fact label="Người ký điều trị">
-          {patient.contact_name ?? "Người bệnh"}
+          {decider
+            ? deciderOf(decider)
+            : (patient.contact_name ?? "Người bệnh")}
         </Fact>
+        {decider?.is_capacity_pending && (
+          <Fact label="Khả năng tự quyết">Đang chờ bác sĩ đánh giá</Fact>
+        )}
         <Fact label="Ứng dụng">
           {!patient.uses_app
             ? "Không dùng"
@@ -160,13 +180,35 @@ export function PatientDialog({
           </Fact>
         )}
       </dl>
-      <FormError error={goOn.error} />
+      <FormError error={goOn.error ?? flag.error} />
       <DialogFooter>
         {nodes.includes("patients.update") && (
           <Button variant="outline" onClick={() => setStep("edit")}>
             Sửa
           </Button>
         )}
+        {nodes.includes("patients.update") && (
+          <Button variant="outline" onClick={() => setStep("representative")}>
+            Người đại diện
+          </Button>
+        )}
+        {nodes.includes("patients.update") &&
+          isAdult &&
+          decider &&
+          !decider.is_capacity_pending && (
+            <Button
+              variant="outline"
+              disabled={flag.isPending}
+              onClick={() =>
+                flag.mutate({
+                  method: "PUT",
+                  path: `/api/patients/${patient.id}/capacity-flag`,
+                })
+              }
+            >
+              Cần bác sĩ đánh giá
+            </Button>
+          )}
         {episode && seesRecord && (
           <Button
             variant="outline"

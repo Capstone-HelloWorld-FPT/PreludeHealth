@@ -334,7 +334,11 @@ func (f *Feature) trainable(ctx context.Context, db *ent.Client, cs *care.Case) 
 	if err != nil {
 		return nil, err
 	}
-	if version.Status != roadmapversion.StatusApproved || !isAgreed(consent) {
+	isInForce, err := f.isInForce(ctx, db, cs.Patient.ID, consent)
+	if err != nil {
+		return nil, err
+	}
+	if version.Status != roadmapversion.StatusApproved || !isInForce {
 		return version, rest.Refuse("not_agreed", "Người bệnh chưa đồng ý điều trị theo lộ trình này.")
 	}
 	return version, nil

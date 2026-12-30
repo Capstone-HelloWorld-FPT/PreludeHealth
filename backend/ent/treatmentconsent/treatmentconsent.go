@@ -177,6 +177,7 @@ const (
 	MethodPaper  Method = "paper"
 	MethodTablet Method = "tablet"
 	MethodOtp    Method = "otp"
+	MethodInApp  Method = "in_app"
 )
 
 func (m Method) String() string {
@@ -186,7 +187,7 @@ func (m Method) String() string {
 // MethodValidator is a validator for the "method" field enum values. It is called by the builders before save.
 func MethodValidator(m Method) error {
 	switch m {
-	case MethodPaper, MethodTablet, MethodOtp:
+	case MethodPaper, MethodTablet, MethodOtp, MethodInApp:
 		return nil
 	default:
 		return fmt.Errorf("treatmentconsent: invalid enum value for method field: %q", m)

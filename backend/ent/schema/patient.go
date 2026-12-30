@@ -47,6 +47,10 @@ func (Patient) Fields() []ent.Field {
 		field.Time("app_agreed_at").Optional().Nillable(),
 		// The relative who signs until a doctor has assessed whether the patient can decide.
 		field.String("contact_name").Optional().Nillable().MaxLen(200),
+		field.Enum("contact_kind").Values("relative", "volunteer").Optional().Nillable(),
+		field.Time("capacity_flagged_at").Optional().Nillable(),
+		field.Int64("capacity_flagged_by").Optional().Nillable(),
+		field.Enum("capacity_flag_source").Values("reception", "turned_18").Optional().Nillable(),
 		field.Int64("created_by"),
 		createdAt(),
 	}
@@ -56,11 +60,40 @@ func (Patient) Edges() []ent.Edge {
 	return []ent.Edge{
 		optionalLink("account", Account.Type, "account_id"),
 		link("creator", Account.Type, "created_by"),
+		optionalLink("capacity_flagger", Account.Type, "capacity_flagged_by"),
 		edge.From("episodes", TreatmentEpisode.Type).Ref("patient"),
 	}
 }
 
-// Representative decides for a patient who can't.
+type CapacityAssessment struct {
+	ent.Schema
+}
+
+func (CapacityAssessment) Fields() []ent.Field {
+	return []ent.Field{
+		recordID(),
+		field.UUID("patient_id", uuidType).Immutable(),
+		field.Bool("can_decide").Immutable(),
+		field.String("reason").MaxLen(1000).Immutable(),
+		field.Int64("assessed_by").Immutable(),
+		field.UUID("visit_id", uuidType).Optional().Nillable().Immutable(),
+		field.Time("assessed_at").Immutable(),
+	}
+}
+
+func (CapacityAssessment) Edges() []ent.Edge {
+	noAction := entsql.OnDelete(entsql.NoAction)
+	return []ent.Edge{
+		edge.To("patient", Patient.Type).Field("patient_id").Unique().Required().Immutable().Annotations(noAction),
+		edge.To("assessor", Account.Type).Field("assessed_by").Unique().Required().Immutable().Annotations(noAction),
+		edge.To("visit", Visit.Type).Field("visit_id").Unique().Immutable().Annotations(noAction),
+	}
+}
+
+func (CapacityAssessment) Indexes() []ent.Index {
+	return []ent.Index{index.Fields("patient_id", "assessed_at")}
+}
+
 type Representative struct {
 	ent.Schema
 }
@@ -71,7 +104,22 @@ func (Representative) Fields() []ent.Field {
 		field.UUID("patient_id", uuidType),
 		field.Int64("account_id").Optional().Nillable(),
 		field.String("full_name").MaxLen(200),
+		field.Enum("kind").Values("patient_chosen", "family_chosen", "legal", "organization").Optional().Nillable(),
+		field.Enum("paper_kind").Values(
+			"patient_letter", "family_letter", "power_of_attorney", "birth_certificate", "guardianship_decision",
+			"court_decision", "organization_letter",
+		).Optional().Nillable(),
+		field.String("relationship").Optional().Nillable().MaxLen(100),
+		field.String("organization_name").Optional().Nillable().MaxLen(200),
+		field.Time("date_of_birth").SchemaType(dateColumn).Optional().Nillable(),
+		field.String("phone").Optional().Nillable().MaxLen(20),
+		field.UUID("paper_file_id", uuidType).Optional().Nillable(),
+		field.UUID("identity_file_id", uuidType).Optional().Nillable(),
+		field.Int64("created_by").Optional().Nillable(),
 		field.Time("ended_at").Optional().Nillable(),
+		field.Int64("ended_by").Optional().Nillable(),
+		field.Enum("end_reason").Values("replaced", "patient_decides", "stopped").Optional().Nillable(),
+		field.String("end_note").Optional().Nillable().MaxLen(1000),
 		createdAt(),
 	}
 }
@@ -80,11 +128,19 @@ func (Representative) Edges() []ent.Edge {
 	return []ent.Edge{
 		link("patient", Patient.Type, "patient_id"),
 		optionalLink("account", Account.Type, "account_id"),
+		optionalLink("paper_file", Upload.Type, "paper_file_id"),
+		optionalLink("identity_file", Upload.Type, "identity_file_id"),
+		optionalLink("creator", Account.Type, "created_by"),
+		optionalLink("ender", Account.Type, "ended_by"),
 	}
 }
 
 func (Representative) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("patient_id")}
+	return []ent.Index{
+		index.Fields("patient_id"),
+		index.Fields("patient_id").Unique().StorageKey("representatives_one_active").
+			Annotations(entsql.IndexWhere("(ended_at IS NULL)")),
+	}
 }
 
 // TreatmentEpisode is one stay for one condition, from admission to discharge.

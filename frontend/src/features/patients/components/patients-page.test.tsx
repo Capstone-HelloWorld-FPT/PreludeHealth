@@ -4,9 +4,9 @@ import {
   createRootRoute,
   createRouter,
 } from "@tanstack/react-router"
-import { screen, within } from "@testing-library/react"
+import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { expect, it } from "vitest"
+import { expect, it, vi } from "vitest"
 
 import { clinicToday } from "@/features/home"
 import { stubApi } from "@/test/api"
@@ -27,6 +27,7 @@ const patient = (id: string, name: string, episodes: Array<unknown> = []) => ({
   biological_sex: "male",
   phone: "0900000001",
   contact_name: null,
+  contact_kind: null,
   uses_app: false,
   has_account: false,
   episodes,
@@ -162,13 +163,108 @@ it("registers a patient, then goes on to their doctor and first visit", async ()
   })
 })
 
-it("asks for a relative's name when the patient is a child", async () => {
-  open(["patients.view", "patients.create"])
+it("registers a child who came alone, without using the application", async () => {
+  const child = patient("c", "Some Child")
+  const api = open(["patients.view", "patients.create"], {
+    "POST /api/patients": { status: 201, body: { patient: child } },
+  })
   const user = userEvent.setup()
   await user.click(await screen.findByRole("button", { name: /^Thêm/ }))
-  expect(screen.queryByLabelText("Tên người nhà")).not.toBeInTheDocument()
+  await user.type(screen.getByLabelText("Họ"), "Child")
+  await user.type(screen.getByLabelText("Tên"), "Some")
+  await user.selectOptions(screen.getByLabelText("Giới tính"), "male")
   await user.type(screen.getByLabelText("Ngày sinh"), clinicToday())
-  expect(screen.getByLabelText("Tên người nhà")).toBeRequired()
+  expect(screen.getByText(/Trưởng khoa quyết định/)).toBeInTheDocument()
+  expect(
+    screen.getByRole("checkbox", { name: "Đồng ý dùng ứng dụng" })
+  ).toHaveAttribute("aria-disabled", "true")
+
+  await user.click(screen.getByRole("checkbox", { name: "Có người đi cùng" }))
+  expect(screen.queryByText(/Trưởng khoa quyết định/)).toBeNull()
+  await user.type(screen.getByLabelText("Tên người đi cùng"), "Neighbour")
+  await user.click(screen.getByRole("radio", { name: /^Người giúp/ }))
+  expect(screen.getByText(/Trưởng khoa quyết định/)).toBeInTheDocument()
+  await user.click(screen.getByRole("button", { name: "Đăng ký" }))
+  await waitFor(() => expect(api.count("POST /api/patients")).toBe(1))
+  expect(
+    api.requests.find(({ route }) => route === "POST /api/patients")?.body
+  ).toMatchObject({
+    contact_name: "Neighbour",
+    contact_kind: "volunteer",
+    uses_app: false,
+  })
+})
+
+it("offers the papers that fit the representative, and keeps the one before", async () => {
+  const ASSIGN = "POST /api/patients/a/representatives"
+  const api = open(["patients.view", "patients.update"], {
+    "GET /api/patients/a": {
+      body: {
+        patient: {
+          ...patient("a", "First Patient"),
+          decision_maker: {
+            kind: "representative",
+            name: "Old One",
+            is_capacity_pending: false,
+            may_consent_to_data: false,
+          },
+        },
+      },
+    },
+    "GET /api/patients/a/representatives": {
+      body: {
+        representatives: [
+          { id: "r", full_name: "Old One", has_papers: true, ended_at: null },
+        ],
+      },
+    },
+    "GET /api/representatives/r/identity": { status: 404 },
+    "POST /api/representative-paper-files": {
+      status: 201,
+      body: { file_id: "paper" },
+    },
+    "POST /api/identity-paper-files": {
+      status: 201,
+      body: { file_id: "identity" },
+    },
+    [ASSIGN]: { status: 201 },
+  })
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole("button", { name: /^First/ }))
+  const dialog = within(await screen.findByRole("dialog"))
+  expect(await dialog.findByText("Người đại diện: Old One")).toBeInTheDocument()
+  await user.click(dialog.getByRole("button", { name: "Người đại diện" }))
+  expect(await dialog.findByText(/Old One vẫn là/)).toBeInTheDocument()
+  vi.spyOn(window, "open").mockReturnValue(null)
+  await user.click(dialog.getByRole("button", { name: "Xem giấy tờ tùy thân" }))
+  await waitFor(() =>
+    expect(api.count("GET /api/representatives/r/identity")).toBe(1)
+  )
+
+  const paper = dialog.getByLabelText("Giấy tờ chứng minh")
+  expect(within(paper).getAllByRole("option")).toHaveLength(1)
+  await user.selectOptions(dialog.getByLabelText("Loại đại diện"), "legal")
+  expect(
+    within(paper).queryByRole("option", { name: "Giấy khai sinh" })
+  ).toBeNull()
+  await user.selectOptions(paper, "court_decision")
+  await user.type(dialog.getByLabelText("Họ tên người đại diện"), "New One")
+  await user.type(dialog.getByLabelText("Ngày sinh"), "1980-01-31")
+  const photo = new File(["x"], "paper.png", { type: "image/png" })
+  await user.upload(dialog.getByLabelText("Ảnh giấy tờ chứng minh"), photo)
+  await user.upload(dialog.getByLabelText(/^Ảnh giấy tờ tùy thân/), photo)
+  for (const tick of dialog.getAllByRole("checkbox")) await user.click(tick)
+  await user.click(dialog.getByRole("button", { name: "Lưu người đại diện" }))
+  await waitFor(() => expect(api.count(ASSIGN)).toBe(1))
+  expect(
+    api.requests.find(({ route }) => route === ASSIGN)?.body
+  ).toMatchObject({
+    replaces_id: "r",
+    kind: "legal",
+    paper_kind: "court_decision",
+    paper_file_id: "paper",
+    identity_file_id: "identity",
+  })
 })
 
 it("groups patients, and shows a therapist nothing to change", async () => {

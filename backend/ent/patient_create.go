@@ -136,6 +136,62 @@ func (_c *PatientCreate) SetNillableContactName(v *string) *PatientCreate {
 	return _c
 }
 
+// SetContactKind sets the "contact_kind" field.
+func (_c *PatientCreate) SetContactKind(v patient.ContactKind) *PatientCreate {
+	_c.mutation.SetContactKind(v)
+	return _c
+}
+
+// SetNillableContactKind sets the "contact_kind" field if the given value is not nil.
+func (_c *PatientCreate) SetNillableContactKind(v *patient.ContactKind) *PatientCreate {
+	if v != nil {
+		_c.SetContactKind(*v)
+	}
+	return _c
+}
+
+// SetCapacityFlaggedAt sets the "capacity_flagged_at" field.
+func (_c *PatientCreate) SetCapacityFlaggedAt(v time.Time) *PatientCreate {
+	_c.mutation.SetCapacityFlaggedAt(v)
+	return _c
+}
+
+// SetNillableCapacityFlaggedAt sets the "capacity_flagged_at" field if the given value is not nil.
+func (_c *PatientCreate) SetNillableCapacityFlaggedAt(v *time.Time) *PatientCreate {
+	if v != nil {
+		_c.SetCapacityFlaggedAt(*v)
+	}
+	return _c
+}
+
+// SetCapacityFlaggedBy sets the "capacity_flagged_by" field.
+func (_c *PatientCreate) SetCapacityFlaggedBy(v int64) *PatientCreate {
+	_c.mutation.SetCapacityFlaggedBy(v)
+	return _c
+}
+
+// SetNillableCapacityFlaggedBy sets the "capacity_flagged_by" field if the given value is not nil.
+func (_c *PatientCreate) SetNillableCapacityFlaggedBy(v *int64) *PatientCreate {
+	if v != nil {
+		_c.SetCapacityFlaggedBy(*v)
+	}
+	return _c
+}
+
+// SetCapacityFlagSource sets the "capacity_flag_source" field.
+func (_c *PatientCreate) SetCapacityFlagSource(v patient.CapacityFlagSource) *PatientCreate {
+	_c.mutation.SetCapacityFlagSource(v)
+	return _c
+}
+
+// SetNillableCapacityFlagSource sets the "capacity_flag_source" field if the given value is not nil.
+func (_c *PatientCreate) SetNillableCapacityFlagSource(v *patient.CapacityFlagSource) *PatientCreate {
+	if v != nil {
+		_c.SetCapacityFlagSource(*v)
+	}
+	return _c
+}
+
 // SetCreatedBy sets the "created_by" field.
 func (_c *PatientCreate) SetCreatedBy(v int64) *PatientCreate {
 	_c.mutation.SetCreatedBy(v)
@@ -184,6 +240,25 @@ func (_c *PatientCreate) SetCreatorID(id int64) *PatientCreate {
 // SetCreator sets the "creator" edge to the Account entity.
 func (_c *PatientCreate) SetCreator(v *Account) *PatientCreate {
 	return _c.SetCreatorID(v.ID)
+}
+
+// SetCapacityFlaggerID sets the "capacity_flagger" edge to the Account entity by ID.
+func (_c *PatientCreate) SetCapacityFlaggerID(id int64) *PatientCreate {
+	_c.mutation.SetCapacityFlaggerID(id)
+	return _c
+}
+
+// SetNillableCapacityFlaggerID sets the "capacity_flagger" edge to the Account entity by ID if the given value is not nil.
+func (_c *PatientCreate) SetNillableCapacityFlaggerID(id *int64) *PatientCreate {
+	if id != nil {
+		_c = _c.SetCapacityFlaggerID(*id)
+	}
+	return _c
+}
+
+// SetCapacityFlagger sets the "capacity_flagger" edge to the Account entity.
+func (_c *PatientCreate) SetCapacityFlagger(v *Account) *PatientCreate {
+	return _c.SetCapacityFlaggerID(v.ID)
 }
 
 // AddEpisodeIDs adds the "episodes" edge to the TreatmentEpisode entity by IDs.
@@ -284,6 +359,16 @@ func (_c *PatientCreate) check() error {
 			return &ValidationError{Name: "contact_name", err: fmt.Errorf(`ent: validator failed for field "Patient.contact_name": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.ContactKind(); ok {
+		if err := patient.ContactKindValidator(v); err != nil {
+			return &ValidationError{Name: "contact_kind", err: fmt.Errorf(`ent: validator failed for field "Patient.contact_kind": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.CapacityFlagSource(); ok {
+		if err := patient.CapacityFlagSourceValidator(v); err != nil {
+			return &ValidationError{Name: "capacity_flag_source", err: fmt.Errorf(`ent: validator failed for field "Patient.capacity_flag_source": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.CreatedBy(); !ok {
 		return &ValidationError{Name: "created_by", err: errors.New(`ent: missing required field "Patient.created_by"`)}
 	}
@@ -361,6 +446,18 @@ func (_c *PatientCreate) createSpec() (*Patient, *sqlgraph.CreateSpec) {
 		_spec.SetField(patient.FieldContactName, field.TypeString, value)
 		_node.ContactName = &value
 	}
+	if value, ok := _c.mutation.ContactKind(); ok {
+		_spec.SetField(patient.FieldContactKind, field.TypeEnum, value)
+		_node.ContactKind = &value
+	}
+	if value, ok := _c.mutation.CapacityFlaggedAt(); ok {
+		_spec.SetField(patient.FieldCapacityFlaggedAt, field.TypeTime, value)
+		_node.CapacityFlaggedAt = &value
+	}
+	if value, ok := _c.mutation.CapacityFlagSource(); ok {
+		_spec.SetField(patient.FieldCapacityFlagSource, field.TypeEnum, value)
+		_node.CapacityFlagSource = &value
+	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(patient.FieldCreatedAt, field.TypeTime, value)
 		_node.CreatedAt = value
@@ -397,6 +494,23 @@ func (_c *PatientCreate) createSpec() (*Patient, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.CreatedBy = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.CapacityFlaggerIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   patient.CapacityFlaggerTable,
+			Columns: []string{patient.CapacityFlaggerColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.CapacityFlaggedBy = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.EpisodesIDs(); len(nodes) > 0 {
@@ -614,6 +728,78 @@ func (u *PatientUpsert) UpdateContactName() *PatientUpsert {
 // ClearContactName clears the value of the "contact_name" field.
 func (u *PatientUpsert) ClearContactName() *PatientUpsert {
 	u.SetNull(patient.FieldContactName)
+	return u
+}
+
+// SetContactKind sets the "contact_kind" field.
+func (u *PatientUpsert) SetContactKind(v patient.ContactKind) *PatientUpsert {
+	u.Set(patient.FieldContactKind, v)
+	return u
+}
+
+// UpdateContactKind sets the "contact_kind" field to the value that was provided on create.
+func (u *PatientUpsert) UpdateContactKind() *PatientUpsert {
+	u.SetExcluded(patient.FieldContactKind)
+	return u
+}
+
+// ClearContactKind clears the value of the "contact_kind" field.
+func (u *PatientUpsert) ClearContactKind() *PatientUpsert {
+	u.SetNull(patient.FieldContactKind)
+	return u
+}
+
+// SetCapacityFlaggedAt sets the "capacity_flagged_at" field.
+func (u *PatientUpsert) SetCapacityFlaggedAt(v time.Time) *PatientUpsert {
+	u.Set(patient.FieldCapacityFlaggedAt, v)
+	return u
+}
+
+// UpdateCapacityFlaggedAt sets the "capacity_flagged_at" field to the value that was provided on create.
+func (u *PatientUpsert) UpdateCapacityFlaggedAt() *PatientUpsert {
+	u.SetExcluded(patient.FieldCapacityFlaggedAt)
+	return u
+}
+
+// ClearCapacityFlaggedAt clears the value of the "capacity_flagged_at" field.
+func (u *PatientUpsert) ClearCapacityFlaggedAt() *PatientUpsert {
+	u.SetNull(patient.FieldCapacityFlaggedAt)
+	return u
+}
+
+// SetCapacityFlaggedBy sets the "capacity_flagged_by" field.
+func (u *PatientUpsert) SetCapacityFlaggedBy(v int64) *PatientUpsert {
+	u.Set(patient.FieldCapacityFlaggedBy, v)
+	return u
+}
+
+// UpdateCapacityFlaggedBy sets the "capacity_flagged_by" field to the value that was provided on create.
+func (u *PatientUpsert) UpdateCapacityFlaggedBy() *PatientUpsert {
+	u.SetExcluded(patient.FieldCapacityFlaggedBy)
+	return u
+}
+
+// ClearCapacityFlaggedBy clears the value of the "capacity_flagged_by" field.
+func (u *PatientUpsert) ClearCapacityFlaggedBy() *PatientUpsert {
+	u.SetNull(patient.FieldCapacityFlaggedBy)
+	return u
+}
+
+// SetCapacityFlagSource sets the "capacity_flag_source" field.
+func (u *PatientUpsert) SetCapacityFlagSource(v patient.CapacityFlagSource) *PatientUpsert {
+	u.Set(patient.FieldCapacityFlagSource, v)
+	return u
+}
+
+// UpdateCapacityFlagSource sets the "capacity_flag_source" field to the value that was provided on create.
+func (u *PatientUpsert) UpdateCapacityFlagSource() *PatientUpsert {
+	u.SetExcluded(patient.FieldCapacityFlagSource)
+	return u
+}
+
+// ClearCapacityFlagSource clears the value of the "capacity_flag_source" field.
+func (u *PatientUpsert) ClearCapacityFlagSource() *PatientUpsert {
+	u.SetNull(patient.FieldCapacityFlagSource)
 	return u
 }
 
@@ -852,6 +1038,90 @@ func (u *PatientUpsertOne) UpdateContactName() *PatientUpsertOne {
 func (u *PatientUpsertOne) ClearContactName() *PatientUpsertOne {
 	return u.Update(func(s *PatientUpsert) {
 		s.ClearContactName()
+	})
+}
+
+// SetContactKind sets the "contact_kind" field.
+func (u *PatientUpsertOne) SetContactKind(v patient.ContactKind) *PatientUpsertOne {
+	return u.Update(func(s *PatientUpsert) {
+		s.SetContactKind(v)
+	})
+}
+
+// UpdateContactKind sets the "contact_kind" field to the value that was provided on create.
+func (u *PatientUpsertOne) UpdateContactKind() *PatientUpsertOne {
+	return u.Update(func(s *PatientUpsert) {
+		s.UpdateContactKind()
+	})
+}
+
+// ClearContactKind clears the value of the "contact_kind" field.
+func (u *PatientUpsertOne) ClearContactKind() *PatientUpsertOne {
+	return u.Update(func(s *PatientUpsert) {
+		s.ClearContactKind()
+	})
+}
+
+// SetCapacityFlaggedAt sets the "capacity_flagged_at" field.
+func (u *PatientUpsertOne) SetCapacityFlaggedAt(v time.Time) *PatientUpsertOne {
+	return u.Update(func(s *PatientUpsert) {
+		s.SetCapacityFlaggedAt(v)
+	})
+}
+
+// UpdateCapacityFlaggedAt sets the "capacity_flagged_at" field to the value that was provided on create.
+func (u *PatientUpsertOne) UpdateCapacityFlaggedAt() *PatientUpsertOne {
+	return u.Update(func(s *PatientUpsert) {
+		s.UpdateCapacityFlaggedAt()
+	})
+}
+
+// ClearCapacityFlaggedAt clears the value of the "capacity_flagged_at" field.
+func (u *PatientUpsertOne) ClearCapacityFlaggedAt() *PatientUpsertOne {
+	return u.Update(func(s *PatientUpsert) {
+		s.ClearCapacityFlaggedAt()
+	})
+}
+
+// SetCapacityFlaggedBy sets the "capacity_flagged_by" field.
+func (u *PatientUpsertOne) SetCapacityFlaggedBy(v int64) *PatientUpsertOne {
+	return u.Update(func(s *PatientUpsert) {
+		s.SetCapacityFlaggedBy(v)
+	})
+}
+
+// UpdateCapacityFlaggedBy sets the "capacity_flagged_by" field to the value that was provided on create.
+func (u *PatientUpsertOne) UpdateCapacityFlaggedBy() *PatientUpsertOne {
+	return u.Update(func(s *PatientUpsert) {
+		s.UpdateCapacityFlaggedBy()
+	})
+}
+
+// ClearCapacityFlaggedBy clears the value of the "capacity_flagged_by" field.
+func (u *PatientUpsertOne) ClearCapacityFlaggedBy() *PatientUpsertOne {
+	return u.Update(func(s *PatientUpsert) {
+		s.ClearCapacityFlaggedBy()
+	})
+}
+
+// SetCapacityFlagSource sets the "capacity_flag_source" field.
+func (u *PatientUpsertOne) SetCapacityFlagSource(v patient.CapacityFlagSource) *PatientUpsertOne {
+	return u.Update(func(s *PatientUpsert) {
+		s.SetCapacityFlagSource(v)
+	})
+}
+
+// UpdateCapacityFlagSource sets the "capacity_flag_source" field to the value that was provided on create.
+func (u *PatientUpsertOne) UpdateCapacityFlagSource() *PatientUpsertOne {
+	return u.Update(func(s *PatientUpsert) {
+		s.UpdateCapacityFlagSource()
+	})
+}
+
+// ClearCapacityFlagSource clears the value of the "capacity_flag_source" field.
+func (u *PatientUpsertOne) ClearCapacityFlagSource() *PatientUpsertOne {
+	return u.Update(func(s *PatientUpsert) {
+		s.ClearCapacityFlagSource()
 	})
 }
 
@@ -1259,6 +1529,90 @@ func (u *PatientUpsertBulk) UpdateContactName() *PatientUpsertBulk {
 func (u *PatientUpsertBulk) ClearContactName() *PatientUpsertBulk {
 	return u.Update(func(s *PatientUpsert) {
 		s.ClearContactName()
+	})
+}
+
+// SetContactKind sets the "contact_kind" field.
+func (u *PatientUpsertBulk) SetContactKind(v patient.ContactKind) *PatientUpsertBulk {
+	return u.Update(func(s *PatientUpsert) {
+		s.SetContactKind(v)
+	})
+}
+
+// UpdateContactKind sets the "contact_kind" field to the value that was provided on create.
+func (u *PatientUpsertBulk) UpdateContactKind() *PatientUpsertBulk {
+	return u.Update(func(s *PatientUpsert) {
+		s.UpdateContactKind()
+	})
+}
+
+// ClearContactKind clears the value of the "contact_kind" field.
+func (u *PatientUpsertBulk) ClearContactKind() *PatientUpsertBulk {
+	return u.Update(func(s *PatientUpsert) {
+		s.ClearContactKind()
+	})
+}
+
+// SetCapacityFlaggedAt sets the "capacity_flagged_at" field.
+func (u *PatientUpsertBulk) SetCapacityFlaggedAt(v time.Time) *PatientUpsertBulk {
+	return u.Update(func(s *PatientUpsert) {
+		s.SetCapacityFlaggedAt(v)
+	})
+}
+
+// UpdateCapacityFlaggedAt sets the "capacity_flagged_at" field to the value that was provided on create.
+func (u *PatientUpsertBulk) UpdateCapacityFlaggedAt() *PatientUpsertBulk {
+	return u.Update(func(s *PatientUpsert) {
+		s.UpdateCapacityFlaggedAt()
+	})
+}
+
+// ClearCapacityFlaggedAt clears the value of the "capacity_flagged_at" field.
+func (u *PatientUpsertBulk) ClearCapacityFlaggedAt() *PatientUpsertBulk {
+	return u.Update(func(s *PatientUpsert) {
+		s.ClearCapacityFlaggedAt()
+	})
+}
+
+// SetCapacityFlaggedBy sets the "capacity_flagged_by" field.
+func (u *PatientUpsertBulk) SetCapacityFlaggedBy(v int64) *PatientUpsertBulk {
+	return u.Update(func(s *PatientUpsert) {
+		s.SetCapacityFlaggedBy(v)
+	})
+}
+
+// UpdateCapacityFlaggedBy sets the "capacity_flagged_by" field to the value that was provided on create.
+func (u *PatientUpsertBulk) UpdateCapacityFlaggedBy() *PatientUpsertBulk {
+	return u.Update(func(s *PatientUpsert) {
+		s.UpdateCapacityFlaggedBy()
+	})
+}
+
+// ClearCapacityFlaggedBy clears the value of the "capacity_flagged_by" field.
+func (u *PatientUpsertBulk) ClearCapacityFlaggedBy() *PatientUpsertBulk {
+	return u.Update(func(s *PatientUpsert) {
+		s.ClearCapacityFlaggedBy()
+	})
+}
+
+// SetCapacityFlagSource sets the "capacity_flag_source" field.
+func (u *PatientUpsertBulk) SetCapacityFlagSource(v patient.CapacityFlagSource) *PatientUpsertBulk {
+	return u.Update(func(s *PatientUpsert) {
+		s.SetCapacityFlagSource(v)
+	})
+}
+
+// UpdateCapacityFlagSource sets the "capacity_flag_source" field to the value that was provided on create.
+func (u *PatientUpsertBulk) UpdateCapacityFlagSource() *PatientUpsertBulk {
+	return u.Update(func(s *PatientUpsert) {
+		s.UpdateCapacityFlagSource()
+	})
+}
+
+// ClearCapacityFlagSource clears the value of the "capacity_flag_source" field.
+func (u *PatientUpsertBulk) ClearCapacityFlagSource() *PatientUpsertBulk {
+	return u.Update(func(s *PatientUpsert) {
+		s.ClearCapacityFlagSource()
 	})
 }
 

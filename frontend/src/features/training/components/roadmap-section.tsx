@@ -15,7 +15,7 @@ import {
   resultLabels,
   useChange,
 } from "@/features/home"
-import type { Patient } from "@/features/patients"
+import type { DecisionMaker, Patient } from "@/features/patients"
 
 import { trainingQueries } from "../api/training"
 import type { Roadmap } from "../api/training"
@@ -29,6 +29,7 @@ type Step =
   | "draft"
   | "approve"
   | "consent"
+  | "clinic_consent"
   | "pause"
   | "review"
   | "order"
@@ -60,6 +61,7 @@ export function RoadmapSection({
   const recordsConsent =
     decides || nodes.includes("patients.treatment_consents.record")
   const orders = isMain && nodes.includes("patients.therapy_orders.manage")
+  const decidesForClinic = nodes.includes("patients.treatment_consents.decide")
   const [step, setStep] = useState<Step | null>(
     ordersAssessment ? "assess" : null
   )
@@ -168,6 +170,8 @@ export function RoadmapSection({
                     isAgreed={isAgreed}
                     decides={decides}
                     recordsConsent={recordsConsent}
+                    decidesForClinic={decidesForClinic}
+                    deciderKind={patient.decision_maker?.kind}
                     isResuming={resume.isPending}
                     onStep={setStep}
                     onResume={() =>
@@ -217,6 +221,21 @@ export function RoadmapSection({
               onClose={close}
             />
           )}
+          {step === "clinic_consent" && roadmap && (
+            <TaskDialog
+              task={{
+                kind: "clinic_consent",
+                id: roadmap.id,
+                since: roadmap.created_at,
+                item: {
+                  roadmap_version_id: roadmap.id,
+                  version_no: roadmap.version_no,
+                  patient,
+                },
+              }}
+              onClose={close}
+            />
+          )}
           {step === "pause" && roadmap && (
             <ReasonDialog
               title="Tạm dừng lộ trình"
@@ -261,6 +280,8 @@ function Running({
   isAgreed,
   decides,
   recordsConsent,
+  decidesForClinic,
+  deciderKind,
   isResuming,
   onStep,
   onResume,
@@ -269,6 +290,8 @@ function Running({
   isAgreed: boolean
   decides: boolean
   recordsConsent: boolean
+  decidesForClinic: boolean
+  deciderKind?: DecisionMaker["kind"]
   isResuming: boolean
   onStep: (step: Step) => void
   onResume: () => void
@@ -295,18 +318,12 @@ function Running({
         </GroupNote>
       )}
       {!isAgreed && (
-        <GroupNote
-          isAlert
-          action={
-            recordsConsent && (
-              <Button size="sm" onClick={() => onStep("consent")}>
-                Ghi nhận đồng ý
-              </Button>
-            )
-          }
-        >
-          Chưa đồng ý điều trị nên chưa thể bắt đầu tập.
-        </GroupNote>
+        <MissingConsentNote
+          deciderKind={deciderKind}
+          recordsConsent={recordsConsent}
+          decidesForClinic={decidesForClinic}
+          onStep={onStep}
+        />
       )}
       {roadmap.needs_review_at && (
         <GroupNote
@@ -330,6 +347,58 @@ function Running({
         <ExerciseRow key={item.id} item={item} />
       ))}
     </>
+  )
+}
+
+function MissingConsentNote({
+  deciderKind,
+  recordsConsent,
+  decidesForClinic,
+  onStep,
+}: {
+  deciderKind?: DecisionMaker["kind"]
+  recordsConsent: boolean
+  decidesForClinic: boolean
+  onStep: (step: Step) => void
+}) {
+  if (deciderKind === "nobody") {
+    return (
+      <GroupNote isAlert>
+        Chưa đồng ý điều trị. Bác sĩ cần đánh giá khả năng tự quyết của người
+        bệnh trước.
+      </GroupNote>
+    )
+  }
+  if (deciderKind === "clinic") {
+    return (
+      <GroupNote
+        isAlert
+        action={
+          decidesForClinic && (
+            <Button size="sm" onClick={() => onStep("clinic_consent")}>
+              Quyết định
+            </Button>
+          )
+        }
+      >
+        Chưa đồng ý điều trị. Không có ai quyết thay người bệnh, nên Trưởng khoa
+        tự quyết trong ứng dụng.
+      </GroupNote>
+    )
+  }
+  return (
+    <GroupNote
+      isAlert
+      action={
+        recordsConsent && (
+          <Button size="sm" onClick={() => onStep("consent")}>
+            Ghi nhận đồng ý
+          </Button>
+        )
+      }
+    >
+      Chưa đồng ý điều trị nên chưa thể bắt đầu tập.
+    </GroupNote>
   )
 }
 

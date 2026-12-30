@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { flushSync } from "react-dom"
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 
 import { EmptyState } from "@/components/empty-state"
@@ -15,7 +15,12 @@ import {
   formatBirthDate,
 } from "@/features/home"
 import type { Access } from "@/features/home"
-import { openEpisode, patientQueries } from "@/features/patients"
+import {
+  CapacityForm,
+  CapacityHistory,
+  openEpisode,
+  patientQueries,
+} from "@/features/patients"
 import type { Patient } from "@/features/patients"
 import { RoadmapSection } from "@/features/training"
 
@@ -136,7 +141,9 @@ function Examinations({
   onEmergency: (found: Emergency) => void
 }) {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [isExamining, setIsExamining] = useState(examines)
+  const [isEmergency, setIsEmergency] = useState(false)
   const [ordersAssessment, setOrdersAssessment] = useState(false)
   const active = openEpisode(patient)
   const episode = active ?? patient.episodes.at(0)
@@ -156,6 +163,7 @@ function Examinations({
   // Reloading the page must not open the form again.
   const close = () => {
     setIsExamining(false)
+    setIsEmergency(false)
     void navigate({
       to: "/patients/$patientId",
       params: { patientId: patient.id },
@@ -169,6 +177,10 @@ function Examinations({
   const visit =
     covered ?? (isMain ? visits.data?.find((it) => !it.covering_doctor) : null)
 
+  const reloadPatient = async () => {
+    const { queryKey } = patientQueries.detail(patient.id)
+    await queryClient.invalidateQueries({ queryKey })
+  }
   const examine = () => {
     setOrdersAssessment(false)
     setIsExamining(true)
@@ -182,6 +194,16 @@ function Examinations({
           return <Loaded query={visits}>{() => null}</Loaded>
         }
         if (isExamining && seesVisits && (isMain || covered)) {
+          if (patient.decision_maker?.is_capacity_pending && !isEmergency) {
+            return (
+              <CapacityForm
+                patientId={patient.id}
+                onEmergency={() => setIsEmergency(true)}
+                onDone={reloadPatient}
+                onCancel={close}
+              />
+            )
+          }
           return (
             <ExaminationForm
               episodeId={episode.id}
@@ -217,6 +239,11 @@ function Examinations({
         return (
           <>
             {active && <TreatmentState episode={active} isMain={isMain} />}
+            {patient.decision_maker?.is_capacity_pending && (
+              <GroupNote isAlert>
+                Cần đánh giá khả năng tự quyết của người bệnh ở lần khám tới.
+              </GroupNote>
+            )}
             <RoadmapSection
               patient={patient}
               episodeId={episode.id}
@@ -267,6 +294,11 @@ function Examinations({
               isMain={isMain}
               isExamined={list.length > 0}
             />
+            {(isMain ||
+              covered ||
+              access.nodes.includes("patients.roadmaps.view_all")) && (
+              <CapacityHistory patientId={patient.id} />
+            )}
             {patient.episodes
               .filter(({ closed_at }) => closed_at)
               .map(({ id }) => (

@@ -121,7 +121,7 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - `POST` tạo dữ liệu nhận `client_key`: gửi lại cùng khóa trả về cùng kết quả. `PUT` lặp lại không ghi thêm nhật ký hay thông báo.
 
 ### 9.2 Khám (`treatment`)
-- `GET/POST /api/episodes/{id}/examinations`: mỗi lần lưu là một phiên bản mới. Bác sĩ chính, hoặc bác sĩ khám thay trong lượt khám đó, ghi được (`patients.visits.manage`). Có `visit_id` thì lượt khám đó chuyển sang `completed`.
+- `GET/POST /api/episodes/{id}/examinations`: mỗi lần lưu là một phiên bản mới. Bác sĩ chính, hoặc bác sĩ khám thay trong lượt khám đó, ghi được (`patients.visits.manage`). Có `visit_id` thì lượt khám đó chuyển sang `completed`. Đang chờ đánh giá khả năng tự quyết (9.7) thì chưa ghi được (`capacity_pending`), trừ khi cấp cứu.
 - Là đột quỵ thì bắt buộc có giờ khởi phát, thể, bên liệt, giai đoạn lâm sàng và lý do chọn giai đoạn đó (`stage_reason`). Không phải đột quỵ thì không duyệt được lộ trình.
 - Câu hỏi vận động và chống chỉ định nằm trong `factors` (`treatment/findings.go`); câu không gửi là chưa rõ, không bao giờ được đoán. Ba loại: về cả người bệnh (một `yes` hoặc `no`), theo vùng cơ thể (một `no`, hoặc mỗi vùng bị một `yes`), theo từng tay chân (mỗi chi một câu trả lời, chi không gửi là chưa rõ; `arm_bears_weight` chỉ hỏi hai tay). Chỉ `muscle_strength` trả lời `graded` kèm bậc 0-5; `heart_failure` có thể kèm độ 1-4. Mã đã dùng thì không đổi nghĩa, vì quy tắc bài tập (9.10) tra theo mã.
 - Muốn chỉ định lượng giá ngay sau chẩn đoán thì bác sĩ chính lưu lần khám đầu với `is_diagnosis_only`: không bắt buộc các mục của đột quỵ, không hoàn tất lịch khám, và chỉ được khi đợt chưa có lần khám nào. Lần khám đầy đủ sau đó là phiên bản tiếp theo.
@@ -148,6 +148,7 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - Chỉ bác sĩ chính duyệt bản nháp (`/api/roadmap-versions/{id}/decision`). Từ chối duyệt khi thiếu liều, bài không phù hợp, bài thận trọng thiếu ghi chú an toàn, nguồn trích dẫn hết hiệu lực hoặc nghi đột quỵ mới. Mỗi đợt có một bản đang dùng; bản cũ được lưu trữ.
 - Lần khám mới xét lại các bài: bài không còn phù hợp bị khóa đến khi duyệt bản mới, và cấp cứu (9.2) thì lộ trình tạm dừng đến khi bác sĩ chính khám lại. Tạm dừng vì lý do gì cũng báo phía người bệnh; ứng dụng không báo được thì lễ tân gọi điện (`stop_exercising`), và cuộc gọi khép lại khi mở lại hoặc duyệt bản mới.
 - Đồng ý điều trị: bản ghi mới nhất có giá trị. Bản mới chỉ phải hỏi lại khi thêm kỹ thuật hoặc thêm rủi ro.
+- Khi phòng khám quyết (9.7), chỉ người có `patients.treatment_consents.decide` tự quyết trong ứng dụng (`PUT /api/roadmap-versions/{id}/clinic-consent`, `method=in_app`): bắt buộc lý do, người gọi được lưu làm người quyết, kèm được bản chụp nguyện vọng đã ghi trước, và không ai quyết cho chính mình. Đã từ chối một bản thì bản viết lại được duyệt sau đó vẫn phải hỏi lại, kể cả khi cùng bài tập. Gửi lại đúng quyết định cũ không thêm bản ghi, kể cả khi file nguyện vọng đã được dùng. Ghi tại quầy hoặc bằng mã thì bị từ chối (`needs_clinic_decision`). Duyệt lộ trình thì báo người có quyền này; `GET /api/waiting-clinic-consents` liệt kê các bản đang chờ; đã trả lời, kể cả từ chối, thì không còn chờ. Trên trang chủ, nút đồng ý chỉ bật khi bài tập của lộ trình đã hiện ra, vì không ai đồng ý với bài mình chưa xem.
 - `GET /api/me/waiting-decisions` (`patients.roadmaps.approve`): bản nháp lộ trình, giai đoạn lâm sàng và giai đoạn thời gian do bác sĩ khám thay đề nghị, đang chờ chính bác sĩ chính quyết định.
 - KTV đề xuất đổi giai đoạn hoặc đổi bài; bác sĩ chính quyết định. Nhận đề xuất đổi bài chỉ tạo bản nháp.
 
@@ -176,12 +177,21 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - Người bệnh không dùng ứng dụng thì mọi thông báo thành việc gọi điện của lễ tân (`/api/call-tasks`).
 
 ### 9.6 Phần chưa xây dựng
-`care.Ports` khai báo những gì điều trị cần từ các phần chưa có: mã ký. Khi chưa nối, việc cần đến chúng trả `503`. Lịch nghỉ (`DaysOff`) chưa có phần quản lý: bản chạy thật dùng cách đếm ở 9.5; `internal/demo` có lịch nghỉ mẫu, chỉ bật khi `APP_ENV=local` và `DEMO_PARTS=days_off`. Người bệnh chưa mở được hồ sơ cho người nhà, nên chưa người nhà nào xem được gì. Chưa có hình ảnh hướng dẫn cho từng bài tập, và AI chưa tự viết bản nháp lộ trình. So với SRS còn thiếu: năm mục đích đồng ý riêng, hồ sơ tạm khi cấp cứu, báo cáo sự cố y khoa, danh sách kiểm (gồm mục tiêu điều trị) khi đóng đợt, theo dõi sau khi đóng đợt, nhắc khi người bệnh bỏ tập, hẹn ngày gọi lại khi nằm viện, phần nhập lịch nghỉ lễ và dùng ngoại tuyến.
+`care.Ports` khai báo những gì điều trị cần từ các phần chưa có: mã ký và đồng ý từng mục đích dùng dữ liệu. Khi chưa nối, việc cần đến chúng trả `503`. Lịch nghỉ (`DaysOff`) chưa có phần quản lý: bản chạy thật dùng cách đếm ở 9.5; `internal/demo` có lịch nghỉ mẫu, chỉ bật khi `APP_ENV=local` và `DEMO_PARTS=days_off`. Người bệnh chưa mở được hồ sơ cho người nhà, nên chưa người nhà nào xem được gì. Chưa có hình ảnh hướng dẫn cho từng bài tập, và AI chưa tự viết bản nháp lộ trình. So với SRS còn thiếu: phần ghi đồng ý riêng cho từng mục đích, hồ sơ tạm khi cấp cứu, báo cáo sự cố y khoa, danh sách kiểm (gồm mục tiêu điều trị) khi đóng đợt, theo dõi sau khi đóng đợt, nhắc khi người bệnh bỏ tập, hẹn ngày gọi lại khi nằm viện, phần nhập lịch nghỉ lễ và dùng ngoại tuyến.
 
 ### 9.7 Người bệnh (`patients`)
 - `GET/POST /api/patients`, `GET/PUT /api/patients/{id}`: thông tin hành chính, cần `patients.view/create/update`. Người đang điều trị (có `patients.roadmaps.view`) chỉ thấy người bệnh của mình. Trùng họ tên, ngày sinh và số điện thoại thì từ chối (`patient_exists`).
 - Lễ tân ghi việc đồng ý dùng ứng dụng (`app_agreed_at`) và có thể nối với tài khoản đã xác thực email. Chưa đồng ý hoặc chưa có tài khoản thì mọi thông báo thành việc gọi điện.
-- Người quyết định: người đại diện đang có hiệu lực, nếu không thì người nhà ký tạm (`contact_name`, bắt buộc khi dưới 18 tuổi), nếu không thì chính người bệnh.
+- Ai quyết định việc điều trị (`patients/decision_maker.go`, trả ở `decision_maker` của một người bệnh): xét theo tuổi, kết quả đánh giá và giấy tờ.
+  - Dưới 18 tuổi: người đại diện theo pháp luật hoặc của tổ chức, rồi người nhà ký tạm (`contact_name`), rồi phòng khám. Người tự nguyện giúp (`contact_kind=volunteer`) chỉ để liên lạc.
+  - Người lớn: tự quyết, trừ khi có quyết định của tòa hoặc giám hộ, hoặc bác sĩ đã đánh giá là không tự quyết được.
+  - Đang chờ đánh giá (`is_capacity_pending`): lễ tân gắn cờ, có người nhà ký tạm mà chưa đánh giá lần nào, hoặc hồ sơ lập khi chưa đủ 18 mà chưa đánh giá từ sinh nhật 18. Giấy tờ của trẻ hết giá trị khi đủ 18.
+  - Chỉ người bệnh tự quyết và người đại diện theo pháp luật có giấy tờ (không tính giấy ủy quyền) quyết được về dữ liệu (`may_consent_to_data`).
+- Lễ tân chỉ gắn cờ (`PUT /api/patients/{id}/capacity-flag`). Bác sĩ chính, hoặc bác sĩ khám thay trong lượt đó, đánh giá (`POST .../capacity-assessments`): mỗi lần một dòng mới, kèm lý do. Tự quyết được thì người đại diện hết vai trò và lễ tân mời ký lại (`sign_again`); không thì lễ tân tìm người đại diện (`find_representative`).
+- Người đại diện (`POST /api/patients/{id}/representatives`, `patients.update`): mỗi lúc một người. Mỗi loại cần đúng giấy (`patients/representative_papers.go`) và ảnh giấy tờ tùy thân; số giấy tờ không được lưu. Gửi `replaces_id` để đổi: người cũ còn hiệu lực tới khi người mới lưu xong, trong một bước. Gia đình hoặc tổ chức chỉ chọn được khi người bệnh không tự quyết. Kết thúc vai trò: `PUT /api/representatives/{id}/ending`.
+- Trẻ em đến một mình vẫn đăng ký và khám được; lễ tân có việc tìm cha mẹ. Mới đồng ý dùng ứng dụng thì người đang quyết phải có `may_consent_to_data`; lựa chọn từ trước được giữ. Xóa tên người nhà ký tạm không thay cho việc đánh giá.
+- `patients.remind_turned_18` chạy mỗi giờ: gắn cờ và báo một lần cho người vừa đủ 18.
+- Phần khác hỏi trước khi dùng dữ liệu qua `care.Consents.Agrees` với năm mục đích: `app`, `chat`, `sharing`, `ai_suggestions`, `video`. Không trả lời là Không; trả Không hoặc lỗi thì không làm, và chỉ hỏi khi đã có việc để làm. `app` đọc `app_agreed_at`; bốn mục còn lại chưa ghi được nên trả `503`. Trên máy lập trình, `DEMO_PARTS=consents` trả Có cho mục nằm trong `DEMO_AGREED_PURPOSES` nếu người đang quyết có `may_consent_to_data`; không lưu gì.
 - `POST /api/patients/{id}/episodes` (`appointments.staff.assign`): mở đợt điều trị với bác sĩ chính còn chỗ. Mỗi người bệnh có một đợt đang điều trị (`episode_open`), vì quyền tính theo người bệnh. `GET /api/doctors`: số người bệnh hiện có, số tối đa và có đang trong ca không.
 
 ### 9.8 Ca làm (`shifts`)
@@ -235,6 +245,10 @@ Permission chưa đủ để được chọn làm bác sĩ chính hay KTV: `PUT 
 `POST /api/treatment-consent-files` nhận thẳng file (PDF, JPEG, PNG, tối đa 10 MB; loại đọc từ nội dung), lưu trong bucket riêng tư. Chỉ người tải lên dùng được file cho một lần đồng ý. Người xem được lộ trình tải lại qua `GET /api/treatment-consents/{id}/file`.
 
 Ảnh giấy ra viện dùng cùng cách: `POST /api/discharge-paper-files` (`patients.visits.manage`), rồi gắn vào lần khám bằng `outpatient_fitness.discharge_paper_file_id`. Các lần khám sau của cùng người bệnh dùng lại được; file của người khác thì không. `GET /api/examinations/{id}/discharge-paper` chỉ dành cho bác sĩ chính, bác sĩ khám thay và người có `patients.roadmaps.view_all`; KTV không mở được.
+
+Nguyện vọng điều trị người bệnh đã ghi trước: `POST /api/advance-wish-files` (`patients.treatment_consents.decide`), gắn vào quyết định của phòng khám và xem lại như file đồng ý điều trị.
+
+Giấy của người đại diện: `POST /api/representative-paper-files` và `/api/identity-paper-files`, xem lại ở `GET /api/representatives/{id}/paper` và `/identity`. Chỉ người có `patients.update`; mỗi lần xem đều ghi nhật ký.
 
 ## 10. Thông báo (`notifications`)
 - `GET /api/me/notifications`, `PUT /api/me/notifications/{id}/read`: thông báo trong ứng dụng của chính tài khoản. Không gửi SMS.

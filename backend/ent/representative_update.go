@@ -10,6 +10,7 @@ import (
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/predicate"
 	"preludehealth/backend/ent/representative"
+	"preludehealth/backend/ent/upload"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -79,6 +80,186 @@ func (_u *RepresentativeUpdate) SetNillableFullName(v *string) *RepresentativeUp
 	return _u
 }
 
+// SetKind sets the "kind" field.
+func (_u *RepresentativeUpdate) SetKind(v representative.Kind) *RepresentativeUpdate {
+	_u.mutation.SetKind(v)
+	return _u
+}
+
+// SetNillableKind sets the "kind" field if the given value is not nil.
+func (_u *RepresentativeUpdate) SetNillableKind(v *representative.Kind) *RepresentativeUpdate {
+	if v != nil {
+		_u.SetKind(*v)
+	}
+	return _u
+}
+
+// ClearKind clears the value of the "kind" field.
+func (_u *RepresentativeUpdate) ClearKind() *RepresentativeUpdate {
+	_u.mutation.ClearKind()
+	return _u
+}
+
+// SetPaperKind sets the "paper_kind" field.
+func (_u *RepresentativeUpdate) SetPaperKind(v representative.PaperKind) *RepresentativeUpdate {
+	_u.mutation.SetPaperKind(v)
+	return _u
+}
+
+// SetNillablePaperKind sets the "paper_kind" field if the given value is not nil.
+func (_u *RepresentativeUpdate) SetNillablePaperKind(v *representative.PaperKind) *RepresentativeUpdate {
+	if v != nil {
+		_u.SetPaperKind(*v)
+	}
+	return _u
+}
+
+// ClearPaperKind clears the value of the "paper_kind" field.
+func (_u *RepresentativeUpdate) ClearPaperKind() *RepresentativeUpdate {
+	_u.mutation.ClearPaperKind()
+	return _u
+}
+
+// SetRelationship sets the "relationship" field.
+func (_u *RepresentativeUpdate) SetRelationship(v string) *RepresentativeUpdate {
+	_u.mutation.SetRelationship(v)
+	return _u
+}
+
+// SetNillableRelationship sets the "relationship" field if the given value is not nil.
+func (_u *RepresentativeUpdate) SetNillableRelationship(v *string) *RepresentativeUpdate {
+	if v != nil {
+		_u.SetRelationship(*v)
+	}
+	return _u
+}
+
+// ClearRelationship clears the value of the "relationship" field.
+func (_u *RepresentativeUpdate) ClearRelationship() *RepresentativeUpdate {
+	_u.mutation.ClearRelationship()
+	return _u
+}
+
+// SetOrganizationName sets the "organization_name" field.
+func (_u *RepresentativeUpdate) SetOrganizationName(v string) *RepresentativeUpdate {
+	_u.mutation.SetOrganizationName(v)
+	return _u
+}
+
+// SetNillableOrganizationName sets the "organization_name" field if the given value is not nil.
+func (_u *RepresentativeUpdate) SetNillableOrganizationName(v *string) *RepresentativeUpdate {
+	if v != nil {
+		_u.SetOrganizationName(*v)
+	}
+	return _u
+}
+
+// ClearOrganizationName clears the value of the "organization_name" field.
+func (_u *RepresentativeUpdate) ClearOrganizationName() *RepresentativeUpdate {
+	_u.mutation.ClearOrganizationName()
+	return _u
+}
+
+// SetDateOfBirth sets the "date_of_birth" field.
+func (_u *RepresentativeUpdate) SetDateOfBirth(v time.Time) *RepresentativeUpdate {
+	_u.mutation.SetDateOfBirth(v)
+	return _u
+}
+
+// SetNillableDateOfBirth sets the "date_of_birth" field if the given value is not nil.
+func (_u *RepresentativeUpdate) SetNillableDateOfBirth(v *time.Time) *RepresentativeUpdate {
+	if v != nil {
+		_u.SetDateOfBirth(*v)
+	}
+	return _u
+}
+
+// ClearDateOfBirth clears the value of the "date_of_birth" field.
+func (_u *RepresentativeUpdate) ClearDateOfBirth() *RepresentativeUpdate {
+	_u.mutation.ClearDateOfBirth()
+	return _u
+}
+
+// SetPhone sets the "phone" field.
+func (_u *RepresentativeUpdate) SetPhone(v string) *RepresentativeUpdate {
+	_u.mutation.SetPhone(v)
+	return _u
+}
+
+// SetNillablePhone sets the "phone" field if the given value is not nil.
+func (_u *RepresentativeUpdate) SetNillablePhone(v *string) *RepresentativeUpdate {
+	if v != nil {
+		_u.SetPhone(*v)
+	}
+	return _u
+}
+
+// ClearPhone clears the value of the "phone" field.
+func (_u *RepresentativeUpdate) ClearPhone() *RepresentativeUpdate {
+	_u.mutation.ClearPhone()
+	return _u
+}
+
+// SetPaperFileID sets the "paper_file_id" field.
+func (_u *RepresentativeUpdate) SetPaperFileID(v uuid.UUID) *RepresentativeUpdate {
+	_u.mutation.SetPaperFileID(v)
+	return _u
+}
+
+// SetNillablePaperFileID sets the "paper_file_id" field if the given value is not nil.
+func (_u *RepresentativeUpdate) SetNillablePaperFileID(v *uuid.UUID) *RepresentativeUpdate {
+	if v != nil {
+		_u.SetPaperFileID(*v)
+	}
+	return _u
+}
+
+// ClearPaperFileID clears the value of the "paper_file_id" field.
+func (_u *RepresentativeUpdate) ClearPaperFileID() *RepresentativeUpdate {
+	_u.mutation.ClearPaperFileID()
+	return _u
+}
+
+// SetIdentityFileID sets the "identity_file_id" field.
+func (_u *RepresentativeUpdate) SetIdentityFileID(v uuid.UUID) *RepresentativeUpdate {
+	_u.mutation.SetIdentityFileID(v)
+	return _u
+}
+
+// SetNillableIdentityFileID sets the "identity_file_id" field if the given value is not nil.
+func (_u *RepresentativeUpdate) SetNillableIdentityFileID(v *uuid.UUID) *RepresentativeUpdate {
+	if v != nil {
+		_u.SetIdentityFileID(*v)
+	}
+	return _u
+}
+
+// ClearIdentityFileID clears the value of the "identity_file_id" field.
+func (_u *RepresentativeUpdate) ClearIdentityFileID() *RepresentativeUpdate {
+	_u.mutation.ClearIdentityFileID()
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *RepresentativeUpdate) SetCreatedBy(v int64) *RepresentativeUpdate {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *RepresentativeUpdate) SetNillableCreatedBy(v *int64) *RepresentativeUpdate {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *RepresentativeUpdate) ClearCreatedBy() *RepresentativeUpdate {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
 // SetEndedAt sets the "ended_at" field.
 func (_u *RepresentativeUpdate) SetEndedAt(v time.Time) *RepresentativeUpdate {
 	_u.mutation.SetEndedAt(v)
@@ -99,6 +280,66 @@ func (_u *RepresentativeUpdate) ClearEndedAt() *RepresentativeUpdate {
 	return _u
 }
 
+// SetEndedBy sets the "ended_by" field.
+func (_u *RepresentativeUpdate) SetEndedBy(v int64) *RepresentativeUpdate {
+	_u.mutation.SetEndedBy(v)
+	return _u
+}
+
+// SetNillableEndedBy sets the "ended_by" field if the given value is not nil.
+func (_u *RepresentativeUpdate) SetNillableEndedBy(v *int64) *RepresentativeUpdate {
+	if v != nil {
+		_u.SetEndedBy(*v)
+	}
+	return _u
+}
+
+// ClearEndedBy clears the value of the "ended_by" field.
+func (_u *RepresentativeUpdate) ClearEndedBy() *RepresentativeUpdate {
+	_u.mutation.ClearEndedBy()
+	return _u
+}
+
+// SetEndReason sets the "end_reason" field.
+func (_u *RepresentativeUpdate) SetEndReason(v representative.EndReason) *RepresentativeUpdate {
+	_u.mutation.SetEndReason(v)
+	return _u
+}
+
+// SetNillableEndReason sets the "end_reason" field if the given value is not nil.
+func (_u *RepresentativeUpdate) SetNillableEndReason(v *representative.EndReason) *RepresentativeUpdate {
+	if v != nil {
+		_u.SetEndReason(*v)
+	}
+	return _u
+}
+
+// ClearEndReason clears the value of the "end_reason" field.
+func (_u *RepresentativeUpdate) ClearEndReason() *RepresentativeUpdate {
+	_u.mutation.ClearEndReason()
+	return _u
+}
+
+// SetEndNote sets the "end_note" field.
+func (_u *RepresentativeUpdate) SetEndNote(v string) *RepresentativeUpdate {
+	_u.mutation.SetEndNote(v)
+	return _u
+}
+
+// SetNillableEndNote sets the "end_note" field if the given value is not nil.
+func (_u *RepresentativeUpdate) SetNillableEndNote(v *string) *RepresentativeUpdate {
+	if v != nil {
+		_u.SetEndNote(*v)
+	}
+	return _u
+}
+
+// ClearEndNote clears the value of the "end_note" field.
+func (_u *RepresentativeUpdate) ClearEndNote() *RepresentativeUpdate {
+	_u.mutation.ClearEndNote()
+	return _u
+}
+
 // SetPatient sets the "patient" edge to the Patient entity.
 func (_u *RepresentativeUpdate) SetPatient(v *Patient) *RepresentativeUpdate {
 	return _u.SetPatientID(v.ID)
@@ -107,6 +348,54 @@ func (_u *RepresentativeUpdate) SetPatient(v *Patient) *RepresentativeUpdate {
 // SetAccount sets the "account" edge to the Account entity.
 func (_u *RepresentativeUpdate) SetAccount(v *Account) *RepresentativeUpdate {
 	return _u.SetAccountID(v.ID)
+}
+
+// SetPaperFile sets the "paper_file" edge to the Upload entity.
+func (_u *RepresentativeUpdate) SetPaperFile(v *Upload) *RepresentativeUpdate {
+	return _u.SetPaperFileID(v.ID)
+}
+
+// SetIdentityFile sets the "identity_file" edge to the Upload entity.
+func (_u *RepresentativeUpdate) SetIdentityFile(v *Upload) *RepresentativeUpdate {
+	return _u.SetIdentityFileID(v.ID)
+}
+
+// SetCreatorID sets the "creator" edge to the Account entity by ID.
+func (_u *RepresentativeUpdate) SetCreatorID(id int64) *RepresentativeUpdate {
+	_u.mutation.SetCreatorID(id)
+	return _u
+}
+
+// SetNillableCreatorID sets the "creator" edge to the Account entity by ID if the given value is not nil.
+func (_u *RepresentativeUpdate) SetNillableCreatorID(id *int64) *RepresentativeUpdate {
+	if id != nil {
+		_u = _u.SetCreatorID(*id)
+	}
+	return _u
+}
+
+// SetCreator sets the "creator" edge to the Account entity.
+func (_u *RepresentativeUpdate) SetCreator(v *Account) *RepresentativeUpdate {
+	return _u.SetCreatorID(v.ID)
+}
+
+// SetEnderID sets the "ender" edge to the Account entity by ID.
+func (_u *RepresentativeUpdate) SetEnderID(id int64) *RepresentativeUpdate {
+	_u.mutation.SetEnderID(id)
+	return _u
+}
+
+// SetNillableEnderID sets the "ender" edge to the Account entity by ID if the given value is not nil.
+func (_u *RepresentativeUpdate) SetNillableEnderID(id *int64) *RepresentativeUpdate {
+	if id != nil {
+		_u = _u.SetEnderID(*id)
+	}
+	return _u
+}
+
+// SetEnder sets the "ender" edge to the Account entity.
+func (_u *RepresentativeUpdate) SetEnder(v *Account) *RepresentativeUpdate {
+	return _u.SetEnderID(v.ID)
 }
 
 // Mutation returns the RepresentativeMutation object of the builder.
@@ -123,6 +412,30 @@ func (_u *RepresentativeUpdate) ClearPatient() *RepresentativeUpdate {
 // ClearAccount clears the "account" edge to the Account entity.
 func (_u *RepresentativeUpdate) ClearAccount() *RepresentativeUpdate {
 	_u.mutation.ClearAccount()
+	return _u
+}
+
+// ClearPaperFile clears the "paper_file" edge to the Upload entity.
+func (_u *RepresentativeUpdate) ClearPaperFile() *RepresentativeUpdate {
+	_u.mutation.ClearPaperFile()
+	return _u
+}
+
+// ClearIdentityFile clears the "identity_file" edge to the Upload entity.
+func (_u *RepresentativeUpdate) ClearIdentityFile() *RepresentativeUpdate {
+	_u.mutation.ClearIdentityFile()
+	return _u
+}
+
+// ClearCreator clears the "creator" edge to the Account entity.
+func (_u *RepresentativeUpdate) ClearCreator() *RepresentativeUpdate {
+	_u.mutation.ClearCreator()
+	return _u
+}
+
+// ClearEnder clears the "ender" edge to the Account entity.
+func (_u *RepresentativeUpdate) ClearEnder() *RepresentativeUpdate {
+	_u.mutation.ClearEnder()
 	return _u
 }
 
@@ -160,6 +473,41 @@ func (_u *RepresentativeUpdate) check() error {
 			return &ValidationError{Name: "full_name", err: fmt.Errorf(`ent: validator failed for field "Representative.full_name": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Kind(); ok {
+		if err := representative.KindValidator(v); err != nil {
+			return &ValidationError{Name: "kind", err: fmt.Errorf(`ent: validator failed for field "Representative.kind": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.PaperKind(); ok {
+		if err := representative.PaperKindValidator(v); err != nil {
+			return &ValidationError{Name: "paper_kind", err: fmt.Errorf(`ent: validator failed for field "Representative.paper_kind": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Relationship(); ok {
+		if err := representative.RelationshipValidator(v); err != nil {
+			return &ValidationError{Name: "relationship", err: fmt.Errorf(`ent: validator failed for field "Representative.relationship": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.OrganizationName(); ok {
+		if err := representative.OrganizationNameValidator(v); err != nil {
+			return &ValidationError{Name: "organization_name", err: fmt.Errorf(`ent: validator failed for field "Representative.organization_name": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Phone(); ok {
+		if err := representative.PhoneValidator(v); err != nil {
+			return &ValidationError{Name: "phone", err: fmt.Errorf(`ent: validator failed for field "Representative.phone": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.EndReason(); ok {
+		if err := representative.EndReasonValidator(v); err != nil {
+			return &ValidationError{Name: "end_reason", err: fmt.Errorf(`ent: validator failed for field "Representative.end_reason": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.EndNote(); ok {
+		if err := representative.EndNoteValidator(v); err != nil {
+			return &ValidationError{Name: "end_note", err: fmt.Errorf(`ent: validator failed for field "Representative.end_note": %w`, err)}
+		}
+	}
 	if _u.mutation.PatientCleared() && len(_u.mutation.PatientIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Representative.patient"`)
 	}
@@ -181,11 +529,59 @@ func (_u *RepresentativeUpdate) sqlSave(ctx context.Context) (_node int, err err
 	if value, ok := _u.mutation.FullName(); ok {
 		_spec.SetField(representative.FieldFullName, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.Kind(); ok {
+		_spec.SetField(representative.FieldKind, field.TypeEnum, value)
+	}
+	if _u.mutation.KindCleared() {
+		_spec.ClearField(representative.FieldKind, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.PaperKind(); ok {
+		_spec.SetField(representative.FieldPaperKind, field.TypeEnum, value)
+	}
+	if _u.mutation.PaperKindCleared() {
+		_spec.ClearField(representative.FieldPaperKind, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.Relationship(); ok {
+		_spec.SetField(representative.FieldRelationship, field.TypeString, value)
+	}
+	if _u.mutation.RelationshipCleared() {
+		_spec.ClearField(representative.FieldRelationship, field.TypeString)
+	}
+	if value, ok := _u.mutation.OrganizationName(); ok {
+		_spec.SetField(representative.FieldOrganizationName, field.TypeString, value)
+	}
+	if _u.mutation.OrganizationNameCleared() {
+		_spec.ClearField(representative.FieldOrganizationName, field.TypeString)
+	}
+	if value, ok := _u.mutation.DateOfBirth(); ok {
+		_spec.SetField(representative.FieldDateOfBirth, field.TypeTime, value)
+	}
+	if _u.mutation.DateOfBirthCleared() {
+		_spec.ClearField(representative.FieldDateOfBirth, field.TypeTime)
+	}
+	if value, ok := _u.mutation.Phone(); ok {
+		_spec.SetField(representative.FieldPhone, field.TypeString, value)
+	}
+	if _u.mutation.PhoneCleared() {
+		_spec.ClearField(representative.FieldPhone, field.TypeString)
+	}
 	if value, ok := _u.mutation.EndedAt(); ok {
 		_spec.SetField(representative.FieldEndedAt, field.TypeTime, value)
 	}
 	if _u.mutation.EndedAtCleared() {
 		_spec.ClearField(representative.FieldEndedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.EndReason(); ok {
+		_spec.SetField(representative.FieldEndReason, field.TypeEnum, value)
+	}
+	if _u.mutation.EndReasonCleared() {
+		_spec.ClearField(representative.FieldEndReason, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.EndNote(); ok {
+		_spec.SetField(representative.FieldEndNote, field.TypeString, value)
+	}
+	if _u.mutation.EndNoteCleared() {
+		_spec.ClearField(representative.FieldEndNote, field.TypeString)
 	}
 	if _u.mutation.PatientCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -235,6 +631,122 @@ func (_u *RepresentativeUpdate) sqlSave(ctx context.Context) (_node int, err err
 			Inverse: false,
 			Table:   representative.AccountTable,
 			Columns: []string{representative.AccountColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.PaperFileCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   representative.PaperFileTable,
+			Columns: []string{representative.PaperFileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(upload.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.PaperFileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   representative.PaperFileTable,
+			Columns: []string{representative.PaperFileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(upload.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.IdentityFileCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   representative.IdentityFileTable,
+			Columns: []string{representative.IdentityFileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(upload.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.IdentityFileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   representative.IdentityFileTable,
+			Columns: []string{representative.IdentityFileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(upload.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CreatorCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   representative.CreatorTable,
+			Columns: []string{representative.CreatorColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CreatorIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   representative.CreatorTable,
+			Columns: []string{representative.CreatorColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.EnderCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   representative.EnderTable,
+			Columns: []string{representative.EnderColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.EnderIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   representative.EnderTable,
+			Columns: []string{representative.EnderColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
@@ -313,6 +825,186 @@ func (_u *RepresentativeUpdateOne) SetNillableFullName(v *string) *Representativ
 	return _u
 }
 
+// SetKind sets the "kind" field.
+func (_u *RepresentativeUpdateOne) SetKind(v representative.Kind) *RepresentativeUpdateOne {
+	_u.mutation.SetKind(v)
+	return _u
+}
+
+// SetNillableKind sets the "kind" field if the given value is not nil.
+func (_u *RepresentativeUpdateOne) SetNillableKind(v *representative.Kind) *RepresentativeUpdateOne {
+	if v != nil {
+		_u.SetKind(*v)
+	}
+	return _u
+}
+
+// ClearKind clears the value of the "kind" field.
+func (_u *RepresentativeUpdateOne) ClearKind() *RepresentativeUpdateOne {
+	_u.mutation.ClearKind()
+	return _u
+}
+
+// SetPaperKind sets the "paper_kind" field.
+func (_u *RepresentativeUpdateOne) SetPaperKind(v representative.PaperKind) *RepresentativeUpdateOne {
+	_u.mutation.SetPaperKind(v)
+	return _u
+}
+
+// SetNillablePaperKind sets the "paper_kind" field if the given value is not nil.
+func (_u *RepresentativeUpdateOne) SetNillablePaperKind(v *representative.PaperKind) *RepresentativeUpdateOne {
+	if v != nil {
+		_u.SetPaperKind(*v)
+	}
+	return _u
+}
+
+// ClearPaperKind clears the value of the "paper_kind" field.
+func (_u *RepresentativeUpdateOne) ClearPaperKind() *RepresentativeUpdateOne {
+	_u.mutation.ClearPaperKind()
+	return _u
+}
+
+// SetRelationship sets the "relationship" field.
+func (_u *RepresentativeUpdateOne) SetRelationship(v string) *RepresentativeUpdateOne {
+	_u.mutation.SetRelationship(v)
+	return _u
+}
+
+// SetNillableRelationship sets the "relationship" field if the given value is not nil.
+func (_u *RepresentativeUpdateOne) SetNillableRelationship(v *string) *RepresentativeUpdateOne {
+	if v != nil {
+		_u.SetRelationship(*v)
+	}
+	return _u
+}
+
+// ClearRelationship clears the value of the "relationship" field.
+func (_u *RepresentativeUpdateOne) ClearRelationship() *RepresentativeUpdateOne {
+	_u.mutation.ClearRelationship()
+	return _u
+}
+
+// SetOrganizationName sets the "organization_name" field.
+func (_u *RepresentativeUpdateOne) SetOrganizationName(v string) *RepresentativeUpdateOne {
+	_u.mutation.SetOrganizationName(v)
+	return _u
+}
+
+// SetNillableOrganizationName sets the "organization_name" field if the given value is not nil.
+func (_u *RepresentativeUpdateOne) SetNillableOrganizationName(v *string) *RepresentativeUpdateOne {
+	if v != nil {
+		_u.SetOrganizationName(*v)
+	}
+	return _u
+}
+
+// ClearOrganizationName clears the value of the "organization_name" field.
+func (_u *RepresentativeUpdateOne) ClearOrganizationName() *RepresentativeUpdateOne {
+	_u.mutation.ClearOrganizationName()
+	return _u
+}
+
+// SetDateOfBirth sets the "date_of_birth" field.
+func (_u *RepresentativeUpdateOne) SetDateOfBirth(v time.Time) *RepresentativeUpdateOne {
+	_u.mutation.SetDateOfBirth(v)
+	return _u
+}
+
+// SetNillableDateOfBirth sets the "date_of_birth" field if the given value is not nil.
+func (_u *RepresentativeUpdateOne) SetNillableDateOfBirth(v *time.Time) *RepresentativeUpdateOne {
+	if v != nil {
+		_u.SetDateOfBirth(*v)
+	}
+	return _u
+}
+
+// ClearDateOfBirth clears the value of the "date_of_birth" field.
+func (_u *RepresentativeUpdateOne) ClearDateOfBirth() *RepresentativeUpdateOne {
+	_u.mutation.ClearDateOfBirth()
+	return _u
+}
+
+// SetPhone sets the "phone" field.
+func (_u *RepresentativeUpdateOne) SetPhone(v string) *RepresentativeUpdateOne {
+	_u.mutation.SetPhone(v)
+	return _u
+}
+
+// SetNillablePhone sets the "phone" field if the given value is not nil.
+func (_u *RepresentativeUpdateOne) SetNillablePhone(v *string) *RepresentativeUpdateOne {
+	if v != nil {
+		_u.SetPhone(*v)
+	}
+	return _u
+}
+
+// ClearPhone clears the value of the "phone" field.
+func (_u *RepresentativeUpdateOne) ClearPhone() *RepresentativeUpdateOne {
+	_u.mutation.ClearPhone()
+	return _u
+}
+
+// SetPaperFileID sets the "paper_file_id" field.
+func (_u *RepresentativeUpdateOne) SetPaperFileID(v uuid.UUID) *RepresentativeUpdateOne {
+	_u.mutation.SetPaperFileID(v)
+	return _u
+}
+
+// SetNillablePaperFileID sets the "paper_file_id" field if the given value is not nil.
+func (_u *RepresentativeUpdateOne) SetNillablePaperFileID(v *uuid.UUID) *RepresentativeUpdateOne {
+	if v != nil {
+		_u.SetPaperFileID(*v)
+	}
+	return _u
+}
+
+// ClearPaperFileID clears the value of the "paper_file_id" field.
+func (_u *RepresentativeUpdateOne) ClearPaperFileID() *RepresentativeUpdateOne {
+	_u.mutation.ClearPaperFileID()
+	return _u
+}
+
+// SetIdentityFileID sets the "identity_file_id" field.
+func (_u *RepresentativeUpdateOne) SetIdentityFileID(v uuid.UUID) *RepresentativeUpdateOne {
+	_u.mutation.SetIdentityFileID(v)
+	return _u
+}
+
+// SetNillableIdentityFileID sets the "identity_file_id" field if the given value is not nil.
+func (_u *RepresentativeUpdateOne) SetNillableIdentityFileID(v *uuid.UUID) *RepresentativeUpdateOne {
+	if v != nil {
+		_u.SetIdentityFileID(*v)
+	}
+	return _u
+}
+
+// ClearIdentityFileID clears the value of the "identity_file_id" field.
+func (_u *RepresentativeUpdateOne) ClearIdentityFileID() *RepresentativeUpdateOne {
+	_u.mutation.ClearIdentityFileID()
+	return _u
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (_u *RepresentativeUpdateOne) SetCreatedBy(v int64) *RepresentativeUpdateOne {
+	_u.mutation.SetCreatedBy(v)
+	return _u
+}
+
+// SetNillableCreatedBy sets the "created_by" field if the given value is not nil.
+func (_u *RepresentativeUpdateOne) SetNillableCreatedBy(v *int64) *RepresentativeUpdateOne {
+	if v != nil {
+		_u.SetCreatedBy(*v)
+	}
+	return _u
+}
+
+// ClearCreatedBy clears the value of the "created_by" field.
+func (_u *RepresentativeUpdateOne) ClearCreatedBy() *RepresentativeUpdateOne {
+	_u.mutation.ClearCreatedBy()
+	return _u
+}
+
 // SetEndedAt sets the "ended_at" field.
 func (_u *RepresentativeUpdateOne) SetEndedAt(v time.Time) *RepresentativeUpdateOne {
 	_u.mutation.SetEndedAt(v)
@@ -333,6 +1025,66 @@ func (_u *RepresentativeUpdateOne) ClearEndedAt() *RepresentativeUpdateOne {
 	return _u
 }
 
+// SetEndedBy sets the "ended_by" field.
+func (_u *RepresentativeUpdateOne) SetEndedBy(v int64) *RepresentativeUpdateOne {
+	_u.mutation.SetEndedBy(v)
+	return _u
+}
+
+// SetNillableEndedBy sets the "ended_by" field if the given value is not nil.
+func (_u *RepresentativeUpdateOne) SetNillableEndedBy(v *int64) *RepresentativeUpdateOne {
+	if v != nil {
+		_u.SetEndedBy(*v)
+	}
+	return _u
+}
+
+// ClearEndedBy clears the value of the "ended_by" field.
+func (_u *RepresentativeUpdateOne) ClearEndedBy() *RepresentativeUpdateOne {
+	_u.mutation.ClearEndedBy()
+	return _u
+}
+
+// SetEndReason sets the "end_reason" field.
+func (_u *RepresentativeUpdateOne) SetEndReason(v representative.EndReason) *RepresentativeUpdateOne {
+	_u.mutation.SetEndReason(v)
+	return _u
+}
+
+// SetNillableEndReason sets the "end_reason" field if the given value is not nil.
+func (_u *RepresentativeUpdateOne) SetNillableEndReason(v *representative.EndReason) *RepresentativeUpdateOne {
+	if v != nil {
+		_u.SetEndReason(*v)
+	}
+	return _u
+}
+
+// ClearEndReason clears the value of the "end_reason" field.
+func (_u *RepresentativeUpdateOne) ClearEndReason() *RepresentativeUpdateOne {
+	_u.mutation.ClearEndReason()
+	return _u
+}
+
+// SetEndNote sets the "end_note" field.
+func (_u *RepresentativeUpdateOne) SetEndNote(v string) *RepresentativeUpdateOne {
+	_u.mutation.SetEndNote(v)
+	return _u
+}
+
+// SetNillableEndNote sets the "end_note" field if the given value is not nil.
+func (_u *RepresentativeUpdateOne) SetNillableEndNote(v *string) *RepresentativeUpdateOne {
+	if v != nil {
+		_u.SetEndNote(*v)
+	}
+	return _u
+}
+
+// ClearEndNote clears the value of the "end_note" field.
+func (_u *RepresentativeUpdateOne) ClearEndNote() *RepresentativeUpdateOne {
+	_u.mutation.ClearEndNote()
+	return _u
+}
+
 // SetPatient sets the "patient" edge to the Patient entity.
 func (_u *RepresentativeUpdateOne) SetPatient(v *Patient) *RepresentativeUpdateOne {
 	return _u.SetPatientID(v.ID)
@@ -341,6 +1093,54 @@ func (_u *RepresentativeUpdateOne) SetPatient(v *Patient) *RepresentativeUpdateO
 // SetAccount sets the "account" edge to the Account entity.
 func (_u *RepresentativeUpdateOne) SetAccount(v *Account) *RepresentativeUpdateOne {
 	return _u.SetAccountID(v.ID)
+}
+
+// SetPaperFile sets the "paper_file" edge to the Upload entity.
+func (_u *RepresentativeUpdateOne) SetPaperFile(v *Upload) *RepresentativeUpdateOne {
+	return _u.SetPaperFileID(v.ID)
+}
+
+// SetIdentityFile sets the "identity_file" edge to the Upload entity.
+func (_u *RepresentativeUpdateOne) SetIdentityFile(v *Upload) *RepresentativeUpdateOne {
+	return _u.SetIdentityFileID(v.ID)
+}
+
+// SetCreatorID sets the "creator" edge to the Account entity by ID.
+func (_u *RepresentativeUpdateOne) SetCreatorID(id int64) *RepresentativeUpdateOne {
+	_u.mutation.SetCreatorID(id)
+	return _u
+}
+
+// SetNillableCreatorID sets the "creator" edge to the Account entity by ID if the given value is not nil.
+func (_u *RepresentativeUpdateOne) SetNillableCreatorID(id *int64) *RepresentativeUpdateOne {
+	if id != nil {
+		_u = _u.SetCreatorID(*id)
+	}
+	return _u
+}
+
+// SetCreator sets the "creator" edge to the Account entity.
+func (_u *RepresentativeUpdateOne) SetCreator(v *Account) *RepresentativeUpdateOne {
+	return _u.SetCreatorID(v.ID)
+}
+
+// SetEnderID sets the "ender" edge to the Account entity by ID.
+func (_u *RepresentativeUpdateOne) SetEnderID(id int64) *RepresentativeUpdateOne {
+	_u.mutation.SetEnderID(id)
+	return _u
+}
+
+// SetNillableEnderID sets the "ender" edge to the Account entity by ID if the given value is not nil.
+func (_u *RepresentativeUpdateOne) SetNillableEnderID(id *int64) *RepresentativeUpdateOne {
+	if id != nil {
+		_u = _u.SetEnderID(*id)
+	}
+	return _u
+}
+
+// SetEnder sets the "ender" edge to the Account entity.
+func (_u *RepresentativeUpdateOne) SetEnder(v *Account) *RepresentativeUpdateOne {
+	return _u.SetEnderID(v.ID)
 }
 
 // Mutation returns the RepresentativeMutation object of the builder.
@@ -357,6 +1157,30 @@ func (_u *RepresentativeUpdateOne) ClearPatient() *RepresentativeUpdateOne {
 // ClearAccount clears the "account" edge to the Account entity.
 func (_u *RepresentativeUpdateOne) ClearAccount() *RepresentativeUpdateOne {
 	_u.mutation.ClearAccount()
+	return _u
+}
+
+// ClearPaperFile clears the "paper_file" edge to the Upload entity.
+func (_u *RepresentativeUpdateOne) ClearPaperFile() *RepresentativeUpdateOne {
+	_u.mutation.ClearPaperFile()
+	return _u
+}
+
+// ClearIdentityFile clears the "identity_file" edge to the Upload entity.
+func (_u *RepresentativeUpdateOne) ClearIdentityFile() *RepresentativeUpdateOne {
+	_u.mutation.ClearIdentityFile()
+	return _u
+}
+
+// ClearCreator clears the "creator" edge to the Account entity.
+func (_u *RepresentativeUpdateOne) ClearCreator() *RepresentativeUpdateOne {
+	_u.mutation.ClearCreator()
+	return _u
+}
+
+// ClearEnder clears the "ender" edge to the Account entity.
+func (_u *RepresentativeUpdateOne) ClearEnder() *RepresentativeUpdateOne {
+	_u.mutation.ClearEnder()
 	return _u
 }
 
@@ -407,6 +1231,41 @@ func (_u *RepresentativeUpdateOne) check() error {
 			return &ValidationError{Name: "full_name", err: fmt.Errorf(`ent: validator failed for field "Representative.full_name": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.Kind(); ok {
+		if err := representative.KindValidator(v); err != nil {
+			return &ValidationError{Name: "kind", err: fmt.Errorf(`ent: validator failed for field "Representative.kind": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.PaperKind(); ok {
+		if err := representative.PaperKindValidator(v); err != nil {
+			return &ValidationError{Name: "paper_kind", err: fmt.Errorf(`ent: validator failed for field "Representative.paper_kind": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Relationship(); ok {
+		if err := representative.RelationshipValidator(v); err != nil {
+			return &ValidationError{Name: "relationship", err: fmt.Errorf(`ent: validator failed for field "Representative.relationship": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.OrganizationName(); ok {
+		if err := representative.OrganizationNameValidator(v); err != nil {
+			return &ValidationError{Name: "organization_name", err: fmt.Errorf(`ent: validator failed for field "Representative.organization_name": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Phone(); ok {
+		if err := representative.PhoneValidator(v); err != nil {
+			return &ValidationError{Name: "phone", err: fmt.Errorf(`ent: validator failed for field "Representative.phone": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.EndReason(); ok {
+		if err := representative.EndReasonValidator(v); err != nil {
+			return &ValidationError{Name: "end_reason", err: fmt.Errorf(`ent: validator failed for field "Representative.end_reason": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.EndNote(); ok {
+		if err := representative.EndNoteValidator(v); err != nil {
+			return &ValidationError{Name: "end_note", err: fmt.Errorf(`ent: validator failed for field "Representative.end_note": %w`, err)}
+		}
+	}
 	if _u.mutation.PatientCleared() && len(_u.mutation.PatientIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Representative.patient"`)
 	}
@@ -445,11 +1304,59 @@ func (_u *RepresentativeUpdateOne) sqlSave(ctx context.Context) (_node *Represen
 	if value, ok := _u.mutation.FullName(); ok {
 		_spec.SetField(representative.FieldFullName, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.Kind(); ok {
+		_spec.SetField(representative.FieldKind, field.TypeEnum, value)
+	}
+	if _u.mutation.KindCleared() {
+		_spec.ClearField(representative.FieldKind, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.PaperKind(); ok {
+		_spec.SetField(representative.FieldPaperKind, field.TypeEnum, value)
+	}
+	if _u.mutation.PaperKindCleared() {
+		_spec.ClearField(representative.FieldPaperKind, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.Relationship(); ok {
+		_spec.SetField(representative.FieldRelationship, field.TypeString, value)
+	}
+	if _u.mutation.RelationshipCleared() {
+		_spec.ClearField(representative.FieldRelationship, field.TypeString)
+	}
+	if value, ok := _u.mutation.OrganizationName(); ok {
+		_spec.SetField(representative.FieldOrganizationName, field.TypeString, value)
+	}
+	if _u.mutation.OrganizationNameCleared() {
+		_spec.ClearField(representative.FieldOrganizationName, field.TypeString)
+	}
+	if value, ok := _u.mutation.DateOfBirth(); ok {
+		_spec.SetField(representative.FieldDateOfBirth, field.TypeTime, value)
+	}
+	if _u.mutation.DateOfBirthCleared() {
+		_spec.ClearField(representative.FieldDateOfBirth, field.TypeTime)
+	}
+	if value, ok := _u.mutation.Phone(); ok {
+		_spec.SetField(representative.FieldPhone, field.TypeString, value)
+	}
+	if _u.mutation.PhoneCleared() {
+		_spec.ClearField(representative.FieldPhone, field.TypeString)
+	}
 	if value, ok := _u.mutation.EndedAt(); ok {
 		_spec.SetField(representative.FieldEndedAt, field.TypeTime, value)
 	}
 	if _u.mutation.EndedAtCleared() {
 		_spec.ClearField(representative.FieldEndedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.EndReason(); ok {
+		_spec.SetField(representative.FieldEndReason, field.TypeEnum, value)
+	}
+	if _u.mutation.EndReasonCleared() {
+		_spec.ClearField(representative.FieldEndReason, field.TypeEnum)
+	}
+	if value, ok := _u.mutation.EndNote(); ok {
+		_spec.SetField(representative.FieldEndNote, field.TypeString, value)
+	}
+	if _u.mutation.EndNoteCleared() {
+		_spec.ClearField(representative.FieldEndNote, field.TypeString)
 	}
 	if _u.mutation.PatientCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -499,6 +1406,122 @@ func (_u *RepresentativeUpdateOne) sqlSave(ctx context.Context) (_node *Represen
 			Inverse: false,
 			Table:   representative.AccountTable,
 			Columns: []string{representative.AccountColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.PaperFileCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   representative.PaperFileTable,
+			Columns: []string{representative.PaperFileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(upload.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.PaperFileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   representative.PaperFileTable,
+			Columns: []string{representative.PaperFileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(upload.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.IdentityFileCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   representative.IdentityFileTable,
+			Columns: []string{representative.IdentityFileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(upload.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.IdentityFileIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   representative.IdentityFileTable,
+			Columns: []string{representative.IdentityFileColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(upload.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.CreatorCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   representative.CreatorTable,
+			Columns: []string{representative.CreatorColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.CreatorIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   representative.CreatorTable,
+			Columns: []string{representative.CreatorColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.EnderCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   representative.EnderTable,
+			Columns: []string{representative.EnderColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.EnderIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   representative.EnderTable,
+			Columns: []string{representative.EnderColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),

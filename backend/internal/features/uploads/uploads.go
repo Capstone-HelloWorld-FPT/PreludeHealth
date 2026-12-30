@@ -15,6 +15,7 @@ import (
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/clinicalrecord"
+	"preludehealth/backend/ent/representative"
 	"preludehealth/backend/ent/treatmentconsent"
 	"preludehealth/backend/ent/upload"
 	"preludehealth/backend/internal/platform/audit"
@@ -41,6 +42,16 @@ func (f *Feature) Register(mux *http.ServeMux, authenticator *authn.Authenticato
 	storeDischargePaper := f.store(upload.KindDischargePaper, rbac.VisitsManage)
 	mux.HandleFunc("POST /api/discharge-paper-files", authenticator.Handler(storeDischargePaper))
 	mux.HandleFunc("GET /api/examinations/{id}/discharge-paper", authenticator.Handler(f.showDischargePaper))
+	storeRepresentativePaper := f.store(upload.KindRepresentativePaper, rbac.PatientsUpdate)
+	mux.HandleFunc("POST /api/representative-paper-files", authenticator.Handler(storeRepresentativePaper))
+	storeIdentityPaper := f.store(upload.KindIdentityPaper, rbac.PatientsUpdate)
+	mux.HandleFunc("POST /api/identity-paper-files", authenticator.Handler(storeIdentityPaper))
+	storeAdvanceWish := f.store(upload.KindAdvanceWish, rbac.TreatmentConsentsDecide)
+	mux.HandleFunc("POST /api/advance-wish-files", authenticator.Handler(storeAdvanceWish))
+	showPaper := f.showRepresentativeFile(func(r *ent.Representative) *uuid.UUID { return r.PaperFileID })
+	mux.HandleFunc("GET /api/representatives/{id}/paper", authenticator.Handler(showPaper))
+	showIdentity := f.showRepresentativeFile(func(r *ent.Representative) *uuid.UUID { return r.IdentityFileID })
+	mux.HandleFunc("GET /api/representatives/{id}/identity", authenticator.Handler(showIdentity))
 }
 
 // Files is care.Files on the uploads table.
@@ -59,9 +70,13 @@ func (Files) IsUsable(ctx context.Context, db *ent.Client, id uuid.UUID, kind st
 		return false, err
 	}
 	isUsed := false
-	if file.Kind == upload.KindDischargePaper {
+	switch file.Kind {
+	case upload.KindDischargePaper:
 		isUsed, err = db.ClinicalRecord.Query().Where(clinicalrecord.DischargePaperFileIDEQ(id)).Exist(ctx)
-	} else {
+	case upload.KindRepresentativePaper, upload.KindIdentityPaper:
+		isUsed, err = db.Representative.Query().
+			Where(representative.Or(representative.PaperFileIDEQ(id), representative.IdentityFileIDEQ(id))).Exist(ctx)
+	default:
 		// One signature proves one decision.
 		isUsed, err = db.TreatmentConsent.Query().Where(treatmentconsent.EvidenceFileIDEQ(id)).Exist(ctx)
 	}
