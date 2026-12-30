@@ -19,12 +19,11 @@ type AnswererDTO struct {
 }
 
 type HandlingDTO struct {
-	Answerers         []AnswererDTO `json:"answerers" doc:"Who may answer it now. Empty once answered, or when only a letter can"`
-	MainDoctor        *string       `json:"main_doctor" doc:"The patient's main doctor, for a clinical complaint"`
-	IsPatientSender   bool          `json:"is_patient_sender"`
-	IsPhoneFromRecord bool          `json:"is_phone_from_record" doc:"The sender's phone comes from the clinic's records"`
-	CanOpenRecord     bool          `json:"can_open_record" doc:"Whether the caller may open the patient's record"`
-	RecordedBy        *string       `json:"recorded_by" doc:"Who recorded it at the desk or by phone"`
+	Answerers       []AnswererDTO `json:"answerers" doc:"Who may answer it now. Empty once answered, or when only a letter can"`
+	MainDoctor      *string       `json:"main_doctor" doc:"The patient's main doctor, for a clinical complaint"`
+	IsPatientSender bool          `json:"is_patient_sender"`
+	CanOpenRecord   bool          `json:"can_open_record" doc:"Whether the caller may open the patient's record"`
+	RecordedBy      *string       `json:"recorded_by" doc:"Who recorded it at the desk or by phone"`
 }
 
 func (f *Feature) describeForHandler(
@@ -54,7 +53,6 @@ func (f *Feature) describeForHandler(
 		if details.SenderPhone, err = f.recordedPhone(ctx, filed.SenderAccountID); err != nil {
 			return err
 		}
-		handling.IsPhoneFromRecord = details.SenderPhone != nil
 	}
 	if about == nil {
 		return nil

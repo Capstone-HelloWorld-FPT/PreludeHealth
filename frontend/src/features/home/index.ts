@@ -14,6 +14,7 @@ export {
   formatShortDay,
   formatTime,
   mondayOf,
+  nameWithAge,
   timeLeft,
   toInstant,
 } from "./clinic-time"

@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router"
 
-import { DialogSection, Fact, ageOf } from "@/features/home"
+import { DialogSection, Fact, nameWithAge } from "@/features/home"
 import type { Complaint } from "@/features/home"
 
 import { ComplaintHistory } from "./complaint-history"
@@ -10,10 +10,18 @@ type Details = NonNullable<Complaint["details"]>
 
 export function ComplaintDetails({ complaint }: { complaint: Complaint }) {
   const details = complaint.details!
+  const isAboutSomebodyElse =
+    details.patient && !details.handling?.is_patient_sender
 
   return (
     <>
-      <DialogSection title="Người gửi và người bệnh">
+      <DialogSection
+        title={
+          isAboutSomebodyElse
+            ? "Người gửi và người bệnh"
+            : "Người gửi khiếu nại"
+        }
+      >
         <People category={complaint.category} details={details} />
       </DialogSection>
       <DialogSection title="Nội dung khiếu nại">
@@ -36,11 +44,6 @@ export function ComplaintDetails({ complaint }: { complaint: Complaint }) {
   )
 }
 
-function patientText(patient: NonNullable<Details["patient"]>, name: string) {
-  const born = patient.date_of_birth
-  return born ? `${name}, ${ageOf(born)} tuổi` : `${name}, chưa ghi ngày sinh`
-}
-
 function People({
   category,
   details,
@@ -48,23 +51,22 @@ function People({
   category: Complaint["category"]
   details: Details
 }) {
-  const { patient, handling, sender_phone: phone } = details
-  const source = handling?.is_phone_from_record
-    ? " (theo hồ sơ ở phòng khám)"
-    : ""
+  const { patient, handling, sender_name: sender } = details
+  const isSender = handling?.is_patient_sender
 
   return (
     <dl className="grid gap-3 sm:grid-cols-2">
-      <Fact label="Người gửi khiếu nại">{details.sender_name}</Fact>
-      <Fact label="Số điện thoại người gửi">
-        {phone ? `${phone}${source}` : "Chưa ghi số điện thoại"}
+      <Fact label="Người gửi khiếu nại">
+        {patient && isSender
+          ? nameWithAge(`${sender} (người bệnh)`, patient.date_of_birth)
+          : sender}
       </Fact>
-      {patient && (
+      <Fact label="Số điện thoại người gửi">
+        {details.sender_phone ?? "Chưa ghi số điện thoại"}
+      </Fact>
+      {patient && !isSender && (
         <Fact label="Người bệnh">
-          {patientText(
-            patient,
-            handling?.is_patient_sender ? "Chính người gửi" : patient.full_name
-          )}
+          {nameWithAge(patient.full_name, patient.date_of_birth)}
         </Fact>
       )}
       {patient && handling && category === "clinical" && (

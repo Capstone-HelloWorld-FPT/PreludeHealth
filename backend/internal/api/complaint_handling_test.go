@@ -17,7 +17,6 @@ func TestAHandlerSeesWhoMayAnswerAndWhoItIsAbout(t *testing.T) {
 	shown := d.get(d.head, complaintPath(id, "")).want(200).
 		is("complaint.details.patient.id", p.patient.ID).
 		is("complaint.details.sender_phone", "0900000222").
-		is("complaint.details.handling.is_phone_from_record", true).
 		is("complaint.details.handling.is_patient_sender", true).
 		is("complaint.details.handling.main_doctor", "Lan Phạm").
 		is("complaint.details.handling.answerers.0.name", "Khánh Phạm").
@@ -42,7 +41,6 @@ func TestARecordedComplaintNamesWhoWroteItDownAndGuessesNoPatient(t *testing.T) 
 
 	d.get(d.admin, complaintPath(id, "")).want(200).
 		is("complaint.details.sender_phone", complaintPhone).
-		is("complaint.details.handling.is_phone_from_record", false).
 		is("complaint.details.handling.recorded_by", "Mai Phạm").
 		is("complaint.details.handling.main_doctor", nil).
 		is("complaint.details.handling.answerers.0.name", "Quỳnh Phạm").

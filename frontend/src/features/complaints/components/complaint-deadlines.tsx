@@ -46,7 +46,7 @@ function Answerers({ complaint }: { complaint: Complaint }) {
 
   return (
     <div className="sm:col-span-2">
-      <Fact label="Ai trả lời được lúc này">
+      <Fact label="Người trả lời khiếu nại">
         {staff
           ? `${role}: ${staff}`
           : `${role}: chưa có ai được giao quyền trả lời`}

@@ -112,7 +112,6 @@ it("shows the handler who may answer, who it is about and what happened", async 
         ],
         main_doctor: "Main Doctor",
         is_patient_sender: false,
-        is_phone_from_record: false,
         can_open_record: true,
         recorded_by: "Front Desk Writer",
       },
@@ -127,6 +126,9 @@ it("shows the handler who may answer, who it is about and what happened", async 
   expect(within(dialog).getByText(/còn \d+ ngày/)).toBeInTheDocument()
   expect(
     within(dialog).getByText(/Child Patient, \d+ tuổi/)
+  ).toBeInTheDocument()
+  expect(
+    within(dialog).getByText("Người trả lời khiếu nại")
   ).toBeInTheDocument()
   expect(within(dialog).getByText("Main Doctor")).toBeInTheDocument()
   expect(
@@ -170,6 +172,38 @@ it("goes back from a step to the complaint without sending anything", async () =
     within(dialog).getByRole("button", { name: "Trả lời khiếu nại" })
   ).toBeInTheDocument()
   expect(api.requests.every(({ route }) => route.startsWith("GET"))).toBe(true)
+})
+
+it("names a sender who is the patient once, with who they are", async () => {
+  open("complaints.clinical.answer", {
+    ...reduced,
+    actions: ["answer"],
+    details: {
+      ...details,
+      patient: { id: "p", full_name: "Some Sender", date_of_birth: null },
+      handling: {
+        answerers: [],
+        main_doctor: null,
+        is_patient_sender: true,
+        can_open_record: false,
+        recorded_by: null,
+      },
+    },
+  })
+
+  const dialog = await openFirst()
+  expect(
+    await within(dialog).findByText(
+      "Some Sender (người bệnh), chưa ghi ngày sinh"
+    )
+  ).toBeInTheDocument()
+  expect(within(dialog).queryByText("Người bệnh")).not.toBeInTheDocument()
+  expect(within(dialog).getByText(details.sender_phone!)).toBeInTheDocument()
+  expect(
+    within(dialog).getByRole("region", { name: "Nội dung cửa sổ" })
+  ).not.toContainElement(
+    within(dialog).getByRole("button", { name: "Trả lời khiếu nại" })
+  )
 })
 
 it("lets only the reception record a complaint", async () => {

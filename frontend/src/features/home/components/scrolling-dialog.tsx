@@ -15,12 +15,14 @@ export function ScrollingDialog({
   description,
   onBack,
   onClose,
+  footer,
   children,
 }: {
   title: string
   description?: ReactNode
   onBack?: () => void
   onClose: () => void
+  footer?: ReactNode
   children: ReactNode
 }) {
   return (
@@ -39,6 +41,7 @@ export function ScrollingDialog({
         >
           {children}
         </div>
+        {footer}
       </DialogContent>
     </Dialog>
   )

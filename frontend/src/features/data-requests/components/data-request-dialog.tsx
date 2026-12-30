@@ -41,6 +41,7 @@ export function DataRequestDialog({
   const query = useQuery(dataRequestQueries.loggedDetail(id))
   const [action, setAction] = useState<DataRequestAction | null>(null)
   const back = () => setAction(null)
+  const actions = (!action && query.data?.actions) || []
 
   return (
     <ScrollingDialog
@@ -51,15 +52,25 @@ export function DataRequestDialog({
       }
       onBack={action ? back : undefined}
       onClose={onClose}
+      footer={
+        actions.length > 0 && (
+          <DialogFooter className="flex-row flex-wrap justify-end">
+            {actions.map((it) => (
+              <Button
+                key={it}
+                variant={it === "answer" ? "default" : "outline"}
+                onClick={() => setAction(it)}
+              >
+                {actionLabels[it]}
+              </Button>
+            ))}
+          </DialogFooter>
+        )
+      }
     >
       <Loaded query={query}>
         {(request) => (
-          <OpenedRequest
-            request={request}
-            action={action}
-            onAction={setAction}
-            onDone={onClose}
-          />
+          <OpenedRequest request={request} action={action} onDone={onClose} />
         )}
       </Loaded>
     </ScrollingDialog>
@@ -69,15 +80,13 @@ export function DataRequestDialog({
 function OpenedRequest({
   request,
   action,
-  onAction,
   onDone,
 }: {
   request: DataRequest
   action: DataRequestAction | null
-  onAction: (action: DataRequestAction) => void
   onDone: () => void
 }) {
-  const { details, actions, extended_due_on } = request
+  const { details, extended_due_on } = request
 
   return (
     <>
@@ -91,7 +100,9 @@ function OpenedRequest({
         <Fact label="Yêu cầu về phần dữ liệu">
           {dataRequestAboutLabels[request.about]}
         </Fact>
-        <Fact label="Người xử lý">{handlerLabels[request.handler]}</Fact>
+        <Fact label="Người xử lý yêu cầu">
+          {handlerLabels[request.handler]}
+        </Fact>
         <Fact label="Nhận qua">
           {request.channel === "app" ? "Trong ứng dụng" : "Tại quầy"}
         </Fact>
@@ -112,22 +123,8 @@ function OpenedRequest({
           Chỉ người xử lý xem được nội dung.
         </p>
       )}
-      {action ? (
+      {action && (
         <ActionForm action={action} request={request} onDone={onDone} />
-      ) : (
-        actions.length > 0 && (
-          <DialogFooter className="flex-wrap">
-            {actions.map((it) => (
-              <Button
-                key={it}
-                variant={it === "answer" ? "default" : "outline"}
-                onClick={() => onAction(it)}
-              >
-                {actionLabels[it]}
-              </Button>
-            ))}
-          </DialogFooter>
-        )
       )}
     </>
   )

@@ -209,7 +209,9 @@ it("shows only the deadlines of a request that somebody else handles", async () 
   expect(
     await within(dialog).findByText("Chỉ người xử lý xem được nội dung.")
   ).toBeInTheDocument()
-  expect(within(dialog).queryByText("Người yêu cầu")).not.toBeInTheDocument()
+  expect(
+    within(dialog).queryByText("Người gửi yêu cầu")
+  ).not.toBeInTheDocument()
   expect(
     within(dialog).queryByRole("button", { name: "Trả lời yêu cầu" })
   ).not.toBeInTheDocument()
@@ -222,6 +224,9 @@ it("shows what an erasure keeps, and never calls it done in full", async () => {
   )
 
   const dialog = await openFirst()
+  expect(
+    await within(dialog).findByText("Some Requester (người bệnh)")
+  ).toBeInTheDocument()
   await userEvent.click(
     await within(dialog).findByRole("button", { name: "Trả lời yêu cầu" })
   )

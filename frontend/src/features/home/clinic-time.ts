@@ -121,6 +121,11 @@ export function ageOf(birthDate: string) {
   return today.slice(5) < birthDate.slice(5) ? years - 1 : years
 }
 
+export const nameWithAge = (name: string, birthDate: string | null) =>
+  birthDate
+    ? `${name}, ${ageOf(birthDate)} tuổi`
+    : `${name}, chưa ghi ngày sinh`
+
 export function timeLeft(day: string) {
   const days = (Date.parse(day) - Date.parse(clinicToday())) / 86_400_000
   if (days > 0) return `còn ${days} ngày`

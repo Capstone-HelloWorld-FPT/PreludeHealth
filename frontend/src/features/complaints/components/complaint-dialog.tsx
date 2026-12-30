@@ -35,6 +35,7 @@ export function ComplaintDialog({
   const query = useQuery(complaintQueries.detail(id))
   const [action, setAction] = useState<ComplaintAction | null>(null)
   const back = () => setAction(null)
+  const offered = !action && query.data?.actions.length ? query.data : null
 
   return (
     <ScrollingDialog
@@ -45,13 +46,29 @@ export function ComplaintDialog({
       }
       onBack={action ? back : undefined}
       onClose={onClose}
+      footer={
+        offered && (
+          <DialogFooter className="flex-row flex-wrap justify-end">
+            {offered.actions.map((it) => (
+              <Button
+                key={it}
+                variant={it === "answer" ? "default" : "outline"}
+                onClick={() => setAction(it)}
+              >
+                {it === "answer" && offered.needs_paper_answer
+                  ? "Ghi đã gửi thư"
+                  : actionLabels[it]}
+              </Button>
+            ))}
+          </DialogFooter>
+        )
+      }
     >
       <Loaded query={query}>
         {(complaint) => (
           <OpenedComplaint
             complaint={complaint}
             action={action}
-            onAction={setAction}
             onDone={onClose}
           />
         )}
@@ -63,15 +80,13 @@ export function ComplaintDialog({
 function OpenedComplaint({
   complaint,
   action,
-  onAction,
   onDone,
 }: {
   complaint: Complaint
   action: ComplaintAction | null
-  onAction: (action: ComplaintAction) => void
   onDone: () => void
 }) {
-  const { details, actions } = complaint
+  const { details } = complaint
 
   return (
     <>
@@ -92,24 +107,8 @@ function OpenedComplaint({
           </AlertDescription>
         </Alert>
       )}
-      {action ? (
+      {action && (
         <ActionForm action={action} complaint={complaint} onDone={onDone} />
-      ) : (
-        actions.length > 0 && (
-          <DialogFooter>
-            {actions.map((it) => (
-              <Button
-                key={it}
-                variant={it === "answer" ? "default" : "outline"}
-                onClick={() => onAction(it)}
-              >
-                {it === "answer" && complaint.needs_paper_answer
-                  ? "Ghi đã gửi thư"
-                  : actionLabels[it]}
-              </Button>
-            ))}
-          </DialogFooter>
-        )
       )}
     </>
   )

@@ -1,4 +1,4 @@
-import { Fact, formatMoment, toldViaLabels } from "@/features/home"
+import { Fact, formatMoment, nameWithAge, toldViaLabels } from "@/features/home"
 import type { DataRequest, DataRequestOutcome, ToldVia } from "@/features/home"
 
 import { KeptParts } from "./kept-parts"
@@ -26,15 +26,23 @@ export function DataRequestDetails({
   details: NonNullable<DataRequest["details"]>
 }) {
   const { patient, account, outcome } = details
+  const isPatient = details.requester_kind === "patient"
+  const kind = requesterLabels[details.requester_kind].toLowerCase()
+  const requester = `${details.requester_name} (${kind})`
 
   return (
     <>
       <dl className="grid grid-cols-2 gap-3">
-        <Fact label="Người yêu cầu">
-          {details.requester_name},{" "}
-          {requesterLabels[details.requester_kind].toLowerCase()}
+        <Fact label="Người gửi yêu cầu">
+          {patient && isPatient
+            ? nameWithAge(requester, patient.date_of_birth)
+            : requester}
         </Fact>
-        {patient && <Fact label="Người bệnh">{patient.full_name}</Fact>}
+        {patient && !isPatient && (
+          <Fact label="Người bệnh">
+            {nameWithAge(patient.full_name, patient.date_of_birth)}
+          </Fact>
+        )}
         {account && <Fact label="Tài khoản">{account.full_name}</Fact>}
         <div className="col-span-2">
           <Fact label="Nội dung yêu cầu">{details.content}</Fact>
