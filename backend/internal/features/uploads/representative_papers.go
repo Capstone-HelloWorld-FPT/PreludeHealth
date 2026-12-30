@@ -36,6 +36,11 @@ func (f *Feature) showRepresentativeFile(fileOf func(*ent.Representative) *uuid.
 			fail(w, r, err)
 			return
 		}
-		f.send(w, r, fileOf(row))
+		fileID := fileOf(row)
+		if fileID == nil {
+			authn.WriteProblem(w, http.StatusNotFound, "Không tìm thấy.")
+			return
+		}
+		f.sendFile(w, r, *fileID)
 	}
 }

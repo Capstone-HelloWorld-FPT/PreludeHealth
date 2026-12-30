@@ -7,6 +7,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"preludehealth/backend/ent"
+	"preludehealth/backend/ent/headdelegation"
 	"preludehealth/backend/ent/permissionnode"
 	"preludehealth/backend/internal/platform/audit"
 	"preludehealth/backend/internal/platform/authn"
@@ -118,6 +119,14 @@ func (f *Feature) destroy(ctx context.Context, in *PathInput) (*struct{}, error)
 	}
 	if err := f.Checker.RequireMayChangeRole(ctx, p.Account, r.ID); err != nil {
 		return nil, ChangeError(ctx, err, "Không tìm thấy vai trò.", "Không xóa được vai trò. Hãy thử lại.")
+	}
+	// Who stood in for the department head, and on which document, has to stay on record.
+	wasLent, err := f.DB.HeadDelegation.Query().Where(headdelegation.RoleIDEQ(r.ID)).Exist(ctx)
+	if err != nil {
+		return nil, huma.Error500InternalServerError("Không xóa được vai trò. Hãy thử lại.")
+	}
+	if wasLent {
+		return nil, huma.Error409Conflict("Vai trò này từng được ủy quyền nên phải giữ lại. Hãy gỡ các quyền của nó thay vì xóa.")
 	}
 	err = db.WithTx(ctx, f.DB, func(tx *ent.Tx) error {
 		// The database removes its links and assignments, but nodes only name their subject...

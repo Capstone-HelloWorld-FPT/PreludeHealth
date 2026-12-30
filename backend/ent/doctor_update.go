@@ -9,6 +9,7 @@ import (
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/doctor"
 	"preludehealth/backend/ent/predicate"
+	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -60,6 +61,46 @@ func (_u *DoctorUpdate) SetNillableMaxPatients(v *int) *DoctorUpdate {
 // AddMaxPatients adds value to the "max_patients" field.
 func (_u *DoctorUpdate) AddMaxPatients(v int) *DoctorUpdate {
 	_u.mutation.AddMaxPatients(v)
+	return _u
+}
+
+// SetPractisingSince sets the "practising_since" field.
+func (_u *DoctorUpdate) SetPractisingSince(v time.Time) *DoctorUpdate {
+	_u.mutation.SetPractisingSince(v)
+	return _u
+}
+
+// SetNillablePractisingSince sets the "practising_since" field if the given value is not nil.
+func (_u *DoctorUpdate) SetNillablePractisingSince(v *time.Time) *DoctorUpdate {
+	if v != nil {
+		_u.SetPractisingSince(*v)
+	}
+	return _u
+}
+
+// ClearPractisingSince clears the value of the "practising_since" field.
+func (_u *DoctorUpdate) ClearPractisingSince() *DoctorUpdate {
+	_u.mutation.ClearPractisingSince()
+	return _u
+}
+
+// SetLicenseExpiresOn sets the "license_expires_on" field.
+func (_u *DoctorUpdate) SetLicenseExpiresOn(v time.Time) *DoctorUpdate {
+	_u.mutation.SetLicenseExpiresOn(v)
+	return _u
+}
+
+// SetNillableLicenseExpiresOn sets the "license_expires_on" field if the given value is not nil.
+func (_u *DoctorUpdate) SetNillableLicenseExpiresOn(v *time.Time) *DoctorUpdate {
+	if v != nil {
+		_u.SetLicenseExpiresOn(*v)
+	}
+	return _u
+}
+
+// ClearLicenseExpiresOn clears the value of the "license_expires_on" field.
+func (_u *DoctorUpdate) ClearLicenseExpiresOn() *DoctorUpdate {
+	_u.mutation.ClearLicenseExpiresOn()
 	return _u
 }
 
@@ -136,6 +177,18 @@ func (_u *DoctorUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedMaxPatients(); ok {
 		_spec.AddField(doctor.FieldMaxPatients, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.PractisingSince(); ok {
+		_spec.SetField(doctor.FieldPractisingSince, field.TypeTime, value)
+	}
+	if _u.mutation.PractisingSinceCleared() {
+		_spec.ClearField(doctor.FieldPractisingSince, field.TypeTime)
+	}
+	if value, ok := _u.mutation.LicenseExpiresOn(); ok {
+		_spec.SetField(doctor.FieldLicenseExpiresOn, field.TypeTime, value)
+	}
+	if _u.mutation.LicenseExpiresOnCleared() {
+		_spec.ClearField(doctor.FieldLicenseExpiresOn, field.TypeTime)
 	}
 	if _u.mutation.AccountCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -218,6 +271,46 @@ func (_u *DoctorUpdateOne) SetNillableMaxPatients(v *int) *DoctorUpdateOne {
 // AddMaxPatients adds value to the "max_patients" field.
 func (_u *DoctorUpdateOne) AddMaxPatients(v int) *DoctorUpdateOne {
 	_u.mutation.AddMaxPatients(v)
+	return _u
+}
+
+// SetPractisingSince sets the "practising_since" field.
+func (_u *DoctorUpdateOne) SetPractisingSince(v time.Time) *DoctorUpdateOne {
+	_u.mutation.SetPractisingSince(v)
+	return _u
+}
+
+// SetNillablePractisingSince sets the "practising_since" field if the given value is not nil.
+func (_u *DoctorUpdateOne) SetNillablePractisingSince(v *time.Time) *DoctorUpdateOne {
+	if v != nil {
+		_u.SetPractisingSince(*v)
+	}
+	return _u
+}
+
+// ClearPractisingSince clears the value of the "practising_since" field.
+func (_u *DoctorUpdateOne) ClearPractisingSince() *DoctorUpdateOne {
+	_u.mutation.ClearPractisingSince()
+	return _u
+}
+
+// SetLicenseExpiresOn sets the "license_expires_on" field.
+func (_u *DoctorUpdateOne) SetLicenseExpiresOn(v time.Time) *DoctorUpdateOne {
+	_u.mutation.SetLicenseExpiresOn(v)
+	return _u
+}
+
+// SetNillableLicenseExpiresOn sets the "license_expires_on" field if the given value is not nil.
+func (_u *DoctorUpdateOne) SetNillableLicenseExpiresOn(v *time.Time) *DoctorUpdateOne {
+	if v != nil {
+		_u.SetLicenseExpiresOn(*v)
+	}
+	return _u
+}
+
+// ClearLicenseExpiresOn clears the value of the "license_expires_on" field.
+func (_u *DoctorUpdateOne) ClearLicenseExpiresOn() *DoctorUpdateOne {
+	_u.mutation.ClearLicenseExpiresOn()
 	return _u
 }
 
@@ -324,6 +417,18 @@ func (_u *DoctorUpdateOne) sqlSave(ctx context.Context) (_node *Doctor, err erro
 	}
 	if value, ok := _u.mutation.AddedMaxPatients(); ok {
 		_spec.AddField(doctor.FieldMaxPatients, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.PractisingSince(); ok {
+		_spec.SetField(doctor.FieldPractisingSince, field.TypeTime, value)
+	}
+	if _u.mutation.PractisingSinceCleared() {
+		_spec.ClearField(doctor.FieldPractisingSince, field.TypeTime)
+	}
+	if value, ok := _u.mutation.LicenseExpiresOn(); ok {
+		_spec.SetField(doctor.FieldLicenseExpiresOn, field.TypeTime, value)
+	}
+	if _u.mutation.LicenseExpiresOnCleared() {
+		_spec.ClearField(doctor.FieldLicenseExpiresOn, field.TypeTime)
 	}
 	if _u.mutation.AccountCleared() {
 		edge := &sqlgraph.EdgeSpec{

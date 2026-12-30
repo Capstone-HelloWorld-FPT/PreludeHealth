@@ -13,6 +13,7 @@ type PendingLogEntry struct {
 func (PendingLogEntry) Fields() []ent.Field {
 	return []ent.Field{
 		field.Int64("account_id").Optional().Nillable(),
+		field.Int64("acting_for_id").Optional().Nillable(),
 		field.String("actor_role").Optional().Nillable().MaxLen(30),
 		field.UUID("patient_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("episode_id", uuid.UUID{}).Optional().Nillable(),

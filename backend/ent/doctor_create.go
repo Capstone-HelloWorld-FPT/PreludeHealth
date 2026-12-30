@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/doctor"
+	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
@@ -38,6 +39,34 @@ func (_c *DoctorCreate) SetMaxPatients(v int) *DoctorCreate {
 func (_c *DoctorCreate) SetNillableMaxPatients(v *int) *DoctorCreate {
 	if v != nil {
 		_c.SetMaxPatients(*v)
+	}
+	return _c
+}
+
+// SetPractisingSince sets the "practising_since" field.
+func (_c *DoctorCreate) SetPractisingSince(v time.Time) *DoctorCreate {
+	_c.mutation.SetPractisingSince(v)
+	return _c
+}
+
+// SetNillablePractisingSince sets the "practising_since" field if the given value is not nil.
+func (_c *DoctorCreate) SetNillablePractisingSince(v *time.Time) *DoctorCreate {
+	if v != nil {
+		_c.SetPractisingSince(*v)
+	}
+	return _c
+}
+
+// SetLicenseExpiresOn sets the "license_expires_on" field.
+func (_c *DoctorCreate) SetLicenseExpiresOn(v time.Time) *DoctorCreate {
+	_c.mutation.SetLicenseExpiresOn(v)
+	return _c
+}
+
+// SetNillableLicenseExpiresOn sets the "license_expires_on" field if the given value is not nil.
+func (_c *DoctorCreate) SetNillableLicenseExpiresOn(v *time.Time) *DoctorCreate {
+	if v != nil {
+		_c.SetLicenseExpiresOn(*v)
 	}
 	return _c
 }
@@ -147,6 +176,14 @@ func (_c *DoctorCreate) createSpec() (*Doctor, *sqlgraph.CreateSpec) {
 		_spec.SetField(doctor.FieldMaxPatients, field.TypeInt, value)
 		_node.MaxPatients = value
 	}
+	if value, ok := _c.mutation.PractisingSince(); ok {
+		_spec.SetField(doctor.FieldPractisingSince, field.TypeTime, value)
+		_node.PractisingSince = &value
+	}
+	if value, ok := _c.mutation.LicenseExpiresOn(); ok {
+		_spec.SetField(doctor.FieldLicenseExpiresOn, field.TypeTime, value)
+		_node.LicenseExpiresOn = &value
+	}
 	if nodes := _c.mutation.AccountIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -246,6 +283,42 @@ func (u *DoctorUpsert) AddMaxPatients(v int) *DoctorUpsert {
 	return u
 }
 
+// SetPractisingSince sets the "practising_since" field.
+func (u *DoctorUpsert) SetPractisingSince(v time.Time) *DoctorUpsert {
+	u.Set(doctor.FieldPractisingSince, v)
+	return u
+}
+
+// UpdatePractisingSince sets the "practising_since" field to the value that was provided on create.
+func (u *DoctorUpsert) UpdatePractisingSince() *DoctorUpsert {
+	u.SetExcluded(doctor.FieldPractisingSince)
+	return u
+}
+
+// ClearPractisingSince clears the value of the "practising_since" field.
+func (u *DoctorUpsert) ClearPractisingSince() *DoctorUpsert {
+	u.SetNull(doctor.FieldPractisingSince)
+	return u
+}
+
+// SetLicenseExpiresOn sets the "license_expires_on" field.
+func (u *DoctorUpsert) SetLicenseExpiresOn(v time.Time) *DoctorUpsert {
+	u.Set(doctor.FieldLicenseExpiresOn, v)
+	return u
+}
+
+// UpdateLicenseExpiresOn sets the "license_expires_on" field to the value that was provided on create.
+func (u *DoctorUpsert) UpdateLicenseExpiresOn() *DoctorUpsert {
+	u.SetExcluded(doctor.FieldLicenseExpiresOn)
+	return u
+}
+
+// ClearLicenseExpiresOn clears the value of the "license_expires_on" field.
+func (u *DoctorUpsert) ClearLicenseExpiresOn() *DoctorUpsert {
+	u.SetNull(doctor.FieldLicenseExpiresOn)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -326,6 +399,48 @@ func (u *DoctorUpsertOne) AddMaxPatients(v int) *DoctorUpsertOne {
 func (u *DoctorUpsertOne) UpdateMaxPatients() *DoctorUpsertOne {
 	return u.Update(func(s *DoctorUpsert) {
 		s.UpdateMaxPatients()
+	})
+}
+
+// SetPractisingSince sets the "practising_since" field.
+func (u *DoctorUpsertOne) SetPractisingSince(v time.Time) *DoctorUpsertOne {
+	return u.Update(func(s *DoctorUpsert) {
+		s.SetPractisingSince(v)
+	})
+}
+
+// UpdatePractisingSince sets the "practising_since" field to the value that was provided on create.
+func (u *DoctorUpsertOne) UpdatePractisingSince() *DoctorUpsertOne {
+	return u.Update(func(s *DoctorUpsert) {
+		s.UpdatePractisingSince()
+	})
+}
+
+// ClearPractisingSince clears the value of the "practising_since" field.
+func (u *DoctorUpsertOne) ClearPractisingSince() *DoctorUpsertOne {
+	return u.Update(func(s *DoctorUpsert) {
+		s.ClearPractisingSince()
+	})
+}
+
+// SetLicenseExpiresOn sets the "license_expires_on" field.
+func (u *DoctorUpsertOne) SetLicenseExpiresOn(v time.Time) *DoctorUpsertOne {
+	return u.Update(func(s *DoctorUpsert) {
+		s.SetLicenseExpiresOn(v)
+	})
+}
+
+// UpdateLicenseExpiresOn sets the "license_expires_on" field to the value that was provided on create.
+func (u *DoctorUpsertOne) UpdateLicenseExpiresOn() *DoctorUpsertOne {
+	return u.Update(func(s *DoctorUpsert) {
+		s.UpdateLicenseExpiresOn()
+	})
+}
+
+// ClearLicenseExpiresOn clears the value of the "license_expires_on" field.
+func (u *DoctorUpsertOne) ClearLicenseExpiresOn() *DoctorUpsertOne {
+	return u.Update(func(s *DoctorUpsert) {
+		s.ClearLicenseExpiresOn()
 	})
 }
 
@@ -575,6 +690,48 @@ func (u *DoctorUpsertBulk) AddMaxPatients(v int) *DoctorUpsertBulk {
 func (u *DoctorUpsertBulk) UpdateMaxPatients() *DoctorUpsertBulk {
 	return u.Update(func(s *DoctorUpsert) {
 		s.UpdateMaxPatients()
+	})
+}
+
+// SetPractisingSince sets the "practising_since" field.
+func (u *DoctorUpsertBulk) SetPractisingSince(v time.Time) *DoctorUpsertBulk {
+	return u.Update(func(s *DoctorUpsert) {
+		s.SetPractisingSince(v)
+	})
+}
+
+// UpdatePractisingSince sets the "practising_since" field to the value that was provided on create.
+func (u *DoctorUpsertBulk) UpdatePractisingSince() *DoctorUpsertBulk {
+	return u.Update(func(s *DoctorUpsert) {
+		s.UpdatePractisingSince()
+	})
+}
+
+// ClearPractisingSince clears the value of the "practising_since" field.
+func (u *DoctorUpsertBulk) ClearPractisingSince() *DoctorUpsertBulk {
+	return u.Update(func(s *DoctorUpsert) {
+		s.ClearPractisingSince()
+	})
+}
+
+// SetLicenseExpiresOn sets the "license_expires_on" field.
+func (u *DoctorUpsertBulk) SetLicenseExpiresOn(v time.Time) *DoctorUpsertBulk {
+	return u.Update(func(s *DoctorUpsert) {
+		s.SetLicenseExpiresOn(v)
+	})
+}
+
+// UpdateLicenseExpiresOn sets the "license_expires_on" field to the value that was provided on create.
+func (u *DoctorUpsertBulk) UpdateLicenseExpiresOn() *DoctorUpsertBulk {
+	return u.Update(func(s *DoctorUpsert) {
+		s.UpdateLicenseExpiresOn()
+	})
+}
+
+// ClearLicenseExpiresOn clears the value of the "license_expires_on" field.
+func (u *DoctorUpsertBulk) ClearLicenseExpiresOn() *DoctorUpsertBulk {
+	return u.Update(func(s *DoctorUpsert) {
+		s.ClearLicenseExpiresOn()
 	})
 }
 
