@@ -174,20 +174,17 @@ export function ConsentDialog({
 
 export function OrderDialog({
   episodeId,
+  kind,
   hasRoadmap,
-  startsWithAssessment,
   onClose,
 }: {
   episodeId: string
+  kind: "therapy" | "assessment"
   hasRoadmap: boolean
-  startsWithAssessment: boolean
   onClose: () => void
 }) {
   const id = useId()
   const [clientKey] = useState(() => crypto.randomUUID())
-  const [kind, setKind] = useState<"therapy" | "assessment">(
-    hasRoadmap && !startsWithAssessment ? "therapy" : "assessment"
-  )
   const isTherapy = kind === "therapy"
   const [skill, setSkill] = useState<Skill>("physical")
   const [count, setCount] = useState("10")
@@ -220,16 +217,8 @@ export function OrderDialog({
       }
       onClose={onClose}
     >
-      {hasRoadmap && (
-        <Choice
-          label="Loại"
-          options={{ therapy: "Tập trị liệu", assessment: "Lượng giá" }}
-          value={kind}
-          onChange={setKind}
-        />
-      )}
       <div className="grid grid-cols-2 gap-4">
-        <Labelled label="Kỹ thuật viên" htmlFor={`${id}-skill`}>
+        <Labelled label="Chuyên môn của kỹ thuật viên" htmlFor={`${id}-skill`}>
           <NativeSelect
             id={`${id}-skill`}
             className="w-full"

@@ -40,37 +40,51 @@ const timesOf = ({ status, created_at, assigned_at, ended_at }: EpisodeOrder) =>
 const isOpenAssessment = ({ kind, status }: EpisodeOrder) =>
   kind === "assessment" && (status === "waiting" || status === "assigned")
 
-/** What the main doctor ordered. `onOrder` is only there for who may order. */
+/** What the main doctor ordered. The buttons are only there for who may order. */
 export function Orders({
   episodeId,
   mayScore,
-  onOrder,
+  onAssess,
+  onTrain,
 }: {
   episodeId: string
   mayScore: boolean
-  onOrder?: () => void
+  onAssess?: () => void
+  onTrain?: () => void
 }) {
   const orders = useQuery(patientQueries.orders(episodeId))
   const [cancelling, setCancelling] = useState<EpisodeOrder | null>(null)
   // Whoever only looks may not list orders.
-  if (orders.isError && !onOrder) return null
+  if (orders.isError && !onAssess) return null
 
   return (
     <Group
-      title="Chỉ định tập"
+      title="Chỉ định tập và lượng giá"
       count={orders.data?.length}
       actions={
-        onOrder && (
-          <Button variant="outline" size="sm" onClick={onOrder}>
-            Chỉ định tập
-          </Button>
+        onAssess && (
+          <>
+            <AssessButton onClick={onAssess} />
+            {onTrain && (
+              <Button variant="outline" size="sm" onClick={onTrain}>
+                Chỉ định tập
+              </Button>
+            )}
+          </>
         )
       }
     >
       <Loaded query={orders}>
         {(list) =>
           list.length === 0 ? (
-            <EmptyState title="Chưa có chỉ định nào" />
+            <EmptyState
+              title="Chưa có chỉ định nào"
+              description={
+                onAssess && !onTrain
+                  ? "Chưa có lộ trình được duyệt nên chỉ chỉ định lượng giá được."
+                  : undefined
+              }
+            />
           ) : (
             <ul>
               {list.map((order) => (
@@ -94,7 +108,7 @@ export function Orders({
                   </span>
                   {isOpenAssessment(order) && (
                     <span className="ml-auto flex gap-1">
-                      {onOrder && (
+                      {onAssess && (
                         <Button
                           variant="ghost"
                           size="sm"
@@ -162,19 +176,37 @@ function CancelDialog({
   )
 }
 
+function AssessButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button variant="outline" size="sm" onClick={onClick}>
+      Chỉ định lượng giá
+    </Button>
+  )
+}
+
+function whoWillScore(order: EpisodeOrder) {
+  return order.therapist
+    ? `${titled(order.therapist.full_name, "therapist")} sẽ chấm điểm.`
+    : "Đã chỉ định lượng giá, đang chờ phân công kỹ thuật viên."
+}
+
 /** Every Barthel and FIM, whoever measured it. */
 export function Scores({
   episodeId,
   isTherapist,
+  onAssess,
 }: {
   episodeId: string
   isTherapist: boolean
+  onAssess?: () => void
 }) {
   const scores = useQuery(trainingQueries.scores(episodeId))
   const orders = useQuery(patientQueries.orders(episodeId))
+  const open = orders.data?.find(isOpenAssessment)
+  const isUnordered = orders.data && !open
   // A therapist may measure only once the doctor ordered it.
-  const waitsForOrder =
-    isTherapist && orders.data && !orders.data.some(isOpenAssessment)
+  const waits =
+    isTherapist && isUnordered ? "Chờ bác sĩ chẩn đoán và chỉ định." : undefined
 
   return (
     <Group title="Điểm lượng giá" count={scores.data?.length}>
@@ -183,8 +215,9 @@ export function Scores({
           list.length === 0 ? (
             <EmptyState
               title="Chưa có điểm lượng giá"
-              description={
-                waitsForOrder ? "Chờ bác sĩ chẩn đoán và chỉ định." : undefined
+              description={open ? whoWillScore(open) : waits}
+              action={
+                onAssess && isUnordered && <AssessButton onClick={onAssess} />
               }
             />
           ) : (

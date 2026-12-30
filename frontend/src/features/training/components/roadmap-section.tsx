@@ -196,10 +196,12 @@ export function RoadmapSection({
           <Orders
             episodeId={episodeId}
             mayScore={isMain && nodes.includes("patients.visits.manage")}
-            onOrder={orders ? () => setStep("order") : undefined}
+            onAssess={orders ? () => setStep("assess") : undefined}
+            onTrain={orders && roadmap ? () => setStep("order") : undefined}
           />
           <Scores
             episodeId={episodeId}
+            onAssess={orders ? () => setStep("assess") : undefined}
             isTherapist={
               !isMain && nodes.includes("patients.therapy_sessions.record")
             }
@@ -260,8 +262,8 @@ export function RoadmapSection({
           {(step === "order" || step === "assess") && (
             <OrderDialog
               episodeId={episodeId}
+              kind={step === "order" ? "therapy" : "assessment"}
               hasRoadmap={roadmap !== null}
-              startsWithAssessment={step === "assess"}
               onClose={close}
             />
           )}

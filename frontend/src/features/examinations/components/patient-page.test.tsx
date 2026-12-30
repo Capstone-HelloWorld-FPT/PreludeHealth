@@ -544,6 +544,34 @@ it("saves the diagnosis and orders an assessment while the visit stays open", as
   expect(sent(ORDER)).not.toHaveProperty("session_count")
 })
 
+it("offers only an assessment order while no roadmap is approved", async () => {
+  const api = open(
+    me,
+    [...doctorMay, "patients.therapy_orders.manage"],
+    {},
+    { ...noRoadmap, [ORDER]: { status: 201, body: { order: assessment } } }
+  )
+  const user = userEvent.setup()
+
+  expect(
+    await screen.findByText(/nên chỉ chỉ định lượng giá được/)
+  ).toBeInTheDocument()
+  expect(
+    screen.queryByRole("button", { name: "Chỉ định tập" })
+  ).not.toBeInTheDocument()
+  const assess = screen.getAllByRole("button", { name: "Chỉ định lượng giá" })
+  await user.click(assess[0])
+  const dialog = await screen.findByRole("dialog", {
+    name: "Chỉ định lượng giá",
+  })
+  await user.click(within(dialog).getByRole("button", { name: "Chỉ định" }))
+
+  await waitFor(() => expect(api.count(ORDER)).toBe(1))
+  expect(api.requests.find(({ route }) => route === ORDER)?.body).toMatchObject(
+    { kind: "assessment" }
+  )
+})
+
 it("completes the visit when the Enter key saves the examination", async () => {
   const api = open(me, [...doctorMay, "patients.therapy_orders.manage"])
   const user = userEvent.setup()
