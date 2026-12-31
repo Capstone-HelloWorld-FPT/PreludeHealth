@@ -416,6 +416,14 @@ it("shows a patient who feels unwell the emergency number", async () => {
   const { api } = open([], {
     ...mine({ state: "paused", exercises: [] }),
     [report]: { status: 201, body: { alert: { level: "urgent" } } },
+    "GET /api/clinic": {
+      body: {
+        clinic: {
+          duty_phone: "0900000001",
+          nearby_hospitals: [{ name: "Hospital", phone: "02811112222" }],
+        },
+      },
+    },
   })
 
   await userEvent.click(
@@ -430,6 +438,8 @@ it("shows a patient who feels unwell the emergency number", async () => {
     "href",
     "tel:113"
   )
+  expect(screen.getByRole("link", { name: "0900000001" })).toBeInTheDocument()
+  expect(screen.getByRole("link", { name: "02811112222" })).toBeInTheDocument()
   await userEvent.click(screen.getByRole("button", { name: "Báo phòng khám" }))
 
   expect(
@@ -440,6 +450,23 @@ it("shows a patient who feels unwell the emergency number", async () => {
   ).toMatchObject({
     symptoms: ["fall", "speech"],
   })
+})
+
+it("doesn't stop the exercises for a sign that is only recorded", async () => {
+  open([], {
+    ...mine({ state: "active", exercises: [] }),
+    "POST /api/episodes/e/alerts": {
+      status: 201,
+      body: { alert: { level: "note" } },
+    },
+  })
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Thấy không ổn" })
+  )
+  await userEvent.click(screen.getByRole("checkbox", { name: /Mệt, mỏi/ }))
+  await userEvent.click(screen.getByRole("button", { name: "Báo phòng khám" }))
+  expect(await screen.findByText(/đã được ghi vào hồ sơ/)).toBeInTheDocument()
+  expect(screen.queryByText(/Tạm ngừng tập/)).not.toBeInTheDocument()
 })
 
 it("puts who feels unwell first, and only their doctor closes it", async () => {

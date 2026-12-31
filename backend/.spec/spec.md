@@ -153,6 +153,8 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 ## 8. Thiết lập của phòng khám (`clinicsettings`)
 - Bảng `clinic_settings`: mỗi lần đổi thêm một phiên bản, không sửa bản cũ. Danh sách thiết lập và khoảng giá trị nằm trong `platform/settings`.
 - `GET /api/settings`, `PUT /api/settings/{key}`: thiết lập chuyên môn cần `clinic.clinical_settings.manage`, thiết lập kỹ thuật cần `clinic.settings.manage`. Đổi một giá trị đang có hiệu lực phải có lý do.
+- Thông tin phòng khám (`clinic.go`): tên, giấy phép, phạm vi, điện thoại, điện thoại trực, tối đa 10 bệnh viện gần. `GET /api/clinic` cho mọi người đã đăng nhập, `PUT /api/clinic` cần `clinic.settings.manage`. Lưu cùng bảng với khóa `clinic_profile`; nội dung không đổi thì không thêm phiên bản. Điện thoại trực và bệnh viện gần hiện khi báo thấy không ổn.
+- Ngưỡng huyết áp, mạch (`training_*`) không có giá trị gợi ý. Chưa nhập thì không ghi được buổi tập (`setting_missing`).
 - Số chuyên môn không bao giờ có mặc định ngầm: chưa ai lưu thì việc cần đến nó trả `409` với `code: "setting_missing"` và `setting`.
 
 ## 9. Điều trị (`treatment`, `staffing`, `bookings`)
@@ -308,8 +310,9 @@ Permission chưa đủ để được chọn làm bác sĩ chính hay KTV: `PUT 
 - Người bệnh, hoặc người quyết định thay, xem bài tập hôm nay ở `GET /api/me/exercises` và ghi kết quả từng lần.
 
 ### 9.12 Thấy không ổn (`treatment/alerts.go`)
-- Người bệnh, người quyết định thay, bác sĩ chính hoặc KTV báo triệu chứng (`POST /api/episodes/{id}/alerts`). Mọi bài tập dừng ngay; báo thêm thì cộng vào cảnh báo đang mở.
-- Mức do danh sách cố định quyết định: méo miệng, yếu, nói khó, đau ngực hoặc khó thở, ngất hoặc co giật, sặc rồi khó thở, ngã nghi gãy xương, lú lẫn đột ngột là `urgent`; còn lại là `attention`. Giao diện hiện số cấp cứu 113 khi khẩn cấp.
+- Người bệnh, người quyết định thay, bác sĩ chính hoặc KTV báo triệu chứng (`POST /api/episodes/{id}/alerts`). Mọi bài tập dừng ngay, trừ mức Chỉ ghi nhận; báo thêm thì cộng vào cảnh báo đang mở và chỉ có thể nâng mức.
+- Bảng dấu hiệu 3 mức. Cố định trong mã ở mức `urgent`, không có thiết lập nên không ai hạ được: E1 gồm méo miệng, yếu tê, nói khó; E2 đến E6 gồm đau ngực hoặc khó thở, ngất hoặc co giật, sặc rồi khó thở, ngã nghi gãy xương, lú lẫn đột ngột. Giao diện hiện số cấp cứu 113 khi khẩn cấp. Té ngã, đau tăng, chóng mặt, mệt mỏi và triệu chứng khác theo thiết lập `sign_level_*` do người có `clinic.clinical_settings.manage` chọn, mặc định `attention`. "Triệu chứng khác" không chọn được `note`.
+- Mức `note` chỉ lưu: cảnh báo được lưu ở trạng thái đã đóng, không báo ai, không dừng bài tập. Người điều trị xem ở `GET /api/episodes/{id}/alerts` (20 lần báo mới nhất).
 - Chỉ bác sĩ chính đóng cảnh báo và cho tập lại, kèm kết quả. Cảnh báo khẩn cấp phải khám lại trước (`not_examined`), trừ khi là báo nhầm.
 - Cảnh báo quá `alert_urgent_result_minutes` hoặc `alert_caution_accept_minutes` mà chưa đóng thì báo một lần cho người có `patients.roadmaps.view_all`.
 - Cảnh báo ghi nguồn (`source`: `app`, `chatbot`) của lần báo mới nhất.

@@ -1,4 +1,4 @@
-// Package clinicsettings lets the clinic decide its numbers and choices, one version per change. platform/settings
+// Package clinicsettings lets the clinic decide its details, numbers and choices, one version per change. platform/settings
 // lists them and reads the value in force.
 package clinicsettings
 
@@ -27,6 +27,8 @@ type Feature struct {
 func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, "Clinic settings", "settings-list", http.MethodGet, "/settings", "List the clinic's settings", 200, f.list)
 	rest.Add(grp, "Clinic settings", "settings-save", http.MethodPut, "/settings/{key}", "Change a setting", 200, f.save)
+	rest.Add(grp, "Clinic settings", "clinic-show", http.MethodGet, "/clinic", "Show who the clinic is and how to reach it", 200, f.showClinic)
+	rest.Add(grp, "Clinic settings", "clinic-save", http.MethodPut, "/clinic", "Change who the clinic is and how to reach it", 200, f.saveClinic)
 }
 
 type SettingDTO struct {

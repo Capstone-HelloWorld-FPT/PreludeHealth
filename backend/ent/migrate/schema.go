@@ -132,7 +132,7 @@ var (
 	// AlertsColumns holds the columns for the "alerts" table.
 	AlertsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
-		{Name: "level", Type: field.TypeEnum, Enums: []string{"urgent", "attention"}},
+		{Name: "level", Type: field.TypeEnum, Enums: []string{"urgent", "attention", "note"}},
 		{Name: "symptoms", Type: field.TypeJSON},
 		{Name: "note", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "reported_at", Type: field.TypeTime},

@@ -13,6 +13,7 @@ import type {
   Appointment,
   AssignedOrder,
   CallTask,
+  ClinicProfile,
   Closure,
   Complaint,
   DataBreach,
@@ -68,6 +69,15 @@ export const homeQueries = {
           ),
         }
       },
+    }),
+  /** Null until the clinic filled it in. */
+  clinic: () =>
+    queryOptions({
+      retry,
+      queryKey: ["home", "clinic"],
+      queryFn: async () =>
+        (await apiFetch<{ clinic: ClinicProfile | null }>("/api/clinic"))
+          .clinic,
     }),
   notifications: () =>
     queryOptions({

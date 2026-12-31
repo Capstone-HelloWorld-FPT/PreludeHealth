@@ -16,19 +16,25 @@ import {
   RequiredNote,
   FormError,
   Group,
+  GroupNote,
   Labelled,
   Loaded,
   WorkPage,
+  alertLevelLabels,
+  symptomLabels,
+  urgentSymptoms,
   useChange,
 } from "@/features/home"
+import type { Symptom } from "@/features/home"
 
 import { clinicQueries } from "../api/clinic"
 import type { Setting, SettingValue } from "../api/clinic"
 import { ClinicCalendar } from "./clinic-calendar"
+import { ClinicInfo } from "./clinic-info"
 import { Delegations } from "./delegations"
 import { ExerciseCatalogue } from "./exercise-rules"
 
-/** What the clinic decides itself: which exercises it uses, its numbers, when it is open, and who stands in for the head. */
+/** What the clinic decides itself: its details, which exercises it uses, its numbers, when it is open, and who stands in for the head. */
 export function ClinicPage() {
   return (
     <WorkPage
@@ -47,6 +53,7 @@ export function ClinicPage() {
             {nodes.includes("clinic.head_delegations.manage") && (
               <Delegations accountId={user.id} />
             )}
+            {isTechnical && <ClinicInfo />}
             {isTechnical && <ClinicCalendar />}
             {isClinical && <ExerciseCatalogue />}
             {(isClinical || isTechnical) && (
@@ -69,6 +76,9 @@ const kindTitles: Record<Setting["kind"], string> = {
   technical: "Cài đặt kỹ thuật",
 }
 
+/** The table of signs shows these, so the other settings don't list them. */
+const signPrefix = "sign_level_"
+
 function Settings({ kinds }: { kinds: Array<Setting["kind"]> }) {
   const settings = useQuery(clinicQueries.settings())
   const [open, setOpen] = useState<Setting | null>(null)
@@ -77,22 +87,25 @@ function Settings({ kinds }: { kinds: Array<Setting["kind"]> }) {
       <Loaded query={settings}>
         {(list) => (
           <>
+            {kinds.includes("clinical") && (
+              <Signs
+                adjustable={list.filter((it) => it.key.startsWith(signPrefix))}
+                onOpen={setOpen}
+              />
+            )}
             {kinds.map((kind) => {
-              const theirs = list.filter((it) => it.kind === kind)
+              const theirs = list.filter(
+                (it) => it.kind === kind && !it.key.startsWith(signPrefix)
+              )
               return (
                 <Group key={kind} title={kindTitles[kind]}>
                   <ul>
                     {theirs.map((setting) => (
-                      <li key={setting.key}>
-                        <button
-                          type="button"
-                          className="flex min-h-11 w-full items-center justify-between gap-4 rounded-lg px-3 py-1.5 text-left text-sm outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
-                          onClick={() => setOpen(setting)}
-                        >
-                          <span>{setting.label}</span>
-                          <SettingState setting={setting} />
-                        </button>
-                      </li>
+                      <SettingRow
+                        key={setting.key}
+                        setting={setting}
+                        onOpen={setOpen}
+                      />
                     ))}
                   </ul>
                 </Group>
@@ -106,7 +119,72 @@ function Settings({ kinds }: { kinds: Array<Setting["kind"]> }) {
   )
 }
 
+function SettingRow({
+  setting,
+  label = setting.label,
+  onOpen,
+}: {
+  setting: Setting
+  label?: string
+  onOpen: (setting: Setting) => void
+}) {
+  return (
+    <li>
+      <button
+        type="button"
+        className="flex min-h-11 w-full items-center justify-between gap-4 rounded-lg px-3 py-1.5 text-left text-sm outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+        onClick={() => onOpen(setting)}
+      >
+        <span>{label}</span>
+        <SettingState setting={setting} />
+      </button>
+    </li>
+  )
+}
+
+/** The signs to stop training. The emergency ones are fixed, so they can't be opened. */
+function Signs({
+  adjustable,
+  onOpen,
+}: {
+  adjustable: Array<Setting>
+  onOpen: (setting: Setting) => void
+}) {
+  return (
+    <Group title="Dấu hiệu dừng tập">
+      <GroupNote>
+        Khẩn cấp và Cần chú ý dừng mọi bài tập cho đến khi bác sĩ chính xử lý.
+        Chỉ ghi nhận thì lưu vào hồ sơ và vẫn cho tập.
+      </GroupNote>
+      <ul>
+        {urgentSymptoms.map((symptom) => (
+          <li
+            key={symptom}
+            className="flex min-h-11 items-center justify-between gap-4 px-3 py-1.5 text-sm"
+          >
+            <span>{symptomLabels[symptom]}</span>
+            <span className="shrink-0 text-muted-foreground">
+              Khẩn cấp, cố định
+            </span>
+          </li>
+        ))}
+        {adjustable.map((setting) => (
+          <SettingRow
+            key={setting.key}
+            setting={setting}
+            label={
+              symptomLabels[setting.key.slice(signPrefix.length) as Symptom]
+            }
+            onOpen={onOpen}
+          />
+        ))}
+      </ul>
+    </Group>
+  )
+}
+
 const words: Record<string, string> = {
+  ...alertLevelLabels,
   receptionist: "Lễ tân",
   main_doctor: "Bác sĩ chính",
 }
