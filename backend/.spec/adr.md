@@ -57,7 +57,7 @@
 ## ADR-13: Phần chưa xây dựng là interface trả 503
 - **Quyết định**: Điều trị gọi các phần chưa có qua `care.Ports`. Bản chạy thật nối phần đã có trong `api.NewClinic`; phần còn lại là `care.Unconnected()`, luôn trả `503`; bản giả lập chỉ có trong test.
 - **Lý do**: Không đoán thay phần an toàn: thiếu phần cần đến thì từ chối, chứ không coi là đạt.
-- **Ngoại lệ (lịch nghỉ)**: `DaysOff` chưa có phần quản lý nhưng bản chạy thật không trả `503`: `api.NewClinic` nối `care.WeeklyDaysOff`, vì trả `503` sẽ chặn việc nhận khiếu nại và mọi việc nhắc, còn đếm không trừ ngày nghỉ thì hạn luật định chỉ có thể sớm hơn. Phần demo (`internal/demo`: lịch nghỉ mẫu, đồng ý từng mục đích, liên kết người nhà, AI gợi ý lộ trình) chỉ bật khi `APP_ENV=local` và `DEMO_PARTS`; server từ chối khởi động nếu đặt `DEMO_PARTS` ở môi trường khác.
+- **Ngoại lệ (lịch nghỉ)**: Phòng khám chưa nhập giờ mở cửa thì `shifts.DaysOff` vẫn đếm (spec 9.5) thay vì từ chối, vì trả `503` sẽ chặn việc nhận khiếu nại và mọi việc nhắc, còn đếm không trừ ngày nghỉ thì hạn luật định chỉ có thể sớm hơn. Phần demo (`internal/demo`: lịch nghỉ mẫu, đồng ý từng mục đích, liên kết người nhà, AI gợi ý lộ trình) chỉ bật khi `APP_ENV=local` và `DEMO_PARTS`; server từ chối khởi động nếu đặt `DEMO_PARTS` ở môi trường khác.
 
 ## ADR-14: Nhắc việc bằng `gocron`, không có hàng đợi
 - **Quyết định**: `api.ScheduleReminders` chạy các việc kiểm tra định kỳ. Mỗi lần nhắc được lưu cùng việc cần nhắc, nên khởi động lại không nhắc hai lần. Thông báo và nhật ký ghi trong cùng transaction với thay đổi.

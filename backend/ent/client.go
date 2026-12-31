@@ -22,6 +22,7 @@ import (
 	"preludehealth/backend/ent/clientrequest"
 	"preludehealth/backend/ent/clinicalfinding"
 	"preludehealth/backend/ent/clinicalrecord"
+	"preludehealth/backend/ent/clinicclosure"
 	"preludehealth/backend/ent/clinicsetting"
 	"preludehealth/backend/ent/complaint"
 	"preludehealth/backend/ent/databreach"
@@ -44,6 +45,7 @@ import (
 	"preludehealth/backend/ent/guidelinerevision"
 	"preludehealth/backend/ent/headdelegation"
 	"preludehealth/backend/ent/notification"
+	"preludehealth/backend/ent/openinghours"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/pendinglogentry"
 	"preludehealth/backend/ent/permissionnode"
@@ -104,6 +106,8 @@ type Client struct {
 	CaregiverInvitation *CaregiverInvitationClient
 	// ClientRequest is the client for interacting with the ClientRequest builders.
 	ClientRequest *ClientRequestClient
+	// ClinicClosure is the client for interacting with the ClinicClosure builders.
+	ClinicClosure *ClinicClosureClient
 	// ClinicSetting is the client for interacting with the ClinicSetting builders.
 	ClinicSetting *ClinicSettingClient
 	// ClinicalFinding is the client for interacting with the ClinicalFinding builders.
@@ -152,6 +156,8 @@ type Client struct {
 	HeadDelegation *HeadDelegationClient
 	// Notification is the client for interacting with the Notification builders.
 	Notification *NotificationClient
+	// OpeningHours is the client for interacting with the OpeningHours builders.
+	OpeningHours *OpeningHoursClient
 	// Patient is the client for interacting with the Patient builders.
 	Patient *PatientClient
 	// PendingLogEntry is the client for interacting with the PendingLogEntry builders.
@@ -226,6 +232,7 @@ func (c *Client) init() {
 	c.CapacityAssessment = NewCapacityAssessmentClient(c.config)
 	c.CaregiverInvitation = NewCaregiverInvitationClient(c.config)
 	c.ClientRequest = NewClientRequestClient(c.config)
+	c.ClinicClosure = NewClinicClosureClient(c.config)
 	c.ClinicSetting = NewClinicSettingClient(c.config)
 	c.ClinicalFinding = NewClinicalFindingClient(c.config)
 	c.ClinicalRecord = NewClinicalRecordClient(c.config)
@@ -250,6 +257,7 @@ func (c *Client) init() {
 	c.GuidelineRevision = NewGuidelineRevisionClient(c.config)
 	c.HeadDelegation = NewHeadDelegationClient(c.config)
 	c.Notification = NewNotificationClient(c.config)
+	c.OpeningHours = NewOpeningHoursClient(c.config)
 	c.Patient = NewPatientClient(c.config)
 	c.PendingLogEntry = NewPendingLogEntryClient(c.config)
 	c.PermissionNode = NewPermissionNodeClient(c.config)
@@ -378,6 +386,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		CapacityAssessment:   NewCapacityAssessmentClient(cfg),
 		CaregiverInvitation:  NewCaregiverInvitationClient(cfg),
 		ClientRequest:        NewClientRequestClient(cfg),
+		ClinicClosure:        NewClinicClosureClient(cfg),
 		ClinicSetting:        NewClinicSettingClient(cfg),
 		ClinicalFinding:      NewClinicalFindingClient(cfg),
 		ClinicalRecord:       NewClinicalRecordClient(cfg),
@@ -402,6 +411,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		GuidelineRevision:    NewGuidelineRevisionClient(cfg),
 		HeadDelegation:       NewHeadDelegationClient(cfg),
 		Notification:         NewNotificationClient(cfg),
+		OpeningHours:         NewOpeningHoursClient(cfg),
 		Patient:              NewPatientClient(cfg),
 		PendingLogEntry:      NewPendingLogEntryClient(cfg),
 		PermissionNode:       NewPermissionNodeClient(cfg),
@@ -457,6 +467,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		CapacityAssessment:   NewCapacityAssessmentClient(cfg),
 		CaregiverInvitation:  NewCaregiverInvitationClient(cfg),
 		ClientRequest:        NewClientRequestClient(cfg),
+		ClinicClosure:        NewClinicClosureClient(cfg),
 		ClinicSetting:        NewClinicSettingClient(cfg),
 		ClinicalFinding:      NewClinicalFindingClient(cfg),
 		ClinicalRecord:       NewClinicalRecordClient(cfg),
@@ -481,6 +492,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		GuidelineRevision:    NewGuidelineRevisionClient(cfg),
 		HeadDelegation:       NewHeadDelegationClient(cfg),
 		Notification:         NewNotificationClient(cfg),
+		OpeningHours:         NewOpeningHoursClient(cfg),
 		Patient:              NewPatientClient(cfg),
 		PendingLogEntry:      NewPendingLogEntryClient(cfg),
 		PermissionNode:       NewPermissionNodeClient(cfg),
@@ -538,19 +550,20 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.CallTask,
-		c.CapacityAssessment, c.CaregiverInvitation, c.ClientRequest, c.ClinicSetting,
-		c.ClinicalFinding, c.ClinicalRecord, c.Complaint, c.DataBreach, c.DataRequest,
-		c.Doctor, c.DoctorChange, c.Document, c.DocumentPage, c.EpisodeClosure,
-		c.ExaminationView, c.ExerciseLock, c.ExerciseResult, c.Guideline,
-		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
-		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision,
-		c.HeadDelegation, c.Notification, c.Patient, c.PendingLogEntry,
-		c.PermissionNode, c.PracticeRegistration, c.PracticeReport, c.Proposal,
-		c.RefreshToken, c.Representative, c.RoadmapCitation, c.RoadmapItem,
-		c.RoadmapVersion, c.Role, c.RoleParent, c.Shift, c.SlotWaitlistEntry,
-		c.StageAssessment, c.StudioAuthorization, c.Technique, c.TherapistSkill,
-		c.TherapyOrder, c.TherapySession, c.TreatmentConsent, c.TreatmentEpisode,
-		c.TreatmentGoals, c.Upload, c.VerificationCode, c.Visit,
+		c.CapacityAssessment, c.CaregiverInvitation, c.ClientRequest, c.ClinicClosure,
+		c.ClinicSetting, c.ClinicalFinding, c.ClinicalRecord, c.Complaint,
+		c.DataBreach, c.DataRequest, c.Doctor, c.DoctorChange, c.Document,
+		c.DocumentPage, c.EpisodeClosure, c.ExaminationView, c.ExerciseLock,
+		c.ExerciseResult, c.Guideline, c.GuidelineBlock, c.GuidelineBlockEdit,
+		c.GuidelineChunk, c.GuidelineFile, c.GuidelinePageClaim, c.GuidelineRelation,
+		c.GuidelineRevision, c.HeadDelegation, c.Notification, c.OpeningHours,
+		c.Patient, c.PendingLogEntry, c.PermissionNode, c.PracticeRegistration,
+		c.PracticeReport, c.Proposal, c.RefreshToken, c.Representative,
+		c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role, c.RoleParent,
+		c.Shift, c.SlotWaitlistEntry, c.StageAssessment, c.StudioAuthorization,
+		c.Technique, c.TherapistSkill, c.TherapyOrder, c.TherapySession,
+		c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals, c.Upload,
+		c.VerificationCode, c.Visit,
 	} {
 		n.Use(hooks...)
 	}
@@ -561,19 +574,20 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.CallTask,
-		c.CapacityAssessment, c.CaregiverInvitation, c.ClientRequest, c.ClinicSetting,
-		c.ClinicalFinding, c.ClinicalRecord, c.Complaint, c.DataBreach, c.DataRequest,
-		c.Doctor, c.DoctorChange, c.Document, c.DocumentPage, c.EpisodeClosure,
-		c.ExaminationView, c.ExerciseLock, c.ExerciseResult, c.Guideline,
-		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
-		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision,
-		c.HeadDelegation, c.Notification, c.Patient, c.PendingLogEntry,
-		c.PermissionNode, c.PracticeRegistration, c.PracticeReport, c.Proposal,
-		c.RefreshToken, c.Representative, c.RoadmapCitation, c.RoadmapItem,
-		c.RoadmapVersion, c.Role, c.RoleParent, c.Shift, c.SlotWaitlistEntry,
-		c.StageAssessment, c.StudioAuthorization, c.Technique, c.TherapistSkill,
-		c.TherapyOrder, c.TherapySession, c.TreatmentConsent, c.TreatmentEpisode,
-		c.TreatmentGoals, c.Upload, c.VerificationCode, c.Visit,
+		c.CapacityAssessment, c.CaregiverInvitation, c.ClientRequest, c.ClinicClosure,
+		c.ClinicSetting, c.ClinicalFinding, c.ClinicalRecord, c.Complaint,
+		c.DataBreach, c.DataRequest, c.Doctor, c.DoctorChange, c.Document,
+		c.DocumentPage, c.EpisodeClosure, c.ExaminationView, c.ExerciseLock,
+		c.ExerciseResult, c.Guideline, c.GuidelineBlock, c.GuidelineBlockEdit,
+		c.GuidelineChunk, c.GuidelineFile, c.GuidelinePageClaim, c.GuidelineRelation,
+		c.GuidelineRevision, c.HeadDelegation, c.Notification, c.OpeningHours,
+		c.Patient, c.PendingLogEntry, c.PermissionNode, c.PracticeRegistration,
+		c.PracticeReport, c.Proposal, c.RefreshToken, c.Representative,
+		c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role, c.RoleParent,
+		c.Shift, c.SlotWaitlistEntry, c.StageAssessment, c.StudioAuthorization,
+		c.Technique, c.TherapistSkill, c.TherapyOrder, c.TherapySession,
+		c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals, c.Upload,
+		c.VerificationCode, c.Visit,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -600,6 +614,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.CaregiverInvitation.mutate(ctx, m)
 	case *ClientRequestMutation:
 		return c.ClientRequest.mutate(ctx, m)
+	case *ClinicClosureMutation:
+		return c.ClinicClosure.mutate(ctx, m)
 	case *ClinicSettingMutation:
 		return c.ClinicSetting.mutate(ctx, m)
 	case *ClinicalFindingMutation:
@@ -648,6 +664,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.HeadDelegation.mutate(ctx, m)
 	case *NotificationMutation:
 		return c.Notification.mutate(ctx, m)
+	case *OpeningHoursMutation:
+		return c.OpeningHours.mutate(ctx, m)
 	case *PatientMutation:
 		return c.Patient.mutate(ctx, m)
 	case *PendingLogEntryMutation:
@@ -2349,6 +2367,155 @@ func (c *ClientRequestClient) mutate(ctx context.Context, m *ClientRequestMutati
 		return (&ClientRequestDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown ClientRequest mutation op: %q", m.Op())
+	}
+}
+
+// ClinicClosureClient is a client for the ClinicClosure schema.
+type ClinicClosureClient struct {
+	config
+}
+
+// NewClinicClosureClient returns a client for the ClinicClosure from the given config.
+func NewClinicClosureClient(c config) *ClinicClosureClient {
+	return &ClinicClosureClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `clinicclosure.Hooks(f(g(h())))`.
+func (c *ClinicClosureClient) Use(hooks ...Hook) {
+	c.hooks.ClinicClosure = append(c.hooks.ClinicClosure, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `clinicclosure.Intercept(f(g(h())))`.
+func (c *ClinicClosureClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ClinicClosure = append(c.inters.ClinicClosure, interceptors...)
+}
+
+// Create returns a builder for creating a ClinicClosure entity.
+func (c *ClinicClosureClient) Create() *ClinicClosureCreate {
+	mutation := newClinicClosureMutation(c.config, OpCreate)
+	return &ClinicClosureCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ClinicClosure entities.
+func (c *ClinicClosureClient) CreateBulk(builders ...*ClinicClosureCreate) *ClinicClosureCreateBulk {
+	return &ClinicClosureCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ClinicClosureClient) MapCreateBulk(slice any, setFunc func(*ClinicClosureCreate, int)) *ClinicClosureCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ClinicClosureCreateBulk{err: fmt.Errorf("calling to ClinicClosureClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ClinicClosureCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ClinicClosureCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ClinicClosure.
+func (c *ClinicClosureClient) Update() *ClinicClosureUpdate {
+	mutation := newClinicClosureMutation(c.config, OpUpdate)
+	return &ClinicClosureUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ClinicClosureClient) UpdateOne(_m *ClinicClosure) *ClinicClosureUpdateOne {
+	mutation := newClinicClosureMutation(c.config, OpUpdateOne, withClinicClosure(_m))
+	return &ClinicClosureUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ClinicClosureClient) UpdateOneID(id uuid.UUID) *ClinicClosureUpdateOne {
+	mutation := newClinicClosureMutation(c.config, OpUpdateOne, withClinicClosureID(id))
+	return &ClinicClosureUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ClinicClosure.
+func (c *ClinicClosureClient) Delete() *ClinicClosureDelete {
+	mutation := newClinicClosureMutation(c.config, OpDelete)
+	return &ClinicClosureDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ClinicClosureClient) DeleteOne(_m *ClinicClosure) *ClinicClosureDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ClinicClosureClient) DeleteOneID(id uuid.UUID) *ClinicClosureDeleteOne {
+	builder := c.Delete().Where(clinicclosure.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ClinicClosureDeleteOne{builder}
+}
+
+// Query returns a query builder for ClinicClosure.
+func (c *ClinicClosureClient) Query() *ClinicClosureQuery {
+	return &ClinicClosureQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeClinicClosure},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ClinicClosure entity by its id.
+func (c *ClinicClosureClient) Get(ctx context.Context, id uuid.UUID) (*ClinicClosure, error) {
+	return c.Query().Where(clinicclosure.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ClinicClosureClient) GetX(ctx context.Context, id uuid.UUID) *ClinicClosure {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryCreator queries the creator edge of a ClinicClosure.
+func (c *ClinicClosureClient) QueryCreator(_m *ClinicClosure) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(clinicclosure.Table, clinicclosure.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, clinicclosure.CreatorTable, clinicclosure.CreatorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ClinicClosureClient) Hooks() []Hook {
+	return c.hooks.ClinicClosure
+}
+
+// Interceptors returns the client interceptors.
+func (c *ClinicClosureClient) Interceptors() []Interceptor {
+	return c.inters.ClinicClosure
+}
+
+func (c *ClinicClosureClient) mutate(ctx context.Context, m *ClinicClosureMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ClinicClosureCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ClinicClosureUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ClinicClosureUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ClinicClosureDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ClinicClosure mutation op: %q", m.Op())
 	}
 }
 
@@ -6805,6 +6972,139 @@ func (c *NotificationClient) mutate(ctx context.Context, m *NotificationMutation
 		return (&NotificationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown Notification mutation op: %q", m.Op())
+	}
+}
+
+// OpeningHoursClient is a client for the OpeningHours schema.
+type OpeningHoursClient struct {
+	config
+}
+
+// NewOpeningHoursClient returns a client for the OpeningHours from the given config.
+func NewOpeningHoursClient(c config) *OpeningHoursClient {
+	return &OpeningHoursClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `openinghours.Hooks(f(g(h())))`.
+func (c *OpeningHoursClient) Use(hooks ...Hook) {
+	c.hooks.OpeningHours = append(c.hooks.OpeningHours, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `openinghours.Intercept(f(g(h())))`.
+func (c *OpeningHoursClient) Intercept(interceptors ...Interceptor) {
+	c.inters.OpeningHours = append(c.inters.OpeningHours, interceptors...)
+}
+
+// Create returns a builder for creating a OpeningHours entity.
+func (c *OpeningHoursClient) Create() *OpeningHoursCreate {
+	mutation := newOpeningHoursMutation(c.config, OpCreate)
+	return &OpeningHoursCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of OpeningHours entities.
+func (c *OpeningHoursClient) CreateBulk(builders ...*OpeningHoursCreate) *OpeningHoursCreateBulk {
+	return &OpeningHoursCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *OpeningHoursClient) MapCreateBulk(slice any, setFunc func(*OpeningHoursCreate, int)) *OpeningHoursCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &OpeningHoursCreateBulk{err: fmt.Errorf("calling to OpeningHoursClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*OpeningHoursCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &OpeningHoursCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for OpeningHours.
+func (c *OpeningHoursClient) Update() *OpeningHoursUpdate {
+	mutation := newOpeningHoursMutation(c.config, OpUpdate)
+	return &OpeningHoursUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *OpeningHoursClient) UpdateOne(_m *OpeningHours) *OpeningHoursUpdateOne {
+	mutation := newOpeningHoursMutation(c.config, OpUpdateOne, withOpeningHours(_m))
+	return &OpeningHoursUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *OpeningHoursClient) UpdateOneID(id uuid.UUID) *OpeningHoursUpdateOne {
+	mutation := newOpeningHoursMutation(c.config, OpUpdateOne, withOpeningHoursID(id))
+	return &OpeningHoursUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for OpeningHours.
+func (c *OpeningHoursClient) Delete() *OpeningHoursDelete {
+	mutation := newOpeningHoursMutation(c.config, OpDelete)
+	return &OpeningHoursDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *OpeningHoursClient) DeleteOne(_m *OpeningHours) *OpeningHoursDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *OpeningHoursClient) DeleteOneID(id uuid.UUID) *OpeningHoursDeleteOne {
+	builder := c.Delete().Where(openinghours.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &OpeningHoursDeleteOne{builder}
+}
+
+// Query returns a query builder for OpeningHours.
+func (c *OpeningHoursClient) Query() *OpeningHoursQuery {
+	return &OpeningHoursQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeOpeningHours},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a OpeningHours entity by its id.
+func (c *OpeningHoursClient) Get(ctx context.Context, id uuid.UUID) (*OpeningHours, error) {
+	return c.Query().Where(openinghours.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *OpeningHoursClient) GetX(ctx context.Context, id uuid.UUID) *OpeningHours {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *OpeningHoursClient) Hooks() []Hook {
+	return c.hooks.OpeningHours
+}
+
+// Interceptors returns the client interceptors.
+func (c *OpeningHoursClient) Interceptors() []Interceptor {
+	return c.inters.OpeningHours
+}
+
+func (c *OpeningHoursClient) mutate(ctx context.Context, m *OpeningHoursMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&OpeningHoursCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&OpeningHoursUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&OpeningHoursUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&OpeningHoursDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown OpeningHours mutation op: %q", m.Op())
 	}
 }
 
@@ -11843,32 +12143,33 @@ func (c *VisitClient) mutate(ctx context.Context, m *VisitMutation) (Value, erro
 type (
 	hooks struct {
 		AccessLog, Account, AccountRole, Alert, Assignment, CallTask,
-		CapacityAssessment, CaregiverInvitation, ClientRequest, ClinicSetting,
-		ClinicalFinding, ClinicalRecord, Complaint, DataBreach, DataRequest, Doctor,
-		DoctorChange, Document, DocumentPage, EpisodeClosure, ExaminationView,
-		ExerciseLock, ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit,
-		GuidelineChunk, GuidelineFile, GuidelinePageClaim, GuidelineRelation,
-		GuidelineRevision, HeadDelegation, Notification, Patient, PendingLogEntry,
-		PermissionNode, PracticeRegistration, PracticeReport, Proposal, RefreshToken,
-		Representative, RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent,
-		Shift, SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
-		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
-		TreatmentEpisode, TreatmentGoals, Upload, VerificationCode, Visit []ent.Hook
+		CapacityAssessment, CaregiverInvitation, ClientRequest, ClinicClosure,
+		ClinicSetting, ClinicalFinding, ClinicalRecord, Complaint, DataBreach,
+		DataRequest, Doctor, DoctorChange, Document, DocumentPage, EpisodeClosure,
+		ExaminationView, ExerciseLock, ExerciseResult, Guideline, GuidelineBlock,
+		GuidelineBlockEdit, GuidelineChunk, GuidelineFile, GuidelinePageClaim,
+		GuidelineRelation, GuidelineRevision, HeadDelegation, Notification,
+		OpeningHours, Patient, PendingLogEntry, PermissionNode, PracticeRegistration,
+		PracticeReport, Proposal, RefreshToken, Representative, RoadmapCitation,
+		RoadmapItem, RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry,
+		StageAssessment, StudioAuthorization, Technique, TherapistSkill, TherapyOrder,
+		TherapySession, TreatmentConsent, TreatmentEpisode, TreatmentGoals, Upload,
+		VerificationCode, Visit []ent.Hook
 	}
 	inters struct {
 		AccessLog, Account, AccountRole, Alert, Assignment, CallTask,
-		CapacityAssessment, CaregiverInvitation, ClientRequest, ClinicSetting,
-		ClinicalFinding, ClinicalRecord, Complaint, DataBreach, DataRequest, Doctor,
-		DoctorChange, Document, DocumentPage, EpisodeClosure, ExaminationView,
-		ExerciseLock, ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit,
-		GuidelineChunk, GuidelineFile, GuidelinePageClaim, GuidelineRelation,
-		GuidelineRevision, HeadDelegation, Notification, Patient, PendingLogEntry,
-		PermissionNode, PracticeRegistration, PracticeReport, Proposal, RefreshToken,
-		Representative, RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent,
-		Shift, SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
-		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
-		TreatmentEpisode, TreatmentGoals, Upload, VerificationCode,
-		Visit []ent.Interceptor
+		CapacityAssessment, CaregiverInvitation, ClientRequest, ClinicClosure,
+		ClinicSetting, ClinicalFinding, ClinicalRecord, Complaint, DataBreach,
+		DataRequest, Doctor, DoctorChange, Document, DocumentPage, EpisodeClosure,
+		ExaminationView, ExerciseLock, ExerciseResult, Guideline, GuidelineBlock,
+		GuidelineBlockEdit, GuidelineChunk, GuidelineFile, GuidelinePageClaim,
+		GuidelineRelation, GuidelineRevision, HeadDelegation, Notification,
+		OpeningHours, Patient, PendingLogEntry, PermissionNode, PracticeRegistration,
+		PracticeReport, Proposal, RefreshToken, Representative, RoadmapCitation,
+		RoadmapItem, RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry,
+		StageAssessment, StudioAuthorization, Technique, TherapistSkill, TherapyOrder,
+		TherapySession, TreatmentConsent, TreatmentEpisode, TreatmentGoals, Upload,
+		VerificationCode, Visit []ent.Interceptor
 	}
 )
 

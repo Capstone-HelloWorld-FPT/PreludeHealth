@@ -32,6 +32,8 @@ type Tx struct {
 	CaregiverInvitation *CaregiverInvitationClient
 	// ClientRequest is the client for interacting with the ClientRequest builders.
 	ClientRequest *ClientRequestClient
+	// ClinicClosure is the client for interacting with the ClinicClosure builders.
+	ClinicClosure *ClinicClosureClient
 	// ClinicSetting is the client for interacting with the ClinicSetting builders.
 	ClinicSetting *ClinicSettingClient
 	// ClinicalFinding is the client for interacting with the ClinicalFinding builders.
@@ -80,6 +82,8 @@ type Tx struct {
 	HeadDelegation *HeadDelegationClient
 	// Notification is the client for interacting with the Notification builders.
 	Notification *NotificationClient
+	// OpeningHours is the client for interacting with the OpeningHours builders.
+	OpeningHours *OpeningHoursClient
 	// Patient is the client for interacting with the Patient builders.
 	Patient *PatientClient
 	// PendingLogEntry is the client for interacting with the PendingLogEntry builders.
@@ -274,6 +278,7 @@ func (tx *Tx) init() {
 	tx.CapacityAssessment = NewCapacityAssessmentClient(tx.config)
 	tx.CaregiverInvitation = NewCaregiverInvitationClient(tx.config)
 	tx.ClientRequest = NewClientRequestClient(tx.config)
+	tx.ClinicClosure = NewClinicClosureClient(tx.config)
 	tx.ClinicSetting = NewClinicSettingClient(tx.config)
 	tx.ClinicalFinding = NewClinicalFindingClient(tx.config)
 	tx.ClinicalRecord = NewClinicalRecordClient(tx.config)
@@ -298,6 +303,7 @@ func (tx *Tx) init() {
 	tx.GuidelineRevision = NewGuidelineRevisionClient(tx.config)
 	tx.HeadDelegation = NewHeadDelegationClient(tx.config)
 	tx.Notification = NewNotificationClient(tx.config)
+	tx.OpeningHours = NewOpeningHoursClient(tx.config)
 	tx.Patient = NewPatientClient(tx.config)
 	tx.PendingLogEntry = NewPendingLogEntryClient(tx.config)
 	tx.PermissionNode = NewPermissionNodeClient(tx.config)

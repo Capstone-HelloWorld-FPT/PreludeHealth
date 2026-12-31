@@ -17,6 +17,7 @@ import (
 	"preludehealth/backend/ent/clientrequest"
 	"preludehealth/backend/ent/clinicalfinding"
 	"preludehealth/backend/ent/clinicalrecord"
+	"preludehealth/backend/ent/clinicclosure"
 	"preludehealth/backend/ent/clinicsetting"
 	"preludehealth/backend/ent/complaint"
 	"preludehealth/backend/ent/databreach"
@@ -39,6 +40,7 @@ import (
 	"preludehealth/backend/ent/guidelinerevision"
 	"preludehealth/backend/ent/headdelegation"
 	"preludehealth/backend/ent/notification"
+	"preludehealth/backend/ent/openinghours"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/pendinglogentry"
 	"preludehealth/backend/ent/permissionnode"
@@ -141,6 +143,7 @@ func checkColumn(t, c string) error {
 			capacityassessment.Table:   capacityassessment.ValidColumn,
 			caregiverinvitation.Table:  caregiverinvitation.ValidColumn,
 			clientrequest.Table:        clientrequest.ValidColumn,
+			clinicclosure.Table:        clinicclosure.ValidColumn,
 			clinicsetting.Table:        clinicsetting.ValidColumn,
 			clinicalfinding.Table:      clinicalfinding.ValidColumn,
 			clinicalrecord.Table:       clinicalrecord.ValidColumn,
@@ -165,6 +168,7 @@ func checkColumn(t, c string) error {
 			guidelinerevision.Table:    guidelinerevision.ValidColumn,
 			headdelegation.Table:       headdelegation.ValidColumn,
 			notification.Table:         notification.ValidColumn,
+			openinghours.Table:         openinghours.ValidColumn,
 			patient.Table:              patient.ValidColumn,
 			pendinglogentry.Table:      pendinglogentry.ValidColumn,
 			permissionnode.Table:       permissionnode.ValidColumn,

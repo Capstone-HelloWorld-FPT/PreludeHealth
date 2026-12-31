@@ -91,7 +91,11 @@ func (f *Feature) page(
 	if err != nil {
 		return nil, err
 	}
-	body := complaintsBody{Complaints: out, NextCursor: next, Calendar: f.calendarKind()}
+	calendar, err := f.calendarKind(ctx)
+	if err != nil {
+		return nil, err
+	}
+	body := complaintsBody{Complaints: out, NextCursor: next, Calendar: calendar}
 	if isSet {
 		body.AnswerWorkingDays = &answerWorkingDays
 	}

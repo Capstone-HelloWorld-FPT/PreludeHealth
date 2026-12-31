@@ -25,8 +25,8 @@ import {
 } from "@/features/home"
 import { cn } from "@/lib/utils"
 
-import { shiftsQuery } from "../api/shifts"
-import type { Shift, Staff } from "../api/shifts"
+import { calendarQuery, openHours, shiftsQuery } from "../api/shifts"
+import type { ClinicCalendar, Shift, Staff } from "../api/shifts"
 
 export function ShiftsPage() {
   return (
@@ -45,20 +45,28 @@ export function ShiftsPage() {
   )
 }
 
-/** The clinic's working hours. A shift belongs to the half of the day that it starts in. */
+/** A shift belongs to the half of the day that it starts in. */
 const halves = [
-  { name: "Sáng", key: "morning", from: "07:30", to: "11:30" },
-  { name: "Chiều", key: "afternoon", from: "13:30", to: "17:00" },
-]
+  { name: "Sáng", key: "morning" },
+  { name: "Chiều", key: "afternoon" },
+] as const
 
 function WeekOfShifts({ isManager }: { isManager: boolean }) {
   const [chosen, setChosen] = useState<string | null>(null)
   const day = chosen ?? clinicToday()
   const monday = mondayOf(day)
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i))
-  const { data, isError, error, refetch } = useQuery(
-    shiftsQuery(monday, days[6])
-  )
+  const shifts = useQuery(shiftsQuery(monday, days[6]))
+  const calendar = useQuery(calendarQuery(monday, days[6]))
+  const data = shifts.data
+  const failed = shifts.isError ? shifts : calendar.isError ? calendar : null
+  const hoursLabel = (half: (typeof halves)[number]["key"]) => {
+    const ranges = days.flatMap((date) => {
+      const hours = calendar.data && openHours(calendar.data, date, half)
+      return hours ? [`${hours.opens_at} – ${hours.closes_at}`] : []
+    })
+    return [...new Set(ranges)].join(", ") || "phòng khám nghỉ"
+  }
   const groups: Array<[string, Array<Staff>]> = [
     ["Bác sĩ", data?.staff.filter((who) => who.is_doctor) ?? []],
     ["Kỹ thuật viên", data?.staff.filter((who) => !who.is_doctor) ?? []],
@@ -72,18 +80,22 @@ function WeekOfShifts({ isManager }: { isManager: boolean }) {
         step={7}
         onDay={setChosen}
       />
-      {isError ? (
+      {failed ? (
         <GroupNote
           isAlert
           action={
-            <Button variant="outline" size="sm" onClick={() => void refetch()}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void failed.refetch()}
+            >
               Thử lại
             </Button>
           }
         >
-          {errorMessage(error)}
+          {errorMessage(failed.error)}
         </GroupNote>
-      ) : !data ? (
+      ) : !data || !calendar.data ? (
         <Skeleton className="mt-3 h-40 w-full" />
       ) : data.staff.length === 0 ? (
         <EmptyState title="Phòng khám chưa có bác sĩ hoặc kỹ thuật viên nào" />
@@ -142,6 +154,7 @@ function WeekOfShifts({ isManager }: { isManager: boolean }) {
                         key={who.id}
                         who={who}
                         days={days}
+                        calendar={calendar.data}
                         shifts={data.shifts.filter(
                           (shift) => shift.staff_id === who.id
                         )}
@@ -153,8 +166,8 @@ function WeekOfShifts({ isManager }: { isManager: boolean }) {
             )}
           </table>
           <p className="mt-3 px-3 text-xs text-muted-foreground">
-            Hàng trên: {halves[0].from} – {halves[0].to}. Hàng dưới:{" "}
-            {halves[1].from} – {halves[1].to}.
+            Hàng trên: {hoursLabel("morning")}. Hàng dưới:{" "}
+            {hoursLabel("afternoon")}.
           </p>
         </div>
       )}
@@ -165,11 +178,13 @@ function WeekOfShifts({ isManager }: { isManager: boolean }) {
 function StaffRow({
   who,
   days,
+  calendar,
   shifts,
   isManager,
 }: {
   who: Staff
   days: Array<string>
+  calendar: ClinicCalendar
   shifts: Array<Shift>
   isManager: boolean
 }) {
@@ -196,8 +211,8 @@ function StaffRow({
               label={`${who.full_name}, ${formatDay(date)}, ca ${half.name.toLowerCase()}`}
               staffId={who.id}
               canAdd={who.is_registered}
-              from={toInstant(`${date}T${half.from}`)}
-              to={toInstant(`${date}T${half.to}`)}
+              date={date}
+              open={openHours(calendar, date, half.key)}
               shift={shifts.find(
                 ({ starts_at }) =>
                   dayOf(starts_at) === date &&
@@ -216,30 +231,36 @@ function StaffRow({
 function ShiftCell({
   label,
   staffId,
-  canAdd,
-  from,
-  to,
+  canAdd: isRegistered,
+  date,
+  open,
   shift,
   isManager,
 }: {
   label: string
   staffId: number
   canAdd: boolean
-  from: string
-  to: string
+  date: string
+  /** Null when the clinic is closed. */
+  open: { opens_at: string; closes_at: string } | null
   shift?: Shift
   isManager: boolean
 }) {
   const change = useChange()
-  const isOver = Date.parse(shift?.ends_at ?? to) < Date.now()
+  const canAdd = isRegistered && open !== null
+  const endsAt =
+    shift?.ends_at ?? toInstant(`${date}T${open?.closes_at ?? "23:59"}`)
+  const isOver = Date.parse(endsAt) < Date.now()
   const hours = shift
     ? `${formatTime(shift.starts_at)} – ${formatTime(shift.ends_at)}`
-    : `${formatTime(from)} – ${formatTime(to)}`
+    : open
+      ? `${open.opens_at} – ${open.closes_at}`
+      : "Phòng khám nghỉ"
 
   return (
     <button
       type="button"
-      aria-label={label}
+      aria-label={shift || open ? label : `${label}, phòng khám nghỉ`}
       aria-pressed={Boolean(shift)}
       title={shift ? `${hours}, ${shift.booked} đã đặt` : hours}
       disabled={!isManager || isOver || change.isPending || (!shift && !canAdd)}
@@ -247,7 +268,9 @@ function ShiftCell({
         "group mt-0.5 flex h-8 w-full items-center justify-center rounded-md text-xs tabular-nums outline-none first:mt-0 focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-7",
         shift
           ? "bg-lagoon/12 font-medium text-lagoon enabled:hover:bg-lagoon/20"
-          : "bg-muted/40 enabled:hover:bg-muted",
+          : open
+            ? "bg-muted/40 enabled:hover:bg-muted"
+            : "border border-dashed",
         isOver && "opacity-50"
       )}
       onClick={() =>
@@ -260,8 +283,8 @@ function ShiftCell({
                 body: {
                   client_key: crypto.randomUUID(),
                   staff_id: staffId,
-                  starts_at: from,
-                  ends_at: to,
+                  starts_at: toInstant(`${date}T${open?.opens_at}`),
+                  ends_at: endsAt,
                 },
               },
           { onError: (error) => toast.error(errorMessage(error)) }

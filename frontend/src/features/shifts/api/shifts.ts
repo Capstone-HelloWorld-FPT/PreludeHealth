@@ -30,3 +30,57 @@ export const shiftsQuery = (from: string, to: string) =>
       ),
     placeholderData: keepPreviousData,
   })
+
+export type Half = "morning" | "afternoon"
+
+export type OpeningHours = {
+  /** 0 is Sunday. */
+  weekday: number
+  half: Half
+  opens_at: string
+  closes_at: string
+}
+
+export type ClinicClosure = {
+  id: string
+  day: string
+  half: "whole" | Half
+  /** Legal deadlines skip only the holidays by law. */
+  kind: "legal" | "clinic"
+  name: string
+}
+
+export type ClinicCalendar = {
+  /** A half that isn't listed is closed every week. Empty until the clinic enters them. */
+  opening_hours: Array<OpeningHours>
+  closures: Array<ClinicClosure>
+}
+
+export const calendarQuery = (from: string, to: string) =>
+  queryOptions({
+    retry,
+    queryKey: [...homeKeys.all, "clinic-calendar", from, to],
+    queryFn: () =>
+      apiFetch<ClinicCalendar>(`/api/clinic-calendar?from=${from}&to=${to}`),
+    placeholderData: keepPreviousData,
+  })
+
+const usualHours = {
+  morning: { opens_at: "07:30", closes_at: "11:30" },
+  afternoon: { opens_at: "13:30", closes_at: "17:00" },
+}
+
+/** When the clinic is open in one half of a day, or null when it is closed. */
+export function openHours(calendar: ClinicCalendar, day: string, half: Half) {
+  const isClosed = calendar.closures.some(
+    (it) => it.day === day && (it.half === "whole" || it.half === half)
+  )
+  if (isClosed) return null
+  if (calendar.opening_hours.length === 0) return usualHours[half]
+  const weekday = new Date(day).getUTCDay()
+  return (
+    calendar.opening_hours.find(
+      (it) => it.weekday === weekday && it.half === half
+    ) ?? null
+  )
+}

@@ -12,6 +12,7 @@ import (
 	"preludehealth/backend/internal/features/delegations"
 	"preludehealth/backend/internal/features/notifications"
 	"preludehealth/backend/internal/features/patients"
+	"preludehealth/backend/internal/features/shifts"
 	"preludehealth/backend/internal/features/staffing"
 	"preludehealth/backend/internal/features/treatment"
 	"preludehealth/backend/internal/platform/care"
@@ -38,6 +39,7 @@ func ScheduleReminders(cfg config.Config, scheduler gocron.Scheduler, clinic *ca
 		{"visits.check_planned", "0 * * * *", (&bookings.Feature{Clinic: clinic}).CheckPlanned},
 		{"patients.remind_turned_18", "0 * * * *", (&patients.Feature{Clinic: clinic}).RemindTurned18},
 		{"roadmaps.check_sources", "*/5 * * * *", (&treatment.Feature{Clinic: clinic}).UpdateSources},
+		{"clinic_closures.remind", "0 * * * *", (&shifts.Feature{Clinic: clinic}).RemindNextYear},
 		{"complaints.remind", "0 * * * *", (&complaints.Feature{Clinic: clinic}).Remind},
 		{"data_requests.remind", "0 * * * *", (&datarequests.Feature{Clinic: clinic}).Remind},
 	} {

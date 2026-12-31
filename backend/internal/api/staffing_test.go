@@ -146,6 +146,7 @@ func TestCancellingAnOrderFreesItsSessions(t *testing.T) {
 
 func TestTheDoctorHearsOnceAboutAnOrderThatWaitsTooLong(t *testing.T) {
 	p := newApp(t).treat()
+	p.clinic.DaysOff = everyDayWorks{}
 	p.order("assessment")
 	remind := func() int {
 		p.noError((&staffing.Feature{Clinic: p.clinic}).RemindWaiting(ctx))

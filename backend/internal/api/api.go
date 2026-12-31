@@ -149,12 +149,11 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 // what needs it answers 503.
 func NewClinic(cfg config.Config, client *ent.Client) *care.Clinic {
 	ports := care.Unconnected()
-	ports.Shifts = shifts.Calendar{}
+	ports.Shifts, ports.DaysOff = shifts.Calendar{}, shifts.DaysOff{}
 	ports.Consents = patients.Consents{DB: client, Clock: time.Now, Mailer: newMailer(cfg), CodeTTL: cfg.OTPTTL}
 	ports.Caregivers = patients.Caregivers{}
 	ports.DecisionMakers = patients.DecisionMakers{Clock: time.Now}
 	ports.ExerciseFits, ports.Files = exercises.Fits{}, uploads.Files{}
-	ports.DaysOff = care.WeeklyDaysOff{}
 	demo.Connect(cfg, &ports)
 	return &care.Clinic{
 		DB: client, Checker: &rbac.Checker{DB: client, SuperAdmins: cfg.SuperAdmins}, Clock: time.Now, Ports: ports,
