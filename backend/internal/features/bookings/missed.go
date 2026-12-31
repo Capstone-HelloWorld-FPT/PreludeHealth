@@ -8,6 +8,7 @@ import (
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/calltask"
+	"preludehealth/backend/ent/outage"
 	"preludehealth/backend/ent/slotwaitlistentry"
 	"preludehealth/backend/ent/therapysession"
 	"preludehealth/backend/ent/treatmentepisode"
@@ -80,6 +81,15 @@ func (f *Feature) MarkMissed(ctx context.Context) error {
 		return err
 	}
 	for _, s := range over {
+		// While the clinic works on paper, the check-in may only be on paper.
+		onPaper, err := f.DB.Outage.Query().Where(outage.ClosedAtIsNil(), outage.StartedAtLTE(s.EndsAt),
+			outage.Or(outage.EndedAtIsNil(), outage.EndedAtGTE(s.StartsAt))).Exist(ctx)
+		if err != nil {
+			return err
+		}
+		if onPaper {
+			continue
+		}
 		cs, err := f.Case(ctx, f.DB, s.EpisodeID)
 		if err != nil {
 			return err

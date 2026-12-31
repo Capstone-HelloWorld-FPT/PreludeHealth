@@ -319,6 +319,68 @@ var (
 			},
 		},
 	}
+	// BackfillEntriesColumns holds the columns for the "backfill_entries" table.
+	BackfillEntriesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "sheet_number", Type: field.TypeInt},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"emergency", "exercise_lock", "hospital", "consent", "caregiver", "intake", "examination", "assessment", "attendance", "session", "appointment", "call"}},
+		{Name: "occurred_at", Type: field.TypeTime},
+		{Name: "content", Type: field.TypeString, Size: 2147483647},
+		{Name: "is_conflict", Type: field.TypeBool, Default: false},
+		{Name: "kept", Type: field.TypeEnum, Nullable: true, Enums: []string{"paper", "system", "both"}},
+		{Name: "chosen_by", Type: field.TypeInt64, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "outage_id", Type: field.TypeUUID},
+		{Name: "patient_id", Type: field.TypeUUID},
+		{Name: "therapy_session_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "roadmap_item_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "entered_by", Type: field.TypeInt64},
+	}
+	// BackfillEntriesTable holds the schema information for the "backfill_entries" table.
+	BackfillEntriesTable = &schema.Table{
+		Name:       "backfill_entries",
+		Columns:    BackfillEntriesColumns,
+		PrimaryKey: []*schema.Column{BackfillEntriesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "backfill_entries_outages_outage",
+				Columns:    []*schema.Column{BackfillEntriesColumns[9]},
+				RefColumns: []*schema.Column{OutagesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "backfill_entries_patients_patient",
+				Columns:    []*schema.Column{BackfillEntriesColumns[10]},
+				RefColumns: []*schema.Column{PatientsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "backfill_entries_therapy_sessions_therapy_session",
+				Columns:    []*schema.Column{BackfillEntriesColumns[11]},
+				RefColumns: []*schema.Column{TherapySessionsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "backfill_entries_roadmap_items_roadmap_item",
+				Columns:    []*schema.Column{BackfillEntriesColumns[12]},
+				RefColumns: []*schema.Column{RoadmapItemsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "backfill_entries_accounts_enterer",
+				Columns:    []*schema.Column{BackfillEntriesColumns[13]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "backfillentry_outage_id_sheet_number",
+				Unique:  true,
+				Columns: []*schema.Column{BackfillEntriesColumns[9], BackfillEntriesColumns[1]},
+			},
+		},
+	}
 	// CallTasksColumns holds the columns for the "call_tasks" table.
 	CallTasksColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -1930,6 +1992,32 @@ var (
 			},
 		},
 	}
+	// OutagesColumns holds the columns for the "outages" table.
+	OutagesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"server", "clinic_network", "power"}},
+		{Name: "started_at", Type: field.TypeTime},
+		{Name: "ended_at", Type: field.TypeTime, Nullable: true},
+		{Name: "note", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "paper_sheets", Type: field.TypeInt, Nullable: true},
+		{Name: "closed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "recorded_by", Type: field.TypeInt64},
+	}
+	// OutagesTable holds the schema information for the "outages" table.
+	OutagesTable = &schema.Table{
+		Name:       "outages",
+		Columns:    OutagesColumns,
+		PrimaryKey: []*schema.Column{OutagesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "outages_accounts_recorder",
+				Columns:    []*schema.Column{OutagesColumns[8]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+	}
 	// PatientsColumns holds the columns for the "patients" table.
 	PatientsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -3280,6 +3368,7 @@ var (
 		AccountRolesTable,
 		AlertsTable,
 		AssignmentsTable,
+		BackfillEntriesTable,
 		CallTasksTable,
 		CapacityAssessmentsTable,
 		CaregiverLinksTable,
@@ -3311,6 +3400,7 @@ var (
 		HeadDelegationsTable,
 		IncidentReportsTable,
 		NotificationsTable,
+		OutagesTable,
 		PatientsTable,
 		PendingLogEntriesTable,
 		PermissionNodesTable,
@@ -3361,6 +3451,11 @@ func init() {
 		"assignments_one_assignee_rule": "(doctor_id IS NULL) <> (therapist_id IS NULL)",
 		"assignments_skill_rule":        "(therapist_id IS NULL) = (skill IS NULL)",
 	}
+	BackfillEntriesTable.ForeignKeys[0].RefTable = OutagesTable
+	BackfillEntriesTable.ForeignKeys[1].RefTable = PatientsTable
+	BackfillEntriesTable.ForeignKeys[2].RefTable = TherapySessionsTable
+	BackfillEntriesTable.ForeignKeys[3].RefTable = RoadmapItemsTable
+	BackfillEntriesTable.ForeignKeys[4].RefTable = AccountsTable
 	CallTasksTable.ForeignKeys[0].RefTable = PatientsTable
 	CallTasksTable.ForeignKeys[1].RefTable = TreatmentEpisodesTable
 	CallTasksTable.ForeignKeys[2].RefTable = VisitsTable
@@ -3499,6 +3594,7 @@ func init() {
 		"incident_reports_prevention_rule": "(prevention IS NULL) = (prevention_recorded_at IS NULL)",
 	}
 	NotificationsTable.ForeignKeys[0].RefTable = AccountsTable
+	OutagesTable.ForeignKeys[0].RefTable = AccountsTable
 	PatientsTable.ForeignKeys[0].RefTable = AccountsTable
 	PatientsTable.ForeignKeys[1].RefTable = AccountsTable
 	PatientsTable.ForeignKeys[2].RefTable = AccountsTable

@@ -8,6 +8,7 @@ import (
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/exerciseresult"
+	"preludehealth/backend/ent/outage"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/treatmentepisode"
 	"preludehealth/backend/internal/platform/care"
@@ -77,10 +78,20 @@ func (f *Feature) warnSkippedBy(ctx context.Context, cs *care.Case) error {
 	for _, result := range marked {
 		isMarked[result.DoneOn.Format(time.DateOnly)] = true
 	}
+	down, err := f.DB.Outage.Query().Where(outage.KindEQ(outage.KindServer)).All(ctx)
+	if err != nil {
+		return err
+	}
+	// Days the server was down don't count: nobody could mark anything.
+	wasDown := func(day time.Time) bool {
+		return slices.ContainsFunc(down, func(o *ent.Outage) bool {
+			return !day.Before(care.DateOf(o.StartedAt)) && (o.EndedAt == nil || !day.After(care.DateOf(*o.EndedAt)))
+		})
+	}
 	streak, isStreakOpen, weekAsked, weekDone := 0, true, 0, 0
 	var lastDone time.Time
 	for day := f.Today().AddDate(0, 0, -1); day.After(since) && day.After(f.Today().AddDate(0, 0, -30)); day = day.AddDate(0, 0, -1) {
-		if !slices.ContainsFunc(asked, func(it *ent.RoadmapItem) bool { return isDayOf(it, day) }) {
+		if wasDown(day) || !slices.ContainsFunc(asked, func(it *ent.RoadmapItem) bool { return isDayOf(it, day) }) {
 			continue
 		}
 		done := isMarked[day.Format(time.DateOnly)]

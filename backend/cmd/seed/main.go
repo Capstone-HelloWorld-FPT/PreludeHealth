@@ -113,7 +113,7 @@ var (
 		rbac.PatientsView, rbac.RoadmapsViewAll, rbac.DoctorChangesDecide, rbac.ClosuresDecide, rbac.TreatmentConsentsDecide, rbac.ClinicShiftsManage,
 		rbac.AppointmentsCoversAssign, rbac.ClinicClinicalSettingsManage, rbac.DataBreachesConclude, rbac.GuidelinesAsk,
 		rbac.ComplaintsClinicalAnswer, rbac.DataRequestsClinicalAnswer,
-		rbac.HeadDelegationsManage, rbac.IncidentsHandle,
+		rbac.HeadDelegationsManage, rbac.IncidentsHandle, rbac.OutagesManage,
 	}}
 	adminRole = demoRole{"demo-admin", "Quản trị (mẫu)", []rbac.Permission{
 		rbac.ClinicSettingsManage, rbac.AccountsView, rbac.AccountsUpdate, rbac.AccountsRolesManage, rbac.RolesView,

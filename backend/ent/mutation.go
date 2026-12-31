@@ -13,6 +13,7 @@ import (
 	"preludehealth/backend/ent/accountrole"
 	"preludehealth/backend/ent/alert"
 	"preludehealth/backend/ent/assignment"
+	"preludehealth/backend/ent/backfillentry"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/capacityassessment"
 	"preludehealth/backend/ent/caregiverlink"
@@ -44,6 +45,7 @@ import (
 	"preludehealth/backend/ent/headdelegation"
 	"preludehealth/backend/ent/incidentreport"
 	"preludehealth/backend/ent/notification"
+	"preludehealth/backend/ent/outage"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/pendinglogentry"
 	"preludehealth/backend/ent/permissionnode"
@@ -97,6 +99,7 @@ const (
 	TypeAccountRole            = "AccountRole"
 	TypeAlert                  = "Alert"
 	TypeAssignment             = "Assignment"
+	TypeBackfillEntry          = "BackfillEntry"
 	TypeCallTask               = "CallTask"
 	TypeCapacityAssessment     = "CapacityAssessment"
 	TypeCaregiverLink          = "CaregiverLink"
@@ -128,6 +131,7 @@ const (
 	TypeHeadDelegation         = "HeadDelegation"
 	TypeIncidentReport         = "IncidentReport"
 	TypeNotification           = "Notification"
+	TypeOutage                 = "Outage"
 	TypePatient                = "Patient"
 	TypePendingLogEntry        = "PendingLogEntry"
 	TypePermissionNode         = "PermissionNode"
@@ -7381,6 +7385,1386 @@ func (m *AssignmentMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown Assignment edge %s", name)
+}
+
+// BackfillEntryMutation represents an operation that mutates the BackfillEntry nodes in the graph.
+type BackfillEntryMutation struct {
+	config
+	op                     Op
+	typ                    string
+	id                     *uuid.UUID
+	sheet_number           *int
+	addsheet_number        *int
+	kind                   *backfillentry.Kind
+	occurred_at            *time.Time
+	content                *string
+	is_conflict            *bool
+	kept                   *backfillentry.Kept
+	chosen_by              *int64
+	addchosen_by           *int64
+	created_at             *time.Time
+	clearedFields          map[string]struct{}
+	outage                 *uuid.UUID
+	clearedoutage          bool
+	patient                *uuid.UUID
+	clearedpatient         bool
+	therapy_session        *uuid.UUID
+	clearedtherapy_session bool
+	roadmap_item           *uuid.UUID
+	clearedroadmap_item    bool
+	enterer                *int64
+	clearedenterer         bool
+	done                   bool
+	oldValue               func(context.Context) (*BackfillEntry, error)
+	predicates             []predicate.BackfillEntry
+}
+
+var _ ent.Mutation = (*BackfillEntryMutation)(nil)
+
+// backfillentryOption allows management of the mutation configuration using functional options.
+type backfillentryOption func(*BackfillEntryMutation)
+
+// newBackfillEntryMutation creates new mutation for the BackfillEntry entity.
+func newBackfillEntryMutation(c config, op Op, opts ...backfillentryOption) *BackfillEntryMutation {
+	m := &BackfillEntryMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeBackfillEntry,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withBackfillEntryID sets the ID field of the mutation.
+func withBackfillEntryID(id uuid.UUID) backfillentryOption {
+	return func(m *BackfillEntryMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *BackfillEntry
+		)
+		m.oldValue = func(ctx context.Context) (*BackfillEntry, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().BackfillEntry.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withBackfillEntry sets the old BackfillEntry of the mutation.
+func withBackfillEntry(node *BackfillEntry) backfillentryOption {
+	return func(m *BackfillEntryMutation) {
+		m.oldValue = func(context.Context) (*BackfillEntry, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m BackfillEntryMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m BackfillEntryMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of BackfillEntry entities.
+func (m *BackfillEntryMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *BackfillEntryMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *BackfillEntryMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().BackfillEntry.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetOutageID sets the "outage_id" field.
+func (m *BackfillEntryMutation) SetOutageID(u uuid.UUID) {
+	m.outage = &u
+}
+
+// OutageID returns the value of the "outage_id" field in the mutation.
+func (m *BackfillEntryMutation) OutageID() (r uuid.UUID, exists bool) {
+	v := m.outage
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOutageID returns the old "outage_id" field's value of the BackfillEntry entity.
+// If the BackfillEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *BackfillEntryMutation) OldOutageID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOutageID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOutageID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOutageID: %w", err)
+	}
+	return oldValue.OutageID, nil
+}
+
+// ResetOutageID resets all changes to the "outage_id" field.
+func (m *BackfillEntryMutation) ResetOutageID() {
+	m.outage = nil
+}
+
+// SetPatientID sets the "patient_id" field.
+func (m *BackfillEntryMutation) SetPatientID(u uuid.UUID) {
+	m.patient = &u
+}
+
+// PatientID returns the value of the "patient_id" field in the mutation.
+func (m *BackfillEntryMutation) PatientID() (r uuid.UUID, exists bool) {
+	v := m.patient
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPatientID returns the old "patient_id" field's value of the BackfillEntry entity.
+// If the BackfillEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *BackfillEntryMutation) OldPatientID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPatientID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPatientID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPatientID: %w", err)
+	}
+	return oldValue.PatientID, nil
+}
+
+// ResetPatientID resets all changes to the "patient_id" field.
+func (m *BackfillEntryMutation) ResetPatientID() {
+	m.patient = nil
+}
+
+// SetSheetNumber sets the "sheet_number" field.
+func (m *BackfillEntryMutation) SetSheetNumber(i int) {
+	m.sheet_number = &i
+	m.addsheet_number = nil
+}
+
+// SheetNumber returns the value of the "sheet_number" field in the mutation.
+func (m *BackfillEntryMutation) SheetNumber() (r int, exists bool) {
+	v := m.sheet_number
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSheetNumber returns the old "sheet_number" field's value of the BackfillEntry entity.
+// If the BackfillEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *BackfillEntryMutation) OldSheetNumber(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSheetNumber is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSheetNumber requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSheetNumber: %w", err)
+	}
+	return oldValue.SheetNumber, nil
+}
+
+// AddSheetNumber adds i to the "sheet_number" field.
+func (m *BackfillEntryMutation) AddSheetNumber(i int) {
+	if m.addsheet_number != nil {
+		*m.addsheet_number += i
+	} else {
+		m.addsheet_number = &i
+	}
+}
+
+// AddedSheetNumber returns the value that was added to the "sheet_number" field in this mutation.
+func (m *BackfillEntryMutation) AddedSheetNumber() (r int, exists bool) {
+	v := m.addsheet_number
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSheetNumber resets all changes to the "sheet_number" field.
+func (m *BackfillEntryMutation) ResetSheetNumber() {
+	m.sheet_number = nil
+	m.addsheet_number = nil
+}
+
+// SetKind sets the "kind" field.
+func (m *BackfillEntryMutation) SetKind(b backfillentry.Kind) {
+	m.kind = &b
+}
+
+// Kind returns the value of the "kind" field in the mutation.
+func (m *BackfillEntryMutation) Kind() (r backfillentry.Kind, exists bool) {
+	v := m.kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKind returns the old "kind" field's value of the BackfillEntry entity.
+// If the BackfillEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *BackfillEntryMutation) OldKind(ctx context.Context) (v backfillentry.Kind, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKind: %w", err)
+	}
+	return oldValue.Kind, nil
+}
+
+// ResetKind resets all changes to the "kind" field.
+func (m *BackfillEntryMutation) ResetKind() {
+	m.kind = nil
+}
+
+// SetOccurredAt sets the "occurred_at" field.
+func (m *BackfillEntryMutation) SetOccurredAt(t time.Time) {
+	m.occurred_at = &t
+}
+
+// OccurredAt returns the value of the "occurred_at" field in the mutation.
+func (m *BackfillEntryMutation) OccurredAt() (r time.Time, exists bool) {
+	v := m.occurred_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOccurredAt returns the old "occurred_at" field's value of the BackfillEntry entity.
+// If the BackfillEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *BackfillEntryMutation) OldOccurredAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOccurredAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOccurredAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOccurredAt: %w", err)
+	}
+	return oldValue.OccurredAt, nil
+}
+
+// ResetOccurredAt resets all changes to the "occurred_at" field.
+func (m *BackfillEntryMutation) ResetOccurredAt() {
+	m.occurred_at = nil
+}
+
+// SetContent sets the "content" field.
+func (m *BackfillEntryMutation) SetContent(s string) {
+	m.content = &s
+}
+
+// Content returns the value of the "content" field in the mutation.
+func (m *BackfillEntryMutation) Content() (r string, exists bool) {
+	v := m.content
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldContent returns the old "content" field's value of the BackfillEntry entity.
+// If the BackfillEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *BackfillEntryMutation) OldContent(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldContent is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldContent requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldContent: %w", err)
+	}
+	return oldValue.Content, nil
+}
+
+// ResetContent resets all changes to the "content" field.
+func (m *BackfillEntryMutation) ResetContent() {
+	m.content = nil
+}
+
+// SetTherapySessionID sets the "therapy_session_id" field.
+func (m *BackfillEntryMutation) SetTherapySessionID(u uuid.UUID) {
+	m.therapy_session = &u
+}
+
+// TherapySessionID returns the value of the "therapy_session_id" field in the mutation.
+func (m *BackfillEntryMutation) TherapySessionID() (r uuid.UUID, exists bool) {
+	v := m.therapy_session
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTherapySessionID returns the old "therapy_session_id" field's value of the BackfillEntry entity.
+// If the BackfillEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *BackfillEntryMutation) OldTherapySessionID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTherapySessionID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTherapySessionID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTherapySessionID: %w", err)
+	}
+	return oldValue.TherapySessionID, nil
+}
+
+// ClearTherapySessionID clears the value of the "therapy_session_id" field.
+func (m *BackfillEntryMutation) ClearTherapySessionID() {
+	m.therapy_session = nil
+	m.clearedFields[backfillentry.FieldTherapySessionID] = struct{}{}
+}
+
+// TherapySessionIDCleared returns if the "therapy_session_id" field was cleared in this mutation.
+func (m *BackfillEntryMutation) TherapySessionIDCleared() bool {
+	_, ok := m.clearedFields[backfillentry.FieldTherapySessionID]
+	return ok
+}
+
+// ResetTherapySessionID resets all changes to the "therapy_session_id" field.
+func (m *BackfillEntryMutation) ResetTherapySessionID() {
+	m.therapy_session = nil
+	delete(m.clearedFields, backfillentry.FieldTherapySessionID)
+}
+
+// SetRoadmapItemID sets the "roadmap_item_id" field.
+func (m *BackfillEntryMutation) SetRoadmapItemID(u uuid.UUID) {
+	m.roadmap_item = &u
+}
+
+// RoadmapItemID returns the value of the "roadmap_item_id" field in the mutation.
+func (m *BackfillEntryMutation) RoadmapItemID() (r uuid.UUID, exists bool) {
+	v := m.roadmap_item
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRoadmapItemID returns the old "roadmap_item_id" field's value of the BackfillEntry entity.
+// If the BackfillEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *BackfillEntryMutation) OldRoadmapItemID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRoadmapItemID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRoadmapItemID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRoadmapItemID: %w", err)
+	}
+	return oldValue.RoadmapItemID, nil
+}
+
+// ClearRoadmapItemID clears the value of the "roadmap_item_id" field.
+func (m *BackfillEntryMutation) ClearRoadmapItemID() {
+	m.roadmap_item = nil
+	m.clearedFields[backfillentry.FieldRoadmapItemID] = struct{}{}
+}
+
+// RoadmapItemIDCleared returns if the "roadmap_item_id" field was cleared in this mutation.
+func (m *BackfillEntryMutation) RoadmapItemIDCleared() bool {
+	_, ok := m.clearedFields[backfillentry.FieldRoadmapItemID]
+	return ok
+}
+
+// ResetRoadmapItemID resets all changes to the "roadmap_item_id" field.
+func (m *BackfillEntryMutation) ResetRoadmapItemID() {
+	m.roadmap_item = nil
+	delete(m.clearedFields, backfillentry.FieldRoadmapItemID)
+}
+
+// SetIsConflict sets the "is_conflict" field.
+func (m *BackfillEntryMutation) SetIsConflict(b bool) {
+	m.is_conflict = &b
+}
+
+// IsConflict returns the value of the "is_conflict" field in the mutation.
+func (m *BackfillEntryMutation) IsConflict() (r bool, exists bool) {
+	v := m.is_conflict
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIsConflict returns the old "is_conflict" field's value of the BackfillEntry entity.
+// If the BackfillEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *BackfillEntryMutation) OldIsConflict(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIsConflict is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIsConflict requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIsConflict: %w", err)
+	}
+	return oldValue.IsConflict, nil
+}
+
+// ResetIsConflict resets all changes to the "is_conflict" field.
+func (m *BackfillEntryMutation) ResetIsConflict() {
+	m.is_conflict = nil
+}
+
+// SetKept sets the "kept" field.
+func (m *BackfillEntryMutation) SetKept(b backfillentry.Kept) {
+	m.kept = &b
+}
+
+// Kept returns the value of the "kept" field in the mutation.
+func (m *BackfillEntryMutation) Kept() (r backfillentry.Kept, exists bool) {
+	v := m.kept
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKept returns the old "kept" field's value of the BackfillEntry entity.
+// If the BackfillEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *BackfillEntryMutation) OldKept(ctx context.Context) (v *backfillentry.Kept, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKept is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKept requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKept: %w", err)
+	}
+	return oldValue.Kept, nil
+}
+
+// ClearKept clears the value of the "kept" field.
+func (m *BackfillEntryMutation) ClearKept() {
+	m.kept = nil
+	m.clearedFields[backfillentry.FieldKept] = struct{}{}
+}
+
+// KeptCleared returns if the "kept" field was cleared in this mutation.
+func (m *BackfillEntryMutation) KeptCleared() bool {
+	_, ok := m.clearedFields[backfillentry.FieldKept]
+	return ok
+}
+
+// ResetKept resets all changes to the "kept" field.
+func (m *BackfillEntryMutation) ResetKept() {
+	m.kept = nil
+	delete(m.clearedFields, backfillentry.FieldKept)
+}
+
+// SetChosenBy sets the "chosen_by" field.
+func (m *BackfillEntryMutation) SetChosenBy(i int64) {
+	m.chosen_by = &i
+	m.addchosen_by = nil
+}
+
+// ChosenBy returns the value of the "chosen_by" field in the mutation.
+func (m *BackfillEntryMutation) ChosenBy() (r int64, exists bool) {
+	v := m.chosen_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChosenBy returns the old "chosen_by" field's value of the BackfillEntry entity.
+// If the BackfillEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *BackfillEntryMutation) OldChosenBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChosenBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChosenBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChosenBy: %w", err)
+	}
+	return oldValue.ChosenBy, nil
+}
+
+// AddChosenBy adds i to the "chosen_by" field.
+func (m *BackfillEntryMutation) AddChosenBy(i int64) {
+	if m.addchosen_by != nil {
+		*m.addchosen_by += i
+	} else {
+		m.addchosen_by = &i
+	}
+}
+
+// AddedChosenBy returns the value that was added to the "chosen_by" field in this mutation.
+func (m *BackfillEntryMutation) AddedChosenBy() (r int64, exists bool) {
+	v := m.addchosen_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearChosenBy clears the value of the "chosen_by" field.
+func (m *BackfillEntryMutation) ClearChosenBy() {
+	m.chosen_by = nil
+	m.addchosen_by = nil
+	m.clearedFields[backfillentry.FieldChosenBy] = struct{}{}
+}
+
+// ChosenByCleared returns if the "chosen_by" field was cleared in this mutation.
+func (m *BackfillEntryMutation) ChosenByCleared() bool {
+	_, ok := m.clearedFields[backfillentry.FieldChosenBy]
+	return ok
+}
+
+// ResetChosenBy resets all changes to the "chosen_by" field.
+func (m *BackfillEntryMutation) ResetChosenBy() {
+	m.chosen_by = nil
+	m.addchosen_by = nil
+	delete(m.clearedFields, backfillentry.FieldChosenBy)
+}
+
+// SetEnteredBy sets the "entered_by" field.
+func (m *BackfillEntryMutation) SetEnteredBy(i int64) {
+	m.enterer = &i
+}
+
+// EnteredBy returns the value of the "entered_by" field in the mutation.
+func (m *BackfillEntryMutation) EnteredBy() (r int64, exists bool) {
+	v := m.enterer
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEnteredBy returns the old "entered_by" field's value of the BackfillEntry entity.
+// If the BackfillEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *BackfillEntryMutation) OldEnteredBy(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEnteredBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEnteredBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEnteredBy: %w", err)
+	}
+	return oldValue.EnteredBy, nil
+}
+
+// ResetEnteredBy resets all changes to the "entered_by" field.
+func (m *BackfillEntryMutation) ResetEnteredBy() {
+	m.enterer = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *BackfillEntryMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *BackfillEntryMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the BackfillEntry entity.
+// If the BackfillEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *BackfillEntryMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *BackfillEntryMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// ClearOutage clears the "outage" edge to the Outage entity.
+func (m *BackfillEntryMutation) ClearOutage() {
+	m.clearedoutage = true
+	m.clearedFields[backfillentry.FieldOutageID] = struct{}{}
+}
+
+// OutageCleared reports if the "outage" edge to the Outage entity was cleared.
+func (m *BackfillEntryMutation) OutageCleared() bool {
+	return m.clearedoutage
+}
+
+// OutageIDs returns the "outage" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// OutageID instead. It exists only for internal usage by the builders.
+func (m *BackfillEntryMutation) OutageIDs() (ids []uuid.UUID) {
+	if id := m.outage; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetOutage resets all changes to the "outage" edge.
+func (m *BackfillEntryMutation) ResetOutage() {
+	m.outage = nil
+	m.clearedoutage = false
+}
+
+// ClearPatient clears the "patient" edge to the Patient entity.
+func (m *BackfillEntryMutation) ClearPatient() {
+	m.clearedpatient = true
+	m.clearedFields[backfillentry.FieldPatientID] = struct{}{}
+}
+
+// PatientCleared reports if the "patient" edge to the Patient entity was cleared.
+func (m *BackfillEntryMutation) PatientCleared() bool {
+	return m.clearedpatient
+}
+
+// PatientIDs returns the "patient" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// PatientID instead. It exists only for internal usage by the builders.
+func (m *BackfillEntryMutation) PatientIDs() (ids []uuid.UUID) {
+	if id := m.patient; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetPatient resets all changes to the "patient" edge.
+func (m *BackfillEntryMutation) ResetPatient() {
+	m.patient = nil
+	m.clearedpatient = false
+}
+
+// ClearTherapySession clears the "therapy_session" edge to the TherapySession entity.
+func (m *BackfillEntryMutation) ClearTherapySession() {
+	m.clearedtherapy_session = true
+	m.clearedFields[backfillentry.FieldTherapySessionID] = struct{}{}
+}
+
+// TherapySessionCleared reports if the "therapy_session" edge to the TherapySession entity was cleared.
+func (m *BackfillEntryMutation) TherapySessionCleared() bool {
+	return m.TherapySessionIDCleared() || m.clearedtherapy_session
+}
+
+// TherapySessionIDs returns the "therapy_session" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// TherapySessionID instead. It exists only for internal usage by the builders.
+func (m *BackfillEntryMutation) TherapySessionIDs() (ids []uuid.UUID) {
+	if id := m.therapy_session; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetTherapySession resets all changes to the "therapy_session" edge.
+func (m *BackfillEntryMutation) ResetTherapySession() {
+	m.therapy_session = nil
+	m.clearedtherapy_session = false
+}
+
+// ClearRoadmapItem clears the "roadmap_item" edge to the RoadmapItem entity.
+func (m *BackfillEntryMutation) ClearRoadmapItem() {
+	m.clearedroadmap_item = true
+	m.clearedFields[backfillentry.FieldRoadmapItemID] = struct{}{}
+}
+
+// RoadmapItemCleared reports if the "roadmap_item" edge to the RoadmapItem entity was cleared.
+func (m *BackfillEntryMutation) RoadmapItemCleared() bool {
+	return m.RoadmapItemIDCleared() || m.clearedroadmap_item
+}
+
+// RoadmapItemIDs returns the "roadmap_item" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// RoadmapItemID instead. It exists only for internal usage by the builders.
+func (m *BackfillEntryMutation) RoadmapItemIDs() (ids []uuid.UUID) {
+	if id := m.roadmap_item; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetRoadmapItem resets all changes to the "roadmap_item" edge.
+func (m *BackfillEntryMutation) ResetRoadmapItem() {
+	m.roadmap_item = nil
+	m.clearedroadmap_item = false
+}
+
+// SetEntererID sets the "enterer" edge to the Account entity by id.
+func (m *BackfillEntryMutation) SetEntererID(id int64) {
+	m.enterer = &id
+}
+
+// ClearEnterer clears the "enterer" edge to the Account entity.
+func (m *BackfillEntryMutation) ClearEnterer() {
+	m.clearedenterer = true
+	m.clearedFields[backfillentry.FieldEnteredBy] = struct{}{}
+}
+
+// EntererCleared reports if the "enterer" edge to the Account entity was cleared.
+func (m *BackfillEntryMutation) EntererCleared() bool {
+	return m.clearedenterer
+}
+
+// EntererID returns the "enterer" edge ID in the mutation.
+func (m *BackfillEntryMutation) EntererID() (id int64, exists bool) {
+	if m.enterer != nil {
+		return *m.enterer, true
+	}
+	return
+}
+
+// EntererIDs returns the "enterer" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EntererID instead. It exists only for internal usage by the builders.
+func (m *BackfillEntryMutation) EntererIDs() (ids []int64) {
+	if id := m.enterer; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEnterer resets all changes to the "enterer" edge.
+func (m *BackfillEntryMutation) ResetEnterer() {
+	m.enterer = nil
+	m.clearedenterer = false
+}
+
+// Where appends a list predicates to the BackfillEntryMutation builder.
+func (m *BackfillEntryMutation) Where(ps ...predicate.BackfillEntry) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the BackfillEntryMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *BackfillEntryMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.BackfillEntry, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *BackfillEntryMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *BackfillEntryMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (BackfillEntry).
+func (m *BackfillEntryMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *BackfillEntryMutation) Fields() []string {
+	fields := make([]string, 0, 13)
+	if m.outage != nil {
+		fields = append(fields, backfillentry.FieldOutageID)
+	}
+	if m.patient != nil {
+		fields = append(fields, backfillentry.FieldPatientID)
+	}
+	if m.sheet_number != nil {
+		fields = append(fields, backfillentry.FieldSheetNumber)
+	}
+	if m.kind != nil {
+		fields = append(fields, backfillentry.FieldKind)
+	}
+	if m.occurred_at != nil {
+		fields = append(fields, backfillentry.FieldOccurredAt)
+	}
+	if m.content != nil {
+		fields = append(fields, backfillentry.FieldContent)
+	}
+	if m.therapy_session != nil {
+		fields = append(fields, backfillentry.FieldTherapySessionID)
+	}
+	if m.roadmap_item != nil {
+		fields = append(fields, backfillentry.FieldRoadmapItemID)
+	}
+	if m.is_conflict != nil {
+		fields = append(fields, backfillentry.FieldIsConflict)
+	}
+	if m.kept != nil {
+		fields = append(fields, backfillentry.FieldKept)
+	}
+	if m.chosen_by != nil {
+		fields = append(fields, backfillentry.FieldChosenBy)
+	}
+	if m.enterer != nil {
+		fields = append(fields, backfillentry.FieldEnteredBy)
+	}
+	if m.created_at != nil {
+		fields = append(fields, backfillentry.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *BackfillEntryMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case backfillentry.FieldOutageID:
+		return m.OutageID()
+	case backfillentry.FieldPatientID:
+		return m.PatientID()
+	case backfillentry.FieldSheetNumber:
+		return m.SheetNumber()
+	case backfillentry.FieldKind:
+		return m.Kind()
+	case backfillentry.FieldOccurredAt:
+		return m.OccurredAt()
+	case backfillentry.FieldContent:
+		return m.Content()
+	case backfillentry.FieldTherapySessionID:
+		return m.TherapySessionID()
+	case backfillentry.FieldRoadmapItemID:
+		return m.RoadmapItemID()
+	case backfillentry.FieldIsConflict:
+		return m.IsConflict()
+	case backfillentry.FieldKept:
+		return m.Kept()
+	case backfillentry.FieldChosenBy:
+		return m.ChosenBy()
+	case backfillentry.FieldEnteredBy:
+		return m.EnteredBy()
+	case backfillentry.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *BackfillEntryMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case backfillentry.FieldOutageID:
+		return m.OldOutageID(ctx)
+	case backfillentry.FieldPatientID:
+		return m.OldPatientID(ctx)
+	case backfillentry.FieldSheetNumber:
+		return m.OldSheetNumber(ctx)
+	case backfillentry.FieldKind:
+		return m.OldKind(ctx)
+	case backfillentry.FieldOccurredAt:
+		return m.OldOccurredAt(ctx)
+	case backfillentry.FieldContent:
+		return m.OldContent(ctx)
+	case backfillentry.FieldTherapySessionID:
+		return m.OldTherapySessionID(ctx)
+	case backfillentry.FieldRoadmapItemID:
+		return m.OldRoadmapItemID(ctx)
+	case backfillentry.FieldIsConflict:
+		return m.OldIsConflict(ctx)
+	case backfillentry.FieldKept:
+		return m.OldKept(ctx)
+	case backfillentry.FieldChosenBy:
+		return m.OldChosenBy(ctx)
+	case backfillentry.FieldEnteredBy:
+		return m.OldEnteredBy(ctx)
+	case backfillentry.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown BackfillEntry field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *BackfillEntryMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case backfillentry.FieldOutageID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOutageID(v)
+		return nil
+	case backfillentry.FieldPatientID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPatientID(v)
+		return nil
+	case backfillentry.FieldSheetNumber:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSheetNumber(v)
+		return nil
+	case backfillentry.FieldKind:
+		v, ok := value.(backfillentry.Kind)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKind(v)
+		return nil
+	case backfillentry.FieldOccurredAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOccurredAt(v)
+		return nil
+	case backfillentry.FieldContent:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetContent(v)
+		return nil
+	case backfillentry.FieldTherapySessionID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTherapySessionID(v)
+		return nil
+	case backfillentry.FieldRoadmapItemID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRoadmapItemID(v)
+		return nil
+	case backfillentry.FieldIsConflict:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIsConflict(v)
+		return nil
+	case backfillentry.FieldKept:
+		v, ok := value.(backfillentry.Kept)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKept(v)
+		return nil
+	case backfillentry.FieldChosenBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChosenBy(v)
+		return nil
+	case backfillentry.FieldEnteredBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEnteredBy(v)
+		return nil
+	case backfillentry.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown BackfillEntry field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *BackfillEntryMutation) AddedFields() []string {
+	var fields []string
+	if m.addsheet_number != nil {
+		fields = append(fields, backfillentry.FieldSheetNumber)
+	}
+	if m.addchosen_by != nil {
+		fields = append(fields, backfillentry.FieldChosenBy)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *BackfillEntryMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case backfillentry.FieldSheetNumber:
+		return m.AddedSheetNumber()
+	case backfillentry.FieldChosenBy:
+		return m.AddedChosenBy()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *BackfillEntryMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case backfillentry.FieldSheetNumber:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSheetNumber(v)
+		return nil
+	case backfillentry.FieldChosenBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddChosenBy(v)
+		return nil
+	}
+	return fmt.Errorf("unknown BackfillEntry numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *BackfillEntryMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(backfillentry.FieldTherapySessionID) {
+		fields = append(fields, backfillentry.FieldTherapySessionID)
+	}
+	if m.FieldCleared(backfillentry.FieldRoadmapItemID) {
+		fields = append(fields, backfillentry.FieldRoadmapItemID)
+	}
+	if m.FieldCleared(backfillentry.FieldKept) {
+		fields = append(fields, backfillentry.FieldKept)
+	}
+	if m.FieldCleared(backfillentry.FieldChosenBy) {
+		fields = append(fields, backfillentry.FieldChosenBy)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *BackfillEntryMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *BackfillEntryMutation) ClearField(name string) error {
+	switch name {
+	case backfillentry.FieldTherapySessionID:
+		m.ClearTherapySessionID()
+		return nil
+	case backfillentry.FieldRoadmapItemID:
+		m.ClearRoadmapItemID()
+		return nil
+	case backfillentry.FieldKept:
+		m.ClearKept()
+		return nil
+	case backfillentry.FieldChosenBy:
+		m.ClearChosenBy()
+		return nil
+	}
+	return fmt.Errorf("unknown BackfillEntry nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *BackfillEntryMutation) ResetField(name string) error {
+	switch name {
+	case backfillentry.FieldOutageID:
+		m.ResetOutageID()
+		return nil
+	case backfillentry.FieldPatientID:
+		m.ResetPatientID()
+		return nil
+	case backfillentry.FieldSheetNumber:
+		m.ResetSheetNumber()
+		return nil
+	case backfillentry.FieldKind:
+		m.ResetKind()
+		return nil
+	case backfillentry.FieldOccurredAt:
+		m.ResetOccurredAt()
+		return nil
+	case backfillentry.FieldContent:
+		m.ResetContent()
+		return nil
+	case backfillentry.FieldTherapySessionID:
+		m.ResetTherapySessionID()
+		return nil
+	case backfillentry.FieldRoadmapItemID:
+		m.ResetRoadmapItemID()
+		return nil
+	case backfillentry.FieldIsConflict:
+		m.ResetIsConflict()
+		return nil
+	case backfillentry.FieldKept:
+		m.ResetKept()
+		return nil
+	case backfillentry.FieldChosenBy:
+		m.ResetChosenBy()
+		return nil
+	case backfillentry.FieldEnteredBy:
+		m.ResetEnteredBy()
+		return nil
+	case backfillentry.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown BackfillEntry field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *BackfillEntryMutation) AddedEdges() []string {
+	edges := make([]string, 0, 5)
+	if m.outage != nil {
+		edges = append(edges, backfillentry.EdgeOutage)
+	}
+	if m.patient != nil {
+		edges = append(edges, backfillentry.EdgePatient)
+	}
+	if m.therapy_session != nil {
+		edges = append(edges, backfillentry.EdgeTherapySession)
+	}
+	if m.roadmap_item != nil {
+		edges = append(edges, backfillentry.EdgeRoadmapItem)
+	}
+	if m.enterer != nil {
+		edges = append(edges, backfillentry.EdgeEnterer)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *BackfillEntryMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case backfillentry.EdgeOutage:
+		if id := m.outage; id != nil {
+			return []ent.Value{*id}
+		}
+	case backfillentry.EdgePatient:
+		if id := m.patient; id != nil {
+			return []ent.Value{*id}
+		}
+	case backfillentry.EdgeTherapySession:
+		if id := m.therapy_session; id != nil {
+			return []ent.Value{*id}
+		}
+	case backfillentry.EdgeRoadmapItem:
+		if id := m.roadmap_item; id != nil {
+			return []ent.Value{*id}
+		}
+	case backfillentry.EdgeEnterer:
+		if id := m.enterer; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *BackfillEntryMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 5)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *BackfillEntryMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *BackfillEntryMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 5)
+	if m.clearedoutage {
+		edges = append(edges, backfillentry.EdgeOutage)
+	}
+	if m.clearedpatient {
+		edges = append(edges, backfillentry.EdgePatient)
+	}
+	if m.clearedtherapy_session {
+		edges = append(edges, backfillentry.EdgeTherapySession)
+	}
+	if m.clearedroadmap_item {
+		edges = append(edges, backfillentry.EdgeRoadmapItem)
+	}
+	if m.clearedenterer {
+		edges = append(edges, backfillentry.EdgeEnterer)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *BackfillEntryMutation) EdgeCleared(name string) bool {
+	switch name {
+	case backfillentry.EdgeOutage:
+		return m.clearedoutage
+	case backfillentry.EdgePatient:
+		return m.clearedpatient
+	case backfillentry.EdgeTherapySession:
+		return m.clearedtherapy_session
+	case backfillentry.EdgeRoadmapItem:
+		return m.clearedroadmap_item
+	case backfillentry.EdgeEnterer:
+		return m.clearedenterer
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *BackfillEntryMutation) ClearEdge(name string) error {
+	switch name {
+	case backfillentry.EdgeOutage:
+		m.ClearOutage()
+		return nil
+	case backfillentry.EdgePatient:
+		m.ClearPatient()
+		return nil
+	case backfillentry.EdgeTherapySession:
+		m.ClearTherapySession()
+		return nil
+	case backfillentry.EdgeRoadmapItem:
+		m.ClearRoadmapItem()
+		return nil
+	case backfillentry.EdgeEnterer:
+		m.ClearEnterer()
+		return nil
+	}
+	return fmt.Errorf("unknown BackfillEntry unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *BackfillEntryMutation) ResetEdge(name string) error {
+	switch name {
+	case backfillentry.EdgeOutage:
+		m.ResetOutage()
+		return nil
+	case backfillentry.EdgePatient:
+		m.ResetPatient()
+		return nil
+	case backfillentry.EdgeTherapySession:
+		m.ResetTherapySession()
+		return nil
+	case backfillentry.EdgeRoadmapItem:
+		m.ResetRoadmapItem()
+		return nil
+	case backfillentry.EdgeEnterer:
+		m.ResetEnterer()
+		return nil
+	}
+	return fmt.Errorf("unknown BackfillEntry edge %s", name)
 }
 
 // CallTaskMutation represents an operation that mutates the CallTask nodes in the graph.
@@ -45661,6 +47045,899 @@ func (m *NotificationMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown Notification edge %s", name)
+}
+
+// OutageMutation represents an operation that mutates the Outage nodes in the graph.
+type OutageMutation struct {
+	config
+	op              Op
+	typ             string
+	id              *uuid.UUID
+	kind            *outage.Kind
+	started_at      *time.Time
+	ended_at        *time.Time
+	note            *string
+	paper_sheets    *int
+	addpaper_sheets *int
+	closed_at       *time.Time
+	created_at      *time.Time
+	clearedFields   map[string]struct{}
+	recorder        *int64
+	clearedrecorder bool
+	done            bool
+	oldValue        func(context.Context) (*Outage, error)
+	predicates      []predicate.Outage
+}
+
+var _ ent.Mutation = (*OutageMutation)(nil)
+
+// outageOption allows management of the mutation configuration using functional options.
+type outageOption func(*OutageMutation)
+
+// newOutageMutation creates new mutation for the Outage entity.
+func newOutageMutation(c config, op Op, opts ...outageOption) *OutageMutation {
+	m := &OutageMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeOutage,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withOutageID sets the ID field of the mutation.
+func withOutageID(id uuid.UUID) outageOption {
+	return func(m *OutageMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *Outage
+		)
+		m.oldValue = func(ctx context.Context) (*Outage, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().Outage.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withOutage sets the old Outage of the mutation.
+func withOutage(node *Outage) outageOption {
+	return func(m *OutageMutation) {
+		m.oldValue = func(context.Context) (*Outage, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m OutageMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m OutageMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of Outage entities.
+func (m *OutageMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *OutageMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *OutageMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().Outage.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetKind sets the "kind" field.
+func (m *OutageMutation) SetKind(o outage.Kind) {
+	m.kind = &o
+}
+
+// Kind returns the value of the "kind" field in the mutation.
+func (m *OutageMutation) Kind() (r outage.Kind, exists bool) {
+	v := m.kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKind returns the old "kind" field's value of the Outage entity.
+// If the Outage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OutageMutation) OldKind(ctx context.Context) (v outage.Kind, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKind: %w", err)
+	}
+	return oldValue.Kind, nil
+}
+
+// ResetKind resets all changes to the "kind" field.
+func (m *OutageMutation) ResetKind() {
+	m.kind = nil
+}
+
+// SetStartedAt sets the "started_at" field.
+func (m *OutageMutation) SetStartedAt(t time.Time) {
+	m.started_at = &t
+}
+
+// StartedAt returns the value of the "started_at" field in the mutation.
+func (m *OutageMutation) StartedAt() (r time.Time, exists bool) {
+	v := m.started_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStartedAt returns the old "started_at" field's value of the Outage entity.
+// If the Outage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OutageMutation) OldStartedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStartedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStartedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStartedAt: %w", err)
+	}
+	return oldValue.StartedAt, nil
+}
+
+// ResetStartedAt resets all changes to the "started_at" field.
+func (m *OutageMutation) ResetStartedAt() {
+	m.started_at = nil
+}
+
+// SetEndedAt sets the "ended_at" field.
+func (m *OutageMutation) SetEndedAt(t time.Time) {
+	m.ended_at = &t
+}
+
+// EndedAt returns the value of the "ended_at" field in the mutation.
+func (m *OutageMutation) EndedAt() (r time.Time, exists bool) {
+	v := m.ended_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEndedAt returns the old "ended_at" field's value of the Outage entity.
+// If the Outage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OutageMutation) OldEndedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEndedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEndedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEndedAt: %w", err)
+	}
+	return oldValue.EndedAt, nil
+}
+
+// ClearEndedAt clears the value of the "ended_at" field.
+func (m *OutageMutation) ClearEndedAt() {
+	m.ended_at = nil
+	m.clearedFields[outage.FieldEndedAt] = struct{}{}
+}
+
+// EndedAtCleared returns if the "ended_at" field was cleared in this mutation.
+func (m *OutageMutation) EndedAtCleared() bool {
+	_, ok := m.clearedFields[outage.FieldEndedAt]
+	return ok
+}
+
+// ResetEndedAt resets all changes to the "ended_at" field.
+func (m *OutageMutation) ResetEndedAt() {
+	m.ended_at = nil
+	delete(m.clearedFields, outage.FieldEndedAt)
+}
+
+// SetNote sets the "note" field.
+func (m *OutageMutation) SetNote(s string) {
+	m.note = &s
+}
+
+// Note returns the value of the "note" field in the mutation.
+func (m *OutageMutation) Note() (r string, exists bool) {
+	v := m.note
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNote returns the old "note" field's value of the Outage entity.
+// If the Outage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OutageMutation) OldNote(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNote is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNote requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNote: %w", err)
+	}
+	return oldValue.Note, nil
+}
+
+// ClearNote clears the value of the "note" field.
+func (m *OutageMutation) ClearNote() {
+	m.note = nil
+	m.clearedFields[outage.FieldNote] = struct{}{}
+}
+
+// NoteCleared returns if the "note" field was cleared in this mutation.
+func (m *OutageMutation) NoteCleared() bool {
+	_, ok := m.clearedFields[outage.FieldNote]
+	return ok
+}
+
+// ResetNote resets all changes to the "note" field.
+func (m *OutageMutation) ResetNote() {
+	m.note = nil
+	delete(m.clearedFields, outage.FieldNote)
+}
+
+// SetRecordedBy sets the "recorded_by" field.
+func (m *OutageMutation) SetRecordedBy(i int64) {
+	m.recorder = &i
+}
+
+// RecordedBy returns the value of the "recorded_by" field in the mutation.
+func (m *OutageMutation) RecordedBy() (r int64, exists bool) {
+	v := m.recorder
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRecordedBy returns the old "recorded_by" field's value of the Outage entity.
+// If the Outage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OutageMutation) OldRecordedBy(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRecordedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRecordedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRecordedBy: %w", err)
+	}
+	return oldValue.RecordedBy, nil
+}
+
+// ResetRecordedBy resets all changes to the "recorded_by" field.
+func (m *OutageMutation) ResetRecordedBy() {
+	m.recorder = nil
+}
+
+// SetPaperSheets sets the "paper_sheets" field.
+func (m *OutageMutation) SetPaperSheets(i int) {
+	m.paper_sheets = &i
+	m.addpaper_sheets = nil
+}
+
+// PaperSheets returns the value of the "paper_sheets" field in the mutation.
+func (m *OutageMutation) PaperSheets() (r int, exists bool) {
+	v := m.paper_sheets
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPaperSheets returns the old "paper_sheets" field's value of the Outage entity.
+// If the Outage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OutageMutation) OldPaperSheets(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPaperSheets is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPaperSheets requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPaperSheets: %w", err)
+	}
+	return oldValue.PaperSheets, nil
+}
+
+// AddPaperSheets adds i to the "paper_sheets" field.
+func (m *OutageMutation) AddPaperSheets(i int) {
+	if m.addpaper_sheets != nil {
+		*m.addpaper_sheets += i
+	} else {
+		m.addpaper_sheets = &i
+	}
+}
+
+// AddedPaperSheets returns the value that was added to the "paper_sheets" field in this mutation.
+func (m *OutageMutation) AddedPaperSheets() (r int, exists bool) {
+	v := m.addpaper_sheets
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearPaperSheets clears the value of the "paper_sheets" field.
+func (m *OutageMutation) ClearPaperSheets() {
+	m.paper_sheets = nil
+	m.addpaper_sheets = nil
+	m.clearedFields[outage.FieldPaperSheets] = struct{}{}
+}
+
+// PaperSheetsCleared returns if the "paper_sheets" field was cleared in this mutation.
+func (m *OutageMutation) PaperSheetsCleared() bool {
+	_, ok := m.clearedFields[outage.FieldPaperSheets]
+	return ok
+}
+
+// ResetPaperSheets resets all changes to the "paper_sheets" field.
+func (m *OutageMutation) ResetPaperSheets() {
+	m.paper_sheets = nil
+	m.addpaper_sheets = nil
+	delete(m.clearedFields, outage.FieldPaperSheets)
+}
+
+// SetClosedAt sets the "closed_at" field.
+func (m *OutageMutation) SetClosedAt(t time.Time) {
+	m.closed_at = &t
+}
+
+// ClosedAt returns the value of the "closed_at" field in the mutation.
+func (m *OutageMutation) ClosedAt() (r time.Time, exists bool) {
+	v := m.closed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClosedAt returns the old "closed_at" field's value of the Outage entity.
+// If the Outage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OutageMutation) OldClosedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClosedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClosedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClosedAt: %w", err)
+	}
+	return oldValue.ClosedAt, nil
+}
+
+// ClearClosedAt clears the value of the "closed_at" field.
+func (m *OutageMutation) ClearClosedAt() {
+	m.closed_at = nil
+	m.clearedFields[outage.FieldClosedAt] = struct{}{}
+}
+
+// ClosedAtCleared returns if the "closed_at" field was cleared in this mutation.
+func (m *OutageMutation) ClosedAtCleared() bool {
+	_, ok := m.clearedFields[outage.FieldClosedAt]
+	return ok
+}
+
+// ResetClosedAt resets all changes to the "closed_at" field.
+func (m *OutageMutation) ResetClosedAt() {
+	m.closed_at = nil
+	delete(m.clearedFields, outage.FieldClosedAt)
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *OutageMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *OutageMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the Outage entity.
+// If the Outage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OutageMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *OutageMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetRecorderID sets the "recorder" edge to the Account entity by id.
+func (m *OutageMutation) SetRecorderID(id int64) {
+	m.recorder = &id
+}
+
+// ClearRecorder clears the "recorder" edge to the Account entity.
+func (m *OutageMutation) ClearRecorder() {
+	m.clearedrecorder = true
+	m.clearedFields[outage.FieldRecordedBy] = struct{}{}
+}
+
+// RecorderCleared reports if the "recorder" edge to the Account entity was cleared.
+func (m *OutageMutation) RecorderCleared() bool {
+	return m.clearedrecorder
+}
+
+// RecorderID returns the "recorder" edge ID in the mutation.
+func (m *OutageMutation) RecorderID() (id int64, exists bool) {
+	if m.recorder != nil {
+		return *m.recorder, true
+	}
+	return
+}
+
+// RecorderIDs returns the "recorder" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// RecorderID instead. It exists only for internal usage by the builders.
+func (m *OutageMutation) RecorderIDs() (ids []int64) {
+	if id := m.recorder; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetRecorder resets all changes to the "recorder" edge.
+func (m *OutageMutation) ResetRecorder() {
+	m.recorder = nil
+	m.clearedrecorder = false
+}
+
+// Where appends a list predicates to the OutageMutation builder.
+func (m *OutageMutation) Where(ps ...predicate.Outage) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the OutageMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *OutageMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.Outage, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *OutageMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *OutageMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (Outage).
+func (m *OutageMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *OutageMutation) Fields() []string {
+	fields := make([]string, 0, 8)
+	if m.kind != nil {
+		fields = append(fields, outage.FieldKind)
+	}
+	if m.started_at != nil {
+		fields = append(fields, outage.FieldStartedAt)
+	}
+	if m.ended_at != nil {
+		fields = append(fields, outage.FieldEndedAt)
+	}
+	if m.note != nil {
+		fields = append(fields, outage.FieldNote)
+	}
+	if m.recorder != nil {
+		fields = append(fields, outage.FieldRecordedBy)
+	}
+	if m.paper_sheets != nil {
+		fields = append(fields, outage.FieldPaperSheets)
+	}
+	if m.closed_at != nil {
+		fields = append(fields, outage.FieldClosedAt)
+	}
+	if m.created_at != nil {
+		fields = append(fields, outage.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *OutageMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case outage.FieldKind:
+		return m.Kind()
+	case outage.FieldStartedAt:
+		return m.StartedAt()
+	case outage.FieldEndedAt:
+		return m.EndedAt()
+	case outage.FieldNote:
+		return m.Note()
+	case outage.FieldRecordedBy:
+		return m.RecordedBy()
+	case outage.FieldPaperSheets:
+		return m.PaperSheets()
+	case outage.FieldClosedAt:
+		return m.ClosedAt()
+	case outage.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *OutageMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case outage.FieldKind:
+		return m.OldKind(ctx)
+	case outage.FieldStartedAt:
+		return m.OldStartedAt(ctx)
+	case outage.FieldEndedAt:
+		return m.OldEndedAt(ctx)
+	case outage.FieldNote:
+		return m.OldNote(ctx)
+	case outage.FieldRecordedBy:
+		return m.OldRecordedBy(ctx)
+	case outage.FieldPaperSheets:
+		return m.OldPaperSheets(ctx)
+	case outage.FieldClosedAt:
+		return m.OldClosedAt(ctx)
+	case outage.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown Outage field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *OutageMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case outage.FieldKind:
+		v, ok := value.(outage.Kind)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKind(v)
+		return nil
+	case outage.FieldStartedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStartedAt(v)
+		return nil
+	case outage.FieldEndedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEndedAt(v)
+		return nil
+	case outage.FieldNote:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNote(v)
+		return nil
+	case outage.FieldRecordedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRecordedBy(v)
+		return nil
+	case outage.FieldPaperSheets:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPaperSheets(v)
+		return nil
+	case outage.FieldClosedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClosedAt(v)
+		return nil
+	case outage.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Outage field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *OutageMutation) AddedFields() []string {
+	var fields []string
+	if m.addpaper_sheets != nil {
+		fields = append(fields, outage.FieldPaperSheets)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *OutageMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case outage.FieldPaperSheets:
+		return m.AddedPaperSheets()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *OutageMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case outage.FieldPaperSheets:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPaperSheets(v)
+		return nil
+	}
+	return fmt.Errorf("unknown Outage numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *OutageMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(outage.FieldEndedAt) {
+		fields = append(fields, outage.FieldEndedAt)
+	}
+	if m.FieldCleared(outage.FieldNote) {
+		fields = append(fields, outage.FieldNote)
+	}
+	if m.FieldCleared(outage.FieldPaperSheets) {
+		fields = append(fields, outage.FieldPaperSheets)
+	}
+	if m.FieldCleared(outage.FieldClosedAt) {
+		fields = append(fields, outage.FieldClosedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *OutageMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *OutageMutation) ClearField(name string) error {
+	switch name {
+	case outage.FieldEndedAt:
+		m.ClearEndedAt()
+		return nil
+	case outage.FieldNote:
+		m.ClearNote()
+		return nil
+	case outage.FieldPaperSheets:
+		m.ClearPaperSheets()
+		return nil
+	case outage.FieldClosedAt:
+		m.ClearClosedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown Outage nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *OutageMutation) ResetField(name string) error {
+	switch name {
+	case outage.FieldKind:
+		m.ResetKind()
+		return nil
+	case outage.FieldStartedAt:
+		m.ResetStartedAt()
+		return nil
+	case outage.FieldEndedAt:
+		m.ResetEndedAt()
+		return nil
+	case outage.FieldNote:
+		m.ResetNote()
+		return nil
+	case outage.FieldRecordedBy:
+		m.ResetRecordedBy()
+		return nil
+	case outage.FieldPaperSheets:
+		m.ResetPaperSheets()
+		return nil
+	case outage.FieldClosedAt:
+		m.ResetClosedAt()
+		return nil
+	case outage.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown Outage field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *OutageMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.recorder != nil {
+		edges = append(edges, outage.EdgeRecorder)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *OutageMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case outage.EdgeRecorder:
+		if id := m.recorder; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *OutageMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *OutageMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *OutageMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedrecorder {
+		edges = append(edges, outage.EdgeRecorder)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *OutageMutation) EdgeCleared(name string) bool {
+	switch name {
+	case outage.EdgeRecorder:
+		return m.clearedrecorder
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *OutageMutation) ClearEdge(name string) error {
+	switch name {
+	case outage.EdgeRecorder:
+		m.ClearRecorder()
+		return nil
+	}
+	return fmt.Errorf("unknown Outage unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *OutageMutation) ResetEdge(name string) error {
+	switch name {
+	case outage.EdgeRecorder:
+		m.ResetRecorder()
+		return nil
+	}
+	return fmt.Errorf("unknown Outage edge %s", name)
 }
 
 // PatientMutation represents an operation that mutates the Patient nodes in the graph.

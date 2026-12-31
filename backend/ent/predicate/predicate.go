@@ -24,6 +24,9 @@ type Alert func(*sql.Selector)
 // Assignment is the predicate function for assignment builders.
 type Assignment func(*sql.Selector)
 
+// BackfillEntry is the predicate function for backfillentry builders.
+type BackfillEntry func(*sql.Selector)
+
 // CallTask is the predicate function for calltask builders.
 type CallTask func(*sql.Selector)
 
@@ -116,6 +119,9 @@ type IncidentReport func(*sql.Selector)
 
 // Notification is the predicate function for notification builders.
 type Notification func(*sql.Selector)
+
+// Outage is the predicate function for outage builders.
+type Outage func(*sql.Selector)
 
 // Patient is the predicate function for patient builders.
 type Patient func(*sql.Selector)

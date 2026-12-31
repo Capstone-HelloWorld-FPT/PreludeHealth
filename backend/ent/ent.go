@@ -12,6 +12,7 @@ import (
 	"preludehealth/backend/ent/accountrole"
 	"preludehealth/backend/ent/alert"
 	"preludehealth/backend/ent/assignment"
+	"preludehealth/backend/ent/backfillentry"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/capacityassessment"
 	"preludehealth/backend/ent/caregiverlink"
@@ -43,6 +44,7 @@ import (
 	"preludehealth/backend/ent/headdelegation"
 	"preludehealth/backend/ent/incidentreport"
 	"preludehealth/backend/ent/notification"
+	"preludehealth/backend/ent/outage"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/pendinglogentry"
 	"preludehealth/backend/ent/permissionnode"
@@ -142,6 +144,7 @@ func checkColumn(t, c string) error {
 			accountrole.Table:            accountrole.ValidColumn,
 			alert.Table:                  alert.ValidColumn,
 			assignment.Table:             assignment.ValidColumn,
+			backfillentry.Table:          backfillentry.ValidColumn,
 			calltask.Table:               calltask.ValidColumn,
 			capacityassessment.Table:     capacityassessment.ValidColumn,
 			caregiverlink.Table:          caregiverlink.ValidColumn,
@@ -173,6 +176,7 @@ func checkColumn(t, c string) error {
 			headdelegation.Table:         headdelegation.ValidColumn,
 			incidentreport.Table:         incidentreport.ValidColumn,
 			notification.Table:           notification.ValidColumn,
+			outage.Table:                 outage.ValidColumn,
 			patient.Table:                patient.ValidColumn,
 			pendinglogentry.Table:        pendinglogentry.ValidColumn,
 			permissionnode.Table:         permissionnode.ValidColumn,

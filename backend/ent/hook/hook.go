@@ -80,6 +80,18 @@ func (f AssignmentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, 
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AssignmentMutation", m)
 }
 
+// The BackfillEntryFunc type is an adapter to allow the use of ordinary
+// function as BackfillEntry mutator.
+type BackfillEntryFunc func(context.Context, *ent.BackfillEntryMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f BackfillEntryFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.BackfillEntryMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.BackfillEntryMutation", m)
+}
+
 // The CallTaskFunc type is an adapter to allow the use of ordinary
 // function as CallTask mutator.
 type CallTaskFunc func(context.Context, *ent.CallTaskMutation) (ent.Value, error)
@@ -450,6 +462,18 @@ func (f NotificationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.NotificationMutation", m)
+}
+
+// The OutageFunc type is an adapter to allow the use of ordinary
+// function as Outage mutator.
+type OutageFunc func(context.Context, *ent.OutageMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f OutageFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.OutageMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.OutageMutation", m)
 }
 
 // The PatientFunc type is an adapter to allow the use of ordinary

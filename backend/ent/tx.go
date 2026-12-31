@@ -26,6 +26,8 @@ type Tx struct {
 	Alert *AlertClient
 	// Assignment is the client for interacting with the Assignment builders.
 	Assignment *AssignmentClient
+	// BackfillEntry is the client for interacting with the BackfillEntry builders.
+	BackfillEntry *BackfillEntryClient
 	// CallTask is the client for interacting with the CallTask builders.
 	CallTask *CallTaskClient
 	// CapacityAssessment is the client for interacting with the CapacityAssessment builders.
@@ -88,6 +90,8 @@ type Tx struct {
 	IncidentReport *IncidentReportClient
 	// Notification is the client for interacting with the Notification builders.
 	Notification *NotificationClient
+	// Outage is the client for interacting with the Outage builders.
+	Outage *OutageClient
 	// Patient is the client for interacting with the Patient builders.
 	Patient *PatientClient
 	// PendingLogEntry is the client for interacting with the PendingLogEntry builders.
@@ -279,6 +283,7 @@ func (tx *Tx) init() {
 	tx.AccountRole = NewAccountRoleClient(tx.config)
 	tx.Alert = NewAlertClient(tx.config)
 	tx.Assignment = NewAssignmentClient(tx.config)
+	tx.BackfillEntry = NewBackfillEntryClient(tx.config)
 	tx.CallTask = NewCallTaskClient(tx.config)
 	tx.CapacityAssessment = NewCapacityAssessmentClient(tx.config)
 	tx.CaregiverLink = NewCaregiverLinkClient(tx.config)
@@ -310,6 +315,7 @@ func (tx *Tx) init() {
 	tx.HeadDelegation = NewHeadDelegationClient(tx.config)
 	tx.IncidentReport = NewIncidentReportClient(tx.config)
 	tx.Notification = NewNotificationClient(tx.config)
+	tx.Outage = NewOutageClient(tx.config)
 	tx.Patient = NewPatientClient(tx.config)
 	tx.PendingLogEntry = NewPendingLogEntryClient(tx.config)
 	tx.PermissionNode = NewPermissionNodeClient(tx.config)

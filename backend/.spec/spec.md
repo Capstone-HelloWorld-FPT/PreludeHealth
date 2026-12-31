@@ -418,3 +418,11 @@ Giấy của người đại diện: `POST /api/representative-paper-files` và 
 - Tạm dừng dịch vụ (`PUT .../leave/suspension`): không đặt thêm lịch, không nhận thêm người bệnh. Giấy phép bác sĩ hết hạn cũng vậy, tự động.
 - Hoàn tất (`PUT .../leave/completion`) chỉ khi không còn việc: gỡ vai trò và kỹ năng KTV, `max_patients` về 0, hủy ca chưa tới. Hồ sơ, nhật ký và phần Cá nhân giữ nguyên.
 - Chưa làm: nhắc báo Sở Y tế trong 3 ngày làm việc.
+
+## 22. Mất kết nối và nhập bù
+- Người có `outages.manage` ghi giờ bắt đầu (`POST /api/outages`), giờ hết (`PUT .../end`) và đóng (`PUT .../closure`). Chỉ đóng được khi số tờ giấy bằng số mục đã nhập.
+- Mỗi mục nhập bù (`POST .../entries`) giữ giờ xảy ra và giờ nhập, nhãn "nhập bù". Quyền xét theo giờ xảy ra: người phụ trách lúc đó; điểm danh, lịch hẹn, cuộc gọi cần `appointments.manage`.
+- Hồ sơ đã có bản mới hơn: giữ cả hai, bác sĩ chính chọn (`PUT /api/backfill-entries/{id}/choice`). Giấy ghi khóa bài thì khóa.
+- Buổi tập trong lúc sự cố chưa đóng không tự thành vắng. Ngày máy chủ ngừng được cộng vào hạn đóng đợt đang chờ và không tính là bỏ tập.
+- Việc tự chạy bị lỡ: các job đều chạy lại an toàn nên tự bù ở lần chạy kế tiếp.
+- Chưa làm: nhập bù ghi thành văn bản kèm mã bản ghi, chưa tự tạo lần khám hay kết quả buổi tập; hủy buổi vì sự cố phòng khám.

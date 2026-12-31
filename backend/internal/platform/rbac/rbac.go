@@ -22,6 +22,7 @@ const (
 	ModuleGuidelines   Module = "guidelines"
 	ModuleDataBreaches Module = "data_breaches"
 	ModuleIncidents    Module = "incidents"
+	ModuleOutages      Module = "outages"
 	ModuleAuditLogs    Module = "audit_logs"
 	ModuleComplaints   Module = "complaints"
 	ModuleDataRequests Module = "data_requests"
@@ -69,6 +70,7 @@ const (
 	DataBreachesConclude     Permission = "data_breaches.conclude"
 	IncidentsReport          Permission = "incidents.report"
 	IncidentsHandle          Permission = "incidents.handle"
+	OutagesManage            Permission = "outages.manage"
 
 	GuidelinesView    Permission = "guidelines.view"
 	GuidelinesImport  Permission = "guidelines.import"
@@ -149,6 +151,7 @@ var definitions = []Definition{
 	{Node: DataBreachesConclude, Module: ModuleDataBreaches, Label: "Kết luận lộ dữ liệu", Description: "Theo dõi các vụ lộ dữ liệu đã báo cáo và kết luận mức độ nghiêm trọng.", Sensitive: true},
 	{Node: IncidentsReport, Module: ModuleIncidents, Label: "Lập phiếu sự cố", Description: "Ghi sự cố chuyên môn và xem phiếu do mình lập."},
 	{Node: IncidentsHandle, Module: ModuleIncidents, Label: "Tiếp nhận sự cố", Description: "Trưởng khoa xem mọi phiếu sự cố, xếp mức và ghi cách phòng ngừa.", Sensitive: true},
+	{Node: OutagesManage, Module: ModuleOutages, Label: "Quản lý sự cố mất kết nối", Description: "Ghi nhận lúc mất mạng, mất điện, đối chiếu giấy nhập bù và đóng sự cố.", Sensitive: true},
 	{Node: AuditLogsView, Module: ModuleAuditLogs, Label: "Xem nhật ký hoạt động", Description: "Đọc nhật ký hoạt động chỉ ghi thêm.", Sensitive: true},
 	{Node: ComplaintsReceive, Module: ModuleComplaints, Label: "Nhận khiếu nại", Description: "Ghi khiếu nại nhận tại quầy hoặc qua điện thoại và báo đã nhận."},
 	{Node: ComplaintsManage, Module: ModuleComplaints, Label: "Theo dõi khiếu nại", Description: "Theo dõi hạn của mọi khiếu nại và trả lời khiếu nại hành chính.", Sensitive: true},
@@ -171,6 +174,7 @@ var modules = []struct {
 	{ModuleGuidelines, "Thư viện hướng dẫn chuyên môn"},
 	{ModuleDataBreaches, "Lộ dữ liệu"},
 	{ModuleIncidents, "Sự cố chuyên môn"},
+	{ModuleOutages, "Mất kết nối và nhập bù"},
 	{ModuleAuditLogs, "Nhật ký hoạt động"},
 	{ModuleComplaints, "Khiếu nại"},
 	{ModuleDataRequests, "Yêu cầu về dữ liệu"},

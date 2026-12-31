@@ -9,6 +9,7 @@ import (
 	"preludehealth/backend/ent/accountrole"
 	"preludehealth/backend/ent/alert"
 	"preludehealth/backend/ent/assignment"
+	"preludehealth/backend/ent/backfillentry"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/capacityassessment"
 	"preludehealth/backend/ent/caregiverlink"
@@ -40,6 +41,7 @@ import (
 	"preludehealth/backend/ent/headdelegation"
 	"preludehealth/backend/ent/incidentreport"
 	"preludehealth/backend/ent/notification"
+	"preludehealth/backend/ent/outage"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/pendinglogentry"
 	"preludehealth/backend/ent/permissionnode"
@@ -268,6 +270,24 @@ func init() {
 	assignmentDescID := assignmentFields[0].Descriptor()
 	// assignment.DefaultID holds the default value on creation for the id field.
 	assignment.DefaultID = assignmentDescID.Default.(func() uuid.UUID)
+	backfillentryFields := schema.BackfillEntry{}.Fields()
+	_ = backfillentryFields
+	// backfillentryDescSheetNumber is the schema descriptor for sheet_number field.
+	backfillentryDescSheetNumber := backfillentryFields[3].Descriptor()
+	// backfillentry.SheetNumberValidator is a validator for the "sheet_number" field. It is called by the builders before save.
+	backfillentry.SheetNumberValidator = backfillentryDescSheetNumber.Validators[0].(func(int) error)
+	// backfillentryDescIsConflict is the schema descriptor for is_conflict field.
+	backfillentryDescIsConflict := backfillentryFields[9].Descriptor()
+	// backfillentry.DefaultIsConflict holds the default value on creation for the is_conflict field.
+	backfillentry.DefaultIsConflict = backfillentryDescIsConflict.Default.(bool)
+	// backfillentryDescCreatedAt is the schema descriptor for created_at field.
+	backfillentryDescCreatedAt := backfillentryFields[13].Descriptor()
+	// backfillentry.DefaultCreatedAt holds the default value on creation for the created_at field.
+	backfillentry.DefaultCreatedAt = backfillentryDescCreatedAt.Default.(func() time.Time)
+	// backfillentryDescID is the schema descriptor for id field.
+	backfillentryDescID := backfillentryFields[0].Descriptor()
+	// backfillentry.DefaultID holds the default value on creation for the id field.
+	backfillentry.DefaultID = backfillentryDescID.Default.(func() uuid.UUID)
 	calltaskFields := schema.CallTask{}.Fields()
 	_ = calltaskFields
 	// calltaskDescCreatedAt is the schema descriptor for created_at field.
@@ -942,6 +962,16 @@ func init() {
 	notificationDescID := notificationFields[0].Descriptor()
 	// notification.DefaultID holds the default value on creation for the id field.
 	notification.DefaultID = notificationDescID.Default.(func() uuid.UUID)
+	outageFields := schema.Outage{}.Fields()
+	_ = outageFields
+	// outageDescCreatedAt is the schema descriptor for created_at field.
+	outageDescCreatedAt := outageFields[8].Descriptor()
+	// outage.DefaultCreatedAt holds the default value on creation for the created_at field.
+	outage.DefaultCreatedAt = outageDescCreatedAt.Default.(func() time.Time)
+	// outageDescID is the schema descriptor for id field.
+	outageDescID := outageFields[0].Descriptor()
+	// outage.DefaultID holds the default value on creation for the id field.
+	outage.DefaultID = outageDescID.Default.(func() uuid.UUID)
 	patientFields := schema.Patient{}.Fields()
 	_ = patientFields
 	// patientDescFirstName is the schema descriptor for first_name field.
