@@ -43,9 +43,9 @@ Start at `<slice>/<slice>.go`: it lists every route and the method that serves i
 | `uploads` | Files attached as evidence, in the private bucket: `uploads.go` (store, signed consents), `discharge_papers.go`, `representative_papers.go` |
 | `staffing` | `orders.go` (therapy orders), `therapists.go` (candidates, assign, change, handover), `assessments.go` (scoring the patient for an order), `doctor_changes.go`, `closure.go` (ending the treatment), `hospital_stays.go`, `clinic_role.go` (who is a doctor or a therapist) |
 | `bookings` | `visits.go` (list, show, book), `visit_changes.go`, `covering.go`, `sessions.go`, `book_session.go` (book, check in), `appointments.go` (the patient's own), `waitlist.go`, `calls.go` (whom the reception phones), `planned.go` (planned weeks) |
-| `patients` | `patients.go` (find, show), `registration.go`, `episodes.go` (start treatment, doctors with room), `wishes.go` (who uses the app and what they agreed to), `decision_maker.go` (who decides), `capacity.go` (assessing that), `representatives.go` and `representative_papers.go` (who represents them), `control.go` (what a change of it takes), `reminders.go` (turning 18) |
+| `patients` | `patients.go` (find, show), `registration.go`, `episodes.go` (start treatment, doctors with room), `wishes.go` (who uses the app and what they agreed to), `signing_codes.go` (emailed codes that sign a consent), `decision_maker.go` (who decides), `capacity.go` (assessing that), `representatives.go` and `representative_papers.go` (who represents them), `control.go` (what a change of it takes), `reminders.go` (turning 18) |
 | `shifts` | `shifts.go` (list, add, cancel), `calendar.go` (slots: how the other slices book them) |
-| `notifications` | The caller's own notices. `care.Tell` writes them |
+| `notifications` | `notifications.go` (the caller's own notices; `care.Tell` writes them), `emails.go` (emails the unread ones) |
 | `clinicsettings` | Reading and changing the numbers in `platform/settings` |
 | `delegations` | Another doctor stands in for an absent department head: `delegations.go` (list, create, revoke), `options.go` (what the form offers), `absence.go` (the 90-day rule, reminders). `platform/rbac/lent.go` gives the permissions |
 | `databreaches` | `databreaches.go`, `reminders.go` (the legal deadlines) |

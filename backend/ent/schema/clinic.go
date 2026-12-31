@@ -50,6 +50,7 @@ func (Notification) Fields() []ent.Field {
 		field.String("title").MaxLen(200).Immutable(),
 		field.Text("body").Immutable(),
 		field.Time("read_at").Optional().Nillable(),
+		field.Time("emailed_at").Optional().Nillable(),
 		createdAt(),
 	}
 }
@@ -60,7 +61,11 @@ func (Notification) Edges() []ent.Edge {
 }
 
 func (Notification) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("account_id", "id")}
+	return []ent.Index{
+		index.Fields("account_id", "id"),
+		index.Fields("created_at").StorageKey("notifications_not_emailed").
+			Annotations(entsql.IndexWhere("(emailed_at IS NULL)")),
+	}
 }
 
 // DataBreach is a leak of personal data, and when each party was told.

@@ -73,3 +73,8 @@
 - **Bối cảnh**: Không còn khái niệm một Trưởng khoa cố định (ADR-01), nhưng luật yêu cầu văn bản, điều kiện hành nghề và mốc 90 ngày khi người chịu trách nhiệm chuyên môn vắng.
 - **Quyết định**: Bảng `head_delegations` cho mượn một vai trò; `rbac` đọc bảng này ở mỗi lần kiểm quyền thay vì tạo `account_roles` có `expires_at`. Quyền mượn không dùng để thay đổi quyền của ai (ADR-08). Người thứ hai duyệt yêu cầu của chính trưởng khoa theo ADR-12.
 - **Hệ quả**: Không cần việc nền để bật hay tắt. Mỗi lần kiểm quyền thêm một truy vấn. Vai trò từng được ủy quyền không xóa được, để giữ bằng chứng.
+
+## ADR-17: Gửi ra ngoài ứng dụng bằng email, không dùng SMS
+- **Bối cảnh**: SRS yêu cầu gửi mã ký và thông báo tới điện thoại qua SMS, nhưng chưa có nhà cung cấp SMS (QC-44). Email đã có sẵn cho mã xác minh.
+- **Quyết định**: Nhóm chọn email cho cả mã ký và thông báo; SRS sẽ được sửa theo. Bảng `notifications` là hàng đợi (`emailed_at`), nên email chỉ đi sau khi transaction đã lưu và gửi lại được khi lỗi. Mã ký gửi ngay trong request để nhân viên biết có gửi được không.
+- **Hệ quả**: Người ký phải có tài khoản với email đã xác minh, nếu không thì ký giấy; người không dùng ứng dụng vẫn được gọi điện. Số lần sai của mã được đếm ngoài transaction, vì mã sai làm transaction đó bị hủy. Email đi qua Resend nên chỉ chứa tiêu đề thông báo.

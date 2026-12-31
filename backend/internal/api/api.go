@@ -66,11 +66,6 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 	}
 	authenticator := &authn.Authenticator{DB: client, Tokens: tokens}
 	checker := clinic.Checker
-	mail := &mailer.Sender{
-		From:         cfg.MailFrom,
-		ResendAPIKey: cfg.ResendAPIKey,
-		IsProduction: cfg.IsProduction(),
-	}
 	s3 := PrivateBucket(cfg)
 	imgproxy := &storage.Imgproxy{
 		URL:    cfg.ImgproxyURL,
@@ -85,7 +80,7 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 		Tokens:  tokens,
 		Checker: checker,
 		Limiter: limiter,
-		Mailer:  mail,
+		Mailer:  newMailer(cfg),
 		OTPTTL:  cfg.OTPTTL,
 	}
 
@@ -151,7 +146,8 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 func NewClinic(cfg config.Config, client *ent.Client) *care.Clinic {
 	ports := care.Unconnected()
 	ports.Shifts = shifts.Calendar{}
-	ports.Consents, ports.Caregivers = patients.Consents{}, patients.Caregivers{}
+	ports.Consents = patients.Consents{DB: client, Clock: time.Now, Mailer: newMailer(cfg), CodeTTL: cfg.OTPTTL}
+	ports.Caregivers = patients.Caregivers{}
 	ports.DecisionMakers = patients.DecisionMakers{Clock: time.Now}
 	ports.ExerciseFits, ports.Files = exercises.Fits{}, uploads.Files{}
 	ports.DaysOff = care.WeeklyDaysOff{}
@@ -159,6 +155,10 @@ func NewClinic(cfg config.Config, client *ent.Client) *care.Clinic {
 	return &care.Clinic{
 		DB: client, Checker: &rbac.Checker{DB: client, SuperAdmins: cfg.SuperAdmins}, Clock: time.Now, Ports: ports,
 	}
+}
+
+func newMailer(cfg config.Config) *mailer.Sender {
+	return &mailer.Sender{From: cfg.MailFrom, ResendAPIKey: cfg.ResendAPIKey, IsProduction: cfg.IsProduction()}
 }
 
 // PrivateBucket is where guidelines' PDFs and avatars are stored.

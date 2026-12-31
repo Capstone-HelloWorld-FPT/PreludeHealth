@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -20,22 +21,40 @@ type Sender struct {
 	HTTP         *http.Client
 }
 
+// ErrRejected: sending the same message again would be refused again, such as for an address that can't exist.
+var ErrRejected = errors.New("mailer: resend refused the message")
+
+type Message struct {
+	To      string
+	Subject string
+	Text    string
+	// Key makes sending the same message again within 24 hours do nothing. Empty sends it every time.
+	Key string
+}
+
 // SendVerificationOTP emails a 6-digit verification code.
-// In local/non-production without RESEND_API_KEY, logs to stderr for local development.
 func (s *Sender) SendVerificationOTP(ctx context.Context, toEmail, code string, ttl time.Duration) error {
+	return s.Send(ctx, Message{
+		To: toEmail, Subject: "Xác minh địa chỉ email của bạn",
+		Text: fmt.Sprintf("Mã xác minh của bạn là %s. Mã có hiệu lực trong %d phút.", code, int(ttl.Minutes())),
+	})
+}
+
+// Send emails one message. In local/non-production without RESEND_API_KEY, it logs to stderr for local development.
+func (s *Sender) Send(ctx context.Context, m Message) error {
 	if s.ResendAPIKey == "" {
 		if s.IsProduction {
 			return fmt.Errorf("mailer: RESEND_API_KEY is required in production")
 		}
-		slog.InfoContext(ctx, "dev email OTP", "to", toEmail, "code", code, "ttl", ttl.String())
+		slog.InfoContext(ctx, "dev email", "to", m.To, "subject", m.Subject, "text", m.Text)
 		return nil
 	}
 
 	payload := map[string]any{
 		"from":    s.From,
-		"to":      []string{toEmail},
-		"subject": "Xác minh địa chỉ email của bạn",
-		"text":    fmt.Sprintf("Mã xác minh của bạn là %s. Mã có hiệu lực trong %d phút.", code, int(ttl.Minutes())),
+		"to":      []string{m.To},
+		"subject": m.Subject,
+		"text":    m.Text,
 	}
 	body, err := json.Marshal(payload)
 	if err != nil {
@@ -48,6 +67,9 @@ func (s *Sender) SendVerificationOTP(ctx context.Context, toEmail, code string, 
 	}
 	req.Header.Set("Authorization", "Bearer "+s.ResendAPIKey)
 	req.Header.Set("Content-Type", "application/json")
+	if m.Key != "" {
+		req.Header.Set("Idempotency-Key", m.Key)
+	}
 
 	client := s.HTTP
 	if client == nil {
@@ -59,6 +81,9 @@ func (s *Sender) SendVerificationOTP(ctx context.Context, toEmail, code string, 
 	}
 	defer resp.Body.Close()
 
+	if resp.StatusCode == http.StatusUnprocessableEntity {
+		return ErrRejected
+	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return fmt.Errorf("mailer: resend returned status %d", resp.StatusCode)
 	}
