@@ -29,8 +29,8 @@ Start at `<slice>/<slice>.go`: it lists every route and the method that serves i
 
 | Slice | Files |
 |---|---|
-| `auth` | `register.go`, `login.go`, `session.go` (refresh, sign-out), `verify_email.go`, `studio.go` (Prelude Studio's sign-in), `account.go` (`AccountDTO`, `/auth/me`) |
-| `accounts` | Managing other people's accounts: `accounts.go` (list), `permissions.go`, `roles.go` |
+| `auth` | `register.go`, `login.go`, `session.go` (refresh, sign-out), `verify_email.go`, `activate.go` (the first password of an account the clinic made), `studio.go` (Prelude Studio's sign-in), `account.go` (`AccountDTO`, `/auth/me`) |
+| `accounts` | Managing other people's accounts: `accounts.go` (list), `staff.go` (create, invite, rename, lock their work), `permissions.go`, `roles.go` |
 | `roles` | `library.go` (list, show), `manage.go` (create, update, delete), `permissions.go`, `parents.go` |
 | `permissions` | The permission catalog and the caller's own roles |
 | `auditlogs` | The audit log's page. `platform/audit` writes it |
@@ -52,7 +52,7 @@ Start at `<slice>/<slice>.go`: it lists every route and the method that serves i
 | `complaints` | `visibility.go` (who sees what), `responders.go` (who answers), `receive.go`, `list.go`, `handle.go` (acknowledge, reroute), `answer.go` (extend, answer), `reminders.go` |
 | `datarequests` | `requester.go` (who may ask), `visibility.go` (who sees what), `handlers.go` (who handles), `deadlines.go`, `receive.go`, `list.go`, `options.go`, `present.go`, `actions.go` (what the caller may do), `handle.go` (acknowledge, reassign), `answer.go` (extend, answer), `erasure.go` (what an erasure keeps and removes), `reminders.go` |
 
-`platform/care` is what the treatment slices share: `access.go` (relations), `asker.go` (who asks the assistant, and about whom), `ports.go` (parts that aren't built yet; until connected in `api.NewClinic` they answer `503`), `cases.go`, `notify.go`, `calls.go`, `clinic_consent.go` (the latest answer to a roadmap, and asking the clinic to decide), `once.go` (`client_key`), `deadlines.go` (working days), `pending_log.go` (writes what an emergency logged while the log was down), `limbs.go` (the body regions an exercise is done on), `suggester.go` (what an AI that suggests exercises gets and answers). `internal/api/reminders.go` schedules their background work.
+`platform/care` is what the treatment slices share: `access.go` (relations, and `WorksHere`: who still works at the clinic), `asker.go` (who asks the assistant, and about whom), `ports.go` (parts that aren't built yet; until connected in `api.NewClinic` they answer `503`), `cases.go`, `notify.go`, `calls.go`, `clinic_consent.go` (the latest answer to a roadmap, and asking the clinic to decide), `once.go` (`client_key`), `deadlines.go` (working days), `pending_log.go` (writes what an emergency logged while the log was down), `limbs.go` (the body regions an exercise is done on), `suggester.go` (what an AI that suggests exercises gets and answers). `internal/api/reminders.go` schedules their background work.
 
 `features/auth` is the endpoints; `platform/authn` is tokens, passwords and the middleware that reads the caller (`authn.FromContext`).
 

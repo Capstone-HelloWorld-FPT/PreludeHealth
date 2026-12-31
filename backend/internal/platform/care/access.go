@@ -298,6 +298,16 @@ func AssessesAsTherapist(accountID int64) predicate.TreatmentEpisode {
 	)
 }
 
+// WorksHere matches the accounts that may do a staff member's work now. Someone whose work is locked may still sign in.
+func WorksHere() predicate.Account {
+	return account.And(account.StatusEQ(account.StatusActive), account.WorkLockedAtIsNil())
+}
+
+// StillWorks says whether this account may do a staff member's work now.
+func StillWorks(ctx context.Context, db *ent.Client, accountID int64) (bool, error) {
+	return db.Account.Query().Where(account.IDEQ(accountID), WorksHere()).Exist(ctx)
+}
+
 // IsActive says whether the account exists and may sign in.
 func IsActive(ctx context.Context, db *ent.Client, accountID int64) (bool, error) {
 	return db.Account.Query().Where(account.IDEQ(accountID), account.StatusEQ(account.StatusActive)).Exist(ctx)

@@ -7,7 +7,6 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
-	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/doctor"
 	"preludehealth/backend/ent/patient"
@@ -98,7 +97,7 @@ func (f *Feature) listDoctors(ctx context.Context, acc *ent.Account, _ *struct{}
 	if err := f.RequirePermission(ctx, acc, rbac.AppointmentsStaffAssign); err != nil {
 		return nil, err
 	}
-	rows, err := f.DB.Doctor.Query().Where(doctor.HasAccountWith(account.StatusEQ(account.StatusActive))).
+	rows, err := f.DB.Doctor.Query().Where(doctor.HasAccountWith(care.WorksHere())).
 		Order(ent.Asc(doctor.FieldAccountID)).WithAccount().All(ctx)
 	if err != nil {
 		return nil, err

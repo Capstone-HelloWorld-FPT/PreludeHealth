@@ -42,7 +42,7 @@ func TestADoctorWhoLeftOrIsThePatientSeesNobody(t *testing.T) {
 	p.openSlotAt(gone, *visit.StartsAt)
 	body := first(gone)
 	p.db.Account.UpdateOneID(gone.id).SetStatus(account.StatusSuspended).ExecX(ctx)
-	p.post(desk, "/api/visits", body).want(422)
+	p.post(desk, "/api/visits", body).refused("shift_not_confirmed")
 	p.send("PUT", visitPath(id, "/covering-doctor"), desk.token, M{"doctor_id": gone.id}).want(422)
 	p.db.Doctor.Create().SetAccountID(p.account.id).SetMaxPatients(5).ExecX(ctx)
 	p.post(desk, "/api/visits", first(p.account)).want(422)

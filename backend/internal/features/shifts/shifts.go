@@ -96,7 +96,7 @@ func toDTO(s *ent.Shift, taken map[slotKey]int) ShiftDTO {
 }
 
 func (f *Feature) staff(ctx context.Context) ([]StaffDTO, error) {
-	isActive := account.StatusEQ(account.StatusActive)
+	isActive := care.WorksHere()
 	doctors, err := f.DB.Doctor.Query().Where(doctor.HasAccountWith(isActive)).
 		Order(ent.Asc(doctor.FieldAccountID)).WithAccount().All(ctx)
 	if err != nil {
@@ -174,7 +174,7 @@ func (f *Feature) store(ctx context.Context, db *ent.Client, acc *ent.Account, i
 	}
 
 	// Two shifts of one person at the same moment wait for each other here.
-	person, err := db.Account.Query().Where(account.IDEQ(in.Body.StaffID), account.StatusEQ(account.StatusActive)).ForUpdate().Only(ctx)
+	person, err := db.Account.Query().Where(account.IDEQ(in.Body.StaffID), care.WorksHere()).ForUpdate().Only(ctx)
 	if err != nil && !ent.IsNotFound(err) {
 		return uuid.Nil, err
 	}

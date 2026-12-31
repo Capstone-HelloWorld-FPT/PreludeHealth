@@ -6,7 +6,6 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
-	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/clinicalrecord"
 	"preludehealth/backend/ent/doctor"
@@ -193,7 +192,7 @@ func ConfirmedStage(ctx context.Context, db *ent.Client, episodeID uuid.UUID) (s
 func RequireRoom(ctx context.Context, db *ent.Client, doctorID int64) error {
 	// Two requests for the last place wait for each other here.
 	limits, err := db.Doctor.Query().
-		Where(doctor.AccountIDEQ(doctorID), doctor.HasAccountWith(account.StatusEQ(account.StatusActive))).ForUpdate().Only(ctx)
+		Where(doctor.AccountIDEQ(doctorID), doctor.HasAccountWith(WorksHere())).ForUpdate().Only(ctx)
 	if ent.IsNotFound(err) {
 		return rest.Invalid("doctor_id", "Hãy chọn bác sĩ của phòng khám.")
 	}

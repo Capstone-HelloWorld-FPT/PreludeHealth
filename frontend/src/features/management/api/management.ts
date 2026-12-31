@@ -236,6 +236,29 @@ export const attachRoleParent = (roleId: number, parentRoleId: number) =>
 export const detachRoleParent = (roleId: number, linkId: number) =>
   apiFetch<void>(`/api/roles/${roleId}/parents/${linkId}`, json("DELETE"))
 
+export type StaffName = {
+  first_name: string
+  middle_name: string
+  last_name: string
+}
+
+export type StaffPayload = StaffName & { email: string }
+
+export const createStaff = (payload: StaffPayload) =>
+  apiFetch("/api/accounts", json("POST", payload))
+
+export const renameUser = (userId: number, payload: StaffName) =>
+  apiFetch(`/api/accounts/${userId}`, json("PATCH", payload))
+
+export const resendActivation = (userId: number) =>
+  apiFetch<void>(`/api/accounts/${userId}/activation-emails`, json("POST"))
+
+export const setWorkLock = (userId: number, isLocked: boolean) =>
+  apiFetch<void>(
+    `/api/accounts/${userId}/work-lock`,
+    json(isLocked ? "PUT" : "DELETE")
+  )
+
 export const setClinicRole = (userId: number, payload: ClinicRole) =>
   apiFetch(`/api/accounts/${userId}/clinic-role`, json("PUT", payload))
 

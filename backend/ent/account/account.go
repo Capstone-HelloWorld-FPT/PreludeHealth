@@ -35,6 +35,8 @@ const (
 	FieldAvatarPath = "avatar_path"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
+	// FieldWorkLockedAt holds the string denoting the work_locked_at field in the database.
+	FieldWorkLockedAt = "work_locked_at"
 	// FieldFailedLoginCount holds the string denoting the failed_login_count field in the database.
 	FieldFailedLoginCount = "failed_login_count"
 	// FieldLockedUntil holds the string denoting the locked_until field in the database.
@@ -105,6 +107,7 @@ var Columns = []string{
 	FieldPassword,
 	FieldAvatarPath,
 	FieldStatus,
+	FieldWorkLockedAt,
 	FieldFailedLoginCount,
 	FieldLockedUntil,
 	FieldCreatedAt,
@@ -252,6 +255,11 @@ func ByAvatarPath(opts ...sql.OrderTermOption) OrderOption {
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
+}
+
+// ByWorkLockedAt orders the results by the work_locked_at field.
+func ByWorkLockedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWorkLockedAt, opts...).ToFunc()
 }
 
 // ByFailedLoginCount orders the results by the failed_login_count field.

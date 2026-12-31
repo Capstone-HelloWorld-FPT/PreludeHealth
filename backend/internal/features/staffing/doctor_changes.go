@@ -253,7 +253,7 @@ func (f *Feature) getChange(ctx context.Context, acc *ent.Account, in *rest.ID) 
 	if err != nil {
 		return nil, err
 	}
-	isThere, err := care.IsActive(ctx, f.DB, request.FromAccountID)
+	isThere, err := care.StillWorks(ctx, f.DB, request.FromAccountID)
 	if err != nil {
 		return nil, err
 	}
@@ -268,7 +268,7 @@ func (f *Feature) writeDoctorHandover(ctx context.Context, acc *ent.Account, in 
 		return nil, err
 	}
 	writer := care.Party{Relation: care.MainDoctor, Permission: rbac.HandoversWrite}
-	if isThere, err := care.IsActive(ctx, f.DB, request.FromAccountID); err != nil {
+	if isThere, err := care.StillWorks(ctx, f.DB, request.FromAccountID); err != nil {
 		return nil, err
 	} else if !isThere {
 		writer = changeDecider

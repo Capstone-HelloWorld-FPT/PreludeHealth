@@ -7,7 +7,6 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
-	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/doctor"
 	"preludehealth/backend/ent/treatmentepisode"
@@ -272,7 +271,7 @@ func isDoctorFor(ctx context.Context, db *ent.Client, accountID int64, patient *
 		return false, nil
 	}
 	return db.Doctor.Query().
-		Where(doctor.AccountIDEQ(accountID), doctor.HasAccountWith(account.StatusEQ(account.StatusActive))).Exist(ctx)
+		Where(doctor.AccountIDEQ(accountID), doctor.HasAccountWith(care.WorksHere())).Exist(ctx)
 }
 
 func errNotMainDoctorsShift() error {

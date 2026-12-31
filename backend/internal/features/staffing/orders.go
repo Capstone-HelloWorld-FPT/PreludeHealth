@@ -7,7 +7,6 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
-	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/therapistskill"
 	"preludehealth/backend/ent/therapyorder"
@@ -178,7 +177,7 @@ func (f *Feature) createOrder(ctx context.Context, acc *ent.Account, in *OrderIn
 	if preferred := in.Body.PreferredTherapistID; preferred != nil {
 		isTherapist, err := f.DB.TherapistSkill.Query().Where(therapistskill.TherapistIDEQ(*preferred),
 			therapistskill.SkillEQ(therapistskill.Skill(in.Body.Skill)),
-			therapistskill.HasTherapistWith(account.StatusEQ(account.StatusActive))).Exist(ctx)
+			therapistskill.HasTherapistWith(care.WorksHere())).Exist(ctx)
 		if err != nil {
 			return nil, err
 		}

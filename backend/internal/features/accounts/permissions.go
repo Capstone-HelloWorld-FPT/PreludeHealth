@@ -41,7 +41,7 @@ func (f *Feature) showPermissions(ctx context.Context, in *PathInput) (*Permissi
 	if err := f.Checker.RequireAny(ctx, p.Account, rbac.AccountsPermissionsManage, rbac.AccountsView); err != nil {
 		return nil, huma.Error403Forbidden("Thiếu quyền.")
 	}
-	target, err := f.DB.Account.Query().Where(account.IDEQ(in.AccountID)).WithAccountRoles(withRoles).Only(ctx)
+	target, err := withDetails(f.DB.Account.Query().Where(account.IDEQ(in.AccountID))).Only(ctx)
 	if ent.IsNotFound(err) {
 		return nil, huma.Error404NotFound("Không tìm thấy tài khoản.")
 	}

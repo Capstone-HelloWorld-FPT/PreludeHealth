@@ -95,6 +95,11 @@ func AvatarPath(v string) predicate.Account {
 	return predicate.Account(sql.FieldEQ(FieldAvatarPath, v))
 }
 
+// WorkLockedAt applies equality check predicate on the "work_locked_at" field. It's identical to WorkLockedAtEQ.
+func WorkLockedAt(v time.Time) predicate.Account {
+	return predicate.Account(sql.FieldEQ(FieldWorkLockedAt, v))
+}
+
 // FailedLoginCount applies equality check predicate on the "failed_login_count" field. It's identical to FailedLoginCountEQ.
 func FailedLoginCount(v int16) predicate.Account {
 	return predicate.Account(sql.FieldEQ(FieldFailedLoginCount, v))
@@ -673,6 +678,56 @@ func StatusIn(vs ...Status) predicate.Account {
 // StatusNotIn applies the NotIn predicate on the "status" field.
 func StatusNotIn(vs ...Status) predicate.Account {
 	return predicate.Account(sql.FieldNotIn(FieldStatus, vs...))
+}
+
+// WorkLockedAtEQ applies the EQ predicate on the "work_locked_at" field.
+func WorkLockedAtEQ(v time.Time) predicate.Account {
+	return predicate.Account(sql.FieldEQ(FieldWorkLockedAt, v))
+}
+
+// WorkLockedAtNEQ applies the NEQ predicate on the "work_locked_at" field.
+func WorkLockedAtNEQ(v time.Time) predicate.Account {
+	return predicate.Account(sql.FieldNEQ(FieldWorkLockedAt, v))
+}
+
+// WorkLockedAtIn applies the In predicate on the "work_locked_at" field.
+func WorkLockedAtIn(vs ...time.Time) predicate.Account {
+	return predicate.Account(sql.FieldIn(FieldWorkLockedAt, vs...))
+}
+
+// WorkLockedAtNotIn applies the NotIn predicate on the "work_locked_at" field.
+func WorkLockedAtNotIn(vs ...time.Time) predicate.Account {
+	return predicate.Account(sql.FieldNotIn(FieldWorkLockedAt, vs...))
+}
+
+// WorkLockedAtGT applies the GT predicate on the "work_locked_at" field.
+func WorkLockedAtGT(v time.Time) predicate.Account {
+	return predicate.Account(sql.FieldGT(FieldWorkLockedAt, v))
+}
+
+// WorkLockedAtGTE applies the GTE predicate on the "work_locked_at" field.
+func WorkLockedAtGTE(v time.Time) predicate.Account {
+	return predicate.Account(sql.FieldGTE(FieldWorkLockedAt, v))
+}
+
+// WorkLockedAtLT applies the LT predicate on the "work_locked_at" field.
+func WorkLockedAtLT(v time.Time) predicate.Account {
+	return predicate.Account(sql.FieldLT(FieldWorkLockedAt, v))
+}
+
+// WorkLockedAtLTE applies the LTE predicate on the "work_locked_at" field.
+func WorkLockedAtLTE(v time.Time) predicate.Account {
+	return predicate.Account(sql.FieldLTE(FieldWorkLockedAt, v))
+}
+
+// WorkLockedAtIsNil applies the IsNil predicate on the "work_locked_at" field.
+func WorkLockedAtIsNil() predicate.Account {
+	return predicate.Account(sql.FieldIsNull(FieldWorkLockedAt))
+}
+
+// WorkLockedAtNotNil applies the NotNil predicate on the "work_locked_at" field.
+func WorkLockedAtNotNil() predicate.Account {
+	return predicate.Account(sql.FieldNotNull(FieldWorkLockedAt))
 }
 
 // FailedLoginCountEQ applies the EQ predicate on the "failed_login_count" field.

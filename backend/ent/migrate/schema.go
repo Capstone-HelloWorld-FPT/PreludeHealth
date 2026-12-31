@@ -66,6 +66,7 @@ var (
 		{Name: "password", Type: field.TypeString},
 		{Name: "avatar_path", Type: field.TypeString, Nullable: true, Size: 512},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "suspended"}, Default: "active"},
+		{Name: "work_locked_at", Type: field.TypeTime, Nullable: true},
 		{Name: "failed_login_count", Type: field.TypeInt16, Default: 0},
 		{Name: "locked_until", Type: field.TypeTime, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
@@ -2819,6 +2820,11 @@ var (
 				Name:    "verificationcode_account_id_purpose_consumed_at",
 				Unique:  false,
 				Columns: []*schema.Column{VerificationCodesColumns[7], VerificationCodesColumns[1], VerificationCodesColumns[5]},
+			},
+			{
+				Name:    "verificationcode_code_hash",
+				Unique:  false,
+				Columns: []*schema.Column{VerificationCodesColumns[2]},
 			},
 		},
 	}

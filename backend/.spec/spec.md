@@ -37,6 +37,13 @@ Tài liệu này là đặc tả chuẩn cho `backend/` sau khi chuyển hoàn t
 - `POST /api/auth/verify-email/resend`: gửi lại mã OTP (có rate-limit), vô hiệu hóa mã cũ chưa dùng.
 - Gửi mail qua `platform/mailer` (Resend API qua `net/http` ở production, log ra `slog` ở local). Không bao giờ log mã OTP ở production.
 
+### 2.5 Tài khoản nhân viên do phòng khám tạo
+- `POST /api/accounts` (`accounts.update`): Quản trị nhập họ tên và email. Tài khoản chưa có mật khẩu dùng được; nhân viên nhận email có đường dẫn `WEB_URL/activate#<mã>` để tự đặt mật khẩu. Gửi email lỗi thì không tạo gì (`502`). Production chưa đặt `WEB_URL` thì trả `503`.
+- `POST /api/auth/activation`: đặt mật khẩu và xác minh email cùng lúc. Mã dùng một lần, trong 24 giờ, chỉ lưu SHA-256 hash (`verification_codes`, mục đích `account_activation`), nằm sau dấu `#` nên không vào nhật ký máy chủ.
+- `POST /api/accounts/{account}/activation-emails`: gửi lại, mã cũ hết hiệu lực. Tài khoản đã kích hoạt thì `409 already_active`, để không ai đặt lại được mật khẩu người khác bằng cách này.
+- `PATCH /api/accounts/{account}` (`accounts.update`): sửa họ tên. Tài khoản đã được gán vai trò thì không tự đổi họ tên được (`409` ở `PATCH /api/profile`).
+- Khóa phần làm việc: `PUT`, `DELETE /api/accounts/{account}/work-lock` (`accounts.update`), xem 3.5. Không khóa được chính mình và `SUPER_ADMINS`.
+
 ## 3. Hệ thống phân quyền (Pure Permission-Based Authorization)
 
 ### 3.1 Nguyên tắc cốt lõi
@@ -72,6 +79,10 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - `GET/POST /api/roles`, `GET/PATCH/DELETE /api/roles/{role}`, `POST/DELETE /api/roles/{role}/permissions`, `POST/DELETE /api/roles/{role}/parents`.
 - `GET /api/accounts`, `GET/POST/DELETE /api/accounts/{account}/permissions`, `POST/DELETE /api/accounts/{account}/roles`.
 - `GET /api/audit-logs`: đọc bảng `access_logs` (append-only, PostgreSQL trigger chặn `UPDATE`/`DELETE`/`TRUNCATE`). Mọi thao tác thay đổi dữ liệu và quyền phải ghi `access_logs` trong cùng DB transaction.
+
+### 3.5 Khóa phần làm việc
+- `accounts.work_locked_at`: tài khoản chỉ còn quyền của vai trò mặc định `account` và các lệnh chặn; mất quyền từ vai trò, quyền trực tiếp và quyền được ủy quyền, và không cho mượn vai trò được. Có hiệu lực ở request kế tiếp; vẫn đăng nhập và xem hồ sơ của chính mình. Mở khóa thì mọi thứ trở lại.
+- Người bị khóa không còn được chọn làm bác sĩ, KTV, không xếp ca hay đặt lịch mới được, và không tính là đang trong ca (`care.WorksHere`). Người bệnh và lịch hẹn đã có giữ nguyên cho tới khi bàn giao; người duyệt đổi bác sĩ viết bàn giao thay.
 
 ## 4. Hồ sơ & Avatar (Private S3 + Imgproxy)
 - `PATCH /api/profile`: cập nhật thông tin cơ bản (`first_name`, `middle_name`, `last_name`, `biological_sex`, `date_of_birth`).

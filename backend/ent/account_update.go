@@ -203,6 +203,26 @@ func (_u *AccountUpdate) SetNillableStatus(v *account.Status) *AccountUpdate {
 	return _u
 }
 
+// SetWorkLockedAt sets the "work_locked_at" field.
+func (_u *AccountUpdate) SetWorkLockedAt(v time.Time) *AccountUpdate {
+	_u.mutation.SetWorkLockedAt(v)
+	return _u
+}
+
+// SetNillableWorkLockedAt sets the "work_locked_at" field if the given value is not nil.
+func (_u *AccountUpdate) SetNillableWorkLockedAt(v *time.Time) *AccountUpdate {
+	if v != nil {
+		_u.SetWorkLockedAt(*v)
+	}
+	return _u
+}
+
+// ClearWorkLockedAt clears the value of the "work_locked_at" field.
+func (_u *AccountUpdate) ClearWorkLockedAt() *AccountUpdate {
+	_u.mutation.ClearWorkLockedAt()
+	return _u
+}
+
 // SetFailedLoginCount sets the "failed_login_count" field.
 func (_u *AccountUpdate) SetFailedLoginCount(v int16) *AccountUpdate {
 	_u.mutation.ResetFailedLoginCount()
@@ -572,6 +592,12 @@ func (_u *AccountUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(account.FieldStatus, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.WorkLockedAt(); ok {
+		_spec.SetField(account.FieldWorkLockedAt, field.TypeTime, value)
+	}
+	if _u.mutation.WorkLockedAtCleared() {
+		_spec.ClearField(account.FieldWorkLockedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.FailedLoginCount(); ok {
 		_spec.SetField(account.FieldFailedLoginCount, field.TypeInt16, value)
@@ -1003,6 +1029,26 @@ func (_u *AccountUpdateOne) SetNillableStatus(v *account.Status) *AccountUpdateO
 	return _u
 }
 
+// SetWorkLockedAt sets the "work_locked_at" field.
+func (_u *AccountUpdateOne) SetWorkLockedAt(v time.Time) *AccountUpdateOne {
+	_u.mutation.SetWorkLockedAt(v)
+	return _u
+}
+
+// SetNillableWorkLockedAt sets the "work_locked_at" field if the given value is not nil.
+func (_u *AccountUpdateOne) SetNillableWorkLockedAt(v *time.Time) *AccountUpdateOne {
+	if v != nil {
+		_u.SetWorkLockedAt(*v)
+	}
+	return _u
+}
+
+// ClearWorkLockedAt clears the value of the "work_locked_at" field.
+func (_u *AccountUpdateOne) ClearWorkLockedAt() *AccountUpdateOne {
+	_u.mutation.ClearWorkLockedAt()
+	return _u
+}
+
 // SetFailedLoginCount sets the "failed_login_count" field.
 func (_u *AccountUpdateOne) SetFailedLoginCount(v int16) *AccountUpdateOne {
 	_u.mutation.ResetFailedLoginCount()
@@ -1402,6 +1448,12 @@ func (_u *AccountUpdateOne) sqlSave(ctx context.Context) (_node *Account, err er
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(account.FieldStatus, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.WorkLockedAt(); ok {
+		_spec.SetField(account.FieldWorkLockedAt, field.TypeTime, value)
+	}
+	if _u.mutation.WorkLockedAtCleared() {
+		_spec.ClearField(account.FieldWorkLockedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.FailedLoginCount(); ok {
 		_spec.SetField(account.FieldFailedLoginCount, field.TypeInt16, value)

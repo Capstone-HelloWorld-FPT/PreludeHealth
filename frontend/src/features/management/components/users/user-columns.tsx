@@ -12,16 +12,24 @@ import { UserRowMenu } from "./user-row-menu"
 import type { DataTableFeatures } from "../data-table/features"
 import type { ManagedUser } from "../../types"
 
-export type AccountStatus = "verified" | "pending"
+export type AccountStatus = "verified" | "pending" | "invited" | "locked"
 
 export const STATUS_LABELS: Record<AccountStatus, string> = {
   verified: "Đã xác minh",
   pending: "Chờ xác minh email",
+  invited: "Chờ kích hoạt",
+  locked: "Đã khóa làm việc",
 }
 
 const MAX_ROLE_BADGES = 2
 
 const SUPER_ADMIN = "Quản trị viên cấp cao"
+
+function statusOf(user: ManagedUser): AccountStatus {
+  if (user.is_work_locked) return "locked"
+  if (user.is_awaiting_activation) return "invited"
+  return user.email_verified_at ? "verified" : "pending"
+}
 
 const helper = createColumnHelper<DataTableFeatures, ManagedUser>()
 
@@ -106,24 +114,21 @@ export const userColumns = helper.columns([
       meta: { label: "Vai trò" },
     }
   ),
-  helper.accessor(
-    (user): AccountStatus => (user.email_verified_at ? "verified" : "pending"),
-    {
-      id: "status",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Trạng thái" />
-      ),
-      cell: ({ getValue }) => (
-        <Badge variant={getValue() === "verified" ? "default" : "secondary"}>
-          {STATUS_LABELS[getValue()]}
-        </Badge>
-      ),
-      sortFn: "text",
-      filterFn: "equalsString",
-      enableGlobalFilter: false,
-      meta: { label: "Trạng thái" },
-    }
-  ),
+  helper.accessor(statusOf, {
+    id: "status",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Trạng thái" />
+    ),
+    cell: ({ getValue }) => (
+      <Badge variant={getValue() === "verified" ? "default" : "secondary"}>
+        {STATUS_LABELS[getValue()]}
+      </Badge>
+    ),
+    sortFn: "text",
+    filterFn: "equalsString",
+    enableGlobalFilter: false,
+    meta: { label: "Trạng thái" },
+  }),
   helper.display({
     id: "actions",
     cell: ({ row }) => <UserRowMenu user={row.original} />,

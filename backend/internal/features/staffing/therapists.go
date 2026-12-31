@@ -8,7 +8,6 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
-	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/predicate"
@@ -73,7 +72,7 @@ func (f *Feature) listCandidates(ctx context.Context, acc *ent.Account, in *rest
 func skilledFor(order *ent.TherapyOrder, patient *ent.Patient) predicate.TherapistSkill {
 	return therapistskill.And(
 		therapistskill.SkillEQ(therapistskill.Skill(order.Skill)), therapistskill.TherapistIDNEQ(care.Or0(patient.AccountID)),
-		therapistskill.HasTherapistWith(account.StatusEQ(account.StatusActive)),
+		therapistskill.HasTherapistWith(care.WorksHere()),
 	)
 }
 

@@ -99,7 +99,9 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 	(&permissions.Feature{DB: client, Checker: checker}).Register(authed)
 	(&auditlogs.Feature{DB: client, Checker: checker}).Register(authed)
 	(&roles.Feature{DB: client, Checker: checker}).Register(authed)
-	(&accounts.Feature{DB: client, Checker: checker}).Register(authed)
+	(&accounts.Feature{
+		DB: client, Checker: checker, Limiter: limiter, Mailer: newMailer(cfg), WebURL: cfg.WebURL,
+	}).Register(authed)
 	library := &guidelines.Feature{DB: client, Checker: checker, Files: s3, OnChange: SourceWatcher(clinic)}
 	library.Register(authed, mux, authenticator)
 	(&documents.Feature{DB: client, Checker: checker, Files: s3, CanProcess: cfg.MayCallAI(cfg.OCRModel)}).Register(authed, mux, authenticator)

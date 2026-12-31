@@ -1,4 +1,5 @@
 export { AccountAvatar } from "./components/account-avatar"
+export { ActivatePage } from "./components/activate-form"
 export { AppShell } from "./components/app-shell"
 export { AuthShell } from "./components/auth-shell"
 export { LoginPage } from "./components/login-form"
