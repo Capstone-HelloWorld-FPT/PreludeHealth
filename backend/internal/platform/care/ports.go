@@ -52,9 +52,17 @@ type Caregivers interface {
 type Consents interface {
 	// UsesApp says whether the patient agreed to use the application. No answer is a no, and they are phoned instead.
 	UsesApp(ctx context.Context, db *ent.Client, patientID uuid.UUID) (bool, error)
-	// UseSigningCode uses up the code sent to the signer's own phone, and returns whether it was right.
-	UseSigningCode(ctx context.Context, db *ent.Client, patientID uuid.UUID, code string) (bool, error)
+	// SendSigningCode emails a code to whoever decides for the patient now. It refuses when they have no verified email.
+	SendSigningCode(ctx context.Context, db *ent.Client, patientID uuid.UUID, signing Signing) error
+	// UseSigningCode uses up the code that was emailed for exactly this, and returns whether it was right.
+	UseSigningCode(ctx context.Context, db *ent.Client, patientID uuid.UUID, signing Signing, code string) (bool, error)
 	Agrees(ctx context.Context, db *ent.Client, patientID uuid.UUID, purpose Purpose) (bool, error)
+}
+
+// Signing is what a code signs. A code for one decision about one roadmap version signs nothing else.
+type Signing struct {
+	RoadmapVersionID uuid.UUID
+	Decision         string
 }
 
 type Purpose string

@@ -142,3 +142,37 @@ it.each([
   await screen.findByRole("heading", { name: "Lộ trình, phiên bản 1" })
   expect(screen.queryAllByText(/^Tên phiên bản:/)).toHaveLength(lines)
 })
+
+it("signs a consent with the code emailed for that decision", async () => {
+  const sending = "POST /api/roadmap-versions/v1/signing-codes"
+  const recording = "POST /api/roadmap-versions/v1/treatment-consents"
+  const api = open({
+    "GET /api/episodes/e/roadmap": {
+      body: { roadmap: version("approved"), is_treatment_agreed: false },
+    },
+    "GET /api/episodes/e/roadmap-versions": { body: { versions: [] } },
+    [sending]: { status: 204 },
+    [recording]: { status: 201 },
+  })
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Ghi nhận đồng ý" })
+  )
+  await userEvent.click(screen.getByRole("radio", { name: "Mã qua email" }))
+  await userEvent.type(screen.getByLabelText("Mã ký"), "123456")
+  // A code for agreeing can't sign a refusal.
+  await userEvent.click(screen.getByRole("radio", { name: "Từ chối" }))
+  expect(screen.getByLabelText("Mã ký")).toHaveValue("")
+
+  await userEvent.click(screen.getByRole("button", { name: "Gửi mã" }))
+  await userEvent.type(screen.getByLabelText("Mã ký"), "654321")
+  await userEvent.click(screen.getByRole("button", { name: "Lưu" }))
+  await vi.waitFor(() => expect(api.count(recording)).toBe(1))
+  const bodyOf = (route: string) =>
+    api.requests.find((request) => request.route === route)?.body
+  expect(bodyOf(sending)).toEqual({ decision: "refused" })
+  expect(bodyOf(recording)).toMatchObject({
+    decision: "refused",
+    method: "otp",
+    otp: "654321",
+  })
+})
