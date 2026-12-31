@@ -1292,6 +1292,7 @@ type AccountMutation struct {
 	password                        *string
 	avatar_path                     *string
 	status                          *account.Status
+	work_locked_at                  *time.Time
 	failed_login_count              *int16
 	addfailed_login_count           *int16
 	locked_until                    *time.Time
@@ -1847,6 +1848,55 @@ func (m *AccountMutation) ResetStatus() {
 	m.status = nil
 }
 
+// SetWorkLockedAt sets the "work_locked_at" field.
+func (m *AccountMutation) SetWorkLockedAt(t time.Time) {
+	m.work_locked_at = &t
+}
+
+// WorkLockedAt returns the value of the "work_locked_at" field in the mutation.
+func (m *AccountMutation) WorkLockedAt() (r time.Time, exists bool) {
+	v := m.work_locked_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWorkLockedAt returns the old "work_locked_at" field's value of the Account entity.
+// If the Account object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountMutation) OldWorkLockedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWorkLockedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWorkLockedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWorkLockedAt: %w", err)
+	}
+	return oldValue.WorkLockedAt, nil
+}
+
+// ClearWorkLockedAt clears the value of the "work_locked_at" field.
+func (m *AccountMutation) ClearWorkLockedAt() {
+	m.work_locked_at = nil
+	m.clearedFields[account.FieldWorkLockedAt] = struct{}{}
+}
+
+// WorkLockedAtCleared returns if the "work_locked_at" field was cleared in this mutation.
+func (m *AccountMutation) WorkLockedAtCleared() bool {
+	_, ok := m.clearedFields[account.FieldWorkLockedAt]
+	return ok
+}
+
+// ResetWorkLockedAt resets all changes to the "work_locked_at" field.
+func (m *AccountMutation) ResetWorkLockedAt() {
+	m.work_locked_at = nil
+	delete(m.clearedFields, account.FieldWorkLockedAt)
+}
+
 // SetFailedLoginCount sets the "failed_login_count" field.
 func (m *AccountMutation) SetFailedLoginCount(i int16) {
 	m.failed_login_count = &i
@@ -2328,7 +2378,7 @@ func (m *AccountMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AccountMutation) Fields() []string {
-	fields := make([]string, 0, 14)
+	fields := make([]string, 0, 15)
 	if m.first_name != nil {
 		fields = append(fields, account.FieldFirstName)
 	}
@@ -2358,6 +2408,9 @@ func (m *AccountMutation) Fields() []string {
 	}
 	if m.status != nil {
 		fields = append(fields, account.FieldStatus)
+	}
+	if m.work_locked_at != nil {
+		fields = append(fields, account.FieldWorkLockedAt)
 	}
 	if m.failed_login_count != nil {
 		fields = append(fields, account.FieldFailedLoginCount)
@@ -2399,6 +2452,8 @@ func (m *AccountMutation) Field(name string) (ent.Value, bool) {
 		return m.AvatarPath()
 	case account.FieldStatus:
 		return m.Status()
+	case account.FieldWorkLockedAt:
+		return m.WorkLockedAt()
 	case account.FieldFailedLoginCount:
 		return m.FailedLoginCount()
 	case account.FieldLockedUntil:
@@ -2436,6 +2491,8 @@ func (m *AccountMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldAvatarPath(ctx)
 	case account.FieldStatus:
 		return m.OldStatus(ctx)
+	case account.FieldWorkLockedAt:
+		return m.OldWorkLockedAt(ctx)
 	case account.FieldFailedLoginCount:
 		return m.OldFailedLoginCount(ctx)
 	case account.FieldLockedUntil:
@@ -2522,6 +2579,13 @@ func (m *AccountMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetStatus(v)
+		return nil
+	case account.FieldWorkLockedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWorkLockedAt(v)
 		return nil
 	case account.FieldFailedLoginCount:
 		v, ok := value.(int16)
@@ -2611,6 +2675,9 @@ func (m *AccountMutation) ClearedFields() []string {
 	if m.FieldCleared(account.FieldAvatarPath) {
 		fields = append(fields, account.FieldAvatarPath)
 	}
+	if m.FieldCleared(account.FieldWorkLockedAt) {
+		fields = append(fields, account.FieldWorkLockedAt)
+	}
 	if m.FieldCleared(account.FieldLockedUntil) {
 		fields = append(fields, account.FieldLockedUntil)
 	}
@@ -2642,6 +2709,9 @@ func (m *AccountMutation) ClearField(name string) error {
 		return nil
 	case account.FieldAvatarPath:
 		m.ClearAvatarPath()
+		return nil
+	case account.FieldWorkLockedAt:
+		m.ClearWorkLockedAt()
 		return nil
 	case account.FieldLockedUntil:
 		m.ClearLockedUntil()
@@ -2683,6 +2753,9 @@ func (m *AccountMutation) ResetField(name string) error {
 		return nil
 	case account.FieldStatus:
 		m.ResetStatus()
+		return nil
+	case account.FieldWorkLockedAt:
+		m.ResetWorkLockedAt()
 		return nil
 	case account.FieldFailedLoginCount:
 		m.ResetFailedLoginCount()

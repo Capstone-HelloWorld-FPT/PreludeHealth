@@ -68,6 +68,15 @@ func (f *Feature) RegisterPublic(grp *huma.Group) {
 	}, f.verifyEmail)
 
 	huma.Register(grp, huma.Operation{
+		OperationID:   "auth-activate",
+		Method:        http.MethodPost,
+		Path:          "/activation",
+		Summary:       "Set the first password of an account the clinic created",
+		Tags:          []string{"Auth"},
+		DefaultStatus: http.StatusNoContent,
+	}, f.activate)
+
+	huma.Register(grp, huma.Operation{
 		OperationID:   "auth-resend-otp",
 		Method:        http.MethodPost,
 		Path:          "/verify-email/resend",

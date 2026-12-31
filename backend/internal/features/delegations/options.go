@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"preludehealth/backend/ent"
-	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/accountrole"
 	"preludehealth/backend/ent/doctor"
 	"preludehealth/backend/internal/platform/care"
@@ -61,7 +60,7 @@ func (f *Feature) options(ctx context.Context, acc *ent.Account, _ *struct{}) (*
 	}
 
 	doctors, err := f.DB.Doctor.Query().Where(
-		doctor.PractisingSinceNotNil(), doctor.HasAccountWith(account.StatusEQ(account.StatusActive)),
+		doctor.PractisingSinceNotNil(), doctor.HasAccountWith(care.WorksHere()),
 		doctor.Or(doctor.LicenseExpiresOnIsNil(), doctor.LicenseExpiresOnGTE(f.Today())),
 	).WithAccount().Order(ent.Asc(doctor.FieldAccountID)).All(ctx)
 	if err != nil {

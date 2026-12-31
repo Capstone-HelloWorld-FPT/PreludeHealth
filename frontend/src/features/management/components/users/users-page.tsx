@@ -1,6 +1,8 @@
+import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import {
   CopyIcon,
+  PlusIcon,
   ShieldCheckIcon,
   UserRoundIcon,
   UsersIcon,
@@ -14,6 +16,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { managementQueries } from "../../api/management"
 import { DataTable } from "../data-table/data-table"
 import { QueryError, TableSkeleton } from "../shared/query-state"
+import { StaffDialog } from "./staff-dialog"
 import { STATUS_LABELS, userColumns } from "./user-columns"
 import type { DataTableView } from "../data-table/data-table"
 import type { AccountStatus } from "./user-columns"
@@ -38,6 +41,19 @@ const VIEWS: Array<DataTableView> = [
 const STATUSES = Object.keys(STATUS_LABELS) as Array<AccountStatus>
 
 const getUserId = (user: ManagedUser) => String(user.id)
+
+function AddStaff() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button size="sm" onClick={() => setOpen(true)}>
+        <PlusIcon aria-hidden />
+        Thêm nhân viên
+      </Button>
+      <StaffDialog open={open} onOpenChange={setOpen} />
+    </>
+  )
+}
 
 export function UsersPage() {
   const users = useQuery(managementQueries.users())
@@ -82,6 +98,7 @@ export function UsersPage() {
                 </NativeSelectOption>
               ))}
             </NativeSelect>
+            <AddStaff />
           </>
         )
       }}

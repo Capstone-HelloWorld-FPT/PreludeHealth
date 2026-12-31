@@ -58,6 +58,10 @@ export interface Role extends RoleSummary {
 export interface ManagedUser extends AuthUser {
   /** Listed in the server's SUPER_ADMINS: every permission, and read-only here. */
   is_super_admin: boolean
+  /** They sign in, but may do nothing as staff. */
+  is_work_locked: boolean
+  /** Created by the clinic, and has no password yet. */
+  is_awaiting_activation: boolean
   roles: Array<RoleSummary>
 }
 

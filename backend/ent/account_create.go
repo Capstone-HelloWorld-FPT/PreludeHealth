@@ -135,6 +135,20 @@ func (_c *AccountCreate) SetNillableStatus(v *account.Status) *AccountCreate {
 	return _c
 }
 
+// SetWorkLockedAt sets the "work_locked_at" field.
+func (_c *AccountCreate) SetWorkLockedAt(v time.Time) *AccountCreate {
+	_c.mutation.SetWorkLockedAt(v)
+	return _c
+}
+
+// SetNillableWorkLockedAt sets the "work_locked_at" field if the given value is not nil.
+func (_c *AccountCreate) SetNillableWorkLockedAt(v *time.Time) *AccountCreate {
+	if v != nil {
+		_c.SetWorkLockedAt(*v)
+	}
+	return _c
+}
+
 // SetFailedLoginCount sets the "failed_login_count" field.
 func (_c *AccountCreate) SetFailedLoginCount(v int16) *AccountCreate {
 	_c.mutation.SetFailedLoginCount(v)
@@ -469,6 +483,10 @@ func (_c *AccountCreate) createSpec() (*Account, *sqlgraph.CreateSpec) {
 		_spec.SetField(account.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
 	}
+	if value, ok := _c.mutation.WorkLockedAt(); ok {
+		_spec.SetField(account.FieldWorkLockedAt, field.TypeTime, value)
+		_node.WorkLockedAt = &value
+	}
 	if value, ok := _c.mutation.FailedLoginCount(); ok {
 		_spec.SetField(account.FieldFailedLoginCount, field.TypeInt16, value)
 		_node.FailedLoginCount = value
@@ -767,6 +785,24 @@ func (u *AccountUpsert) UpdateStatus() *AccountUpsert {
 	return u
 }
 
+// SetWorkLockedAt sets the "work_locked_at" field.
+func (u *AccountUpsert) SetWorkLockedAt(v time.Time) *AccountUpsert {
+	u.Set(account.FieldWorkLockedAt, v)
+	return u
+}
+
+// UpdateWorkLockedAt sets the "work_locked_at" field to the value that was provided on create.
+func (u *AccountUpsert) UpdateWorkLockedAt() *AccountUpsert {
+	u.SetExcluded(account.FieldWorkLockedAt)
+	return u
+}
+
+// ClearWorkLockedAt clears the value of the "work_locked_at" field.
+func (u *AccountUpsert) ClearWorkLockedAt() *AccountUpsert {
+	u.SetNull(account.FieldWorkLockedAt)
+	return u
+}
+
 // SetFailedLoginCount sets the "failed_login_count" field.
 func (u *AccountUpsert) SetFailedLoginCount(v int16) *AccountUpsert {
 	u.Set(account.FieldFailedLoginCount, v)
@@ -1038,6 +1074,27 @@ func (u *AccountUpsertOne) SetStatus(v account.Status) *AccountUpsertOne {
 func (u *AccountUpsertOne) UpdateStatus() *AccountUpsertOne {
 	return u.Update(func(s *AccountUpsert) {
 		s.UpdateStatus()
+	})
+}
+
+// SetWorkLockedAt sets the "work_locked_at" field.
+func (u *AccountUpsertOne) SetWorkLockedAt(v time.Time) *AccountUpsertOne {
+	return u.Update(func(s *AccountUpsert) {
+		s.SetWorkLockedAt(v)
+	})
+}
+
+// UpdateWorkLockedAt sets the "work_locked_at" field to the value that was provided on create.
+func (u *AccountUpsertOne) UpdateWorkLockedAt() *AccountUpsertOne {
+	return u.Update(func(s *AccountUpsert) {
+		s.UpdateWorkLockedAt()
+	})
+}
+
+// ClearWorkLockedAt clears the value of the "work_locked_at" field.
+func (u *AccountUpsertOne) ClearWorkLockedAt() *AccountUpsertOne {
+	return u.Update(func(s *AccountUpsert) {
+		s.ClearWorkLockedAt()
 	})
 }
 
@@ -1486,6 +1543,27 @@ func (u *AccountUpsertBulk) SetStatus(v account.Status) *AccountUpsertBulk {
 func (u *AccountUpsertBulk) UpdateStatus() *AccountUpsertBulk {
 	return u.Update(func(s *AccountUpsert) {
 		s.UpdateStatus()
+	})
+}
+
+// SetWorkLockedAt sets the "work_locked_at" field.
+func (u *AccountUpsertBulk) SetWorkLockedAt(v time.Time) *AccountUpsertBulk {
+	return u.Update(func(s *AccountUpsert) {
+		s.SetWorkLockedAt(v)
+	})
+}
+
+// UpdateWorkLockedAt sets the "work_locked_at" field to the value that was provided on create.
+func (u *AccountUpsertBulk) UpdateWorkLockedAt() *AccountUpsertBulk {
+	return u.Update(func(s *AccountUpsert) {
+		s.UpdateWorkLockedAt()
+	})
+}
+
+// ClearWorkLockedAt clears the value of the "work_locked_at" field.
+func (u *AccountUpsertBulk) ClearWorkLockedAt() *AccountUpsertBulk {
+	return u.Update(func(s *AccountUpsert) {
+		s.ClearWorkLockedAt()
 	})
 }
 

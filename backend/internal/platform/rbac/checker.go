@@ -223,7 +223,15 @@ func (c *Checker) grantsOf(ctx context.Context, accountID int64, now time.Time) 
 	if err != nil {
 		return nil, err
 	}
+	isLocked, err := c.DB.Account.Query().Where(account.IDEQ(accountID), account.WorkLockedAtNotNil()).Exist(ctx)
+	if err != nil {
+		return nil, err
+	}
 	for _, n := range directNodes {
+		// Whoever may not work any more keeps what every account has, and what was denied to them.
+		if isLocked && n.Allowed {
+			continue
+		}
 		grants = append(grants, Grant{
 			Pattern:   NewPattern(n.Node),
 			Allowed:   n.Allowed,
@@ -244,7 +252,7 @@ func (c *Checker) grantsOf(ctx context.Context, accountID int64, now time.Time) 
 
 	var queue []activeRole
 	for _, a := range assignments {
-		if a.ExpiresAt != nil && !a.ExpiresAt.After(now) {
+		if isLocked || a.ExpiresAt != nil && !a.ExpiresAt.After(now) {
 			continue
 		}
 		if a.Edges.Role != nil {
@@ -264,6 +272,9 @@ func (c *Checker) grantsOf(ctx context.Context, accountID int64, now time.Time) 
 	roleGrants, err := c.roleGrants(ctx, queue, now)
 	if err != nil {
 		return nil, err
+	}
+	if isLocked {
+		return slices.Concat(grants, roleGrants), nil
 	}
 	lent, err := c.lentGrants(ctx, accountID, now)
 	if err != nil {

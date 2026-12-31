@@ -35,5 +35,6 @@ func (VerificationCode) Edges() []ent.Edge {
 func (VerificationCode) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("account_id", "purpose", "consumed_at"),
+		index.Fields("code_hash"),
 	}
 }

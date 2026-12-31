@@ -22,9 +22,11 @@ const DemoSuggester = "suggester"
 var demoParts = []string{DemoDaysOff, DemoConsents, DemoCaregivers, DemoSuggester}
 
 type Config struct {
-	AppName     string   `env:"APP_NAME" envDefault:"PreludeHealth"`
-	AppEnv      string   `env:"APP_ENV" envDefault:"local"`
-	AppURL      string   `env:"APP_URL" envDefault:"http://localhost:8000"`
+	AppName string `env:"APP_NAME" envDefault:"PreludeHealth"`
+	AppEnv  string `env:"APP_ENV" envDefault:"local"`
+	AppURL  string `env:"APP_URL" envDefault:"http://localhost:8000"`
+	// WebURL is the web app that emails link to.
+	WebURL      string   `env:"WEB_URL"`
 	ListenAddr  string   `env:"LISTEN_ADDR" envDefault:":8000"`
 	SuperAdmins []string `env:"SUPER_ADMINS" envSeparator:","`
 
@@ -83,6 +85,9 @@ func Load() (Config, error) {
 	cfg.OTPTTL = time.Duration(cfg.OTPTTLMinutes) * time.Minute
 	if cfg.S3PublicEndpoint == "" {
 		cfg.S3PublicEndpoint = cfg.S3Endpoint
+	}
+	if cfg.WebURL == "" && !cfg.IsProduction() {
+		cfg.WebURL = "http://localhost:3000"
 	}
 	cfg.SuperAdmins = trimmed(cfg.SuperAdmins)
 	cfg.AIApprovedProviders = trimmed(cfg.AIApprovedProviders)

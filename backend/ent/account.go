@@ -37,6 +37,8 @@ type Account struct {
 	AvatarPath *string `json:"avatar_path,omitempty"`
 	// Status holds the value of the "status" field.
 	Status account.Status `json:"status,omitempty"`
+	// WorkLockedAt holds the value of the "work_locked_at" field.
+	WorkLockedAt *time.Time `json:"work_locked_at,omitempty"`
 	// FailedLoginCount holds the value of the "failed_login_count" field.
 	FailedLoginCount int16 `json:"failed_login_count,omitempty"`
 	// LockedUntil holds the value of the "locked_until" field.
@@ -122,7 +124,7 @@ func (*Account) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullInt64)
 		case account.FieldFirstName, account.FieldMiddleName, account.FieldLastName, account.FieldBiologicalSex, account.FieldEmail, account.FieldPassword, account.FieldAvatarPath, account.FieldStatus:
 			values[i] = new(sql.NullString)
-		case account.FieldDateOfBirth, account.FieldEmailVerifiedAt, account.FieldLockedUntil, account.FieldCreatedAt, account.FieldUpdatedAt:
+		case account.FieldDateOfBirth, account.FieldEmailVerifiedAt, account.FieldWorkLockedAt, account.FieldLockedUntil, account.FieldCreatedAt, account.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -209,6 +211,13 @@ func (_m *Account) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field status", values[i])
 			} else if value.Valid {
 				_m.Status = account.Status(value.String)
+			}
+		case account.FieldWorkLockedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field work_locked_at", values[i])
+			} else if value.Valid {
+				_m.WorkLockedAt = new(time.Time)
+				*_m.WorkLockedAt = value.Time
 			}
 		case account.FieldFailedLoginCount:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -334,6 +343,11 @@ func (_m *Account) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
+	builder.WriteString(", ")
+	if v := _m.WorkLockedAt; v != nil {
+		builder.WriteString("work_locked_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("failed_login_count=")
 	builder.WriteString(fmt.Sprintf("%v", _m.FailedLoginCount))

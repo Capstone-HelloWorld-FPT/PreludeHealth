@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"preludehealth/backend/ent"
+	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/accountrole"
 	"preludehealth/backend/ent/headdelegation"
 	"preludehealth/backend/ent/predicate"
@@ -16,7 +17,7 @@ func isRunning(now time.Time) predicate.HeadDelegation {
 	return headdelegation.And(headdelegation.RevokedAtIsNil(), headdelegation.StartsAtLTE(now), headdelegation.EndsAtGT(now))
 }
 
-// lentGrants are what others lent the account for now. A lender who loses the role can't lend it any more.
+// lentGrants are what others lent the account for now. A lender who loses the role, or may not work any more, can't lend it.
 func (c *Checker) lentGrants(ctx context.Context, accountID int64, now time.Time) ([]Grant, error) {
 	delegations, err := c.DB.HeadDelegation.Query().Where(headdelegation.ToAccountIDEQ(accountID), isRunning(now)).All(ctx)
 	if err != nil {
@@ -26,6 +27,7 @@ func (c *Checker) lentGrants(ctx context.Context, accountID int64, now time.Time
 	for _, d := range delegations {
 		held, err := c.DB.AccountRole.Query().Where(
 			accountrole.AccountIDEQ(d.FromAccountID), accountrole.RoleIDEQ(d.RoleID),
+			accountrole.HasAccountWith(account.WorkLockedAtIsNil()),
 			accountrole.Or(accountrole.ExpiresAtIsNil(), accountrole.ExpiresAtGT(now)),
 		).WithRole().All(ctx)
 		if err != nil {

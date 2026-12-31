@@ -78,3 +78,8 @@
 - **Bối cảnh**: SRS yêu cầu gửi mã ký và thông báo tới điện thoại qua SMS, nhưng chưa có nhà cung cấp SMS (QC-44). Email đã có sẵn cho mã xác minh.
 - **Quyết định**: Nhóm chọn email cho cả mã ký và thông báo; SRS sẽ được sửa theo. Bảng `notifications` là hàng đợi (`emailed_at`), nên email chỉ đi sau khi transaction đã lưu và gửi lại được khi lỗi. Mã ký gửi ngay trong request để nhân viên biết có gửi được không.
 - **Hệ quả**: Người ký phải có tài khoản với email đã xác minh, nếu không thì ký giấy; người không dùng ứng dụng vẫn được gọi điện. Số lần sai của mã được đếm ngoài transaction, vì mã sai làm transaction đó bị hủy. Email đi qua Resend nên chỉ chứa tiêu đề thông báo.
+
+## ADR-18: Khóa nhân viên là tắt quyền, không chặn đăng nhập
+- **Bối cảnh**: Nhân viên nghỉ việc phải mất quyền ngay, nhưng họ có thể cũng là người bệnh hoặc người nhà. ADR-01 đã bỏ việc tách phiên `work`/`personal`, còn trạng thái `suspended` chặn cả đăng nhập.
+- **Quyết định**: Cột `accounts.work_locked_at`, `rbac` đọc ở mỗi lần kiểm quyền. `care.WorksHere` là chỗ duy nhất quyết ai còn được chọn, xếp ca, đặt lịch.
+- **Hệ quả**: Vai trò không bị gỡ nên mở khóa là như cũ. Người khóa không cần đang có các quyền bị khóa (khác ADR-08), vì Quản trị phải khóa được bác sĩ. Người bị khóa vẫn nhận thông báo về người bệnh cũ (không có tên hay kết quả khám) cho tới khi bàn giao xong.

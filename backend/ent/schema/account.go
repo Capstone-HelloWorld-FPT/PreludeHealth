@@ -28,6 +28,8 @@ func (Account) Fields() []ent.Field {
 		field.String("password").NotEmpty().Sensitive(),
 		field.String("avatar_path").Optional().Nillable().MaxLen(512),
 		field.Enum("status").Values("active", "suspended").Default("active"),
+		// Since when they may no longer work here. They still sign in and see their own record.
+		field.Time("work_locked_at").Optional().Nillable(),
 		field.Int16("failed_login_count").Default(0),
 		field.Time("locked_until").Optional().Nillable(),
 		field.Time("created_at").Default(time.Now).Immutable(),

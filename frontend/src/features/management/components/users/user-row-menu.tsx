@@ -1,21 +1,55 @@
 import { useState } from "react"
-import { CopyIcon, KeyRoundIcon, MoreHorizontalIcon } from "lucide-react"
+import {
+  CopyIcon,
+  KeyRoundIcon,
+  LockIcon,
+  LockOpenIcon,
+  MailIcon,
+  MoreHorizontalIcon,
+  PencilIcon,
+} from "lucide-react"
 import { toast } from "sonner"
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
+import { resendActivation, setWorkLock } from "../../api/management"
+import { useManagementMutation } from "../../hooks/use-management-mutation"
+import { StaffDialog } from "./staff-dialog"
 import { UserAccessSheet } from "./user-access-sheet"
 import type { ManagedUser } from "../../types"
 
 export function UserRowMenu({ user }: { user: ManagedUser }) {
   const [accessOpen, setAccessOpen] = useState(false)
+  const [renaming, setRenaming] = useState(false)
+  const [locking, setLocking] = useState(false)
   const email = user.email
+  const resend = useManagementMutation({
+    mutationFn: () => resendActivation(user.id),
+    success: "Đã gửi lại email kích hoạt",
+  })
+  const setLock = useManagementMutation({
+    mutationFn: (isLocked: boolean) => setWorkLock(user.id, isLocked),
+    success: user.is_work_locked
+      ? `Đã mở khóa cho ${user.full_name}`
+      : `Đã khóa ${user.full_name}`,
+  })
 
   return (
     <>
@@ -31,6 +65,19 @@ export function UserRowMenu({ user }: { user: ManagedUser }) {
             <KeyRoundIcon aria-hidden />
             Vai trò &amp; quyền
           </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setRenaming(true)}>
+            <PencilIcon aria-hidden />
+            Sửa họ tên
+          </DropdownMenuItem>
+          {user.is_awaiting_activation && (
+            <DropdownMenuItem
+              disabled={resend.isPending}
+              onClick={() => resend.mutate(undefined)}
+            >
+              <MailIcon aria-hidden />
+              Gửi lại email kích hoạt
+            </DropdownMenuItem>
+          )}
           {email && (
             <DropdownMenuItem
               onClick={() =>
@@ -43,6 +90,28 @@ export function UserRowMenu({ user }: { user: ManagedUser }) {
               Sao chép email
             </DropdownMenuItem>
           )}
+          {!user.is_super_admin && (
+            <>
+              <DropdownMenuSeparator />
+              {user.is_work_locked ? (
+                <DropdownMenuItem
+                  disabled={setLock.isPending}
+                  onClick={() => setLock.mutate(false)}
+                >
+                  <LockOpenIcon aria-hidden />
+                  Mở khóa phần làm việc
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem
+                  variant="destructive"
+                  onClick={() => setLocking(true)}
+                >
+                  <LockIcon aria-hidden />
+                  Khóa phần làm việc
+                </DropdownMenuItem>
+              )}
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
       <UserAccessSheet
@@ -50,6 +119,40 @@ export function UserRowMenu({ user }: { user: ManagedUser }) {
         open={accessOpen}
         onOpenChange={setAccessOpen}
       />
+      <StaffDialog user={user} open={renaming} onOpenChange={setRenaming} />
+      <AlertDialog
+        open={locking}
+        onOpenChange={(open) => {
+          if (!setLock.isPending) setLocking(open)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Khóa phần làm việc của {user.full_name}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Người này mất mọi quyền nhân viên ngay lập tức nhưng vẫn đăng nhập
+              xem được hồ sơ của chính mình. Người bệnh và lịch hẹn đang có vẫn
+              giữ nguyên, bạn cần chuyển cho người khác. Có thể mở khóa lại.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={setLock.isPending}>
+              Hủy
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={setLock.isPending}
+              onClick={() =>
+                setLock.mutate(true, { onSuccess: () => setLocking(false) })
+              }
+            >
+              {setLock.isPending ? "Đang khóa…" : "Khóa"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   )
 }

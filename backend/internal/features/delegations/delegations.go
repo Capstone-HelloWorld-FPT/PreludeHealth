@@ -197,7 +197,7 @@ func (f *Feature) requireMayLend(ctx context.Context, acc *ent.Account, roleID i
 }
 
 func (f *Feature) requireQualified(ctx context.Context, db *ent.Client, accountID int64, first, last time.Time) error {
-	isActive, err := care.IsActive(ctx, db, accountID)
+	isActive, err := care.StillWorks(ctx, db, accountID)
 	if err != nil {
 		return err
 	}
