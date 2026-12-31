@@ -29,7 +29,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
-import { resendActivation, setWorkLock } from "../../api/management"
+import { sendPasswordLink, setWorkLock } from "../../api/management"
 import { useManagementMutation } from "../../hooks/use-management-mutation"
 import { StaffDialog } from "./staff-dialog"
 import { UserAccessSheet } from "./user-access-sheet"
@@ -40,9 +40,9 @@ export function UserRowMenu({ user }: { user: ManagedUser }) {
   const [renaming, setRenaming] = useState(false)
   const [locking, setLocking] = useState(false)
   const email = user.email
-  const resend = useManagementMutation({
-    mutationFn: () => resendActivation(user.id),
-    success: "Đã gửi lại email kích hoạt",
+  const sendLink = useManagementMutation({
+    mutationFn: () => sendPasswordLink(user.id),
+    success: `Đã gửi email cho ${user.full_name}`,
   })
   const setLock = useManagementMutation({
     mutationFn: (isLocked: boolean) => setWorkLock(user.id, isLocked),
@@ -69,15 +69,15 @@ export function UserRowMenu({ user }: { user: ManagedUser }) {
             <PencilIcon aria-hidden />
             Sửa họ tên
           </DropdownMenuItem>
-          {user.is_awaiting_activation && (
-            <DropdownMenuItem
-              disabled={resend.isPending}
-              onClick={() => resend.mutate(undefined)}
-            >
-              <MailIcon aria-hidden />
-              Gửi lại email kích hoạt
-            </DropdownMenuItem>
-          )}
+          <DropdownMenuItem
+            disabled={sendLink.isPending}
+            onClick={() => sendLink.mutate(undefined)}
+          >
+            <MailIcon aria-hidden />
+            {user.is_awaiting_activation
+              ? "Gửi lại email kích hoạt"
+              : "Gửi đường dẫn đặt lại mật khẩu"}
+          </DropdownMenuItem>
           {email && (
             <DropdownMenuItem
               onClick={() =>

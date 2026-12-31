@@ -13,6 +13,7 @@ import (
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/capacityassessment"
+	"preludehealth/backend/ent/caregiverinvitation"
 	"preludehealth/backend/ent/clientrequest"
 	"preludehealth/backend/ent/clinicalfinding"
 	"preludehealth/backend/ent/clinicalrecord"
@@ -138,6 +139,7 @@ func checkColumn(t, c string) error {
 			assignment.Table:           assignment.ValidColumn,
 			calltask.Table:             calltask.ValidColumn,
 			capacityassessment.Table:   capacityassessment.ValidColumn,
+			caregiverinvitation.Table:  caregiverinvitation.ValidColumn,
 			clientrequest.Table:        clientrequest.ValidColumn,
 			clinicsetting.Table:        clinicsetting.ValidColumn,
 			clinicalfinding.Table:      clinicalfinding.ValidColumn,

@@ -73,7 +73,7 @@ export function LoginPage({ redirectTo }: { redirectTo?: string }) {
       title="Chào mừng đến với Prelude Health"
       description={
         <>
-          Chưa có tài khoản? <Link to="/register">Đăng ký</Link>
+          Người nhà có mã mời? <Link to="/register">Đăng ký</Link>
         </>
       }
     >
@@ -145,6 +145,13 @@ export function LoginPage({ redirectTo }: { redirectTo?: string }) {
               </Field>
             )}
           </form.Field>
+
+          <Link
+            to="/forgot-password"
+            className="self-end text-sm underline underline-offset-4"
+          >
+            Quên mật khẩu?
+          </Link>
 
           <Field>
             <form.Subscribe selector={(state) => state.isSubmitting}>

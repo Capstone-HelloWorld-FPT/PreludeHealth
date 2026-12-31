@@ -101,7 +101,40 @@ export async function resendEmailOtp(email: string) {
   )
 }
 
-export const activateAccount = (payload: { token: string; password: string }) =>
+/** Answers the same whether or not the email has an account. */
+export const forgotPassword = (email: string) =>
+  apiFetch<void>(
+    "/api/auth/password-resets",
+    { method: "POST", body: JSON.stringify({ email }) },
+    { authenticated: false }
+  )
+
+export const resetPassword = (payload: {
+  email: string
+  code: string
+  password: string
+}) =>
+  apiFetch<void>(
+    "/api/auth/password-resets/confirmation",
+    { method: "POST", body: JSON.stringify(payload) },
+    { authenticated: false }
+  )
+
+/** Ends every session, this one too. */
+export const changePassword = (payload: {
+  current_password: string
+  new_password: string
+}) =>
+  apiFetch<void>("/api/auth/password", {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  })
+
+export const activateAccount = (payload: {
+  token: string
+  password: string
+  accepts_terms: boolean
+}) =>
   apiFetch<void>(
     "/api/auth/activation",
     { method: "POST", body: JSON.stringify(payload) },

@@ -18,6 +18,7 @@ import (
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/capacityassessment"
+	"preludehealth/backend/ent/caregiverinvitation"
 	"preludehealth/backend/ent/clientrequest"
 	"preludehealth/backend/ent/clinicalfinding"
 	"preludehealth/backend/ent/clinicalrecord"
@@ -99,6 +100,8 @@ type Client struct {
 	CallTask *CallTaskClient
 	// CapacityAssessment is the client for interacting with the CapacityAssessment builders.
 	CapacityAssessment *CapacityAssessmentClient
+	// CaregiverInvitation is the client for interacting with the CaregiverInvitation builders.
+	CaregiverInvitation *CaregiverInvitationClient
 	// ClientRequest is the client for interacting with the ClientRequest builders.
 	ClientRequest *ClientRequestClient
 	// ClinicSetting is the client for interacting with the ClinicSetting builders.
@@ -221,6 +224,7 @@ func (c *Client) init() {
 	c.Assignment = NewAssignmentClient(c.config)
 	c.CallTask = NewCallTaskClient(c.config)
 	c.CapacityAssessment = NewCapacityAssessmentClient(c.config)
+	c.CaregiverInvitation = NewCaregiverInvitationClient(c.config)
 	c.ClientRequest = NewClientRequestClient(c.config)
 	c.ClinicSetting = NewClinicSettingClient(c.config)
 	c.ClinicalFinding = NewClinicalFindingClient(c.config)
@@ -372,6 +376,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Assignment:           NewAssignmentClient(cfg),
 		CallTask:             NewCallTaskClient(cfg),
 		CapacityAssessment:   NewCapacityAssessmentClient(cfg),
+		CaregiverInvitation:  NewCaregiverInvitationClient(cfg),
 		ClientRequest:        NewClientRequestClient(cfg),
 		ClinicSetting:        NewClinicSettingClient(cfg),
 		ClinicalFinding:      NewClinicalFindingClient(cfg),
@@ -450,6 +455,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Assignment:           NewAssignmentClient(cfg),
 		CallTask:             NewCallTaskClient(cfg),
 		CapacityAssessment:   NewCapacityAssessmentClient(cfg),
+		CaregiverInvitation:  NewCaregiverInvitationClient(cfg),
 		ClientRequest:        NewClientRequestClient(cfg),
 		ClinicSetting:        NewClinicSettingClient(cfg),
 		ClinicalFinding:      NewClinicalFindingClient(cfg),
@@ -532,9 +538,9 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.CallTask,
-		c.CapacityAssessment, c.ClientRequest, c.ClinicSetting, c.ClinicalFinding,
-		c.ClinicalRecord, c.Complaint, c.DataBreach, c.DataRequest, c.Doctor,
-		c.DoctorChange, c.Document, c.DocumentPage, c.EpisodeClosure,
+		c.CapacityAssessment, c.CaregiverInvitation, c.ClientRequest, c.ClinicSetting,
+		c.ClinicalFinding, c.ClinicalRecord, c.Complaint, c.DataBreach, c.DataRequest,
+		c.Doctor, c.DoctorChange, c.Document, c.DocumentPage, c.EpisodeClosure,
 		c.ExaminationView, c.ExerciseLock, c.ExerciseResult, c.Guideline,
 		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
 		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision,
@@ -555,9 +561,9 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.CallTask,
-		c.CapacityAssessment, c.ClientRequest, c.ClinicSetting, c.ClinicalFinding,
-		c.ClinicalRecord, c.Complaint, c.DataBreach, c.DataRequest, c.Doctor,
-		c.DoctorChange, c.Document, c.DocumentPage, c.EpisodeClosure,
+		c.CapacityAssessment, c.CaregiverInvitation, c.ClientRequest, c.ClinicSetting,
+		c.ClinicalFinding, c.ClinicalRecord, c.Complaint, c.DataBreach, c.DataRequest,
+		c.Doctor, c.DoctorChange, c.Document, c.DocumentPage, c.EpisodeClosure,
 		c.ExaminationView, c.ExerciseLock, c.ExerciseResult, c.Guideline,
 		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
 		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision,
@@ -590,6 +596,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.CallTask.mutate(ctx, m)
 	case *CapacityAssessmentMutation:
 		return c.CapacityAssessment.mutate(ctx, m)
+	case *CaregiverInvitationMutation:
+		return c.CaregiverInvitation.mutate(ctx, m)
 	case *ClientRequestMutation:
 		return c.ClientRequest.mutate(ctx, m)
 	case *ClinicSettingMutation:
@@ -2011,6 +2019,187 @@ func (c *CapacityAssessmentClient) mutate(ctx context.Context, m *CapacityAssess
 		return (&CapacityAssessmentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown CapacityAssessment mutation op: %q", m.Op())
+	}
+}
+
+// CaregiverInvitationClient is a client for the CaregiverInvitation schema.
+type CaregiverInvitationClient struct {
+	config
+}
+
+// NewCaregiverInvitationClient returns a client for the CaregiverInvitation from the given config.
+func NewCaregiverInvitationClient(c config) *CaregiverInvitationClient {
+	return &CaregiverInvitationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `caregiverinvitation.Hooks(f(g(h())))`.
+func (c *CaregiverInvitationClient) Use(hooks ...Hook) {
+	c.hooks.CaregiverInvitation = append(c.hooks.CaregiverInvitation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `caregiverinvitation.Intercept(f(g(h())))`.
+func (c *CaregiverInvitationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CaregiverInvitation = append(c.inters.CaregiverInvitation, interceptors...)
+}
+
+// Create returns a builder for creating a CaregiverInvitation entity.
+func (c *CaregiverInvitationClient) Create() *CaregiverInvitationCreate {
+	mutation := newCaregiverInvitationMutation(c.config, OpCreate)
+	return &CaregiverInvitationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CaregiverInvitation entities.
+func (c *CaregiverInvitationClient) CreateBulk(builders ...*CaregiverInvitationCreate) *CaregiverInvitationCreateBulk {
+	return &CaregiverInvitationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CaregiverInvitationClient) MapCreateBulk(slice any, setFunc func(*CaregiverInvitationCreate, int)) *CaregiverInvitationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CaregiverInvitationCreateBulk{err: fmt.Errorf("calling to CaregiverInvitationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CaregiverInvitationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CaregiverInvitationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CaregiverInvitation.
+func (c *CaregiverInvitationClient) Update() *CaregiverInvitationUpdate {
+	mutation := newCaregiverInvitationMutation(c.config, OpUpdate)
+	return &CaregiverInvitationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CaregiverInvitationClient) UpdateOne(_m *CaregiverInvitation) *CaregiverInvitationUpdateOne {
+	mutation := newCaregiverInvitationMutation(c.config, OpUpdateOne, withCaregiverInvitation(_m))
+	return &CaregiverInvitationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CaregiverInvitationClient) UpdateOneID(id uuid.UUID) *CaregiverInvitationUpdateOne {
+	mutation := newCaregiverInvitationMutation(c.config, OpUpdateOne, withCaregiverInvitationID(id))
+	return &CaregiverInvitationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CaregiverInvitation.
+func (c *CaregiverInvitationClient) Delete() *CaregiverInvitationDelete {
+	mutation := newCaregiverInvitationMutation(c.config, OpDelete)
+	return &CaregiverInvitationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CaregiverInvitationClient) DeleteOne(_m *CaregiverInvitation) *CaregiverInvitationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CaregiverInvitationClient) DeleteOneID(id uuid.UUID) *CaregiverInvitationDeleteOne {
+	builder := c.Delete().Where(caregiverinvitation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CaregiverInvitationDeleteOne{builder}
+}
+
+// Query returns a query builder for CaregiverInvitation.
+func (c *CaregiverInvitationClient) Query() *CaregiverInvitationQuery {
+	return &CaregiverInvitationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCaregiverInvitation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CaregiverInvitation entity by its id.
+func (c *CaregiverInvitationClient) Get(ctx context.Context, id uuid.UUID) (*CaregiverInvitation, error) {
+	return c.Query().Where(caregiverinvitation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CaregiverInvitationClient) GetX(ctx context.Context, id uuid.UUID) *CaregiverInvitation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryPatient queries the patient edge of a CaregiverInvitation.
+func (c *CaregiverInvitationClient) QueryPatient(_m *CaregiverInvitation) *PatientQuery {
+	query := (&PatientClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(caregiverinvitation.Table, caregiverinvitation.FieldID, id),
+			sqlgraph.To(patient.Table, patient.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, caregiverinvitation.PatientTable, caregiverinvitation.PatientColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryInviter queries the inviter edge of a CaregiverInvitation.
+func (c *CaregiverInvitationClient) QueryInviter(_m *CaregiverInvitation) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(caregiverinvitation.Table, caregiverinvitation.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, caregiverinvitation.InviterTable, caregiverinvitation.InviterColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCaregiver queries the caregiver edge of a CaregiverInvitation.
+func (c *CaregiverInvitationClient) QueryCaregiver(_m *CaregiverInvitation) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(caregiverinvitation.Table, caregiverinvitation.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, caregiverinvitation.CaregiverTable, caregiverinvitation.CaregiverColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CaregiverInvitationClient) Hooks() []Hook {
+	return c.hooks.CaregiverInvitation
+}
+
+// Interceptors returns the client interceptors.
+func (c *CaregiverInvitationClient) Interceptors() []Interceptor {
+	return c.inters.CaregiverInvitation
+}
+
+func (c *CaregiverInvitationClient) mutate(ctx context.Context, m *CaregiverInvitationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CaregiverInvitationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CaregiverInvitationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CaregiverInvitationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CaregiverInvitationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CaregiverInvitation mutation op: %q", m.Op())
 	}
 }
 
@@ -11654,29 +11843,29 @@ func (c *VisitClient) mutate(ctx context.Context, m *VisitMutation) (Value, erro
 type (
 	hooks struct {
 		AccessLog, Account, AccountRole, Alert, Assignment, CallTask,
-		CapacityAssessment, ClientRequest, ClinicSetting, ClinicalFinding,
-		ClinicalRecord, Complaint, DataBreach, DataRequest, Doctor, DoctorChange,
-		Document, DocumentPage, EpisodeClosure, ExaminationView, ExerciseLock,
-		ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
-		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
-		HeadDelegation, Notification, Patient, PendingLogEntry, PermissionNode,
-		PracticeRegistration, PracticeReport, Proposal, RefreshToken, Representative,
-		RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent, Shift,
-		SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
+		CapacityAssessment, CaregiverInvitation, ClientRequest, ClinicSetting,
+		ClinicalFinding, ClinicalRecord, Complaint, DataBreach, DataRequest, Doctor,
+		DoctorChange, Document, DocumentPage, EpisodeClosure, ExaminationView,
+		ExerciseLock, ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit,
+		GuidelineChunk, GuidelineFile, GuidelinePageClaim, GuidelineRelation,
+		GuidelineRevision, HeadDelegation, Notification, Patient, PendingLogEntry,
+		PermissionNode, PracticeRegistration, PracticeReport, Proposal, RefreshToken,
+		Representative, RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent,
+		Shift, SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
 		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
 		TreatmentEpisode, TreatmentGoals, Upload, VerificationCode, Visit []ent.Hook
 	}
 	inters struct {
 		AccessLog, Account, AccountRole, Alert, Assignment, CallTask,
-		CapacityAssessment, ClientRequest, ClinicSetting, ClinicalFinding,
-		ClinicalRecord, Complaint, DataBreach, DataRequest, Doctor, DoctorChange,
-		Document, DocumentPage, EpisodeClosure, ExaminationView, ExerciseLock,
-		ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
-		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
-		HeadDelegation, Notification, Patient, PendingLogEntry, PermissionNode,
-		PracticeRegistration, PracticeReport, Proposal, RefreshToken, Representative,
-		RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent, Shift,
-		SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
+		CapacityAssessment, CaregiverInvitation, ClientRequest, ClinicSetting,
+		ClinicalFinding, ClinicalRecord, Complaint, DataBreach, DataRequest, Doctor,
+		DoctorChange, Document, DocumentPage, EpisodeClosure, ExaminationView,
+		ExerciseLock, ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit,
+		GuidelineChunk, GuidelineFile, GuidelinePageClaim, GuidelineRelation,
+		GuidelineRevision, HeadDelegation, Notification, Patient, PendingLogEntry,
+		PermissionNode, PracticeRegistration, PracticeReport, Proposal, RefreshToken,
+		Representative, RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent,
+		Shift, SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
 		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
 		TreatmentEpisode, TreatmentGoals, Upload, VerificationCode,
 		Visit []ent.Interceptor

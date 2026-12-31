@@ -16,8 +16,8 @@ import (
 func TestRegistrationTakesTheWholeProfile(t *testing.T) {
 	a := newApp(t)
 	res := a.send("POST", "/api/auth/register", "", M{
-		"first_name": " An ", "middle_name": "  ", "last_name": "Nguyen", "email": "an@example.test", "password": password,
-		"biological_sex": "female", "date_of_birth": "1990-01-31",
+		"first_name": " An ", "middle_name": "  ", "last_name": "Nguyen", "email": superAdmin, "password": password,
+		"biological_sex": "female", "date_of_birth": "1990-01-31", "accepts_terms": true,
 	}).want(201)
 	if res.get("account.full_name") != "An Nguyen" || res.get("account.biological_sex") != "female" ||
 		res.get("account.date_of_birth") != "1990-01-31" {
@@ -30,8 +30,8 @@ func TestRegistrationReportsMistakes(t *testing.T) {
 	longEmail := strings.Repeat("a", 60) + "@" + strings.Repeat(strings.Repeat("b", 60)+".", 4) + "com"
 	for _, change := range []M{{"first_name": "  "}, {"last_name": " "}, {"email": longEmail}, {"password": "short"},
 		{"biological_sex": "other"}, {"date_of_birth": "2999-01-01"}} {
-		in := M{"first_name": "An", "last_name": "Nguyen", "email": "an@example.test", "password": password,
-			"biological_sex": "female", "date_of_birth": "1990-01-31"}
+		in := M{"first_name": "An", "last_name": "Nguyen", "email": superAdmin, "password": password,
+			"biological_sex": "female", "date_of_birth": "1990-01-31", "accepts_terms": true}
 		maps.Copy(in, change)
 		a.send("POST", "/api/auth/register", "", in).want(422)
 	}
@@ -42,7 +42,8 @@ func TestACodeTakesThreeGuessesEvenAtOnce(t *testing.T) {
 	ctx := context.Background()
 	id, _ := a.signUp("an@example.test")
 	a.db.Account.UpdateOneID(id).ClearEmailVerifiedAt().ExecX(ctx)
-	a.db.VerificationCode.Update().SetCodeHash(authn.HashToken("123456")).ExecX(ctx)
+	a.db.VerificationCode.Create().SetAccountID(id).SetCodeHash(authn.HashToken("123456")).
+		SetExpiresAt(time.Now().Add(time.Minute)).ExecX(ctx)
 	verify := func(code string) response {
 		return a.send("POST", "/api/auth/verify-email", "", M{"email": "an@example.test", "code": code})
 	}

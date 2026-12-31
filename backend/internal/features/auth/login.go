@@ -28,7 +28,7 @@ func (f *Feature) login(ctx context.Context, in *LoginInput) (*SessionResponse, 
 		return nil, huma.Error429TooManyRequests("Bạn thử đăng nhập quá nhiều lần. Hãy thử lại sau.")
 	}
 
-	invalidErr := huma.Error401Unauthorized("Email hoặc mật khẩu không đúng.")
+	invalidErr := huma.Error401Unauthorized("Email hoặc mật khẩu không đúng. Nếu đã nhập sai nhiều lần, hãy chờ một lúc rồi thử lại, hoặc đặt lại mật khẩu.")
 	acc, err := f.DB.Account.Query().Where(account.EmailEQ(email)).Only(ctx)
 	if ent.IsNotFound(err) {
 		return nil, invalidErr

@@ -17,6 +17,7 @@ import (
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/representative"
 	"preludehealth/backend/ent/treatmentepisode"
+	"preludehealth/backend/internal/features/auth"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rbac"
 	"preludehealth/backend/internal/platform/rest"
@@ -24,6 +25,7 @@ import (
 
 type Feature struct {
 	*care.Clinic
+	Passwords *auth.PasswordLinks
 }
 
 func (f *Feature) Register(grp *huma.Group) {
@@ -38,6 +40,9 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, tag, "representatives-list", http.MethodGet, "/patients/{id}/representatives", "List who decides, or decided, for the patient", 200, f.listRepresentatives)
 	rest.Add(grp, tag, "representatives-assign", http.MethodPost, "/patients/{id}/representatives", "Assign a representative, in place of the one now", 201, f.assignRepresentative)
 	rest.Add(grp, tag, "representatives-stop", http.MethodPut, "/representatives/{id}/ending", "End the role of a representative", 200, f.stopRepresentative)
+	rest.Add(grp, tag, "patient-password-link-send", http.MethodPost, "/patients/{id}/password-links", "Email the patient a link to set the first password, or a new one", 204, f.sendPatientLink)
+	rest.Add(grp, tag, "representative-password-link-send", http.MethodPost, "/representatives/{id}/password-links", "Email the representative a link to set the first password, or a new one", 204, f.sendRepresentativeLink)
+	rest.Add(grp, tag, "caregiver-invitations-create", http.MethodPost, "/caregiver-invitations", "Make a code with which one relative signs up", 201, f.inviteCaregiver)
 	rest.Add(grp, tag, "episodes-open", http.MethodPost, "/patients/{id}/episodes", "Start treatment with a main doctor", 201, f.openEpisode)
 	rest.Add(grp, tag, "doctors-list", http.MethodGet, "/doctors", "List doctors and how many patients they have", 200, f.listDoctors)
 }
@@ -160,6 +165,8 @@ type DecisionMakerDTO struct {
 
 type PatientDetailDTO struct {
 	PatientDTO
+	IsAwaitingActivation bool `json:"is_awaiting_activation" doc:"The clinic made their account, and they have set no password yet"`
+
 	DecisionMaker DecisionMakerDTO     `json:"decision_maker" doc:"Who decides about the treatment now"`
 	Appointments  *AppointmentNotesDTO `json:"appointments,omitempty" doc:"Only for whoever sees every patient"`
 }
@@ -235,5 +242,11 @@ func (f *Feature) show(ctx context.Context, id uuid.UUID) (*rest.Body[patientBod
 		}
 		dto.Name = &named.FullName
 	}
-	return rest.OK(patientBody{PatientDetailDTO{PatientDTO: toDTO(p), DecisionMaker: dto}})
+	shown := PatientDetailDTO{PatientDTO: toDTO(p), DecisionMaker: dto}
+	if p.AccountID != nil {
+		if shown.IsAwaitingActivation, err = auth.IsAwaitingActivation(ctx, f.DB, *p.AccountID); err != nil {
+			return nil, err
+		}
+	}
+	return rest.OK(patientBody{shown})
 }

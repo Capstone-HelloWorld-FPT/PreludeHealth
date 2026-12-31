@@ -88,3 +88,8 @@
 - **Bối cảnh**: Đổi giờ hoặc phạm vi hành nghề phải báo Sở Y tế, và phòng khám phải chứng minh được mỗi thời điểm đã đăng ký gì.
 - **Quyết định**: Mỗi thay đổi là một dòng mới trong `practice_registrations`; chỉ `completed_on` được ghi sau. Giờ hành nghề là một cột JSON, vì luôn đọc và lưu cùng phiên bản. Hai ngày của giấy phép được chép sang `doctors` trong cùng transaction, để điều kiện ủy quyền (ADR-16) không đổi.
 - **Hệ quả**: Sửa lỗi gõ cũng thành phiên bản mới và phải hoàn tất lại. Bác sĩ đã có trước đây giữ hai ngày cũ cho tới khi được nhập đăng ký. Bản mới chờ hoàn tất không làm mất hiệu lực của bản hoàn tất trước đó, vì nếu không mỗi lần sửa sẽ khiến nhân viên không nhận được việc.
+
+## ADR-20: Tài khoản do phòng khám tạo hoặc có mã mời, không đăng ký tự do
+- **Bối cảnh**: Yêu cầu cũ đăng nhập bằng số điện thoại và SMS, còn code cho bất kỳ ai đăng ký bằng email.
+- **Quyết định**: Giữ đăng nhập bằng email (ADR-17). Lễ tân tạo tài khoản cho người bệnh, Quản trị tạo cho nhân viên; chỉ người nhà tự đăng ký, với mã mời của người bệnh. Quên mật khẩu: người bệnh, người nhà dùng OTP; nhân viên phải nhờ Quản trị gửi đường dẫn, để ai chiếm được hộp thư của nhân viên cũng không tự lấy được tài khoản.
+- **Hệ quả**: Lễ tân gõ sai email thì đường dẫn đến tay người khác, nên giao diện nhắc đọc lại email. Không gửi được email thì không tạo được tài khoản. Trang quên mật khẩu trả lời giống nhau cho mọi email, nên nhân viên chỉ biết qua lời nhắc trên trang.

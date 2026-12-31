@@ -107,6 +107,34 @@ func (_c *AccountCreate) SetPassword(v string) *AccountCreate {
 	return _c
 }
 
+// SetTermsVersion sets the "terms_version" field.
+func (_c *AccountCreate) SetTermsVersion(v string) *AccountCreate {
+	_c.mutation.SetTermsVersion(v)
+	return _c
+}
+
+// SetNillableTermsVersion sets the "terms_version" field if the given value is not nil.
+func (_c *AccountCreate) SetNillableTermsVersion(v *string) *AccountCreate {
+	if v != nil {
+		_c.SetTermsVersion(*v)
+	}
+	return _c
+}
+
+// SetTermsAcceptedAt sets the "terms_accepted_at" field.
+func (_c *AccountCreate) SetTermsAcceptedAt(v time.Time) *AccountCreate {
+	_c.mutation.SetTermsAcceptedAt(v)
+	return _c
+}
+
+// SetNillableTermsAcceptedAt sets the "terms_accepted_at" field if the given value is not nil.
+func (_c *AccountCreate) SetNillableTermsAcceptedAt(v *time.Time) *AccountCreate {
+	if v != nil {
+		_c.SetTermsAcceptedAt(*v)
+	}
+	return _c
+}
+
 // SetAvatarPath sets the "avatar_path" field.
 func (_c *AccountCreate) SetAvatarPath(v string) *AccountCreate {
 	_c.mutation.SetAvatarPath(v)
@@ -383,6 +411,11 @@ func (_c *AccountCreate) check() error {
 			return &ValidationError{Name: "password", err: fmt.Errorf(`ent: validator failed for field "Account.password": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.TermsVersion(); ok {
+		if err := account.TermsVersionValidator(v); err != nil {
+			return &ValidationError{Name: "terms_version", err: fmt.Errorf(`ent: validator failed for field "Account.terms_version": %w`, err)}
+		}
+	}
 	if v, ok := _c.mutation.AvatarPath(); ok {
 		if err := account.AvatarPathValidator(v); err != nil {
 			return &ValidationError{Name: "avatar_path", err: fmt.Errorf(`ent: validator failed for field "Account.avatar_path": %w`, err)}
@@ -474,6 +507,14 @@ func (_c *AccountCreate) createSpec() (*Account, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Password(); ok {
 		_spec.SetField(account.FieldPassword, field.TypeString, value)
 		_node.Password = value
+	}
+	if value, ok := _c.mutation.TermsVersion(); ok {
+		_spec.SetField(account.FieldTermsVersion, field.TypeString, value)
+		_node.TermsVersion = &value
+	}
+	if value, ok := _c.mutation.TermsAcceptedAt(); ok {
+		_spec.SetField(account.FieldTermsAcceptedAt, field.TypeTime, value)
+		_node.TermsAcceptedAt = &value
 	}
 	if value, ok := _c.mutation.AvatarPath(); ok {
 		_spec.SetField(account.FieldAvatarPath, field.TypeString, value)
@@ -752,6 +793,42 @@ func (u *AccountUpsert) SetPassword(v string) *AccountUpsert {
 // UpdatePassword sets the "password" field to the value that was provided on create.
 func (u *AccountUpsert) UpdatePassword() *AccountUpsert {
 	u.SetExcluded(account.FieldPassword)
+	return u
+}
+
+// SetTermsVersion sets the "terms_version" field.
+func (u *AccountUpsert) SetTermsVersion(v string) *AccountUpsert {
+	u.Set(account.FieldTermsVersion, v)
+	return u
+}
+
+// UpdateTermsVersion sets the "terms_version" field to the value that was provided on create.
+func (u *AccountUpsert) UpdateTermsVersion() *AccountUpsert {
+	u.SetExcluded(account.FieldTermsVersion)
+	return u
+}
+
+// ClearTermsVersion clears the value of the "terms_version" field.
+func (u *AccountUpsert) ClearTermsVersion() *AccountUpsert {
+	u.SetNull(account.FieldTermsVersion)
+	return u
+}
+
+// SetTermsAcceptedAt sets the "terms_accepted_at" field.
+func (u *AccountUpsert) SetTermsAcceptedAt(v time.Time) *AccountUpsert {
+	u.Set(account.FieldTermsAcceptedAt, v)
+	return u
+}
+
+// UpdateTermsAcceptedAt sets the "terms_accepted_at" field to the value that was provided on create.
+func (u *AccountUpsert) UpdateTermsAcceptedAt() *AccountUpsert {
+	u.SetExcluded(account.FieldTermsAcceptedAt)
+	return u
+}
+
+// ClearTermsAcceptedAt clears the value of the "terms_accepted_at" field.
+func (u *AccountUpsert) ClearTermsAcceptedAt() *AccountUpsert {
+	u.SetNull(account.FieldTermsAcceptedAt)
 	return u
 }
 
@@ -1039,6 +1116,48 @@ func (u *AccountUpsertOne) SetPassword(v string) *AccountUpsertOne {
 func (u *AccountUpsertOne) UpdatePassword() *AccountUpsertOne {
 	return u.Update(func(s *AccountUpsert) {
 		s.UpdatePassword()
+	})
+}
+
+// SetTermsVersion sets the "terms_version" field.
+func (u *AccountUpsertOne) SetTermsVersion(v string) *AccountUpsertOne {
+	return u.Update(func(s *AccountUpsert) {
+		s.SetTermsVersion(v)
+	})
+}
+
+// UpdateTermsVersion sets the "terms_version" field to the value that was provided on create.
+func (u *AccountUpsertOne) UpdateTermsVersion() *AccountUpsertOne {
+	return u.Update(func(s *AccountUpsert) {
+		s.UpdateTermsVersion()
+	})
+}
+
+// ClearTermsVersion clears the value of the "terms_version" field.
+func (u *AccountUpsertOne) ClearTermsVersion() *AccountUpsertOne {
+	return u.Update(func(s *AccountUpsert) {
+		s.ClearTermsVersion()
+	})
+}
+
+// SetTermsAcceptedAt sets the "terms_accepted_at" field.
+func (u *AccountUpsertOne) SetTermsAcceptedAt(v time.Time) *AccountUpsertOne {
+	return u.Update(func(s *AccountUpsert) {
+		s.SetTermsAcceptedAt(v)
+	})
+}
+
+// UpdateTermsAcceptedAt sets the "terms_accepted_at" field to the value that was provided on create.
+func (u *AccountUpsertOne) UpdateTermsAcceptedAt() *AccountUpsertOne {
+	return u.Update(func(s *AccountUpsert) {
+		s.UpdateTermsAcceptedAt()
+	})
+}
+
+// ClearTermsAcceptedAt clears the value of the "terms_accepted_at" field.
+func (u *AccountUpsertOne) ClearTermsAcceptedAt() *AccountUpsertOne {
+	return u.Update(func(s *AccountUpsert) {
+		s.ClearTermsAcceptedAt()
 	})
 }
 
@@ -1508,6 +1627,48 @@ func (u *AccountUpsertBulk) SetPassword(v string) *AccountUpsertBulk {
 func (u *AccountUpsertBulk) UpdatePassword() *AccountUpsertBulk {
 	return u.Update(func(s *AccountUpsert) {
 		s.UpdatePassword()
+	})
+}
+
+// SetTermsVersion sets the "terms_version" field.
+func (u *AccountUpsertBulk) SetTermsVersion(v string) *AccountUpsertBulk {
+	return u.Update(func(s *AccountUpsert) {
+		s.SetTermsVersion(v)
+	})
+}
+
+// UpdateTermsVersion sets the "terms_version" field to the value that was provided on create.
+func (u *AccountUpsertBulk) UpdateTermsVersion() *AccountUpsertBulk {
+	return u.Update(func(s *AccountUpsert) {
+		s.UpdateTermsVersion()
+	})
+}
+
+// ClearTermsVersion clears the value of the "terms_version" field.
+func (u *AccountUpsertBulk) ClearTermsVersion() *AccountUpsertBulk {
+	return u.Update(func(s *AccountUpsert) {
+		s.ClearTermsVersion()
+	})
+}
+
+// SetTermsAcceptedAt sets the "terms_accepted_at" field.
+func (u *AccountUpsertBulk) SetTermsAcceptedAt(v time.Time) *AccountUpsertBulk {
+	return u.Update(func(s *AccountUpsert) {
+		s.SetTermsAcceptedAt(v)
+	})
+}
+
+// UpdateTermsAcceptedAt sets the "terms_accepted_at" field to the value that was provided on create.
+func (u *AccountUpsertBulk) UpdateTermsAcceptedAt() *AccountUpsertBulk {
+	return u.Update(func(s *AccountUpsert) {
+		s.UpdateTermsAcceptedAt()
+	})
+}
+
+// ClearTermsAcceptedAt clears the value of the "terms_accepted_at" field.
+func (u *AccountUpsertBulk) ClearTermsAcceptedAt() *AccountUpsertBulk {
+	return u.Update(func(s *AccountUpsert) {
+		s.ClearTermsAcceptedAt()
 	})
 }
 
