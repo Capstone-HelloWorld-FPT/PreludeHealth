@@ -61,6 +61,7 @@ import (
 	"preludehealth/backend/ent/therapistskill"
 	"preludehealth/backend/ent/therapyorder"
 	"preludehealth/backend/ent/therapysession"
+	"preludehealth/backend/ent/therapysessionrevision"
 	"preludehealth/backend/ent/treatmentconsent"
 	"preludehealth/backend/ent/treatmentepisode"
 	"preludehealth/backend/ent/treatmentgoals"
@@ -85,64 +86,65 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
-	TypeAccessLog           = "AccessLog"
-	TypeAccount             = "Account"
-	TypeAccountRole         = "AccountRole"
-	TypeAlert               = "Alert"
-	TypeAssignment          = "Assignment"
-	TypeCallTask            = "CallTask"
-	TypeCapacityAssessment  = "CapacityAssessment"
-	TypeClientRequest       = "ClientRequest"
-	TypeClinicSetting       = "ClinicSetting"
-	TypeClinicalFinding     = "ClinicalFinding"
-	TypeClinicalRecord      = "ClinicalRecord"
-	TypeComplaint           = "Complaint"
-	TypeDataBreach          = "DataBreach"
-	TypeDataRequest         = "DataRequest"
-	TypeDoctor              = "Doctor"
-	TypeDoctorChange        = "DoctorChange"
-	TypeDocument            = "Document"
-	TypeDocumentPage        = "DocumentPage"
-	TypeEpisodeClosure      = "EpisodeClosure"
-	TypeExaminationView     = "ExaminationView"
-	TypeExerciseLock        = "ExerciseLock"
-	TypeExerciseResult      = "ExerciseResult"
-	TypeGuideline           = "Guideline"
-	TypeGuidelineBlock      = "GuidelineBlock"
-	TypeGuidelineBlockEdit  = "GuidelineBlockEdit"
-	TypeGuidelineChunk      = "GuidelineChunk"
-	TypeGuidelineFile       = "GuidelineFile"
-	TypeGuidelinePageClaim  = "GuidelinePageClaim"
-	TypeGuidelineRelation   = "GuidelineRelation"
-	TypeGuidelineRevision   = "GuidelineRevision"
-	TypeHeadDelegation      = "HeadDelegation"
-	TypeIncidentReport      = "IncidentReport"
-	TypeNotification        = "Notification"
-	TypePatient             = "Patient"
-	TypePendingLogEntry     = "PendingLogEntry"
-	TypePermissionNode      = "PermissionNode"
-	TypeProposal            = "Proposal"
-	TypeRefreshToken        = "RefreshToken"
-	TypeRepresentative      = "Representative"
-	TypeRoadmapCitation     = "RoadmapCitation"
-	TypeRoadmapItem         = "RoadmapItem"
-	TypeRoadmapVersion      = "RoadmapVersion"
-	TypeRole                = "Role"
-	TypeRoleParent          = "RoleParent"
-	TypeShift               = "Shift"
-	TypeSlotWaitlistEntry   = "SlotWaitlistEntry"
-	TypeStageAssessment     = "StageAssessment"
-	TypeStudioAuthorization = "StudioAuthorization"
-	TypeTechnique           = "Technique"
-	TypeTherapistSkill      = "TherapistSkill"
-	TypeTherapyOrder        = "TherapyOrder"
-	TypeTherapySession      = "TherapySession"
-	TypeTreatmentConsent    = "TreatmentConsent"
-	TypeTreatmentEpisode    = "TreatmentEpisode"
-	TypeTreatmentGoals      = "TreatmentGoals"
-	TypeUpload              = "Upload"
-	TypeVerificationCode    = "VerificationCode"
-	TypeVisit               = "Visit"
+	TypeAccessLog              = "AccessLog"
+	TypeAccount                = "Account"
+	TypeAccountRole            = "AccountRole"
+	TypeAlert                  = "Alert"
+	TypeAssignment             = "Assignment"
+	TypeCallTask               = "CallTask"
+	TypeCapacityAssessment     = "CapacityAssessment"
+	TypeClientRequest          = "ClientRequest"
+	TypeClinicSetting          = "ClinicSetting"
+	TypeClinicalFinding        = "ClinicalFinding"
+	TypeClinicalRecord         = "ClinicalRecord"
+	TypeComplaint              = "Complaint"
+	TypeDataBreach             = "DataBreach"
+	TypeDataRequest            = "DataRequest"
+	TypeDoctor                 = "Doctor"
+	TypeDoctorChange           = "DoctorChange"
+	TypeDocument               = "Document"
+	TypeDocumentPage           = "DocumentPage"
+	TypeEpisodeClosure         = "EpisodeClosure"
+	TypeExaminationView        = "ExaminationView"
+	TypeExerciseLock           = "ExerciseLock"
+	TypeExerciseResult         = "ExerciseResult"
+	TypeGuideline              = "Guideline"
+	TypeGuidelineBlock         = "GuidelineBlock"
+	TypeGuidelineBlockEdit     = "GuidelineBlockEdit"
+	TypeGuidelineChunk         = "GuidelineChunk"
+	TypeGuidelineFile          = "GuidelineFile"
+	TypeGuidelinePageClaim     = "GuidelinePageClaim"
+	TypeGuidelineRelation      = "GuidelineRelation"
+	TypeGuidelineRevision      = "GuidelineRevision"
+	TypeHeadDelegation         = "HeadDelegation"
+	TypeIncidentReport         = "IncidentReport"
+	TypeNotification           = "Notification"
+	TypePatient                = "Patient"
+	TypePendingLogEntry        = "PendingLogEntry"
+	TypePermissionNode         = "PermissionNode"
+	TypeProposal               = "Proposal"
+	TypeRefreshToken           = "RefreshToken"
+	TypeRepresentative         = "Representative"
+	TypeRoadmapCitation        = "RoadmapCitation"
+	TypeRoadmapItem            = "RoadmapItem"
+	TypeRoadmapVersion         = "RoadmapVersion"
+	TypeRole                   = "Role"
+	TypeRoleParent             = "RoleParent"
+	TypeShift                  = "Shift"
+	TypeSlotWaitlistEntry      = "SlotWaitlistEntry"
+	TypeStageAssessment        = "StageAssessment"
+	TypeStudioAuthorization    = "StudioAuthorization"
+	TypeTechnique              = "Technique"
+	TypeTherapistSkill         = "TherapistSkill"
+	TypeTherapyOrder           = "TherapyOrder"
+	TypeTherapySession         = "TherapySession"
+	TypeTherapySessionRevision = "TherapySessionRevision"
+	TypeTreatmentConsent       = "TreatmentConsent"
+	TypeTreatmentEpisode       = "TreatmentEpisode"
+	TypeTreatmentGoals         = "TreatmentGoals"
+	TypeUpload                 = "Upload"
+	TypeVerificationCode       = "VerificationCode"
+	TypeVisit                  = "Visit"
 )
 
 // AccessLogMutation represents an operation that mutates the AccessLog nodes in the graph.
@@ -65340,6 +65342,1337 @@ func (m *TherapySessionMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown TherapySession edge %s", name)
+}
+
+// TherapySessionRevisionMutation represents an operation that mutates the TherapySessionRevision nodes in the graph.
+type TherapySessionRevisionMutation struct {
+	config
+	op                     Op
+	typ                    string
+	id                     *uuid.UUID
+	number                 *int
+	addnumber              *int
+	systolic               *int
+	addsystolic            *int
+	diastolic              *int
+	adddiastolic           *int
+	pulse                  *int
+	addpulse               *int
+	note                   *string
+	results                *[]schema.RecordedResult
+	appendresults          []schema.RecordedResult
+	recorded_at            *time.Time
+	replaced_at            *time.Time
+	replace_reason         *string
+	clearedFields          map[string]struct{}
+	therapy_session        *uuid.UUID
+	clearedtherapy_session bool
+	recorder               *int64
+	clearedrecorder        bool
+	replacer               *int64
+	clearedreplacer        bool
+	done                   bool
+	oldValue               func(context.Context) (*TherapySessionRevision, error)
+	predicates             []predicate.TherapySessionRevision
+}
+
+var _ ent.Mutation = (*TherapySessionRevisionMutation)(nil)
+
+// therapysessionrevisionOption allows management of the mutation configuration using functional options.
+type therapysessionrevisionOption func(*TherapySessionRevisionMutation)
+
+// newTherapySessionRevisionMutation creates new mutation for the TherapySessionRevision entity.
+func newTherapySessionRevisionMutation(c config, op Op, opts ...therapysessionrevisionOption) *TherapySessionRevisionMutation {
+	m := &TherapySessionRevisionMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeTherapySessionRevision,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withTherapySessionRevisionID sets the ID field of the mutation.
+func withTherapySessionRevisionID(id uuid.UUID) therapysessionrevisionOption {
+	return func(m *TherapySessionRevisionMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *TherapySessionRevision
+		)
+		m.oldValue = func(ctx context.Context) (*TherapySessionRevision, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().TherapySessionRevision.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withTherapySessionRevision sets the old TherapySessionRevision of the mutation.
+func withTherapySessionRevision(node *TherapySessionRevision) therapysessionrevisionOption {
+	return func(m *TherapySessionRevisionMutation) {
+		m.oldValue = func(context.Context) (*TherapySessionRevision, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m TherapySessionRevisionMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m TherapySessionRevisionMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of TherapySessionRevision entities.
+func (m *TherapySessionRevisionMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *TherapySessionRevisionMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *TherapySessionRevisionMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().TherapySessionRevision.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetTherapySessionID sets the "therapy_session_id" field.
+func (m *TherapySessionRevisionMutation) SetTherapySessionID(u uuid.UUID) {
+	m.therapy_session = &u
+}
+
+// TherapySessionID returns the value of the "therapy_session_id" field in the mutation.
+func (m *TherapySessionRevisionMutation) TherapySessionID() (r uuid.UUID, exists bool) {
+	v := m.therapy_session
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTherapySessionID returns the old "therapy_session_id" field's value of the TherapySessionRevision entity.
+// If the TherapySessionRevision object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TherapySessionRevisionMutation) OldTherapySessionID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTherapySessionID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTherapySessionID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTherapySessionID: %w", err)
+	}
+	return oldValue.TherapySessionID, nil
+}
+
+// ResetTherapySessionID resets all changes to the "therapy_session_id" field.
+func (m *TherapySessionRevisionMutation) ResetTherapySessionID() {
+	m.therapy_session = nil
+}
+
+// SetNumber sets the "number" field.
+func (m *TherapySessionRevisionMutation) SetNumber(i int) {
+	m.number = &i
+	m.addnumber = nil
+}
+
+// Number returns the value of the "number" field in the mutation.
+func (m *TherapySessionRevisionMutation) Number() (r int, exists bool) {
+	v := m.number
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNumber returns the old "number" field's value of the TherapySessionRevision entity.
+// If the TherapySessionRevision object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TherapySessionRevisionMutation) OldNumber(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNumber is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNumber requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNumber: %w", err)
+	}
+	return oldValue.Number, nil
+}
+
+// AddNumber adds i to the "number" field.
+func (m *TherapySessionRevisionMutation) AddNumber(i int) {
+	if m.addnumber != nil {
+		*m.addnumber += i
+	} else {
+		m.addnumber = &i
+	}
+}
+
+// AddedNumber returns the value that was added to the "number" field in this mutation.
+func (m *TherapySessionRevisionMutation) AddedNumber() (r int, exists bool) {
+	v := m.addnumber
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetNumber resets all changes to the "number" field.
+func (m *TherapySessionRevisionMutation) ResetNumber() {
+	m.number = nil
+	m.addnumber = nil
+}
+
+// SetSystolic sets the "systolic" field.
+func (m *TherapySessionRevisionMutation) SetSystolic(i int) {
+	m.systolic = &i
+	m.addsystolic = nil
+}
+
+// Systolic returns the value of the "systolic" field in the mutation.
+func (m *TherapySessionRevisionMutation) Systolic() (r int, exists bool) {
+	v := m.systolic
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSystolic returns the old "systolic" field's value of the TherapySessionRevision entity.
+// If the TherapySessionRevision object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TherapySessionRevisionMutation) OldSystolic(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSystolic is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSystolic requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSystolic: %w", err)
+	}
+	return oldValue.Systolic, nil
+}
+
+// AddSystolic adds i to the "systolic" field.
+func (m *TherapySessionRevisionMutation) AddSystolic(i int) {
+	if m.addsystolic != nil {
+		*m.addsystolic += i
+	} else {
+		m.addsystolic = &i
+	}
+}
+
+// AddedSystolic returns the value that was added to the "systolic" field in this mutation.
+func (m *TherapySessionRevisionMutation) AddedSystolic() (r int, exists bool) {
+	v := m.addsystolic
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearSystolic clears the value of the "systolic" field.
+func (m *TherapySessionRevisionMutation) ClearSystolic() {
+	m.systolic = nil
+	m.addsystolic = nil
+	m.clearedFields[therapysessionrevision.FieldSystolic] = struct{}{}
+}
+
+// SystolicCleared returns if the "systolic" field was cleared in this mutation.
+func (m *TherapySessionRevisionMutation) SystolicCleared() bool {
+	_, ok := m.clearedFields[therapysessionrevision.FieldSystolic]
+	return ok
+}
+
+// ResetSystolic resets all changes to the "systolic" field.
+func (m *TherapySessionRevisionMutation) ResetSystolic() {
+	m.systolic = nil
+	m.addsystolic = nil
+	delete(m.clearedFields, therapysessionrevision.FieldSystolic)
+}
+
+// SetDiastolic sets the "diastolic" field.
+func (m *TherapySessionRevisionMutation) SetDiastolic(i int) {
+	m.diastolic = &i
+	m.adddiastolic = nil
+}
+
+// Diastolic returns the value of the "diastolic" field in the mutation.
+func (m *TherapySessionRevisionMutation) Diastolic() (r int, exists bool) {
+	v := m.diastolic
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDiastolic returns the old "diastolic" field's value of the TherapySessionRevision entity.
+// If the TherapySessionRevision object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TherapySessionRevisionMutation) OldDiastolic(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDiastolic is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDiastolic requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDiastolic: %w", err)
+	}
+	return oldValue.Diastolic, nil
+}
+
+// AddDiastolic adds i to the "diastolic" field.
+func (m *TherapySessionRevisionMutation) AddDiastolic(i int) {
+	if m.adddiastolic != nil {
+		*m.adddiastolic += i
+	} else {
+		m.adddiastolic = &i
+	}
+}
+
+// AddedDiastolic returns the value that was added to the "diastolic" field in this mutation.
+func (m *TherapySessionRevisionMutation) AddedDiastolic() (r int, exists bool) {
+	v := m.adddiastolic
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearDiastolic clears the value of the "diastolic" field.
+func (m *TherapySessionRevisionMutation) ClearDiastolic() {
+	m.diastolic = nil
+	m.adddiastolic = nil
+	m.clearedFields[therapysessionrevision.FieldDiastolic] = struct{}{}
+}
+
+// DiastolicCleared returns if the "diastolic" field was cleared in this mutation.
+func (m *TherapySessionRevisionMutation) DiastolicCleared() bool {
+	_, ok := m.clearedFields[therapysessionrevision.FieldDiastolic]
+	return ok
+}
+
+// ResetDiastolic resets all changes to the "diastolic" field.
+func (m *TherapySessionRevisionMutation) ResetDiastolic() {
+	m.diastolic = nil
+	m.adddiastolic = nil
+	delete(m.clearedFields, therapysessionrevision.FieldDiastolic)
+}
+
+// SetPulse sets the "pulse" field.
+func (m *TherapySessionRevisionMutation) SetPulse(i int) {
+	m.pulse = &i
+	m.addpulse = nil
+}
+
+// Pulse returns the value of the "pulse" field in the mutation.
+func (m *TherapySessionRevisionMutation) Pulse() (r int, exists bool) {
+	v := m.pulse
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPulse returns the old "pulse" field's value of the TherapySessionRevision entity.
+// If the TherapySessionRevision object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TherapySessionRevisionMutation) OldPulse(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPulse is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPulse requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPulse: %w", err)
+	}
+	return oldValue.Pulse, nil
+}
+
+// AddPulse adds i to the "pulse" field.
+func (m *TherapySessionRevisionMutation) AddPulse(i int) {
+	if m.addpulse != nil {
+		*m.addpulse += i
+	} else {
+		m.addpulse = &i
+	}
+}
+
+// AddedPulse returns the value that was added to the "pulse" field in this mutation.
+func (m *TherapySessionRevisionMutation) AddedPulse() (r int, exists bool) {
+	v := m.addpulse
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearPulse clears the value of the "pulse" field.
+func (m *TherapySessionRevisionMutation) ClearPulse() {
+	m.pulse = nil
+	m.addpulse = nil
+	m.clearedFields[therapysessionrevision.FieldPulse] = struct{}{}
+}
+
+// PulseCleared returns if the "pulse" field was cleared in this mutation.
+func (m *TherapySessionRevisionMutation) PulseCleared() bool {
+	_, ok := m.clearedFields[therapysessionrevision.FieldPulse]
+	return ok
+}
+
+// ResetPulse resets all changes to the "pulse" field.
+func (m *TherapySessionRevisionMutation) ResetPulse() {
+	m.pulse = nil
+	m.addpulse = nil
+	delete(m.clearedFields, therapysessionrevision.FieldPulse)
+}
+
+// SetNote sets the "note" field.
+func (m *TherapySessionRevisionMutation) SetNote(s string) {
+	m.note = &s
+}
+
+// Note returns the value of the "note" field in the mutation.
+func (m *TherapySessionRevisionMutation) Note() (r string, exists bool) {
+	v := m.note
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNote returns the old "note" field's value of the TherapySessionRevision entity.
+// If the TherapySessionRevision object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TherapySessionRevisionMutation) OldNote(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNote is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNote requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNote: %w", err)
+	}
+	return oldValue.Note, nil
+}
+
+// ClearNote clears the value of the "note" field.
+func (m *TherapySessionRevisionMutation) ClearNote() {
+	m.note = nil
+	m.clearedFields[therapysessionrevision.FieldNote] = struct{}{}
+}
+
+// NoteCleared returns if the "note" field was cleared in this mutation.
+func (m *TherapySessionRevisionMutation) NoteCleared() bool {
+	_, ok := m.clearedFields[therapysessionrevision.FieldNote]
+	return ok
+}
+
+// ResetNote resets all changes to the "note" field.
+func (m *TherapySessionRevisionMutation) ResetNote() {
+	m.note = nil
+	delete(m.clearedFields, therapysessionrevision.FieldNote)
+}
+
+// SetResults sets the "results" field.
+func (m *TherapySessionRevisionMutation) SetResults(sr []schema.RecordedResult) {
+	m.results = &sr
+	m.appendresults = nil
+}
+
+// Results returns the value of the "results" field in the mutation.
+func (m *TherapySessionRevisionMutation) Results() (r []schema.RecordedResult, exists bool) {
+	v := m.results
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResults returns the old "results" field's value of the TherapySessionRevision entity.
+// If the TherapySessionRevision object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TherapySessionRevisionMutation) OldResults(ctx context.Context) (v []schema.RecordedResult, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResults is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResults requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResults: %w", err)
+	}
+	return oldValue.Results, nil
+}
+
+// AppendResults adds sr to the "results" field.
+func (m *TherapySessionRevisionMutation) AppendResults(sr []schema.RecordedResult) {
+	m.appendresults = append(m.appendresults, sr...)
+}
+
+// AppendedResults returns the list of values that were appended to the "results" field in this mutation.
+func (m *TherapySessionRevisionMutation) AppendedResults() ([]schema.RecordedResult, bool) {
+	if len(m.appendresults) == 0 {
+		return nil, false
+	}
+	return m.appendresults, true
+}
+
+// ResetResults resets all changes to the "results" field.
+func (m *TherapySessionRevisionMutation) ResetResults() {
+	m.results = nil
+	m.appendresults = nil
+}
+
+// SetRecordedBy sets the "recorded_by" field.
+func (m *TherapySessionRevisionMutation) SetRecordedBy(i int64) {
+	m.recorder = &i
+}
+
+// RecordedBy returns the value of the "recorded_by" field in the mutation.
+func (m *TherapySessionRevisionMutation) RecordedBy() (r int64, exists bool) {
+	v := m.recorder
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRecordedBy returns the old "recorded_by" field's value of the TherapySessionRevision entity.
+// If the TherapySessionRevision object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TherapySessionRevisionMutation) OldRecordedBy(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRecordedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRecordedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRecordedBy: %w", err)
+	}
+	return oldValue.RecordedBy, nil
+}
+
+// ResetRecordedBy resets all changes to the "recorded_by" field.
+func (m *TherapySessionRevisionMutation) ResetRecordedBy() {
+	m.recorder = nil
+}
+
+// SetRecordedAt sets the "recorded_at" field.
+func (m *TherapySessionRevisionMutation) SetRecordedAt(t time.Time) {
+	m.recorded_at = &t
+}
+
+// RecordedAt returns the value of the "recorded_at" field in the mutation.
+func (m *TherapySessionRevisionMutation) RecordedAt() (r time.Time, exists bool) {
+	v := m.recorded_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRecordedAt returns the old "recorded_at" field's value of the TherapySessionRevision entity.
+// If the TherapySessionRevision object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TherapySessionRevisionMutation) OldRecordedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRecordedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRecordedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRecordedAt: %w", err)
+	}
+	return oldValue.RecordedAt, nil
+}
+
+// ResetRecordedAt resets all changes to the "recorded_at" field.
+func (m *TherapySessionRevisionMutation) ResetRecordedAt() {
+	m.recorded_at = nil
+}
+
+// SetReplacedBy sets the "replaced_by" field.
+func (m *TherapySessionRevisionMutation) SetReplacedBy(i int64) {
+	m.replacer = &i
+}
+
+// ReplacedBy returns the value of the "replaced_by" field in the mutation.
+func (m *TherapySessionRevisionMutation) ReplacedBy() (r int64, exists bool) {
+	v := m.replacer
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReplacedBy returns the old "replaced_by" field's value of the TherapySessionRevision entity.
+// If the TherapySessionRevision object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TherapySessionRevisionMutation) OldReplacedBy(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReplacedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReplacedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReplacedBy: %w", err)
+	}
+	return oldValue.ReplacedBy, nil
+}
+
+// ResetReplacedBy resets all changes to the "replaced_by" field.
+func (m *TherapySessionRevisionMutation) ResetReplacedBy() {
+	m.replacer = nil
+}
+
+// SetReplacedAt sets the "replaced_at" field.
+func (m *TherapySessionRevisionMutation) SetReplacedAt(t time.Time) {
+	m.replaced_at = &t
+}
+
+// ReplacedAt returns the value of the "replaced_at" field in the mutation.
+func (m *TherapySessionRevisionMutation) ReplacedAt() (r time.Time, exists bool) {
+	v := m.replaced_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReplacedAt returns the old "replaced_at" field's value of the TherapySessionRevision entity.
+// If the TherapySessionRevision object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TherapySessionRevisionMutation) OldReplacedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReplacedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReplacedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReplacedAt: %w", err)
+	}
+	return oldValue.ReplacedAt, nil
+}
+
+// ResetReplacedAt resets all changes to the "replaced_at" field.
+func (m *TherapySessionRevisionMutation) ResetReplacedAt() {
+	m.replaced_at = nil
+}
+
+// SetReplaceReason sets the "replace_reason" field.
+func (m *TherapySessionRevisionMutation) SetReplaceReason(s string) {
+	m.replace_reason = &s
+}
+
+// ReplaceReason returns the value of the "replace_reason" field in the mutation.
+func (m *TherapySessionRevisionMutation) ReplaceReason() (r string, exists bool) {
+	v := m.replace_reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReplaceReason returns the old "replace_reason" field's value of the TherapySessionRevision entity.
+// If the TherapySessionRevision object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TherapySessionRevisionMutation) OldReplaceReason(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReplaceReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReplaceReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReplaceReason: %w", err)
+	}
+	return oldValue.ReplaceReason, nil
+}
+
+// ResetReplaceReason resets all changes to the "replace_reason" field.
+func (m *TherapySessionRevisionMutation) ResetReplaceReason() {
+	m.replace_reason = nil
+}
+
+// ClearTherapySession clears the "therapy_session" edge to the TherapySession entity.
+func (m *TherapySessionRevisionMutation) ClearTherapySession() {
+	m.clearedtherapy_session = true
+	m.clearedFields[therapysessionrevision.FieldTherapySessionID] = struct{}{}
+}
+
+// TherapySessionCleared reports if the "therapy_session" edge to the TherapySession entity was cleared.
+func (m *TherapySessionRevisionMutation) TherapySessionCleared() bool {
+	return m.clearedtherapy_session
+}
+
+// TherapySessionIDs returns the "therapy_session" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// TherapySessionID instead. It exists only for internal usage by the builders.
+func (m *TherapySessionRevisionMutation) TherapySessionIDs() (ids []uuid.UUID) {
+	if id := m.therapy_session; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetTherapySession resets all changes to the "therapy_session" edge.
+func (m *TherapySessionRevisionMutation) ResetTherapySession() {
+	m.therapy_session = nil
+	m.clearedtherapy_session = false
+}
+
+// SetRecorderID sets the "recorder" edge to the Account entity by id.
+func (m *TherapySessionRevisionMutation) SetRecorderID(id int64) {
+	m.recorder = &id
+}
+
+// ClearRecorder clears the "recorder" edge to the Account entity.
+func (m *TherapySessionRevisionMutation) ClearRecorder() {
+	m.clearedrecorder = true
+	m.clearedFields[therapysessionrevision.FieldRecordedBy] = struct{}{}
+}
+
+// RecorderCleared reports if the "recorder" edge to the Account entity was cleared.
+func (m *TherapySessionRevisionMutation) RecorderCleared() bool {
+	return m.clearedrecorder
+}
+
+// RecorderID returns the "recorder" edge ID in the mutation.
+func (m *TherapySessionRevisionMutation) RecorderID() (id int64, exists bool) {
+	if m.recorder != nil {
+		return *m.recorder, true
+	}
+	return
+}
+
+// RecorderIDs returns the "recorder" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// RecorderID instead. It exists only for internal usage by the builders.
+func (m *TherapySessionRevisionMutation) RecorderIDs() (ids []int64) {
+	if id := m.recorder; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetRecorder resets all changes to the "recorder" edge.
+func (m *TherapySessionRevisionMutation) ResetRecorder() {
+	m.recorder = nil
+	m.clearedrecorder = false
+}
+
+// SetReplacerID sets the "replacer" edge to the Account entity by id.
+func (m *TherapySessionRevisionMutation) SetReplacerID(id int64) {
+	m.replacer = &id
+}
+
+// ClearReplacer clears the "replacer" edge to the Account entity.
+func (m *TherapySessionRevisionMutation) ClearReplacer() {
+	m.clearedreplacer = true
+	m.clearedFields[therapysessionrevision.FieldReplacedBy] = struct{}{}
+}
+
+// ReplacerCleared reports if the "replacer" edge to the Account entity was cleared.
+func (m *TherapySessionRevisionMutation) ReplacerCleared() bool {
+	return m.clearedreplacer
+}
+
+// ReplacerID returns the "replacer" edge ID in the mutation.
+func (m *TherapySessionRevisionMutation) ReplacerID() (id int64, exists bool) {
+	if m.replacer != nil {
+		return *m.replacer, true
+	}
+	return
+}
+
+// ReplacerIDs returns the "replacer" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ReplacerID instead. It exists only for internal usage by the builders.
+func (m *TherapySessionRevisionMutation) ReplacerIDs() (ids []int64) {
+	if id := m.replacer; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetReplacer resets all changes to the "replacer" edge.
+func (m *TherapySessionRevisionMutation) ResetReplacer() {
+	m.replacer = nil
+	m.clearedreplacer = false
+}
+
+// Where appends a list predicates to the TherapySessionRevisionMutation builder.
+func (m *TherapySessionRevisionMutation) Where(ps ...predicate.TherapySessionRevision) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the TherapySessionRevisionMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *TherapySessionRevisionMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.TherapySessionRevision, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *TherapySessionRevisionMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *TherapySessionRevisionMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (TherapySessionRevision).
+func (m *TherapySessionRevisionMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *TherapySessionRevisionMutation) Fields() []string {
+	fields := make([]string, 0, 12)
+	if m.therapy_session != nil {
+		fields = append(fields, therapysessionrevision.FieldTherapySessionID)
+	}
+	if m.number != nil {
+		fields = append(fields, therapysessionrevision.FieldNumber)
+	}
+	if m.systolic != nil {
+		fields = append(fields, therapysessionrevision.FieldSystolic)
+	}
+	if m.diastolic != nil {
+		fields = append(fields, therapysessionrevision.FieldDiastolic)
+	}
+	if m.pulse != nil {
+		fields = append(fields, therapysessionrevision.FieldPulse)
+	}
+	if m.note != nil {
+		fields = append(fields, therapysessionrevision.FieldNote)
+	}
+	if m.results != nil {
+		fields = append(fields, therapysessionrevision.FieldResults)
+	}
+	if m.recorder != nil {
+		fields = append(fields, therapysessionrevision.FieldRecordedBy)
+	}
+	if m.recorded_at != nil {
+		fields = append(fields, therapysessionrevision.FieldRecordedAt)
+	}
+	if m.replacer != nil {
+		fields = append(fields, therapysessionrevision.FieldReplacedBy)
+	}
+	if m.replaced_at != nil {
+		fields = append(fields, therapysessionrevision.FieldReplacedAt)
+	}
+	if m.replace_reason != nil {
+		fields = append(fields, therapysessionrevision.FieldReplaceReason)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *TherapySessionRevisionMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case therapysessionrevision.FieldTherapySessionID:
+		return m.TherapySessionID()
+	case therapysessionrevision.FieldNumber:
+		return m.Number()
+	case therapysessionrevision.FieldSystolic:
+		return m.Systolic()
+	case therapysessionrevision.FieldDiastolic:
+		return m.Diastolic()
+	case therapysessionrevision.FieldPulse:
+		return m.Pulse()
+	case therapysessionrevision.FieldNote:
+		return m.Note()
+	case therapysessionrevision.FieldResults:
+		return m.Results()
+	case therapysessionrevision.FieldRecordedBy:
+		return m.RecordedBy()
+	case therapysessionrevision.FieldRecordedAt:
+		return m.RecordedAt()
+	case therapysessionrevision.FieldReplacedBy:
+		return m.ReplacedBy()
+	case therapysessionrevision.FieldReplacedAt:
+		return m.ReplacedAt()
+	case therapysessionrevision.FieldReplaceReason:
+		return m.ReplaceReason()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *TherapySessionRevisionMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case therapysessionrevision.FieldTherapySessionID:
+		return m.OldTherapySessionID(ctx)
+	case therapysessionrevision.FieldNumber:
+		return m.OldNumber(ctx)
+	case therapysessionrevision.FieldSystolic:
+		return m.OldSystolic(ctx)
+	case therapysessionrevision.FieldDiastolic:
+		return m.OldDiastolic(ctx)
+	case therapysessionrevision.FieldPulse:
+		return m.OldPulse(ctx)
+	case therapysessionrevision.FieldNote:
+		return m.OldNote(ctx)
+	case therapysessionrevision.FieldResults:
+		return m.OldResults(ctx)
+	case therapysessionrevision.FieldRecordedBy:
+		return m.OldRecordedBy(ctx)
+	case therapysessionrevision.FieldRecordedAt:
+		return m.OldRecordedAt(ctx)
+	case therapysessionrevision.FieldReplacedBy:
+		return m.OldReplacedBy(ctx)
+	case therapysessionrevision.FieldReplacedAt:
+		return m.OldReplacedAt(ctx)
+	case therapysessionrevision.FieldReplaceReason:
+		return m.OldReplaceReason(ctx)
+	}
+	return nil, fmt.Errorf("unknown TherapySessionRevision field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TherapySessionRevisionMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case therapysessionrevision.FieldTherapySessionID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTherapySessionID(v)
+		return nil
+	case therapysessionrevision.FieldNumber:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNumber(v)
+		return nil
+	case therapysessionrevision.FieldSystolic:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSystolic(v)
+		return nil
+	case therapysessionrevision.FieldDiastolic:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDiastolic(v)
+		return nil
+	case therapysessionrevision.FieldPulse:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPulse(v)
+		return nil
+	case therapysessionrevision.FieldNote:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNote(v)
+		return nil
+	case therapysessionrevision.FieldResults:
+		v, ok := value.([]schema.RecordedResult)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResults(v)
+		return nil
+	case therapysessionrevision.FieldRecordedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRecordedBy(v)
+		return nil
+	case therapysessionrevision.FieldRecordedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRecordedAt(v)
+		return nil
+	case therapysessionrevision.FieldReplacedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReplacedBy(v)
+		return nil
+	case therapysessionrevision.FieldReplacedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReplacedAt(v)
+		return nil
+	case therapysessionrevision.FieldReplaceReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReplaceReason(v)
+		return nil
+	}
+	return fmt.Errorf("unknown TherapySessionRevision field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *TherapySessionRevisionMutation) AddedFields() []string {
+	var fields []string
+	if m.addnumber != nil {
+		fields = append(fields, therapysessionrevision.FieldNumber)
+	}
+	if m.addsystolic != nil {
+		fields = append(fields, therapysessionrevision.FieldSystolic)
+	}
+	if m.adddiastolic != nil {
+		fields = append(fields, therapysessionrevision.FieldDiastolic)
+	}
+	if m.addpulse != nil {
+		fields = append(fields, therapysessionrevision.FieldPulse)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *TherapySessionRevisionMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case therapysessionrevision.FieldNumber:
+		return m.AddedNumber()
+	case therapysessionrevision.FieldSystolic:
+		return m.AddedSystolic()
+	case therapysessionrevision.FieldDiastolic:
+		return m.AddedDiastolic()
+	case therapysessionrevision.FieldPulse:
+		return m.AddedPulse()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TherapySessionRevisionMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case therapysessionrevision.FieldNumber:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddNumber(v)
+		return nil
+	case therapysessionrevision.FieldSystolic:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSystolic(v)
+		return nil
+	case therapysessionrevision.FieldDiastolic:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDiastolic(v)
+		return nil
+	case therapysessionrevision.FieldPulse:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPulse(v)
+		return nil
+	}
+	return fmt.Errorf("unknown TherapySessionRevision numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *TherapySessionRevisionMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(therapysessionrevision.FieldSystolic) {
+		fields = append(fields, therapysessionrevision.FieldSystolic)
+	}
+	if m.FieldCleared(therapysessionrevision.FieldDiastolic) {
+		fields = append(fields, therapysessionrevision.FieldDiastolic)
+	}
+	if m.FieldCleared(therapysessionrevision.FieldPulse) {
+		fields = append(fields, therapysessionrevision.FieldPulse)
+	}
+	if m.FieldCleared(therapysessionrevision.FieldNote) {
+		fields = append(fields, therapysessionrevision.FieldNote)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *TherapySessionRevisionMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *TherapySessionRevisionMutation) ClearField(name string) error {
+	switch name {
+	case therapysessionrevision.FieldSystolic:
+		m.ClearSystolic()
+		return nil
+	case therapysessionrevision.FieldDiastolic:
+		m.ClearDiastolic()
+		return nil
+	case therapysessionrevision.FieldPulse:
+		m.ClearPulse()
+		return nil
+	case therapysessionrevision.FieldNote:
+		m.ClearNote()
+		return nil
+	}
+	return fmt.Errorf("unknown TherapySessionRevision nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *TherapySessionRevisionMutation) ResetField(name string) error {
+	switch name {
+	case therapysessionrevision.FieldTherapySessionID:
+		m.ResetTherapySessionID()
+		return nil
+	case therapysessionrevision.FieldNumber:
+		m.ResetNumber()
+		return nil
+	case therapysessionrevision.FieldSystolic:
+		m.ResetSystolic()
+		return nil
+	case therapysessionrevision.FieldDiastolic:
+		m.ResetDiastolic()
+		return nil
+	case therapysessionrevision.FieldPulse:
+		m.ResetPulse()
+		return nil
+	case therapysessionrevision.FieldNote:
+		m.ResetNote()
+		return nil
+	case therapysessionrevision.FieldResults:
+		m.ResetResults()
+		return nil
+	case therapysessionrevision.FieldRecordedBy:
+		m.ResetRecordedBy()
+		return nil
+	case therapysessionrevision.FieldRecordedAt:
+		m.ResetRecordedAt()
+		return nil
+	case therapysessionrevision.FieldReplacedBy:
+		m.ResetReplacedBy()
+		return nil
+	case therapysessionrevision.FieldReplacedAt:
+		m.ResetReplacedAt()
+		return nil
+	case therapysessionrevision.FieldReplaceReason:
+		m.ResetReplaceReason()
+		return nil
+	}
+	return fmt.Errorf("unknown TherapySessionRevision field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *TherapySessionRevisionMutation) AddedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.therapy_session != nil {
+		edges = append(edges, therapysessionrevision.EdgeTherapySession)
+	}
+	if m.recorder != nil {
+		edges = append(edges, therapysessionrevision.EdgeRecorder)
+	}
+	if m.replacer != nil {
+		edges = append(edges, therapysessionrevision.EdgeReplacer)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *TherapySessionRevisionMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case therapysessionrevision.EdgeTherapySession:
+		if id := m.therapy_session; id != nil {
+			return []ent.Value{*id}
+		}
+	case therapysessionrevision.EdgeRecorder:
+		if id := m.recorder; id != nil {
+			return []ent.Value{*id}
+		}
+	case therapysessionrevision.EdgeReplacer:
+		if id := m.replacer; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *TherapySessionRevisionMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 3)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *TherapySessionRevisionMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *TherapySessionRevisionMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.clearedtherapy_session {
+		edges = append(edges, therapysessionrevision.EdgeTherapySession)
+	}
+	if m.clearedrecorder {
+		edges = append(edges, therapysessionrevision.EdgeRecorder)
+	}
+	if m.clearedreplacer {
+		edges = append(edges, therapysessionrevision.EdgeReplacer)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *TherapySessionRevisionMutation) EdgeCleared(name string) bool {
+	switch name {
+	case therapysessionrevision.EdgeTherapySession:
+		return m.clearedtherapy_session
+	case therapysessionrevision.EdgeRecorder:
+		return m.clearedrecorder
+	case therapysessionrevision.EdgeReplacer:
+		return m.clearedreplacer
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *TherapySessionRevisionMutation) ClearEdge(name string) error {
+	switch name {
+	case therapysessionrevision.EdgeTherapySession:
+		m.ClearTherapySession()
+		return nil
+	case therapysessionrevision.EdgeRecorder:
+		m.ClearRecorder()
+		return nil
+	case therapysessionrevision.EdgeReplacer:
+		m.ClearReplacer()
+		return nil
+	}
+	return fmt.Errorf("unknown TherapySessionRevision unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *TherapySessionRevisionMutation) ResetEdge(name string) error {
+	switch name {
+	case therapysessionrevision.EdgeTherapySession:
+		m.ResetTherapySession()
+		return nil
+	case therapysessionrevision.EdgeRecorder:
+		m.ResetRecorder()
+		return nil
+	case therapysessionrevision.EdgeReplacer:
+		m.ResetReplacer()
+		return nil
+	}
+	return fmt.Errorf("unknown TherapySessionRevision edge %s", name)
 }
 
 // TreatmentConsentMutation represents an operation that mutates the TreatmentConsent nodes in the graph.

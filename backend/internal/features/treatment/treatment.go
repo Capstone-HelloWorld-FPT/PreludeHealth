@@ -43,6 +43,8 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, training, "exercise-results-list", http.MethodGet, "/episodes/{id}/exercise-results", "Show how the exercises went", 200, f.results)
 	rest.Add(grp, training, "therapy-sessions-open", http.MethodGet, "/therapy-sessions/{id}/work", "Open a therapy session", 200, f.sessionWork)
 	rest.Add(grp, training, "therapy-sessions-record", http.MethodPut, "/therapy-sessions/{id}/record", "Record how a therapy session went", 200, f.recordSession)
+	rest.Add(grp, training, "therapy-sessions-correct", http.MethodPost, "/therapy-sessions/{id}/record-versions", "Correct a session's record", 201, f.correctSession)
+	rest.Add(grp, training, "therapy-sessions-record-versions", http.MethodGet, "/therapy-sessions/{id}/record-versions", "List what a session's record said before", 200, f.recordVersions)
 	rest.Add(grp, training, "my-exercises", http.MethodGet, "/me/exercises", "Show the caller's exercises at home", 200, f.myExercises)
 	rest.Add(grp, training, "my-exercises-record", http.MethodPost, "/me/exercises/{id}/results", "Record an exercise done at home", 201, f.recordAtHome)
 	rest.Add(grp, alerts, "alerts-list", http.MethodGet, "/alerts", "List who feels unwell", 200, f.listAlerts)

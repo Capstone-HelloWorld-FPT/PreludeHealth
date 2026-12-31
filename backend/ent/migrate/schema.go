@@ -2684,6 +2684,55 @@ var (
 			},
 		},
 	}
+	// TherapySessionRevisionsColumns holds the columns for the "therapy_session_revisions" table.
+	TherapySessionRevisionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "number", Type: field.TypeInt},
+		{Name: "systolic", Type: field.TypeInt, Nullable: true},
+		{Name: "diastolic", Type: field.TypeInt, Nullable: true},
+		{Name: "pulse", Type: field.TypeInt, Nullable: true},
+		{Name: "note", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "results", Type: field.TypeJSON},
+		{Name: "recorded_at", Type: field.TypeTime},
+		{Name: "replaced_at", Type: field.TypeTime},
+		{Name: "replace_reason", Type: field.TypeString, Size: 2147483647},
+		{Name: "therapy_session_id", Type: field.TypeUUID},
+		{Name: "recorded_by", Type: field.TypeInt64},
+		{Name: "replaced_by", Type: field.TypeInt64},
+	}
+	// TherapySessionRevisionsTable holds the schema information for the "therapy_session_revisions" table.
+	TherapySessionRevisionsTable = &schema.Table{
+		Name:       "therapy_session_revisions",
+		Columns:    TherapySessionRevisionsColumns,
+		PrimaryKey: []*schema.Column{TherapySessionRevisionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "therapy_session_revisions_therapy_sessions_therapy_session",
+				Columns:    []*schema.Column{TherapySessionRevisionsColumns[10]},
+				RefColumns: []*schema.Column{TherapySessionsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "therapy_session_revisions_accounts_recorder",
+				Columns:    []*schema.Column{TherapySessionRevisionsColumns[11]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "therapy_session_revisions_accounts_replacer",
+				Columns:    []*schema.Column{TherapySessionRevisionsColumns[12]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "therapysessionrevision_therapy_session_id_number",
+				Unique:  true,
+				Columns: []*schema.Column{TherapySessionRevisionsColumns[10], TherapySessionRevisionsColumns[1]},
+			},
+		},
+	}
 	// TreatmentConsentsColumns holds the columns for the "treatment_consents" table.
 	TreatmentConsentsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -3027,6 +3076,7 @@ var (
 		TherapistSkillsTable,
 		TherapyOrdersTable,
 		TherapySessionsTable,
+		TherapySessionRevisionsTable,
 		TreatmentConsentsTable,
 		TreatmentEpisodesTable,
 		TreatmentGoalsTable,
@@ -3244,6 +3294,9 @@ func init() {
 	TherapySessionsTable.ForeignKeys[6].RefTable = ShiftsTable
 	TherapySessionsTable.ForeignKeys[7].RefTable = AccountsTable
 	TherapySessionsTable.ForeignKeys[8].RefTable = TherapySessionsTable
+	TherapySessionRevisionsTable.ForeignKeys[0].RefTable = TherapySessionsTable
+	TherapySessionRevisionsTable.ForeignKeys[1].RefTable = AccountsTable
+	TherapySessionRevisionsTable.ForeignKeys[2].RefTable = AccountsTable
 	TreatmentConsentsTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
 	TreatmentConsentsTable.ForeignKeys[1].RefTable = RoadmapVersionsTable
 	TreatmentConsentsTable.ForeignKeys[2].RefTable = AccountsTable

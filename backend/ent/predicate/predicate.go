@@ -162,6 +162,9 @@ type TherapyOrder func(*sql.Selector)
 // TherapySession is the predicate function for therapysession builders.
 type TherapySession func(*sql.Selector)
 
+// TherapySessionRevision is the predicate function for therapysessionrevision builders.
+type TherapySessionRevision func(*sql.Selector)
+
 // TreatmentConsent is the predicate function for treatmentconsent builders.
 type TreatmentConsent func(*sql.Selector)
 

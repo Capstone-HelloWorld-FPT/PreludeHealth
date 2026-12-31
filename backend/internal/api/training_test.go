@@ -179,7 +179,8 @@ func TestATherapySessionFromBookingToItsResults(t *testing.T) {
 	a.send("PUT", path+"/check-in", desk.token, nil).refused("wrong_state")
 	a.db.TherapySession.UpdateOneID(booked).SetShiftID(slot.ShiftID).SetStartsAt(slot.StartsAt).SetEndsAt(slot.EndsAt).ExecX(ctx)
 
-	work := a.get(therapist, path+"/work").want(200).has("session.exercises", 2).is("session.may_record", false).is("session.blocked", nil)
+	work := a.get(therapist, path+"/work").want(200).has("session.exercises", 2).is("session.may_record", false).
+		is("session.blocked", "Phòng khám chưa đặt ngưỡng huyết áp và mạch nên chỉ mở buổi đánh giá.")
 	first, second := work.id("session.exercises.0.id"), work.id("session.exercises.1.id")
 	record := M{"systolic": 125, "diastolic": 80, "pulse": 75, "results": []M{
 		{"item_id": first, "result": "done"}, {"item_id": second, "result": "partial", "reason": "Mệt"},
@@ -275,6 +276,12 @@ func TestWhoeverStayedAwayIsExaminedBeforeTheyTrain(t *testing.T) {
 	p.inTraining(everyDay(a.useExercises()["34"]))
 	p.assign(therapist, "physical")
 	a.set("reassess_after_absent_days", "14")
+	for key, value := range map[string]string{
+		"training_systolic_min": "90", "training_systolic_max": "160", "training_diastolic_max": "100",
+		"training_pulse_min": "50", "training_pulse_max": "110",
+	} {
+		a.set(key, value)
+	}
 	order := p.order("therapy")
 	first, second := p.session(order, a.openSlot(therapist, 24*hours)), p.session(order, a.openSlot(therapist, 24*20*hours))
 	a.db.TherapySession.UpdateOneID(first).SetStatus(therapysession.StatusRecorded).SetRecordedAt(a.clinic.Now()).ExecX(ctx)

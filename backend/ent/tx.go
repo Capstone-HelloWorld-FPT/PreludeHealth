@@ -118,6 +118,8 @@ type Tx struct {
 	TherapyOrder *TherapyOrderClient
 	// TherapySession is the client for interacting with the TherapySession builders.
 	TherapySession *TherapySessionClient
+	// TherapySessionRevision is the client for interacting with the TherapySessionRevision builders.
+	TherapySessionRevision *TherapySessionRevisionClient
 	// TreatmentConsent is the client for interacting with the TreatmentConsent builders.
 	TreatmentConsent *TreatmentConsentClient
 	// TreatmentEpisode is the client for interacting with the TreatmentEpisode builders.
@@ -313,6 +315,7 @@ func (tx *Tx) init() {
 	tx.TherapistSkill = NewTherapistSkillClient(tx.config)
 	tx.TherapyOrder = NewTherapyOrderClient(tx.config)
 	tx.TherapySession = NewTherapySessionClient(tx.config)
+	tx.TherapySessionRevision = NewTherapySessionRevisionClient(tx.config)
 	tx.TreatmentConsent = NewTreatmentConsentClient(tx.config)
 	tx.TreatmentEpisode = NewTreatmentEpisodeClient(tx.config)
 	tx.TreatmentGoals = NewTreatmentGoalsClient(tx.config)

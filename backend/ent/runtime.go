@@ -55,6 +55,7 @@ import (
 	"preludehealth/backend/ent/technique"
 	"preludehealth/backend/ent/therapyorder"
 	"preludehealth/backend/ent/therapysession"
+	"preludehealth/backend/ent/therapysessionrevision"
 	"preludehealth/backend/ent/treatmentconsent"
 	"preludehealth/backend/ent/treatmentepisode"
 	"preludehealth/backend/ent/treatmentgoals"
@@ -1334,6 +1335,16 @@ func init() {
 	therapysessionDescID := therapysessionFields[0].Descriptor()
 	// therapysession.DefaultID holds the default value on creation for the id field.
 	therapysession.DefaultID = therapysessionDescID.Default.(func() uuid.UUID)
+	therapysessionrevisionFields := schema.TherapySessionRevision{}.Fields()
+	_ = therapysessionrevisionFields
+	// therapysessionrevisionDescNumber is the schema descriptor for number field.
+	therapysessionrevisionDescNumber := therapysessionrevisionFields[2].Descriptor()
+	// therapysessionrevision.NumberValidator is a validator for the "number" field. It is called by the builders before save.
+	therapysessionrevision.NumberValidator = therapysessionrevisionDescNumber.Validators[0].(func(int) error)
+	// therapysessionrevisionDescID is the schema descriptor for id field.
+	therapysessionrevisionDescID := therapysessionrevisionFields[0].Descriptor()
+	// therapysessionrevision.DefaultID holds the default value on creation for the id field.
+	therapysessionrevision.DefaultID = therapysessionrevisionDescID.Default.(func() uuid.UUID)
 	treatmentconsentFields := schema.TreatmentConsent{}.Fields()
 	_ = treatmentconsentFields
 	// treatmentconsentDescID is the schema descriptor for id field.

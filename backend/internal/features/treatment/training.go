@@ -13,6 +13,7 @@ import (
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/exerciseresult"
 	"preludehealth/backend/ent/therapysession"
+	"preludehealth/backend/ent/therapysessionrevision"
 	"preludehealth/backend/ent/treatmentepisode"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rbac"
@@ -80,6 +81,7 @@ type SessionWorkDTO struct {
 	Note             *string         `json:"note"`
 	Results          []ResultDTO     `json:"results"`
 	MayRecord        bool            `json:"may_record"`
+	RecordVersion    int             `json:"record_version" doc:"Which version of the record this is, from 1"`
 }
 
 type sessionWorkBody struct {
@@ -146,6 +148,9 @@ func (f *Feature) toSessionWork(ctx context.Context, s *ent.TherapySession, cs *
 	if err == nil {
 		err = f.requireRecentlySeen(ctx, f.DB, cs)
 	}
+	if err == nil && !s.IsAssessmentOnly {
+		err = requireLimits(ctx, f.DB)
+	}
 	if refusal, ok := errors.AsType[*rest.Refusal](err); ok {
 		dto.Blocked = &refusal.Detail
 	} else if err != nil {
@@ -162,6 +167,11 @@ func (f *Feature) toSessionWork(ctx context.Context, s *ent.TherapySession, cs *
 			}
 		}
 	}
+	earlier, err := f.DB.TherapySessionRevision.Query().Where(therapysessionrevision.TherapySessionIDEQ(s.ID)).Count(ctx)
+	if err != nil {
+		return dto, err
+	}
+	dto.RecordVersion = earlier + 1
 	rows, err := f.DB.ExerciseResult.Query().Where(exerciseresult.TherapySessionIDEQ(s.ID)).
 		Order(ent.Asc(exerciseresult.FieldID)).WithRoadmapItem().WithRecorder().All(ctx)
 	for _, row := range rows {
@@ -236,28 +246,52 @@ func (f *Feature) storeSession(
 	ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, s *ent.TherapySession, in *RecordInput,
 ) error {
 	body := &in.Body
-	note := textOrNil(body.Note)
-	isTrained := slices.ContainsFunc(body.Results, func(it SessionResultInput) bool { return it.Result != "not_done" })
-	if len(body.Results) == 0 && note == nil {
+	record := sessionRecord{
+		Systolic: body.Systolic, Diastolic: body.Diastolic, Pulse: body.Pulse, Results: body.Results, Note: body.Note,
+		DoneOn: f.Today(),
+	}
+	if err := f.storeRecord(ctx, db, actor, cs, s, record); err != nil {
+		return err
+	}
+	return f.Log(ctx, db, actor, cs, "therapy_session.recorded", "therapy_session", s.ID)
+}
+
+type sessionRecord struct {
+	Systolic, Diastolic, Pulse *int
+	Results                    []SessionResultInput
+	Note                       string
+	DoneOn                     time.Time
+	// Version is the roadmap whose exercises were done. Nil is the one in use.
+	Version uuid.UUID
+}
+
+func (f *Feature) storeRecord(
+	ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, s *ent.TherapySession, record sessionRecord,
+) error {
+	note := textOrNil(record.Note)
+	isTrained := slices.ContainsFunc(record.Results, func(it SessionResultInput) bool { return it.Result != "not_done" })
+	if len(record.Results) == 0 && note == nil {
 		return rest.Invalid("note", "Hãy ghi nhận xét của bạn.")
 	}
-	if len(body.Results) > 0 {
+	if len(record.Results) > 0 {
 		if s.IsAssessmentOnly {
 			return rest.Refuse("assessment_only", "Buổi này chỉ để lượng giá người bệnh.")
 		}
-		if err := f.checkResults(ctx, db, cs, s, body.Results, isTrained); err != nil {
+		if err := f.checkResults(ctx, db, cs, s, record, isTrained); err != nil {
 			return err
 		}
 	}
 	if isTrained {
-		if err := checkVitals(ctx, db, body.Systolic, body.Diastolic, body.Pulse); err != nil {
+		if err := checkVitals(ctx, db, record.Systolic, record.Diastolic, record.Pulse); err != nil {
 			return err
 		}
+	} else if err := f.tellOfVitals(ctx, db, cs, record); err != nil {
+		return err
 	}
-	err := db.ExerciseResult.MapCreateBulk(body.Results, func(create *ent.ExerciseResultCreate, i int) {
-		it := body.Results[i]
+	err := db.ExerciseResult.MapCreateBulk(record.Results, func(create *ent.ExerciseResultCreate, i int) {
+		it := record.Results[i]
 		create.SetEpisodeID(s.EpisodeID).SetRoadmapItemID(it.ItemID).SetTherapySessionID(s.ID).
-			SetResult(exerciseresult.Result(it.Result)).SetNillableReason(textOrNil(it.Reason)).SetDoneOn(f.Today()).
+			SetResult(exerciseresult.Result(it.Result)).SetNillableReason(textOrNil(it.Reason)).SetDoneOn(record.DoneOn).
 			SetRecordedBy(actor.Account.ID).SetCreatedAt(f.Now())
 	}).Exec(ctx)
 	if err != nil {
@@ -267,34 +301,80 @@ func (f *Feature) storeSession(
 	if !s.IsAssessmentOnly && !isTrained {
 		status = therapysession.StatusNotDone
 	}
-	err = s.Update().SetStatus(status).SetNillableSystolic(body.Systolic).SetNillableDiastolic(body.Diastolic).
-		SetNillablePulse(body.Pulse).SetNillableNote(note).SetRecordedBy(actor.Account.ID).SetRecordedAt(f.Now()).Exec(ctx)
+	// Whatever the new record leaves out is cleared, so a correction doesn't keep the old value.
+	update := s.Update().SetStatus(status).SetRecordedBy(actor.Account.ID).SetRecordedAt(f.Now())
+	setOrClear(record.Systolic, update.SetSystolic, update.ClearSystolic)
+	setOrClear(record.Diastolic, update.SetDiastolic, update.ClearDiastolic)
+	setOrClear(record.Pulse, update.SetPulse, update.ClearPulse)
+	setOrClear(note, update.SetNote, update.ClearNote)
+	return update.Exec(ctx)
+}
+
+func setOrClear[T, B any](value *T, set func(T) B, clear func() B) {
+	if value == nil {
+		clear()
+	} else {
+		set(*value)
+	}
+}
+
+// tellOfVitals tells the main doctor when nothing was trained and the blood pressure or pulse was outside the limits.
+func (f *Feature) tellOfVitals(ctx context.Context, db *ent.Client, cs *care.Case, record sessionRecord) error {
+	if record.Systolic == nil || record.Diastolic == nil || record.Pulse == nil {
+		return nil
+	}
+	err := checkVitals(ctx, db, record.Systolic, record.Diastolic, record.Pulse)
+	refusal, ok := errors.AsType[*rest.Refusal](err)
+	if !ok {
+		return err
+	}
+	// Without the clinic's limits there is nothing to compare with.
+	if refusal.Code != "vitals_out_of_range" {
+		return nil
+	}
+	doctor, err := care.MainDoctorID(ctx, db, cs.Episode.ID)
 	if err != nil {
 		return err
 	}
-	return f.Log(ctx, db, actor, cs, "therapy_session.recorded", "therapy_session", s.ID)
+	return f.Tell(ctx, db, care.Notice{
+		Type: "session.vitals_out_of_range", Title: "Người bệnh không tập vì huyết áp hoặc mạch",
+		Body: "Huyết áp hoặc mạch nằm ngoài giới hạn. Mở ứng dụng để xem.",
+	}, doctor)
 }
 
 func (f *Feature) checkResults(
-	ctx context.Context, db *ent.Client, cs *care.Case, s *ent.TherapySession, results []SessionResultInput, isTrained bool,
+	ctx context.Context, db *ent.Client, cs *care.Case, s *ent.TherapySession, record sessionRecord, isTrained bool,
 ) error {
-	version, err := f.trainable(ctx, db, cs)
-	// What wasn't done can always be written down.
-	if err != nil && (isTrained || version == nil) {
-		return err
-	}
-	if isTrained {
-		if err := f.requireRecentlySeen(ctx, db, cs); err != nil {
+	results, versionID := record.Results, record.Version
+	// A correction is about what already happened, so only the exercises and reasons are checked again.
+	if versionID == uuid.Nil {
+		version, err := f.trainable(ctx, db, cs)
+		// What wasn't done can always be written down.
+		if err != nil && (isTrained || version == nil) {
 			return err
 		}
+		if isTrained {
+			if err := f.requireRecentlySeen(ctx, db, cs); err != nil {
+				return err
+			}
+		}
+		versionID = version.ID
 	}
-	items, err := itemsOf(ctx, db, version.ID)
+	items, err := itemsOf(ctx, db, versionID)
 	if err != nil {
 		return err
 	}
-	stopped, err := f.limitsOf(ctx, version, items)
-	if err != nil {
-		return err
+	var locked map[uuid.UUID]bool
+	if record.Version == uuid.Nil {
+		version, err := db.RoadmapVersion.Get(ctx, versionID)
+		if err != nil {
+			return err
+		}
+		stopped, err := f.limitsOf(ctx, version, items)
+		if err != nil {
+			return err
+		}
+		locked = stopped.locked
 	}
 	for i, result := range results {
 		field := fmt.Sprintf("results[%d]", i)
@@ -303,7 +383,7 @@ func (f *Feature) checkResults(
 		switch {
 		case at < 0 || isRepeated || string(items[at].Edges.Technique.Skill) != string(s.Edges.Order.Skill):
 			return rest.Invalid(field+".item_id", "Hãy chọn mỗi bài tập một lần trong lộ trình đang áp dụng.")
-		case result.Result != "not_done" && stopped.locked[result.ItemID]:
+		case result.Result != "not_done" && locked[result.ItemID]:
 			return refuseItem("exercise_locked", "Bài tập này đang bị khóa: %s.", items[at])
 		case result.Result != "done" && strings.TrimSpace(result.Reason) == "":
 			return rest.Invalid(field+".reason", "Hãy ghi rõ lý do chưa hoàn thành bài tập.")
@@ -340,15 +420,30 @@ func (f *Feature) requireRecentlySeen(ctx context.Context, db *ent.Client, cs *c
 	return nil
 }
 
+var vitalLimits = []string{
+	"training_systolic_min", "training_systolic_max", "training_diastolic_max", "training_pulse_min", "training_pulse_max",
+}
+
+// requireLimits: until the clinic has decided its limits, only an assessment may be done.
+func requireLimits(ctx context.Context, db *ent.Client) error {
+	for _, key := range vitalLimits {
+		if _, isSet, err := settings.NumberIfSet(ctx, db, key); err != nil || !isSet {
+			if err != nil {
+				return err
+			}
+			return rest.Refuse("limits_missing", "Phòng khám chưa đặt ngưỡng huyết áp và mạch nên chỉ mở buổi đánh giá.")
+		}
+	}
+	return nil
+}
+
 // checkVitals refuses with setting_missing until the clinic has decided its limits.
 func checkVitals(ctx context.Context, db *ent.Client, systolic, diastolic, pulse *int) error {
 	if systolic == nil || diastolic == nil || pulse == nil {
 		return rest.Invalid("systolic", "Hãy đo huyết áp và mạch trước khi tập.")
 	}
 	limits := map[string]int{}
-	for _, key := range []string{
-		"training_systolic_min", "training_systolic_max", "training_diastolic_max", "training_pulse_min", "training_pulse_max",
-	} {
+	for _, key := range vitalLimits {
 		limit, err := settings.Number(ctx, db, key)
 		if err != nil {
 			return err

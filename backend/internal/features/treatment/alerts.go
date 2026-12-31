@@ -51,16 +51,26 @@ type AlertDTO struct {
 	ReportedBy   care.AccountRef `json:"reported_by"`
 	ReportedAt   time.Time       `json:"reported_at" doc:"The last time somebody reported it"`
 	Source       string          `json:"source" enum:"app,chatbot" doc:"Where the last report came from"`
+	Guidance     *string         `json:"guidance" doc:"What to do at once, for an urgent one"`
 	IsFalseAlarm bool            `json:"is_false_alarm"`
 	Outcome      *string         `json:"outcome"`
 	ClosedAt     *time.Time      `json:"closed_at"`
 	MayClose     bool            `json:"may_close" doc:"Whether the caller is the main doctor, who closes it"`
 }
 
+// urgentGuidance is what anybody does about an urgent sign. The clinic isn't an emergency service.
+const urgentGuidance = "Gọi 113 ngay. Sơ cứu và chuyển người bệnh đến bệnh viện, không tiếp tục tập."
+
 // toAlertDTO needs the reporter loaded.
 func toAlertDTO(a *ent.Alert, patient *ent.Patient) AlertDTO {
+	var guidance *string
+	if a.Level == alert.LevelUrgent {
+		text := urgentGuidance
+		guidance = &text
+	}
 	return AlertDTO{
-		ID: a.ID, EpisodeID: a.EpisodeID, Patient: care.ToPatientRef(patient), Phone: patient.Phone, Level: string(a.Level),
+		Guidance: guidance,
+		ID:       a.ID, EpisodeID: a.EpisodeID, Patient: care.ToPatientRef(patient), Phone: patient.Phone, Level: string(a.Level),
 		Symptoms: a.Symptoms, Note: a.Note, ReportedBy: care.ToAccountRef(a.Edges.Reporter), ReportedAt: a.ReportedAt,
 		Source: string(a.Source), IsFalseAlarm: a.IsFalseAlarm, Outcome: a.Outcome, ClosedAt: a.ClosedAt,
 	}

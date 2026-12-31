@@ -4,6 +4,8 @@ import (
 	"context"
 	"time"
 
+	"github.com/google/uuid"
+
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/slotwaitlistentry"
@@ -66,6 +68,53 @@ func (f *Feature) missSession(ctx context.Context, acc *ent.Account, in *rest.ID
 		}
 		return f.reportRepeatedAbsence(ctx, db, cs, s.ID)
 	}, reception)
+}
+
+// MarkMissed records as missed every session that ended without anybody checking the patient in.
+func (f *Feature) MarkMissed(ctx context.Context) error {
+	over, err := f.DB.TherapySession.Query().Where(
+		therapysession.StatusEQ(therapysession.StatusBooked), therapysession.EndsAtLTE(f.Now()),
+		therapysession.HasEpisodeWith(treatmentepisode.HospitalizedAtIsNil()),
+	).All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, s := range over {
+		cs, err := f.Case(ctx, f.DB, s.EpisodeID)
+		if err != nil {
+			return err
+		}
+		if err := f.InTx(ctx, func(db *ent.Client) error { return f.markMissed(ctx, db, cs, s.ID) }); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (f *Feature) markMissed(ctx context.Context, db *ent.Client, cs *care.Case, id uuid.UUID) error {
+	if err := cs.Lock(ctx, db); err != nil {
+		return err
+	}
+	s, err := db.TherapySession.Query().Where(therapysession.IDEQ(id)).ForUpdate().Only(ctx)
+	if err != nil || s.Status != therapysession.StatusBooked {
+		return err
+	}
+	if err := s.Update().SetStatus(therapysession.StatusMissed).Exec(ctx); err != nil {
+		return err
+	}
+	entry := f.SystemEntry(cs, "therapy_session.missed", "therapy_session", id)
+	if err := entry.Record(ctx, db); err != nil {
+		return err
+	}
+	about := care.About{SessionID: id}
+	err = db.CallTask.Update().Where(calltask.TherapySessionIDEQ(id), calltask.DoneAtIsNil()).SetDoneAt(f.Now()).Exec(ctx)
+	if err != nil || cs.Episode.Status != treatmentepisode.StatusAdmitted {
+		return err
+	}
+	if err := f.AskToCall(ctx, db, cs.Patient.ID, calltask.KindRebook, about); err != nil {
+		return err
+	}
+	return f.reportRepeatedAbsence(ctx, db, cs, id)
 }
 
 // requireOver: until the end they may only be late.

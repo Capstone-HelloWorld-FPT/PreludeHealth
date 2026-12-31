@@ -632,6 +632,18 @@ func (f TherapySessionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Val
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TherapySessionMutation", m)
 }
 
+// The TherapySessionRevisionFunc type is an adapter to allow the use of ordinary
+// function as TherapySessionRevision mutator.
+type TherapySessionRevisionFunc func(context.Context, *ent.TherapySessionRevisionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f TherapySessionRevisionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.TherapySessionRevisionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TherapySessionRevisionMutation", m)
+}
+
 // The TreatmentConsentFunc type is an adapter to allow the use of ordinary
 // function as TreatmentConsent mutator.
 type TreatmentConsentFunc func(context.Context, *ent.TreatmentConsentMutation) (ent.Value, error)
