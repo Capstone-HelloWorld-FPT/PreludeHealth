@@ -1,4 +1,4 @@
-// Package notifications shows people what happened. platform/care writes them.
+// Package notifications shows people what happened, and emails what they haven't read. platform/care writes them.
 package notifications
 
 import (
@@ -11,12 +11,15 @@ import (
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/notification"
+	"preludehealth/backend/internal/platform/mailer"
 	"preludehealth/backend/internal/platform/rest"
 )
 
 type Feature struct {
 	DB  *ent.Client
 	Now func() time.Time
+	// Mailer is for SendEmails.
+	Mailer *mailer.Sender
 }
 
 func (f *Feature) Register(grp *huma.Group) {

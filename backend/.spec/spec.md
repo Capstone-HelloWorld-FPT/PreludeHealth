@@ -12,7 +12,7 @@ Tài liệu này là đặc tả chuẩn cho `backend/` sau khi chuyển hoàn t
 ## 2. Hệ thống xác thực (Authentication)
 
 ### 2.1 Tài khoản & Mật khẩu
-- Bảng: `accounts`, `refresh_tokens`, `verification_codes`.
+- Bảng: `accounts`, `refresh_tokens`, `verification_codes`, `caregiver_invitations`.
 - Đăng nhập bằng `email` + `password` (chỉ dùng email, không dùng số điện thoại).
 - Mật khẩu băm bằng **Argon2id** (PHC format, salt ngẫu nhiên 16 byte mỗi tài khoản). Không giữ fallback legacy bcrypt.
 - Sai mật khẩu nhiều lần liên tiếp: tạm khóa đăng nhập (`locked_until`), rồi đếm lại từ đầu. Số lần và số phút lấy từ thiết lập `login_failures_max` (mặc định 5) và `login_lock_minutes` (mặc định 15). Phản hồi lỗi đăng nhập luôn chung một thông điệp (`401 Invalid credentials`) để không lộ tài khoản tồn tại.
@@ -20,11 +20,14 @@ Tài liệu này là đặc tả chuẩn cho `backend/` sau khi chuyển hoàn t
 - Không có Google OAuth.
 
 ### 2.2 Phiên đăng nhập (Stateless Access JWT + Rotating Refresh Session)
-- `POST /api/auth/register`: tạo tài khoản với đủ hồ sơ (họ tên, `biological_sex`, `date_of_birth`), `email` và `password`, gửi mã OTP xác thực qua email, cấp phiên đăng nhập.
+- `POST /api/auth/register`: chỉ dành cho người nhà có mã mời (2.8). Tạo tài khoản với đủ hồ sơ (họ tên, `biological_sex`, `date_of_birth`), `email`, `password`, `invitation_code` và `accepts_terms`, gửi mã OTP xác thực qua email, cấp phiên đăng nhập.
 - `POST /api/auth/session`: đăng nhập, tạo bản ghi `refresh_tokens` (lưu SHA-256 hash), trả Access JWT (HS256, mặc định 15 phút) + HttpOnly cookie `prelude_session`.
 - `POST /api/auth/session/tokens`: xoay vòng refresh token: thay hash của token ngay trên bản ghi phiên, token cũ chỉ còn dùng được 30 giây (để tải lại trang giữa lúc làm mới không bị đăng xuất), `expires_at` gốc giữ nguyên để không kéo dài vô hạn, và ID phiên không đổi để access token ở các tab khác vẫn còn hiệu lực.
 - `DELETE /api/auth/session`: thu hồi refresh token và xóa cookie.
 - `GET /api/auth/me`: trả thông tin tài khoản hiện tại.
+- Thời hạn phiên lấy từ thiết lập: nhân viên (tài khoản có vai trò hoặc quyền riêng, kể cả `SUPER_ADMINS`) `staff_session_hours` (mặc định 12 giờ), còn lại `client_session_days` (mặc định 30 ngày), tính từ lúc đăng nhập. Mỗi lần xoay vòng xét lại, nên người vừa thành nhân viên bị rút ngắn, không bao giờ được kéo dài. Prelude Studio cũng theo thời hạn này.
+- Khóa khi không thao tác (chỉ nhân viên, `staff_idle_minutes`, mặc định 15 phút): quá thời gian thì API trả `403` với `code: session_locked` cho mọi yêu cầu, trừ `GET /api/auth/me`, xoay vòng, đăng xuất và `POST /api/auth/session/unlock` (nhập lại mật khẩu). `refresh_tokens.last_active_at` ghi lần thao tác cuối, tối đa 30 giây một lần; yêu cầu có `X-Background` do trang tự gửi không được tính. Trang web che màn hình cùng lúc và giữ nguyên nội dung đang nhập. Phiên Prelude Studio không khóa, vì ở đó không có chỗ nhập lại mật khẩu.
+- `GET /api/auth/idle-lock`: số phút trước khi khóa, `null` nếu không phải nhân viên. Trang web gọi mỗi phút, nên cũng là tín hiệu còn người đang đọc.
 - Middleware `RequireAuth` kiểm tra Access JWT, đồng thời kiểm tra phiên trong `refresh_tokens` chưa bị thu hồi và tài khoản không bị `suspended` (thu hồi phiên hoặc khóa tài khoản có hiệu lực ngay lập tức).
 
 ### 2.3 Đăng nhập Prelude Studio (authorization code + PKCE, RFC 8252)
@@ -36,6 +39,35 @@ Tài liệu này là đặc tả chuẩn cho `backend/` sau khi chuyển hoàn t
 - `POST /api/auth/verify-email`: xác thực mã OTP 6 chữ số (lưu SHA-256 hash trong `verification_codes`, hạn mặc định 5 phút, tối đa 3 lần nhập sai), đánh dấu `email_verified_at`.
 - `POST /api/auth/verify-email/resend`: gửi lại mã OTP (có rate-limit), vô hiệu hóa mã cũ chưa dùng.
 - Gửi mail qua `platform/mailer` (Resend API qua `net/http` ở production, log ra `slog` ở local). Không bao giờ log mã OTP ở production.
+
+### 2.5 Tài khoản do phòng khám tạo
+- Nhân viên: `POST /api/accounts` (`accounts.update`), Quản trị nhập họ tên và email. Người bệnh, người đại diện: lễ tân ghi `account_email` trong hồ sơ; email chưa có tài khoản thì tài khoản được tạo luôn.
+- Tài khoản mới chưa có mật khẩu dùng được. Chủ tài khoản nhận email có đường dẫn `WEB_URL/activate#<mã>` (người bệnh, người nhà: `/activate?for=patient#<mã>`) để tự đặt mật khẩu. Gửi email lỗi thì không lưu gì (`502`). Production chưa đặt `WEB_URL` thì trả `503`.
+- `POST /api/auth/activation`: đặt mật khẩu và xác minh email cùng lúc. Mã dùng một lần, trong 24 giờ, chỉ lưu SHA-256 hash (`verification_codes`, mục đích `account_activation` hoặc `password_link`), nằm sau dấu `#` nên không vào nhật ký máy chủ. Mã đã dùng, hết hạn hoặc bị thay thì từ chối.
+- Gửi lại đường dẫn, đường dẫn cũ hết hiệu lực: `POST /api/accounts/{account}/password-links` (Quản trị, cho nhân viên), `POST /api/patients/{id}/password-links` và `POST /api/representatives/{id}/password-links` (lễ tân, `patients.update`; chưa có tài khoản thì `no_account`, tài khoản nhân viên thì `staff_account`). Đã kích hoạt rồi thì đường dẫn dùng để đặt lại mật khẩu (`/activate?for=reset#<mã>`). Người gửi không bao giờ thấy mã.
+- `PATCH /api/accounts/{account}` (`accounts.update`): sửa họ tên. Tài khoản đã được gán vai trò thì không tự đổi họ tên được (`409` ở `PATCH /api/profile`).
+- Khóa phần làm việc: `PUT`, `DELETE /api/accounts/{account}/work-lock` (`accounts.update`), xem 3.5. Không khóa được chính mình và `SUPER_ADMINS`.
+
+### 2.6 Quên và đổi mật khẩu
+- Người bệnh, người nhà quên mật khẩu: `POST /api/auth/password-resets` gửi OTP qua email (tối đa 5 lần mỗi giờ cho một email), rồi `POST /api/auth/password-resets/confirmation` với email, mã và mật khẩu mới. Bước đầu luôn trả `204` và gửi email ở nền, để không lộ email nào có tài khoản.
+- Nhân viên không dùng OTP: Quản trị gửi đường dẫn (2.5). Riêng `SUPER_ADMINS` dùng OTP, vì không có ai trên họ.
+- `PUT /api/auth/password`: người đang đăng nhập đổi mật khẩu, phải nhập đúng mật khẩu hiện tại.
+- Đặt mật khẩu theo cách nào cũng thu hồi mọi phiên, bỏ tạm khóa đăng nhập, hủy các mã còn lại và ghi nhật ký.
+
+### 2.7 Đổi email đăng nhập
+- `POST /api/accounts/{account}/email-changes` (Quản trị), `POST /api/patients/{id}/email-changes` và `POST /api/representatives/{id}/email-changes` (lễ tân, `patients.update`; `no_account`, `staff_account` như 2.5), sau khi kiểm giấy tờ. Không đổi được email của `SUPER_ADMINS`.
+- Email mới nhận đường dẫn `WEB_URL/confirm-email#<mã>` (một lần, 24 giờ), email cũ nhận lời báo. `POST /api/auth/email-changes/confirmation` cần mã và mật khẩu hiện tại; đến lúc đó mới đổi, và mọi mã đã gửi trước đó hết hiệu lực. Phiên đang đăng nhập được giữ.
+- Tài khoản chưa kích hoạt thì đổi ngay và gửi lại đường dẫn kích hoạt, đường dẫn cũ hết hiệu lực.
+- Người vừa mất hộp thư cũ vừa quên mật khẩu chưa có cách nào để đổi.
+
+### 2.8 Mã mời người nhà
+- `POST /api/caregiver-invitations`: người đang quyết định về dữ liệu của người bệnh (`may_consent_to_data`) tạo mã. Mỗi mã cho một người, trong 48 giờ, tối đa 5 mã còn mở (`too_many_invitations`); chỉ lưu hash nên mã chỉ hiện một lần.
+- Mã chỉ cho phép đăng ký. Xem hồ sơ người bệnh là phần chia sẻ, chưa xây dựng (BE-37).
+- Email trong `SUPER_ADMINS` đăng ký không cần mã, để có người quản trị đầu tiên.
+
+### 2.9 Điều khoản sử dụng
+- Người bệnh, người nhà phải đồng ý khi kích hoạt hoặc đăng ký; lưu `terms_version`, `terms_accepted_at`. Nhân viên không bị hỏi.
+- Bản 1 (`auth/terms.go`, trang `/terms`) là bản tạm. Tài khoản đã có trước đây chưa bị hỏi; đổi phiên bản và hỏi lại là việc của BE-45.
 
 ## 3. Hệ thống phân quyền (Pure Permission-Based Authorization)
 
@@ -72,6 +104,10 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - `GET/POST /api/roles`, `GET/PATCH/DELETE /api/roles/{role}`, `POST/DELETE /api/roles/{role}/permissions`, `POST/DELETE /api/roles/{role}/parents`.
 - `GET /api/accounts`, `GET/POST/DELETE /api/accounts/{account}/permissions`, `POST/DELETE /api/accounts/{account}/roles`.
 - `GET /api/audit-logs`: đọc bảng `access_logs` (append-only, PostgreSQL trigger chặn `UPDATE`/`DELETE`/`TRUNCATE`). Mọi thao tác thay đổi dữ liệu và quyền phải ghi `access_logs` trong cùng DB transaction.
+
+### 3.5 Khóa phần làm việc
+- `accounts.work_locked_at`: tài khoản chỉ còn quyền của vai trò mặc định `account` và các lệnh chặn; mất quyền từ vai trò, quyền trực tiếp và quyền được ủy quyền, và không cho mượn vai trò được. Có hiệu lực ở request kế tiếp; vẫn đăng nhập và xem hồ sơ của chính mình. Mở khóa thì mọi thứ trở lại.
+- Người bị khóa không còn được chọn làm bác sĩ, KTV, không xếp ca hay đặt lịch mới được, và không tính là đang trong ca (`care.WorksHere`). Người bệnh và lịch hẹn đã có giữ nguyên cho tới khi bàn giao; người duyệt đổi bác sĩ viết bàn giao thay.
 
 ## 4. Hồ sơ & Avatar (Private S3 + Imgproxy)
 - `PATCH /api/profile`: cập nhật thông tin cơ bản (`first_name`, `middle_name`, `last_name`, `biological_sex`, `date_of_birth`).
@@ -117,6 +153,8 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 ## 8. Thiết lập của phòng khám (`clinicsettings`)
 - Bảng `clinic_settings`: mỗi lần đổi thêm một phiên bản, không sửa bản cũ. Danh sách thiết lập và khoảng giá trị nằm trong `platform/settings`.
 - `GET /api/settings`, `PUT /api/settings/{key}`: thiết lập chuyên môn cần `clinic.clinical_settings.manage`, thiết lập kỹ thuật cần `clinic.settings.manage`. Đổi một giá trị đang có hiệu lực phải có lý do.
+- Thông tin phòng khám (`clinic.go`): tên, giấy phép, phạm vi, điện thoại, điện thoại trực, tối đa 10 bệnh viện gần. `GET /api/clinic` cho mọi người đã đăng nhập, `PUT /api/clinic` cần `clinic.settings.manage`. Lưu cùng bảng với khóa `clinic_profile`; nội dung không đổi thì không thêm phiên bản. Điện thoại trực và bệnh viện gần hiện khi báo thấy không ổn.
+- Ngưỡng huyết áp, mạch (`training_*`) không có giá trị gợi ý. Chưa nhập thì không ghi được buổi tập (`setting_missing`).
 - Số chuyên môn không bao giờ có mặc định ngầm: chưa ai lưu thì việc cần đến nó trả `409` với `code: "setting_missing"` và `setting`.
 
 ## 9. Điều trị (`treatment`, `staffing`, `bookings`)
@@ -162,12 +200,14 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - Chỉ bác sĩ chính duyệt bản nháp (`/api/roadmap-versions/{id}/decision`). Từ chối duyệt khi thiếu liều, bài không phù hợp, bài thận trọng thiếu ghi chú an toàn, nguồn trích dẫn hết hiệu lực hoặc nghi đột quỵ mới. Mỗi đợt có một bản đang dùng; bản cũ được lưu trữ.
 - Lần khám mới xét lại các bài: bài không còn phù hợp bị khóa đến khi duyệt bản mới, và cấp cứu (9.2) thì lộ trình tạm dừng đến khi bác sĩ chính khám lại. Tạm dừng vì lý do gì cũng báo phía người bệnh; ứng dụng không báo được thì lễ tân gọi điện (`stop_exercising`), và cuộc gọi khép lại khi mở lại hoặc duyệt bản mới.
 - Đồng ý điều trị: bản ghi mới nhất có giá trị. Bản mới chỉ phải hỏi lại khi thêm kỹ thuật hoặc thêm rủi ro.
+- Ký bằng mã (`method=otp`): `POST /api/roadmap-versions/{id}/signing-codes` với `decision` gửi mã 6 số tới email đã xác minh của người đang quyết định (người bệnh hoặc người đại diện), cần quyền như ghi đồng ý, ghi nhật ký `treatment_consent.code_sent`. Đây là quyết định của nhóm thay cho tin nhắn SMS trong SRS. Người ký không có email như vậy, gồm người nhà ký tạm, thì `signer_has_no_email` và phải ký giấy. Một mã chỉ ký đúng quyết định và phiên bản lộ trình đã chọn, dùng một lần, hạn `EMAIL_OTP_TTL_MINUTES`, sai tối đa 3 lần, chỉ mã mới nhất có hiệu lực, cách nhau ít nhất một phút (`code_just_sent`). Người quyết định đổi thì mã cũ hết hiệu lực. Email không gửi được thì không lưu mã nào.
 - Khi phòng khám quyết (9.7), chỉ người có `patients.treatment_consents.decide` tự quyết trong ứng dụng (`PUT /api/roadmap-versions/{id}/clinic-consent`, `method=in_app`): bắt buộc lý do, người gọi được lưu làm người quyết, kèm được bản chụp nguyện vọng đã ghi trước, và không ai quyết cho chính mình. Đã từ chối một bản thì bản viết lại được duyệt sau đó vẫn phải hỏi lại, kể cả khi cùng bài tập. Gửi lại đúng quyết định cũ không thêm bản ghi, kể cả khi file nguyện vọng đã được dùng. Ghi tại quầy hoặc bằng mã thì bị từ chối (`needs_clinic_decision`). Duyệt lộ trình thì báo người có quyền này. Phòng khám trở thành người quyết sau khi đã duyệt (đánh giá mới, người đại diện hết vai trò) mà bản đó chưa có đồng ý còn hiệu lực thì cũng báo. Mỗi bản chỉ báo một lần; `GET /api/waiting-clinic-consents` liệt kê các bản đang chờ; đã trả lời, kể cả từ chối, thì không còn chờ. Khi người quyết đã từ chối hoặc rút đồng ý với bản đang dùng, `GET /api/episodes/{id}/roadmap` trả `clinic_refusal` gồm quyết định và thời điểm, lý do chỉ cho bác sĩ chính và người có `patients.roadmaps.view_all`. Trên trang chủ, nút đồng ý chỉ bật khi bài tập của lộ trình đã hiện ra, vì không ai đồng ý với bài mình chưa xem.
 - `GET /api/me/waiting-decisions` (`patients.roadmaps.approve`): bản nháp lộ trình, giai đoạn lâm sàng và giai đoạn thời gian do bác sĩ khám thay đề nghị, đang chờ chính bác sĩ chính quyết định.
 - KTV đề xuất đổi giai đoạn hoặc đổi bài; bác sĩ chính quyết định. Nhận đề xuất đổi bài chỉ tạo bản nháp.
 
 ### 9.4 Nhân sự (`staffing`)
 - Bác sĩ chính chỉ định tập (`/api/therapy-orders`); người xếp KTV là lễ tân hoặc bác sĩ chính theo thiết lập `therapist_assigned_by` (danh sách chỉ định trả về trong `assigned_by`). Đổi KTV hay bác sĩ chính phải có ghi chú bàn giao trước.
+- Khi `therapist_assigned_by` là `receptionist`, bác sĩ chính gửi yêu cầu đổi KTV vì lý do chuyên môn bằng `PUT /api/therapy-orders/{id}/therapist-change-request` (chỉ với chỉ định đang có KTV, đợt điều trị đang hoạt động; gửi lại cùng lý do không ghi nhật ký hay báo lại, lý do khác thì ghi đè và báo người có `appointments.staff.assign` bằng `therapist.change_requested`, không kèm tên người bệnh hay lý do). Yêu cầu thuộc về phân công và kết thúc khi phân công kết thúc (đổi KTV, đóng đợt, hoặc chỉ định kết thúc mà KTV không còn chỉ định khác cùng loại và chuyên môn); `therapist_change_request` chỉ trả cho bác sĩ chính và (khi `therapist_assigned_by` là `receptionist`) người có `appointments.staff.assign`, người khác nhận `null`.
 - KTV nhận được chỉ định khi có đúng chuyên môn và còn khung giờ trống trong ca. Chỉ định lượng giá nhận thêm KTV đang trong ca dù đã kín chỗ (`is_working_now`), để chấm ngay khi người bệnh đang ở phòng khám.
 - Lượng giá (`staffing/assessments.go`): `GET /api/therapy-orders/{id}/assessment` cho KTV được phân công xem chẩn đoán và chỉ định, không gì khác. `POST` lưu Barthel (0-100, bước 5) và FIM nếu có (18-126); KTV được phân công cần `patients.therapy_sessions.record`, bác sĩ chính hoặc khám thay cần `patients.visits.manage`, kể cả khi chưa có KTV. `SUPER_ADMINS` chỉ xem. Chưa có lần khám hoặc không phải chỉ định lượng giá thì trả `assessment_not_ordered`.
 - Lưu điểm khép mọi thứ trong một transaction: chỉ định `completed`, buổi đang mở thành `recorded`, buổi còn đặt bị hủy, phân công kết thúc (trừ khi KTV còn chỉ định lượng giá khác cùng chuyên môn), bác sĩ chính được báo. KTV hết quyền ngay, nên gửi lại cùng `client_key` được trả lời trước khi xét quyền (`care.Replayed`) và không kèm chẩn đoán. Điểm đã lưu không sửa được; cần chấm lại thì ra chỉ định mới.
@@ -184,10 +224,12 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - Lượt khám và buổi tập chiếm chỗ trong ca đã xác nhận. Người bệnh tự đổi được trong `follow_up_tolerance_days` và trước `late_change_hours`; quá giờ đó thì lễ tân làm, còn xa hơn số ngày đó thì chỉ bác sĩ chính dời. Giờ cũ luôn được giữ lại.
 - `GET /api/therapy-sessions?from&to`: lễ tân thấy mọi buổi tập, KTV chỉ thấy buổi của người bệnh mình đang phụ trách hoặc tập thay; KTV chỉ lượng giá thì chỉ thấy buổi lượng giá của mình.
 - Lễ tân đặt buổi tập (`POST /api/therapy-sessions`) vào ca của KTV đang phụ trách, không quá số buổi được chỉ định, và ghi nhận người bệnh đã đến (`/check-in`).
+- Khi đóng ca của bác sĩ khám thay, lựa chọn ngày của lịch bị ảnh hưởng được xóa. Gửi lại lựa chọn giữ ngày (`keep_day`) trả `wrong_state` cho đến khi có phân công khám thay mới.
 - Lịch theo tuần chờ đến khi có ca; server kiểm tra mỗi giờ và báo trước `follow_up_plan_alert_days` nếu vẫn chưa có.
 - Người bệnh không đến: khi hết giờ hẹn, lễ tân ghi vắng (`/absence`), và có việc gọi điện để tìm giờ mới. Buổi vắng không tính vào số buổi được chỉ định.
+- Khi người bệnh hủy hoặc vắng đủ `missed_sessions_limit` buổi tập liên tiếp cùng loại, báo bác sĩ chính (`session.cancelled_repeatedly` khi hủy, `session.missed_repeatedly` khi vắng) và giao lễ tân gọi hỏi lý do (`ask_why_cancelled` theo đợt điều trị). Buổi hủy và buổi vắng ngắt chuỗi của nhau. Buổi do phòng khám hủy, dời hoặc dừng tập không tính và không ngắt chuỗi.
 - Mỗi cuộc gọi có kết quả (`outcome`). Không ai nghe hoặc sai số thì việc gọi trở lại danh sách; gọi đủ số lần, người bệnh muốn dừng hoặc đang nằm viện thì báo bác sĩ chính.
-- Mọi hạn theo ngày làm việc đếm ở một chỗ (`platform/care/deadlines.go`), theo lịch nghỉ `care.Ports.DaysOff` và ngày ở Việt Nam, bắt đầu từ ngày hôm sau. Khi chưa có lịch nghỉ: hạn nội bộ của phòng khám bỏ thứ Bảy và Chủ nhật; hạn luật định không bỏ ngày nào, nên không bao giờ muộn hơn hạn đúng. Lịch nghỉ hơn 366 ngày liên tiếp thì báo lỗi.
+- Mọi hạn theo ngày làm việc đếm ở một chỗ (`platform/care/deadlines.go`), theo lịch nghỉ `care.Ports.DaysOff` và ngày ở Việt Nam, bắt đầu từ ngày hôm sau. Có ba cách: ngày làm việc (`AfterWorkingDays`, mở nửa buổi vẫn là ngày làm việc), ngày liên tục (`AfterDays`, ngày cuối trúng ngày nghỉ thì dời tới ngày làm việc kế tiếp), và loại hạn: hạn luật định chỉ bỏ ngày nghỉ hằng tuần và ngày lễ theo luật, hạn của phòng khám bỏ thêm ngày phòng khám tự nghỉ. Hạn đã lưu không đổi khi lịch nghỉ đổi. Hạn tính bằng giờ (24, 72 giờ) đếm liên tục, không qua lịch nghỉ. Khi chưa nhập giờ mở cửa: hạn nội bộ của phòng khám bỏ thứ Bảy và Chủ nhật; hạn luật định không bỏ ngày nào trong tuần, nên không bao giờ muộn hơn hạn đúng. Lịch nghỉ hơn 366 ngày liên tiếp thì báo lỗi.
 - Người bệnh không dùng ứng dụng thì mọi thông báo thành việc gọi điện của lễ tân (`/api/call-tasks`).
 - Hết giờ mà chưa điểm danh thì máy chủ tự ghi `missed` (mỗi 5 phút), trừ khi người bệnh đang nằm viện. Lễ tân vẫn ghi vắng tay được.
 - Kỹ thuật viên vắng hoặc buổi ngoài ca: lễ tân xếp người tập thay (`PUT /api/therapy-sessions/{id}/covering-therapist`) cùng kỹ năng, đang trong ca; người này chỉ có quyền khi buổi đã điểm danh.
@@ -195,12 +237,12 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - Sửa kết quả buổi tập (`POST /api/therapy-sessions/{id}/record-versions`, kèm lý do) tạo phiên bản mới; bản cũ giữ nguyên và xem được ở `GET` cùng đường dẫn.
 
 ### 9.6 Phần chưa xây dựng
-`care.Ports` khai báo những gì điều trị cần từ các phần chưa có: mã ký và đồng ý từng mục đích dùng dữ liệu. Khi chưa nối, việc cần đến chúng trả `503`. Lịch nghỉ (`DaysOff`) chưa có phần quản lý: bản chạy thật dùng cách đếm ở 9.5; `internal/demo` có lịch nghỉ mẫu, chỉ bật khi `APP_ENV=local` và `DEMO_PARTS=days_off`. Người bệnh mở hồ sơ cho người nhà ở mục 16. `care.Ports.Caregivers` là hợp đồng cho phần sẽ lưu liên kết: `WhoMaySee` (ai được xem một nhóm của một người bệnh), `LinksOf` (một người nhà đang liên kết với ai, được mở những nhóm nào) và `LinkedTo` (mọi người nhà đang liên kết, chỉ dùng để báo cấp cứu). Nhóm là `schedule` (G1), `roadmap` (G2), `progress` (G3), `record` (G4), `ask_ai` (G5). `WhoMaySee` và nhóm của `LinksOf` phải đã trừ người bệnh không còn đồng ý chia sẻ (mục đích 3) và hồ sơ RESTRICTED; `LinkedTo` không xét nhóm và không xét mục đích. Chưa có liên kết thì trả rỗng trước khi hỏi `Agrees`. Trên máy lập trình, `DEMO_PARTS=caregivers` đọc liên kết từ `DEMO_CAREGIVER_LINKS`; không lưu gì. Chưa nối nhà cung cấp AI nào để gợi ý lộ trình: phần AI chỉ cần viết một `care.Suggester` (`platform/care/suggester.go`), `Model()` trả tên nhà cung cấp và mô hình, rỗng khi không dùng được; chưa nối thì `ai_unavailable`. Trên máy lập trình, `DEMO_PARTS=suggester` chọn bài đầu của mỗi bước mà không gọi mạng; nó vẫn qua cổng gọi AI, nên cần `AI_API_KEY` và `demo` trong `AI_APPROVED_PROVIDERS`. Chưa có hình ảnh hướng dẫn cho từng bài tập. So với SRS còn thiếu: phần ghi đồng ý riêng cho từng mục đích, hồ sơ tạm khi cấp cứu, báo cáo sự cố y khoa, danh sách kiểm (gồm mục tiêu điều trị) khi đóng đợt, theo dõi sau khi đóng đợt, nhắc khi người bệnh bỏ tập, hẹn ngày gọi lại khi nằm viện, phần nhập lịch nghỉ lễ và dùng ngoại tuyến.
+`care.Ports` khai báo những gì điều trị cần từ các phần chưa có: đồng ý từng mục đích dùng dữ liệu. Khi chưa nối, việc cần đến chúng trả `503`. `internal/demo` có lịch nghỉ mẫu, chỉ bật khi `APP_ENV=local` và `DEMO_PARTS=days_off`. Người bệnh mở hồ sơ cho người nhà ở mục 16. `care.Ports.Caregivers` là hợp đồng cho phần sẽ lưu liên kết: `WhoMaySee` (ai được xem một nhóm của một người bệnh), `LinksOf` (một người nhà đang liên kết với ai, được mở những nhóm nào) và `LinkedTo` (mọi người nhà đang liên kết, chỉ dùng để báo cấp cứu). Nhóm là `schedule` (G1), `roadmap` (G2), `progress` (G3), `record` (G4), `ask_ai` (G5). `WhoMaySee` và nhóm của `LinksOf` phải đã trừ người bệnh không còn đồng ý chia sẻ (mục đích 3) và hồ sơ RESTRICTED; `LinkedTo` không xét nhóm và không xét mục đích. Chưa có liên kết thì trả rỗng trước khi hỏi `Agrees`. Trên máy lập trình, `DEMO_PARTS=caregivers` đọc liên kết từ `DEMO_CAREGIVER_LINKS`; không lưu gì. Chưa nối nhà cung cấp AI nào để gợi ý lộ trình: phần AI chỉ cần viết một `care.Suggester` (`platform/care/suggester.go`), `Model()` trả tên nhà cung cấp và mô hình, rỗng khi không dùng được; chưa nối thì `ai_unavailable`. Trên máy lập trình, `DEMO_PARTS=suggester` chọn bài đầu của mỗi bước mà không gọi mạng; nó vẫn qua cổng gọi AI, nên cần `AI_API_KEY` và `demo` trong `AI_APPROVED_PROVIDERS`. Chưa có hình ảnh hướng dẫn cho từng bài tập. So với SRS còn thiếu: phần ghi đồng ý riêng cho từng mục đích, hồ sơ tạm khi cấp cứu, theo dõi sau khi đóng đợt, hẹn ngày gọi lại khi nằm viện, phần nhập lịch nghỉ lễ và dùng ngoại tuyến.
 
 ### 9.7 Người bệnh (`patients`)
 - `GET/POST /api/patients`, `GET/PUT /api/patients/{id}`: thông tin hành chính, cần `patients.view/create/update`. Người đang điều trị (có `patients.roadmaps.view`) chỉ thấy người bệnh của mình. Trùng họ tên, ngày sinh và số điện thoại thì từ chối (`patient_exists`).
 - `GET /api/patients/{id}` trả thêm cho người có `patients.view`: `appointments` (lịch khám hoặc buổi tập gần nhất còn phía trước và lần đến gần nhất, bỏ lịch đã hủy và vắng mặt) cùng quan hệ và số điện thoại của người đại diện đang quyết định. Không có nội dung chuyên môn (BR-60-05).
-- Lễ tân ghi việc đồng ý dùng ứng dụng (`app_agreed_at`) và có thể nối với tài khoản đã xác thực email. Chưa đồng ý hoặc chưa có tài khoản thì mọi thông báo thành việc gọi điện.
+- Lễ tân ghi việc đồng ý dùng ứng dụng (`app_agreed_at`) và có thể nối với tài khoản đã xác thực email, hoặc nhập email mới để tạo tài khoản (2.5). Chưa đồng ý hoặc chưa có tài khoản thì mọi thông báo thành việc gọi điện.
 - Ai quyết định việc điều trị (`patients/decision_maker.go`, trả ở `decision_maker` của một người bệnh): xét theo tuổi, kết quả đánh giá và giấy tờ.
   - Dưới 18 tuổi: người đại diện theo pháp luật hoặc của tổ chức, rồi người nhà ký tạm (`contact_name`), rồi phòng khám. Người tự nguyện giúp (`contact_kind=volunteer`) chỉ để liên lạc.
   - Người lớn: tự quyết, trừ khi có quyết định của tòa hoặc giám hộ, hoặc bác sĩ đã đánh giá là không tự quyết được.
@@ -214,9 +256,19 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - `POST /api/patients/{id}/episodes` (`appointments.staff.assign`): mở đợt điều trị với bác sĩ chính còn chỗ. Mỗi người bệnh có một đợt đang điều trị (`episode_open`), vì quyền tính theo người bệnh. `GET /api/doctors`: số người bệnh hiện có, số tối đa và có đang trong ca không.
 
 ### 9.8 Ca làm (`shifts`)
-- `GET/POST /api/shifts`, `DELETE /api/shifts/{id}`: thêm và hủy cần `clinic.shifts.manage`. Ca của một người không được chồng nhau. Ca còn lịch thì không hủy được (`shift_booked`).
-- Độ dài khung giờ và số người mỗi khung lấy từ `slot_minutes`, `slot_capacity` lúc tạo ca và lưu cùng ca, nên đổi thiết lập không làm lệch lịch đã đặt.
+- `GET/POST /api/shifts`, `PUT/DELETE /api/shifts/{id}`, `PUT /api/shifts/confirmations`: thêm, đổi giờ, chốt và đóng ca cần `clinic.shifts.manage`. Ca mới là ca nháp. Ca nháp chỉ hiện cho người xếp ca và chính người cộng tác, không bao giờ được dùng để chọn người hay đặt lịch.
+- Ca phải nằm trong giờ mở cửa của một buổi, trong giờ hành nghề đã đăng ký tại phòng khám (`outside_registered_hours`), và không chồng ca khác của cùng người (`shift_overlaps`). Các điều kiện này được kiểm tra lại khi chốt; ca nào không đạt thì vẫn là nháp, kèm lý do, và các ca khác vẫn được chốt.
+- Bác sĩ, kỹ thuật viên cộng tác gửi giờ rảnh trước (`POST /api/me/availabilities`); ca của họ phải nằm trong giờ rảnh đó (`outside_availability`) và chính họ xác nhận không trùng giờ nơi khác (`PUT /api/me/shifts/{id}/no-conflict`) thì mới chốt được (`conflict_not_confirmed`). Đổi ca ra ngoài giờ cũ thì ca về nháp và phải xác nhận lại. Giờ rảnh đang có ca thì không rút được (`availability_used`).
+- `GET /api/me/shifts`: ca của chính bác sĩ hoặc kỹ thuật viên; ca nháp chỉ hiện cho người cộng tác.
+- Đổi giờ ca phải giữ được các lịch đã đặt và các lịch chủ ca đang làm thay (`shift_booked`).
+- `GET /api/shifts/{id}/affected-bookings` cần `appointments.manage` hoặc `appointments.covers.assign`, xem được cả ca đã đóng. Danh sách theo giờ bắt đầu, bỏ lịch của chính người gọi với tư cách người bệnh, chỉ gồm lịch còn ở trạng thái `booked` và chưa hết giờ: lịch trong ca chưa có người thay, hoặc lịch của người khác mà chủ ca đang thay và bắt đầu trong ca. Gợi ý bác sĩ khám thay hoặc KTV đúng chuyên môn, đang làm tại phòng khám, đã đăng ký hành nghề vào ngày đó và có ca đã chốt vào giờ bắt đầu. Không gợi ý người phụ trách lịch, chủ ca hoặc chính người bệnh. Bác sĩ chính giữ nguyên.
+- Nếu người bệnh đã đến cho lịch trong ca chưa có người thay hoặc lịch chủ ca đang làm thay, không đóng được ca (`shift_booked`). Nếu còn lịch bị ảnh hưởng, phải gửi `keep_bookings=true` mới đóng được ca. Lịch giữ nguyên giờ và trạng thái, mỗi lịch bị ảnh hưởng có việc gọi `rebook` cho lễ tân. Khi chủ ca đang khám hoặc tập thay, bỏ phân công thay và ghi nhật ký (`visit.cover_ended` hoặc `therapy_session.cover_ended`) cùng giao dịch với việc gọi. Lịch trở lại danh sách bị ảnh hưởng của ca gốc, kể cả khi ca gốc đã đóng. Đóng lại ca đã đóng trả `204`. Lịch trong ca đã đóng vẫn xem và xử lý được, ca không nhận lịch mới và khung vừa trống không chuyển sang danh sách chờ.
+- Độ dài khung giờ và số người mỗi khung lấy từ `slot_minutes`, `slot_capacity` lúc chốt ca và lưu cùng ca, nên đổi thiết lập không làm lệch lịch đã đặt.
 - `GET /api/free-slots?date&staff_id`: khung còn chỗ của một người, hoặc của mọi bác sĩ.
+- Lịch của phòng khám: `opening_hours` (giờ mở cửa từng buổi trong tuần, sáng và chiều chia ở 12:00; buổi không có dòng là nghỉ) và `clinic_closures` (ngày nghỉ, cả ngày hoặc một buổi, loại `legal` là ngày lễ theo luật, `clinic` là phòng khám tự nghỉ). `GET /api/clinic-calendar?from&to` cho người xem được ca hoặc có `clinic.settings.manage`; `PUT /api/opening-hours`, `POST /api/clinic-closures` (tối đa 31 ngày một lần, từ hôm nay trở đi), `DELETE /api/clinic-closures/{id}` cần `clinic.settings.manage`.
+- Ca mới phải nằm trong giờ mở cửa và không trúng ngày nghỉ (`clinic_closed`). Đổi giờ mở cửa không đụng tới ca đã xếp.
+- Thêm ngày nghỉ đè lên ca đã xếp thì ca đóng (`cancelled_at`), mỗi lịch đã đặt thành một việc gọi `rebook` cho lễ tân. Không hủy lịch, không tìm người thay. Phân công khám hoặc tập thay của các lịch này cũng được bỏ như khi đóng từng ca. Ca dài hơn phần nghỉ thì đóng cả ca: lịch ngoài giờ nghỉ mà người thay vẫn còn ca thì giữ nguyên, lịch mà chủ ca đang thay cho người khác thì cũng thành việc gọi. Xóa ngày nghỉ không mở lại ca.
+- Nhắc (`clinic_closures.remind`, mỗi giờ): trước năm mới `closure_calendar_reminder_days` ngày (mặc định 30) mà năm sau chưa có ngày nghỉ nào thì báo một lần cho người có `clinic.settings.manage`.
 
 ### 9.9 Gợi ý cấp quyền
 Phòng khám tự tạo role; code không biết tên role nào.
@@ -234,6 +286,17 @@ Phòng khám tự tạo role; code không biết tên role nào.
 Trưởng khoa vẫn khám thì có thêm role bác sĩ. Quản trị không đọc hồ sơ bệnh án.
 
 Permission chưa đủ để được chọn làm bác sĩ chính hay KTV: `PUT /api/accounts/{account}/clinic-role` (`accounts.roles.manage`) đặt số người bệnh tối đa, ngày bắt đầu hành nghề phục hồi chức năng và hạn chứng chỉ của bác sĩ, và kỹ năng của KTV. Không bỏ được vai trò khi người đó còn đang điều trị cho ai (`still_treating`).
+
+Đăng ký hành nghề của bác sĩ và KTV (`staffing/practice_registration.go`, `accounts.roles.manage`):
+- `GET /api/accounts/{account}/practice-registration` trả mọi phiên bản, mới nhất trước. `PUT` lưu số giấy phép, phạm vi, loại (`permanent` cơ hữu, `collaborator` cộng tác), ngày bắt đầu hành nghề, hạn giấy phép, nơi làm khác và giờ hành nghề mỗi tuần. Khác bản mới nhất ở bất cứ điểm nào thì thành phiên bản mới, chưa hoàn tất; giống hệt thì không ghi gì. Người không phải bác sĩ hay KTV thì từ chối (`not_a_clinician`).
+- Giờ ở phòng khám không được trùng giờ nơi khác (`422`). Có nơi làm khác thì phải ghi cả giờ ở đó. Ca qua nửa đêm ghi thành hai khoảng.
+- `PUT .../completion` ghi ngày hoàn tất cho phiên bản mới nhất; gửi phiên bản cũ thì trả `registration_changed`.
+- Khi đã có đăng ký, ngày hành nghề và hạn giấy phép của bác sĩ lấy từ đó (ủy quyền ở mục 12 dùng hai ngày này); `clinic-role` không đổi được nữa.
+- Chưa có phiên bản nào hoàn tất, hoặc giấy phép của bản hoàn tất mới nhất hết hạn vào ngày đó, thì không xếp được ca mới, không làm bác sĩ chính, KTV phụ trách hay bác sĩ khám thay (`not_registered`; `care.RequireRegistration`). Bản mới chờ hoàn tất không làm mất hiệu lực của bản hoàn tất trước đó. Ca và phân công đã có không bị động đến, và vẫn đặt lịch vào ca đã có được.
+- Việc phải báo Sở Y tế (`practice_reports`): phiên bản đầu (`joined`) hoặc thay đổi (`changed`) trong 10 ngày; chỉ đổi giờ làm thì theo `hours_change_report_days`, chưa đặt số thì không có hạn và không nhắc; người đã có đăng ký mà bị khóa phần làm việc hoặc không còn là bác sĩ, KTV (`left`) trong 3 ngày làm việc. Hạn tính theo lịch luật định (9.5).
+  - Các thay đổi chưa báo của một người gộp vào một việc, theo hạn sớm nhất. Ghi hoàn tất đăng ký thì việc đó khép lại. Người quay lại trước khi báo nghỉ thì việc báo nghỉ bị bỏ; đã báo rồi thì phải báo lại (`joined`).
+  - `GET /api/practice-reports` trả các việc chưa báo, `PUT /api/practice-reports/{id}` ghi ngày đã báo. `practice_reports.remind` chạy mỗi giờ, nhắc người có `accounts.roles.manage` một lần trước hạn 2 ngày làm việc và một lần khi quá hạn.
+- `GET /api/practice-registrations/export`: danh sách CSV mọi bác sĩ, KTV đang làm và phiên bản mới nhất của họ. Mỗi lần tải được ghi nhật ký.
 
 ### 9.10 Bài tập (`exercises`)
 - 28 kỹ thuật của Quyết định 3553/QĐ-BYT có sẵn nhưng chưa dùng được. Người có `clinic.clinical_settings.manage` xem quy tắc rồi duyệt từng bài (`PUT /api/exercises/{id}/review`).
@@ -255,8 +318,9 @@ Permission chưa đủ để được chọn làm bác sĩ chính hay KTV: `PUT 
 - Người bệnh, hoặc người quyết định thay, xem bài tập hôm nay ở `GET /api/me/exercises` và ghi kết quả từng lần.
 
 ### 9.12 Thấy không ổn (`treatment/alerts.go`)
-- Người bệnh, người quyết định thay, bác sĩ chính hoặc KTV báo triệu chứng (`POST /api/episodes/{id}/alerts`). Mọi bài tập dừng ngay; báo thêm thì cộng vào cảnh báo đang mở.
-- Mức do danh sách cố định quyết định: méo miệng, yếu, nói khó, đau ngực hoặc khó thở, ngất hoặc co giật, sặc rồi khó thở, ngã nghi gãy xương, lú lẫn đột ngột là `urgent`; còn lại là `attention`. Giao diện hiện số cấp cứu 113 khi khẩn cấp.
+- Người bệnh, người quyết định thay, bác sĩ chính hoặc KTV báo triệu chứng (`POST /api/episodes/{id}/alerts`). Mọi bài tập dừng ngay, trừ mức Chỉ ghi nhận; báo thêm thì cộng vào cảnh báo đang mở và chỉ có thể nâng mức.
+- Bảng dấu hiệu 3 mức. Cố định trong mã ở mức `urgent`, không có thiết lập nên không ai hạ được: E1 gồm méo miệng, yếu tê, nói khó; E2 đến E6 gồm đau ngực hoặc khó thở, ngất hoặc co giật, sặc rồi khó thở, ngã nghi gãy xương, lú lẫn đột ngột. Giao diện hiện số cấp cứu 113 khi khẩn cấp. Té ngã, đau tăng, chóng mặt, mệt mỏi và triệu chứng khác theo thiết lập `sign_level_*` do người có `clinic.clinical_settings.manage` chọn, mặc định `attention`. "Triệu chứng khác" không chọn được `note`.
+- Mức `note` chỉ lưu: cảnh báo được lưu ở trạng thái đã đóng, không báo ai, không dừng bài tập. Người điều trị xem ở `GET /api/episodes/{id}/alerts` (20 lần báo mới nhất).
 - Chỉ bác sĩ chính đóng cảnh báo và cho tập lại, kèm kết quả. Cảnh báo khẩn cấp phải khám lại trước (`not_examined`), trừ khi là báo nhầm.
 - Cảnh báo quá `alert_urgent_result_minutes` hoặc `alert_caution_accept_minutes` mà chưa đóng thì báo một lần cho người có `patients.roadmaps.view_all`.
 - Cảnh báo ghi nguồn (`source`: `app`, `chatbot`) của lần báo mới nhất.
@@ -287,7 +351,8 @@ Giấy của người đại diện: `POST /api/representative-paper-files` và 
 - Chưa so sánh nội dung giữa hai bản sửa đổi (BR-69-05): mỗi lần ban hành, kể cả chỉ sửa lỗi chữ, mọi đoạn cũ đều mất hiệu lực, nên mọi bản nháp trích văn bản đó phải làm lại và mọi lộ trình trích nó phải được xem lại. Chưa nhắc lại sau 2 ngày làm việc.
 
 ## 10. Thông báo (`notifications`)
-- `GET /api/me/notifications`, `PUT /api/me/notifications/{id}/read`: thông báo trong ứng dụng của chính tài khoản. Không gửi SMS.
+- `GET /api/me/notifications`, `PUT /api/me/notifications/{id}/read`: thông báo trong ứng dụng của chính tài khoản.
+- Mỗi thông báo cũng được gửi qua email, không gửi SMS (`notifications/emails.go`, việc nền `notifications.email` mỗi phút): chỉ khi chưa đọc, tạo trong 24 giờ qua và tài khoản đã xác minh email. Email chỉ có tiêu đề và lời mời mở ứng dụng, không có nội dung thông báo. Gửi lỗi thì phút sau thử lại, không ảnh hưởng thao tác đã tạo thông báo; `Idempotency-Key` của Resend tránh gửi trùng. Resend từ chối hẳn (`422`) thì bỏ qua email đó.
 
 ## 11. Sự cố lộ dữ liệu (`databreaches`)
 - `POST /api/data-breaches` (`data_breaches.report`), `GET`, `PATCH /api/data-breaches/{id}` (`data_breaches.manage` hoặc `data_breaches.conclude`). Chỉ `data_breaches.conclude` được kết luận mức độ.

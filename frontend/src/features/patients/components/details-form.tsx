@@ -175,7 +175,7 @@ export function DetailsForm({
           <Labelled
             label="Email tài khoản (không bắt buộc)"
             htmlFor={label("account_email")}
-            hint="Chưa liên kết thì lễ tân sẽ gọi điện."
+            hint="Email chưa có tài khoản sẽ nhận đường dẫn kích hoạt. Hãy đọc lại email cho người bệnh kiểm tra trước khi lưu."
           >
             <Input {...field("account_email")} type="email" maxLength={255} />
           </Labelled>

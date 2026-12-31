@@ -70,6 +70,11 @@ func CodeHash(v string) predicate.VerificationCode {
 	return predicate.VerificationCode(sql.FieldEQ(FieldCodeHash, v))
 }
 
+// NewEmail applies equality check predicate on the "new_email" field. It's identical to NewEmailEQ.
+func NewEmail(v string) predicate.VerificationCode {
+	return predicate.VerificationCode(sql.FieldEQ(FieldNewEmail, v))
+}
+
 // Attempts applies equality check predicate on the "attempts" field. It's identical to AttemptsEQ.
 func Attempts(v int16) predicate.VerificationCode {
 	return predicate.VerificationCode(sql.FieldEQ(FieldAttempts, v))
@@ -238,6 +243,81 @@ func CodeHashEqualFold(v string) predicate.VerificationCode {
 // CodeHashContainsFold applies the ContainsFold predicate on the "code_hash" field.
 func CodeHashContainsFold(v string) predicate.VerificationCode {
 	return predicate.VerificationCode(sql.FieldContainsFold(FieldCodeHash, v))
+}
+
+// NewEmailEQ applies the EQ predicate on the "new_email" field.
+func NewEmailEQ(v string) predicate.VerificationCode {
+	return predicate.VerificationCode(sql.FieldEQ(FieldNewEmail, v))
+}
+
+// NewEmailNEQ applies the NEQ predicate on the "new_email" field.
+func NewEmailNEQ(v string) predicate.VerificationCode {
+	return predicate.VerificationCode(sql.FieldNEQ(FieldNewEmail, v))
+}
+
+// NewEmailIn applies the In predicate on the "new_email" field.
+func NewEmailIn(vs ...string) predicate.VerificationCode {
+	return predicate.VerificationCode(sql.FieldIn(FieldNewEmail, vs...))
+}
+
+// NewEmailNotIn applies the NotIn predicate on the "new_email" field.
+func NewEmailNotIn(vs ...string) predicate.VerificationCode {
+	return predicate.VerificationCode(sql.FieldNotIn(FieldNewEmail, vs...))
+}
+
+// NewEmailGT applies the GT predicate on the "new_email" field.
+func NewEmailGT(v string) predicate.VerificationCode {
+	return predicate.VerificationCode(sql.FieldGT(FieldNewEmail, v))
+}
+
+// NewEmailGTE applies the GTE predicate on the "new_email" field.
+func NewEmailGTE(v string) predicate.VerificationCode {
+	return predicate.VerificationCode(sql.FieldGTE(FieldNewEmail, v))
+}
+
+// NewEmailLT applies the LT predicate on the "new_email" field.
+func NewEmailLT(v string) predicate.VerificationCode {
+	return predicate.VerificationCode(sql.FieldLT(FieldNewEmail, v))
+}
+
+// NewEmailLTE applies the LTE predicate on the "new_email" field.
+func NewEmailLTE(v string) predicate.VerificationCode {
+	return predicate.VerificationCode(sql.FieldLTE(FieldNewEmail, v))
+}
+
+// NewEmailContains applies the Contains predicate on the "new_email" field.
+func NewEmailContains(v string) predicate.VerificationCode {
+	return predicate.VerificationCode(sql.FieldContains(FieldNewEmail, v))
+}
+
+// NewEmailHasPrefix applies the HasPrefix predicate on the "new_email" field.
+func NewEmailHasPrefix(v string) predicate.VerificationCode {
+	return predicate.VerificationCode(sql.FieldHasPrefix(FieldNewEmail, v))
+}
+
+// NewEmailHasSuffix applies the HasSuffix predicate on the "new_email" field.
+func NewEmailHasSuffix(v string) predicate.VerificationCode {
+	return predicate.VerificationCode(sql.FieldHasSuffix(FieldNewEmail, v))
+}
+
+// NewEmailIsNil applies the IsNil predicate on the "new_email" field.
+func NewEmailIsNil() predicate.VerificationCode {
+	return predicate.VerificationCode(sql.FieldIsNull(FieldNewEmail))
+}
+
+// NewEmailNotNil applies the NotNil predicate on the "new_email" field.
+func NewEmailNotNil() predicate.VerificationCode {
+	return predicate.VerificationCode(sql.FieldNotNull(FieldNewEmail))
+}
+
+// NewEmailEqualFold applies the EqualFold predicate on the "new_email" field.
+func NewEmailEqualFold(v string) predicate.VerificationCode {
+	return predicate.VerificationCode(sql.FieldEqualFold(FieldNewEmail, v))
+}
+
+// NewEmailContainsFold applies the ContainsFold predicate on the "new_email" field.
+func NewEmailContainsFold(v string) predicate.VerificationCode {
+	return predicate.VerificationCode(sql.FieldContainsFold(FieldNewEmail, v))
 }
 
 // AttemptsEQ applies the EQ predicate on the "attempts" field.

@@ -25,12 +25,35 @@ type Checker struct {
 }
 
 func (c *Checker) IsSuperAdmin(acc *ent.Account) bool {
-	if acc == nil || acc.EmailVerifiedAt == nil {
-		return false
-	}
-	return slices.ContainsFunc(c.SuperAdmins, func(email string) bool {
-		return strings.EqualFold(email, strings.TrimSpace(acc.Email))
+	return acc != nil && acc.EmailVerifiedAt != nil && c.ListsSuperAdmin(acc.Email)
+}
+
+// ListsSuperAdmin says whether the server names this email. Whoever signs up with it still has to verify it.
+func (c *Checker) ListsSuperAdmin(email string) bool {
+	return slices.ContainsFunc(c.SuperAdmins, func(listed string) bool {
+		return strings.EqualFold(listed, strings.TrimSpace(email))
 	})
+}
+
+// IsStaff says whether the clinic gave the account a role or a permission of its own. Someone whose work is locked is
+// like any patient.
+func (c *Checker) IsStaff(ctx context.Context, acc *ent.Account) (bool, error) {
+	if c.IsSuperAdmin(acc) {
+		return true, nil
+	}
+	if acc.WorkLockedAt != nil {
+		return false, nil
+	}
+	now := time.Now()
+	hasRole, err := c.DB.AccountRole.Query().Where(accountrole.AccountIDEQ(acc.ID),
+		accountrole.Or(accountrole.ExpiresAtIsNil(), accountrole.ExpiresAtGT(now))).Exist(ctx)
+	if err != nil || hasRole {
+		return hasRole, err
+	}
+	return c.DB.PermissionNode.Query().Where(
+		permissionnode.SubjectTypeEQ(permissionnode.SubjectTypeAccount), permissionnode.SubjectIDEQ(acc.ID),
+		permissionnode.AllowedEQ(true), permissionnode.Or(permissionnode.ExpiresAtIsNil(), permissionnode.ExpiresAtGT(now)),
+	).Exist(ctx)
 }
 
 func (c *Checker) Can(ctx context.Context, acc *ent.Account, perm Permission, scope Scope) (bool, error) {
@@ -223,7 +246,15 @@ func (c *Checker) grantsOf(ctx context.Context, accountID int64, now time.Time) 
 	if err != nil {
 		return nil, err
 	}
+	isLocked, err := c.DB.Account.Query().Where(account.IDEQ(accountID), account.WorkLockedAtNotNil()).Exist(ctx)
+	if err != nil {
+		return nil, err
+	}
 	for _, n := range directNodes {
+		// Whoever may not work any more keeps what every account has, and what was denied to them.
+		if isLocked && n.Allowed {
+			continue
+		}
 		grants = append(grants, Grant{
 			Pattern:   NewPattern(n.Node),
 			Allowed:   n.Allowed,
@@ -244,7 +275,7 @@ func (c *Checker) grantsOf(ctx context.Context, accountID int64, now time.Time) 
 
 	var queue []activeRole
 	for _, a := range assignments {
-		if a.ExpiresAt != nil && !a.ExpiresAt.After(now) {
+		if isLocked || a.ExpiresAt != nil && !a.ExpiresAt.After(now) {
 			continue
 		}
 		if a.Edges.Role != nil {
@@ -264,6 +295,9 @@ func (c *Checker) grantsOf(ctx context.Context, accountID int64, now time.Time) 
 	roleGrants, err := c.roleGrants(ctx, queue, now)
 	if err != nil {
 		return nil, err
+	}
+	if isLocked {
+		return slices.Concat(grants, roleGrants), nil
 	}
 	lent, err := c.lentGrants(ctx, accountID, now)
 	if err != nil {

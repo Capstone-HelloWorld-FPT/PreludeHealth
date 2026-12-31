@@ -7,7 +7,6 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
-	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/doctor"
 	"preludehealth/backend/ent/episodeclosure"
@@ -59,7 +58,7 @@ func (f *Feature) openEpisode(ctx context.Context, acc *ent.Account, in *OpenEpi
 		if in.Body.DoctorID == care.Or0(p.AccountID) {
 			return uuid.Nil, rest.Invalid("doctor_id", "Hãy chọn một bác sĩ khác.")
 		}
-		if err := care.RequireRoom(ctx, db, in.Body.DoctorID); err != nil {
+		if err := f.RequireRoom(ctx, db, in.Body.DoctorID); err != nil {
 			return uuid.Nil, err
 		}
 		continued, err := f.continuedEpisode(ctx, db, p.ID)
@@ -130,7 +129,7 @@ func (f *Feature) listDoctors(ctx context.Context, acc *ent.Account, _ *struct{}
 	if err := f.RequirePermission(ctx, acc, rbac.AppointmentsStaffAssign); err != nil {
 		return nil, err
 	}
-	rows, err := f.DB.Doctor.Query().Where(doctor.HasAccountWith(account.StatusEQ(account.StatusActive))).
+	rows, err := f.DB.Doctor.Query().Where(doctor.HasAccountWith(care.WorksHere(), care.RegisteredOn(f.Today()))).
 		Order(ent.Asc(doctor.FieldAccountID)).WithAccount().All(ctx)
 	if err != nil {
 		return nil, err

@@ -14,12 +14,16 @@ import (
 	"preludehealth/backend/internal/features/auth"
 	"preludehealth/backend/internal/features/roles"
 	"preludehealth/backend/internal/platform/authn"
+	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rbac"
+	"preludehealth/backend/internal/platform/rest"
 )
 
 type Feature struct {
-	DB      *ent.Client
-	Checker *rbac.Checker
+	DB        *ent.Client
+	Checker   *rbac.Checker
+	Passwords *auth.PasswordLinks
+	Clinic    *care.Clinic
 }
 
 func (f *Feature) Register(grp *huma.Group) {
@@ -74,12 +78,23 @@ func (f *Feature) Register(grp *huma.Group) {
 		Tags:          []string{"Accounts"},
 		DefaultStatus: http.StatusNoContent,
 	}, f.removeRole)
+
+	const tag = "Accounts"
+	rest.Add(grp, tag, "accounts-store", http.MethodPost, "/accounts", "Create a staff member's account and email them a link to set its password", 201, f.create)
+	rest.Add(grp, tag, "accounts-rename", http.MethodPatch, "/accounts/{account}", "Correct the name of an account", 200, f.rename)
+	rest.Add(grp, tag, "account-password-link-send", http.MethodPost, "/accounts/{account}/password-links", "Email the owner a link to set the first password, or a new one", 204, f.sendPasswordLink)
+	rest.Add(grp, tag, "account-email-change", http.MethodPost, "/accounts/{account}/email-changes", "Email a new address the link that makes it the sign-in email", 204, f.changeEmail)
+	rest.Add(grp, tag, "account-work-lock", http.MethodPut, "/accounts/{account}/work-lock", "Take away everything an account may do as staff", 204, f.lockWork)
+	rest.Add(grp, tag, "account-work-unlock", http.MethodDelete, "/accounts/{account}/work-lock", "Give an account its staff permissions back", 204, f.unlockWork)
 }
 
 type ManagedAccountDTO struct {
 	auth.AccountDTO
 	IsSuperAdmin bool            `json:"is_super_admin" doc:"Listed in the server's SUPER_ADMINS"`
 	Roles        []roles.RoleDTO `json:"roles"`
+	IsWorkLocked bool            `json:"is_work_locked" doc:"They sign in, but may do nothing as staff"`
+	// IsAwaitingActivation needs the activation codes to be loaded.
+	IsAwaitingActivation bool `json:"is_awaiting_activation" doc:"Created by the clinic, and has no password yet"`
 }
 
 // MembershipDTO is a role the account holds; ID is the assignment's own ID.
@@ -90,10 +105,11 @@ type MembershipDTO struct {
 	ExpiresAt *time.Time        `json:"expires_at,omitempty"`
 }
 
-// toManagedAccountDTO needs the account's roles to be loaded.
+// toManagedAccountDTO needs what withDetails loads.
 func toManagedAccountDTO(checker *rbac.Checker, a *ent.Account) ManagedAccountDTO {
 	managed := ManagedAccountDTO{
 		AccountDTO: auth.ToAccountDTO(a), IsSuperAdmin: checker.IsSuperAdmin(a), Roles: []roles.RoleDTO{},
+		IsWorkLocked: a.WorkLockedAt != nil, IsAwaitingActivation: len(a.Edges.VerificationCodes) > 0,
 	}
 	for _, m := range activeMemberships(a) {
 		managed.Roles = append(managed.Roles, m.Role)
@@ -114,8 +130,9 @@ func activeMemberships(a *ent.Account) []MembershipDTO {
 	return memberships
 }
 
-func withRoles(q *ent.AccountRoleQuery) {
-	q.WithRole().Order(ent.Asc(accountrole.FieldID))
+func withDetails(q *ent.AccountQuery) *ent.AccountQuery {
+	return q.WithAccountRoles(func(q *ent.AccountRoleQuery) { q.WithRole().Order(ent.Asc(accountrole.FieldID)) }).
+		WithVerificationCodes(func(q *ent.VerificationCodeQuery) { q.Where(auth.IsUnusedActivation) })
 }
 
 type ListResponse struct {
@@ -129,7 +146,7 @@ func (f *Feature) list(ctx context.Context, _ *struct{}) (*ListResponse, error) 
 	if err := f.Checker.RequireAny(ctx, p.Account, rbac.AccountsView); err != nil {
 		return nil, huma.Error403Forbidden("Thiếu quyền: accounts.view")
 	}
-	rows, err := f.DB.Account.Query().WithAccountRoles(withRoles).Order(ent.Desc(account.FieldID)).Limit(100).All(ctx)
+	rows, err := withDetails(f.DB.Account.Query()).Order(ent.Desc(account.FieldID)).Limit(100).All(ctx)
 	if err != nil {
 		return nil, huma.Error500InternalServerError("Không tải được danh sách tài khoản. Hãy thử lại.")
 	}

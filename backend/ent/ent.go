@@ -12,13 +12,16 @@ import (
 	"preludehealth/backend/ent/accountrole"
 	"preludehealth/backend/ent/alert"
 	"preludehealth/backend/ent/assignment"
+	"preludehealth/backend/ent/availability"
 	"preludehealth/backend/ent/backfillentry"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/capacityassessment"
+	"preludehealth/backend/ent/caregiverinvitation"
 	"preludehealth/backend/ent/caregiverlink"
 	"preludehealth/backend/ent/clientrequest"
 	"preludehealth/backend/ent/clinicalfinding"
 	"preludehealth/backend/ent/clinicalrecord"
+	"preludehealth/backend/ent/clinicclosure"
 	"preludehealth/backend/ent/clinicsetting"
 	"preludehealth/backend/ent/complaint"
 	"preludehealth/backend/ent/databreach"
@@ -45,10 +48,13 @@ import (
 	"preludehealth/backend/ent/headdelegation"
 	"preludehealth/backend/ent/incidentreport"
 	"preludehealth/backend/ent/notification"
+	"preludehealth/backend/ent/openinghours"
 	"preludehealth/backend/ent/outage"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/pendinglogentry"
 	"preludehealth/backend/ent/permissionnode"
+	"preludehealth/backend/ent/practiceregistration"
+	"preludehealth/backend/ent/practicereport"
 	"preludehealth/backend/ent/proposal"
 	"preludehealth/backend/ent/refreshtoken"
 	"preludehealth/backend/ent/representative"
@@ -145,11 +151,14 @@ func checkColumn(t, c string) error {
 			accountrole.Table:            accountrole.ValidColumn,
 			alert.Table:                  alert.ValidColumn,
 			assignment.Table:             assignment.ValidColumn,
+			availability.Table:           availability.ValidColumn,
 			backfillentry.Table:          backfillentry.ValidColumn,
 			calltask.Table:               calltask.ValidColumn,
 			capacityassessment.Table:     capacityassessment.ValidColumn,
+			caregiverinvitation.Table:    caregiverinvitation.ValidColumn,
 			caregiverlink.Table:          caregiverlink.ValidColumn,
 			clientrequest.Table:          clientrequest.ValidColumn,
+			clinicclosure.Table:          clinicclosure.ValidColumn,
 			clinicsetting.Table:          clinicsetting.ValidColumn,
 			clinicalfinding.Table:        clinicalfinding.ValidColumn,
 			clinicalrecord.Table:         clinicalrecord.ValidColumn,
@@ -178,10 +187,13 @@ func checkColumn(t, c string) error {
 			headdelegation.Table:         headdelegation.ValidColumn,
 			incidentreport.Table:         incidentreport.ValidColumn,
 			notification.Table:           notification.ValidColumn,
+			openinghours.Table:           openinghours.ValidColumn,
 			outage.Table:                 outage.ValidColumn,
 			patient.Table:                patient.ValidColumn,
 			pendinglogentry.Table:        pendinglogentry.ValidColumn,
 			permissionnode.Table:         permissionnode.ValidColumn,
+			practiceregistration.Table:   practiceregistration.ValidColumn,
+			practicereport.Table:         practicereport.ValidColumn,
 			proposal.Table:               proposal.ValidColumn,
 			refreshtoken.Table:           refreshtoken.ValidColumn,
 			representative.Table:         representative.ValidColumn,

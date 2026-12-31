@@ -34,6 +34,34 @@ type ResendOTPInput struct {
 	}
 }
 
+// guess returns the newest emailed code if this is it, and nothing if it isn't, has expired or was guessed at too often.
+func (f *Feature) guess(ctx context.Context, accountID int64, purpose, code string) (*ent.VerificationCode, error) {
+	vc, err := f.DB.VerificationCode.Query().
+		Where(
+			verificationcode.AccountIDEQ(accountID),
+			verificationcode.PurposeEQ(purpose),
+			verificationcode.ConsumedAtIsNil(),
+			verificationcode.ExpiresAtGT(time.Now()),
+		).
+		Order(ent.Desc(verificationcode.FieldID)).
+		First(ctx)
+	if ent.IsNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	// Counted before the code is compared, so guesses sent at the same moment can't get past the limit.
+	counted, err := f.DB.VerificationCode.Update().
+		Where(verificationcode.IDEQ(vc.ID), verificationcode.AttemptsLT(maxOTPAttempts)).
+		AddAttempts(1).
+		Save(ctx)
+	if err != nil || counted == 0 || vc.CodeHash != authn.HashToken(strings.TrimSpace(code)) {
+		return nil, err
+	}
+	return vc, nil
+}
+
 func (f *Feature) verifyEmail(ctx context.Context, in *VerifyEmailInput) (*struct{}, error) {
 	email := strings.ToLower(strings.TrimSpace(in.Body.Email))
 	if !f.Limiter.Allow("verify:"+email, 6, time.Minute) {
@@ -49,32 +77,15 @@ func (f *Feature) verifyEmail(ctx context.Context, in *VerifyEmailInput) (*struc
 		return nil, nil
 	}
 
-	now := time.Now()
-	vc, err := f.DB.VerificationCode.Query().
-		Where(
-			verificationcode.AccountIDEQ(acc.ID),
-			verificationcode.PurposeEQ(purposeEmailVerify),
-			verificationcode.ConsumedAtIsNil(),
-			verificationcode.ExpiresAtGT(now),
-		).
-		Order(ent.Desc(verificationcode.FieldID)).
-		First(ctx)
-	if err != nil {
-		return nil, invalidErr
-	}
-
-	// Counted before the code is compared, so guesses sent at the same moment can't get past the limit.
-	counted, err := f.DB.VerificationCode.Update().
-		Where(verificationcode.IDEQ(vc.ID), verificationcode.AttemptsLT(maxOTPAttempts)).
-		AddAttempts(1).
-		Save(ctx)
+	vc, err := f.guess(ctx, acc.ID, purposeEmailVerify, in.Body.Code)
 	if err != nil {
 		return nil, huma.Error500InternalServerError("Không xác minh được email. Hãy thử lại.")
 	}
-	if counted == 0 || vc.CodeHash != authn.HashToken(strings.TrimSpace(in.Body.Code)) {
+	if vc == nil {
 		return nil, invalidErr
 	}
 
+	now := time.Now()
 	err = db.WithTx(ctx, f.DB, func(tx *ent.Tx) error {
 		if err := tx.VerificationCode.UpdateOneID(vc.ID).SetConsumedAt(now).Exec(ctx); err != nil {
 			return err

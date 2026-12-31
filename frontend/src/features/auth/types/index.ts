@@ -34,6 +34,9 @@ export interface RegisterPayload {
   date_of_birth: string
   email: string
   password: string
+  /** From the patient. */
+  invitation_code: string
+  accepts_terms: boolean
 }
 
 export interface LoginPayload {
@@ -59,5 +62,6 @@ export interface ProfilePayload {
 export interface ProblemDetails {
   title?: string
   detail?: string
+  code?: string
   errors?: Array<{ message?: string; location?: string }>
 }

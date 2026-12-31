@@ -49,6 +49,20 @@ func (_c *VerificationCodeCreate) SetCodeHash(v string) *VerificationCodeCreate 
 	return _c
 }
 
+// SetNewEmail sets the "new_email" field.
+func (_c *VerificationCodeCreate) SetNewEmail(v string) *VerificationCodeCreate {
+	_c.mutation.SetNewEmail(v)
+	return _c
+}
+
+// SetNillableNewEmail sets the "new_email" field if the given value is not nil.
+func (_c *VerificationCodeCreate) SetNillableNewEmail(v *string) *VerificationCodeCreate {
+	if v != nil {
+		_c.SetNewEmail(*v)
+	}
+	return _c
+}
+
 // SetAttempts sets the "attempts" field.
 func (_c *VerificationCodeCreate) SetAttempts(v int16) *VerificationCodeCreate {
 	_c.mutation.SetAttempts(v)
@@ -236,6 +250,10 @@ func (_c *VerificationCodeCreate) createSpec() (*VerificationCode, *sqlgraph.Cre
 		_spec.SetField(verificationcode.FieldCodeHash, field.TypeString, value)
 		_node.CodeHash = value
 	}
+	if value, ok := _c.mutation.NewEmail(); ok {
+		_spec.SetField(verificationcode.FieldNewEmail, field.TypeString, value)
+		_node.NewEmail = &value
+	}
 	if value, ok := _c.mutation.Attempts(); ok {
 		_spec.SetField(verificationcode.FieldAttempts, field.TypeInt16, value)
 		_node.Attempts = value
@@ -354,6 +372,24 @@ func (u *VerificationCodeUpsert) SetCodeHash(v string) *VerificationCodeUpsert {
 // UpdateCodeHash sets the "code_hash" field to the value that was provided on create.
 func (u *VerificationCodeUpsert) UpdateCodeHash() *VerificationCodeUpsert {
 	u.SetExcluded(verificationcode.FieldCodeHash)
+	return u
+}
+
+// SetNewEmail sets the "new_email" field.
+func (u *VerificationCodeUpsert) SetNewEmail(v string) *VerificationCodeUpsert {
+	u.Set(verificationcode.FieldNewEmail, v)
+	return u
+}
+
+// UpdateNewEmail sets the "new_email" field to the value that was provided on create.
+func (u *VerificationCodeUpsert) UpdateNewEmail() *VerificationCodeUpsert {
+	u.SetExcluded(verificationcode.FieldNewEmail)
+	return u
+}
+
+// ClearNewEmail clears the value of the "new_email" field.
+func (u *VerificationCodeUpsert) ClearNewEmail() *VerificationCodeUpsert {
+	u.SetNull(verificationcode.FieldNewEmail)
 	return u
 }
 
@@ -495,6 +531,27 @@ func (u *VerificationCodeUpsertOne) SetCodeHash(v string) *VerificationCodeUpser
 func (u *VerificationCodeUpsertOne) UpdateCodeHash() *VerificationCodeUpsertOne {
 	return u.Update(func(s *VerificationCodeUpsert) {
 		s.UpdateCodeHash()
+	})
+}
+
+// SetNewEmail sets the "new_email" field.
+func (u *VerificationCodeUpsertOne) SetNewEmail(v string) *VerificationCodeUpsertOne {
+	return u.Update(func(s *VerificationCodeUpsert) {
+		s.SetNewEmail(v)
+	})
+}
+
+// UpdateNewEmail sets the "new_email" field to the value that was provided on create.
+func (u *VerificationCodeUpsertOne) UpdateNewEmail() *VerificationCodeUpsertOne {
+	return u.Update(func(s *VerificationCodeUpsert) {
+		s.UpdateNewEmail()
+	})
+}
+
+// ClearNewEmail clears the value of the "new_email" field.
+func (u *VerificationCodeUpsertOne) ClearNewEmail() *VerificationCodeUpsertOne {
+	return u.Update(func(s *VerificationCodeUpsert) {
+		s.ClearNewEmail()
 	})
 }
 
@@ -810,6 +867,27 @@ func (u *VerificationCodeUpsertBulk) SetCodeHash(v string) *VerificationCodeUpse
 func (u *VerificationCodeUpsertBulk) UpdateCodeHash() *VerificationCodeUpsertBulk {
 	return u.Update(func(s *VerificationCodeUpsert) {
 		s.UpdateCodeHash()
+	})
+}
+
+// SetNewEmail sets the "new_email" field.
+func (u *VerificationCodeUpsertBulk) SetNewEmail(v string) *VerificationCodeUpsertBulk {
+	return u.Update(func(s *VerificationCodeUpsert) {
+		s.SetNewEmail(v)
+	})
+}
+
+// UpdateNewEmail sets the "new_email" field to the value that was provided on create.
+func (u *VerificationCodeUpsertBulk) UpdateNewEmail() *VerificationCodeUpsertBulk {
+	return u.Update(func(s *VerificationCodeUpsert) {
+		s.UpdateNewEmail()
+	})
+}
+
+// ClearNewEmail clears the value of the "new_email" field.
+func (u *VerificationCodeUpsertBulk) ClearNewEmail() *VerificationCodeUpsertBulk {
+	return u.Update(func(s *VerificationCodeUpsert) {
+		s.ClearNewEmail()
 	})
 }
 

@@ -28,7 +28,7 @@ func (f *Feature) login(ctx context.Context, in *LoginInput) (*SessionResponse, 
 		return nil, huma.Error429TooManyRequests("Bạn thử đăng nhập quá nhiều lần. Hãy thử lại sau.")
 	}
 
-	invalidErr := huma.Error401Unauthorized("Email hoặc mật khẩu không đúng.")
+	invalidErr := huma.Error401Unauthorized("Email hoặc mật khẩu không đúng. Nếu đã nhập sai nhiều lần, hãy chờ một lúc rồi thử lại, hoặc đặt lại mật khẩu.")
 	acc, err := f.DB.Account.Query().Where(account.EmailEQ(email)).Only(ctx)
 	if ent.IsNotFound(err) {
 		return nil, invalidErr
@@ -75,5 +75,5 @@ func (f *Feature) login(ctx context.Context, in *LoginInput) (*SessionResponse, 
 		slog.ErrorContext(ctx, "login reset failed", "err", err)
 		return nil, huma.Error500InternalServerError("Không đăng nhập được. Hãy thử lại.")
 	}
-	return f.issueSession(ctx, acc)
+	return f.issueSession(ctx, acc, true)
 }

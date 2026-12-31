@@ -45,7 +45,11 @@ func (noConsents) UsesApp(context.Context, *ent.Client, uuid.UUID) (bool, error)
 	return false, rest.NotConnected("đồng ý của người bệnh")
 }
 
-func (noConsents) UseSigningCode(context.Context, *ent.Client, uuid.UUID, string) (bool, error) {
+func (noConsents) SendSigningCode(context.Context, *ent.Client, uuid.UUID, Signing) error {
+	return rest.NotConnected("mã ký xác nhận")
+}
+
+func (noConsents) UseSigningCode(context.Context, *ent.Client, uuid.UUID, Signing, string) (bool, error) {
 	return false, rest.NotConnected("mã ký xác nhận")
 }
 
@@ -67,6 +71,10 @@ func (noFiles) IsUsable(context.Context, *ent.Client, uuid.UUID, string, int64) 
 
 func (noShifts) Hold(context.Context, *ent.Client, uuid.UUID, time.Time) (Slot, error) {
 	return Slot{}, rest.NotConnected("ca làm việc")
+}
+
+func (noShifts) HoldCover(context.Context, *ent.Client, int64, time.Time) (bool, error) {
+	return false, rest.NotConnected("ca làm việc")
 }
 
 func (noShifts) IsWorking(context.Context, *ent.Client, int64, time.Time) (bool, error) {

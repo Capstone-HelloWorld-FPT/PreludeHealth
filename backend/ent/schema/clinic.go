@@ -5,6 +5,7 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
+	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -36,6 +37,59 @@ func (ClinicSetting) Indexes() []ent.Index {
 	return []ent.Index{index.Fields("key", "version_no").Unique()}
 }
 
+// OpeningHours is when the clinic opens in one half of a weekday. A half without a row is closed every week.
+type OpeningHours struct {
+	ent.Schema
+}
+
+func (OpeningHours) Fields() []ent.Field {
+	return []ent.Field{
+		recordID(),
+		// 0 is Sunday, as in Go.
+		field.Int("weekday").Min(0).Max(6),
+		field.Enum("half").Values("morning", "afternoon"),
+		// Such as 07:30. The morning ends by 12:00 and the afternoon starts from then.
+		field.String("opens_at").MaxLen(5),
+		field.String("closes_at").MaxLen(5),
+	}
+}
+
+func (OpeningHours) Indexes() []ent.Index {
+	return []ent.Index{index.Fields("weekday", "half").Unique()}
+}
+
+func (OpeningHours) Annotations() []schema.Annotation {
+	return []schema.Annotation{entsql.Table("opening_hours"), entsql.Checks(map[string]string{
+		"opening_hours_time_rule": `opens_at < closes_at AND (half = 'morning' AND closes_at <= '12:00' OR half = 'afternoon' AND opens_at >= '12:00')`,
+	})}
+}
+
+// ClinicClosure is one day, or half of one, on which the clinic is closed besides its weekly days off.
+type ClinicClosure struct {
+	ent.Schema
+}
+
+func (ClinicClosure) Fields() []ent.Field {
+	return []ent.Field{
+		recordID(),
+		field.Time("day").SchemaType(dateColumn),
+		field.Enum("half").Values("whole", "morning", "afternoon"),
+		// Legal deadlines skip only the holidays by law, never the clinic's own days off.
+		field.Enum("kind").Values("legal", "clinic"),
+		field.String("name").MaxLen(200),
+		field.Int64("created_by"),
+		createdAt(),
+	}
+}
+
+func (ClinicClosure) Edges() []ent.Edge {
+	return []ent.Edge{link("creator", Account.Type, "created_by")}
+}
+
+func (ClinicClosure) Indexes() []ent.Index {
+	return []ent.Index{index.Fields("day", "half").Unique()}
+}
+
 // Notification is what an account reads inside the application. It never holds a diagnosis, exercise, result or code.
 type Notification struct {
 	ent.Schema
@@ -50,6 +104,7 @@ func (Notification) Fields() []ent.Field {
 		field.String("title").MaxLen(200).Immutable(),
 		field.Text("body").Immutable(),
 		field.Time("read_at").Optional().Nillable(),
+		field.Time("emailed_at").Optional().Nillable(),
 		createdAt(),
 	}
 }
@@ -60,7 +115,11 @@ func (Notification) Edges() []ent.Edge {
 }
 
 func (Notification) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("account_id", "id")}
+	return []ent.Index{
+		index.Fields("account_id", "id"),
+		index.Fields("created_at").StorageKey("notifications_not_emailed").
+			Annotations(entsql.IndexWhere("(emailed_at IS NULL)")),
+	}
 }
 
 // DataBreach is a leak of personal data, and when each party was told.

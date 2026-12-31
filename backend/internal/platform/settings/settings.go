@@ -63,6 +63,13 @@ func choice(key, label string, preset any, words ...string) Definition {
 	return Definition{Key: key, Label: label, Kind: Clinical, Effect: EffectDefault, Preset: preset, words: words}
 }
 
+// signLevel is how serious a sign to stop training is. The emergency signs have no setting: they are always urgent.
+func signLevel(symptom, label string, words ...string) Definition {
+	return choice(SignLevelKey(symptom), "Mức của dấu hiệu: "+label, "attention", words...)
+}
+
+func SignLevelKey(symptom string) string { return "sign_level_" + symptom }
+
 func (d Definition) between(lowest, highest, step int) Definition {
 	d.min, d.max, d.step = lowest, highest, step
 	return d
@@ -116,6 +123,12 @@ var All = []Definition{
 	suggested("paper_mode_after_minutes", "Mất kết nối bao lâu thì chuyển sang giấy (phút)", 10),
 	suggested("backfill_urgent_hours", "Hạn nhập bù việc an toàn sau sự cố (giờ)", 1),
 	suggested("offline_exercise_hours", "Bài tập tải sẵn dùng được bao lâu (giờ)", 24),
+	signLevel("fall", "Té ngã", "note", "attention", "urgent"),
+	signLevel("pain", "Đau tăng", "note", "attention", "urgent"),
+	signLevel("dizziness", "Chóng mặt", "note", "attention", "urgent"),
+	signLevel("fatigue", "Mệt, mỏi hơn thường ngày", "note", "attention", "urgent"),
+	// Nobody knows what it is, so somebody always has to look.
+	signLevel("other", "Triệu chứng khác", "attention", "urgent"),
 	choice("therapist_assigned_by", "Ai xếp KTV", "receptionist", "receptionist", "main_doctor"),
 	choice("caution_exercises_at_home", "Cho tập bài Thận trọng ở nhà", false),
 	choice("discharge_paper_required", "Bắt buộc có giấy ra viện", false),
@@ -124,7 +137,7 @@ var All = []Definition{
 	technical("staff_session_hours", "Phiên của nhân viên (giờ)", 12),
 	technical("client_session_days", "Phiên của người bệnh, người nhà (ngày)", 30),
 	technical("staff_idle_minutes", "Không thao tác thì khóa màn hình (phút)", 15),
-	technical("closure_calendar_reminder_days", "Nhắc nhập lịch nghỉ năm sau trước (ngày)", 30).onlySuggested(),
+	technical("closure_calendar_reminder_days", "Nhắc nhập lịch nghỉ năm sau trước (ngày)", 30),
 	technical("terms_notice_days", "Báo trước khi đổi điều khoản (ngày)", 15).onlySuggested(),
 	technical("complaint_answer_working_days", "Hạn trả lời khiếu nại (ngày làm việc)", 7),
 	technical("file_link_minutes", "Hạn của đường dẫn mở file (phút)", 5),

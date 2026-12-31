@@ -2,12 +2,10 @@ package care
 
 import (
 	"context"
-	"time"
 
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
-	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/clinicalrecord"
 	"preludehealth/backend/ent/doctor"
@@ -206,10 +204,10 @@ func ConfirmedStage(ctx context.Context, db *ent.Client, episodeID uuid.UUID) (s
 }
 
 // RequireRoom: the clinic sets how many episodes each doctor takes. Without a number the doctor gets nobody.
-func RequireRoom(ctx context.Context, db *ent.Client, doctorID int64) error {
+func (c *Clinic) RequireRoom(ctx context.Context, db *ent.Client, doctorID int64) error {
 	// Two requests for the last place wait for each other here.
 	limits, err := db.Doctor.Query().
-		Where(doctor.AccountIDEQ(doctorID), doctor.HasAccountWith(account.StatusEQ(account.StatusActive))).ForUpdate().Only(ctx)
+		Where(doctor.AccountIDEQ(doctorID), doctor.HasAccountWith(WorksHere())).ForUpdate().Only(ctx)
 	if ent.IsNotFound(err) {
 		return rest.Invalid("doctor_id", "Hãy chọn bác sĩ của phòng khám.")
 	}
@@ -217,12 +215,15 @@ func RequireRoom(ctx context.Context, db *ent.Client, doctorID int64) error {
 		return err
 	}
 	// Today in the clinic; a licence is good through its last day.
-	isOut, err := OutOfService(ctx, db, doctorID, time.Now())
+	isOut, err := OutOfService(ctx, db, doctorID, c.Now())
 	if err != nil {
 		return err
 	}
 	if isOut {
 		return rest.Refuse("doctor_full", "Bác sĩ này đang tạm ngừng nhận người bệnh.")
+	}
+	if err := RequireRegistration(ctx, db, doctorID, c.Today()); err != nil {
+		return err
 	}
 	open, err := db.Assignment.Query().Where(assignment.DoctorIDEQ(doctorID), assignment.EndedAtIsNil()).Count(ctx)
 	if err == nil && open >= limits.MaxPatients {

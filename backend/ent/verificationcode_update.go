@@ -71,6 +71,26 @@ func (_u *VerificationCodeUpdate) SetNillableCodeHash(v *string) *VerificationCo
 	return _u
 }
 
+// SetNewEmail sets the "new_email" field.
+func (_u *VerificationCodeUpdate) SetNewEmail(v string) *VerificationCodeUpdate {
+	_u.mutation.SetNewEmail(v)
+	return _u
+}
+
+// SetNillableNewEmail sets the "new_email" field if the given value is not nil.
+func (_u *VerificationCodeUpdate) SetNillableNewEmail(v *string) *VerificationCodeUpdate {
+	if v != nil {
+		_u.SetNewEmail(*v)
+	}
+	return _u
+}
+
+// ClearNewEmail clears the value of the "new_email" field.
+func (_u *VerificationCodeUpdate) ClearNewEmail() *VerificationCodeUpdate {
+	_u.mutation.ClearNewEmail()
+	return _u
+}
+
 // SetAttempts sets the "attempts" field.
 func (_u *VerificationCodeUpdate) SetAttempts(v int16) *VerificationCodeUpdate {
 	_u.mutation.ResetAttempts()
@@ -205,6 +225,12 @@ func (_u *VerificationCodeUpdate) sqlSave(ctx context.Context) (_node int, err e
 	if value, ok := _u.mutation.CodeHash(); ok {
 		_spec.SetField(verificationcode.FieldCodeHash, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.NewEmail(); ok {
+		_spec.SetField(verificationcode.FieldNewEmail, field.TypeString, value)
+	}
+	if _u.mutation.NewEmailCleared() {
+		_spec.ClearField(verificationcode.FieldNewEmail, field.TypeString)
+	}
 	if value, ok := _u.mutation.Attempts(); ok {
 		_spec.SetField(verificationcode.FieldAttempts, field.TypeInt16, value)
 	}
@@ -308,6 +334,26 @@ func (_u *VerificationCodeUpdateOne) SetNillableCodeHash(v *string) *Verificatio
 	if v != nil {
 		_u.SetCodeHash(*v)
 	}
+	return _u
+}
+
+// SetNewEmail sets the "new_email" field.
+func (_u *VerificationCodeUpdateOne) SetNewEmail(v string) *VerificationCodeUpdateOne {
+	_u.mutation.SetNewEmail(v)
+	return _u
+}
+
+// SetNillableNewEmail sets the "new_email" field if the given value is not nil.
+func (_u *VerificationCodeUpdateOne) SetNillableNewEmail(v *string) *VerificationCodeUpdateOne {
+	if v != nil {
+		_u.SetNewEmail(*v)
+	}
+	return _u
+}
+
+// ClearNewEmail clears the value of the "new_email" field.
+func (_u *VerificationCodeUpdateOne) ClearNewEmail() *VerificationCodeUpdateOne {
+	_u.mutation.ClearNewEmail()
 	return _u
 }
 
@@ -474,6 +520,12 @@ func (_u *VerificationCodeUpdateOne) sqlSave(ctx context.Context) (_node *Verifi
 	}
 	if value, ok := _u.mutation.CodeHash(); ok {
 		_spec.SetField(verificationcode.FieldCodeHash, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.NewEmail(); ok {
+		_spec.SetField(verificationcode.FieldNewEmail, field.TypeString, value)
+	}
+	if _u.mutation.NewEmailCleared() {
+		_spec.ClearField(verificationcode.FieldNewEmail, field.TypeString)
 	}
 	if value, ok := _u.mutation.Attempts(); ok {
 		_spec.SetField(verificationcode.FieldAttempts, field.TypeInt16, value)

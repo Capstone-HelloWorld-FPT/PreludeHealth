@@ -117,6 +117,48 @@ func (_c *AssignmentCreate) SetNillableHandoverNote(v *string) *AssignmentCreate
 	return _c
 }
 
+// SetChangeRequestedAt sets the "change_requested_at" field.
+func (_c *AssignmentCreate) SetChangeRequestedAt(v time.Time) *AssignmentCreate {
+	_c.mutation.SetChangeRequestedAt(v)
+	return _c
+}
+
+// SetNillableChangeRequestedAt sets the "change_requested_at" field if the given value is not nil.
+func (_c *AssignmentCreate) SetNillableChangeRequestedAt(v *time.Time) *AssignmentCreate {
+	if v != nil {
+		_c.SetChangeRequestedAt(*v)
+	}
+	return _c
+}
+
+// SetChangeRequestReason sets the "change_request_reason" field.
+func (_c *AssignmentCreate) SetChangeRequestReason(v string) *AssignmentCreate {
+	_c.mutation.SetChangeRequestReason(v)
+	return _c
+}
+
+// SetNillableChangeRequestReason sets the "change_request_reason" field if the given value is not nil.
+func (_c *AssignmentCreate) SetNillableChangeRequestReason(v *string) *AssignmentCreate {
+	if v != nil {
+		_c.SetChangeRequestReason(*v)
+	}
+	return _c
+}
+
+// SetChangeRequestedBy sets the "change_requested_by" field.
+func (_c *AssignmentCreate) SetChangeRequestedBy(v int64) *AssignmentCreate {
+	_c.mutation.SetChangeRequestedBy(v)
+	return _c
+}
+
+// SetNillableChangeRequestedBy sets the "change_requested_by" field if the given value is not nil.
+func (_c *AssignmentCreate) SetNillableChangeRequestedBy(v *int64) *AssignmentCreate {
+	if v != nil {
+		_c.SetChangeRequestedBy(*v)
+	}
+	return _c
+}
+
 // SetStartedAt sets the "started_at" field.
 func (_c *AssignmentCreate) SetStartedAt(v time.Time) *AssignmentCreate {
 	_c.mutation.SetStartedAt(v)
@@ -211,6 +253,25 @@ func (_c *AssignmentCreate) SetTherapist(v *Account) *AssignmentCreate {
 // SetOrder sets the "order" edge to the TherapyOrder entity.
 func (_c *AssignmentCreate) SetOrder(v *TherapyOrder) *AssignmentCreate {
 	return _c.SetOrderID(v.ID)
+}
+
+// SetChangeRequesterID sets the "change_requester" edge to the Account entity by ID.
+func (_c *AssignmentCreate) SetChangeRequesterID(id int64) *AssignmentCreate {
+	_c.mutation.SetChangeRequesterID(id)
+	return _c
+}
+
+// SetNillableChangeRequesterID sets the "change_requester" edge to the Account entity by ID if the given value is not nil.
+func (_c *AssignmentCreate) SetNillableChangeRequesterID(id *int64) *AssignmentCreate {
+	if id != nil {
+		_c = _c.SetChangeRequesterID(*id)
+	}
+	return _c
+}
+
+// SetChangeRequester sets the "change_requester" edge to the Account entity.
+func (_c *AssignmentCreate) SetChangeRequester(v *Account) *AssignmentCreate {
+	return _c.SetChangeRequesterID(v.ID)
 }
 
 // SetCreatorID sets the "creator" edge to the Account entity by ID.
@@ -365,6 +426,14 @@ func (_c *AssignmentCreate) createSpec() (*Assignment, *sqlgraph.CreateSpec) {
 		_spec.SetField(assignment.FieldHandoverNote, field.TypeString, value)
 		_node.HandoverNote = &value
 	}
+	if value, ok := _c.mutation.ChangeRequestedAt(); ok {
+		_spec.SetField(assignment.FieldChangeRequestedAt, field.TypeTime, value)
+		_node.ChangeRequestedAt = &value
+	}
+	if value, ok := _c.mutation.ChangeRequestReason(); ok {
+		_spec.SetField(assignment.FieldChangeRequestReason, field.TypeString, value)
+		_node.ChangeRequestReason = &value
+	}
 	if value, ok := _c.mutation.StartedAt(); ok {
 		_spec.SetField(assignment.FieldStartedAt, field.TypeTime, value)
 		_node.StartedAt = value
@@ -443,6 +512,23 @@ func (_c *AssignmentCreate) createSpec() (*Assignment, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.OrderID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ChangeRequesterIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   assignment.ChangeRequesterTable,
+			Columns: []string{assignment.ChangeRequesterColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.ChangeRequestedBy = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.CreatorIDs(); len(nodes) > 0 {
@@ -642,6 +728,60 @@ func (u *AssignmentUpsert) UpdateHandoverNote() *AssignmentUpsert {
 // ClearHandoverNote clears the value of the "handover_note" field.
 func (u *AssignmentUpsert) ClearHandoverNote() *AssignmentUpsert {
 	u.SetNull(assignment.FieldHandoverNote)
+	return u
+}
+
+// SetChangeRequestedAt sets the "change_requested_at" field.
+func (u *AssignmentUpsert) SetChangeRequestedAt(v time.Time) *AssignmentUpsert {
+	u.Set(assignment.FieldChangeRequestedAt, v)
+	return u
+}
+
+// UpdateChangeRequestedAt sets the "change_requested_at" field to the value that was provided on create.
+func (u *AssignmentUpsert) UpdateChangeRequestedAt() *AssignmentUpsert {
+	u.SetExcluded(assignment.FieldChangeRequestedAt)
+	return u
+}
+
+// ClearChangeRequestedAt clears the value of the "change_requested_at" field.
+func (u *AssignmentUpsert) ClearChangeRequestedAt() *AssignmentUpsert {
+	u.SetNull(assignment.FieldChangeRequestedAt)
+	return u
+}
+
+// SetChangeRequestReason sets the "change_request_reason" field.
+func (u *AssignmentUpsert) SetChangeRequestReason(v string) *AssignmentUpsert {
+	u.Set(assignment.FieldChangeRequestReason, v)
+	return u
+}
+
+// UpdateChangeRequestReason sets the "change_request_reason" field to the value that was provided on create.
+func (u *AssignmentUpsert) UpdateChangeRequestReason() *AssignmentUpsert {
+	u.SetExcluded(assignment.FieldChangeRequestReason)
+	return u
+}
+
+// ClearChangeRequestReason clears the value of the "change_request_reason" field.
+func (u *AssignmentUpsert) ClearChangeRequestReason() *AssignmentUpsert {
+	u.SetNull(assignment.FieldChangeRequestReason)
+	return u
+}
+
+// SetChangeRequestedBy sets the "change_requested_by" field.
+func (u *AssignmentUpsert) SetChangeRequestedBy(v int64) *AssignmentUpsert {
+	u.Set(assignment.FieldChangeRequestedBy, v)
+	return u
+}
+
+// UpdateChangeRequestedBy sets the "change_requested_by" field to the value that was provided on create.
+func (u *AssignmentUpsert) UpdateChangeRequestedBy() *AssignmentUpsert {
+	u.SetExcluded(assignment.FieldChangeRequestedBy)
+	return u
+}
+
+// ClearChangeRequestedBy clears the value of the "change_requested_by" field.
+func (u *AssignmentUpsert) ClearChangeRequestedBy() *AssignmentUpsert {
+	u.SetNull(assignment.FieldChangeRequestedBy)
 	return u
 }
 
@@ -901,6 +1041,69 @@ func (u *AssignmentUpsertOne) UpdateHandoverNote() *AssignmentUpsertOne {
 func (u *AssignmentUpsertOne) ClearHandoverNote() *AssignmentUpsertOne {
 	return u.Update(func(s *AssignmentUpsert) {
 		s.ClearHandoverNote()
+	})
+}
+
+// SetChangeRequestedAt sets the "change_requested_at" field.
+func (u *AssignmentUpsertOne) SetChangeRequestedAt(v time.Time) *AssignmentUpsertOne {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.SetChangeRequestedAt(v)
+	})
+}
+
+// UpdateChangeRequestedAt sets the "change_requested_at" field to the value that was provided on create.
+func (u *AssignmentUpsertOne) UpdateChangeRequestedAt() *AssignmentUpsertOne {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.UpdateChangeRequestedAt()
+	})
+}
+
+// ClearChangeRequestedAt clears the value of the "change_requested_at" field.
+func (u *AssignmentUpsertOne) ClearChangeRequestedAt() *AssignmentUpsertOne {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.ClearChangeRequestedAt()
+	})
+}
+
+// SetChangeRequestReason sets the "change_request_reason" field.
+func (u *AssignmentUpsertOne) SetChangeRequestReason(v string) *AssignmentUpsertOne {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.SetChangeRequestReason(v)
+	})
+}
+
+// UpdateChangeRequestReason sets the "change_request_reason" field to the value that was provided on create.
+func (u *AssignmentUpsertOne) UpdateChangeRequestReason() *AssignmentUpsertOne {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.UpdateChangeRequestReason()
+	})
+}
+
+// ClearChangeRequestReason clears the value of the "change_request_reason" field.
+func (u *AssignmentUpsertOne) ClearChangeRequestReason() *AssignmentUpsertOne {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.ClearChangeRequestReason()
+	})
+}
+
+// SetChangeRequestedBy sets the "change_requested_by" field.
+func (u *AssignmentUpsertOne) SetChangeRequestedBy(v int64) *AssignmentUpsertOne {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.SetChangeRequestedBy(v)
+	})
+}
+
+// UpdateChangeRequestedBy sets the "change_requested_by" field to the value that was provided on create.
+func (u *AssignmentUpsertOne) UpdateChangeRequestedBy() *AssignmentUpsertOne {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.UpdateChangeRequestedBy()
+	})
+}
+
+// ClearChangeRequestedBy clears the value of the "change_requested_by" field.
+func (u *AssignmentUpsertOne) ClearChangeRequestedBy() *AssignmentUpsertOne {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.ClearChangeRequestedBy()
 	})
 }
 
@@ -1340,6 +1543,69 @@ func (u *AssignmentUpsertBulk) UpdateHandoverNote() *AssignmentUpsertBulk {
 func (u *AssignmentUpsertBulk) ClearHandoverNote() *AssignmentUpsertBulk {
 	return u.Update(func(s *AssignmentUpsert) {
 		s.ClearHandoverNote()
+	})
+}
+
+// SetChangeRequestedAt sets the "change_requested_at" field.
+func (u *AssignmentUpsertBulk) SetChangeRequestedAt(v time.Time) *AssignmentUpsertBulk {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.SetChangeRequestedAt(v)
+	})
+}
+
+// UpdateChangeRequestedAt sets the "change_requested_at" field to the value that was provided on create.
+func (u *AssignmentUpsertBulk) UpdateChangeRequestedAt() *AssignmentUpsertBulk {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.UpdateChangeRequestedAt()
+	})
+}
+
+// ClearChangeRequestedAt clears the value of the "change_requested_at" field.
+func (u *AssignmentUpsertBulk) ClearChangeRequestedAt() *AssignmentUpsertBulk {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.ClearChangeRequestedAt()
+	})
+}
+
+// SetChangeRequestReason sets the "change_request_reason" field.
+func (u *AssignmentUpsertBulk) SetChangeRequestReason(v string) *AssignmentUpsertBulk {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.SetChangeRequestReason(v)
+	})
+}
+
+// UpdateChangeRequestReason sets the "change_request_reason" field to the value that was provided on create.
+func (u *AssignmentUpsertBulk) UpdateChangeRequestReason() *AssignmentUpsertBulk {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.UpdateChangeRequestReason()
+	})
+}
+
+// ClearChangeRequestReason clears the value of the "change_request_reason" field.
+func (u *AssignmentUpsertBulk) ClearChangeRequestReason() *AssignmentUpsertBulk {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.ClearChangeRequestReason()
+	})
+}
+
+// SetChangeRequestedBy sets the "change_requested_by" field.
+func (u *AssignmentUpsertBulk) SetChangeRequestedBy(v int64) *AssignmentUpsertBulk {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.SetChangeRequestedBy(v)
+	})
+}
+
+// UpdateChangeRequestedBy sets the "change_requested_by" field to the value that was provided on create.
+func (u *AssignmentUpsertBulk) UpdateChangeRequestedBy() *AssignmentUpsertBulk {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.UpdateChangeRequestedBy()
+	})
+}
+
+// ClearChangeRequestedBy clears the value of the "change_requested_by" field.
+func (u *AssignmentUpsertBulk) ClearChangeRequestedBy() *AssignmentUpsertBulk {
+	return u.Update(func(s *AssignmentUpsert) {
+		s.ClearChangeRequestedBy()
 	})
 }
 

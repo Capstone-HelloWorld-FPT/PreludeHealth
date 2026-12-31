@@ -103,7 +103,7 @@ func (f *Feature) assessmentOf(ctx context.Context, acc *ent.Account, cs *care.C
 	if err != nil {
 		return nil, err
 	}
-	orders, err := f.toOrderDTOs(ctx, []*ent.TherapyOrder{order})
+	orders, err := f.toOrderDTOs(ctx, acc, []*ent.TherapyOrder{order})
 	if err != nil {
 		return nil, err
 	}

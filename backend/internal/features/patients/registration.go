@@ -11,6 +11,7 @@ import (
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/patient"
+	"preludehealth/backend/internal/features/auth"
 	"preludehealth/backend/internal/platform/audit"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rbac"
@@ -27,7 +28,7 @@ type Details struct {
 	ContactName   *string `json:"contact_name,omitempty" nullable:"true" maxLength:"200" doc:"Who came along with a patient who can't decide, or may not be able to"`
 	ContactKind   string  `json:"contact_kind,omitempty" enum:"relative,volunteer" default:"relative" doc:"A relative signs for now. A volunteer is only somebody to phone"`
 	UsesApp       bool    `json:"uses_app" doc:"They agreed to use the application"`
-	AccountEmail  *string `json:"account_email,omitempty" nullable:"true" maxLength:"255" doc:"Links the account they already have. Left out keeps the link as it is"`
+	AccountEmail  *string `json:"account_email,omitempty" nullable:"true" maxLength:"255" doc:"Links the account with this email, or makes one and emails its owner a link. Left out keeps the link as it is"`
 }
 
 var phonePattern = regexp.MustCompile(`^\+?[0-9]{8,15}$`)
@@ -95,7 +96,8 @@ func (f *Feature) register(ctx context.Context, acc *ent.Account, in *RegisterIn
 			return uuid.Nil, err
 		}
 		create := db.Patient.Create().SetCreatedBy(acc.ID).SetCreatedAt(f.Now())
-		if err := f.fill(ctx, db, acc, create.Mutation(), details, nil); err != nil {
+		invited, err := f.fill(ctx, db, acc, create.Mutation(), details, nil)
+		if err != nil {
 			return uuid.Nil, err
 		}
 		p, err := create.Save(ctx)
@@ -113,7 +115,10 @@ func (f *Feature) register(ctx context.Context, acc *ent.Account, in *RegisterIn
 				return uuid.Nil, err
 			}
 		}
-		return p.ID, f.logChange(ctx, db, acc, p, "patient.registered")
+		if err := f.logChange(ctx, db, acc, p, "patient.registered"); err != nil {
+			return uuid.Nil, err
+		}
+		return p.ID, f.sendFirstLink(ctx, db, invited)
 	})
 	if err != nil {
 		return nil, err
@@ -145,7 +150,8 @@ func (f *Feature) update(ctx context.Context, acc *ent.Account, in *UpdateInput)
 			return err
 		}
 		update := p.Update()
-		if err := f.fill(ctx, db, acc, update.Mutation(), &in.Body, p); err != nil {
+		invited, err := f.fill(ctx, db, acc, update.Mutation(), &in.Body, p)
+		if err != nil {
 			return err
 		}
 		before, err := controlOf(ctx, db, p)
@@ -167,7 +173,10 @@ func (f *Feature) update(ctx context.Context, acc *ent.Account, in *UpdateInput)
 				return err
 			}
 		}
-		return f.logChange(ctx, db, acc, changed, "patient.updated")
+		if err := f.logChange(ctx, db, acc, changed, "patient.updated"); err != nil {
+			return err
+		}
+		return f.sendFirstLink(ctx, db, invited)
 	})
 	if err != nil {
 		return nil, err
@@ -193,10 +202,11 @@ func (f *Feature) mustBeAssessed(before, after *control) bool {
 	return isRelativeNew || wasPending && !after.maker(today).IsCapacityPending
 }
 
-// fill sets every detail. Earlier is the patient before the change, or nil.
+// fill sets every detail. Earlier is the patient before the change, or nil. It returns the account it made, if any, whose
+// owner still has to be sent a link.
 func (f *Feature) fill(
 	ctx context.Context, db *ent.Client, acc *ent.Account, m *ent.PatientMutation, d *Details, earlier *ent.Patient,
-) error {
+) (invited *ent.Account, err error) {
 	m.SetFirstName(d.FirstName)
 	m.SetLastName(d.LastName)
 	m.SetDateOfBirth(care.ParseDay(d.DateOfBirth))
@@ -215,42 +225,39 @@ func (f *Feature) fill(
 		m.SetAppAgreedAt(f.Now())
 	}
 	if d.AccountEmail == nil {
-		return nil
+		return nil, nil
 	}
 
-	owner, err := verifiedAccount(ctx, db, *d.AccountEmail)
-	if err != nil {
-		return err
-	}
-	if owner.ID == acc.ID {
-		return rest.Invalid("account_email", "Cần người khác liên kết hồ sơ của chính bạn.")
+	if strings.EqualFold(*d.AccountEmail, acc.Email) {
+		return nil, rest.Invalid("account_email", "Cần người khác liên kết hồ sơ của chính bạn.")
 	}
 	if earlier != nil && earlier.AccountID != nil {
-		if *earlier.AccountID == owner.ID {
-			return nil
+		linked, err := db.Account.Get(ctx, *earlier.AccountID)
+		if err != nil || strings.EqualFold(linked.Email, *d.AccountEmail) {
+			return nil, err
 		}
-		return rest.Refuse("wrong_state", "Người bệnh này đã liên kết với một tài khoản khác.")
+		return nil, rest.Refuse("wrong_state", "Người bệnh này đã liên kết với một tài khoản khác.")
+	}
+	born, sex := care.ParseDay(d.DateOfBirth), account.BiologicalSex(d.BiologicalSex)
+	owner, isNew, err := f.accountFor(ctx, db, acc, auth.NewAccount{
+		FirstName: d.FirstName, MiddleName: care.Or0(d.MiddleName), LastName: d.LastName, Email: *d.AccountEmail,
+		DateOfBirth: &born, BiologicalSex: &sex,
+	})
+	if err != nil {
+		return nil, err
 	}
 	isTaken, err := db.Patient.Query().Where(patient.AccountIDEQ(owner.ID)).Exist(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if isTaken {
-		return rest.Invalid("account_email", "Tài khoản này đã thuộc về người bệnh khác.")
+		return nil, rest.Invalid("account_email", "Tài khoản này đã thuộc về người bệnh khác.")
 	}
 	m.SetAccountID(owner.ID)
-	return nil
-}
-
-// verifiedAccount: without a confirmed email, somebody else could have signed up with the address.
-func verifiedAccount(ctx context.Context, db *ent.Client, email string) (*ent.Account, error) {
-	owner, err := db.Account.Query().Where(
-		account.EmailEQ(strings.ToLower(email)), account.EmailVerifiedAtNotNil(), account.StatusEQ(account.StatusActive),
-	).Only(ctx)
-	if ent.IsNotFound(err) {
-		return nil, rest.Invalid("account_email", "Không tìm thấy tài khoản có email đã xác minh này.")
+	if isNew {
+		return owner, nil
 	}
-	return owner, err
+	return nil, nil
 }
 
 func setOrClear(value *string, set func(string), clear func()) {

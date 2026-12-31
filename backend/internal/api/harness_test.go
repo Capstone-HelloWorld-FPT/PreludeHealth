@@ -21,6 +21,7 @@ import (
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/permissionnode"
 	"preludehealth/backend/internal/api"
+	"preludehealth/backend/internal/platform/authn"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/config"
 	"preludehealth/backend/internal/platform/dbtest"
@@ -47,8 +48,9 @@ func newApp(t *testing.T, change ...func(*config.Config)) *app {
 	t.Parallel()
 	client, sqlDB := dbtest.New(t)
 	cfg := config.Config{
-		AppName: "Test", JWTSecret: strings.Repeat("s", 32), JWTAccessTTL: 15 * time.Minute, JWTRefreshTTL: time.Hour,
+		AppName: "Test", JWTSecret: strings.Repeat("s", 32), JWTAccessTTL: 15 * time.Minute,
 		OTPTTL: 5 * time.Minute, SuperAdmins: []string{superAdmin}, S3Endpoint: fakeBucket(t), S3PrivateBucket: "private",
+		WebURL: "https://web.example.test",
 	}
 	for _, set := range change {
 		set(&cfg)
@@ -143,15 +145,20 @@ func (r response) get(path string) any {
 
 type M = map[string]any
 
-// signUp registers an account with a verified email.
+// Hashing is slow on purpose.
+var passwordHash = sync.OnceValues(func() (string, error) { return authn.HashPassword(password) })
+
+// signUp makes an account with a verified email, and signs it in.
 func (a *app) signUp(email string) (int64, string) {
 	a.Helper()
-	res := a.send("POST", "/api/auth/register", "", M{
-		"first_name": "An", "last_name": "Nguyen", "email": email, "password": password,
-		"biological_sex": "female", "date_of_birth": "1990-01-31",
-	}).want(201)
-	acc := a.db.Account.Query().Where(account.EmailEQ(email)).OnlyX(context.Background())
-	acc.Update().SetEmailVerifiedAt(time.Now()).ExecX(context.Background())
+	hash, err := passwordHash()
+	if err != nil {
+		a.Fatal(err)
+	}
+	acc := a.db.Account.Create().SetFirstName("An").SetLastName("Nguyen").SetEmail(email).SetPassword(hash).
+		SetBiologicalSex(account.BiologicalSexFemale).SetDateOfBirth(time.Date(1990, 1, 31, 0, 0, 0, 0, time.UTC)).
+		SetEmailVerifiedAt(time.Now()).SaveX(context.Background())
+	res := a.send("POST", "/api/auth/session", "", M{"email": email, "password": password}).want(200)
 	return acc.ID, res.get("access_token").(string)
 }
 

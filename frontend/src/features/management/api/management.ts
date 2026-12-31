@@ -52,6 +52,40 @@ export type ClinicRole = {
   skills: Array<"physical" | "occupational" | "speech">
 }
 
+/** A stretch of every week that somebody practises. Weekdays go from 1, Monday, to 7, Sunday. */
+export type PracticeHours = {
+  place: "clinic" | "elsewhere"
+  weekday: number
+  starts_at: string
+  ends_at: string
+}
+
+export type PracticeDetails = {
+  employment: "permanent" | "collaborator"
+  license_no: string
+  scope: string
+  practising_since: string | null
+  license_expires_on: string | null
+  other_workplace: string | null
+  hours: Array<PracticeHours>
+}
+
+export type PracticeRegistration = PracticeDetails & {
+  version_no: number
+  completed_on: string | null
+  created_at: string
+}
+
+/** Something the clinic hasn't told the health authority yet. */
+export type PracticeReport = {
+  id: string
+  staff: { id: number; full_name: string }
+  kind: "joined" | "changed" | "left"
+  /** Null while the clinic hasn't set the days for a change of hours. */
+  due_on: string | null
+  created_at: string
+}
+
 export const managementQueries = {
   users: () =>
     queryOptions({
@@ -71,6 +105,29 @@ export const managementQueries = {
       queryKey: [...managementKeys.userAccess(userId), "clinic-role"],
       queryFn: () =>
         apiFetch<ClinicRole>(`/api/accounts/${userId}/clinic-role`),
+      // Refused to whoever may only look.
+      retry: false,
+    }),
+  /** Newest first. */
+  practiceRegistrations: (userId: number) =>
+    queryOptions({
+      queryKey: [...managementKeys.userAccess(userId), "practice"],
+      queryFn: async () =>
+        (
+          await apiFetch<{
+            practice_registrations: Array<PracticeRegistration>
+          }>(`/api/accounts/${userId}/practice-registration`)
+        ).practice_registrations,
+    }),
+  practiceReports: () =>
+    queryOptions({
+      queryKey: [...managementKeys.all, "practice-reports"],
+      queryFn: async () =>
+        (
+          await apiFetch<{ practice_reports: Array<PracticeReport> }>(
+            "/api/practice-reports"
+          )
+        ).practice_reports,
       // Refused to whoever may only look.
       retry: false,
     }),
@@ -236,8 +293,64 @@ export const attachRoleParent = (roleId: number, parentRoleId: number) =>
 export const detachRoleParent = (roleId: number, linkId: number) =>
   apiFetch<void>(`/api/roles/${roleId}/parents/${linkId}`, json("DELETE"))
 
+export type StaffName = {
+  first_name: string
+  middle_name: string
+  last_name: string
+}
+
+export type StaffPayload = StaffName & { email: string }
+
+export const createStaff = (payload: StaffPayload) =>
+  apiFetch("/api/accounts", json("POST", payload))
+
+export const renameUser = (userId: number, payload: StaffName) =>
+  apiFetch(`/api/accounts/${userId}`, json("PATCH", payload))
+
+/** The first password's link while they await activation, or else one for a new password. */
+export const sendPasswordLink = (userId: number) =>
+  apiFetch<void>(`/api/accounts/${userId}/password-links`, json("POST"))
+
+export const setWorkLock = (userId: number, isLocked: boolean) =>
+  apiFetch<void>(
+    `/api/accounts/${userId}/work-lock`,
+    json(isLocked ? "PUT" : "DELETE")
+  )
+
 export const setClinicRole = (userId: number, payload: ClinicRole) =>
   apiFetch(`/api/accounts/${userId}/clinic-role`, json("PUT", payload))
+
+export const registerPractice = (userId: number, payload: PracticeDetails) =>
+  apiFetch(
+    `/api/accounts/${userId}/practice-registration`,
+    json("PUT", payload)
+  )
+
+export const completePractice = (
+  userId: number,
+  payload: { version_no: number; completed_on: string }
+) =>
+  apiFetch(
+    `/api/accounts/${userId}/practice-registration/completion`,
+    json("PUT", payload)
+  )
+
+export const sendPracticeReport = (reportId: string, reportedOn: string) =>
+  apiFetch<void>(
+    `/api/practice-reports/${reportId}`,
+    json("PUT", { reported_on: reportedOn })
+  )
+
+export async function downloadPractice() {
+  // A plain link can't carry the access token.
+  const response = await authFetch("/api/practice-registrations/export")
+  if (!response.ok) throw await apiError(response)
+  const link = document.createElement("a")
+  link.href = URL.createObjectURL(await response.blob())
+  link.download = "danh-sach-hanh-nghe.csv"
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
+}
 
 export const assignUserRole = (
   userId: number,

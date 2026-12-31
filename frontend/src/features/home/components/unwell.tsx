@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useQuery } from "@tanstack/react-query"
 import { HeartPulseIcon } from "lucide-react"
 
 import { CallEmergency } from "@/components/call-emergency"
@@ -13,12 +14,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 
-import { useChange } from "../api/home"
+import { homeQueries, useChange } from "../api/home"
 import { symptomLabels, urgentSymptoms } from "../labels"
 import type { Symptom, UnwellAlert } from "../types"
 import { FormError, TextField } from "./tasks/parts"
 
-/** Reports that the patient feels unwell, which stops their exercises. */
+/** Reports that the patient feels unwell, which stops their exercises unless the clinic only records such a sign. */
 export function ReportButton({ episodeId }: { episodeId: string }) {
   const [isOpen, setIsOpen] = useState(false)
   return (
@@ -48,7 +49,9 @@ function ReportDialog({
   const send = useChange<{ alert: UnwellAlert }>({
     onDone: ({ alert }) => setSent(alert),
   })
-  const isUrgent = symptoms.some((it) => urgentSymptoms.includes(it))
+  const isUrgent =
+    sent?.level === "urgent" ||
+    symptoms.some((it) => urgentSymptoms.includes(it))
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -59,11 +62,14 @@ function ReportDialog({
           </DialogTitle>
           <DialogDescription>
             {sent
-              ? "Tạm ngừng tập cho đến khi bác sĩ chính xác nhận bạn có thể tập lại an toàn."
+              ? sent.level === "note"
+                ? "Dấu hiệu này đã được ghi vào hồ sơ. Nếu thấy nặng hơn hoặc có dấu hiệu khác, hãy dừng tập và báo lại."
+                : "Tạm ngừng tập cho đến khi bác sĩ chính xác nhận bạn có thể tập lại an toàn."
               : "Dừng tập ngay và chọn tất cả dấu hiệu bạn đang gặp."}
           </DialogDescription>
         </DialogHeader>
-        {(isUrgent || sent?.level === "urgent") && <CallEmergency />}
+        {isUrgent && <CallEmergency />}
+        <WhomToCall isUrgent={isUrgent} />
         {sent ? (
           <DialogFooter>
             <Button onClick={onClose}>Đóng</Button>
@@ -122,5 +128,34 @@ function ReportDialog({
         )}
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** Shows nothing while the clinic's details are missing: reporting never waits for them. */
+function WhomToCall({ isUrgent }: { isUrgent: boolean }) {
+  const { data: clinic } = useQuery(homeQueries.clinic())
+  if (!clinic) return null
+  const call = (phone: string) => (
+    <a href={`tel:${phone}`} className="font-medium underline">
+      {phone}
+    </a>
+  )
+  return (
+    <div className="space-y-1 px-2 text-sm">
+      <p>Điện thoại trực của phòng khám: {call(clinic.duty_phone)}</p>
+      {isUrgent && clinic.nearby_hospitals.length > 0 && (
+        <>
+          <p>Bệnh viện gần:</p>
+          <ul className="list-disc pl-5">
+            {clinic.nearby_hospitals.map((it) => (
+              <li key={`${it.name} ${it.phone}`}>
+                {it.name}, {call(it.phone)}
+                {it.address && ` (${it.address})`}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
   )
 }

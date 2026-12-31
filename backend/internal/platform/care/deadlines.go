@@ -14,21 +14,7 @@ const (
 	maxDaysOffInARow = 366
 )
 
-type WeeklyDaysOff struct{}
-
-func (WeeklyDaysOff) Between(_ context.Context, _ *ent.Client, kind DeadlineKind, from, to time.Time) ([]time.Time, error) {
-	if kind != ClinicDeadline {
-		return nil, nil
-	}
-	var daysOff []time.Time
-	for day := from; !day.After(to); day = day.AddDate(0, 0, 1) {
-		if day.Weekday() == time.Saturday || day.Weekday() == time.Sunday {
-			daysOff = append(daysOff, day)
-		}
-	}
-	return daysOff, nil
-}
-
+// AfterWorkingDays counts only the days the clinic works, from the next one on. Half a day of work counts.
 func (c *Clinic) AfterWorkingDays(
 	ctx context.Context, db *ent.Client, kind DeadlineKind, from time.Time, days int,
 ) (time.Time, error) {
@@ -42,6 +28,7 @@ func (c *Clinic) AfterWorkingDays(
 	})
 }
 
+// AfterDays counts every day. A last day on a day off moves to the next working day.
 func (c *Clinic) AfterDays(
 	ctx context.Context, db *ent.Client, kind DeadlineKind, from time.Time, days int,
 ) (time.Time, error) {

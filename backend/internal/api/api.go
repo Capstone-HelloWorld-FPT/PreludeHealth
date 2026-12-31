@@ -2,6 +2,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"time"
 
@@ -45,6 +46,7 @@ import (
 	"preludehealth/backend/internal/platform/mailer"
 	"preludehealth/backend/internal/platform/ratelimit"
 	"preludehealth/backend/internal/platform/rbac"
+	"preludehealth/backend/internal/platform/settings"
 	"preludehealth/backend/internal/platform/storage"
 )
 
@@ -66,16 +68,12 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 	tokens := &authn.TokenIssuer{
 		Secret:        cfg.JWTSecret,
 		AccessTTL:     cfg.JWTAccessTTL,
-		RefreshTTL:    cfg.JWTRefreshTTL,
 		SecureCookies: cfg.IsProduction(),
 	}
-	authenticator := &authn.Authenticator{DB: client, Tokens: tokens}
 	checker := clinic.Checker
-	mail := &mailer.Sender{
-		From:         cfg.MailFrom,
-		ResendAPIKey: cfg.ResendAPIKey,
-		IsProduction: cfg.IsProduction(),
-	}
+	authenticator := &authn.Authenticator{DB: client, Tokens: tokens, Checker: checker, IdleMinutes: func(ctx context.Context) (int, error) {
+		return settings.Number(ctx, client, "staff_idle_minutes")
+	}}
 	s3 := PrivateBucket(cfg)
 	imgproxy := &storage.Imgproxy{
 		URL:    cfg.ImgproxyURL,
@@ -90,7 +88,7 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 		Tokens:  tokens,
 		Checker: checker,
 		Limiter: limiter,
-		Mailer:  mail,
+		Mailer:  newMailer(cfg),
 		OTPTTL:  cfg.OTPTTL,
 	}
 
@@ -109,7 +107,8 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 	(&permissions.Feature{DB: client, Checker: checker}).Register(authed)
 	(&auditlogs.Feature{DB: client, Checker: checker}).Register(authed)
 	(&roles.Feature{DB: client, Checker: checker}).Register(authed)
-	(&accounts.Feature{DB: client, Checker: checker}).Register(authed)
+	passwords := &auth.PasswordLinks{DB: client, Limiter: limiter, Mailer: newMailer(cfg), WebURL: cfg.WebURL}
+	(&accounts.Feature{DB: client, Checker: checker, Passwords: passwords, Clinic: clinic}).Register(authed)
 	library := &guidelines.Feature{DB: client, Checker: checker, Files: s3, OnChange: SourceWatcher(clinic)}
 	library.Register(authed, mux, authenticator)
 	(&documents.Feature{DB: client, Checker: checker, Files: s3, CanProcess: cfg.MayCallAI(cfg.OCRModel)}).Register(authed, mux, authenticator)
@@ -124,7 +123,7 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 	(&complaints.Feature{Clinic: clinic}).Register(authed)
 	(&datarequests.Feature{Clinic: clinic, Avatars: s3}).Register(authed)
 	(&delegations.Feature{Clinic: clinic}).Register(authed)
-	(&patients.Feature{Clinic: clinic}).Register(authed)
+	(&patients.Feature{Clinic: clinic, Passwords: passwords}).Register(authed)
 	(&shifts.Feature{Clinic: clinic}).Register(authed)
 	(&exercises.Feature{Clinic: clinic}).Register(authed)
 	(&uploads.Feature{Clinic: clinic, Bucket: s3}).Register(mux, authenticator)
@@ -160,11 +159,10 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 // what needs it answers 503.
 func NewClinic(cfg config.Config, client *ent.Client) *care.Clinic {
 	ports := care.Unconnected()
-	ports.Shifts = shifts.Calendar{}
-	ports.Consents = patients.Consents{}
+	ports.Shifts, ports.DaysOff = shifts.Calendar{}, shifts.DaysOff{}
+	ports.Consents = patients.Consents{DB: client, Clock: time.Now, Mailer: newMailer(cfg), CodeTTL: cfg.OTPTTL}
 	ports.DecisionMakers = patients.DecisionMakers{Clock: time.Now}
 	ports.ExerciseFits, ports.Files = exercises.Fits{}, uploads.Files{}
-	ports.DaysOff = care.WeeklyDaysOff{}
 	clinic := &care.Clinic{
 		DB: client, Checker: &rbac.Checker{DB: client, SuperAdmins: cfg.SuperAdmins}, Clock: time.Now,
 	}
@@ -172,6 +170,10 @@ func NewClinic(cfg config.Config, client *ent.Client) *care.Clinic {
 	demo.Connect(cfg, &ports)
 	clinic.Ports = ports
 	return clinic
+}
+
+func newMailer(cfg config.Config) *mailer.Sender {
+	return &mailer.Sender{From: cfg.MailFrom, ResendAPIKey: cfg.ResendAPIKey, IsProduction: cfg.IsProduction()}
 }
 
 // PrivateBucket is where guidelines' PDFs and avatars are stored.

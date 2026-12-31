@@ -36,9 +36,11 @@ func TestAPatientWhoDoesNotComeIsPhoned(t *testing.T) {
 	p.put(desk, visitPath(visitID, "/absence"), nil).want(200).is("visit.status", "missed")
 	p.put(desk, path(first), nil).want(200).is("session.status", "missed")
 	p.check(p.openCalls(calltask.KindRebook) == 2, "nobody phones the patient")
-	p.check(p.hears(p.doctor, "session.cancelled_repeatedly") == 0, "told too early")
+	p.check(p.hears(p.doctor, "session.missed_repeatedly") == 0 && p.openCalls(calltask.KindAskWhyCancelled) == 0, "told too early")
 	p.put(desk, path(second), nil).want(200)
-	p.check(p.hears(p.doctor, "session.cancelled_repeatedly") == 1, "the doctor wasn't told")
+	p.check(p.hears(p.doctor, "session.missed_repeatedly") == 1, "the doctor wasn't told")
+	p.check(p.hears(p.doctor, "session.cancelled_repeatedly") == 0, "a missed session counted as a cancellation")
+	p.check(p.openCalls(calltask.KindAskWhyCancelled) == 1, "the reception was not asked to phone about the run")
 }
 
 func TestTheMainDoctorEndsTheTreatment(t *testing.T) {
@@ -117,6 +119,7 @@ func TestLosingContactTakesCallsANoticeAndAnApproval(t *testing.T) {
 	p.check(p.hears(p.doctor, "patient.phoned") == 1, "the doctor doesn't know that nobody answers")
 	p.put(p.doctor, path, lost).refused("setting_missing")
 	p.set("close_notice_days", "21")
+	p.clinic.DaysOff = everyDayWorks{}
 	p.put(desk, path, lost).want(403)
 	p.put(p.doctor, path, lost).want(200).is("closure.status", "pending").is("closure.due_on", p.dayIn(21))
 	p.check(p.db.TherapySession.GetX(ctx, ahead).Status == therapysession.StatusCancelled, "the slot isn't free")
@@ -159,6 +162,7 @@ func TestStoppingEarlyTakesASecondSide(t *testing.T) {
 	t.Run("the doctor stops", func(t *testing.T) {
 		p := treatWithNumbers(t)
 		p.set("discontinuation_notice_days", "14")
+		p.clinic.DaysOff = everyDayWorks{}
 		head, path := p.person(headMay...), p.path("/closure")
 		stops := M{"reason": "doctor_stopped", "summary": "Không theo chỉ định, đã tư vấn ba lần"}
 		p.put(p.doctor, path, stops).want(200).is("closure.due_on", nil)

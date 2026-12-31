@@ -116,7 +116,7 @@ func (f *Feature) studioSession(ctx context.Context, in *StudioSessionInput) (*S
 		pending.Edges.Account.Status == account.StatusSuspended {
 		return nil, refused
 	}
-	return studioResponse(f.issueSession(ctx, pending.Edges.Account))
+	return studioResponse(f.issueSession(ctx, pending.Edges.Account, false))
 }
 
 func (f *Feature) studioRefresh(ctx context.Context, in *StudioRefreshInput) (*StudioSessionResponse, error) {

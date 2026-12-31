@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"strings"
 	"time"
@@ -10,9 +11,11 @@ import (
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/account"
+	"preludehealth/backend/ent/caregiverinvitation"
 	"preludehealth/backend/internal/platform/audit"
 	"preludehealth/backend/internal/platform/authn"
 	"preludehealth/backend/internal/platform/db"
+	"preludehealth/backend/internal/platform/rest"
 )
 
 type RegisterInput struct {
@@ -24,7 +27,23 @@ type RegisterInput struct {
 		DateOfBirth   string  `json:"date_of_birth" format:"date" doc:"YYYY-MM-DD"`
 		Email         string  `json:"email" format:"email" maxLength:"255"`
 		Password      string  `json:"password" minLength:"8" maxLength:"128"`
+
+		InvitationCode string `json:"invitation_code,omitempty" maxLength:"40" doc:"From the patient, or whoever decides for them. Only the server's SUPER_ADMINS sign up without one"`
+		AcceptsTerms   bool   `json:"accepts_terms"`
 	}
+}
+
+// invitation is nothing for a code that can't be used. People write codes down with spaces and in small letters.
+func (f *Feature) invitation(ctx context.Context, code string) (*ent.CaregiverInvitation, error) {
+	code = strings.ToUpper(strings.NewReplacer(" ", "", "-", "").Replace(code))
+	found, err := f.DB.CaregiverInvitation.Query().Where(
+		caregiverinvitation.CodeHashEQ(authn.HashToken(code)),
+		caregiverinvitation.UsedAtIsNil(), caregiverinvitation.ExpiresAtGT(time.Now()),
+	).Only(ctx)
+	if ent.IsNotFound(err) {
+		return nil, nil
+	}
+	return found, err
 }
 
 func (f *Feature) register(ctx context.Context, in *RegisterInput) (*SessionResponse, error) {
@@ -35,6 +54,19 @@ func (f *Feature) register(ctx context.Context, in *RegisterInput) (*SessionResp
 	dateOfBirth, err := ParseDateOfBirth(in.Body.DateOfBirth)
 	if err != nil {
 		return nil, err
+	}
+	if !in.Body.AcceptsTerms {
+		return nil, errTermsNotAccepted()
+	}
+	// Checked before the email, so only somebody with a code can learn which emails have an account.
+	invitation, err := f.invitation(ctx, in.Body.InvitationCode)
+	if err != nil {
+		slog.ErrorContext(ctx, "invitation lookup failed", "err", err)
+		return nil, huma.Error500InternalServerError("Không kiểm tra được mã mời. Hãy thử lại.")
+	}
+	invalidCode := rest.Invalid("invitation_code", "Mã mời không đúng, đã dùng hoặc đã hết hạn. Hãy xin người bệnh mã mới.")
+	if invitation == nil && !f.Checker.ListsSuperAdmin(email) {
+		return nil, invalidCode
 	}
 	var middleName *string
 	if in.Body.MiddleName != nil {
@@ -61,9 +93,22 @@ func (f *Feature) register(ctx context.Context, in *RegisterInput) (*SessionResp
 			SetDateOfBirth(dateOfBirth).
 			SetEmail(email).
 			SetPassword(hashed).
+			SetTermsVersion(TermsVersion).
+			SetTermsAcceptedAt(time.Now()).
 			Save(ctx)
 		if err != nil {
 			return nil, err
+		}
+		if invitation != nil {
+			used, err := tx.CaregiverInvitation.Update().
+				Where(caregiverinvitation.IDEQ(invitation.ID), caregiverinvitation.UsedAtIsNil()).
+				SetUsedBy(created.ID).SetUsedAt(time.Now()).Save(ctx)
+			if err != nil {
+				return nil, err
+			}
+			if used == 0 {
+				return nil, errCodeUsed
+			}
 		}
 		if err := tx.VerificationCode.Create().
 			SetAccountID(created.ID).
@@ -79,6 +124,9 @@ func (f *Feature) register(ctx context.Context, in *RegisterInput) (*SessionResp
 		return created, nil
 	})
 	if err != nil {
+		if errors.Is(err, errCodeUsed) {
+			return nil, invalidCode
+		}
 		if ent.IsConstraintError(err) {
 			return nil, huma.Error409Conflict("Email này đã được đăng ký tài khoản.")
 		}
@@ -91,5 +139,5 @@ func (f *Feature) register(ctx context.Context, in *RegisterInput) (*SessionResp
 			slog.ErrorContext(ctx, "verification email failed", "account_id", acc.ID, "err", err)
 		}
 	}
-	return f.issueSession(ctx, acc)
+	return f.issueSession(ctx, acc, true)
 }

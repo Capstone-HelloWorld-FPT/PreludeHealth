@@ -25,7 +25,9 @@ const setting = (key: string, change: object) => ({
   ...change,
 })
 
-function open(exercise: object = {}) {
+const clinicalOnly = ["clinic.clinical_settings.manage"]
+
+function open(exercise: object = {}, nodes = clinicalOnly) {
   const api = stubApi({
     "GET /api/auth/me": {
       body: {
@@ -40,13 +42,11 @@ function open(exercise: object = {}) {
     },
     "GET /api/me/roles": {
       body: {
-        permissions: [
-          {
-            node: "clinic.clinical_settings.manage",
-            allowed: true,
-            source: { type: "role" },
-          },
-        ],
+        permissions: nodes.map((node) => ({
+          node,
+          allowed: true,
+          source: { type: "role" },
+        })),
       },
     },
     "GET /api/me/notifications": {
@@ -87,6 +87,11 @@ function open(exercise: object = {}) {
             effect: "default",
             is_switch: true,
           }),
+          setting("sign_level_fatigue", {
+            suggested: "attention",
+            effect: "default",
+            choices: ["note", "attention", "urgent"],
+          }),
           setting("lock", { kind: "technical", value: 5 }),
         ],
       },
@@ -94,6 +99,9 @@ function open(exercise: object = {}) {
     "PUT /api/exercises/x/review": {},
     "PUT /api/settings/pressure": {},
     "PUT /api/settings/home": {},
+    "PUT /api/settings/sign_level_fatigue": {},
+    "GET /api/clinic": { body: { clinic: null } },
+    "PUT /api/clinic": {},
   })
   const router = createRouter({
     routeTree: createRootRoute({ component: ClinicPage }),
@@ -164,4 +172,62 @@ it("saves a number, and wants a reason once a value applies", async () => {
     })
   )
   expect(screen.queryByText("lock")).not.toBeInTheDocument()
+})
+
+it("changes the level of a sign, but never of an emergency", async () => {
+  const api = open()
+  await userEvent.click(
+    await screen.findByRole("button", { name: /Mệt, mỏi.*Cần chú ý/ })
+  )
+  expect(screen.getByText("Nói khó")).toBeInTheDocument()
+  expect(
+    screen.queryByRole("button", { name: /Nói khó/ })
+  ).not.toBeInTheDocument()
+  await userEvent.selectOptions(
+    screen.getByLabelText("Giá trị"),
+    "Chỉ ghi nhận"
+  )
+  await userEvent.type(screen.getByLabelText("Lý do thay đổi"), "Usual")
+  await userEvent.click(screen.getByRole("button", { name: "Lưu" }))
+  await waitFor(() =>
+    expect(api.requests).toContainEqual({
+      route: "PUT /api/settings/sign_level_fatigue",
+      body: { value: "note", reason: "Usual" },
+    })
+  )
+})
+
+it("saves the clinic's details with a hospital nearby", async () => {
+  const api = open({}, ["clinic.settings.manage"])
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Nhập thông tin" })
+  )
+  const type = (label: string, text: string) =>
+    userEvent.type(screen.getByLabelText(label), text)
+  await type("Tên phòng khám", "Clinic")
+  await type("Số giấy phép hoạt động", "01")
+  await type("Phạm vi hoạt động chuyên môn", "Rehab")
+  await type("Điện thoại", "028 1234 5678")
+  await type("Điện thoại trực", "0900 000 001")
+  await userEvent.click(
+    screen.getByRole("button", { name: "Thêm bệnh viện gần" })
+  )
+  await type("Tên bệnh viện", "Hospital")
+  await type("Điện thoại bệnh viện", "123")
+  expect(screen.getByLabelText("Điện thoại bệnh viện")).toBeInvalid()
+  await type("Điện thoại bệnh viện", "45678")
+  await userEvent.click(screen.getByRole("button", { name: "Lưu" }))
+  await waitFor(() =>
+    expect(api.requests).toContainEqual({
+      route: "PUT /api/clinic",
+      body: {
+        name: "Clinic",
+        license_no: "01",
+        scope: "Rehab",
+        phone: "028 1234 5678",
+        duty_phone: "0900 000 001",
+        nearby_hospitals: [{ name: "Hospital", phone: "12345678" }],
+      },
+    })
+  )
 })

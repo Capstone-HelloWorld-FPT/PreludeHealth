@@ -35,7 +35,7 @@ func TestTheReceptionRegistersAPatient(t *testing.T) {
 	for _, wrong := range []M{
 		{"first_name": "  "}, {"phone": "call me"}, {"date_of_birth": a.clinic.Today().AddDate(0, 0, 2).Format(time.DateOnly)},
 		{"contact_name": "Lê Chi", "uses_app": true},
-		{"account_email": email}, {"uses_app": true, "account_email": "nobody@example.test"},
+		{"account_email": email},
 	} {
 		a.post(desk, "/api/patients", newPatient(wrong)).want(422)
 	}
@@ -124,6 +124,8 @@ func TestAShiftIsCutIntoSlots(t *testing.T) {
 
 	date := day.Format(time.DateOnly)
 	free := "/api/free-slots?date=" + date
+	a.get(desk, free).want(200).has("slots", 0)
+	a.put(head, "/api/shifts/confirmations", M{"shift_ids": []uuid.UUID{id, other}}).want(200).has("confirmed", 2).has("refused", 0)
 	a.get(desk, free).want(200).has("slots", 3).is("slots.0.staff.id", doctor.id)
 	a.get(desk, fmt.Sprintf("%s&staff_id=%d", free, therapist.id)).want(200).has("slots", 2)
 

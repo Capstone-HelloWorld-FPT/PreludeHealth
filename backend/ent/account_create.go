@@ -107,6 +107,34 @@ func (_c *AccountCreate) SetPassword(v string) *AccountCreate {
 	return _c
 }
 
+// SetTermsVersion sets the "terms_version" field.
+func (_c *AccountCreate) SetTermsVersion(v string) *AccountCreate {
+	_c.mutation.SetTermsVersion(v)
+	return _c
+}
+
+// SetNillableTermsVersion sets the "terms_version" field if the given value is not nil.
+func (_c *AccountCreate) SetNillableTermsVersion(v *string) *AccountCreate {
+	if v != nil {
+		_c.SetTermsVersion(*v)
+	}
+	return _c
+}
+
+// SetTermsAcceptedAt sets the "terms_accepted_at" field.
+func (_c *AccountCreate) SetTermsAcceptedAt(v time.Time) *AccountCreate {
+	_c.mutation.SetTermsAcceptedAt(v)
+	return _c
+}
+
+// SetNillableTermsAcceptedAt sets the "terms_accepted_at" field if the given value is not nil.
+func (_c *AccountCreate) SetNillableTermsAcceptedAt(v *time.Time) *AccountCreate {
+	if v != nil {
+		_c.SetTermsAcceptedAt(*v)
+	}
+	return _c
+}
+
 // SetAvatarPath sets the "avatar_path" field.
 func (_c *AccountCreate) SetAvatarPath(v string) *AccountCreate {
 	_c.mutation.SetAvatarPath(v)
@@ -131,6 +159,20 @@ func (_c *AccountCreate) SetStatus(v account.Status) *AccountCreate {
 func (_c *AccountCreate) SetNillableStatus(v *account.Status) *AccountCreate {
 	if v != nil {
 		_c.SetStatus(*v)
+	}
+	return _c
+}
+
+// SetWorkLockedAt sets the "work_locked_at" field.
+func (_c *AccountCreate) SetWorkLockedAt(v time.Time) *AccountCreate {
+	_c.mutation.SetWorkLockedAt(v)
+	return _c
+}
+
+// SetNillableWorkLockedAt sets the "work_locked_at" field if the given value is not nil.
+func (_c *AccountCreate) SetNillableWorkLockedAt(v *time.Time) *AccountCreate {
+	if v != nil {
+		_c.SetWorkLockedAt(*v)
 	}
 	return _c
 }
@@ -369,6 +411,11 @@ func (_c *AccountCreate) check() error {
 			return &ValidationError{Name: "password", err: fmt.Errorf(`ent: validator failed for field "Account.password": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.TermsVersion(); ok {
+		if err := account.TermsVersionValidator(v); err != nil {
+			return &ValidationError{Name: "terms_version", err: fmt.Errorf(`ent: validator failed for field "Account.terms_version": %w`, err)}
+		}
+	}
 	if v, ok := _c.mutation.AvatarPath(); ok {
 		if err := account.AvatarPathValidator(v); err != nil {
 			return &ValidationError{Name: "avatar_path", err: fmt.Errorf(`ent: validator failed for field "Account.avatar_path": %w`, err)}
@@ -461,6 +508,14 @@ func (_c *AccountCreate) createSpec() (*Account, *sqlgraph.CreateSpec) {
 		_spec.SetField(account.FieldPassword, field.TypeString, value)
 		_node.Password = value
 	}
+	if value, ok := _c.mutation.TermsVersion(); ok {
+		_spec.SetField(account.FieldTermsVersion, field.TypeString, value)
+		_node.TermsVersion = &value
+	}
+	if value, ok := _c.mutation.TermsAcceptedAt(); ok {
+		_spec.SetField(account.FieldTermsAcceptedAt, field.TypeTime, value)
+		_node.TermsAcceptedAt = &value
+	}
 	if value, ok := _c.mutation.AvatarPath(); ok {
 		_spec.SetField(account.FieldAvatarPath, field.TypeString, value)
 		_node.AvatarPath = &value
@@ -468,6 +523,10 @@ func (_c *AccountCreate) createSpec() (*Account, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(account.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
+	}
+	if value, ok := _c.mutation.WorkLockedAt(); ok {
+		_spec.SetField(account.FieldWorkLockedAt, field.TypeTime, value)
+		_node.WorkLockedAt = &value
 	}
 	if value, ok := _c.mutation.FailedLoginCount(); ok {
 		_spec.SetField(account.FieldFailedLoginCount, field.TypeInt16, value)
@@ -737,6 +796,42 @@ func (u *AccountUpsert) UpdatePassword() *AccountUpsert {
 	return u
 }
 
+// SetTermsVersion sets the "terms_version" field.
+func (u *AccountUpsert) SetTermsVersion(v string) *AccountUpsert {
+	u.Set(account.FieldTermsVersion, v)
+	return u
+}
+
+// UpdateTermsVersion sets the "terms_version" field to the value that was provided on create.
+func (u *AccountUpsert) UpdateTermsVersion() *AccountUpsert {
+	u.SetExcluded(account.FieldTermsVersion)
+	return u
+}
+
+// ClearTermsVersion clears the value of the "terms_version" field.
+func (u *AccountUpsert) ClearTermsVersion() *AccountUpsert {
+	u.SetNull(account.FieldTermsVersion)
+	return u
+}
+
+// SetTermsAcceptedAt sets the "terms_accepted_at" field.
+func (u *AccountUpsert) SetTermsAcceptedAt(v time.Time) *AccountUpsert {
+	u.Set(account.FieldTermsAcceptedAt, v)
+	return u
+}
+
+// UpdateTermsAcceptedAt sets the "terms_accepted_at" field to the value that was provided on create.
+func (u *AccountUpsert) UpdateTermsAcceptedAt() *AccountUpsert {
+	u.SetExcluded(account.FieldTermsAcceptedAt)
+	return u
+}
+
+// ClearTermsAcceptedAt clears the value of the "terms_accepted_at" field.
+func (u *AccountUpsert) ClearTermsAcceptedAt() *AccountUpsert {
+	u.SetNull(account.FieldTermsAcceptedAt)
+	return u
+}
+
 // SetAvatarPath sets the "avatar_path" field.
 func (u *AccountUpsert) SetAvatarPath(v string) *AccountUpsert {
 	u.Set(account.FieldAvatarPath, v)
@@ -764,6 +859,24 @@ func (u *AccountUpsert) SetStatus(v account.Status) *AccountUpsert {
 // UpdateStatus sets the "status" field to the value that was provided on create.
 func (u *AccountUpsert) UpdateStatus() *AccountUpsert {
 	u.SetExcluded(account.FieldStatus)
+	return u
+}
+
+// SetWorkLockedAt sets the "work_locked_at" field.
+func (u *AccountUpsert) SetWorkLockedAt(v time.Time) *AccountUpsert {
+	u.Set(account.FieldWorkLockedAt, v)
+	return u
+}
+
+// UpdateWorkLockedAt sets the "work_locked_at" field to the value that was provided on create.
+func (u *AccountUpsert) UpdateWorkLockedAt() *AccountUpsert {
+	u.SetExcluded(account.FieldWorkLockedAt)
+	return u
+}
+
+// ClearWorkLockedAt clears the value of the "work_locked_at" field.
+func (u *AccountUpsert) ClearWorkLockedAt() *AccountUpsert {
+	u.SetNull(account.FieldWorkLockedAt)
 	return u
 }
 
@@ -1006,6 +1119,48 @@ func (u *AccountUpsertOne) UpdatePassword() *AccountUpsertOne {
 	})
 }
 
+// SetTermsVersion sets the "terms_version" field.
+func (u *AccountUpsertOne) SetTermsVersion(v string) *AccountUpsertOne {
+	return u.Update(func(s *AccountUpsert) {
+		s.SetTermsVersion(v)
+	})
+}
+
+// UpdateTermsVersion sets the "terms_version" field to the value that was provided on create.
+func (u *AccountUpsertOne) UpdateTermsVersion() *AccountUpsertOne {
+	return u.Update(func(s *AccountUpsert) {
+		s.UpdateTermsVersion()
+	})
+}
+
+// ClearTermsVersion clears the value of the "terms_version" field.
+func (u *AccountUpsertOne) ClearTermsVersion() *AccountUpsertOne {
+	return u.Update(func(s *AccountUpsert) {
+		s.ClearTermsVersion()
+	})
+}
+
+// SetTermsAcceptedAt sets the "terms_accepted_at" field.
+func (u *AccountUpsertOne) SetTermsAcceptedAt(v time.Time) *AccountUpsertOne {
+	return u.Update(func(s *AccountUpsert) {
+		s.SetTermsAcceptedAt(v)
+	})
+}
+
+// UpdateTermsAcceptedAt sets the "terms_accepted_at" field to the value that was provided on create.
+func (u *AccountUpsertOne) UpdateTermsAcceptedAt() *AccountUpsertOne {
+	return u.Update(func(s *AccountUpsert) {
+		s.UpdateTermsAcceptedAt()
+	})
+}
+
+// ClearTermsAcceptedAt clears the value of the "terms_accepted_at" field.
+func (u *AccountUpsertOne) ClearTermsAcceptedAt() *AccountUpsertOne {
+	return u.Update(func(s *AccountUpsert) {
+		s.ClearTermsAcceptedAt()
+	})
+}
+
 // SetAvatarPath sets the "avatar_path" field.
 func (u *AccountUpsertOne) SetAvatarPath(v string) *AccountUpsertOne {
 	return u.Update(func(s *AccountUpsert) {
@@ -1038,6 +1193,27 @@ func (u *AccountUpsertOne) SetStatus(v account.Status) *AccountUpsertOne {
 func (u *AccountUpsertOne) UpdateStatus() *AccountUpsertOne {
 	return u.Update(func(s *AccountUpsert) {
 		s.UpdateStatus()
+	})
+}
+
+// SetWorkLockedAt sets the "work_locked_at" field.
+func (u *AccountUpsertOne) SetWorkLockedAt(v time.Time) *AccountUpsertOne {
+	return u.Update(func(s *AccountUpsert) {
+		s.SetWorkLockedAt(v)
+	})
+}
+
+// UpdateWorkLockedAt sets the "work_locked_at" field to the value that was provided on create.
+func (u *AccountUpsertOne) UpdateWorkLockedAt() *AccountUpsertOne {
+	return u.Update(func(s *AccountUpsert) {
+		s.UpdateWorkLockedAt()
+	})
+}
+
+// ClearWorkLockedAt clears the value of the "work_locked_at" field.
+func (u *AccountUpsertOne) ClearWorkLockedAt() *AccountUpsertOne {
+	return u.Update(func(s *AccountUpsert) {
+		s.ClearWorkLockedAt()
 	})
 }
 
@@ -1454,6 +1630,48 @@ func (u *AccountUpsertBulk) UpdatePassword() *AccountUpsertBulk {
 	})
 }
 
+// SetTermsVersion sets the "terms_version" field.
+func (u *AccountUpsertBulk) SetTermsVersion(v string) *AccountUpsertBulk {
+	return u.Update(func(s *AccountUpsert) {
+		s.SetTermsVersion(v)
+	})
+}
+
+// UpdateTermsVersion sets the "terms_version" field to the value that was provided on create.
+func (u *AccountUpsertBulk) UpdateTermsVersion() *AccountUpsertBulk {
+	return u.Update(func(s *AccountUpsert) {
+		s.UpdateTermsVersion()
+	})
+}
+
+// ClearTermsVersion clears the value of the "terms_version" field.
+func (u *AccountUpsertBulk) ClearTermsVersion() *AccountUpsertBulk {
+	return u.Update(func(s *AccountUpsert) {
+		s.ClearTermsVersion()
+	})
+}
+
+// SetTermsAcceptedAt sets the "terms_accepted_at" field.
+func (u *AccountUpsertBulk) SetTermsAcceptedAt(v time.Time) *AccountUpsertBulk {
+	return u.Update(func(s *AccountUpsert) {
+		s.SetTermsAcceptedAt(v)
+	})
+}
+
+// UpdateTermsAcceptedAt sets the "terms_accepted_at" field to the value that was provided on create.
+func (u *AccountUpsertBulk) UpdateTermsAcceptedAt() *AccountUpsertBulk {
+	return u.Update(func(s *AccountUpsert) {
+		s.UpdateTermsAcceptedAt()
+	})
+}
+
+// ClearTermsAcceptedAt clears the value of the "terms_accepted_at" field.
+func (u *AccountUpsertBulk) ClearTermsAcceptedAt() *AccountUpsertBulk {
+	return u.Update(func(s *AccountUpsert) {
+		s.ClearTermsAcceptedAt()
+	})
+}
+
 // SetAvatarPath sets the "avatar_path" field.
 func (u *AccountUpsertBulk) SetAvatarPath(v string) *AccountUpsertBulk {
 	return u.Update(func(s *AccountUpsert) {
@@ -1486,6 +1704,27 @@ func (u *AccountUpsertBulk) SetStatus(v account.Status) *AccountUpsertBulk {
 func (u *AccountUpsertBulk) UpdateStatus() *AccountUpsertBulk {
 	return u.Update(func(s *AccountUpsert) {
 		s.UpdateStatus()
+	})
+}
+
+// SetWorkLockedAt sets the "work_locked_at" field.
+func (u *AccountUpsertBulk) SetWorkLockedAt(v time.Time) *AccountUpsertBulk {
+	return u.Update(func(s *AccountUpsert) {
+		s.SetWorkLockedAt(v)
+	})
+}
+
+// UpdateWorkLockedAt sets the "work_locked_at" field to the value that was provided on create.
+func (u *AccountUpsertBulk) UpdateWorkLockedAt() *AccountUpsertBulk {
+	return u.Update(func(s *AccountUpsert) {
+		s.UpdateWorkLockedAt()
+	})
+}
+
+// ClearWorkLockedAt clears the value of the "work_locked_at" field.
+func (u *AccountUpsertBulk) ClearWorkLockedAt() *AccountUpsertBulk {
+	return u.Update(func(s *AccountUpsert) {
+		s.ClearWorkLockedAt()
 	})
 }
 

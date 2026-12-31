@@ -31,7 +31,7 @@ func (f *fakes) ports() care.Ports {
 	return care.Ports{
 		Caregivers: fakeCaregivers{f}, Consents: fakeConsents{f}, DecisionMakers: fakeDecisionMakers{f},
 		ExerciseFits: fakeExerciseFits{f}, Files: fakeFiles{f}, Shifts: shifts.Calendar{},
-		DaysOff: care.WeeklyDaysOff{}, Suggester: fakeSuggester{f},
+		DaysOff: shifts.DaysOff{}, Suggester: fakeSuggester{f},
 	}
 }
 
@@ -79,7 +79,11 @@ func (f fakeConsents) UsesApp(_ context.Context, _ *ent.Client, id uuid.UUID) (b
 	return slices.Contains(f.AppUsers, id), nil
 }
 
-func (f fakeConsents) UseSigningCode(_ context.Context, _ *ent.Client, id uuid.UUID, code string) (bool, error) {
+func (f fakeConsents) SendSigningCode(context.Context, *ent.Client, uuid.UUID, care.Signing) error {
+	return nil
+}
+
+func (f fakeConsents) UseSigningCode(_ context.Context, _ *ent.Client, id uuid.UUID, _ care.Signing, code string) (bool, error) {
 	return code != "" && f.SigningCodes[id] == code, nil
 }
 

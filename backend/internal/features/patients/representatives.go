@@ -10,6 +10,7 @@ import (
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/representative"
 	"preludehealth/backend/ent/upload"
+	"preludehealth/backend/internal/features/auth"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rbac"
 	"preludehealth/backend/internal/platform/rest"
@@ -92,7 +93,7 @@ type AssignRepresentativeInput struct {
 		IdentityFileID   uuid.UUID  `json:"identity_file_id" doc:"From /identity-paper-files"`
 		IsFullyCapable   bool       `json:"is_fully_capable" doc:"They can decide for themselves"`
 		HasConfirmed     bool       `json:"has_confirmed" doc:"They agreed to represent the patient"`
-		AccountEmail     *string    `json:"account_email,omitempty" nullable:"true" maxLength:"255" doc:"Links the account they already have"`
+		AccountEmail     *string    `json:"account_email,omitempty" nullable:"true" maxLength:"255" doc:"Links the account with this email, or makes one and emails its owner a link"`
 	}
 }
 
@@ -191,10 +192,22 @@ func (f *Feature) storeRepresentative(
 		SetNillableRelationship(body.Relationship).SetNillableOrganizationName(body.OrganizationName).
 		SetPaperFileID(body.PaperFileID).SetIdentityFileID(body.IdentityFileID).
 		SetCreatedBy(actor.Account.ID).SetCreatedAt(f.Now())
+	var invited *ent.Account
 	if body.AccountEmail != nil {
-		owner, err := verifiedAccount(ctx, db, *body.AccountEmail)
+		born := care.ParseDay(body.DateOfBirth)
+		who := auth.NewAccount{Email: *body.AccountEmail, DateOfBirth: &born}
+		// Vietnamese names start with the family name.
+		names := strings.Fields(body.FullName)
+		who.LastName, who.FirstName = names[0], names[len(names)-1]
+		if len(names) > 2 {
+			who.MiddleName = strings.Join(names[1:len(names)-1], " ")
+		}
+		owner, isNew, err := f.accountFor(ctx, db, actor.Account, who)
 		if err != nil {
 			return uuid.Nil, err
+		}
+		if isNew {
+			invited = owner
 		}
 		if owner.ID == actor.Account.ID {
 			return uuid.Nil, rest.Invalid("account_email", "Cần người khác ghi nhận khi chính bạn là người đại diện.")
@@ -220,7 +233,10 @@ func (f *Feature) storeRepresentative(
 	if err := f.followUp(ctx, db, actor, cs, before, control.maker(f.Today())); err != nil {
 		return uuid.Nil, err
 	}
-	return control.named.ID, f.tellRepresentativeChanged(ctx, db, cs)
+	if err := f.tellRepresentativeChanged(ctx, db, cs); err != nil {
+		return uuid.Nil, err
+	}
+	return control.named.ID, f.sendFirstLink(ctx, db, invited)
 }
 
 type StopRepresentativeInput struct {

@@ -111,8 +111,11 @@ var (
 		{Name: "email", Type: field.TypeString, Unique: true, Size: 255},
 		{Name: "email_verified_at", Type: field.TypeTime, Nullable: true},
 		{Name: "password", Type: field.TypeString},
+		{Name: "terms_version", Type: field.TypeString, Nullable: true, Size: 20},
+		{Name: "terms_accepted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "avatar_path", Type: field.TypeString, Nullable: true, Size: 512},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "suspended"}, Default: "active"},
+		{Name: "work_locked_at", Type: field.TypeTime, Nullable: true},
 		{Name: "failed_login_count", Type: field.TypeInt16, Default: 0},
 		{Name: "locked_until", Type: field.TypeTime, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
@@ -127,7 +130,7 @@ var (
 			{
 				Name:    "account_status",
 				Unique:  false,
-				Columns: []*schema.Column{AccountsColumns[10]},
+				Columns: []*schema.Column{AccountsColumns[12]},
 			},
 		},
 	}
@@ -176,7 +179,7 @@ var (
 	// AlertsColumns holds the columns for the "alerts" table.
 	AlertsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
-		{Name: "level", Type: field.TypeEnum, Enums: []string{"urgent", "attention"}},
+		{Name: "level", Type: field.TypeEnum, Enums: []string{"urgent", "attention", "note"}},
 		{Name: "symptoms", Type: field.TypeJSON},
 		{Name: "note", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "reported_at", Type: field.TypeTime},
@@ -232,6 +235,8 @@ var (
 		{Name: "skill", Type: field.TypeEnum, Nullable: true, Enums: []string{"physical", "occupational", "speech"}},
 		{Name: "is_assessment_only", Type: field.TypeBool, Default: false},
 		{Name: "handover_note", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "change_requested_at", Type: field.TypeTime, Nullable: true},
+		{Name: "change_request_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "started_at", Type: field.TypeTime},
 		{Name: "ended_at", Type: field.TypeTime, Nullable: true},
 		{Name: "end_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
@@ -239,6 +244,7 @@ var (
 		{Name: "doctor_id", Type: field.TypeInt64, Nullable: true},
 		{Name: "therapist_id", Type: field.TypeInt64, Nullable: true},
 		{Name: "order_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "change_requested_by", Type: field.TypeInt64, Nullable: true},
 		{Name: "created_by", Type: field.TypeInt64},
 		{Name: "approved_by", Type: field.TypeInt64, Nullable: true},
 	}
@@ -250,37 +256,43 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "assignments_treatment_episodes_episode",
-				Columns:    []*schema.Column{AssignmentsColumns[7]},
+				Columns:    []*schema.Column{AssignmentsColumns[9]},
 				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "assignments_accounts_doctor",
-				Columns:    []*schema.Column{AssignmentsColumns[8]},
+				Columns:    []*schema.Column{AssignmentsColumns[10]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "assignments_accounts_therapist",
-				Columns:    []*schema.Column{AssignmentsColumns[9]},
-				RefColumns: []*schema.Column{AccountsColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-			{
-				Symbol:     "assignments_therapy_orders_order",
-				Columns:    []*schema.Column{AssignmentsColumns[10]},
-				RefColumns: []*schema.Column{TherapyOrdersColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-			{
-				Symbol:     "assignments_accounts_creator",
 				Columns:    []*schema.Column{AssignmentsColumns[11]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
-				Symbol:     "assignments_accounts_approver",
+				Symbol:     "assignments_therapy_orders_order",
 				Columns:    []*schema.Column{AssignmentsColumns[12]},
+				RefColumns: []*schema.Column{TherapyOrdersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "assignments_accounts_change_requester",
+				Columns:    []*schema.Column{AssignmentsColumns[13]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "assignments_accounts_creator",
+				Columns:    []*schema.Column{AssignmentsColumns[14]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "assignments_accounts_approver",
+				Columns:    []*schema.Column{AssignmentsColumns[15]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -289,22 +301,22 @@ var (
 			{
 				Name:    "assignment_episode_id",
 				Unique:  false,
-				Columns: []*schema.Column{AssignmentsColumns[7]},
+				Columns: []*schema.Column{AssignmentsColumns[9]},
 			},
 			{
 				Name:    "assignment_doctor_id",
 				Unique:  false,
-				Columns: []*schema.Column{AssignmentsColumns[8]},
+				Columns: []*schema.Column{AssignmentsColumns[10]},
 			},
 			{
 				Name:    "assignment_therapist_id",
 				Unique:  false,
-				Columns: []*schema.Column{AssignmentsColumns[9]},
+				Columns: []*schema.Column{AssignmentsColumns[11]},
 			},
 			{
 				Name:    "assignments_one_main_doctor",
 				Unique:  true,
-				Columns: []*schema.Column{AssignmentsColumns[7]},
+				Columns: []*schema.Column{AssignmentsColumns[9]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "((ended_at IS NULL) AND (doctor_id IS NOT NULL))",
 				},
@@ -312,10 +324,44 @@ var (
 			{
 				Name:    "assignments_one_therapist_per_skill",
 				Unique:  true,
-				Columns: []*schema.Column{AssignmentsColumns[7], AssignmentsColumns[1]},
+				Columns: []*schema.Column{AssignmentsColumns[9], AssignmentsColumns[1]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "((ended_at IS NULL) AND (therapist_id IS NOT NULL) AND (NOT is_assessment_only))",
 				},
+			},
+		},
+	}
+	// AvailabilitiesColumns holds the columns for the "availabilities" table.
+	AvailabilitiesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "starts_at", Type: field.TypeTime},
+		{Name: "ends_at", Type: field.TypeTime},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "account_id", Type: field.TypeInt64},
+	}
+	// AvailabilitiesTable holds the schema information for the "availabilities" table.
+	AvailabilitiesTable = &schema.Table{
+		Name:       "availabilities",
+		Columns:    AvailabilitiesColumns,
+		PrimaryKey: []*schema.Column{AvailabilitiesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "availabilities_accounts_account",
+				Columns:    []*schema.Column{AvailabilitiesColumns[4]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "availability_account_id_starts_at",
+				Unique:  false,
+				Columns: []*schema.Column{AvailabilitiesColumns[4], AvailabilitiesColumns[1]},
+			},
+			{
+				Name:    "availability_starts_at",
+				Unique:  false,
+				Columns: []*schema.Column{AvailabilitiesColumns[1]},
 			},
 		},
 	}
@@ -515,6 +561,50 @@ var (
 			},
 		},
 	}
+	// CaregiverInvitationsColumns holds the columns for the "caregiver_invitations" table.
+	CaregiverInvitationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "code_hash", Type: field.TypeString, Unique: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "used_at", Type: field.TypeTime, Nullable: true},
+		{Name: "patient_id", Type: field.TypeUUID},
+		{Name: "invited_by", Type: field.TypeInt64},
+		{Name: "used_by", Type: field.TypeInt64, Nullable: true},
+	}
+	// CaregiverInvitationsTable holds the schema information for the "caregiver_invitations" table.
+	CaregiverInvitationsTable = &schema.Table{
+		Name:       "caregiver_invitations",
+		Columns:    CaregiverInvitationsColumns,
+		PrimaryKey: []*schema.Column{CaregiverInvitationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "caregiver_invitations_patients_patient",
+				Columns:    []*schema.Column{CaregiverInvitationsColumns[5]},
+				RefColumns: []*schema.Column{PatientsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "caregiver_invitations_accounts_inviter",
+				Columns:    []*schema.Column{CaregiverInvitationsColumns[6]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "caregiver_invitations_accounts_caregiver",
+				Columns:    []*schema.Column{CaregiverInvitationsColumns[7]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "caregiverinvitation_patient_id",
+				Unique:  false,
+				Columns: []*schema.Column{CaregiverInvitationsColumns[5]},
+			},
+		},
+	}
 	// CaregiverLinksColumns holds the columns for the "caregiver_links" table.
 	CaregiverLinksColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -603,6 +693,37 @@ var (
 				Name:    "clientrequest_account_id_client_key",
 				Unique:  true,
 				Columns: []*schema.Column{ClientRequestsColumns[5], ClientRequestsColumns[1]},
+			},
+		},
+	}
+	// ClinicClosuresColumns holds the columns for the "clinic_closures" table.
+	ClinicClosuresColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "day", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "half", Type: field.TypeEnum, Enums: []string{"whole", "morning", "afternoon"}},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"legal", "clinic"}},
+		{Name: "name", Type: field.TypeString, Size: 200},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeInt64},
+	}
+	// ClinicClosuresTable holds the schema information for the "clinic_closures" table.
+	ClinicClosuresTable = &schema.Table{
+		Name:       "clinic_closures",
+		Columns:    ClinicClosuresColumns,
+		PrimaryKey: []*schema.Column{ClinicClosuresColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "clinic_closures_accounts_creator",
+				Columns:    []*schema.Column{ClinicClosuresColumns[6]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "clinicclosure_day_half",
+				Unique:  true,
+				Columns: []*schema.Column{ClinicClosuresColumns[1], ClinicClosuresColumns[2]},
 			},
 		},
 	}
@@ -1992,6 +2113,7 @@ var (
 		{Name: "title", Type: field.TypeString, Size: 200},
 		{Name: "body", Type: field.TypeString, Size: 2147483647},
 		{Name: "read_at", Type: field.TypeTime, Nullable: true},
+		{Name: "emailed_at", Type: field.TypeTime, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "account_id", Type: field.TypeInt64},
 	}
@@ -2003,7 +2125,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "notifications_accounts_account",
-				Columns:    []*schema.Column{NotificationsColumns[6]},
+				Columns:    []*schema.Column{NotificationsColumns[7]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -2012,7 +2134,36 @@ var (
 			{
 				Name:    "notification_account_id_id",
 				Unique:  false,
-				Columns: []*schema.Column{NotificationsColumns[6], NotificationsColumns[0]},
+				Columns: []*schema.Column{NotificationsColumns[7], NotificationsColumns[0]},
+			},
+			{
+				Name:    "notifications_not_emailed",
+				Unique:  false,
+				Columns: []*schema.Column{NotificationsColumns[6]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "(emailed_at IS NULL)",
+				},
+			},
+		},
+	}
+	// OpeningHoursColumns holds the columns for the "opening_hours" table.
+	OpeningHoursColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "weekday", Type: field.TypeInt},
+		{Name: "half", Type: field.TypeEnum, Enums: []string{"morning", "afternoon"}},
+		{Name: "opens_at", Type: field.TypeString, Size: 5},
+		{Name: "closes_at", Type: field.TypeString, Size: 5},
+	}
+	// OpeningHoursTable holds the schema information for the "opening_hours" table.
+	OpeningHoursTable = &schema.Table{
+		Name:       "opening_hours",
+		Columns:    OpeningHoursColumns,
+		PrimaryKey: []*schema.Column{OpeningHoursColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "openinghours_weekday_half",
+				Unique:  true,
+				Columns: []*schema.Column{OpeningHoursColumns[1], OpeningHoursColumns[2]},
 			},
 		},
 	}
@@ -2136,6 +2287,80 @@ var (
 			},
 		},
 	}
+	// PracticeRegistrationsColumns holds the columns for the "practice_registrations" table.
+	PracticeRegistrationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "version_no", Type: field.TypeInt},
+		{Name: "employment", Type: field.TypeEnum, Enums: []string{"permanent", "collaborator"}},
+		{Name: "license_no", Type: field.TypeString, Size: 50},
+		{Name: "scope", Type: field.TypeString, Size: 2147483647},
+		{Name: "practising_since", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "license_expires_on", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "other_workplace", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "hours", Type: field.TypeJSON},
+		{Name: "completed_on", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "account_id", Type: field.TypeInt64},
+		{Name: "created_by", Type: field.TypeInt64},
+	}
+	// PracticeRegistrationsTable holds the schema information for the "practice_registrations" table.
+	PracticeRegistrationsTable = &schema.Table{
+		Name:       "practice_registrations",
+		Columns:    PracticeRegistrationsColumns,
+		PrimaryKey: []*schema.Column{PracticeRegistrationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "practice_registrations_accounts_account",
+				Columns:    []*schema.Column{PracticeRegistrationsColumns[11]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "practice_registrations_accounts_creator",
+				Columns:    []*schema.Column{PracticeRegistrationsColumns[12]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "practiceregistration_account_id_version_no",
+				Unique:  true,
+				Columns: []*schema.Column{PracticeRegistrationsColumns[11], PracticeRegistrationsColumns[1]},
+			},
+		},
+	}
+	// PracticeReportsColumns holds the columns for the "practice_reports" table.
+	PracticeReportsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"joined", "changed", "left"}},
+		{Name: "due_on", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "reported_on", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "reminders_sent", Type: field.TypeInt, Default: 0},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "account_id", Type: field.TypeInt64},
+	}
+	// PracticeReportsTable holds the schema information for the "practice_reports" table.
+	PracticeReportsTable = &schema.Table{
+		Name:       "practice_reports",
+		Columns:    PracticeReportsColumns,
+		PrimaryKey: []*schema.Column{PracticeReportsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "practice_reports_accounts_account",
+				Columns:    []*schema.Column{PracticeReportsColumns[6]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "practicereport_account_id",
+				Unique:  false,
+				Columns: []*schema.Column{PracticeReportsColumns[6]},
+			},
+		},
+	}
 	// ProposalsColumns holds the columns for the "proposals" table.
 	ProposalsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -2234,6 +2459,7 @@ var (
 		{Name: "token_hash", Type: field.TypeString, Unique: true},
 		{Name: "previous_token_hash", Type: field.TypeString, Unique: true, Nullable: true},
 		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "last_active_at", Type: field.TypeTime, Nullable: true},
 		{Name: "revoked_at", Type: field.TypeTime, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
@@ -2247,7 +2473,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "refresh_tokens_accounts_refresh_tokens",
-				Columns:    []*schema.Column{RefreshTokensColumns[7]},
+				Columns:    []*schema.Column{RefreshTokensColumns[8]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -2256,7 +2482,7 @@ var (
 			{
 				Name:    "refreshtoken_account_id_revoked_at",
 				Unique:  false,
-				Columns: []*schema.Column{RefreshTokensColumns[7], RefreshTokensColumns[4]},
+				Columns: []*schema.Column{RefreshTokensColumns[8], RefreshTokensColumns[5]},
 			},
 			{
 				Name:    "refreshtoken_expires_at",
@@ -2596,6 +2822,8 @@ var (
 		{Name: "ends_at", Type: field.TypeTime},
 		{Name: "slot_minutes", Type: field.TypeInt},
 		{Name: "places", Type: field.TypeInt},
+		{Name: "confirmed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "no_conflict_at", Type: field.TypeTime, Nullable: true},
 		{Name: "cancelled_at", Type: field.TypeTime, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "account_id", Type: field.TypeInt64},
@@ -2609,13 +2837,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "shifts_accounts_account",
-				Columns:    []*schema.Column{ShiftsColumns[7]},
+				Columns:    []*schema.Column{ShiftsColumns[9]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "shifts_accounts_creator",
-				Columns:    []*schema.Column{ShiftsColumns[8]},
+				Columns:    []*schema.Column{ShiftsColumns[10]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -2624,7 +2852,7 @@ var (
 			{
 				Name:    "shift_account_id_starts_at",
 				Unique:  false,
-				Columns: []*schema.Column{ShiftsColumns[7], ShiftsColumns[1]},
+				Columns: []*schema.Column{ShiftsColumns[9], ShiftsColumns[1]},
 			},
 			{
 				Name:    "shift_starts_at",
@@ -3253,6 +3481,7 @@ var (
 		{Name: "id", Type: field.TypeInt64, Increment: true},
 		{Name: "purpose", Type: field.TypeString, Size: 64, Default: "email_verification"},
 		{Name: "code_hash", Type: field.TypeString},
+		{Name: "new_email", Type: field.TypeString, Nullable: true},
 		{Name: "attempts", Type: field.TypeInt16, Default: 0},
 		{Name: "expires_at", Type: field.TypeTime},
 		{Name: "consumed_at", Type: field.TypeTime, Nullable: true},
@@ -3267,7 +3496,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "verification_codes_accounts_verification_codes",
-				Columns:    []*schema.Column{VerificationCodesColumns[7]},
+				Columns:    []*schema.Column{VerificationCodesColumns[8]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -3276,7 +3505,12 @@ var (
 			{
 				Name:    "verificationcode_account_id_purpose_consumed_at",
 				Unique:  false,
-				Columns: []*schema.Column{VerificationCodesColumns[7], VerificationCodesColumns[1], VerificationCodesColumns[5]},
+				Columns: []*schema.Column{VerificationCodesColumns[8], VerificationCodesColumns[1], VerificationCodesColumns[6]},
+			},
+			{
+				Name:    "verificationcode_code_hash",
+				Unique:  false,
+				Columns: []*schema.Column{VerificationCodesColumns[2]},
 			},
 		},
 	}
@@ -3392,11 +3626,14 @@ var (
 		AccountRolesTable,
 		AlertsTable,
 		AssignmentsTable,
+		AvailabilitiesTable,
 		BackfillEntriesTable,
 		CallTasksTable,
 		CapacityAssessmentsTable,
+		CaregiverInvitationsTable,
 		CaregiverLinksTable,
 		ClientRequestsTable,
+		ClinicClosuresTable,
 		ClinicSettingsTable,
 		ClinicalFindingsTable,
 		ClinicalRecordsTable,
@@ -3425,10 +3662,13 @@ var (
 		HeadDelegationsTable,
 		IncidentReportsTable,
 		NotificationsTable,
+		OpeningHoursTable,
 		OutagesTable,
 		PatientsTable,
 		PendingLogEntriesTable,
 		PermissionNodesTable,
+		PracticeRegistrationsTable,
+		PracticeReportsTable,
 		ProposalsTable,
 		RefreshTokensTable,
 		RepresentativesTable,
@@ -3471,10 +3711,17 @@ func init() {
 	AssignmentsTable.ForeignKeys[3].RefTable = TherapyOrdersTable
 	AssignmentsTable.ForeignKeys[4].RefTable = AccountsTable
 	AssignmentsTable.ForeignKeys[5].RefTable = AccountsTable
+	AssignmentsTable.ForeignKeys[6].RefTable = AccountsTable
 	AssignmentsTable.Annotation = &entsql.Annotation{}
 	AssignmentsTable.Annotation.Checks = map[string]string{
-		"assignments_one_assignee_rule": "(doctor_id IS NULL) <> (therapist_id IS NULL)",
-		"assignments_skill_rule":        "(therapist_id IS NULL) = (skill IS NULL)",
+		"assignments_change_request_rule": "((change_requested_at IS NULL) = (change_request_reason IS NULL)) AND ((change_requested_at IS NULL) = (change_requested_by IS NULL)) AND ((change_requested_at IS NULL) OR (therapist_id IS NOT NULL))",
+		"assignments_one_assignee_rule":   "(doctor_id IS NULL) <> (therapist_id IS NULL)",
+		"assignments_skill_rule":          "(therapist_id IS NULL) = (skill IS NULL)",
+	}
+	AvailabilitiesTable.ForeignKeys[0].RefTable = AccountsTable
+	AvailabilitiesTable.Annotation = &entsql.Annotation{}
+	AvailabilitiesTable.Annotation.Checks = map[string]string{
+		"availabilities_time_rule": "ends_at > starts_at",
 	}
 	BackfillEntriesTable.ForeignKeys[0].RefTable = OutagesTable
 	BackfillEntriesTable.ForeignKeys[1].RefTable = PatientsTable
@@ -3489,11 +3736,15 @@ func init() {
 	CapacityAssessmentsTable.ForeignKeys[0].RefTable = PatientsTable
 	CapacityAssessmentsTable.ForeignKeys[1].RefTable = AccountsTable
 	CapacityAssessmentsTable.ForeignKeys[2].RefTable = VisitsTable
+	CaregiverInvitationsTable.ForeignKeys[0].RefTable = PatientsTable
+	CaregiverInvitationsTable.ForeignKeys[1].RefTable = AccountsTable
+	CaregiverInvitationsTable.ForeignKeys[2].RefTable = AccountsTable
 	CaregiverLinksTable.ForeignKeys[0].RefTable = PatientsTable
 	CaregiverLinksTable.ForeignKeys[1].RefTable = AccountsTable
 	CaregiverLinksTable.ForeignKeys[2].RefTable = AccountsTable
 	CaregiverLinksTable.ForeignKeys[3].RefTable = AccountsTable
 	ClientRequestsTable.ForeignKeys[0].RefTable = AccountsTable
+	ClinicClosuresTable.ForeignKeys[0].RefTable = AccountsTable
 	ClinicSettingsTable.ForeignKeys[0].RefTable = AccountsTable
 	ClinicalFindingsTable.ForeignKeys[0].RefTable = ClinicalRecordsTable
 	ClinicalRecordsTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
@@ -3620,10 +3871,23 @@ func init() {
 		"incident_reports_prevention_rule": "(prevention IS NULL) = (prevention_recorded_at IS NULL)",
 	}
 	NotificationsTable.ForeignKeys[0].RefTable = AccountsTable
+	OpeningHoursTable.Annotation = &entsql.Annotation{
+		Table: "opening_hours",
+	}
+	OpeningHoursTable.Annotation.Checks = map[string]string{
+		"opening_hours_time_rule": "opens_at < closes_at AND (half = 'morning' AND closes_at <= '12:00' OR half = 'afternoon' AND opens_at >= '12:00')",
+	}
 	OutagesTable.ForeignKeys[0].RefTable = AccountsTable
 	PatientsTable.ForeignKeys[0].RefTable = AccountsTable
 	PatientsTable.ForeignKeys[1].RefTable = AccountsTable
 	PatientsTable.ForeignKeys[2].RefTable = AccountsTable
+	PracticeRegistrationsTable.ForeignKeys[0].RefTable = AccountsTable
+	PracticeRegistrationsTable.ForeignKeys[1].RefTable = AccountsTable
+	PracticeRegistrationsTable.Annotation = &entsql.Annotation{}
+	PracticeRegistrationsTable.Annotation.Checks = map[string]string{
+		"practice_registrations_dates_rule": "license_expires_on >= practising_since",
+	}
+	PracticeReportsTable.ForeignKeys[0].RefTable = AccountsTable
 	ProposalsTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
 	ProposalsTable.ForeignKeys[1].RefTable = AccountsTable
 	ProposalsTable.ForeignKeys[2].RefTable = AccountsTable

@@ -101,7 +101,7 @@ func main() {
 			os.Exit(1)
 		}
 	}
-	if err := api.ScheduleReminders(scheduler, clinic); err != nil {
+	if err := api.ScheduleReminders(cfg, scheduler, clinic); err != nil {
 		slog.Error("failed to schedule the reminders", "err", err)
 		os.Exit(1)
 	}

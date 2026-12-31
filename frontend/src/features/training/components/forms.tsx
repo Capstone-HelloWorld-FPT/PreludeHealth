@@ -114,7 +114,7 @@ export function ReasonDialog({
   )
 }
 
-/** The main doctor explained the roadmap, and whoever decides signed a paper. */
+/** The main doctor explained the roadmap, and whoever decides signed a paper or reads back an emailed code. */
 export function ConsentDialog({
   roadmapId,
   doctorId,
@@ -127,35 +127,49 @@ export function ConsentDialog({
   const id = useId()
   const [clientKey] = useState(() => crypto.randomUUID())
   const [decision, setDecision] = useState<"agreed" | "refused">("agreed")
+  const [method, setMethod] = useState<"paper" | "otp">("paper")
   const [file, setFile] = useState<File | null>(null)
+  const [code, setCode] = useState("")
   const upload = useUploadConsent()
+  const sendCode = useChange({ success: "Đã gửi mã." })
   const save = useChange({
     success: "Đã lưu quyết định.",
     onDone: onClose,
   })
+  const record = (signature: object) =>
+    save.mutate({
+      method: "POST",
+      path: `/api/roadmap-versions/${roadmapId}/treatment-consents`,
+      body: {
+        client_key: clientKey,
+        explained_by_id: doctorId,
+        decision,
+        method,
+        ...signature,
+      },
+    })
+  const isByPaper = method === "paper"
 
   return (
     <FormDialog
       title="Đồng ý điều trị"
-      description="Giải thích lộ trình trước, sau đó đính kèm ảnh hoặc bản quét giấy đã ký."
+      description="Bác sĩ chính giải thích lộ trình trước, sau đó người quyết định ký giấy hoặc đọc lại mã gửi qua email."
       submit="Lưu"
-      error={upload.error ?? save.error}
+      error={
+        isByPaper
+          ? (upload.error ?? save.error)
+          : (sendCode.error ?? save.error)
+      }
       isDisabled={upload.isPending || save.isPending}
       onSubmit={() => {
+        if (!isByPaper) {
+          sendCode.reset()
+          record({ otp: code })
+          return
+        }
         if (!file) return
         upload.mutate(file, {
-          onSuccess: (fileId) =>
-            save.mutate({
-              method: "POST",
-              path: `/api/roadmap-versions/${roadmapId}/treatment-consents`,
-              body: {
-                client_key: clientKey,
-                explained_by_id: doctorId,
-                decision,
-                method: "paper",
-                evidence_file_id: fileId,
-              },
-            }),
+          onSuccess: (fileId) => record({ evidence_file_id: fileId }),
         })
       }}
       onClose={onClose}
@@ -164,22 +178,69 @@ export function ConsentDialog({
         label="Quyết định"
         options={{ agreed: "Đồng ý", refused: "Từ chối" }}
         value={decision}
-        onChange={setDecision}
+        onChange={(next) => {
+          setDecision(next)
+          // A code only signs the decision it was sent for.
+          setCode("")
+        }}
       />
-      <Labelled
-        label="Giấy đã ký"
-        htmlFor={`${id}-file`}
-        hint="PDF, JPEG hoặc PNG, tối đa 10 MB."
-        error="Hãy chọn ảnh hoặc bản quét giấy đã ký."
-      >
-        <Input
-          id={`${id}-file`}
-          required
-          type="file"
-          accept="application/pdf,image/jpeg,image/png"
-          onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-        />
-      </Labelled>
+      <Choice
+        label="Cách ký"
+        options={{ paper: "Giấy đã ký", otp: "Mã qua email" }}
+        value={method}
+        onChange={setMethod}
+      />
+      {isByPaper ? (
+        <Labelled
+          label="Giấy đã ký"
+          htmlFor={`${id}-file`}
+          hint="PDF, JPEG hoặc PNG, tối đa 10 MB."
+          error="Hãy chọn ảnh hoặc bản quét giấy đã ký."
+        >
+          <Input
+            id={`${id}-file`}
+            key="file"
+            required
+            type="file"
+            accept="application/pdf,image/jpeg,image/png"
+            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+          />
+        </Labelled>
+      ) : (
+        <Labelled
+          label="Mã ký"
+          htmlFor={`${id}-code`}
+          hint="Mã gửi đến email của người quyết định và chỉ dùng cho quyết định đang chọn."
+          error="Hãy nhập đủ 6 chữ số của mã."
+        >
+          <div className="flex gap-2">
+            <Input
+              id={`${id}-code`}
+              required
+              inputMode="numeric"
+              autoComplete="off"
+              pattern="[0-9]{6}"
+              value={code}
+              onChange={(event) => setCode(event.target.value.trim())}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              disabled={sendCode.isPending}
+              onClick={() => {
+                save.reset()
+                sendCode.mutate({
+                  method: "POST",
+                  path: `/api/roadmap-versions/${roadmapId}/signing-codes`,
+                  body: { decision },
+                })
+              }}
+            >
+              Gửi mã
+            </Button>
+          </div>
+        </Labelled>
+      )}
     </FormDialog>
   )
 }

@@ -48,7 +48,7 @@ type ConsentInput struct {
 		ExplainedByID  int64      `json:"explained_by_id" doc:"The main doctor"`
 		Decision       string     `json:"decision" enum:"agreed,refused,withdrawn"`
 		Method         string     `json:"method" enum:"paper,tablet,otp"`
-		OTP            string     `json:"otp,omitempty" doc:"The code sent to the signer, for otp"`
+		OTP            string     `json:"otp,omitempty" doc:"The code emailed to the signer by treatment-consents-send-code, for otp"`
 		EvidenceFileID *uuid.UUID `json:"evidence_file_id,omitempty" doc:"The signed paper or signature, for paper and tablet"`
 		Reason         *string    `json:"reason,omitempty" nullable:"true"`
 	}
@@ -136,12 +136,40 @@ func (f *Feature) logAndAnnounceConsent(
 	return f.tellStaff(ctx, db, cs, news)
 }
 
+type SigningCodeInput struct {
+	rest.ID
+	Body struct {
+		Decision string `json:"decision" enum:"agreed,refused,withdrawn" doc:"The code only signs this decision"`
+	}
+}
+
+func (f *Feature) sendSigningCode(ctx context.Context, acc *ent.Account, in *SigningCodeInput) (*struct{}, error) {
+	actor, cs, version, err := f.openVersion(ctx, acc, in.ID.ID, approver,
+		care.Party{Relation: care.Staff, Permission: rbac.TreatmentConsentsRecord})
+	if err != nil {
+		return nil, err
+	}
+	if err := requireApproved(version); err != nil {
+		return nil, err
+	}
+	return nil, f.InTx(ctx, func(db *ent.Client) error {
+		if _, err := f.counterSignerOf(ctx, db, cs.Patient.ID); err != nil {
+			return err
+		}
+		if err := f.Log(ctx, db, actor, cs, "treatment_consent.code_sent", "roadmap_version", version.ID); err != nil {
+			return err
+		}
+		return f.Consents.SendSigningCode(ctx, db, cs.Patient.ID, care.Signing{RoadmapVersionID: version.ID, Decision: in.Body.Decision})
+	})
+}
+
 // checkSignature: somebody present signs on paper or a tablet, which leaves a file; somebody away sends back a code.
 func (f *Feature) checkSignature(ctx context.Context, db *ent.Client, accountID int64, cs *care.Case, in *ConsentInput) error {
 	if in.Body.Method == "otp" {
 		// Nobody checks a file sent along with a code, so none is kept.
 		in.Body.EvidenceFileID = nil
-		isRight, err := f.Consents.UseSigningCode(ctx, db, cs.Patient.ID, in.Body.OTP)
+		isRight, err := f.Consents.UseSigningCode(ctx, db, cs.Patient.ID,
+			care.Signing{RoadmapVersionID: in.ID.ID, Decision: in.Body.Decision}, in.Body.OTP)
 		if err == nil && !isRight {
 			err = rest.Invalid("otp", "Mã xác minh không đúng hoặc đã hết hạn.")
 		}

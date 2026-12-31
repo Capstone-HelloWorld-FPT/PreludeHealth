@@ -22,12 +22,12 @@ func hashOf(code string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-type invitationBody struct {
+type linkInvitationBody struct {
 	Code      string    `json:"code" doc:"Shown only now. Give it to the relative"`
 	ExpiresAt time.Time `json:"expires_at"`
 }
 
-func (f *Feature) invite(ctx context.Context, acc *ent.Account, _ *struct{}) (*rest.Body[invitationBody], error) {
+func (f *Feature) invite(ctx context.Context, acc *ent.Account, _ *struct{}) (*rest.Body[linkInvitationBody], error) {
 	person, err := f.controlled(ctx, acc)
 	if err != nil {
 		return nil, err
@@ -48,7 +48,7 @@ func (f *Feature) invite(ctx context.Context, acc *ent.Account, _ *struct{}) (*r
 	if err != nil {
 		return nil, err
 	}
-	return rest.OK(invitationBody{Code: code, ExpiresAt: expires})
+	return rest.OK(linkInvitationBody{Code: code, ExpiresAt: expires})
 }
 
 type RedeemInput struct {

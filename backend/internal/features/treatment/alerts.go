@@ -18,17 +18,31 @@ import (
 	"preludehealth/backend/internal/platform/settings"
 )
 
-// urgentSymptoms need 113 at once, such as a stroke or a heart attack. Any other symptom needs attention. No AI decides
-// this.
+// urgentSymptoms need 113 at once, such as a stroke or a heart attack: E1 (the first three) to E6. They have no setting,
+// so nobody can lower them. The clinic decides the level of any other symptom. No AI decides this.
 var urgentSymptoms = []string{
 	"face_droop", "weakness", "speech", "chest_or_breath", "faint_or_seizure", "choking", "fracture", "confusion",
 }
 
-func levelOf(symptoms []string) alert.Level {
-	if slices.ContainsFunc(symptoms, func(it string) bool { return slices.Contains(urgentSymptoms, it) }) {
-		return alert.LevelUrgent
+// levelOf is the most serious level among the symptoms.
+func levelOf(ctx context.Context, db *ent.Client, symptoms []string) (alert.Level, error) {
+	highest := alert.LevelNote
+	for _, symptom := range symptoms {
+		if slices.Contains(urgentSymptoms, symptom) {
+			return alert.LevelUrgent, nil
+		}
+		word, err := settings.Word(ctx, db, settings.SignLevelKey(symptom))
+		if err != nil {
+			return "", err
+		}
+		highest = higher(highest, alert.Level(word))
 	}
-	return alert.LevelAttention
+	return highest, nil
+}
+
+func higher(a, b alert.Level) alert.Level {
+	order := []alert.Level{alert.LevelNote, alert.LevelAttention, alert.LevelUrgent}
+	return order[max(slices.Index(order, a), slices.Index(order, b))]
 }
 
 // openAlert is the one that stops every exercise of the episode, or nil.
@@ -45,7 +59,7 @@ type AlertDTO struct {
 	EpisodeID    uuid.UUID       `json:"episode_id"`
 	Patient      care.PatientRef `json:"patient"`
 	Phone        *string         `json:"phone"`
-	Level        string          `json:"level" enum:"urgent,attention"`
+	Level        string          `json:"level" enum:"urgent,attention,note" doc:"A note is only recorded, and stops no exercise"`
 	Symptoms     []string        `json:"symptoms"`
 	Note         *string         `json:"note"`
 	ReportedBy   care.AccountRef `json:"reported_by"`
@@ -114,6 +128,33 @@ func (f *Feature) listAlerts(ctx context.Context, acc *ent.Account, _ *struct{})
 	return rest.OK(alertsBody{out})
 }
 
+// listEpisodeAlerts shows the newest reports about one treatment, also those that were only recorded.
+func (f *Feature) listEpisodeAlerts(ctx context.Context, acc *ent.Account, in *rest.ID) (*rest.Body[episodeAlertsBody], error) {
+	actor, cs, err := f.openEpisode(ctx, acc, in.ID, viewers...)
+	if err != nil {
+		return nil, err
+	}
+	if err := f.LogView(ctx, actor, cs, "treatment_episode", in.ID); err != nil {
+		return nil, err
+	}
+	rows, err := f.DB.Alert.Query().Where(alert.EpisodeIDEQ(in.ID)).Order(ent.Desc(alert.FieldReportedAt)).
+		Limit(maxEpisodeAlerts).WithReporter().All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]AlertDTO, len(rows))
+	for i, row := range rows {
+		out[i] = toAlertDTO(row, cs.Patient)
+	}
+	return rest.OK(episodeAlertsBody{out})
+}
+
+const maxEpisodeAlerts = 20
+
+type episodeAlertsBody struct {
+	Alerts []AlertDTO `json:"alerts" doc:"The newest 20, open or closed"`
+}
+
 type alertBody struct {
 	Alert AlertDTO `json:"alert"`
 }
@@ -130,7 +171,7 @@ type ReportInput struct {
 	rest.ID
 	Body struct {
 		ClientKey uuid.UUID `json:"client_key"`
-		Symptoms  []string  `json:"symptoms" minItems:"1" maxItems:"20" enum:"face_droop,weakness,speech,chest_or_breath,faint_or_seizure,choking,fracture,confusion,fall,pain,other"`
+		Symptoms  []string  `json:"symptoms" minItems:"1" maxItems:"20" enum:"face_droop,weakness,speech,chest_or_breath,faint_or_seizure,choking,fracture,confusion,fall,pain,dizziness,fatigue,other"`
 		Note      string    `json:"note,omitempty" maxLength:"1000"`
 	}
 }
@@ -141,7 +182,7 @@ type alertReport struct {
 	Source   alert.Source
 }
 
-// report stops every exercise at once. Whoever reports again about the same patient adds to the open alert.
+// report stops every exercise at once, unless the clinic only wants such a sign recorded. Whoever reports again about the same patient adds to the open alert.
 func (f *Feature) report(ctx context.Context, acc *ent.Account, in *ReportInput) (*rest.Body[alertBody], error) {
 	actor, cs, err := f.openEpisode(ctx, acc, in.ID.ID,
 		care.Party{Relation: care.Decider}, care.Party{Relation: care.Patient},
@@ -175,28 +216,40 @@ func (f *Feature) report(ctx context.Context, acc *ent.Account, in *ReportInput)
 func (f *Feature) storeAlert(ctx context.Context, db *ent.Client, accountID int64, cs *care.Case, said alertReport) (*ent.Alert, error) {
 	symptoms := slices.Compact(slices.Sorted(slices.Values(said.Symptoms)))
 	note := textOrNil(said.Note)
+	level, err := levelOf(ctx, db, symptoms)
+	if err != nil {
+		return nil, err
+	}
 	open, err := openAlert(ctx, db, cs.Episode.ID)
 	if err != nil {
 		return nil, err
 	}
 	if open == nil {
-		return db.Alert.Create().SetEpisodeID(cs.Episode.ID).SetLevel(levelOf(symptoms)).SetSymptoms(symptoms).SetNillableNote(note).
-			SetReportedBy(accountID).SetReportedAt(f.Now()).SetCreatedAt(f.Now()).SetSource(said.Source).Save(ctx)
+		create := db.Alert.Create().SetEpisodeID(cs.Episode.ID).SetLevel(level).SetSymptoms(symptoms).SetNillableNote(note).
+			SetReportedBy(accountID).SetReportedAt(f.Now()).SetCreatedAt(f.Now()).SetSource(said.Source)
+		if level == alert.LevelNote {
+			create.SetClosedAt(f.Now())
+		}
+		return create.Save(ctx)
 	}
+	level = higher(level, open.Level)
 	symptoms = slices.Compact(slices.Sorted(slices.Values(append(symptoms, open.Symptoms...))))
 	if open.Note != nil && note != nil {
 		*note = *open.Note + "\n" + *note
 	}
-	update := open.Update().SetLevel(levelOf(symptoms)).SetSymptoms(symptoms).SetNillableNote(note).
+	update := open.Update().SetLevel(level).SetSymptoms(symptoms).SetNillableNote(note).
 		SetReportedBy(accountID).SetReportedAt(f.Now()).SetSource(said.Source)
-	if levelOf(symptoms) != open.Level {
+	if level != open.Level {
 		update.ClearEscalatedAt()
 	}
 	return update.Save(ctx)
 }
 
-// tellAboutAlert also tells those who see every roadmap when it is urgent, or when the main doctor isn't here.
+// tellAboutAlert tells nobody about a sign that is only recorded. It also tells those who see every roadmap when it is urgent, or when the main doctor isn't here.
 func (f *Feature) tellAboutAlert(ctx context.Context, db *ent.Client, cs *care.Case, a *ent.Alert) error {
+	if a.Level == alert.LevelNote {
+		return nil
+	}
 	news := care.Notice{Type: "alert.reported", Title: "Người bệnh thấy không ổn", Body: "Một người bệnh báo thấy không ổn. Mở ứng dụng để xem ngay."}
 	if a.Level == alert.LevelUrgent {
 		news.Title = "KHẨN CẤP: người bệnh thấy không ổn"

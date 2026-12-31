@@ -67,7 +67,7 @@ func (f *Feature) missSession(ctx context.Context, acc *ent.Account, in *rest.ID
 		if cs.Episode.HospitalizedAt != nil {
 			return nil
 		}
-		return f.reportRepeatedAbsence(ctx, db, cs, s.ID)
+		return f.reportRepeatedSessions(ctx, db, cs, s.ID, therapysession.StatusMissed)
 	}, reception)
 }
 
@@ -124,7 +124,7 @@ func (f *Feature) markMissed(ctx context.Context, db *ent.Client, cs *care.Case,
 	if err := f.AskToCall(ctx, db, cs.Patient.ID, calltask.KindRebook, about); err != nil {
 		return err
 	}
-	return f.reportRepeatedAbsence(ctx, db, cs, id)
+	return f.reportRepeatedSessions(ctx, db, cs, id, therapysession.StatusMissed)
 }
 
 // requireOver: until the end they may only be late.
@@ -207,7 +207,7 @@ func (f *Feature) StopTreatment(ctx context.Context, db *ent.Client, actor care.
 		if v.StartsAt == nil {
 			continue
 		}
-		if err := f.offerSlot(ctx, db, waitsForVisit, v.DoctorID, *v.StartsAt, cs.Patient.ID); err != nil {
+		if err := f.offerSlot(ctx, db, waitsForVisit, care.Or0(v.ShiftID), v.DoctorID, *v.StartsAt, cs.Patient.ID); err != nil {
 			return err
 		}
 	}

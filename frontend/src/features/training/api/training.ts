@@ -11,6 +11,7 @@ import type {
   StrokeType,
   TherapyOrder,
   Title,
+  UnwellAlert,
 } from "@/features/home"
 import type { EpisodeOrder } from "@/features/patients"
 
@@ -224,6 +225,18 @@ export const trainingQueries = {
             `/api/episodes/${episodeId}/scores`
           )
         ).scores,
+    }),
+  /** The newest reports of feeling unwell, also those that were only recorded. */
+  reports: (episodeId: string) =>
+    queryOptions({
+      retry,
+      queryKey: [...homeKeys.all, "reports", episodeId],
+      queryFn: async () =>
+        (
+          await apiFetch<{ alerts: Array<UnwellAlert> }>(
+            `/api/episodes/${episodeId}/alerts`
+          )
+        ).alerts,
     }),
   assessment: (orderId: string) =>
     queryOptions({

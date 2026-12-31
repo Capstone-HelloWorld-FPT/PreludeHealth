@@ -24,6 +24,9 @@ type Alert func(*sql.Selector)
 // Assignment is the predicate function for assignment builders.
 type Assignment func(*sql.Selector)
 
+// Availability is the predicate function for availability builders.
+type Availability func(*sql.Selector)
+
 // BackfillEntry is the predicate function for backfillentry builders.
 type BackfillEntry func(*sql.Selector)
 
@@ -33,11 +36,17 @@ type CallTask func(*sql.Selector)
 // CapacityAssessment is the predicate function for capacityassessment builders.
 type CapacityAssessment func(*sql.Selector)
 
+// CaregiverInvitation is the predicate function for caregiverinvitation builders.
+type CaregiverInvitation func(*sql.Selector)
+
 // CaregiverLink is the predicate function for caregiverlink builders.
 type CaregiverLink func(*sql.Selector)
 
 // ClientRequest is the predicate function for clientrequest builders.
 type ClientRequest func(*sql.Selector)
+
+// ClinicClosure is the predicate function for clinicclosure builders.
+type ClinicClosure func(*sql.Selector)
 
 // ClinicSetting is the predicate function for clinicsetting builders.
 type ClinicSetting func(*sql.Selector)
@@ -123,6 +132,9 @@ type IncidentReport func(*sql.Selector)
 // Notification is the predicate function for notification builders.
 type Notification func(*sql.Selector)
 
+// OpeningHours is the predicate function for openinghours builders.
+type OpeningHours func(*sql.Selector)
+
 // Outage is the predicate function for outage builders.
 type Outage func(*sql.Selector)
 
@@ -134,6 +146,12 @@ type PendingLogEntry func(*sql.Selector)
 
 // PermissionNode is the predicate function for permissionnode builders.
 type PermissionNode func(*sql.Selector)
+
+// PracticeRegistration is the predicate function for practiceregistration builders.
+type PracticeRegistration func(*sql.Selector)
+
+// PracticeReport is the predicate function for practicereport builders.
+type PracticeReport func(*sql.Selector)
 
 // Proposal is the predicate function for proposal builders.
 type Proposal func(*sql.Selector)

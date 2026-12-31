@@ -8,7 +8,6 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
-	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/doctor"
 	"preludehealth/backend/ent/predicate"
 	"preludehealth/backend/ent/shift"
@@ -71,14 +70,21 @@ func slots(s *ent.Shift, taken map[slotKey]int) []care.Slot {
 	return out
 }
 
-// Hold locks the shift, so two bookings of its last place wait for each other.
+// isInUse leaves out drafts, cancelled shifts, and those of whoever doesn't work here any more. Whatever chooses people
+// or books patients must ask for it.
+func isInUse() predicate.Shift {
+	return shift.And(shift.ConfirmedAtNotNil(), shift.CancelledAtIsNil(), shift.HasAccountWith(care.WorksHere()))
+}
+
+// Hold serializes bookings without blocking the foreign key check when a move saves its old time.
 func (Calendar) Hold(ctx context.Context, db *ent.Client, shiftID uuid.UUID, startsAt time.Time) (care.Slot, error) {
-	s, err := db.Shift.Query().Where(shift.IDEQ(shiftID)).ForUpdate().Only(ctx)
+	s, err := db.Shift.Query().Where(shift.IDEQ(shiftID), isInUse()).
+		ForUpdate(sql.WithLockClause("FOR NO KEY UPDATE")).Only(ctx)
 	if err != nil && !ent.IsNotFound(err) {
 		return care.Slot{}, err
 	}
-	if s == nil || s.CancelledAt != nil {
-		return care.Slot{}, rest.Refuse("shift_not_confirmed", "Ca làm việc này không còn hoạt động.")
+	if s == nil {
+		return care.Slot{}, rest.Refuse("shift_not_confirmed", "Ca làm việc này chưa được chốt hoặc không còn hoạt động.")
 	}
 	isOut, err := care.OutOfService(ctx, db, s.AccountID, startsAt)
 	if err != nil {
@@ -99,15 +105,25 @@ func (Calendar) Hold(ctx context.Context, db *ent.Client, shiftID uuid.UUID, sta
 	return care.Slot{}, rest.Refuse("slot_full", "Khung giờ này đã kín chỗ.")
 }
 
+func workingAt(at time.Time) predicate.Shift {
+	return shift.And(isInUse(), shift.StartsAtLTE(at), shift.EndsAtGT(at))
+}
+
 func (Calendar) IsWorking(ctx context.Context, db *ent.Client, accountID int64, at time.Time) (bool, error) {
-	return db.Shift.Query().Where(
-		shift.AccountIDEQ(accountID), shift.CancelledAtIsNil(), shift.StartsAtLTE(at), shift.EndsAtGT(at),
-	).Exist(ctx)
+	return db.Shift.Query().Where(shift.AccountIDEQ(accountID), workingAt(at)).Exist(ctx)
+}
+
+func (Calendar) HoldCover(ctx context.Context, db *ent.Client, accountID int64, at time.Time) (bool, error) {
+	_, err := db.Shift.Query().Where(shift.AccountIDEQ(accountID), workingAt(at)).ForShare().FirstID(ctx)
+	if ent.IsNotFound(err) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 func (Calendar) HasShiftInWeek(ctx context.Context, db *ent.Client, accountID int64, monday time.Time) (bool, error) {
 	return db.Shift.Query().Where(
-		shift.AccountIDEQ(accountID), shift.CancelledAtIsNil(),
+		shift.AccountIDEQ(accountID), isInUse(),
 		shift.StartsAtGTE(care.StartOf(monday)), shift.StartsAtLT(care.StartOf(monday.AddDate(0, 0, 7))),
 	).Exist(ctx)
 }
@@ -118,7 +134,7 @@ func (Calendar) NextFree(ctx context.Context, db *ent.Client, accountID int64, n
 
 // free returns the slots after now that still have a place, earliest shift first. A limit of 0 returns them all.
 func free(ctx context.Context, db *ent.Client, now time.Time, limit int, which ...predicate.Shift) ([]care.Slot, error) {
-	rows, err := db.Shift.Query().Where(shift.CancelledAtIsNil(), shift.EndsAtGT(now)).Where(which...).
+	rows, err := db.Shift.Query().Where(isInUse(), shift.EndsAtGT(now)).Where(which...).
 		Order(ent.Asc(shift.FieldStartsAt, shift.FieldID)).All(ctx)
 	if err != nil {
 		return nil, err
@@ -172,7 +188,6 @@ func (f *Feature) freeSlots(ctx context.Context, acc *ent.Account, in *FreeSlots
 	day := care.ParseDay(in.Date)
 	which := []predicate.Shift{
 		shift.StartsAtGTE(care.StartOf(day)), shift.StartsAtLT(care.StartOf(day.AddDate(0, 0, 1))),
-		shift.HasAccountWith(account.StatusEQ(account.StatusActive)),
 	}
 	if in.StaffID != 0 {
 		which = append(which, shift.AccountIDEQ(in.StaffID))

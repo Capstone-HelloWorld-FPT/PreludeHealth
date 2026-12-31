@@ -107,7 +107,7 @@ type Definition struct {
 
 var definitions = []Definition{
 	{Node: AccountsView, Module: ModuleAccounts, Label: "Xem tài khoản", Description: "Xem danh sách tài khoản và vai trò."},
-	{Node: AccountsUpdate, Module: ModuleAccounts, Label: "Sửa tài khoản", Description: "Cập nhật thông tin hồ sơ tài khoản."},
+	{Node: AccountsUpdate, Module: ModuleAccounts, Label: "Sửa tài khoản", Description: "Tạo tài khoản nhân viên, sửa họ tên, khóa và mở khóa phần làm việc.", Sensitive: true},
 	{Node: AccountsRolesManage, Module: ModuleAccounts, Label: "Gán vai trò", Description: "Thêm hoặc gỡ vai trò của tài khoản.", Sensitive: true},
 	{Node: AccountsPermissionsManage, Module: ModuleAccounts, Label: "Quản trị quyền tài khoản", Description: "Đặt quyền trực tiếp cho tài khoản.", Sensitive: true},
 	{Node: RolesView, Module: ModuleRoles, Label: "Xem vai trò", Description: "Xem vai trò, quan hệ kế thừa và các quyền."},

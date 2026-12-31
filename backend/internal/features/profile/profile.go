@@ -11,6 +11,7 @@ import (
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/account"
+	"preludehealth/backend/ent/accountrole"
 	"preludehealth/backend/internal/features/auth"
 	"preludehealth/backend/internal/platform/audit"
 	"preludehealth/backend/internal/platform/authn"
@@ -73,6 +74,26 @@ type UpdateInput struct {
 	}
 }
 
+// requireMayRename: the clinic enters the names of its staff, so patients see the name on their papers.
+func (f *Feature) requireMayRename(ctx context.Context, acc *ent.Account, in *UpdateInput) error {
+	isChanged := func(sent *string, now string) bool { return sent != nil && strings.TrimSpace(*sent) != now }
+	middle := ""
+	if acc.MiddleName != nil {
+		middle = *acc.MiddleName
+	}
+	if !isChanged(in.Body.FirstName, acc.FirstName) && !isChanged(in.Body.MiddleName, middle) && !isChanged(in.Body.LastName, acc.LastName) {
+		return nil
+	}
+	hasRole, err := f.DB.AccountRole.Query().Where(accountrole.AccountIDEQ(acc.ID)).Exist(ctx)
+	if err != nil {
+		return huma.Error500InternalServerError("Không cập nhật được hồ sơ. Hãy thử lại.")
+	}
+	if hasRole {
+		return huma.Error409Conflict("Họ tên nhân viên do Quản trị nhập. Hãy nhờ Quản trị sửa giúp bạn.")
+	}
+	return nil
+}
+
 type Response struct {
 	Body struct {
 		Account auth.AccountDTO `json:"account"`
@@ -87,6 +108,10 @@ func (f *Feature) update(ctx context.Context, in *UpdateInput) (*Response, error
 		if dateOfBirth, err = auth.ParseDateOfBirth(*in.Body.DateOfBirth); err != nil {
 			return nil, err
 		}
+	}
+
+	if err := f.requireMayRename(ctx, p.Account, in); err != nil {
+		return nil, err
 	}
 
 	updated, err := db.WithTxValue(ctx, f.DB, func(tx *ent.Tx) (*ent.Account, error) {

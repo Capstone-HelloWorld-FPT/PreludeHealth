@@ -5,6 +5,7 @@ import { Spinner } from "@/components/ui/spinner"
 
 import { useCurrentUser } from "../hooks/use-auth"
 import type { AuthUser } from "../types"
+import { IdleLock } from "./idle-lock"
 
 /** Shows its content to a signed-in user. Anyone else is sent to sign in. */
 export function SignedIn({
@@ -25,5 +26,10 @@ export function SignedIn({
   if (!user) return <Navigate to="/login" />
   if (!user.email_verified_at) return <Navigate to="/verify-email" />
 
-  return children(user)
+  return (
+    <>
+      {children(user)}
+      <IdleLock name={user.full_name} />
+    </>
+  )
 }

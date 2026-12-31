@@ -8,7 +8,6 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
-	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/predicate"
@@ -73,7 +72,7 @@ func (f *Feature) listCandidates(ctx context.Context, acc *ent.Account, in *rest
 func skilledFor(order *ent.TherapyOrder, patient *ent.Patient) predicate.TherapistSkill {
 	return therapistskill.And(
 		therapistskill.SkillEQ(therapistskill.Skill(order.Skill)), therapistskill.TherapistIDNEQ(care.Or0(patient.AccountID)),
-		therapistskill.HasTherapistWith(account.StatusEQ(account.StatusActive)),
+		therapistskill.HasTherapistWith(care.WorksHere()),
 	)
 }
 
@@ -96,7 +95,8 @@ func (f *Feature) availabilityFor(
 
 // candidatesFor returns the therapists with the skill who are available for the order.
 func (f *Feature) candidatesFor(ctx context.Context, db *ent.Client, order *ent.TherapyOrder, patient *ent.Patient) ([]CandidateDTO, error) {
-	skilled, err := db.TherapistSkill.Query().Where(skilledFor(order, patient)).
+	skilled, err := db.TherapistSkill.Query().
+		Where(skilledFor(order, patient), therapistskill.HasTherapistWith(care.RegisteredOn(f.Today()))).
 		Order(ent.Asc(therapistskill.FieldTherapistID)).WithTherapist().All(ctx)
 	if err != nil {
 		return nil, err
@@ -134,6 +134,9 @@ func (f *Feature) requireCandidate(ctx context.Context, db *ent.Client, order *e
 	}
 	if !isSkilled {
 		return rest.Invalid("therapist_id", "Kỹ thuật viên này không thể nhận chỉ định này.")
+	}
+	if err := care.RequireRegistration(ctx, db, therapistID, f.Today()); err != nil {
+		return err
 	}
 	isAvailable, _, _, err := f.availabilityFor(ctx, db, order, therapistID, 1)
 	if err == nil && !isAvailable {
@@ -195,7 +198,73 @@ func (f *Feature) assignTherapist(ctx context.Context, acc *ent.Account, in *Ass
 	if err != nil {
 		return nil, err
 	}
-	return f.showOrder(ctx, in.ID.ID)
+	return f.showOrder(ctx, acc, in.ID.ID)
+}
+
+type TherapistChangeRequestInput struct {
+	rest.ID
+	Body struct {
+		Reason string `json:"reason" minLength:"1" pattern:"\\S"`
+	}
+}
+
+func (f *Feature) requestTherapistChange(ctx context.Context, acc *ent.Account, in *TherapistChangeRequestInput) (*rest.Body[orderBody], error) {
+	actor, cs, _, err := f.openOrder(ctx, acc, in.ID.ID, orderer)
+	if err != nil {
+		return nil, err
+	}
+	err = f.InTx(ctx, func(db *ent.Client) error {
+		if err := cs.Lock(ctx, db); err != nil {
+			return err
+		}
+		if err := cs.RequireActive(); err != nil {
+			return err
+		}
+		who, err := settings.Word(ctx, db, "therapist_assigned_by")
+		if err != nil {
+			return err
+		}
+		if who == "main_doctor" {
+			return rest.Refuse("wrong_state", "Bạn có thể tự đổi kỹ thuật viên, không cần gửi yêu cầu.")
+		}
+		order, err := db.TherapyOrder.Get(ctx, in.ID.ID)
+		if err != nil {
+			return err
+		}
+		if order.Status == therapyorder.StatusWaiting {
+			return rest.Refuse("wrong_state", "Chỉ định này hiện chưa có kỹ thuật viên.")
+		}
+		if order.Status != therapyorder.StatusAssigned {
+			return rest.Refuse("wrong_state", "Chỉ định này đã kết thúc.")
+		}
+		current, err := requireAssigned(ctx, db, order)
+		if err != nil {
+			return err
+		}
+		if current.ChangeRequestReason != nil && *current.ChangeRequestReason == in.Body.Reason {
+			return nil
+		}
+		err = current.Update().
+			SetChangeRequestedAt(f.Now()).
+			SetChangeRequestReason(in.Body.Reason).
+			SetChangeRequestedBy(acc.ID).
+			Exec(ctx)
+		if err != nil {
+			return err
+		}
+		if err := f.Log(ctx, db, actor, cs, "therapist_change.requested", "therapy_order", order.ID); err != nil {
+			return err
+		}
+		return f.TellHolders(ctx, db, care.Notice{
+			Type:  "therapist.change_requested",
+			Title: "Yêu cầu đổi KTV",
+			Body:  "Bác sĩ chính đề nghị đổi KTV phụ trách cho một chỉ định. Mở ứng dụng để xem.",
+		}, rbac.AppointmentsStaffAssign)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return f.showOrder(ctx, acc, in.ID.ID)
 }
 
 type ChangeTherapistInput struct {
@@ -218,7 +287,7 @@ func (f *Feature) changeTherapist(ctx context.Context, acc *ent.Account, in *Cha
 	if err != nil {
 		return nil, err
 	}
-	return f.showOrder(ctx, id)
+	return f.showOrder(ctx, acc, id)
 }
 
 func (f *Feature) replaceTherapist(ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, in *ChangeTherapistInput) error {

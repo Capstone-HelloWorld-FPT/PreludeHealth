@@ -1,13 +1,16 @@
 package api_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
 
+	"preludehealth/backend/ent/accesslog"
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/doctor"
+	"preludehealth/backend/ent/notification"
 	"preludehealth/backend/ent/therapyorder"
 	"preludehealth/backend/ent/visit"
 	"preludehealth/backend/internal/features/staffing"
@@ -118,6 +121,96 @@ func TestTheTherapistChangesInOneStepAfterTheHandover(t *testing.T) {
 	p.check(p.hears(next, "therapist.assigned") == 1 && p.hears(p.account, "therapist.changed") == 2, "somebody wasn't told")
 }
 
+func TestTheMainDoctorAsksForAnotherTherapist(t *testing.T) {
+	p := newApp(t).treat()
+	p.approved(p.technique("Tập ngồi"))
+	desk, otherDoctor := p.person(deskMay...), p.app.doctor()
+	old, next := p.therapist("physical"), p.therapist("physical")
+	p.openSlot(old, 48*hours)
+	p.openSlot(next, 72*hours)
+
+	waiting := p.order("therapy")
+	p.put(p.doctor, orderPath(waiting, "/therapist-change-request"), M{"reason": "Cần chuyên môn sâu hơn"}).refused("wrong_state")
+
+	id := p.order("therapy")
+	p.put(desk, orderPath(id, "/therapist"), M{"therapist_id": old.id}).want(200)
+	// Even with an open assignment for the skill, a waiting order cannot be requested.
+	p.put(p.doctor, orderPath(waiting, "/therapist-change-request"), M{"reason": "Cần chuyên môn sâu hơn"}).refused("wrong_state")
+
+	reqURL := orderPath(id, "/therapist-change-request")
+	p.put(otherDoctor, reqURL, M{"reason": "Đổi"}).want(403)
+	p.put(desk, reqURL, M{"reason": "Đổi"}).want(403)
+	p.put(old, reqURL, M{"reason": "Đổi"}).want(403)
+	p.put(p.doctor, reqURL, M{"reason": ""}).want(422)
+	p.put(p.doctor, reqURL, M{"reason": "   "}).want(422)
+
+	// Main doctor asks: p.put sends the same reason twice and checks no second log or notice.
+	reason := "Cần KTV có kinh nghiệm phục hồi tay liệt"
+	asked := p.put(p.doctor, reqURL, M{"reason": reason}).want(200)
+	asked.is("order.therapist_change_request.reason", reason).is("order.therapist_change_request.requested_by.id", p.doctor.id)
+	p.check(asked.get("order.therapist_change_request.requested_at") != nil, "requested_at is missing")
+	p.check(p.hears(desk, "therapist.change_requested") == 1, "the reception wasn't told once")
+	p.check(p.logged("therapist_change.requested") == 1, "the request wasn't logged once")
+
+	// Neither the notice nor the audit log leaks the patient name or the reason.
+	notice := p.db.Notification.Query().Where(notification.AccountIDEQ(desk.id), notification.TypeEQ("therapist.change_requested")).OnlyX(ctx)
+	text := notice.Title + " " + notice.Body
+	p.check(!strings.Contains(text, "An") && !strings.Contains(text, "Trần") && !strings.Contains(text, reason),
+		"notice leaked patient name or reason")
+	entry := p.db.AccessLog.Query().Where(accesslog.ActionEQ("therapist_change.requested")).OnlyX(ctx)
+	p.check(len(entry.Metadata) == 0 && entry.EntityType != nil && *entry.EntityType == "therapy_order" &&
+		entry.EntityID != nil && *entry.EntityID == id.String(), "audit log entry is wrong")
+
+	// Reception and main doctor see the request; the therapist sees null.
+	p.get(desk, "/api/therapy-orders?episode_id="+p.episode.String()).want(200).
+		is("orders.0.therapist_change_request.reason", reason).
+		is("orders.0.therapist_change_request.requested_by.id", p.doctor.id)
+	p.get(p.doctor, "/api/therapy-orders?episode_id="+p.episode.String()).want(200).
+		is("orders.0.therapist_change_request.reason", reason)
+	p.check(p.get(old, "/api/therapy-orders?episode_id="+p.episode.String()).want(200).
+		get("orders.0.therapist_change_request") == nil, "the therapist saw the change request")
+
+	// Another reason replaces it, logs again, and tells the reception again.
+	updatedReason := "Cần KTV chuyên sâu tập đi"
+	p.put(p.doctor, reqURL, M{"reason": updatedReason}).want(200).
+		is("order.therapist_change_request.reason", updatedReason)
+	p.check(p.hears(desk, "therapist.change_requested") == 2, "the reception wasn't told of the updated reason")
+	p.check(p.logged("therapist_change.requested") == 2, "the updated reason wasn't logged")
+
+	// Assessment endpoint also hides the request from the therapist and shows it to the main doctor.
+	assessment := p.order("assessment")
+	p.put(desk, orderPath(assessment, "/therapist"), M{"therapist_id": old.id}).want(200)
+	p.put(p.doctor, orderPath(assessment, "/therapist-change-request"), M{"reason": "Cần người khác lượng giá"}).want(200)
+	p.get(p.doctor, orderPath(assessment, "/assessment")).want(200).
+		is("assessment.order.therapist_change_request.reason", "Cần người khác lượng giá")
+	p.check(p.get(old, orderPath(assessment, "/assessment")).want(200).
+		get("assessment.order.therapist_change_request") == nil, "the assessing therapist saw the change request")
+
+	// Changing the therapist ends the request on the open assignment while keeping the old assignment's history.
+	p.put(old, orderPath(id, "/handover"), M{"handover_note": "Tập đứng còn yếu"}).want(204)
+	changed := p.post(desk, orderPath(id, "/therapist-changes"), M{
+		"client_key": uuid.New(), "therapist_id": next.id, "reason": "Đổi theo đề nghị bác sĩ",
+	}).want(201).is("order.therapist.id", next.id)
+	p.check(changed.get("order.therapist_change_request") == nil, "the new assignment kept the old request")
+	listed := p.get(desk, "/api/therapy-orders?episode_id="+p.episode.String()+"&status=assigned").want(200)
+	listed.is("orders.0.id", assessment).is("orders.0.therapist_change_request.reason", "Cần người khác lượng giá").
+		is("orders.1.id", id)
+	p.check(listed.get("orders.1.therapist_change_request") == nil, "the list still shows the ended request")
+	ended := p.db.Assignment.Query().Where(
+		assignment.EpisodeIDEQ(p.episode), assignment.TherapistIDEQ(old.id), assignment.IsAssessmentOnlyEQ(false), assignment.EndedAtNotNil(),
+	).OnlyX(ctx)
+	p.check(ended.ChangeRequestReason != nil && *ended.ChangeRequestReason == updatedReason, "the request history was lost")
+
+	// When the main doctor assigns therapists, requesting a change is refused and only the main doctor still sees an open request.
+	p.set("therapist_assigned_by", `"main_doctor"`)
+	p.put(p.doctor, reqURL, M{"reason": "Muốn đổi tiếp"}).refused("wrong_state")
+	afterSwitch := p.get(desk, "/api/therapy-orders?episode_id="+p.episode.String()+"&status=assigned").want(200)
+	afterSwitch.is("orders.0.id", assessment)
+	p.check(afterSwitch.get("orders.0.therapist_change_request") == nil, "the reception saw the request after switching to main_doctor")
+	p.get(p.doctor, "/api/therapy-orders?episode_id="+p.episode.String()+"&status=assigned").want(200).
+		is("orders.0.id", assessment).is("orders.0.therapist_change_request.reason", "Cần người khác lượng giá")
+}
+
 func TestCancellingAnOrderFreesItsSessions(t *testing.T) {
 	p := newApp(t).treat()
 	p.approved(p.technique("Tập ngồi"))
@@ -146,6 +239,7 @@ func TestCancellingAnOrderFreesItsSessions(t *testing.T) {
 
 func TestTheDoctorHearsOnceAboutAnOrderThatWaitsTooLong(t *testing.T) {
 	p := newApp(t).treat()
+	p.clinic.DaysOff = everyDayWorks{}
 	p.order("assessment")
 	remind := func() int {
 		p.noError((&staffing.Feature{Clinic: p.clinic}).RemindWaiting(ctx))

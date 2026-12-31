@@ -26,16 +26,22 @@ type Tx struct {
 	Alert *AlertClient
 	// Assignment is the client for interacting with the Assignment builders.
 	Assignment *AssignmentClient
+	// Availability is the client for interacting with the Availability builders.
+	Availability *AvailabilityClient
 	// BackfillEntry is the client for interacting with the BackfillEntry builders.
 	BackfillEntry *BackfillEntryClient
 	// CallTask is the client for interacting with the CallTask builders.
 	CallTask *CallTaskClient
 	// CapacityAssessment is the client for interacting with the CapacityAssessment builders.
 	CapacityAssessment *CapacityAssessmentClient
+	// CaregiverInvitation is the client for interacting with the CaregiverInvitation builders.
+	CaregiverInvitation *CaregiverInvitationClient
 	// CaregiverLink is the client for interacting with the CaregiverLink builders.
 	CaregiverLink *CaregiverLinkClient
 	// ClientRequest is the client for interacting with the ClientRequest builders.
 	ClientRequest *ClientRequestClient
+	// ClinicClosure is the client for interacting with the ClinicClosure builders.
+	ClinicClosure *ClinicClosureClient
 	// ClinicSetting is the client for interacting with the ClinicSetting builders.
 	ClinicSetting *ClinicSettingClient
 	// ClinicalFinding is the client for interacting with the ClinicalFinding builders.
@@ -92,6 +98,8 @@ type Tx struct {
 	IncidentReport *IncidentReportClient
 	// Notification is the client for interacting with the Notification builders.
 	Notification *NotificationClient
+	// OpeningHours is the client for interacting with the OpeningHours builders.
+	OpeningHours *OpeningHoursClient
 	// Outage is the client for interacting with the Outage builders.
 	Outage *OutageClient
 	// Patient is the client for interacting with the Patient builders.
@@ -100,6 +108,10 @@ type Tx struct {
 	PendingLogEntry *PendingLogEntryClient
 	// PermissionNode is the client for interacting with the PermissionNode builders.
 	PermissionNode *PermissionNodeClient
+	// PracticeRegistration is the client for interacting with the PracticeRegistration builders.
+	PracticeRegistration *PracticeRegistrationClient
+	// PracticeReport is the client for interacting with the PracticeReport builders.
+	PracticeReport *PracticeReportClient
 	// Proposal is the client for interacting with the Proposal builders.
 	Proposal *ProposalClient
 	// RefreshToken is the client for interacting with the RefreshToken builders.
@@ -285,11 +297,14 @@ func (tx *Tx) init() {
 	tx.AccountRole = NewAccountRoleClient(tx.config)
 	tx.Alert = NewAlertClient(tx.config)
 	tx.Assignment = NewAssignmentClient(tx.config)
+	tx.Availability = NewAvailabilityClient(tx.config)
 	tx.BackfillEntry = NewBackfillEntryClient(tx.config)
 	tx.CallTask = NewCallTaskClient(tx.config)
 	tx.CapacityAssessment = NewCapacityAssessmentClient(tx.config)
+	tx.CaregiverInvitation = NewCaregiverInvitationClient(tx.config)
 	tx.CaregiverLink = NewCaregiverLinkClient(tx.config)
 	tx.ClientRequest = NewClientRequestClient(tx.config)
+	tx.ClinicClosure = NewClinicClosureClient(tx.config)
 	tx.ClinicSetting = NewClinicSettingClient(tx.config)
 	tx.ClinicalFinding = NewClinicalFindingClient(tx.config)
 	tx.ClinicalRecord = NewClinicalRecordClient(tx.config)
@@ -318,10 +333,13 @@ func (tx *Tx) init() {
 	tx.HeadDelegation = NewHeadDelegationClient(tx.config)
 	tx.IncidentReport = NewIncidentReportClient(tx.config)
 	tx.Notification = NewNotificationClient(tx.config)
+	tx.OpeningHours = NewOpeningHoursClient(tx.config)
 	tx.Outage = NewOutageClient(tx.config)
 	tx.Patient = NewPatientClient(tx.config)
 	tx.PendingLogEntry = NewPendingLogEntryClient(tx.config)
 	tx.PermissionNode = NewPermissionNodeClient(tx.config)
+	tx.PracticeRegistration = NewPracticeRegistrationClient(tx.config)
+	tx.PracticeReport = NewPracticeReportClient(tx.config)
 	tx.Proposal = NewProposalClient(tx.config)
 	tx.RefreshToken = NewRefreshTokenClient(tx.config)
 	tx.Representative = NewRepresentativeClient(tx.config)

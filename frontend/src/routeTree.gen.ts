@@ -10,16 +10,20 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ActivateRouteImport } from './routes/activate'
 import { Route as ChatRouteImport } from './routes/chat'
 import { Route as ClinicRouteImport } from './routes/clinic'
 import { Route as ComplaintsRouteImport } from './routes/complaints'
+import { Route as ConfirmEmailRouteImport } from './routes/confirm-email'
 import { Route as DataRequestsRouteImport } from './routes/data-requests'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ManagementRouteImport } from './routes/management'
 import { Route as PatientsRouteImport } from './routes/patients'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ShiftsRouteImport } from './routes/shifts'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AssessmentsOrderIdRouteImport } from './routes/assessments.$orderId'
 import { Route as ManagementIndexRouteImport } from './routes/management/index'
@@ -41,6 +45,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ActivateRoute = ActivateRouteImport.update({
+  id: '/activate',
+  path: '/activate',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ChatRoute = ChatRouteImport.update({
   id: '/chat',
   path: '/chat',
@@ -56,9 +65,19 @@ const ComplaintsRoute = ComplaintsRouteImport.update({
   path: '/complaints',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConfirmEmailRoute = ConfirmEmailRouteImport.update({
+  id: '/confirm-email',
+  path: '/confirm-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DataRequestsRoute = DataRequestsRouteImport.update({
   id: '/data-requests',
   path: '/data-requests',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HomeRoute = HomeRouteImport.update({
@@ -89,6 +108,11 @@ const RegisterRoute = RegisterRouteImport.update({
 const ShiftsRoute = ShiftsRouteImport.update({
   id: '/shifts',
   path: '/shifts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerifyEmailRoute = VerifyEmailRouteImport.update({
@@ -174,16 +198,20 @@ const PatientsPatientIdExaminationsExaminationIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/activate': typeof ActivateRoute
   '/chat': typeof ChatRoute
   '/clinic': typeof ClinicRoute
   '/complaints': typeof ComplaintsRoute
+  '/confirm-email': typeof ConfirmEmailRoute
   '/data-requests': typeof DataRequestsRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
   '/management': typeof ManagementRouteWithChildren
   '/patients': typeof PatientsRoute
   '/register': typeof RegisterRoute
   '/shifts': typeof ShiftsRoute
+  '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/assessments/$orderId': typeof AssessmentsOrderIdRoute
   '/management/audit-logs': typeof ManagementAuditLogsRoute
@@ -202,15 +230,19 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/activate': typeof ActivateRoute
   '/chat': typeof ChatRoute
   '/clinic': typeof ClinicRoute
   '/complaints': typeof ComplaintsRoute
+  '/confirm-email': typeof ConfirmEmailRoute
   '/data-requests': typeof DataRequestsRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
   '/patients': typeof PatientsRoute
   '/register': typeof RegisterRoute
   '/shifts': typeof ShiftsRoute
+  '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/assessments/$orderId': typeof AssessmentsOrderIdRoute
   '/management/audit-logs': typeof ManagementAuditLogsRoute
@@ -230,16 +262,20 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/activate': typeof ActivateRoute
   '/chat': typeof ChatRoute
   '/clinic': typeof ClinicRoute
   '/complaints': typeof ComplaintsRoute
+  '/confirm-email': typeof ConfirmEmailRoute
   '/data-requests': typeof DataRequestsRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
   '/management': typeof ManagementRouteWithChildren
   '/patients': typeof PatientsRoute
   '/register': typeof RegisterRoute
   '/shifts': typeof ShiftsRoute
+  '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/assessments/$orderId': typeof AssessmentsOrderIdRoute
   '/management/audit-logs': typeof ManagementAuditLogsRoute
@@ -260,16 +296,20 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/activate'
     | '/chat'
     | '/clinic'
     | '/complaints'
+    | '/confirm-email'
     | '/data-requests'
+    | '/forgot-password'
     | '/home'
     | '/login'
     | '/management'
     | '/patients'
     | '/register'
     | '/shifts'
+    | '/terms'
     | '/verify-email'
     | '/assessments/$orderId'
     | '/management/audit-logs'
@@ -288,15 +328,19 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/activate'
     | '/chat'
     | '/clinic'
     | '/complaints'
+    | '/confirm-email'
     | '/data-requests'
+    | '/forgot-password'
     | '/home'
     | '/login'
     | '/patients'
     | '/register'
     | '/shifts'
+    | '/terms'
     | '/verify-email'
     | '/assessments/$orderId'
     | '/management/audit-logs'
@@ -315,16 +359,20 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/activate'
     | '/chat'
     | '/clinic'
     | '/complaints'
+    | '/confirm-email'
     | '/data-requests'
+    | '/forgot-password'
     | '/home'
     | '/login'
     | '/management'
     | '/patients'
     | '/register'
     | '/shifts'
+    | '/terms'
     | '/verify-email'
     | '/assessments/$orderId'
     | '/management/audit-logs'
@@ -344,16 +392,20 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ActivateRoute: typeof ActivateRoute
   ChatRoute: typeof ChatRoute
   ClinicRoute: typeof ClinicRoute
   ComplaintsRoute: typeof ComplaintsRoute
+  ConfirmEmailRoute: typeof ConfirmEmailRoute
   DataRequestsRoute: typeof DataRequestsRoute
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
   HomeRoute: typeof HomeRoute
   LoginRoute: typeof LoginRoute
   ManagementRoute: typeof ManagementRouteWithChildren
   PatientsRoute: typeof PatientsRoute
   RegisterRoute: typeof RegisterRoute
   ShiftsRoute: typeof ShiftsRoute
+  TermsRoute: typeof TermsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   AssessmentsOrderIdRoute: typeof AssessmentsOrderIdRoute
   PatientsPatientIdRoute: typeof PatientsPatientIdRoute
@@ -369,6 +421,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/activate': {
+      id: '/activate'
+      path: '/activate'
+      fullPath: '/activate'
+      preLoaderRoute: typeof ActivateRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/chat': {
@@ -392,11 +451,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ComplaintsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/confirm-email': {
+      id: '/confirm-email'
+      path: '/confirm-email'
+      fullPath: '/confirm-email'
+      preLoaderRoute: typeof ConfirmEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/data-requests': {
       id: '/data-requests'
       path: '/data-requests'
       fullPath: '/data-requests'
       preLoaderRoute: typeof DataRequestsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/home': {
@@ -439,6 +512,13 @@ declare module '@tanstack/react-router' {
       path: '/shifts'
       fullPath: '/shifts'
       preLoaderRoute: typeof ShiftsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verify-email': {
@@ -580,16 +660,20 @@ const ManagementRouteWithChildren = ManagementRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ActivateRoute: ActivateRoute,
   ChatRoute: ChatRoute,
   ClinicRoute: ClinicRoute,
   ComplaintsRoute: ComplaintsRoute,
+  ConfirmEmailRoute: ConfirmEmailRoute,
   DataRequestsRoute: DataRequestsRoute,
+  ForgotPasswordRoute: ForgotPasswordRoute,
   HomeRoute: HomeRoute,
   LoginRoute: LoginRoute,
   ManagementRoute: ManagementRouteWithChildren,
   PatientsRoute: PatientsRoute,
   RegisterRoute: RegisterRoute,
   ShiftsRoute: ShiftsRoute,
+  TermsRoute: TermsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   AssessmentsOrderIdRoute: AssessmentsOrderIdRoute,
   PatientsPatientIdRoute: PatientsPatientIdRoute,

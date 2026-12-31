@@ -17,6 +17,7 @@ import (
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/representative"
 	"preludehealth/backend/ent/treatmentepisode"
+	"preludehealth/backend/internal/features/auth"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rbac"
 	"preludehealth/backend/internal/platform/rest"
@@ -24,6 +25,7 @@ import (
 
 type Feature struct {
 	*care.Clinic
+	Passwords *auth.PasswordLinks
 }
 
 func (f *Feature) Register(grp *huma.Group) {
@@ -39,6 +41,11 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, tag, "representatives-list", http.MethodGet, "/patients/{id}/representatives", "List who decides, or decided, for the patient", 200, f.listRepresentatives)
 	rest.Add(grp, tag, "representatives-assign", http.MethodPost, "/patients/{id}/representatives", "Assign a representative, in place of the one now", 201, f.assignRepresentative)
 	rest.Add(grp, tag, "representatives-stop", http.MethodPut, "/representatives/{id}/ending", "End the role of a representative", 200, f.stopRepresentative)
+	rest.Add(grp, tag, "patient-password-link-send", http.MethodPost, "/patients/{id}/password-links", "Email the patient a link to set the first password, or a new one", 204, f.sendPatientLink)
+	rest.Add(grp, tag, "representative-password-link-send", http.MethodPost, "/representatives/{id}/password-links", "Email the representative a link to set the first password, or a new one", 204, f.sendRepresentativeLink)
+	rest.Add(grp, tag, "patient-email-change", http.MethodPost, "/patients/{id}/email-changes", "Email a new address the link that makes it the patient's sign-in email", 204, f.changePatientEmail)
+	rest.Add(grp, tag, "representative-email-change", http.MethodPost, "/representatives/{id}/email-changes", "Email a new address the link that makes it the representative's sign-in email", 204, f.changeRepresentativeEmail)
+	rest.Add(grp, tag, "caregiver-invitations-create", http.MethodPost, "/caregiver-invitations", "Make a code with which one relative signs up", 201, f.inviteCaregiver)
 	rest.Add(grp, tag, "episodes-open", http.MethodPost, "/patients/{id}/episodes", "Start treatment with a main doctor", 201, f.openEpisode)
 	rest.Add(grp, tag, "doctors-list", http.MethodGet, "/doctors", "List doctors and how many patients they have", 200, f.listDoctors)
 }
@@ -162,6 +169,9 @@ type DecisionMakerDTO struct {
 
 type PatientDetailDTO struct {
 	PatientDTO
+	IsAwaitingActivation bool    `json:"is_awaiting_activation" doc:"The clinic made their account, and they have set no password yet"`
+	AccountEmail         *string `json:"account_email,omitempty" doc:"What they sign in with. Only for whoever sees every patient"`
+
 	DecisionMaker DecisionMakerDTO     `json:"decision_maker" doc:"Who decides about the treatment now"`
 	Appointments  *AppointmentNotesDTO `json:"appointments,omitempty" doc:"Only for whoever sees every patient"`
 }
@@ -207,7 +217,13 @@ func (f *Feature) addAdministrativeFacts(ctx context.Context, shown *PatientDeta
 		}
 		shown.DecisionMaker.Relationship, shown.DecisionMaker.Phone = named.Relationship, named.Phone
 	}
-	var err error
+	owner, err := f.DB.Patient.Query().Where(patient.IDEQ(shown.ID)).QueryAccount().Only(ctx)
+	if err != nil && !ent.IsNotFound(err) {
+		return err
+	}
+	if owner != nil {
+		shown.AccountEmail = &owner.Email
+	}
 	shown.Appointments, err = f.appointmentsOf(ctx, shown.ID)
 	return err
 }
@@ -237,5 +253,11 @@ func (f *Feature) show(ctx context.Context, id uuid.UUID) (*rest.Body[patientBod
 		}
 		dto.Name = &named.FullName
 	}
-	return rest.OK(patientBody{PatientDetailDTO{PatientDTO: toDTO(p), DecisionMaker: dto}})
+	shown := PatientDetailDTO{PatientDTO: toDTO(p), DecisionMaker: dto}
+	if p.AccountID != nil {
+		if shown.IsAwaitingActivation, err = auth.IsAwaitingActivation(ctx, f.DB, *p.AccountID); err != nil {
+			return nil, err
+		}
+	}
+	return rest.OK(patientBody{shown})
 }

@@ -21,6 +21,8 @@ const user: ManagedUser = {
   status: "active",
   created_at: CREATED_AT,
   is_super_admin: false,
+  is_work_locked: false,
+  is_awaiting_activation: false,
   roles: [],
 }
 

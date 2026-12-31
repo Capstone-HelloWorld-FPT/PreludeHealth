@@ -57,7 +57,7 @@
 ## ADR-13: Phần chưa xây dựng là interface trả 503
 - **Quyết định**: Điều trị gọi các phần chưa có qua `care.Ports`. Bản chạy thật nối phần đã có trong `api.NewClinic`; phần còn lại là `care.Unconnected()`, luôn trả `503`; bản giả lập chỉ có trong test.
 - **Lý do**: Không đoán thay phần an toàn: thiếu phần cần đến thì từ chối, chứ không coi là đạt.
-- **Ngoại lệ (lịch nghỉ)**: `DaysOff` chưa có phần quản lý nhưng bản chạy thật không trả `503`: `api.NewClinic` nối `care.WeeklyDaysOff`, vì trả `503` sẽ chặn việc nhận khiếu nại và mọi việc nhắc, còn đếm không trừ ngày nghỉ thì hạn luật định chỉ có thể sớm hơn. Phần demo (`internal/demo`: lịch nghỉ mẫu, đồng ý từng mục đích, liên kết người nhà, AI gợi ý lộ trình) chỉ bật khi `APP_ENV=local` và `DEMO_PARTS`; server từ chối khởi động nếu đặt `DEMO_PARTS` ở môi trường khác.
+- **Ngoại lệ (lịch nghỉ)**: Phòng khám chưa nhập giờ mở cửa thì `shifts.DaysOff` vẫn đếm (spec 9.5) thay vì từ chối, vì trả `503` sẽ chặn việc nhận khiếu nại và mọi việc nhắc, còn đếm không trừ ngày nghỉ thì hạn luật định chỉ có thể sớm hơn. Phần demo (`internal/demo`: lịch nghỉ mẫu, đồng ý từng mục đích, liên kết người nhà, AI gợi ý lộ trình) chỉ bật khi `APP_ENV=local` và `DEMO_PARTS`; server từ chối khởi động nếu đặt `DEMO_PARTS` ở môi trường khác.
 
 ## ADR-14: Nhắc việc bằng `gocron`, không có hàng đợi
 - **Quyết định**: `api.ScheduleReminders` chạy các việc kiểm tra định kỳ. Mỗi lần nhắc được lưu cùng việc cần nhắc, nên khởi động lại không nhắc hai lần. Thông báo và nhật ký ghi trong cùng transaction với thay đổi.
@@ -73,3 +73,28 @@
 - **Bối cảnh**: Không còn khái niệm một Trưởng khoa cố định (ADR-01), nhưng luật yêu cầu văn bản, điều kiện hành nghề và mốc 90 ngày khi người chịu trách nhiệm chuyên môn vắng.
 - **Quyết định**: Bảng `head_delegations` cho mượn một vai trò; `rbac` đọc bảng này ở mỗi lần kiểm quyền thay vì tạo `account_roles` có `expires_at`. Quyền mượn không dùng để thay đổi quyền của ai (ADR-08). Người thứ hai duyệt yêu cầu của chính trưởng khoa theo ADR-12.
 - **Hệ quả**: Không cần việc nền để bật hay tắt. Mỗi lần kiểm quyền thêm một truy vấn. Vai trò từng được ủy quyền không xóa được, để giữ bằng chứng.
+
+## ADR-17: Gửi ra ngoài ứng dụng bằng email, không dùng SMS
+- **Bối cảnh**: SRS yêu cầu gửi mã ký và thông báo tới điện thoại qua SMS, nhưng chưa có nhà cung cấp SMS (QC-44). Email đã có sẵn cho mã xác minh.
+- **Quyết định**: Nhóm chọn email cho cả mã ký và thông báo; SRS sẽ được sửa theo. Bảng `notifications` là hàng đợi (`emailed_at`), nên email chỉ đi sau khi transaction đã lưu và gửi lại được khi lỗi. Mã ký gửi ngay trong request để nhân viên biết có gửi được không.
+- **Hệ quả**: Người ký phải có tài khoản với email đã xác minh, nếu không thì ký giấy; người không dùng ứng dụng vẫn được gọi điện. Số lần sai của mã được đếm ngoài transaction, vì mã sai làm transaction đó bị hủy. Email đi qua Resend nên chỉ chứa tiêu đề thông báo.
+
+## ADR-18: Khóa nhân viên là tắt quyền, không chặn đăng nhập
+- **Bối cảnh**: Nhân viên nghỉ việc phải mất quyền ngay, nhưng họ có thể cũng là người bệnh hoặc người nhà. ADR-01 đã bỏ việc tách phiên `work`/`personal`, còn trạng thái `suspended` chặn cả đăng nhập.
+- **Quyết định**: Cột `accounts.work_locked_at`, `rbac` đọc ở mỗi lần kiểm quyền. `care.WorksHere` là chỗ duy nhất quyết ai còn được chọn, xếp ca, đặt lịch.
+- **Hệ quả**: Vai trò không bị gỡ nên mở khóa là như cũ. Người khóa không cần đang có các quyền bị khóa (khác ADR-08), vì Quản trị phải khóa được bác sĩ. Người bị khóa vẫn nhận thông báo về người bệnh cũ (không có tên hay kết quả khám) cho tới khi bàn giao xong.
+
+## ADR-19: Đăng ký hành nghề là các phiên bản chỉ thêm
+- **Bối cảnh**: Đổi giờ hoặc phạm vi hành nghề phải báo Sở Y tế, và phòng khám phải chứng minh được mỗi thời điểm đã đăng ký gì.
+- **Quyết định**: Mỗi thay đổi là một dòng mới trong `practice_registrations`; chỉ `completed_on` được ghi sau. Giờ hành nghề là một cột JSON, vì luôn đọc và lưu cùng phiên bản. Hai ngày của giấy phép được chép sang `doctors` trong cùng transaction, để điều kiện ủy quyền (ADR-16) không đổi.
+- **Hệ quả**: Sửa lỗi gõ cũng thành phiên bản mới và phải hoàn tất lại. Bác sĩ đã có trước đây giữ hai ngày cũ cho tới khi được nhập đăng ký. Bản mới chờ hoàn tất không làm mất hiệu lực của bản hoàn tất trước đó, vì nếu không mỗi lần sửa sẽ khiến nhân viên không nhận được việc.
+
+## ADR-20: Tài khoản do phòng khám tạo hoặc có mã mời, không đăng ký tự do
+- **Bối cảnh**: Yêu cầu cũ đăng nhập bằng số điện thoại và SMS, còn code cho bất kỳ ai đăng ký bằng email.
+- **Quyết định**: Giữ đăng nhập bằng email (ADR-17). Lễ tân tạo tài khoản cho người bệnh, Quản trị tạo cho nhân viên; chỉ người nhà tự đăng ký, với mã mời của người bệnh. Quên mật khẩu: người bệnh, người nhà dùng OTP; nhân viên phải nhờ Quản trị gửi đường dẫn, để ai chiếm được hộp thư của nhân viên cũng không tự lấy được tài khoản.
+- **Hệ quả**: Lễ tân gõ sai email thì đường dẫn đến tay người khác, nên giao diện nhắc đọc lại email. Không gửi được email thì không tạo được tài khoản. Trang quên mật khẩu trả lời giống nhau cho mọi email, nên nhân viên chỉ biết qua lời nhắc trên trang.
+
+## ADR-21: Đổi email đăng nhập cần cả email mới và mật khẩu hiện tại
+- **Bối cảnh**: Lễ tân và Quản trị đổi email giúp người khác. Ai đổi được email của người khác sang địa chỉ của mình thì đặt lại được mật khẩu và có luôn các quyền của người đó, kể cả bệnh án mà Quản trị không được đọc (ADR-08).
+- **Quyết định**: Email chỉ đổi khi người mở đường dẫn ở hộp thư mới nhập đúng mật khẩu hiện tại. Email cũ được báo ngay khi có yêu cầu.
+- **Hệ quả**: Gõ sai email hoặc nhân viên lạm quyền đều không chiếm được tài khoản. Đổi lại, người vừa mất hộp thư cũ vừa quên mật khẩu chưa tự lấy lại được tài khoản.

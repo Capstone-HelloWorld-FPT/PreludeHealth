@@ -1,6 +1,9 @@
 package settings
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestEveryPresetIsAValueTheSettingAccepts(t *testing.T) {
 	seen := map[string]bool{}
@@ -26,5 +29,21 @@ func TestEveryPresetIsAValueTheSettingAccepts(t *testing.T) {
 		if problem := d.Problem(preset); problem != "" {
 			t.Errorf("%s: %s", d.Key, problem)
 		}
+	}
+}
+
+func TestNoBloodPressureOrPulseLimitIsEverSuggested(t *testing.T) {
+	count := 0
+	for _, d := range All {
+		if !strings.HasPrefix(d.Key, "training_") {
+			continue
+		}
+		count++
+		if d.Effect != EffectMustSet || d.Preset != nil {
+			t.Errorf("%s: only the clinic may fill it in", d.Key)
+		}
+	}
+	if count != 5 {
+		t.Errorf("found %d limits instead of 5", count)
 	}
 }

@@ -30,6 +30,12 @@ const (
 	FieldIsAssessmentOnly = "is_assessment_only"
 	// FieldHandoverNote holds the string denoting the handover_note field in the database.
 	FieldHandoverNote = "handover_note"
+	// FieldChangeRequestedAt holds the string denoting the change_requested_at field in the database.
+	FieldChangeRequestedAt = "change_requested_at"
+	// FieldChangeRequestReason holds the string denoting the change_request_reason field in the database.
+	FieldChangeRequestReason = "change_request_reason"
+	// FieldChangeRequestedBy holds the string denoting the change_requested_by field in the database.
+	FieldChangeRequestedBy = "change_requested_by"
 	// FieldStartedAt holds the string denoting the started_at field in the database.
 	FieldStartedAt = "started_at"
 	// FieldEndedAt holds the string denoting the ended_at field in the database.
@@ -48,6 +54,8 @@ const (
 	EdgeTherapist = "therapist"
 	// EdgeOrder holds the string denoting the order edge name in mutations.
 	EdgeOrder = "order"
+	// EdgeChangeRequester holds the string denoting the change_requester edge name in mutations.
+	EdgeChangeRequester = "change_requester"
 	// EdgeCreator holds the string denoting the creator edge name in mutations.
 	EdgeCreator = "creator"
 	// EdgeApprover holds the string denoting the approver edge name in mutations.
@@ -82,6 +90,13 @@ const (
 	OrderInverseTable = "therapy_orders"
 	// OrderColumn is the table column denoting the order relation/edge.
 	OrderColumn = "order_id"
+	// ChangeRequesterTable is the table that holds the change_requester relation/edge.
+	ChangeRequesterTable = "assignments"
+	// ChangeRequesterInverseTable is the table name for the Account entity.
+	// It exists in this package in order to avoid circular dependency with the "account" package.
+	ChangeRequesterInverseTable = "accounts"
+	// ChangeRequesterColumn is the table column denoting the change_requester relation/edge.
+	ChangeRequesterColumn = "change_requested_by"
 	// CreatorTable is the table that holds the creator relation/edge.
 	CreatorTable = "assignments"
 	// CreatorInverseTable is the table name for the Account entity.
@@ -108,6 +123,9 @@ var Columns = []string{
 	FieldOrderID,
 	FieldIsAssessmentOnly,
 	FieldHandoverNote,
+	FieldChangeRequestedAt,
+	FieldChangeRequestReason,
+	FieldChangeRequestedBy,
 	FieldStartedAt,
 	FieldEndedAt,
 	FieldEndReason,
@@ -201,6 +219,21 @@ func ByHandoverNote(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldHandoverNote, opts...).ToFunc()
 }
 
+// ByChangeRequestedAt orders the results by the change_requested_at field.
+func ByChangeRequestedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldChangeRequestedAt, opts...).ToFunc()
+}
+
+// ByChangeRequestReason orders the results by the change_request_reason field.
+func ByChangeRequestReason(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldChangeRequestReason, opts...).ToFunc()
+}
+
+// ByChangeRequestedBy orders the results by the change_requested_by field.
+func ByChangeRequestedBy(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldChangeRequestedBy, opts...).ToFunc()
+}
+
 // ByStartedAt orders the results by the started_at field.
 func ByStartedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStartedAt, opts...).ToFunc()
@@ -254,6 +287,13 @@ func ByOrderField(field string, opts ...sql.OrderTermOption) OrderOption {
 	}
 }
 
+// ByChangeRequesterField orders the results by change_requester field.
+func ByChangeRequesterField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newChangeRequesterStep(), sql.OrderByField(field, opts...))
+	}
+}
+
 // ByCreatorField orders the results by creator field.
 func ByCreatorField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -293,6 +333,13 @@ func newOrderStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(OrderInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, false, OrderTable, OrderColumn),
+	)
+}
+func newChangeRequesterStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ChangeRequesterInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, false, ChangeRequesterTable, ChangeRequesterColumn),
 	)
 }
 func newCreatorStep() *sqlgraph.Step {

@@ -8,6 +8,7 @@ import {
 import { useCurrentUser } from "@/features/auth"
 
 import { AvatarEditor } from "./avatar-editor"
+import { PasswordForm } from "./password-form"
 import { ProfileForm } from "./profile-form"
 
 /** Personal details and profile photo, in a wide dialog any signed-in page can open. */
@@ -26,7 +27,7 @@ export function AccountSettingsDialog({
         <DialogHeader className="border-b px-6 py-5 sm:px-8">
           <DialogTitle className="text-lg">Cài đặt</DialogTitle>
           <DialogDescription>
-            Ảnh đại diện và thông tin cá nhân của bạn.
+            Ảnh đại diện, thông tin cá nhân và mật khẩu của bạn.
           </DialogDescription>
         </DialogHeader>
         {user ? (
@@ -37,6 +38,7 @@ export function AccountSettingsDialog({
               user={user}
               onCancel={() => onOpenChange(false)}
             />
+            <PasswordForm />
           </div>
         ) : null}
       </DialogContent>

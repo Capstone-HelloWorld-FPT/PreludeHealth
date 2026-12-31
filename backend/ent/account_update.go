@@ -169,6 +169,46 @@ func (_u *AccountUpdate) SetNillablePassword(v *string) *AccountUpdate {
 	return _u
 }
 
+// SetTermsVersion sets the "terms_version" field.
+func (_u *AccountUpdate) SetTermsVersion(v string) *AccountUpdate {
+	_u.mutation.SetTermsVersion(v)
+	return _u
+}
+
+// SetNillableTermsVersion sets the "terms_version" field if the given value is not nil.
+func (_u *AccountUpdate) SetNillableTermsVersion(v *string) *AccountUpdate {
+	if v != nil {
+		_u.SetTermsVersion(*v)
+	}
+	return _u
+}
+
+// ClearTermsVersion clears the value of the "terms_version" field.
+func (_u *AccountUpdate) ClearTermsVersion() *AccountUpdate {
+	_u.mutation.ClearTermsVersion()
+	return _u
+}
+
+// SetTermsAcceptedAt sets the "terms_accepted_at" field.
+func (_u *AccountUpdate) SetTermsAcceptedAt(v time.Time) *AccountUpdate {
+	_u.mutation.SetTermsAcceptedAt(v)
+	return _u
+}
+
+// SetNillableTermsAcceptedAt sets the "terms_accepted_at" field if the given value is not nil.
+func (_u *AccountUpdate) SetNillableTermsAcceptedAt(v *time.Time) *AccountUpdate {
+	if v != nil {
+		_u.SetTermsAcceptedAt(*v)
+	}
+	return _u
+}
+
+// ClearTermsAcceptedAt clears the value of the "terms_accepted_at" field.
+func (_u *AccountUpdate) ClearTermsAcceptedAt() *AccountUpdate {
+	_u.mutation.ClearTermsAcceptedAt()
+	return _u
+}
+
 // SetAvatarPath sets the "avatar_path" field.
 func (_u *AccountUpdate) SetAvatarPath(v string) *AccountUpdate {
 	_u.mutation.SetAvatarPath(v)
@@ -200,6 +240,26 @@ func (_u *AccountUpdate) SetNillableStatus(v *account.Status) *AccountUpdate {
 	if v != nil {
 		_u.SetStatus(*v)
 	}
+	return _u
+}
+
+// SetWorkLockedAt sets the "work_locked_at" field.
+func (_u *AccountUpdate) SetWorkLockedAt(v time.Time) *AccountUpdate {
+	_u.mutation.SetWorkLockedAt(v)
+	return _u
+}
+
+// SetNillableWorkLockedAt sets the "work_locked_at" field if the given value is not nil.
+func (_u *AccountUpdate) SetNillableWorkLockedAt(v *time.Time) *AccountUpdate {
+	if v != nil {
+		_u.SetWorkLockedAt(*v)
+	}
+	return _u
+}
+
+// ClearWorkLockedAt clears the value of the "work_locked_at" field.
+func (_u *AccountUpdate) ClearWorkLockedAt() *AccountUpdate {
+	_u.mutation.ClearWorkLockedAt()
 	return _u
 }
 
@@ -503,6 +563,11 @@ func (_u *AccountUpdate) check() error {
 			return &ValidationError{Name: "password", err: fmt.Errorf(`ent: validator failed for field "Account.password": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.TermsVersion(); ok {
+		if err := account.TermsVersionValidator(v); err != nil {
+			return &ValidationError{Name: "terms_version", err: fmt.Errorf(`ent: validator failed for field "Account.terms_version": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.AvatarPath(); ok {
 		if err := account.AvatarPathValidator(v); err != nil {
 			return &ValidationError{Name: "avatar_path", err: fmt.Errorf(`ent: validator failed for field "Account.avatar_path": %w`, err)}
@@ -564,6 +629,18 @@ func (_u *AccountUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.Password(); ok {
 		_spec.SetField(account.FieldPassword, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.TermsVersion(); ok {
+		_spec.SetField(account.FieldTermsVersion, field.TypeString, value)
+	}
+	if _u.mutation.TermsVersionCleared() {
+		_spec.ClearField(account.FieldTermsVersion, field.TypeString)
+	}
+	if value, ok := _u.mutation.TermsAcceptedAt(); ok {
+		_spec.SetField(account.FieldTermsAcceptedAt, field.TypeTime, value)
+	}
+	if _u.mutation.TermsAcceptedAtCleared() {
+		_spec.ClearField(account.FieldTermsAcceptedAt, field.TypeTime)
+	}
 	if value, ok := _u.mutation.AvatarPath(); ok {
 		_spec.SetField(account.FieldAvatarPath, field.TypeString, value)
 	}
@@ -572,6 +649,12 @@ func (_u *AccountUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(account.FieldStatus, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.WorkLockedAt(); ok {
+		_spec.SetField(account.FieldWorkLockedAt, field.TypeTime, value)
+	}
+	if _u.mutation.WorkLockedAtCleared() {
+		_spec.ClearField(account.FieldWorkLockedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.FailedLoginCount(); ok {
 		_spec.SetField(account.FieldFailedLoginCount, field.TypeInt16, value)
@@ -969,6 +1052,46 @@ func (_u *AccountUpdateOne) SetNillablePassword(v *string) *AccountUpdateOne {
 	return _u
 }
 
+// SetTermsVersion sets the "terms_version" field.
+func (_u *AccountUpdateOne) SetTermsVersion(v string) *AccountUpdateOne {
+	_u.mutation.SetTermsVersion(v)
+	return _u
+}
+
+// SetNillableTermsVersion sets the "terms_version" field if the given value is not nil.
+func (_u *AccountUpdateOne) SetNillableTermsVersion(v *string) *AccountUpdateOne {
+	if v != nil {
+		_u.SetTermsVersion(*v)
+	}
+	return _u
+}
+
+// ClearTermsVersion clears the value of the "terms_version" field.
+func (_u *AccountUpdateOne) ClearTermsVersion() *AccountUpdateOne {
+	_u.mutation.ClearTermsVersion()
+	return _u
+}
+
+// SetTermsAcceptedAt sets the "terms_accepted_at" field.
+func (_u *AccountUpdateOne) SetTermsAcceptedAt(v time.Time) *AccountUpdateOne {
+	_u.mutation.SetTermsAcceptedAt(v)
+	return _u
+}
+
+// SetNillableTermsAcceptedAt sets the "terms_accepted_at" field if the given value is not nil.
+func (_u *AccountUpdateOne) SetNillableTermsAcceptedAt(v *time.Time) *AccountUpdateOne {
+	if v != nil {
+		_u.SetTermsAcceptedAt(*v)
+	}
+	return _u
+}
+
+// ClearTermsAcceptedAt clears the value of the "terms_accepted_at" field.
+func (_u *AccountUpdateOne) ClearTermsAcceptedAt() *AccountUpdateOne {
+	_u.mutation.ClearTermsAcceptedAt()
+	return _u
+}
+
 // SetAvatarPath sets the "avatar_path" field.
 func (_u *AccountUpdateOne) SetAvatarPath(v string) *AccountUpdateOne {
 	_u.mutation.SetAvatarPath(v)
@@ -1000,6 +1123,26 @@ func (_u *AccountUpdateOne) SetNillableStatus(v *account.Status) *AccountUpdateO
 	if v != nil {
 		_u.SetStatus(*v)
 	}
+	return _u
+}
+
+// SetWorkLockedAt sets the "work_locked_at" field.
+func (_u *AccountUpdateOne) SetWorkLockedAt(v time.Time) *AccountUpdateOne {
+	_u.mutation.SetWorkLockedAt(v)
+	return _u
+}
+
+// SetNillableWorkLockedAt sets the "work_locked_at" field if the given value is not nil.
+func (_u *AccountUpdateOne) SetNillableWorkLockedAt(v *time.Time) *AccountUpdateOne {
+	if v != nil {
+		_u.SetWorkLockedAt(*v)
+	}
+	return _u
+}
+
+// ClearWorkLockedAt clears the value of the "work_locked_at" field.
+func (_u *AccountUpdateOne) ClearWorkLockedAt() *AccountUpdateOne {
+	_u.mutation.ClearWorkLockedAt()
 	return _u
 }
 
@@ -1316,6 +1459,11 @@ func (_u *AccountUpdateOne) check() error {
 			return &ValidationError{Name: "password", err: fmt.Errorf(`ent: validator failed for field "Account.password": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.TermsVersion(); ok {
+		if err := account.TermsVersionValidator(v); err != nil {
+			return &ValidationError{Name: "terms_version", err: fmt.Errorf(`ent: validator failed for field "Account.terms_version": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.AvatarPath(); ok {
 		if err := account.AvatarPathValidator(v); err != nil {
 			return &ValidationError{Name: "avatar_path", err: fmt.Errorf(`ent: validator failed for field "Account.avatar_path": %w`, err)}
@@ -1394,6 +1542,18 @@ func (_u *AccountUpdateOne) sqlSave(ctx context.Context) (_node *Account, err er
 	if value, ok := _u.mutation.Password(); ok {
 		_spec.SetField(account.FieldPassword, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.TermsVersion(); ok {
+		_spec.SetField(account.FieldTermsVersion, field.TypeString, value)
+	}
+	if _u.mutation.TermsVersionCleared() {
+		_spec.ClearField(account.FieldTermsVersion, field.TypeString)
+	}
+	if value, ok := _u.mutation.TermsAcceptedAt(); ok {
+		_spec.SetField(account.FieldTermsAcceptedAt, field.TypeTime, value)
+	}
+	if _u.mutation.TermsAcceptedAtCleared() {
+		_spec.ClearField(account.FieldTermsAcceptedAt, field.TypeTime)
+	}
 	if value, ok := _u.mutation.AvatarPath(); ok {
 		_spec.SetField(account.FieldAvatarPath, field.TypeString, value)
 	}
@@ -1402,6 +1562,12 @@ func (_u *AccountUpdateOne) sqlSave(ctx context.Context) (_node *Account, err er
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(account.FieldStatus, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.WorkLockedAt(); ok {
+		_spec.SetField(account.FieldWorkLockedAt, field.TypeTime, value)
+	}
+	if _u.mutation.WorkLockedAtCleared() {
+		_spec.ClearField(account.FieldWorkLockedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.FailedLoginCount(); ok {
 		_spec.SetField(account.FieldFailedLoginCount, field.TypeInt16, value)

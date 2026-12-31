@@ -52,6 +52,7 @@ export type Representative = {
   kind: RepresentativeKind | null
   paper_kind: PaperKind | null
   full_name: string
+  has_account: boolean
   has_papers: boolean
   ended_at: string | null
 }
@@ -71,6 +72,10 @@ export type Patient = {
   /** Whether they agreed to use the application. */
   uses_app: boolean
   has_account: boolean
+  /** Whether they still have to set the first password. Only in the detail. */
+  is_awaiting_activation?: boolean
+  /** What they sign in with. Only in the detail. */
+  account_email?: string
   decision_maker?: DecisionMaker
   appointments?: {
     next: AppointmentNote | null
