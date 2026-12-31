@@ -28,7 +28,6 @@ type Claims struct {
 type TokenIssuer struct {
 	Secret        string
 	AccessTTL     time.Duration
-	RefreshTTL    time.Duration
 	SecureCookies bool
 }
 

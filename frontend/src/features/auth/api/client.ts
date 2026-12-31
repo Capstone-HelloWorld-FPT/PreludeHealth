@@ -1,3 +1,4 @@
+import { isAway, lock } from "../idle"
 import type { ProblemDetails, Session } from "../types"
 
 export class ApiError extends Error {
@@ -72,12 +73,21 @@ export async function authFetch(
   init: RequestInit = {},
   { authenticated = true }: ApiOptions = {}
 ): Promise<Response> {
-  const send = () => {
+  const send = async () => {
     const headers = new Headers(init.headers)
+    if (isAway()) headers.set("X-Background", "true")
     if (authenticated && accessToken) {
       headers.set("Authorization", `Bearer ${accessToken}`)
     }
-    return fetch(input, { ...init, headers })
+    const response = await fetch(input, { ...init, headers })
+    if (response.status === 403) {
+      const { code } = (await response
+        .clone()
+        .json()
+        .catch(() => ({}))) as ProblemDetails
+      if (code === "session_locked") lock()
+    }
+    return response
   }
 
   if (authenticated && !accessToken) await refreshSession()

@@ -62,5 +62,6 @@ export interface ProfilePayload {
 export interface ProblemDetails {
   title?: string
   detail?: string
+  code?: string
   errors?: Array<{ message?: string; location?: string }>
 }

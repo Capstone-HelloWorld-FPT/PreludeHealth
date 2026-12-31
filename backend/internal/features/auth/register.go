@@ -139,5 +139,5 @@ func (f *Feature) register(ctx context.Context, in *RegisterInput) (*SessionResp
 			slog.ErrorContext(ctx, "verification email failed", "account_id", acc.ID, "err", err)
 		}
 	}
-	return f.issueSession(ctx, acc)
+	return f.issueSession(ctx, acc, true)
 }

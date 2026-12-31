@@ -48,7 +48,7 @@ func newApp(t *testing.T, change ...func(*config.Config)) *app {
 	t.Parallel()
 	client, sqlDB := dbtest.New(t)
 	cfg := config.Config{
-		AppName: "Test", JWTSecret: strings.Repeat("s", 32), JWTAccessTTL: 15 * time.Minute, JWTRefreshTTL: time.Hour,
+		AppName: "Test", JWTSecret: strings.Repeat("s", 32), JWTAccessTTL: 15 * time.Minute,
 		OTPTTL: 5 * time.Minute, SuperAdmins: []string{superAdmin}, S3Endpoint: fakeBucket(t), S3PrivateBucket: "private",
 		WebURL: "https://web.example.test",
 	}

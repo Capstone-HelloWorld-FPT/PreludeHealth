@@ -47839,6 +47839,7 @@ type RefreshTokenMutation struct {
 	token_hash          *string
 	previous_token_hash *string
 	expires_at          *time.Time
+	last_active_at      *time.Time
 	revoked_at          *time.Time
 	created_at          *time.Time
 	updated_at          *time.Time
@@ -48111,6 +48112,55 @@ func (m *RefreshTokenMutation) ResetExpiresAt() {
 	m.expires_at = nil
 }
 
+// SetLastActiveAt sets the "last_active_at" field.
+func (m *RefreshTokenMutation) SetLastActiveAt(t time.Time) {
+	m.last_active_at = &t
+}
+
+// LastActiveAt returns the value of the "last_active_at" field in the mutation.
+func (m *RefreshTokenMutation) LastActiveAt() (r time.Time, exists bool) {
+	v := m.last_active_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastActiveAt returns the old "last_active_at" field's value of the RefreshToken entity.
+// If the RefreshToken object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RefreshTokenMutation) OldLastActiveAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastActiveAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastActiveAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastActiveAt: %w", err)
+	}
+	return oldValue.LastActiveAt, nil
+}
+
+// ClearLastActiveAt clears the value of the "last_active_at" field.
+func (m *RefreshTokenMutation) ClearLastActiveAt() {
+	m.last_active_at = nil
+	m.clearedFields[refreshtoken.FieldLastActiveAt] = struct{}{}
+}
+
+// LastActiveAtCleared returns if the "last_active_at" field was cleared in this mutation.
+func (m *RefreshTokenMutation) LastActiveAtCleared() bool {
+	_, ok := m.clearedFields[refreshtoken.FieldLastActiveAt]
+	return ok
+}
+
+// ResetLastActiveAt resets all changes to the "last_active_at" field.
+func (m *RefreshTokenMutation) ResetLastActiveAt() {
+	m.last_active_at = nil
+	delete(m.clearedFields, refreshtoken.FieldLastActiveAt)
+}
+
 // SetRevokedAt sets the "revoked_at" field.
 func (m *RefreshTokenMutation) SetRevokedAt(t time.Time) {
 	m.revoked_at = &t
@@ -48293,7 +48343,7 @@ func (m *RefreshTokenMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *RefreshTokenMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 8)
 	if m.account != nil {
 		fields = append(fields, refreshtoken.FieldAccountID)
 	}
@@ -48305,6 +48355,9 @@ func (m *RefreshTokenMutation) Fields() []string {
 	}
 	if m.expires_at != nil {
 		fields = append(fields, refreshtoken.FieldExpiresAt)
+	}
+	if m.last_active_at != nil {
+		fields = append(fields, refreshtoken.FieldLastActiveAt)
 	}
 	if m.revoked_at != nil {
 		fields = append(fields, refreshtoken.FieldRevokedAt)
@@ -48331,6 +48384,8 @@ func (m *RefreshTokenMutation) Field(name string) (ent.Value, bool) {
 		return m.PreviousTokenHash()
 	case refreshtoken.FieldExpiresAt:
 		return m.ExpiresAt()
+	case refreshtoken.FieldLastActiveAt:
+		return m.LastActiveAt()
 	case refreshtoken.FieldRevokedAt:
 		return m.RevokedAt()
 	case refreshtoken.FieldCreatedAt:
@@ -48354,6 +48409,8 @@ func (m *RefreshTokenMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldPreviousTokenHash(ctx)
 	case refreshtoken.FieldExpiresAt:
 		return m.OldExpiresAt(ctx)
+	case refreshtoken.FieldLastActiveAt:
+		return m.OldLastActiveAt(ctx)
 	case refreshtoken.FieldRevokedAt:
 		return m.OldRevokedAt(ctx)
 	case refreshtoken.FieldCreatedAt:
@@ -48396,6 +48453,13 @@ func (m *RefreshTokenMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetExpiresAt(v)
+		return nil
+	case refreshtoken.FieldLastActiveAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastActiveAt(v)
 		return nil
 	case refreshtoken.FieldRevokedAt:
 		v, ok := value.(time.Time)
@@ -48454,6 +48518,9 @@ func (m *RefreshTokenMutation) ClearedFields() []string {
 	if m.FieldCleared(refreshtoken.FieldPreviousTokenHash) {
 		fields = append(fields, refreshtoken.FieldPreviousTokenHash)
 	}
+	if m.FieldCleared(refreshtoken.FieldLastActiveAt) {
+		fields = append(fields, refreshtoken.FieldLastActiveAt)
+	}
 	if m.FieldCleared(refreshtoken.FieldRevokedAt) {
 		fields = append(fields, refreshtoken.FieldRevokedAt)
 	}
@@ -48473,6 +48540,9 @@ func (m *RefreshTokenMutation) ClearField(name string) error {
 	switch name {
 	case refreshtoken.FieldPreviousTokenHash:
 		m.ClearPreviousTokenHash()
+		return nil
+	case refreshtoken.FieldLastActiveAt:
+		m.ClearLastActiveAt()
 		return nil
 	case refreshtoken.FieldRevokedAt:
 		m.ClearRevokedAt()
@@ -48496,6 +48566,9 @@ func (m *RefreshTokenMutation) ResetField(name string) error {
 		return nil
 	case refreshtoken.FieldExpiresAt:
 		m.ResetExpiresAt()
+		return nil
+	case refreshtoken.FieldLastActiveAt:
+		m.ResetLastActiveAt()
 		return nil
 	case refreshtoken.FieldRevokedAt:
 		m.ResetRevokedAt()

@@ -139,7 +139,20 @@ func (f *Feature) RegisterAuthed(grp *huma.Group) {
 		Path:        "/auth/me",
 		Summary:     "Get the currently authenticated account",
 		Tags:        []string{"Auth"},
+		Metadata:    map[string]any{authn.WhileLocked: true},
 	}, f.me)
+
+	rest.Add(grp, "Auth", "auth-idle-lock", http.MethodGet, "/auth/idle-lock", "After how long without input the page locks", 200, f.idleLock)
+
+	huma.Register(grp, huma.Operation{
+		OperationID:   "auth-unlock-session",
+		Method:        http.MethodPost,
+		Path:          "/auth/session/unlock",
+		Summary:       "Open a session that locked while idle, with the password",
+		Tags:          []string{"Auth"},
+		DefaultStatus: http.StatusNoContent,
+		Metadata:      map[string]any{authn.WhileLocked: true},
+	}, f.unlock)
 
 	huma.Register(grp, huma.Operation{
 		OperationID:   "studio-authorize",

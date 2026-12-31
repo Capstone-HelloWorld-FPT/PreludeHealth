@@ -34,12 +34,10 @@ type Config struct {
 
 	JWTSecret           string `env:"JWT_SECRET"`
 	JWTAccessTTLMinutes int    `env:"JWT_ACCESS_TTL_MINUTES" envDefault:"15"`
-	JWTRefreshTTLDays   int    `env:"JWT_REFRESH_TTL_DAYS" envDefault:"30"`
 	OTPTTLMinutes       int    `env:"EMAIL_OTP_TTL_MINUTES" envDefault:"5"`
 
-	JWTAccessTTL  time.Duration `env:"-"`
-	JWTRefreshTTL time.Duration `env:"-"`
-	OTPTTL        time.Duration `env:"-"`
+	JWTAccessTTL time.Duration `env:"-"`
+	OTPTTL       time.Duration `env:"-"`
 
 	MailFrom     string `env:"MAIL_FROM_ADDRESS" envDefault:"no-reply@prelude.local"`
 	ResendAPIKey string `env:"RESEND_API_KEY"`
@@ -81,7 +79,6 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 	cfg.JWTAccessTTL = time.Duration(cfg.JWTAccessTTLMinutes) * time.Minute
-	cfg.JWTRefreshTTL = time.Duration(cfg.JWTRefreshTTLDays) * 24 * time.Hour
 	cfg.OTPTTL = time.Duration(cfg.OTPTTLMinutes) * time.Minute
 	if cfg.S3PublicEndpoint == "" {
 		cfg.S3PublicEndpoint = cfg.S3Endpoint

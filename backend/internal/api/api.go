@@ -2,6 +2,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"time"
 
@@ -40,6 +41,7 @@ import (
 	"preludehealth/backend/internal/platform/mailer"
 	"preludehealth/backend/internal/platform/ratelimit"
 	"preludehealth/backend/internal/platform/rbac"
+	"preludehealth/backend/internal/platform/settings"
 	"preludehealth/backend/internal/platform/storage"
 )
 
@@ -61,11 +63,12 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 	tokens := &authn.TokenIssuer{
 		Secret:        cfg.JWTSecret,
 		AccessTTL:     cfg.JWTAccessTTL,
-		RefreshTTL:    cfg.JWTRefreshTTL,
 		SecureCookies: cfg.IsProduction(),
 	}
-	authenticator := &authn.Authenticator{DB: client, Tokens: tokens}
 	checker := clinic.Checker
+	authenticator := &authn.Authenticator{DB: client, Tokens: tokens, Checker: checker, IdleMinutes: func(ctx context.Context) (int, error) {
+		return settings.Number(ctx, client, "staff_idle_minutes")
+	}}
 	s3 := PrivateBucket(cfg)
 	imgproxy := &storage.Imgproxy{
 		URL:    cfg.ImgproxyURL,
