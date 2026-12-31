@@ -307,8 +307,9 @@ export const createStaff = (payload: StaffPayload) =>
 export const renameUser = (userId: number, payload: StaffName) =>
   apiFetch(`/api/accounts/${userId}`, json("PATCH", payload))
 
-export const resendActivation = (userId: number) =>
-  apiFetch<void>(`/api/accounts/${userId}/activation-emails`, json("POST"))
+/** The first password's link while they await activation, or else one for a new password. */
+export const sendPasswordLink = (userId: number) =>
+  apiFetch<void>(`/api/accounts/${userId}/password-links`, json("POST"))
 
 export const setWorkLock = (userId: number, isLocked: boolean) =>
   apiFetch<void>(

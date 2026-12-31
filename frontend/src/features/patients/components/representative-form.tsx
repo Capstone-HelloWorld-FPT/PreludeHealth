@@ -99,6 +99,7 @@ function Fields({
 
   const upload = useUploadPapers()
   const save = useChange({ success: "Đã lưu người đại diện.", onDone })
+  const sendLink = useChange({ success: "Đã gửi email đặt mật khẩu." })
   const stop = useChange({ success: "Đã kết thúc vai trò.", onDone })
   const isPending = upload.isPending || save.isPending || stop.isPending
 
@@ -208,6 +209,25 @@ function Fields({
           {current.full_name} vẫn là người đại diện cho đến khi lưu xong người
           mới.
         </GroupNote>
+      )}
+      {current?.has_account && (
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={sendLink.isPending}
+            onClick={() =>
+              sendLink.mutate({
+                method: "POST",
+                path: `/api/representatives/${current.id}/password-links`,
+              })
+            }
+          >
+            Gửi email đặt mật khẩu cho {current.full_name}
+          </Button>
+          <FormError error={sendLink.error} />
+        </>
       )}
       {current?.has_papers && (
         <div className="flex flex-wrap gap-2">
@@ -331,6 +351,7 @@ function Fields({
           label="Email tài khoản (không bắt buộc)"
           htmlFor={`${id}-account_email`}
           error="Hãy nhập đúng địa chỉ email, hoặc để trống."
+          hint="Email chưa có tài khoản sẽ nhận đường dẫn kích hoạt."
         >
           <Input {...field("account_email")} type="email" maxLength={255} />
         </Labelled>

@@ -64,6 +64,8 @@ var (
 		{Name: "email", Type: field.TypeString, Unique: true, Size: 255},
 		{Name: "email_verified_at", Type: field.TypeTime, Nullable: true},
 		{Name: "password", Type: field.TypeString},
+		{Name: "terms_version", Type: field.TypeString, Nullable: true, Size: 20},
+		{Name: "terms_accepted_at", Type: field.TypeTime, Nullable: true},
 		{Name: "avatar_path", Type: field.TypeString, Nullable: true, Size: 512},
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "suspended"}, Default: "active"},
 		{Name: "work_locked_at", Type: field.TypeTime, Nullable: true},
@@ -81,7 +83,7 @@ var (
 			{
 				Name:    "account_status",
 				Unique:  false,
-				Columns: []*schema.Column{AccountsColumns[10]},
+				Columns: []*schema.Column{AccountsColumns[12]},
 			},
 		},
 	}
@@ -404,6 +406,50 @@ var (
 				Name:    "capacityassessment_patient_id_assessed_at",
 				Unique:  false,
 				Columns: []*schema.Column{CapacityAssessmentsColumns[4], CapacityAssessmentsColumns[3]},
+			},
+		},
+	}
+	// CaregiverInvitationsColumns holds the columns for the "caregiver_invitations" table.
+	CaregiverInvitationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "code_hash", Type: field.TypeString, Unique: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "used_at", Type: field.TypeTime, Nullable: true},
+		{Name: "patient_id", Type: field.TypeUUID},
+		{Name: "invited_by", Type: field.TypeInt64},
+		{Name: "used_by", Type: field.TypeInt64, Nullable: true},
+	}
+	// CaregiverInvitationsTable holds the schema information for the "caregiver_invitations" table.
+	CaregiverInvitationsTable = &schema.Table{
+		Name:       "caregiver_invitations",
+		Columns:    CaregiverInvitationsColumns,
+		PrimaryKey: []*schema.Column{CaregiverInvitationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "caregiver_invitations_patients_patient",
+				Columns:    []*schema.Column{CaregiverInvitationsColumns[5]},
+				RefColumns: []*schema.Column{PatientsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "caregiver_invitations_accounts_inviter",
+				Columns:    []*schema.Column{CaregiverInvitationsColumns[6]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "caregiver_invitations_accounts_caregiver",
+				Columns:    []*schema.Column{CaregiverInvitationsColumns[7]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "caregiverinvitation_patient_id",
+				Unique:  false,
+				Columns: []*schema.Column{CaregiverInvitationsColumns[5]},
 			},
 		},
 	}
@@ -3015,6 +3061,7 @@ var (
 		AssignmentsTable,
 		CallTasksTable,
 		CapacityAssessmentsTable,
+		CaregiverInvitationsTable,
 		ClientRequestsTable,
 		ClinicSettingsTable,
 		ClinicalFindingsTable,
@@ -3095,6 +3142,9 @@ func init() {
 	CapacityAssessmentsTable.ForeignKeys[0].RefTable = PatientsTable
 	CapacityAssessmentsTable.ForeignKeys[1].RefTable = AccountsTable
 	CapacityAssessmentsTable.ForeignKeys[2].RefTable = VisitsTable
+	CaregiverInvitationsTable.ForeignKeys[0].RefTable = PatientsTable
+	CaregiverInvitationsTable.ForeignKeys[1].RefTable = AccountsTable
+	CaregiverInvitationsTable.ForeignKeys[2].RefTable = AccountsTable
 	ClientRequestsTable.ForeignKeys[0].RefTable = AccountsTable
 	ClinicSettingsTable.ForeignKeys[0].RefTable = AccountsTable
 	ClinicalFindingsTable.ForeignKeys[0].RefTable = ClinicalRecordsTable

@@ -27,8 +27,10 @@ function statusOf(patient: Patient) {
   return "Chưa có bác sĩ chính"
 }
 
-function appUseOf({ uses_app: usesApp, has_account: hasAccount }: Patient) {
+function appUseOf(patient: Patient) {
+  const { uses_app: usesApp, has_account: hasAccount } = patient
   if (!usesApp) return "Không dùng"
+  if (patient.is_awaiting_activation) return "Chờ người bệnh kích hoạt"
   return hasAccount ? "Đang dùng" : "Đã đồng ý, chưa có tài khoản"
 }
 
@@ -98,7 +100,7 @@ export function PatientFacts({
       {decider?.is_capacity_pending && (
         <Fact label="Khả năng tự quyết">Đang chờ bác sĩ đánh giá</Fact>
       )}
-      <Fact label="Dùng ứng dụng">{appUseOf(patient)}</Fact>
+      <Fact label="Dùng ứng dụng">{appUseOf(detail ?? patient)}</Fact>
     </dl>
   )
 }

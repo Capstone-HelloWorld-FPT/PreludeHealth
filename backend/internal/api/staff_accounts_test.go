@@ -12,6 +12,7 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 
 	"preludehealth/backend/internal/features/accounts"
+	"preludehealth/backend/internal/features/auth"
 	"preludehealth/backend/internal/features/shifts"
 	"preludehealth/backend/internal/platform/authn"
 	"preludehealth/backend/internal/platform/ratelimit"
@@ -26,7 +27,9 @@ func invitingBy(a *app) (*inbox, func()) {
 	grp := huma.NewGroup(humaAPI, "/api")
 	grp.UseMiddleware((&authn.Authenticator{DB: a.db, Tokens: tokens}).Middleware(humaAPI))
 	feature := &accounts.Feature{
-		DB: a.db, Checker: a.clinic.Checker, Limiter: ratelimit.New(), Mailer: mail.mailer(), Clinic: a.clinic, WebURL: "https://web.example.test/",
+		DB: a.db, Checker: a.clinic.Checker, Clinic: a.clinic, Passwords: &auth.PasswordLinks{
+			DB: a.db, Limiter: ratelimit.New(), Mailer: mail.mailer(), WebURL: "https://web.example.test/",
+		},
 	}
 	feature.Register(grp)
 	a.handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -36,7 +39,7 @@ func invitingBy(a *app) (*inbox, func()) {
 		}
 		whole.ServeHTTP(w, r)
 	})
-	return mail, func() { feature.Limiter = ratelimit.New() }
+	return mail, func() { feature.Passwords.Limiter = ratelimit.New() }
 }
 
 var activationLink = regexp.MustCompile(`https://web\.example\.test/activate#(\S+)`)
@@ -63,7 +66,7 @@ func TestANewStaffMemberSetsTheirPasswordThroughTheNewestLinkOnce(t *testing.T) 
 	a.send("POST", "/api/accounts", admin, body).want(422)
 	first := mail.lastToken()
 
-	resend := fmt.Sprintf("/api/accounts/%v/activation-emails", made.get("account.id"))
+	resend := fmt.Sprintf("/api/accounts/%v/password-links", made.get("account.id"))
 	a.send("POST", resend, admin, nil).want(204)
 	a.send("POST", resend, admin, nil).want(429)
 	forgetLimits()
@@ -78,11 +81,6 @@ func TestANewStaffMemberSetsTheirPasswordThroughTheNewestLinkOnce(t *testing.T) 
 	activate(newest).want(409)
 	a.send("POST", "/api/auth/session", "", login).want(200)
 
-	// Nobody resets the password of an account in use this way.
-	a.send("POST", resend, admin, nil).want(409)
-	if len(mail.sent) != 2 {
-		t.Errorf("%d emails", len(mail.sent))
-	}
 }
 
 func TestAnOldActivationLinkDoesNothing(t *testing.T) {

@@ -20,6 +20,7 @@ import { ApiError } from "../api/client"
 import { nextPage } from "../next-page"
 import { biologicalSexOptions, today } from "../profile-fields"
 import type { BiologicalSex } from "../types"
+import { AcceptTerms } from "./accept-terms"
 import { AuthShell } from "./auth-shell"
 import { FieldError } from "./field-error"
 
@@ -41,6 +42,11 @@ const registerSchema = z
       .min(8, "Mật khẩu phải có ít nhất 8 ký tự.")
       .max(128, "Mật khẩu tối đa 128 ký tự."),
     password_confirmation: z.string().min(1, "Bạn chưa xác nhận mật khẩu."),
+    // The API says whether a code is needed and right.
+    invitation_code: z.string(),
+    accepts_terms: z
+      .boolean()
+      .refine(Boolean, "Hãy đọc và đồng ý điều khoản sử dụng."),
   })
   .refine((data) => data.password === data.password_confirmation, {
     message: "Mật khẩu xác nhận không khớp.",
@@ -87,6 +93,8 @@ export function RegisterPage() {
       email: "",
       password: "",
       password_confirmation: "",
+      invitation_code: "",
+      accepts_terms: false,
     },
     validators: {
       onSubmit: registerSchema,
@@ -102,16 +110,19 @@ export function RegisterPage() {
         date_of_birth: value.date_of_birth,
         email: value.email.trim(),
         password: value.password,
+        invitation_code: value.invitation_code.trim(),
+        accepts_terms: value.accepts_terms,
       })
     },
   })
 
   return (
     <AuthShell
-      title="Tạo tài khoản"
+      title="Tạo tài khoản người nhà"
       description={
         <>
-          Đã có tài khoản? <Link to="/login">Đăng nhập</Link>
+          Bạn cần mã mời của người bệnh. Người bệnh nhận tài khoản từ phòng
+          khám. Đã có tài khoản? <Link to="/login">Đăng nhập</Link>
         </>
       }
     >
@@ -132,6 +143,28 @@ export function RegisterPage() {
               {formError}
             </p>
           ) : null}
+
+          <form.Field name="invitation_code">
+            {(field) => (
+              <Field>
+                <FieldLabel htmlFor={field.name}>Mã mời</FieldLabel>
+                <Input
+                  id={field.name}
+                  name={field.name}
+                  autoComplete="off"
+                  maxLength={40}
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  aria-invalid={Boolean(fieldErrors.invitation_code)}
+                />
+                <FieldError
+                  errors={field.state.meta.errors}
+                  serverError={fieldErrors.invitation_code}
+                />
+              </Field>
+            )}
+          </form.Field>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <form.Field name="first_name">
@@ -348,6 +381,21 @@ export function RegisterPage() {
                 <FieldError
                   errors={field.state.meta.errors}
                   serverError={fieldErrors.password_confirmation}
+                />
+              </Field>
+            )}
+          </form.Field>
+
+          <form.Field name="accepts_terms">
+            {(field) => (
+              <Field>
+                <AcceptTerms
+                  checked={field.state.value}
+                  onChange={field.handleChange}
+                />
+                <FieldError
+                  errors={field.state.meta.errors}
+                  serverError={fieldErrors.accepts_terms}
                 />
               </Field>
             )}

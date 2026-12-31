@@ -10,6 +10,7 @@ import (
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/capacityassessment"
+	"preludehealth/backend/ent/caregiverinvitation"
 	"preludehealth/backend/ent/clientrequest"
 	"preludehealth/backend/ent/clinicalfinding"
 	"preludehealth/backend/ent/clinicalrecord"
@@ -183,20 +184,24 @@ func init() {
 	accountDescPassword := accountFields[8].Descriptor()
 	// account.PasswordValidator is a validator for the "password" field. It is called by the builders before save.
 	account.PasswordValidator = accountDescPassword.Validators[0].(func(string) error)
+	// accountDescTermsVersion is the schema descriptor for terms_version field.
+	accountDescTermsVersion := accountFields[9].Descriptor()
+	// account.TermsVersionValidator is a validator for the "terms_version" field. It is called by the builders before save.
+	account.TermsVersionValidator = accountDescTermsVersion.Validators[0].(func(string) error)
 	// accountDescAvatarPath is the schema descriptor for avatar_path field.
-	accountDescAvatarPath := accountFields[9].Descriptor()
+	accountDescAvatarPath := accountFields[11].Descriptor()
 	// account.AvatarPathValidator is a validator for the "avatar_path" field. It is called by the builders before save.
 	account.AvatarPathValidator = accountDescAvatarPath.Validators[0].(func(string) error)
 	// accountDescFailedLoginCount is the schema descriptor for failed_login_count field.
-	accountDescFailedLoginCount := accountFields[12].Descriptor()
+	accountDescFailedLoginCount := accountFields[14].Descriptor()
 	// account.DefaultFailedLoginCount holds the default value on creation for the failed_login_count field.
 	account.DefaultFailedLoginCount = accountDescFailedLoginCount.Default.(int16)
 	// accountDescCreatedAt is the schema descriptor for created_at field.
-	accountDescCreatedAt := accountFields[14].Descriptor()
+	accountDescCreatedAt := accountFields[16].Descriptor()
 	// account.DefaultCreatedAt holds the default value on creation for the created_at field.
 	account.DefaultCreatedAt = accountDescCreatedAt.Default.(func() time.Time)
 	// accountDescUpdatedAt is the schema descriptor for updated_at field.
-	accountDescUpdatedAt := accountFields[15].Descriptor()
+	accountDescUpdatedAt := accountFields[17].Descriptor()
 	// account.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	account.DefaultUpdatedAt = accountDescUpdatedAt.Default.(func() time.Time)
 	// account.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
@@ -273,6 +278,20 @@ func init() {
 	capacityassessmentDescID := capacityassessmentFields[0].Descriptor()
 	// capacityassessment.DefaultID holds the default value on creation for the id field.
 	capacityassessment.DefaultID = capacityassessmentDescID.Default.(func() uuid.UUID)
+	caregiverinvitationFields := schema.CaregiverInvitation{}.Fields()
+	_ = caregiverinvitationFields
+	// caregiverinvitationDescCodeHash is the schema descriptor for code_hash field.
+	caregiverinvitationDescCodeHash := caregiverinvitationFields[2].Descriptor()
+	// caregiverinvitation.CodeHashValidator is a validator for the "code_hash" field. It is called by the builders before save.
+	caregiverinvitation.CodeHashValidator = caregiverinvitationDescCodeHash.Validators[0].(func(string) error)
+	// caregiverinvitationDescCreatedAt is the schema descriptor for created_at field.
+	caregiverinvitationDescCreatedAt := caregiverinvitationFields[4].Descriptor()
+	// caregiverinvitation.DefaultCreatedAt holds the default value on creation for the created_at field.
+	caregiverinvitation.DefaultCreatedAt = caregiverinvitationDescCreatedAt.Default.(func() time.Time)
+	// caregiverinvitationDescID is the schema descriptor for id field.
+	caregiverinvitationDescID := caregiverinvitationFields[0].Descriptor()
+	// caregiverinvitation.DefaultID holds the default value on creation for the id field.
+	caregiverinvitation.DefaultID = caregiverinvitationDescID.Default.(func() uuid.UUID)
 	clientrequestFields := schema.ClientRequest{}.Fields()
 	_ = clientrequestFields
 	// clientrequestDescAction is the schema descriptor for action field.

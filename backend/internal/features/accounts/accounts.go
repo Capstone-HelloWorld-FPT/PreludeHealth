@@ -15,19 +15,15 @@ import (
 	"preludehealth/backend/internal/features/roles"
 	"preludehealth/backend/internal/platform/authn"
 	"preludehealth/backend/internal/platform/care"
-	"preludehealth/backend/internal/platform/mailer"
-	"preludehealth/backend/internal/platform/ratelimit"
 	"preludehealth/backend/internal/platform/rbac"
 	"preludehealth/backend/internal/platform/rest"
 )
 
 type Feature struct {
-	DB      *ent.Client
-	Checker *rbac.Checker
-	Limiter *ratelimit.Limiter
-	Mailer  *mailer.Sender
-	WebURL  string
-	Clinic  *care.Clinic
+	DB        *ent.Client
+	Checker   *rbac.Checker
+	Passwords *auth.PasswordLinks
+	Clinic    *care.Clinic
 }
 
 func (f *Feature) Register(grp *huma.Group) {
@@ -86,7 +82,7 @@ func (f *Feature) Register(grp *huma.Group) {
 	const tag = "Accounts"
 	rest.Add(grp, tag, "accounts-store", http.MethodPost, "/accounts", "Create a staff member's account and email them a link to set its password", 201, f.create)
 	rest.Add(grp, tag, "accounts-rename", http.MethodPatch, "/accounts/{account}", "Correct the name of an account", 200, f.rename)
-	rest.Add(grp, tag, "account-activation-send", http.MethodPost, "/accounts/{account}/activation-emails", "Email a new activation link", 204, f.resendActivation)
+	rest.Add(grp, tag, "account-password-link-send", http.MethodPost, "/accounts/{account}/password-links", "Email the owner a link to set the first password, or a new one", 204, f.sendPasswordLink)
 	rest.Add(grp, tag, "account-work-lock", http.MethodPut, "/accounts/{account}/work-lock", "Take away everything an account may do as staff", 204, f.lockWork)
 	rest.Add(grp, tag, "account-work-unlock", http.MethodDelete, "/accounts/{account}/work-lock", "Give an account its staff permissions back", 204, f.unlockWork)
 }
@@ -135,7 +131,7 @@ func activeMemberships(a *ent.Account) []MembershipDTO {
 
 func withDetails(q *ent.AccountQuery) *ent.AccountQuery {
 	return q.WithAccountRoles(func(q *ent.AccountRoleQuery) { q.WithRole().Order(ent.Asc(accountrole.FieldID)) }).
-		WithVerificationCodes(func(q *ent.VerificationCodeQuery) { q.Where(isUnusedActivation) })
+		WithVerificationCodes(func(q *ent.VerificationCodeQuery) { q.Where(auth.IsUnusedActivation) })
 }
 
 type ListResponse struct {

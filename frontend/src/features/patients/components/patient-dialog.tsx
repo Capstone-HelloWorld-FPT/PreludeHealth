@@ -73,6 +73,7 @@ export function PatientDialog({
   const flag = useChange({
     success: "Đã nhờ bác sĩ đánh giá khả năng tự quyết.",
   })
+  const sendLink = useChange({ success: "Đã gửi email đặt mật khẩu." })
   const goOn = useChange({
     success: "Đợt điều trị tiếp tục.",
     onDone: onClose,
@@ -159,7 +160,7 @@ export function PatientDialog({
   return (
     <Frame title={patient.full_name} description={about} onClose={onClose}>
       <PatientFacts patient={patient} detail={detail.data} />
-      <FormError error={goOn.error ?? flag.error} />
+      <FormError error={goOn.error ?? flag.error ?? sendLink.error} />
       <DialogFooter className="sm:flex-wrap">
         {nodes.includes("patients.update") && (
           <Button variant="outline" onClick={() => setStep("edit")}>
@@ -169,6 +170,22 @@ export function PatientDialog({
         {nodes.includes("patients.update") && (
           <Button variant="outline" onClick={() => setStep("representative")}>
             Người đại diện
+          </Button>
+        )}
+        {nodes.includes("patients.update") && patient.has_account && (
+          <Button
+            variant="outline"
+            disabled={sendLink.isPending}
+            onClick={() =>
+              sendLink.mutate({
+                method: "POST",
+                path: `/api/patients/${patient.id}/password-links`,
+              })
+            }
+          >
+            {detail.data?.is_awaiting_activation
+              ? "Gửi lại email kích hoạt"
+              : "Gửi đường dẫn đặt lại mật khẩu"}
           </Button>
         )}
         {nodes.includes("patients.update") &&

@@ -31,6 +31,10 @@ const (
 	FieldEmailVerifiedAt = "email_verified_at"
 	// FieldPassword holds the string denoting the password field in the database.
 	FieldPassword = "password"
+	// FieldTermsVersion holds the string denoting the terms_version field in the database.
+	FieldTermsVersion = "terms_version"
+	// FieldTermsAcceptedAt holds the string denoting the terms_accepted_at field in the database.
+	FieldTermsAcceptedAt = "terms_accepted_at"
 	// FieldAvatarPath holds the string denoting the avatar_path field in the database.
 	FieldAvatarPath = "avatar_path"
 	// FieldStatus holds the string denoting the status field in the database.
@@ -105,6 +109,8 @@ var Columns = []string{
 	FieldEmail,
 	FieldEmailVerifiedAt,
 	FieldPassword,
+	FieldTermsVersion,
+	FieldTermsAcceptedAt,
 	FieldAvatarPath,
 	FieldStatus,
 	FieldWorkLockedAt,
@@ -135,6 +141,8 @@ var (
 	EmailValidator func(string) error
 	// PasswordValidator is a validator for the "password" field. It is called by the builders before save.
 	PasswordValidator func(string) error
+	// TermsVersionValidator is a validator for the "terms_version" field. It is called by the builders before save.
+	TermsVersionValidator func(string) error
 	// AvatarPathValidator is a validator for the "avatar_path" field. It is called by the builders before save.
 	AvatarPathValidator func(string) error
 	// DefaultFailedLoginCount holds the default value on creation for the "failed_login_count" field.
@@ -245,6 +253,16 @@ func ByEmailVerifiedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByPassword orders the results by the password field.
 func ByPassword(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPassword, opts...).ToFunc()
+}
+
+// ByTermsVersion orders the results by the terms_version field.
+func ByTermsVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTermsVersion, opts...).ToFunc()
+}
+
+// ByTermsAcceptedAt orders the results by the terms_accepted_at field.
+func ByTermsAcceptedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTermsAcceptedAt, opts...).ToFunc()
 }
 
 // ByAvatarPath orders the results by the avatar_path field.

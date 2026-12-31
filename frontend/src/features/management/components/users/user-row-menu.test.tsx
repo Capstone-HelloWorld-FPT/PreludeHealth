@@ -39,12 +39,17 @@ it("locks somebody's work only after a confirmation", async () => {
   await waitFor(() => expect(api.count(`PUT ${LOCK}`)).toBe(1))
 })
 
-it("offers a new activation email only while nobody set a password", async () => {
-  stubApi({})
+it("sends a link for a new password, or the first one", async () => {
+  const LINK = "POST /api/accounts/7/password-links"
+  const api = stubApi({ [LINK]: { status: 204 } })
   const { unmount } = renderWithClient(<UserRowMenu user={user} />)
   await openMenu()
-  await screen.findByRole("menuitem", { name: "Sửa họ tên" })
-  expect(screen.queryByText("Gửi lại email kích hoạt")).toBeNull()
+  await userEvent.click(
+    await screen.findByRole("menuitem", {
+      name: "Gửi đường dẫn đặt lại mật khẩu",
+    })
+  )
+  await waitFor(() => expect(api.count(LINK)).toBe(1))
   unmount()
 
   renderWithClient(

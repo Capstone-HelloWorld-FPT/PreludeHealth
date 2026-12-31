@@ -29,7 +29,7 @@ Start at `<slice>/<slice>.go`: it lists every route and the method that serves i
 
 | Slice | Files |
 |---|---|
-| `auth` | `register.go`, `login.go`, `session.go` (refresh, sign-out), `verify_email.go`, `activate.go` (the first password of an account the clinic made), `studio.go` (Prelude Studio's sign-in), `account.go` (`AccountDTO`, `/auth/me`) |
+| `auth` | `register.go` (relatives, with an invitation code), `login.go`, `session.go` (refresh, sign-out), `verify_email.go`, `password_links.go` (accounts the clinic makes, and the emailed links that set a password; `accounts` and `patients` use it), `activate.go` (using such a link), `passwords.go` (forgotten, changed), `terms.go`, `studio.go` (Prelude Studio's sign-in), `account.go` (`AccountDTO`, `/auth/me`) |
 | `accounts` | Managing other people's accounts: `accounts.go` (list), `staff.go` (create, invite, rename, lock their work), `permissions.go`, `roles.go` |
 | `roles` | `library.go` (list, show), `manage.go` (create, update, delete), `permissions.go`, `parents.go` |
 | `permissions` | The permission catalog and the caller's own roles |
@@ -43,7 +43,7 @@ Start at `<slice>/<slice>.go`: it lists every route and the method that serves i
 | `uploads` | Files attached as evidence, in the private bucket: `uploads.go` (store, signed consents), `discharge_papers.go`, `representative_papers.go` |
 | `staffing` | `orders.go` (therapy orders), `therapists.go` (candidates, assign, change, handover), `assessments.go` (scoring the patient for an order), `doctor_changes.go`, `closure.go` (ending the treatment), `hospital_stays.go`, `clinic_role.go` (who is a doctor or a therapist), `practice_registration.go` (the versions of their practising registration), `practice_reports.go` (what the health authority has to be told, reminders), `practice_export.go` (the CSV list) |
 | `bookings` | `visits.go` (list, show, book), `visit_changes.go`, `covering.go`, `sessions.go`, `book_session.go` (book, check in), `appointments.go` (the patient's own), `waitlist.go`, `calls.go` (whom the reception phones), `planned.go` (planned weeks) |
-| `patients` | `patients.go` (find, show), `registration.go`, `episodes.go` (start treatment, doctors with room), `wishes.go` (who uses the app and what they agreed to), `signing_codes.go` (emailed codes that sign a consent), `decision_maker.go` (who decides), `capacity.go` (assessing that), `representatives.go` and `representative_papers.go` (who represents them), `control.go` (what a change of it takes), `reminders.go` (turning 18) |
+| `patients` | `patients.go` (find, show), `registration.go`, `accounts.go` (their accounts and links, invitation codes for relatives), `episodes.go` (start treatment, doctors with room), `wishes.go` (who uses the app and what they agreed to), `signing_codes.go` (emailed codes that sign a consent), `decision_maker.go` (who decides), `capacity.go` (assessing that), `representatives.go` and `representative_papers.go` (who represents them), `control.go` (what a change of it takes), `reminders.go` (turning 18) |
 | `shifts` | `shifts.go` (list, add, cancel), `calendar.go` (slots: how the other slices book them) |
 | `notifications` | `notifications.go` (the caller's own notices; `care.Tell` writes them), `emails.go` (emails the unread ones) |
 | `clinicsettings` | Reading and changing the numbers in `platform/settings` |

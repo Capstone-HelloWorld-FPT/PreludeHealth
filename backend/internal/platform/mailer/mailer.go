@@ -40,6 +40,15 @@ func (s *Sender) SendVerificationOTP(ctx context.Context, toEmail, code string, 
 	})
 }
 
+// SendPasswordResetOTP emails the 6-digit code that lets somebody choose a new password.
+func (s *Sender) SendPasswordResetOTP(ctx context.Context, toEmail, code string, ttl time.Duration) error {
+	return s.Send(ctx, Message{
+		To: toEmail, Subject: "Mã đặt lại mật khẩu",
+		Text: fmt.Sprintf("Mã đặt lại mật khẩu của bạn là %s. Mã có hiệu lực trong %d phút.\n\n"+
+			"Không đưa mã này cho ai. Nếu bạn không yêu cầu, hãy bỏ qua email này.", code, int(ttl.Minutes())),
+	})
+}
+
 // Send emails one message. In local/non-production without RESEND_API_KEY, it logs to stderr for local development.
 func (s *Sender) Send(ctx context.Context, m Message) error {
 	if s.ResendAPIKey == "" {

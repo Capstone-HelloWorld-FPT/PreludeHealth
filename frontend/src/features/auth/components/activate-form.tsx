@@ -3,25 +3,36 @@ import { useMutation } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { FieldGroup } from "@/components/ui/field"
 
 import { activateAccount } from "../api/auth"
 import { ApiError } from "../api/client"
+import { AcceptTerms } from "./accept-terms"
 import { AuthShell } from "./auth-shell"
+import { FormProblem, problemOf } from "./form-problem"
+import { NewPasswordFields, useNewPassword } from "./new-password-fields"
 
-/** Where the emailed link leads: a staff member sets their first password. The token is after "#". */
+/** Where the emailed link leads, to set the first password or a new one. The token is after "#". */
 export function ActivatePage() {
-  const [token] = useState(() => window.location.hash.slice(1))
-  const [password, setPassword] = useState("")
-  const [repeated, setRepeated] = useState("")
-  const [mismatch, setMismatch] = useState(false)
+  const [link] = useState(() => ({
+    token: window.location.hash.slice(1),
+    purpose: new URLSearchParams(window.location.search).get("for"),
+  }))
+  const newPassword = useNewPassword()
+  const [acceptsTerms, setAcceptsTerms] = useState(false)
   const activate = useMutation({ mutationFn: activateAccount })
+  const isReset = link.purpose === "reset"
+  // The API also asks a staff member who is a patient as well.
+  const asksForTerms =
+    link.purpose === "patient" ||
+    acceptsTerms ||
+    (activate.error instanceof ApiError &&
+      Boolean(activate.error.errors?.accepts_terms))
 
   if (activate.isSuccess) {
     return (
       <AuthShell
-        title="Đã kích hoạt tài khoản"
+        title={isReset ? "Đã đặt lại mật khẩu" : "Đã kích hoạt tài khoản"}
         description="Bạn có thể đăng nhập bằng email và mật khẩu vừa đặt."
       >
         <Button
@@ -35,69 +46,45 @@ export function ActivatePage() {
     )
   }
 
-  const problem = mismatch
+  const problem = newPassword.isMismatch
     ? "Mật khẩu xác nhận không khớp."
-    : !token
-      ? "Đường dẫn này thiếu mã kích hoạt. Hãy mở lại đường dẫn trong email."
-      : activate.error instanceof ApiError
-        ? activate.error.message
-        : activate.isError
-          ? "Hiện chưa kích hoạt được tài khoản. Bạn thử lại sau."
-          : null
+    : link.token
+      ? problemOf(activate.error)
+      : "Đường dẫn này thiếu mã. Hãy mở lại đường dẫn trong email."
+  const action = isReset ? "Đặt lại mật khẩu" : "Kích hoạt tài khoản"
 
   return (
     <AuthShell
-      title="Kích hoạt tài khoản"
-      description="Đặt mật khẩu để bắt đầu dùng tài khoản nhân viên."
+      title={action}
+      description={
+        isReset
+          ? "Đặt mật khẩu mới. Các thiết bị đang đăng nhập sẽ bị đăng xuất."
+          : "Đặt mật khẩu để bắt đầu dùng tài khoản phòng khám đã tạo cho bạn."
+      }
     >
       <form
         onSubmit={(event) => {
           event.preventDefault()
-          setMismatch(password !== repeated)
-          if (password === repeated) activate.mutate({ token, password })
+          if (!newPassword.check()) return
+          activate.mutate({
+            token: link.token,
+            password: newPassword.password,
+            accepts_terms: acceptsTerms,
+          })
         }}
       >
         <FieldGroup>
-          {problem && (
-            <p
-              role="alert"
-              className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
-            >
-              {problem}
-            </p>
+          <FormProblem>{problem}</FormProblem>
+          <NewPasswordFields value={newPassword} />
+          {asksForTerms && (
+            <AcceptTerms checked={acceptsTerms} onChange={setAcceptsTerms} />
           )}
-          <Field>
-            <FieldLabel htmlFor="new-password">
-              Mật khẩu (ít nhất 8 ký tự)
-            </FieldLabel>
-            <Input
-              id="new-password"
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={8}
-              maxLength={128}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="repeat-password">Xác nhận mật khẩu</FieldLabel>
-            <Input
-              id="repeat-password"
-              type="password"
-              autoComplete="new-password"
-              required
-              value={repeated}
-              onChange={(event) => setRepeated(event.target.value)}
-            />
-          </Field>
           <Button
             type="submit"
             className="w-full"
-            disabled={!token || activate.isPending}
+            disabled={!link.token || activate.isPending}
           >
-            {activate.isPending ? "Đang kích hoạt..." : "Kích hoạt tài khoản"}
+            {activate.isPending ? "Đang lưu..." : action}
           </Button>
         </FieldGroup>
       </form>

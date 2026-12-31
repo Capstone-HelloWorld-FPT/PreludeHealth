@@ -12,7 +12,7 @@ Tài liệu này là đặc tả chuẩn cho `backend/` sau khi chuyển hoàn t
 ## 2. Hệ thống xác thực (Authentication)
 
 ### 2.1 Tài khoản & Mật khẩu
-- Bảng: `accounts`, `refresh_tokens`, `verification_codes`.
+- Bảng: `accounts`, `refresh_tokens`, `verification_codes`, `caregiver_invitations`.
 - Đăng nhập bằng `email` + `password` (chỉ dùng email, không dùng số điện thoại).
 - Mật khẩu băm bằng **Argon2id** (PHC format, salt ngẫu nhiên 16 byte mỗi tài khoản). Không giữ fallback legacy bcrypt.
 - Sai mật khẩu nhiều lần liên tiếp: tạm khóa đăng nhập (`locked_until`), rồi đếm lại từ đầu. Số lần và số phút lấy từ thiết lập `login_failures_max` (mặc định 5) và `login_lock_minutes` (mặc định 15). Phản hồi lỗi đăng nhập luôn chung một thông điệp (`401 Invalid credentials`) để không lộ tài khoản tồn tại.
@@ -20,7 +20,7 @@ Tài liệu này là đặc tả chuẩn cho `backend/` sau khi chuyển hoàn t
 - Không có Google OAuth.
 
 ### 2.2 Phiên đăng nhập (Stateless Access JWT + Rotating Refresh Session)
-- `POST /api/auth/register`: tạo tài khoản với đủ hồ sơ (họ tên, `biological_sex`, `date_of_birth`), `email` và `password`, gửi mã OTP xác thực qua email, cấp phiên đăng nhập.
+- `POST /api/auth/register`: chỉ dành cho người nhà có mã mời (2.7). Tạo tài khoản với đủ hồ sơ (họ tên, `biological_sex`, `date_of_birth`), `email`, `password`, `invitation_code` và `accepts_terms`, gửi mã OTP xác thực qua email, cấp phiên đăng nhập.
 - `POST /api/auth/session`: đăng nhập, tạo bản ghi `refresh_tokens` (lưu SHA-256 hash), trả Access JWT (HS256, mặc định 15 phút) + HttpOnly cookie `prelude_session`.
 - `POST /api/auth/session/tokens`: xoay vòng refresh token: thay hash của token ngay trên bản ghi phiên, token cũ chỉ còn dùng được 30 giây (để tải lại trang giữa lúc làm mới không bị đăng xuất), `expires_at` gốc giữ nguyên để không kéo dài vô hạn, và ID phiên không đổi để access token ở các tab khác vẫn còn hiệu lực.
 - `DELETE /api/auth/session`: thu hồi refresh token và xóa cookie.
@@ -37,12 +37,28 @@ Tài liệu này là đặc tả chuẩn cho `backend/` sau khi chuyển hoàn t
 - `POST /api/auth/verify-email/resend`: gửi lại mã OTP (có rate-limit), vô hiệu hóa mã cũ chưa dùng.
 - Gửi mail qua `platform/mailer` (Resend API qua `net/http` ở production, log ra `slog` ở local). Không bao giờ log mã OTP ở production.
 
-### 2.5 Tài khoản nhân viên do phòng khám tạo
-- `POST /api/accounts` (`accounts.update`): Quản trị nhập họ tên và email. Tài khoản chưa có mật khẩu dùng được; nhân viên nhận email có đường dẫn `WEB_URL/activate#<mã>` để tự đặt mật khẩu. Gửi email lỗi thì không tạo gì (`502`). Production chưa đặt `WEB_URL` thì trả `503`.
-- `POST /api/auth/activation`: đặt mật khẩu và xác minh email cùng lúc. Mã dùng một lần, trong 24 giờ, chỉ lưu SHA-256 hash (`verification_codes`, mục đích `account_activation`), nằm sau dấu `#` nên không vào nhật ký máy chủ.
-- `POST /api/accounts/{account}/activation-emails`: gửi lại, mã cũ hết hiệu lực. Tài khoản đã kích hoạt thì `409 already_active`, để không ai đặt lại được mật khẩu người khác bằng cách này.
+### 2.5 Tài khoản do phòng khám tạo
+- Nhân viên: `POST /api/accounts` (`accounts.update`), Quản trị nhập họ tên và email. Người bệnh, người đại diện: lễ tân ghi `account_email` trong hồ sơ; email chưa có tài khoản thì tài khoản được tạo luôn.
+- Tài khoản mới chưa có mật khẩu dùng được. Chủ tài khoản nhận email có đường dẫn `WEB_URL/activate#<mã>` (người bệnh, người nhà: `/activate?for=patient#<mã>`) để tự đặt mật khẩu. Gửi email lỗi thì không lưu gì (`502`). Production chưa đặt `WEB_URL` thì trả `503`.
+- `POST /api/auth/activation`: đặt mật khẩu và xác minh email cùng lúc. Mã dùng một lần, trong 24 giờ, chỉ lưu SHA-256 hash (`verification_codes`, mục đích `account_activation` hoặc `password_link`), nằm sau dấu `#` nên không vào nhật ký máy chủ. Mã đã dùng, hết hạn hoặc bị thay thì từ chối.
+- Gửi lại đường dẫn, đường dẫn cũ hết hiệu lực: `POST /api/accounts/{account}/password-links` (Quản trị, cho nhân viên), `POST /api/patients/{id}/password-links` và `POST /api/representatives/{id}/password-links` (lễ tân, `patients.update`; chưa có tài khoản thì `no_account`, tài khoản nhân viên thì `staff_account`). Đã kích hoạt rồi thì đường dẫn dùng để đặt lại mật khẩu (`/activate?for=reset#<mã>`). Người gửi không bao giờ thấy mã.
 - `PATCH /api/accounts/{account}` (`accounts.update`): sửa họ tên. Tài khoản đã được gán vai trò thì không tự đổi họ tên được (`409` ở `PATCH /api/profile`).
 - Khóa phần làm việc: `PUT`, `DELETE /api/accounts/{account}/work-lock` (`accounts.update`), xem 3.5. Không khóa được chính mình và `SUPER_ADMINS`.
+
+### 2.6 Quên và đổi mật khẩu
+- Người bệnh, người nhà quên mật khẩu: `POST /api/auth/password-resets` gửi OTP qua email (tối đa 5 lần mỗi giờ cho một email), rồi `POST /api/auth/password-resets/confirmation` với email, mã và mật khẩu mới. Bước đầu luôn trả `204` và gửi email ở nền, để không lộ email nào có tài khoản.
+- Nhân viên không dùng OTP: Quản trị gửi đường dẫn (2.5). Riêng `SUPER_ADMINS` dùng OTP, vì không có ai trên họ.
+- `PUT /api/auth/password`: người đang đăng nhập đổi mật khẩu, phải nhập đúng mật khẩu hiện tại.
+- Đặt mật khẩu theo cách nào cũng thu hồi mọi phiên, bỏ tạm khóa đăng nhập, hủy các mã còn lại và ghi nhật ký.
+
+### 2.7 Mã mời người nhà
+- `POST /api/caregiver-invitations`: người đang quyết định về dữ liệu của người bệnh (`may_consent_to_data`) tạo mã. Mỗi mã cho một người, trong 48 giờ, tối đa 5 mã còn mở (`too_many_invitations`); chỉ lưu hash nên mã chỉ hiện một lần.
+- Mã chỉ cho phép đăng ký. Xem hồ sơ người bệnh là phần chia sẻ, chưa xây dựng (BE-37).
+- Email trong `SUPER_ADMINS` đăng ký không cần mã, để có người quản trị đầu tiên.
+
+### 2.8 Điều khoản sử dụng
+- Người bệnh, người nhà phải đồng ý khi kích hoạt hoặc đăng ký; lưu `terms_version`, `terms_accepted_at`. Nhân viên không bị hỏi.
+- Bản 1 (`auth/terms.go`, trang `/terms`) là bản tạm. Tài khoản đã có trước đây chưa bị hỏi; đổi phiên bản và hỏi lại là việc của BE-45.
 
 ## 3. Hệ thống phân quyền (Pure Permission-Based Authorization)
 
@@ -208,7 +224,7 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 ### 9.7 Người bệnh (`patients`)
 - `GET/POST /api/patients`, `GET/PUT /api/patients/{id}`: thông tin hành chính, cần `patients.view/create/update`. Người đang điều trị (có `patients.roadmaps.view`) chỉ thấy người bệnh của mình. Trùng họ tên, ngày sinh và số điện thoại thì từ chối (`patient_exists`).
 - `GET /api/patients/{id}` trả thêm cho người có `patients.view`: `appointments` (lịch khám hoặc buổi tập gần nhất còn phía trước và lần đến gần nhất, bỏ lịch đã hủy và vắng mặt) cùng quan hệ và số điện thoại của người đại diện đang quyết định. Không có nội dung chuyên môn (BR-60-05).
-- Lễ tân ghi việc đồng ý dùng ứng dụng (`app_agreed_at`) và có thể nối với tài khoản đã xác thực email. Chưa đồng ý hoặc chưa có tài khoản thì mọi thông báo thành việc gọi điện.
+- Lễ tân ghi việc đồng ý dùng ứng dụng (`app_agreed_at`) và có thể nối với tài khoản đã xác thực email, hoặc nhập email mới để tạo tài khoản (2.5). Chưa đồng ý hoặc chưa có tài khoản thì mọi thông báo thành việc gọi điện.
 - Ai quyết định việc điều trị (`patients/decision_maker.go`, trả ở `decision_maker` của một người bệnh): xét theo tuổi, kết quả đánh giá và giấy tờ.
   - Dưới 18 tuổi: người đại diện theo pháp luật hoặc của tổ chức, rồi người nhà ký tạm (`contact_name`), rồi phòng khám. Người tự nguyện giúp (`contact_kind=volunteer`) chỉ để liên lạc.
   - Người lớn: tự quyết, trừ khi có quyết định của tòa hoặc giám hộ, hoặc bác sĩ đã đánh giá là không tự quyết được.

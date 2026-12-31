@@ -1,4 +1,4 @@
-// Package auth registers people, signs them in and out, and checks their email. It also signs in Prelude Studio.
+// Package auth registers caregivers, signs people in and out, sets their passwords, and checks their email. It also signs in Prelude Studio.
 package auth
 
 import (
@@ -12,6 +12,7 @@ import (
 	"preludehealth/backend/internal/platform/mailer"
 	"preludehealth/backend/internal/platform/ratelimit"
 	"preludehealth/backend/internal/platform/rbac"
+	"preludehealth/backend/internal/platform/rest"
 )
 
 type Feature struct {
@@ -28,7 +29,7 @@ func (f *Feature) RegisterPublic(grp *huma.Group) {
 		OperationID:   "auth-register",
 		Method:        http.MethodPost,
 		Path:          "/register",
-		Summary:       "Register an account with email and password",
+		Summary:       "Register a caregiver with an invitation code",
 		Tags:          []string{"Auth"},
 		DefaultStatus: http.StatusCreated,
 	}, f.register)
@@ -71,10 +72,28 @@ func (f *Feature) RegisterPublic(grp *huma.Group) {
 		OperationID:   "auth-activate",
 		Method:        http.MethodPost,
 		Path:          "/activation",
-		Summary:       "Set the first password of an account the clinic created",
+		Summary:       "Set a password through the link the clinic emailed",
 		Tags:          []string{"Auth"},
 		DefaultStatus: http.StatusNoContent,
 	}, f.activate)
+
+	huma.Register(grp, huma.Operation{
+		OperationID:   "auth-forgot-password",
+		Method:        http.MethodPost,
+		Path:          "/password-resets",
+		Summary:       "Email a 6-digit code to choose a new password. Staff ask the administrator for a link instead",
+		Tags:          []string{"Auth"},
+		DefaultStatus: http.StatusNoContent,
+	}, f.forgotPassword)
+
+	huma.Register(grp, huma.Operation{
+		OperationID:   "auth-reset-password",
+		Method:        http.MethodPost,
+		Path:          "/password-resets/confirmation",
+		Summary:       "Choose a new password with the emailed code, which ends every session",
+		Tags:          []string{"Auth"},
+		DefaultStatus: http.StatusNoContent,
+	}, f.resetPassword)
 
 	huma.Register(grp, huma.Operation{
 		OperationID:   "auth-resend-otp",
@@ -112,6 +131,8 @@ func (f *Feature) RegisterPublic(grp *huma.Group) {
 }
 
 func (f *Feature) RegisterAuthed(grp *huma.Group) {
+	rest.Add(grp, "Auth", "auth-change-password", http.MethodPut, "/auth/password", "Change the password, which ends every session", 204, f.changePassword)
+
 	huma.Register(grp, huma.Operation{
 		OperationID: "auth-me",
 		Method:      http.MethodGet,

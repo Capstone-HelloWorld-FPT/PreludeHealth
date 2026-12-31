@@ -28,6 +28,8 @@ type Tx struct {
 	CallTask *CallTaskClient
 	// CapacityAssessment is the client for interacting with the CapacityAssessment builders.
 	CapacityAssessment *CapacityAssessmentClient
+	// CaregiverInvitation is the client for interacting with the CaregiverInvitation builders.
+	CaregiverInvitation *CaregiverInvitationClient
 	// ClientRequest is the client for interacting with the ClientRequest builders.
 	ClientRequest *ClientRequestClient
 	// ClinicSetting is the client for interacting with the ClinicSetting builders.
@@ -270,6 +272,7 @@ func (tx *Tx) init() {
 	tx.Assignment = NewAssignmentClient(tx.config)
 	tx.CallTask = NewCallTaskClient(tx.config)
 	tx.CapacityAssessment = NewCapacityAssessmentClient(tx.config)
+	tx.CaregiverInvitation = NewCaregiverInvitationClient(tx.config)
 	tx.ClientRequest = NewClientRequestClient(tx.config)
 	tx.ClinicSetting = NewClinicSettingClient(tx.config)
 	tx.ClinicalFinding = NewClinicalFindingClient(tx.config)

@@ -49,7 +49,7 @@ func TestARepresentativeNeedsTheRightPapers(t *testing.T) {
 		{"paper_kind": "patient_letter"}, {"kind": "legal", "paper_kind": "birth_certificate"}, {"kind": "patient_chosen"},
 		{"kind": "organization", "paper_kind": "organization_letter"}, {"relationship": " "}, {"date_of_birth": young},
 		{"is_fully_capable": false}, {"has_confirmed": false}, {"paper_file_id": uuid.New()}, {"identity_file_id": uuid.New()},
-		{"account_email": "nobody@example.test"}, {"account_email": p.db.Account.GetX(ctx, p.account.id).Email},
+		{"account_email": p.db.Account.GetX(ctx, p.account.id).Email},
 	} {
 		p.post(desk, path, p.represented(desk, wrong)).want(422)
 	}

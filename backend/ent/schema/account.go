@@ -26,6 +26,9 @@ func (Account) Fields() []ent.Field {
 		field.String("email").NotEmpty().Unique().MaxLen(255),
 		field.Time("email_verified_at").Optional().Nillable(),
 		field.String("password").NotEmpty().Sensitive(),
+		// The terms of use they accepted. Staff accept none for their work.
+		field.String("terms_version").Optional().Nillable().MaxLen(20),
+		field.Time("terms_accepted_at").Optional().Nillable(),
 		field.String("avatar_path").Optional().Nillable().MaxLen(512),
 		field.Enum("status").Values("active", "suspended").Default("active"),
 		// Since when they may no longer work here. They still sign in and see their own record.

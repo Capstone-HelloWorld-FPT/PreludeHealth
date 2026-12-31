@@ -17,6 +17,7 @@ import { AnotherDayDialog, CancelDialog } from "./appointment-dialogs"
 import { AskBar } from "./ask-bar"
 import { Group, GroupNote } from "./group"
 import { HomeExercises } from "./home-exercises"
+import { InviteRelative } from "./invite-relative"
 import { FormError } from "./tasks/parts"
 
 const kindLabels: Record<Appointment["kind"], string> = {
@@ -113,6 +114,7 @@ export function PatientHome({
           </ul>
         </Group>
       )}
+      <InviteRelative />
       {children}
     </>
   )
