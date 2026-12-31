@@ -86,6 +86,9 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, tag, "account-email-change", http.MethodPost, "/accounts/{account}/email-changes", "Email a new address the link that makes it the sign-in email", 204, f.changeEmail)
 	rest.Add(grp, tag, "account-work-lock", http.MethodPut, "/accounts/{account}/work-lock", "Take away everything an account may do as staff", 204, f.lockWork)
 	rest.Add(grp, tag, "account-work-unlock", http.MethodDelete, "/accounts/{account}/work-lock", "Give an account its staff permissions back", 204, f.unlockWork)
+	rest.Add(grp, tag, "account-violations-list", http.MethodGet, "/accounts/{account}/violations", "List when an account broke the terms of use", 200, f.listViolations)
+	rest.Add(grp, tag, "account-violations-record", http.MethodPost, "/accounts/{account}/violations", "Warn the owner of an account, or lock it", 201, f.recordViolation)
+	rest.Add(grp, tag, "account-violations-unlock", http.MethodPut, "/accounts/{account}/violations/{violation}/unlock", "Unlock an account", 200, f.unlock)
 }
 
 type ManagedAccountDTO struct {

@@ -30,7 +30,7 @@ Start at `<slice>/<slice>.go`: it lists every route and the method that serves i
 | Slice | Files |
 |---|---|
 | `auth` | `register.go` (relatives, with an invitation code), `login.go`, `session.go` (refresh, sign-out, how long a session lasts), `idle_lock.go` (unlocking; `platform/authn/idle.go` locks), `verify_email.go`, `password_links.go` (accounts the clinic makes, and the emailed links that set a password; `accounts` and `patients` use it), `activate.go` (using such a link), `passwords.go` (forgotten, changed), `email_change.go` (a new sign-in email), `terms.go`, `studio.go` (Prelude Studio's sign-in), `account.go` (`AccountDTO`, `/auth/me`) |
-| `accounts` | Managing other people's accounts: `accounts.go` (list), `staff.go` (create, invite, rename, change their email, lock their work), `permissions.go`, `roles.go` |
+| `accounts` | Managing other people's accounts: `accounts.go` (list), `staff.go` (create, invite, rename, change their email, lock their work), `violations.go` (warn whoever broke the terms of use, lock and unlock their account), `permissions.go`, `roles.go` |
 | `roles` | `library.go` (list, show), `manage.go` (create, update, delete), `permissions.go`, `parents.go` |
 | `permissions` | The permission catalog and the caller's own roles |
 | `auditlogs` | The audit log's page. `platform/audit` writes it |

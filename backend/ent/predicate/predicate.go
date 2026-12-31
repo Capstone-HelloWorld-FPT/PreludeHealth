@@ -18,6 +18,9 @@ type Account func(*sql.Selector)
 // AccountRole is the predicate function for accountrole builders.
 type AccountRole func(*sql.Selector)
 
+// AccountViolation is the predicate function for accountviolation builders.
+type AccountViolation func(*sql.Selector)
+
 // Alert is the predicate function for alert builders.
 type Alert func(*sql.Selector)
 

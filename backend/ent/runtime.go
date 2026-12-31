@@ -7,6 +7,7 @@ import (
 	"preludehealth/backend/ent/accesslog"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/accountrole"
+	"preludehealth/backend/ent/accountviolation"
 	"preludehealth/backend/ent/alert"
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/availability"
@@ -253,6 +254,16 @@ func init() {
 	accountroleDescID := accountroleFields[0].Descriptor()
 	// accountrole.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	accountrole.IDValidator = accountroleDescID.Validators[0].(func(int64) error)
+	accountviolationFields := schema.AccountViolation{}.Fields()
+	_ = accountviolationFields
+	// accountviolationDescCreatedAt is the schema descriptor for created_at field.
+	accountviolationDescCreatedAt := accountviolationFields[7].Descriptor()
+	// accountviolation.DefaultCreatedAt holds the default value on creation for the created_at field.
+	accountviolation.DefaultCreatedAt = accountviolationDescCreatedAt.Default.(func() time.Time)
+	// accountviolationDescID is the schema descriptor for id field.
+	accountviolationDescID := accountviolationFields[0].Descriptor()
+	// accountviolation.DefaultID holds the default value on creation for the id field.
+	accountviolation.DefaultID = accountviolationDescID.Default.(func() uuid.UUID)
 	alertFields := schema.Alert{}.Fields()
 	_ = alertFields
 	// alertDescCreatedAt is the schema descriptor for created_at field.

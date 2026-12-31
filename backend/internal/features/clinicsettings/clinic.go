@@ -58,6 +58,15 @@ func latestProfile(ctx context.Context, db *ent.Client) (versionNo int, _ *Clini
 	return saved.VersionNo, &profile, nil
 }
 
+// Phone is the clinic's number, or empty until somebody filled it in.
+func Phone(ctx context.Context, db *ent.Client) (string, error) {
+	_, profile, err := latestProfile(ctx, db)
+	if err != nil || profile == nil {
+		return "", err
+	}
+	return profile.Phone, nil
+}
+
 func (f *Feature) saveClinic(ctx context.Context, acc *ent.Account, in *rest.Body[ClinicProfile]) (*rest.Body[clinicProfileBody], error) {
 	if err := f.RequirePermission(ctx, acc, rbac.ClinicSettingsManage); err != nil {
 		return nil, err

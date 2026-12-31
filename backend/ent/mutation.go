@@ -11,6 +11,7 @@ import (
 	"preludehealth/backend/ent/accesslog"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/accountrole"
+	"preludehealth/backend/ent/accountviolation"
 	"preludehealth/backend/ent/alert"
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/availability"
@@ -104,6 +105,7 @@ const (
 	TypeAccessLog              = "AccessLog"
 	TypeAccount                = "Account"
 	TypeAccountRole            = "AccountRole"
+	TypeAccountViolation       = "AccountViolation"
 	TypeAlert                  = "Alert"
 	TypeAssignment             = "Assignment"
 	TypeAvailability           = "Availability"
@@ -4955,6 +4957,1205 @@ func (m *AccountRoleMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown AccountRole edge %s", name)
+}
+
+// AccountViolationMutation represents an operation that mutates the AccountViolation nodes in the graph.
+type AccountViolationMutation struct {
+	config
+	op              Op
+	typ             string
+	id              *uuid.UUID
+	category        *accountviolation.Category
+	outcome         *accountviolation.Outcome
+	reason          *string
+	evidence        *string
+	created_at      *time.Time
+	emailed_at      *time.Time
+	unlock_ground   *accountviolation.UnlockGround
+	unlock_note     *string
+	unlocked_at     *time.Time
+	clearedFields   map[string]struct{}
+	account         *int64
+	clearedaccount  bool
+	recorder        *int64
+	clearedrecorder bool
+	unlocker        *int64
+	clearedunlocker bool
+	done            bool
+	oldValue        func(context.Context) (*AccountViolation, error)
+	predicates      []predicate.AccountViolation
+}
+
+var _ ent.Mutation = (*AccountViolationMutation)(nil)
+
+// accountviolationOption allows management of the mutation configuration using functional options.
+type accountviolationOption func(*AccountViolationMutation)
+
+// newAccountViolationMutation creates new mutation for the AccountViolation entity.
+func newAccountViolationMutation(c config, op Op, opts ...accountviolationOption) *AccountViolationMutation {
+	m := &AccountViolationMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeAccountViolation,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withAccountViolationID sets the ID field of the mutation.
+func withAccountViolationID(id uuid.UUID) accountviolationOption {
+	return func(m *AccountViolationMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *AccountViolation
+		)
+		m.oldValue = func(ctx context.Context) (*AccountViolation, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().AccountViolation.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withAccountViolation sets the old AccountViolation of the mutation.
+func withAccountViolation(node *AccountViolation) accountviolationOption {
+	return func(m *AccountViolationMutation) {
+		m.oldValue = func(context.Context) (*AccountViolation, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m AccountViolationMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m AccountViolationMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of AccountViolation entities.
+func (m *AccountViolationMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *AccountViolationMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *AccountViolationMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().AccountViolation.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetAccountID sets the "account_id" field.
+func (m *AccountViolationMutation) SetAccountID(i int64) {
+	m.account = &i
+}
+
+// AccountID returns the value of the "account_id" field in the mutation.
+func (m *AccountViolationMutation) AccountID() (r int64, exists bool) {
+	v := m.account
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAccountID returns the old "account_id" field's value of the AccountViolation entity.
+// If the AccountViolation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountViolationMutation) OldAccountID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAccountID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAccountID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAccountID: %w", err)
+	}
+	return oldValue.AccountID, nil
+}
+
+// ResetAccountID resets all changes to the "account_id" field.
+func (m *AccountViolationMutation) ResetAccountID() {
+	m.account = nil
+}
+
+// SetCategory sets the "category" field.
+func (m *AccountViolationMutation) SetCategory(a accountviolation.Category) {
+	m.category = &a
+}
+
+// Category returns the value of the "category" field in the mutation.
+func (m *AccountViolationMutation) Category() (r accountviolation.Category, exists bool) {
+	v := m.category
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCategory returns the old "category" field's value of the AccountViolation entity.
+// If the AccountViolation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountViolationMutation) OldCategory(ctx context.Context) (v accountviolation.Category, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCategory is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCategory requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCategory: %w", err)
+	}
+	return oldValue.Category, nil
+}
+
+// ResetCategory resets all changes to the "category" field.
+func (m *AccountViolationMutation) ResetCategory() {
+	m.category = nil
+}
+
+// SetOutcome sets the "outcome" field.
+func (m *AccountViolationMutation) SetOutcome(a accountviolation.Outcome) {
+	m.outcome = &a
+}
+
+// Outcome returns the value of the "outcome" field in the mutation.
+func (m *AccountViolationMutation) Outcome() (r accountviolation.Outcome, exists bool) {
+	v := m.outcome
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOutcome returns the old "outcome" field's value of the AccountViolation entity.
+// If the AccountViolation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountViolationMutation) OldOutcome(ctx context.Context) (v accountviolation.Outcome, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOutcome is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOutcome requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOutcome: %w", err)
+	}
+	return oldValue.Outcome, nil
+}
+
+// ResetOutcome resets all changes to the "outcome" field.
+func (m *AccountViolationMutation) ResetOutcome() {
+	m.outcome = nil
+}
+
+// SetReason sets the "reason" field.
+func (m *AccountViolationMutation) SetReason(s string) {
+	m.reason = &s
+}
+
+// Reason returns the value of the "reason" field in the mutation.
+func (m *AccountViolationMutation) Reason() (r string, exists bool) {
+	v := m.reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReason returns the old "reason" field's value of the AccountViolation entity.
+// If the AccountViolation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountViolationMutation) OldReason(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReason: %w", err)
+	}
+	return oldValue.Reason, nil
+}
+
+// ResetReason resets all changes to the "reason" field.
+func (m *AccountViolationMutation) ResetReason() {
+	m.reason = nil
+}
+
+// SetEvidence sets the "evidence" field.
+func (m *AccountViolationMutation) SetEvidence(s string) {
+	m.evidence = &s
+}
+
+// Evidence returns the value of the "evidence" field in the mutation.
+func (m *AccountViolationMutation) Evidence() (r string, exists bool) {
+	v := m.evidence
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEvidence returns the old "evidence" field's value of the AccountViolation entity.
+// If the AccountViolation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountViolationMutation) OldEvidence(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEvidence is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEvidence requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEvidence: %w", err)
+	}
+	return oldValue.Evidence, nil
+}
+
+// ResetEvidence resets all changes to the "evidence" field.
+func (m *AccountViolationMutation) ResetEvidence() {
+	m.evidence = nil
+}
+
+// SetRecordedBy sets the "recorded_by" field.
+func (m *AccountViolationMutation) SetRecordedBy(i int64) {
+	m.recorder = &i
+}
+
+// RecordedBy returns the value of the "recorded_by" field in the mutation.
+func (m *AccountViolationMutation) RecordedBy() (r int64, exists bool) {
+	v := m.recorder
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRecordedBy returns the old "recorded_by" field's value of the AccountViolation entity.
+// If the AccountViolation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountViolationMutation) OldRecordedBy(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRecordedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRecordedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRecordedBy: %w", err)
+	}
+	return oldValue.RecordedBy, nil
+}
+
+// ResetRecordedBy resets all changes to the "recorded_by" field.
+func (m *AccountViolationMutation) ResetRecordedBy() {
+	m.recorder = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *AccountViolationMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *AccountViolationMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the AccountViolation entity.
+// If the AccountViolation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountViolationMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *AccountViolationMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetEmailedAt sets the "emailed_at" field.
+func (m *AccountViolationMutation) SetEmailedAt(t time.Time) {
+	m.emailed_at = &t
+}
+
+// EmailedAt returns the value of the "emailed_at" field in the mutation.
+func (m *AccountViolationMutation) EmailedAt() (r time.Time, exists bool) {
+	v := m.emailed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEmailedAt returns the old "emailed_at" field's value of the AccountViolation entity.
+// If the AccountViolation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountViolationMutation) OldEmailedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEmailedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEmailedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEmailedAt: %w", err)
+	}
+	return oldValue.EmailedAt, nil
+}
+
+// ClearEmailedAt clears the value of the "emailed_at" field.
+func (m *AccountViolationMutation) ClearEmailedAt() {
+	m.emailed_at = nil
+	m.clearedFields[accountviolation.FieldEmailedAt] = struct{}{}
+}
+
+// EmailedAtCleared returns if the "emailed_at" field was cleared in this mutation.
+func (m *AccountViolationMutation) EmailedAtCleared() bool {
+	_, ok := m.clearedFields[accountviolation.FieldEmailedAt]
+	return ok
+}
+
+// ResetEmailedAt resets all changes to the "emailed_at" field.
+func (m *AccountViolationMutation) ResetEmailedAt() {
+	m.emailed_at = nil
+	delete(m.clearedFields, accountviolation.FieldEmailedAt)
+}
+
+// SetUnlockGround sets the "unlock_ground" field.
+func (m *AccountViolationMutation) SetUnlockGround(ag accountviolation.UnlockGround) {
+	m.unlock_ground = &ag
+}
+
+// UnlockGround returns the value of the "unlock_ground" field in the mutation.
+func (m *AccountViolationMutation) UnlockGround() (r accountviolation.UnlockGround, exists bool) {
+	v := m.unlock_ground
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUnlockGround returns the old "unlock_ground" field's value of the AccountViolation entity.
+// If the AccountViolation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountViolationMutation) OldUnlockGround(ctx context.Context) (v *accountviolation.UnlockGround, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUnlockGround is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUnlockGround requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUnlockGround: %w", err)
+	}
+	return oldValue.UnlockGround, nil
+}
+
+// ClearUnlockGround clears the value of the "unlock_ground" field.
+func (m *AccountViolationMutation) ClearUnlockGround() {
+	m.unlock_ground = nil
+	m.clearedFields[accountviolation.FieldUnlockGround] = struct{}{}
+}
+
+// UnlockGroundCleared returns if the "unlock_ground" field was cleared in this mutation.
+func (m *AccountViolationMutation) UnlockGroundCleared() bool {
+	_, ok := m.clearedFields[accountviolation.FieldUnlockGround]
+	return ok
+}
+
+// ResetUnlockGround resets all changes to the "unlock_ground" field.
+func (m *AccountViolationMutation) ResetUnlockGround() {
+	m.unlock_ground = nil
+	delete(m.clearedFields, accountviolation.FieldUnlockGround)
+}
+
+// SetUnlockNote sets the "unlock_note" field.
+func (m *AccountViolationMutation) SetUnlockNote(s string) {
+	m.unlock_note = &s
+}
+
+// UnlockNote returns the value of the "unlock_note" field in the mutation.
+func (m *AccountViolationMutation) UnlockNote() (r string, exists bool) {
+	v := m.unlock_note
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUnlockNote returns the old "unlock_note" field's value of the AccountViolation entity.
+// If the AccountViolation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountViolationMutation) OldUnlockNote(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUnlockNote is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUnlockNote requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUnlockNote: %w", err)
+	}
+	return oldValue.UnlockNote, nil
+}
+
+// ClearUnlockNote clears the value of the "unlock_note" field.
+func (m *AccountViolationMutation) ClearUnlockNote() {
+	m.unlock_note = nil
+	m.clearedFields[accountviolation.FieldUnlockNote] = struct{}{}
+}
+
+// UnlockNoteCleared returns if the "unlock_note" field was cleared in this mutation.
+func (m *AccountViolationMutation) UnlockNoteCleared() bool {
+	_, ok := m.clearedFields[accountviolation.FieldUnlockNote]
+	return ok
+}
+
+// ResetUnlockNote resets all changes to the "unlock_note" field.
+func (m *AccountViolationMutation) ResetUnlockNote() {
+	m.unlock_note = nil
+	delete(m.clearedFields, accountviolation.FieldUnlockNote)
+}
+
+// SetUnlockedBy sets the "unlocked_by" field.
+func (m *AccountViolationMutation) SetUnlockedBy(i int64) {
+	m.unlocker = &i
+}
+
+// UnlockedBy returns the value of the "unlocked_by" field in the mutation.
+func (m *AccountViolationMutation) UnlockedBy() (r int64, exists bool) {
+	v := m.unlocker
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUnlockedBy returns the old "unlocked_by" field's value of the AccountViolation entity.
+// If the AccountViolation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountViolationMutation) OldUnlockedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUnlockedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUnlockedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUnlockedBy: %w", err)
+	}
+	return oldValue.UnlockedBy, nil
+}
+
+// ClearUnlockedBy clears the value of the "unlocked_by" field.
+func (m *AccountViolationMutation) ClearUnlockedBy() {
+	m.unlocker = nil
+	m.clearedFields[accountviolation.FieldUnlockedBy] = struct{}{}
+}
+
+// UnlockedByCleared returns if the "unlocked_by" field was cleared in this mutation.
+func (m *AccountViolationMutation) UnlockedByCleared() bool {
+	_, ok := m.clearedFields[accountviolation.FieldUnlockedBy]
+	return ok
+}
+
+// ResetUnlockedBy resets all changes to the "unlocked_by" field.
+func (m *AccountViolationMutation) ResetUnlockedBy() {
+	m.unlocker = nil
+	delete(m.clearedFields, accountviolation.FieldUnlockedBy)
+}
+
+// SetUnlockedAt sets the "unlocked_at" field.
+func (m *AccountViolationMutation) SetUnlockedAt(t time.Time) {
+	m.unlocked_at = &t
+}
+
+// UnlockedAt returns the value of the "unlocked_at" field in the mutation.
+func (m *AccountViolationMutation) UnlockedAt() (r time.Time, exists bool) {
+	v := m.unlocked_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUnlockedAt returns the old "unlocked_at" field's value of the AccountViolation entity.
+// If the AccountViolation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AccountViolationMutation) OldUnlockedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUnlockedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUnlockedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUnlockedAt: %w", err)
+	}
+	return oldValue.UnlockedAt, nil
+}
+
+// ClearUnlockedAt clears the value of the "unlocked_at" field.
+func (m *AccountViolationMutation) ClearUnlockedAt() {
+	m.unlocked_at = nil
+	m.clearedFields[accountviolation.FieldUnlockedAt] = struct{}{}
+}
+
+// UnlockedAtCleared returns if the "unlocked_at" field was cleared in this mutation.
+func (m *AccountViolationMutation) UnlockedAtCleared() bool {
+	_, ok := m.clearedFields[accountviolation.FieldUnlockedAt]
+	return ok
+}
+
+// ResetUnlockedAt resets all changes to the "unlocked_at" field.
+func (m *AccountViolationMutation) ResetUnlockedAt() {
+	m.unlocked_at = nil
+	delete(m.clearedFields, accountviolation.FieldUnlockedAt)
+}
+
+// ClearAccount clears the "account" edge to the Account entity.
+func (m *AccountViolationMutation) ClearAccount() {
+	m.clearedaccount = true
+	m.clearedFields[accountviolation.FieldAccountID] = struct{}{}
+}
+
+// AccountCleared reports if the "account" edge to the Account entity was cleared.
+func (m *AccountViolationMutation) AccountCleared() bool {
+	return m.clearedaccount
+}
+
+// AccountIDs returns the "account" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// AccountID instead. It exists only for internal usage by the builders.
+func (m *AccountViolationMutation) AccountIDs() (ids []int64) {
+	if id := m.account; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetAccount resets all changes to the "account" edge.
+func (m *AccountViolationMutation) ResetAccount() {
+	m.account = nil
+	m.clearedaccount = false
+}
+
+// SetRecorderID sets the "recorder" edge to the Account entity by id.
+func (m *AccountViolationMutation) SetRecorderID(id int64) {
+	m.recorder = &id
+}
+
+// ClearRecorder clears the "recorder" edge to the Account entity.
+func (m *AccountViolationMutation) ClearRecorder() {
+	m.clearedrecorder = true
+	m.clearedFields[accountviolation.FieldRecordedBy] = struct{}{}
+}
+
+// RecorderCleared reports if the "recorder" edge to the Account entity was cleared.
+func (m *AccountViolationMutation) RecorderCleared() bool {
+	return m.clearedrecorder
+}
+
+// RecorderID returns the "recorder" edge ID in the mutation.
+func (m *AccountViolationMutation) RecorderID() (id int64, exists bool) {
+	if m.recorder != nil {
+		return *m.recorder, true
+	}
+	return
+}
+
+// RecorderIDs returns the "recorder" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// RecorderID instead. It exists only for internal usage by the builders.
+func (m *AccountViolationMutation) RecorderIDs() (ids []int64) {
+	if id := m.recorder; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetRecorder resets all changes to the "recorder" edge.
+func (m *AccountViolationMutation) ResetRecorder() {
+	m.recorder = nil
+	m.clearedrecorder = false
+}
+
+// SetUnlockerID sets the "unlocker" edge to the Account entity by id.
+func (m *AccountViolationMutation) SetUnlockerID(id int64) {
+	m.unlocker = &id
+}
+
+// ClearUnlocker clears the "unlocker" edge to the Account entity.
+func (m *AccountViolationMutation) ClearUnlocker() {
+	m.clearedunlocker = true
+	m.clearedFields[accountviolation.FieldUnlockedBy] = struct{}{}
+}
+
+// UnlockerCleared reports if the "unlocker" edge to the Account entity was cleared.
+func (m *AccountViolationMutation) UnlockerCleared() bool {
+	return m.UnlockedByCleared() || m.clearedunlocker
+}
+
+// UnlockerID returns the "unlocker" edge ID in the mutation.
+func (m *AccountViolationMutation) UnlockerID() (id int64, exists bool) {
+	if m.unlocker != nil {
+		return *m.unlocker, true
+	}
+	return
+}
+
+// UnlockerIDs returns the "unlocker" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UnlockerID instead. It exists only for internal usage by the builders.
+func (m *AccountViolationMutation) UnlockerIDs() (ids []int64) {
+	if id := m.unlocker; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUnlocker resets all changes to the "unlocker" edge.
+func (m *AccountViolationMutation) ResetUnlocker() {
+	m.unlocker = nil
+	m.clearedunlocker = false
+}
+
+// Where appends a list predicates to the AccountViolationMutation builder.
+func (m *AccountViolationMutation) Where(ps ...predicate.AccountViolation) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the AccountViolationMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *AccountViolationMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.AccountViolation, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *AccountViolationMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *AccountViolationMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (AccountViolation).
+func (m *AccountViolationMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *AccountViolationMutation) Fields() []string {
+	fields := make([]string, 0, 12)
+	if m.account != nil {
+		fields = append(fields, accountviolation.FieldAccountID)
+	}
+	if m.category != nil {
+		fields = append(fields, accountviolation.FieldCategory)
+	}
+	if m.outcome != nil {
+		fields = append(fields, accountviolation.FieldOutcome)
+	}
+	if m.reason != nil {
+		fields = append(fields, accountviolation.FieldReason)
+	}
+	if m.evidence != nil {
+		fields = append(fields, accountviolation.FieldEvidence)
+	}
+	if m.recorder != nil {
+		fields = append(fields, accountviolation.FieldRecordedBy)
+	}
+	if m.created_at != nil {
+		fields = append(fields, accountviolation.FieldCreatedAt)
+	}
+	if m.emailed_at != nil {
+		fields = append(fields, accountviolation.FieldEmailedAt)
+	}
+	if m.unlock_ground != nil {
+		fields = append(fields, accountviolation.FieldUnlockGround)
+	}
+	if m.unlock_note != nil {
+		fields = append(fields, accountviolation.FieldUnlockNote)
+	}
+	if m.unlocker != nil {
+		fields = append(fields, accountviolation.FieldUnlockedBy)
+	}
+	if m.unlocked_at != nil {
+		fields = append(fields, accountviolation.FieldUnlockedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *AccountViolationMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case accountviolation.FieldAccountID:
+		return m.AccountID()
+	case accountviolation.FieldCategory:
+		return m.Category()
+	case accountviolation.FieldOutcome:
+		return m.Outcome()
+	case accountviolation.FieldReason:
+		return m.Reason()
+	case accountviolation.FieldEvidence:
+		return m.Evidence()
+	case accountviolation.FieldRecordedBy:
+		return m.RecordedBy()
+	case accountviolation.FieldCreatedAt:
+		return m.CreatedAt()
+	case accountviolation.FieldEmailedAt:
+		return m.EmailedAt()
+	case accountviolation.FieldUnlockGround:
+		return m.UnlockGround()
+	case accountviolation.FieldUnlockNote:
+		return m.UnlockNote()
+	case accountviolation.FieldUnlockedBy:
+		return m.UnlockedBy()
+	case accountviolation.FieldUnlockedAt:
+		return m.UnlockedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *AccountViolationMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case accountviolation.FieldAccountID:
+		return m.OldAccountID(ctx)
+	case accountviolation.FieldCategory:
+		return m.OldCategory(ctx)
+	case accountviolation.FieldOutcome:
+		return m.OldOutcome(ctx)
+	case accountviolation.FieldReason:
+		return m.OldReason(ctx)
+	case accountviolation.FieldEvidence:
+		return m.OldEvidence(ctx)
+	case accountviolation.FieldRecordedBy:
+		return m.OldRecordedBy(ctx)
+	case accountviolation.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case accountviolation.FieldEmailedAt:
+		return m.OldEmailedAt(ctx)
+	case accountviolation.FieldUnlockGround:
+		return m.OldUnlockGround(ctx)
+	case accountviolation.FieldUnlockNote:
+		return m.OldUnlockNote(ctx)
+	case accountviolation.FieldUnlockedBy:
+		return m.OldUnlockedBy(ctx)
+	case accountviolation.FieldUnlockedAt:
+		return m.OldUnlockedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown AccountViolation field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AccountViolationMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case accountviolation.FieldAccountID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAccountID(v)
+		return nil
+	case accountviolation.FieldCategory:
+		v, ok := value.(accountviolation.Category)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCategory(v)
+		return nil
+	case accountviolation.FieldOutcome:
+		v, ok := value.(accountviolation.Outcome)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOutcome(v)
+		return nil
+	case accountviolation.FieldReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReason(v)
+		return nil
+	case accountviolation.FieldEvidence:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEvidence(v)
+		return nil
+	case accountviolation.FieldRecordedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRecordedBy(v)
+		return nil
+	case accountviolation.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case accountviolation.FieldEmailedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEmailedAt(v)
+		return nil
+	case accountviolation.FieldUnlockGround:
+		v, ok := value.(accountviolation.UnlockGround)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUnlockGround(v)
+		return nil
+	case accountviolation.FieldUnlockNote:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUnlockNote(v)
+		return nil
+	case accountviolation.FieldUnlockedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUnlockedBy(v)
+		return nil
+	case accountviolation.FieldUnlockedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUnlockedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown AccountViolation field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *AccountViolationMutation) AddedFields() []string {
+	var fields []string
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *AccountViolationMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AccountViolationMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown AccountViolation numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *AccountViolationMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(accountviolation.FieldEmailedAt) {
+		fields = append(fields, accountviolation.FieldEmailedAt)
+	}
+	if m.FieldCleared(accountviolation.FieldUnlockGround) {
+		fields = append(fields, accountviolation.FieldUnlockGround)
+	}
+	if m.FieldCleared(accountviolation.FieldUnlockNote) {
+		fields = append(fields, accountviolation.FieldUnlockNote)
+	}
+	if m.FieldCleared(accountviolation.FieldUnlockedBy) {
+		fields = append(fields, accountviolation.FieldUnlockedBy)
+	}
+	if m.FieldCleared(accountviolation.FieldUnlockedAt) {
+		fields = append(fields, accountviolation.FieldUnlockedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *AccountViolationMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *AccountViolationMutation) ClearField(name string) error {
+	switch name {
+	case accountviolation.FieldEmailedAt:
+		m.ClearEmailedAt()
+		return nil
+	case accountviolation.FieldUnlockGround:
+		m.ClearUnlockGround()
+		return nil
+	case accountviolation.FieldUnlockNote:
+		m.ClearUnlockNote()
+		return nil
+	case accountviolation.FieldUnlockedBy:
+		m.ClearUnlockedBy()
+		return nil
+	case accountviolation.FieldUnlockedAt:
+		m.ClearUnlockedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown AccountViolation nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *AccountViolationMutation) ResetField(name string) error {
+	switch name {
+	case accountviolation.FieldAccountID:
+		m.ResetAccountID()
+		return nil
+	case accountviolation.FieldCategory:
+		m.ResetCategory()
+		return nil
+	case accountviolation.FieldOutcome:
+		m.ResetOutcome()
+		return nil
+	case accountviolation.FieldReason:
+		m.ResetReason()
+		return nil
+	case accountviolation.FieldEvidence:
+		m.ResetEvidence()
+		return nil
+	case accountviolation.FieldRecordedBy:
+		m.ResetRecordedBy()
+		return nil
+	case accountviolation.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case accountviolation.FieldEmailedAt:
+		m.ResetEmailedAt()
+		return nil
+	case accountviolation.FieldUnlockGround:
+		m.ResetUnlockGround()
+		return nil
+	case accountviolation.FieldUnlockNote:
+		m.ResetUnlockNote()
+		return nil
+	case accountviolation.FieldUnlockedBy:
+		m.ResetUnlockedBy()
+		return nil
+	case accountviolation.FieldUnlockedAt:
+		m.ResetUnlockedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown AccountViolation field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *AccountViolationMutation) AddedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.account != nil {
+		edges = append(edges, accountviolation.EdgeAccount)
+	}
+	if m.recorder != nil {
+		edges = append(edges, accountviolation.EdgeRecorder)
+	}
+	if m.unlocker != nil {
+		edges = append(edges, accountviolation.EdgeUnlocker)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *AccountViolationMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case accountviolation.EdgeAccount:
+		if id := m.account; id != nil {
+			return []ent.Value{*id}
+		}
+	case accountviolation.EdgeRecorder:
+		if id := m.recorder; id != nil {
+			return []ent.Value{*id}
+		}
+	case accountviolation.EdgeUnlocker:
+		if id := m.unlocker; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *AccountViolationMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 3)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *AccountViolationMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *AccountViolationMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.clearedaccount {
+		edges = append(edges, accountviolation.EdgeAccount)
+	}
+	if m.clearedrecorder {
+		edges = append(edges, accountviolation.EdgeRecorder)
+	}
+	if m.clearedunlocker {
+		edges = append(edges, accountviolation.EdgeUnlocker)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *AccountViolationMutation) EdgeCleared(name string) bool {
+	switch name {
+	case accountviolation.EdgeAccount:
+		return m.clearedaccount
+	case accountviolation.EdgeRecorder:
+		return m.clearedrecorder
+	case accountviolation.EdgeUnlocker:
+		return m.clearedunlocker
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *AccountViolationMutation) ClearEdge(name string) error {
+	switch name {
+	case accountviolation.EdgeAccount:
+		m.ClearAccount()
+		return nil
+	case accountviolation.EdgeRecorder:
+		m.ClearRecorder()
+		return nil
+	case accountviolation.EdgeUnlocker:
+		m.ClearUnlocker()
+		return nil
+	}
+	return fmt.Errorf("unknown AccountViolation unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *AccountViolationMutation) ResetEdge(name string) error {
+	switch name {
+	case accountviolation.EdgeAccount:
+		m.ResetAccount()
+		return nil
+	case accountviolation.EdgeRecorder:
+		m.ResetRecorder()
+		return nil
+	case accountviolation.EdgeUnlocker:
+		m.ResetUnlocker()
+		return nil
+	}
+	return fmt.Errorf("unknown AccountViolation edge %s", name)
 }
 
 // AlertMutation represents an operation that mutates the Alert nodes in the graph.

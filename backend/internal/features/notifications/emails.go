@@ -20,12 +20,12 @@ const (
 	emailsPerRun  = 100
 )
 
-// SendEmails emails each notice that nobody has read yet, to accounts with a verified email. Only the title leaves the
+// SendEmails emails each notice that nobody has read yet, to accounts with a verified email that may sign in. Only the title leaves the
 // application. A failed email stops the run, and the next one tries again.
 func (f *Feature) SendEmails(ctx context.Context) error {
 	waiting, err := f.DB.Notification.Query().Where(
 		notification.EmailedAtIsNil(), notification.ReadAtIsNil(), notification.CreatedAtGT(f.Now().Add(-emailWithin)),
-		notification.HasAccountWith(account.EmailVerifiedAtNotNil()),
+		notification.HasAccountWith(account.EmailVerifiedAtNotNil(), account.StatusEQ(account.StatusActive)),
 	).WithAccount().Order(ent.Asc(notification.FieldCreatedAt, notification.FieldID)).Limit(emailsPerRun).All(ctx)
 	if err != nil {
 		return err

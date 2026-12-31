@@ -176,6 +176,55 @@ var (
 			},
 		},
 	}
+	// AccountViolationsColumns holds the columns for the "account_violations" table.
+	AccountViolationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "category", Type: field.TypeEnum, Enums: []string{"terms", "unshared_data", "others_account"}},
+		{Name: "outcome", Type: field.TypeEnum, Enums: []string{"warned", "locked"}},
+		{Name: "reason", Type: field.TypeString, Size: 2147483647},
+		{Name: "evidence", Type: field.TypeString, Size: 2147483647},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "emailed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "unlock_ground", Type: field.TypeEnum, Nullable: true, Enums: []string{"complaint_upheld", "promised"}},
+		{Name: "unlock_note", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "unlocked_at", Type: field.TypeTime, Nullable: true},
+		{Name: "account_id", Type: field.TypeInt64},
+		{Name: "recorded_by", Type: field.TypeInt64},
+		{Name: "unlocked_by", Type: field.TypeInt64, Nullable: true},
+	}
+	// AccountViolationsTable holds the schema information for the "account_violations" table.
+	AccountViolationsTable = &schema.Table{
+		Name:       "account_violations",
+		Columns:    AccountViolationsColumns,
+		PrimaryKey: []*schema.Column{AccountViolationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "account_violations_accounts_account",
+				Columns:    []*schema.Column{AccountViolationsColumns[10]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "account_violations_accounts_recorder",
+				Columns:    []*schema.Column{AccountViolationsColumns[11]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "account_violations_accounts_unlocker",
+				Columns:    []*schema.Column{AccountViolationsColumns[12]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "accountviolation_account_id",
+				Unique:  false,
+				Columns: []*schema.Column{AccountViolationsColumns[10]},
+			},
+		},
+	}
 	// AlertsColumns holds the columns for the "alerts" table.
 	AlertsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -3624,6 +3673,7 @@ var (
 		AccessLogsTable,
 		AccountsTable,
 		AccountRolesTable,
+		AccountViolationsTable,
 		AlertsTable,
 		AssignmentsTable,
 		AvailabilitiesTable,
@@ -3702,6 +3752,13 @@ func init() {
 	AbsenceReviewsTable.ForeignKeys[2].RefTable = AccountsTable
 	AccountRolesTable.ForeignKeys[0].RefTable = AccountsTable
 	AccountRolesTable.ForeignKeys[1].RefTable = RolesTable
+	AccountViolationsTable.ForeignKeys[0].RefTable = AccountsTable
+	AccountViolationsTable.ForeignKeys[1].RefTable = AccountsTable
+	AccountViolationsTable.ForeignKeys[2].RefTable = AccountsTable
+	AccountViolationsTable.Annotation = &entsql.Annotation{}
+	AccountViolationsTable.Annotation.Checks = map[string]string{
+		"account_violations_unlock_rule": "((unlocked_at IS NULL) = (unlock_ground IS NULL)) AND ((unlocked_at IS NULL) = (unlock_note IS NULL)) AND ((unlocked_at IS NULL) = (unlocked_by IS NULL)) AND ((unlocked_at IS NULL) OR (outcome = 'locked'))",
+	}
 	AlertsTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
 	AlertsTable.ForeignKeys[1].RefTable = AccountsTable
 	AlertsTable.ForeignKeys[2].RefTable = AccountsTable
