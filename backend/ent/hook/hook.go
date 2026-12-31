@@ -380,6 +380,18 @@ func (f HeadDelegationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Val
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.HeadDelegationMutation", m)
 }
 
+// The IncidentReportFunc type is an adapter to allow the use of ordinary
+// function as IncidentReport mutator.
+type IncidentReportFunc func(context.Context, *ent.IncidentReportMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f IncidentReportFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.IncidentReportMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.IncidentReportMutation", m)
+}
+
 // The NotificationFunc type is an adapter to allow the use of ordinary
 // function as Notification mutator.
 type NotificationFunc func(context.Context, *ent.NotificationMutation) (ent.Value, error)

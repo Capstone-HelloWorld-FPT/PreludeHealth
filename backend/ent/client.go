@@ -42,6 +42,7 @@ import (
 	"preludehealth/backend/ent/guidelinerelation"
 	"preludehealth/backend/ent/guidelinerevision"
 	"preludehealth/backend/ent/headdelegation"
+	"preludehealth/backend/ent/incidentreport"
 	"preludehealth/backend/ent/notification"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/pendinglogentry"
@@ -145,6 +146,8 @@ type Client struct {
 	GuidelineRevision *GuidelineRevisionClient
 	// HeadDelegation is the client for interacting with the HeadDelegation builders.
 	HeadDelegation *HeadDelegationClient
+	// IncidentReport is the client for interacting with the IncidentReport builders.
+	IncidentReport *IncidentReportClient
 	// Notification is the client for interacting with the Notification builders.
 	Notification *NotificationClient
 	// Patient is the client for interacting with the Patient builders.
@@ -239,6 +242,7 @@ func (c *Client) init() {
 	c.GuidelineRelation = NewGuidelineRelationClient(c.config)
 	c.GuidelineRevision = NewGuidelineRevisionClient(c.config)
 	c.HeadDelegation = NewHeadDelegationClient(c.config)
+	c.IncidentReport = NewIncidentReportClient(c.config)
 	c.Notification = NewNotificationClient(c.config)
 	c.Patient = NewPatientClient(c.config)
 	c.PendingLogEntry = NewPendingLogEntryClient(c.config)
@@ -388,6 +392,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		GuidelineRelation:   NewGuidelineRelationClient(cfg),
 		GuidelineRevision:   NewGuidelineRevisionClient(cfg),
 		HeadDelegation:      NewHeadDelegationClient(cfg),
+		IncidentReport:      NewIncidentReportClient(cfg),
 		Notification:        NewNotificationClient(cfg),
 		Patient:             NewPatientClient(cfg),
 		PendingLogEntry:     NewPendingLogEntryClient(cfg),
@@ -464,6 +469,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		GuidelineRelation:   NewGuidelineRelationClient(cfg),
 		GuidelineRevision:   NewGuidelineRevisionClient(cfg),
 		HeadDelegation:      NewHeadDelegationClient(cfg),
+		IncidentReport:      NewIncidentReportClient(cfg),
 		Notification:        NewNotificationClient(cfg),
 		Patient:             NewPatientClient(cfg),
 		PendingLogEntry:     NewPendingLogEntryClient(cfg),
@@ -526,13 +532,13 @@ func (c *Client) Use(hooks ...Hook) {
 		c.ExaminationView, c.ExerciseLock, c.ExerciseResult, c.Guideline,
 		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
 		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision,
-		c.HeadDelegation, c.Notification, c.Patient, c.PendingLogEntry,
-		c.PermissionNode, c.Proposal, c.RefreshToken, c.Representative,
-		c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role, c.RoleParent,
-		c.Shift, c.SlotWaitlistEntry, c.StageAssessment, c.StudioAuthorization,
-		c.Technique, c.TherapistSkill, c.TherapyOrder, c.TherapySession,
-		c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals, c.Upload,
-		c.VerificationCode, c.Visit,
+		c.HeadDelegation, c.IncidentReport, c.Notification, c.Patient,
+		c.PendingLogEntry, c.PermissionNode, c.Proposal, c.RefreshToken,
+		c.Representative, c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role,
+		c.RoleParent, c.Shift, c.SlotWaitlistEntry, c.StageAssessment,
+		c.StudioAuthorization, c.Technique, c.TherapistSkill, c.TherapyOrder,
+		c.TherapySession, c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals,
+		c.Upload, c.VerificationCode, c.Visit,
 	} {
 		n.Use(hooks...)
 	}
@@ -549,13 +555,13 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.ExaminationView, c.ExerciseLock, c.ExerciseResult, c.Guideline,
 		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
 		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision,
-		c.HeadDelegation, c.Notification, c.Patient, c.PendingLogEntry,
-		c.PermissionNode, c.Proposal, c.RefreshToken, c.Representative,
-		c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role, c.RoleParent,
-		c.Shift, c.SlotWaitlistEntry, c.StageAssessment, c.StudioAuthorization,
-		c.Technique, c.TherapistSkill, c.TherapyOrder, c.TherapySession,
-		c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals, c.Upload,
-		c.VerificationCode, c.Visit,
+		c.HeadDelegation, c.IncidentReport, c.Notification, c.Patient,
+		c.PendingLogEntry, c.PermissionNode, c.Proposal, c.RefreshToken,
+		c.Representative, c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role,
+		c.RoleParent, c.Shift, c.SlotWaitlistEntry, c.StageAssessment,
+		c.StudioAuthorization, c.Technique, c.TherapistSkill, c.TherapyOrder,
+		c.TherapySession, c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals,
+		c.Upload, c.VerificationCode, c.Visit,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -626,6 +632,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.GuidelineRevision.mutate(ctx, m)
 	case *HeadDelegationMutation:
 		return c.HeadDelegation.mutate(ctx, m)
+	case *IncidentReportMutation:
+		return c.IncidentReport.mutate(ctx, m)
 	case *NotificationMutation:
 		return c.Notification.mutate(ctx, m)
 	case *PatientMutation:
@@ -6454,6 +6462,171 @@ func (c *HeadDelegationClient) mutate(ctx context.Context, m *HeadDelegationMuta
 	}
 }
 
+// IncidentReportClient is a client for the IncidentReport schema.
+type IncidentReportClient struct {
+	config
+}
+
+// NewIncidentReportClient returns a client for the IncidentReport from the given config.
+func NewIncidentReportClient(c config) *IncidentReportClient {
+	return &IncidentReportClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `incidentreport.Hooks(f(g(h())))`.
+func (c *IncidentReportClient) Use(hooks ...Hook) {
+	c.hooks.IncidentReport = append(c.hooks.IncidentReport, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `incidentreport.Intercept(f(g(h())))`.
+func (c *IncidentReportClient) Intercept(interceptors ...Interceptor) {
+	c.inters.IncidentReport = append(c.inters.IncidentReport, interceptors...)
+}
+
+// Create returns a builder for creating a IncidentReport entity.
+func (c *IncidentReportClient) Create() *IncidentReportCreate {
+	mutation := newIncidentReportMutation(c.config, OpCreate)
+	return &IncidentReportCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of IncidentReport entities.
+func (c *IncidentReportClient) CreateBulk(builders ...*IncidentReportCreate) *IncidentReportCreateBulk {
+	return &IncidentReportCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *IncidentReportClient) MapCreateBulk(slice any, setFunc func(*IncidentReportCreate, int)) *IncidentReportCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &IncidentReportCreateBulk{err: fmt.Errorf("calling to IncidentReportClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*IncidentReportCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &IncidentReportCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for IncidentReport.
+func (c *IncidentReportClient) Update() *IncidentReportUpdate {
+	mutation := newIncidentReportMutation(c.config, OpUpdate)
+	return &IncidentReportUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *IncidentReportClient) UpdateOne(_m *IncidentReport) *IncidentReportUpdateOne {
+	mutation := newIncidentReportMutation(c.config, OpUpdateOne, withIncidentReport(_m))
+	return &IncidentReportUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *IncidentReportClient) UpdateOneID(id uuid.UUID) *IncidentReportUpdateOne {
+	mutation := newIncidentReportMutation(c.config, OpUpdateOne, withIncidentReportID(id))
+	return &IncidentReportUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for IncidentReport.
+func (c *IncidentReportClient) Delete() *IncidentReportDelete {
+	mutation := newIncidentReportMutation(c.config, OpDelete)
+	return &IncidentReportDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *IncidentReportClient) DeleteOne(_m *IncidentReport) *IncidentReportDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *IncidentReportClient) DeleteOneID(id uuid.UUID) *IncidentReportDeleteOne {
+	builder := c.Delete().Where(incidentreport.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &IncidentReportDeleteOne{builder}
+}
+
+// Query returns a query builder for IncidentReport.
+func (c *IncidentReportClient) Query() *IncidentReportQuery {
+	return &IncidentReportQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeIncidentReport},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a IncidentReport entity by its id.
+func (c *IncidentReportClient) Get(ctx context.Context, id uuid.UUID) (*IncidentReport, error) {
+	return c.Query().Where(incidentreport.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *IncidentReportClient) GetX(ctx context.Context, id uuid.UUID) *IncidentReport {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryReporter queries the reporter edge of a IncidentReport.
+func (c *IncidentReportClient) QueryReporter(_m *IncidentReport) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(incidentreport.Table, incidentreport.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, incidentreport.ReporterTable, incidentreport.ReporterColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryPreventionRecorder queries the prevention_recorder edge of a IncidentReport.
+func (c *IncidentReportClient) QueryPreventionRecorder(_m *IncidentReport) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(incidentreport.Table, incidentreport.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, incidentreport.PreventionRecorderTable, incidentreport.PreventionRecorderColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *IncidentReportClient) Hooks() []Hook {
+	return c.hooks.IncidentReport
+}
+
+// Interceptors returns the client interceptors.
+func (c *IncidentReportClient) Interceptors() []Interceptor {
+	return c.inters.IncidentReport
+}
+
+func (c *IncidentReportClient) mutate(ctx context.Context, m *IncidentReportMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&IncidentReportCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&IncidentReportUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&IncidentReportUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&IncidentReportDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown IncidentReport mutation op: %q", m.Op())
+	}
+}
+
 // NotificationClient is a client for the Notification schema.
 type NotificationClient struct {
 	config
@@ -11329,12 +11502,12 @@ type (
 		Document, DocumentPage, EpisodeClosure, ExaminationView, ExerciseLock,
 		ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
 		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
-		HeadDelegation, Notification, Patient, PendingLogEntry, PermissionNode,
-		Proposal, RefreshToken, Representative, RoadmapCitation, RoadmapItem,
-		RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry, StageAssessment,
-		StudioAuthorization, Technique, TherapistSkill, TherapyOrder, TherapySession,
-		TreatmentConsent, TreatmentEpisode, TreatmentGoals, Upload, VerificationCode,
-		Visit []ent.Hook
+		HeadDelegation, IncidentReport, Notification, Patient, PendingLogEntry,
+		PermissionNode, Proposal, RefreshToken, Representative, RoadmapCitation,
+		RoadmapItem, RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry,
+		StageAssessment, StudioAuthorization, Technique, TherapistSkill, TherapyOrder,
+		TherapySession, TreatmentConsent, TreatmentEpisode, TreatmentGoals, Upload,
+		VerificationCode, Visit []ent.Hook
 	}
 	inters struct {
 		AccessLog, Account, AccountRole, Alert, Assignment, CallTask,
@@ -11343,12 +11516,12 @@ type (
 		Document, DocumentPage, EpisodeClosure, ExaminationView, ExerciseLock,
 		ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
 		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
-		HeadDelegation, Notification, Patient, PendingLogEntry, PermissionNode,
-		Proposal, RefreshToken, Representative, RoadmapCitation, RoadmapItem,
-		RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry, StageAssessment,
-		StudioAuthorization, Technique, TherapistSkill, TherapyOrder, TherapySession,
-		TreatmentConsent, TreatmentEpisode, TreatmentGoals, Upload, VerificationCode,
-		Visit []ent.Interceptor
+		HeadDelegation, IncidentReport, Notification, Patient, PendingLogEntry,
+		PermissionNode, Proposal, RefreshToken, Representative, RoadmapCitation,
+		RoadmapItem, RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry,
+		StageAssessment, StudioAuthorization, Technique, TherapistSkill, TherapyOrder,
+		TherapySession, TreatmentConsent, TreatmentEpisode, TreatmentGoals, Upload,
+		VerificationCode, Visit []ent.Interceptor
 	}
 )
 

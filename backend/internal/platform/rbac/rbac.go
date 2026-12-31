@@ -21,6 +21,7 @@ const (
 	ModuleAppointments Module = "appointments"
 	ModuleGuidelines   Module = "guidelines"
 	ModuleDataBreaches Module = "data_breaches"
+	ModuleIncidents    Module = "incidents"
 	ModuleAuditLogs    Module = "audit_logs"
 	ModuleComplaints   Module = "complaints"
 	ModuleDataRequests Module = "data_requests"
@@ -66,6 +67,8 @@ const (
 	DataBreachesReport       Permission = "data_breaches.report"
 	DataBreachesManage       Permission = "data_breaches.manage"
 	DataBreachesConclude     Permission = "data_breaches.conclude"
+	IncidentsReport          Permission = "incidents.report"
+	IncidentsHandle          Permission = "incidents.handle"
 
 	GuidelinesView    Permission = "guidelines.view"
 	GuidelinesImport  Permission = "guidelines.import"
@@ -144,6 +147,8 @@ var definitions = []Definition{
 	{Node: DataBreachesReport, Module: ModuleDataBreaches, Label: "Báo cáo lộ dữ liệu", Description: "Báo cáo sự cố lộ dữ liệu cá nhân."},
 	{Node: DataBreachesManage, Module: ModuleDataBreaches, Label: "Xử lý lộ dữ liệu", Description: "Xem các vụ lộ dữ liệu đã báo cáo và ghi nhận hướng xử lý.", Sensitive: true},
 	{Node: DataBreachesConclude, Module: ModuleDataBreaches, Label: "Kết luận lộ dữ liệu", Description: "Theo dõi các vụ lộ dữ liệu đã báo cáo và kết luận mức độ nghiêm trọng.", Sensitive: true},
+	{Node: IncidentsReport, Module: ModuleIncidents, Label: "Lập phiếu sự cố", Description: "Ghi sự cố chuyên môn và xem phiếu do mình lập."},
+	{Node: IncidentsHandle, Module: ModuleIncidents, Label: "Tiếp nhận sự cố", Description: "Trưởng khoa xem mọi phiếu sự cố, xếp mức và ghi cách phòng ngừa.", Sensitive: true},
 	{Node: AuditLogsView, Module: ModuleAuditLogs, Label: "Xem nhật ký hoạt động", Description: "Đọc nhật ký hoạt động chỉ ghi thêm.", Sensitive: true},
 	{Node: ComplaintsReceive, Module: ModuleComplaints, Label: "Nhận khiếu nại", Description: "Ghi khiếu nại nhận tại quầy hoặc qua điện thoại và báo đã nhận."},
 	{Node: ComplaintsManage, Module: ModuleComplaints, Label: "Theo dõi khiếu nại", Description: "Theo dõi hạn của mọi khiếu nại và trả lời khiếu nại hành chính.", Sensitive: true},
@@ -165,6 +170,7 @@ var modules = []struct {
 	{ModuleAppointments, "Lịch hẹn và phân công nhân viên"},
 	{ModuleGuidelines, "Thư viện hướng dẫn chuyên môn"},
 	{ModuleDataBreaches, "Lộ dữ liệu"},
+	{ModuleIncidents, "Sự cố chuyên môn"},
 	{ModuleAuditLogs, "Nhật ký hoạt động"},
 	{ModuleComplaints, "Khiếu nại"},
 	{ModuleDataRequests, "Yêu cầu về dữ liệu"},

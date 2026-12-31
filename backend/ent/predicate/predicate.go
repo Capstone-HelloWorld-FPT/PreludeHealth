@@ -99,6 +99,9 @@ type GuidelineRevision func(*sql.Selector)
 // HeadDelegation is the predicate function for headdelegation builders.
 type HeadDelegation func(*sql.Selector)
 
+// IncidentReport is the predicate function for incidentreport builders.
+type IncidentReport func(*sql.Selector)
+
 // Notification is the predicate function for notification builders.
 type Notification func(*sql.Selector)
 

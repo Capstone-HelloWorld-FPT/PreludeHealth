@@ -49,6 +49,7 @@ Start at `<slice>/<slice>.go`: it lists every route and the method that serves i
 | `clinicsettings` | Reading and changing the numbers in `platform/settings` |
 | `delegations` | Another doctor stands in for an absent department head: `delegations.go` (list, create, revoke), `options.go` (what the form offers), `absence.go` (the 90-day rule, reminders). `platform/rbac/lent.go` gives the permissions |
 | `databreaches` | `databreaches.go`, `reminders.go` (the legal deadlines) |
+| `incidents` | `incidents.go` (list, show: the reporter and the head only), `report.go`, `review.go` (rank and prevention), `reminders.go` (the 60 days) |
 | `complaints` | `visibility.go` (who sees what), `responders.go` (who answers), `receive.go`, `list.go`, `handle.go` (acknowledge, reroute), `answer.go` (extend, answer), `reminders.go` |
 | `datarequests` | `requester.go` (who may ask), `visibility.go` (who sees what), `handlers.go` (who handles), `deadlines.go`, `receive.go`, `list.go`, `options.go`, `present.go`, `actions.go` (what the caller may do), `handle.go` (acknowledge, reassign), `answer.go` (extend, answer), `erasure.go` (what an erasure keeps and removes), `reminders.go` |
 

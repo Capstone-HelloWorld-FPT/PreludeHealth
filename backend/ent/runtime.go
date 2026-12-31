@@ -34,6 +34,7 @@ import (
 	"preludehealth/backend/ent/guidelinerelation"
 	"preludehealth/backend/ent/guidelinerevision"
 	"preludehealth/backend/ent/headdelegation"
+	"preludehealth/backend/ent/incidentreport"
 	"preludehealth/backend/ent/notification"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/pendinglogentry"
@@ -835,6 +836,36 @@ func init() {
 	headdelegationDescID := headdelegationFields[0].Descriptor()
 	// headdelegation.DefaultID holds the default value on creation for the id field.
 	headdelegation.DefaultID = headdelegationDescID.Default.(func() uuid.UUID)
+	incidentreportFields := schema.IncidentReport{}.Fields()
+	_ = incidentreportFields
+	// incidentreportDescPlace is the schema descriptor for place field.
+	incidentreportDescPlace := incidentreportFields[2].Descriptor()
+	// incidentreport.PlaceValidator is a validator for the "place" field. It is called by the builders before save.
+	incidentreport.PlaceValidator = incidentreportDescPlace.Validators[0].(func(string) error)
+	// incidentreportDescAffectedPerson is the schema descriptor for affected_person field.
+	incidentreportDescAffectedPerson := incidentreportFields[6].Descriptor()
+	// incidentreport.AffectedPersonValidator is a validator for the "affected_person" field. It is called by the builders before save.
+	incidentreport.AffectedPersonValidator = incidentreportDescAffectedPerson.Validators[0].(func(string) error)
+	// incidentreportDescIncidentGroup is the schema descriptor for incident_group field.
+	incidentreportDescIncidentGroup := incidentreportFields[13].Descriptor()
+	// incidentreport.IncidentGroupValidator is a validator for the "incident_group" field. It is called by the builders before save.
+	incidentreport.IncidentGroupValidator = incidentreportDescIncidentGroup.Validators[0].(func(string) error)
+	// incidentreportDescCauseGroup is the schema descriptor for cause_group field.
+	incidentreportDescCauseGroup := incidentreportFields[14].Descriptor()
+	// incidentreport.CauseGroupValidator is a validator for the "cause_group" field. It is called by the builders before save.
+	incidentreport.CauseGroupValidator = incidentreportDescCauseGroup.Validators[0].(func(string) error)
+	// incidentreportDescPreventionRemindersSent is the schema descriptor for prevention_reminders_sent field.
+	incidentreportDescPreventionRemindersSent := incidentreportFields[19].Descriptor()
+	// incidentreport.DefaultPreventionRemindersSent holds the default value on creation for the prevention_reminders_sent field.
+	incidentreport.DefaultPreventionRemindersSent = incidentreportDescPreventionRemindersSent.Default.(int)
+	// incidentreportDescCreatedAt is the schema descriptor for created_at field.
+	incidentreportDescCreatedAt := incidentreportFields[20].Descriptor()
+	// incidentreport.DefaultCreatedAt holds the default value on creation for the created_at field.
+	incidentreport.DefaultCreatedAt = incidentreportDescCreatedAt.Default.(func() time.Time)
+	// incidentreportDescID is the schema descriptor for id field.
+	incidentreportDescID := incidentreportFields[0].Descriptor()
+	// incidentreport.DefaultID holds the default value on creation for the id field.
+	incidentreport.DefaultID = incidentreportDescID.Default.(func() uuid.UUID)
 	notificationFields := schema.Notification{}.Fields()
 	_ = notificationFields
 	// notificationDescType is the schema descriptor for type field.

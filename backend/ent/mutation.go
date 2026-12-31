@@ -38,6 +38,7 @@ import (
 	"preludehealth/backend/ent/guidelinerelation"
 	"preludehealth/backend/ent/guidelinerevision"
 	"preludehealth/backend/ent/headdelegation"
+	"preludehealth/backend/ent/incidentreport"
 	"preludehealth/backend/ent/notification"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/pendinglogentry"
@@ -115,6 +116,7 @@ const (
 	TypeGuidelineRelation   = "GuidelineRelation"
 	TypeGuidelineRevision   = "GuidelineRevision"
 	TypeHeadDelegation      = "HeadDelegation"
+	TypeIncidentReport      = "IncidentReport"
 	TypeNotification        = "Notification"
 	TypePatient             = "Patient"
 	TypePendingLogEntry     = "PendingLogEntry"
@@ -38820,6 +38822,1662 @@ func (m *HeadDelegationMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown HeadDelegation edge %s", name)
+}
+
+// IncidentReportMutation represents an operation that mutates the IncidentReport nodes in the graph.
+type IncidentReportMutation struct {
+	config
+	op                           Op
+	typ                          string
+	id                           *uuid.UUID
+	occurred_at                  *time.Time
+	place                        *string
+	description                  *string
+	assessment                   *incidentreport.Assessment
+	level                        *incidentreport.Level
+	affected_person              *string
+	affected_condition           *string
+	first_aid                    *string
+	is_patient_told              *bool
+	is_family_told               *bool
+	witnesses                    *string
+	incident_group               *string
+	cause_group                  *string
+	prevention                   *string
+	prevention_due_on            *time.Time
+	prevention_recorded_at       *time.Time
+	prevention_reminders_sent    *int
+	addprevention_reminders_sent *int
+	created_at                   *time.Time
+	clearedFields                map[string]struct{}
+	reporter                     *int64
+	clearedreporter              bool
+	prevention_recorder          *int64
+	clearedprevention_recorder   bool
+	done                         bool
+	oldValue                     func(context.Context) (*IncidentReport, error)
+	predicates                   []predicate.IncidentReport
+}
+
+var _ ent.Mutation = (*IncidentReportMutation)(nil)
+
+// incidentreportOption allows management of the mutation configuration using functional options.
+type incidentreportOption func(*IncidentReportMutation)
+
+// newIncidentReportMutation creates new mutation for the IncidentReport entity.
+func newIncidentReportMutation(c config, op Op, opts ...incidentreportOption) *IncidentReportMutation {
+	m := &IncidentReportMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeIncidentReport,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withIncidentReportID sets the ID field of the mutation.
+func withIncidentReportID(id uuid.UUID) incidentreportOption {
+	return func(m *IncidentReportMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *IncidentReport
+		)
+		m.oldValue = func(ctx context.Context) (*IncidentReport, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().IncidentReport.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withIncidentReport sets the old IncidentReport of the mutation.
+func withIncidentReport(node *IncidentReport) incidentreportOption {
+	return func(m *IncidentReportMutation) {
+		m.oldValue = func(context.Context) (*IncidentReport, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m IncidentReportMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m IncidentReportMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of IncidentReport entities.
+func (m *IncidentReportMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *IncidentReportMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *IncidentReportMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().IncidentReport.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetOccurredAt sets the "occurred_at" field.
+func (m *IncidentReportMutation) SetOccurredAt(t time.Time) {
+	m.occurred_at = &t
+}
+
+// OccurredAt returns the value of the "occurred_at" field in the mutation.
+func (m *IncidentReportMutation) OccurredAt() (r time.Time, exists bool) {
+	v := m.occurred_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOccurredAt returns the old "occurred_at" field's value of the IncidentReport entity.
+// If the IncidentReport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IncidentReportMutation) OldOccurredAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOccurredAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOccurredAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOccurredAt: %w", err)
+	}
+	return oldValue.OccurredAt, nil
+}
+
+// ResetOccurredAt resets all changes to the "occurred_at" field.
+func (m *IncidentReportMutation) ResetOccurredAt() {
+	m.occurred_at = nil
+}
+
+// SetPlace sets the "place" field.
+func (m *IncidentReportMutation) SetPlace(s string) {
+	m.place = &s
+}
+
+// Place returns the value of the "place" field in the mutation.
+func (m *IncidentReportMutation) Place() (r string, exists bool) {
+	v := m.place
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPlace returns the old "place" field's value of the IncidentReport entity.
+// If the IncidentReport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IncidentReportMutation) OldPlace(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPlace is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPlace requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPlace: %w", err)
+	}
+	return oldValue.Place, nil
+}
+
+// ResetPlace resets all changes to the "place" field.
+func (m *IncidentReportMutation) ResetPlace() {
+	m.place = nil
+}
+
+// SetDescription sets the "description" field.
+func (m *IncidentReportMutation) SetDescription(s string) {
+	m.description = &s
+}
+
+// Description returns the value of the "description" field in the mutation.
+func (m *IncidentReportMutation) Description() (r string, exists bool) {
+	v := m.description
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDescription returns the old "description" field's value of the IncidentReport entity.
+// If the IncidentReport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IncidentReportMutation) OldDescription(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDescription is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDescription requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDescription: %w", err)
+	}
+	return oldValue.Description, nil
+}
+
+// ResetDescription resets all changes to the "description" field.
+func (m *IncidentReportMutation) ResetDescription() {
+	m.description = nil
+}
+
+// SetAssessment sets the "assessment" field.
+func (m *IncidentReportMutation) SetAssessment(i incidentreport.Assessment) {
+	m.assessment = &i
+}
+
+// Assessment returns the value of the "assessment" field in the mutation.
+func (m *IncidentReportMutation) Assessment() (r incidentreport.Assessment, exists bool) {
+	v := m.assessment
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAssessment returns the old "assessment" field's value of the IncidentReport entity.
+// If the IncidentReport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IncidentReportMutation) OldAssessment(ctx context.Context) (v incidentreport.Assessment, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAssessment is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAssessment requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAssessment: %w", err)
+	}
+	return oldValue.Assessment, nil
+}
+
+// ResetAssessment resets all changes to the "assessment" field.
+func (m *IncidentReportMutation) ResetAssessment() {
+	m.assessment = nil
+}
+
+// SetLevel sets the "level" field.
+func (m *IncidentReportMutation) SetLevel(i incidentreport.Level) {
+	m.level = &i
+}
+
+// Level returns the value of the "level" field in the mutation.
+func (m *IncidentReportMutation) Level() (r incidentreport.Level, exists bool) {
+	v := m.level
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLevel returns the old "level" field's value of the IncidentReport entity.
+// If the IncidentReport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IncidentReportMutation) OldLevel(ctx context.Context) (v incidentreport.Level, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLevel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLevel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLevel: %w", err)
+	}
+	return oldValue.Level, nil
+}
+
+// ResetLevel resets all changes to the "level" field.
+func (m *IncidentReportMutation) ResetLevel() {
+	m.level = nil
+}
+
+// SetAffectedPerson sets the "affected_person" field.
+func (m *IncidentReportMutation) SetAffectedPerson(s string) {
+	m.affected_person = &s
+}
+
+// AffectedPerson returns the value of the "affected_person" field in the mutation.
+func (m *IncidentReportMutation) AffectedPerson() (r string, exists bool) {
+	v := m.affected_person
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAffectedPerson returns the old "affected_person" field's value of the IncidentReport entity.
+// If the IncidentReport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IncidentReportMutation) OldAffectedPerson(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAffectedPerson is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAffectedPerson requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAffectedPerson: %w", err)
+	}
+	return oldValue.AffectedPerson, nil
+}
+
+// ClearAffectedPerson clears the value of the "affected_person" field.
+func (m *IncidentReportMutation) ClearAffectedPerson() {
+	m.affected_person = nil
+	m.clearedFields[incidentreport.FieldAffectedPerson] = struct{}{}
+}
+
+// AffectedPersonCleared returns if the "affected_person" field was cleared in this mutation.
+func (m *IncidentReportMutation) AffectedPersonCleared() bool {
+	_, ok := m.clearedFields[incidentreport.FieldAffectedPerson]
+	return ok
+}
+
+// ResetAffectedPerson resets all changes to the "affected_person" field.
+func (m *IncidentReportMutation) ResetAffectedPerson() {
+	m.affected_person = nil
+	delete(m.clearedFields, incidentreport.FieldAffectedPerson)
+}
+
+// SetAffectedCondition sets the "affected_condition" field.
+func (m *IncidentReportMutation) SetAffectedCondition(s string) {
+	m.affected_condition = &s
+}
+
+// AffectedCondition returns the value of the "affected_condition" field in the mutation.
+func (m *IncidentReportMutation) AffectedCondition() (r string, exists bool) {
+	v := m.affected_condition
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAffectedCondition returns the old "affected_condition" field's value of the IncidentReport entity.
+// If the IncidentReport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IncidentReportMutation) OldAffectedCondition(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAffectedCondition is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAffectedCondition requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAffectedCondition: %w", err)
+	}
+	return oldValue.AffectedCondition, nil
+}
+
+// ResetAffectedCondition resets all changes to the "affected_condition" field.
+func (m *IncidentReportMutation) ResetAffectedCondition() {
+	m.affected_condition = nil
+}
+
+// SetFirstAid sets the "first_aid" field.
+func (m *IncidentReportMutation) SetFirstAid(s string) {
+	m.first_aid = &s
+}
+
+// FirstAid returns the value of the "first_aid" field in the mutation.
+func (m *IncidentReportMutation) FirstAid() (r string, exists bool) {
+	v := m.first_aid
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFirstAid returns the old "first_aid" field's value of the IncidentReport entity.
+// If the IncidentReport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IncidentReportMutation) OldFirstAid(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFirstAid is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFirstAid requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFirstAid: %w", err)
+	}
+	return oldValue.FirstAid, nil
+}
+
+// ResetFirstAid resets all changes to the "first_aid" field.
+func (m *IncidentReportMutation) ResetFirstAid() {
+	m.first_aid = nil
+}
+
+// SetIsPatientTold sets the "is_patient_told" field.
+func (m *IncidentReportMutation) SetIsPatientTold(b bool) {
+	m.is_patient_told = &b
+}
+
+// IsPatientTold returns the value of the "is_patient_told" field in the mutation.
+func (m *IncidentReportMutation) IsPatientTold() (r bool, exists bool) {
+	v := m.is_patient_told
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIsPatientTold returns the old "is_patient_told" field's value of the IncidentReport entity.
+// If the IncidentReport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IncidentReportMutation) OldIsPatientTold(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIsPatientTold is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIsPatientTold requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIsPatientTold: %w", err)
+	}
+	return oldValue.IsPatientTold, nil
+}
+
+// ResetIsPatientTold resets all changes to the "is_patient_told" field.
+func (m *IncidentReportMutation) ResetIsPatientTold() {
+	m.is_patient_told = nil
+}
+
+// SetIsFamilyTold sets the "is_family_told" field.
+func (m *IncidentReportMutation) SetIsFamilyTold(b bool) {
+	m.is_family_told = &b
+}
+
+// IsFamilyTold returns the value of the "is_family_told" field in the mutation.
+func (m *IncidentReportMutation) IsFamilyTold() (r bool, exists bool) {
+	v := m.is_family_told
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIsFamilyTold returns the old "is_family_told" field's value of the IncidentReport entity.
+// If the IncidentReport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IncidentReportMutation) OldIsFamilyTold(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIsFamilyTold is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIsFamilyTold requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIsFamilyTold: %w", err)
+	}
+	return oldValue.IsFamilyTold, nil
+}
+
+// ResetIsFamilyTold resets all changes to the "is_family_told" field.
+func (m *IncidentReportMutation) ResetIsFamilyTold() {
+	m.is_family_told = nil
+}
+
+// SetWitnesses sets the "witnesses" field.
+func (m *IncidentReportMutation) SetWitnesses(s string) {
+	m.witnesses = &s
+}
+
+// Witnesses returns the value of the "witnesses" field in the mutation.
+func (m *IncidentReportMutation) Witnesses() (r string, exists bool) {
+	v := m.witnesses
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldWitnesses returns the old "witnesses" field's value of the IncidentReport entity.
+// If the IncidentReport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IncidentReportMutation) OldWitnesses(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldWitnesses is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldWitnesses requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldWitnesses: %w", err)
+	}
+	return oldValue.Witnesses, nil
+}
+
+// ClearWitnesses clears the value of the "witnesses" field.
+func (m *IncidentReportMutation) ClearWitnesses() {
+	m.witnesses = nil
+	m.clearedFields[incidentreport.FieldWitnesses] = struct{}{}
+}
+
+// WitnessesCleared returns if the "witnesses" field was cleared in this mutation.
+func (m *IncidentReportMutation) WitnessesCleared() bool {
+	_, ok := m.clearedFields[incidentreport.FieldWitnesses]
+	return ok
+}
+
+// ResetWitnesses resets all changes to the "witnesses" field.
+func (m *IncidentReportMutation) ResetWitnesses() {
+	m.witnesses = nil
+	delete(m.clearedFields, incidentreport.FieldWitnesses)
+}
+
+// SetReportedBy sets the "reported_by" field.
+func (m *IncidentReportMutation) SetReportedBy(i int64) {
+	m.reporter = &i
+}
+
+// ReportedBy returns the value of the "reported_by" field in the mutation.
+func (m *IncidentReportMutation) ReportedBy() (r int64, exists bool) {
+	v := m.reporter
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReportedBy returns the old "reported_by" field's value of the IncidentReport entity.
+// If the IncidentReport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IncidentReportMutation) OldReportedBy(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReportedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReportedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReportedBy: %w", err)
+	}
+	return oldValue.ReportedBy, nil
+}
+
+// ResetReportedBy resets all changes to the "reported_by" field.
+func (m *IncidentReportMutation) ResetReportedBy() {
+	m.reporter = nil
+}
+
+// SetIncidentGroup sets the "incident_group" field.
+func (m *IncidentReportMutation) SetIncidentGroup(s string) {
+	m.incident_group = &s
+}
+
+// IncidentGroup returns the value of the "incident_group" field in the mutation.
+func (m *IncidentReportMutation) IncidentGroup() (r string, exists bool) {
+	v := m.incident_group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIncidentGroup returns the old "incident_group" field's value of the IncidentReport entity.
+// If the IncidentReport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IncidentReportMutation) OldIncidentGroup(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIncidentGroup is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIncidentGroup requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIncidentGroup: %w", err)
+	}
+	return oldValue.IncidentGroup, nil
+}
+
+// ClearIncidentGroup clears the value of the "incident_group" field.
+func (m *IncidentReportMutation) ClearIncidentGroup() {
+	m.incident_group = nil
+	m.clearedFields[incidentreport.FieldIncidentGroup] = struct{}{}
+}
+
+// IncidentGroupCleared returns if the "incident_group" field was cleared in this mutation.
+func (m *IncidentReportMutation) IncidentGroupCleared() bool {
+	_, ok := m.clearedFields[incidentreport.FieldIncidentGroup]
+	return ok
+}
+
+// ResetIncidentGroup resets all changes to the "incident_group" field.
+func (m *IncidentReportMutation) ResetIncidentGroup() {
+	m.incident_group = nil
+	delete(m.clearedFields, incidentreport.FieldIncidentGroup)
+}
+
+// SetCauseGroup sets the "cause_group" field.
+func (m *IncidentReportMutation) SetCauseGroup(s string) {
+	m.cause_group = &s
+}
+
+// CauseGroup returns the value of the "cause_group" field in the mutation.
+func (m *IncidentReportMutation) CauseGroup() (r string, exists bool) {
+	v := m.cause_group
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCauseGroup returns the old "cause_group" field's value of the IncidentReport entity.
+// If the IncidentReport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IncidentReportMutation) OldCauseGroup(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCauseGroup is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCauseGroup requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCauseGroup: %w", err)
+	}
+	return oldValue.CauseGroup, nil
+}
+
+// ClearCauseGroup clears the value of the "cause_group" field.
+func (m *IncidentReportMutation) ClearCauseGroup() {
+	m.cause_group = nil
+	m.clearedFields[incidentreport.FieldCauseGroup] = struct{}{}
+}
+
+// CauseGroupCleared returns if the "cause_group" field was cleared in this mutation.
+func (m *IncidentReportMutation) CauseGroupCleared() bool {
+	_, ok := m.clearedFields[incidentreport.FieldCauseGroup]
+	return ok
+}
+
+// ResetCauseGroup resets all changes to the "cause_group" field.
+func (m *IncidentReportMutation) ResetCauseGroup() {
+	m.cause_group = nil
+	delete(m.clearedFields, incidentreport.FieldCauseGroup)
+}
+
+// SetPrevention sets the "prevention" field.
+func (m *IncidentReportMutation) SetPrevention(s string) {
+	m.prevention = &s
+}
+
+// Prevention returns the value of the "prevention" field in the mutation.
+func (m *IncidentReportMutation) Prevention() (r string, exists bool) {
+	v := m.prevention
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPrevention returns the old "prevention" field's value of the IncidentReport entity.
+// If the IncidentReport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IncidentReportMutation) OldPrevention(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPrevention is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPrevention requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPrevention: %w", err)
+	}
+	return oldValue.Prevention, nil
+}
+
+// ClearPrevention clears the value of the "prevention" field.
+func (m *IncidentReportMutation) ClearPrevention() {
+	m.prevention = nil
+	m.clearedFields[incidentreport.FieldPrevention] = struct{}{}
+}
+
+// PreventionCleared returns if the "prevention" field was cleared in this mutation.
+func (m *IncidentReportMutation) PreventionCleared() bool {
+	_, ok := m.clearedFields[incidentreport.FieldPrevention]
+	return ok
+}
+
+// ResetPrevention resets all changes to the "prevention" field.
+func (m *IncidentReportMutation) ResetPrevention() {
+	m.prevention = nil
+	delete(m.clearedFields, incidentreport.FieldPrevention)
+}
+
+// SetPreventionDueOn sets the "prevention_due_on" field.
+func (m *IncidentReportMutation) SetPreventionDueOn(t time.Time) {
+	m.prevention_due_on = &t
+}
+
+// PreventionDueOn returns the value of the "prevention_due_on" field in the mutation.
+func (m *IncidentReportMutation) PreventionDueOn() (r time.Time, exists bool) {
+	v := m.prevention_due_on
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPreventionDueOn returns the old "prevention_due_on" field's value of the IncidentReport entity.
+// If the IncidentReport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IncidentReportMutation) OldPreventionDueOn(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPreventionDueOn is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPreventionDueOn requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPreventionDueOn: %w", err)
+	}
+	return oldValue.PreventionDueOn, nil
+}
+
+// ResetPreventionDueOn resets all changes to the "prevention_due_on" field.
+func (m *IncidentReportMutation) ResetPreventionDueOn() {
+	m.prevention_due_on = nil
+}
+
+// SetPreventionRecordedAt sets the "prevention_recorded_at" field.
+func (m *IncidentReportMutation) SetPreventionRecordedAt(t time.Time) {
+	m.prevention_recorded_at = &t
+}
+
+// PreventionRecordedAt returns the value of the "prevention_recorded_at" field in the mutation.
+func (m *IncidentReportMutation) PreventionRecordedAt() (r time.Time, exists bool) {
+	v := m.prevention_recorded_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPreventionRecordedAt returns the old "prevention_recorded_at" field's value of the IncidentReport entity.
+// If the IncidentReport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IncidentReportMutation) OldPreventionRecordedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPreventionRecordedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPreventionRecordedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPreventionRecordedAt: %w", err)
+	}
+	return oldValue.PreventionRecordedAt, nil
+}
+
+// ClearPreventionRecordedAt clears the value of the "prevention_recorded_at" field.
+func (m *IncidentReportMutation) ClearPreventionRecordedAt() {
+	m.prevention_recorded_at = nil
+	m.clearedFields[incidentreport.FieldPreventionRecordedAt] = struct{}{}
+}
+
+// PreventionRecordedAtCleared returns if the "prevention_recorded_at" field was cleared in this mutation.
+func (m *IncidentReportMutation) PreventionRecordedAtCleared() bool {
+	_, ok := m.clearedFields[incidentreport.FieldPreventionRecordedAt]
+	return ok
+}
+
+// ResetPreventionRecordedAt resets all changes to the "prevention_recorded_at" field.
+func (m *IncidentReportMutation) ResetPreventionRecordedAt() {
+	m.prevention_recorded_at = nil
+	delete(m.clearedFields, incidentreport.FieldPreventionRecordedAt)
+}
+
+// SetPreventionRecordedBy sets the "prevention_recorded_by" field.
+func (m *IncidentReportMutation) SetPreventionRecordedBy(i int64) {
+	m.prevention_recorder = &i
+}
+
+// PreventionRecordedBy returns the value of the "prevention_recorded_by" field in the mutation.
+func (m *IncidentReportMutation) PreventionRecordedBy() (r int64, exists bool) {
+	v := m.prevention_recorder
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPreventionRecordedBy returns the old "prevention_recorded_by" field's value of the IncidentReport entity.
+// If the IncidentReport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IncidentReportMutation) OldPreventionRecordedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPreventionRecordedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPreventionRecordedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPreventionRecordedBy: %w", err)
+	}
+	return oldValue.PreventionRecordedBy, nil
+}
+
+// ClearPreventionRecordedBy clears the value of the "prevention_recorded_by" field.
+func (m *IncidentReportMutation) ClearPreventionRecordedBy() {
+	m.prevention_recorder = nil
+	m.clearedFields[incidentreport.FieldPreventionRecordedBy] = struct{}{}
+}
+
+// PreventionRecordedByCleared returns if the "prevention_recorded_by" field was cleared in this mutation.
+func (m *IncidentReportMutation) PreventionRecordedByCleared() bool {
+	_, ok := m.clearedFields[incidentreport.FieldPreventionRecordedBy]
+	return ok
+}
+
+// ResetPreventionRecordedBy resets all changes to the "prevention_recorded_by" field.
+func (m *IncidentReportMutation) ResetPreventionRecordedBy() {
+	m.prevention_recorder = nil
+	delete(m.clearedFields, incidentreport.FieldPreventionRecordedBy)
+}
+
+// SetPreventionRemindersSent sets the "prevention_reminders_sent" field.
+func (m *IncidentReportMutation) SetPreventionRemindersSent(i int) {
+	m.prevention_reminders_sent = &i
+	m.addprevention_reminders_sent = nil
+}
+
+// PreventionRemindersSent returns the value of the "prevention_reminders_sent" field in the mutation.
+func (m *IncidentReportMutation) PreventionRemindersSent() (r int, exists bool) {
+	v := m.prevention_reminders_sent
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPreventionRemindersSent returns the old "prevention_reminders_sent" field's value of the IncidentReport entity.
+// If the IncidentReport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IncidentReportMutation) OldPreventionRemindersSent(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPreventionRemindersSent is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPreventionRemindersSent requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPreventionRemindersSent: %w", err)
+	}
+	return oldValue.PreventionRemindersSent, nil
+}
+
+// AddPreventionRemindersSent adds i to the "prevention_reminders_sent" field.
+func (m *IncidentReportMutation) AddPreventionRemindersSent(i int) {
+	if m.addprevention_reminders_sent != nil {
+		*m.addprevention_reminders_sent += i
+	} else {
+		m.addprevention_reminders_sent = &i
+	}
+}
+
+// AddedPreventionRemindersSent returns the value that was added to the "prevention_reminders_sent" field in this mutation.
+func (m *IncidentReportMutation) AddedPreventionRemindersSent() (r int, exists bool) {
+	v := m.addprevention_reminders_sent
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetPreventionRemindersSent resets all changes to the "prevention_reminders_sent" field.
+func (m *IncidentReportMutation) ResetPreventionRemindersSent() {
+	m.prevention_reminders_sent = nil
+	m.addprevention_reminders_sent = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *IncidentReportMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *IncidentReportMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the IncidentReport entity.
+// If the IncidentReport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *IncidentReportMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *IncidentReportMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetReporterID sets the "reporter" edge to the Account entity by id.
+func (m *IncidentReportMutation) SetReporterID(id int64) {
+	m.reporter = &id
+}
+
+// ClearReporter clears the "reporter" edge to the Account entity.
+func (m *IncidentReportMutation) ClearReporter() {
+	m.clearedreporter = true
+	m.clearedFields[incidentreport.FieldReportedBy] = struct{}{}
+}
+
+// ReporterCleared reports if the "reporter" edge to the Account entity was cleared.
+func (m *IncidentReportMutation) ReporterCleared() bool {
+	return m.clearedreporter
+}
+
+// ReporterID returns the "reporter" edge ID in the mutation.
+func (m *IncidentReportMutation) ReporterID() (id int64, exists bool) {
+	if m.reporter != nil {
+		return *m.reporter, true
+	}
+	return
+}
+
+// ReporterIDs returns the "reporter" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ReporterID instead. It exists only for internal usage by the builders.
+func (m *IncidentReportMutation) ReporterIDs() (ids []int64) {
+	if id := m.reporter; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetReporter resets all changes to the "reporter" edge.
+func (m *IncidentReportMutation) ResetReporter() {
+	m.reporter = nil
+	m.clearedreporter = false
+}
+
+// SetPreventionRecorderID sets the "prevention_recorder" edge to the Account entity by id.
+func (m *IncidentReportMutation) SetPreventionRecorderID(id int64) {
+	m.prevention_recorder = &id
+}
+
+// ClearPreventionRecorder clears the "prevention_recorder" edge to the Account entity.
+func (m *IncidentReportMutation) ClearPreventionRecorder() {
+	m.clearedprevention_recorder = true
+	m.clearedFields[incidentreport.FieldPreventionRecordedBy] = struct{}{}
+}
+
+// PreventionRecorderCleared reports if the "prevention_recorder" edge to the Account entity was cleared.
+func (m *IncidentReportMutation) PreventionRecorderCleared() bool {
+	return m.PreventionRecordedByCleared() || m.clearedprevention_recorder
+}
+
+// PreventionRecorderID returns the "prevention_recorder" edge ID in the mutation.
+func (m *IncidentReportMutation) PreventionRecorderID() (id int64, exists bool) {
+	if m.prevention_recorder != nil {
+		return *m.prevention_recorder, true
+	}
+	return
+}
+
+// PreventionRecorderIDs returns the "prevention_recorder" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// PreventionRecorderID instead. It exists only for internal usage by the builders.
+func (m *IncidentReportMutation) PreventionRecorderIDs() (ids []int64) {
+	if id := m.prevention_recorder; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetPreventionRecorder resets all changes to the "prevention_recorder" edge.
+func (m *IncidentReportMutation) ResetPreventionRecorder() {
+	m.prevention_recorder = nil
+	m.clearedprevention_recorder = false
+}
+
+// Where appends a list predicates to the IncidentReportMutation builder.
+func (m *IncidentReportMutation) Where(ps ...predicate.IncidentReport) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the IncidentReportMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *IncidentReportMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.IncidentReport, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *IncidentReportMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *IncidentReportMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (IncidentReport).
+func (m *IncidentReportMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *IncidentReportMutation) Fields() []string {
+	fields := make([]string, 0, 20)
+	if m.occurred_at != nil {
+		fields = append(fields, incidentreport.FieldOccurredAt)
+	}
+	if m.place != nil {
+		fields = append(fields, incidentreport.FieldPlace)
+	}
+	if m.description != nil {
+		fields = append(fields, incidentreport.FieldDescription)
+	}
+	if m.assessment != nil {
+		fields = append(fields, incidentreport.FieldAssessment)
+	}
+	if m.level != nil {
+		fields = append(fields, incidentreport.FieldLevel)
+	}
+	if m.affected_person != nil {
+		fields = append(fields, incidentreport.FieldAffectedPerson)
+	}
+	if m.affected_condition != nil {
+		fields = append(fields, incidentreport.FieldAffectedCondition)
+	}
+	if m.first_aid != nil {
+		fields = append(fields, incidentreport.FieldFirstAid)
+	}
+	if m.is_patient_told != nil {
+		fields = append(fields, incidentreport.FieldIsPatientTold)
+	}
+	if m.is_family_told != nil {
+		fields = append(fields, incidentreport.FieldIsFamilyTold)
+	}
+	if m.witnesses != nil {
+		fields = append(fields, incidentreport.FieldWitnesses)
+	}
+	if m.reporter != nil {
+		fields = append(fields, incidentreport.FieldReportedBy)
+	}
+	if m.incident_group != nil {
+		fields = append(fields, incidentreport.FieldIncidentGroup)
+	}
+	if m.cause_group != nil {
+		fields = append(fields, incidentreport.FieldCauseGroup)
+	}
+	if m.prevention != nil {
+		fields = append(fields, incidentreport.FieldPrevention)
+	}
+	if m.prevention_due_on != nil {
+		fields = append(fields, incidentreport.FieldPreventionDueOn)
+	}
+	if m.prevention_recorded_at != nil {
+		fields = append(fields, incidentreport.FieldPreventionRecordedAt)
+	}
+	if m.prevention_recorder != nil {
+		fields = append(fields, incidentreport.FieldPreventionRecordedBy)
+	}
+	if m.prevention_reminders_sent != nil {
+		fields = append(fields, incidentreport.FieldPreventionRemindersSent)
+	}
+	if m.created_at != nil {
+		fields = append(fields, incidentreport.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *IncidentReportMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case incidentreport.FieldOccurredAt:
+		return m.OccurredAt()
+	case incidentreport.FieldPlace:
+		return m.Place()
+	case incidentreport.FieldDescription:
+		return m.Description()
+	case incidentreport.FieldAssessment:
+		return m.Assessment()
+	case incidentreport.FieldLevel:
+		return m.Level()
+	case incidentreport.FieldAffectedPerson:
+		return m.AffectedPerson()
+	case incidentreport.FieldAffectedCondition:
+		return m.AffectedCondition()
+	case incidentreport.FieldFirstAid:
+		return m.FirstAid()
+	case incidentreport.FieldIsPatientTold:
+		return m.IsPatientTold()
+	case incidentreport.FieldIsFamilyTold:
+		return m.IsFamilyTold()
+	case incidentreport.FieldWitnesses:
+		return m.Witnesses()
+	case incidentreport.FieldReportedBy:
+		return m.ReportedBy()
+	case incidentreport.FieldIncidentGroup:
+		return m.IncidentGroup()
+	case incidentreport.FieldCauseGroup:
+		return m.CauseGroup()
+	case incidentreport.FieldPrevention:
+		return m.Prevention()
+	case incidentreport.FieldPreventionDueOn:
+		return m.PreventionDueOn()
+	case incidentreport.FieldPreventionRecordedAt:
+		return m.PreventionRecordedAt()
+	case incidentreport.FieldPreventionRecordedBy:
+		return m.PreventionRecordedBy()
+	case incidentreport.FieldPreventionRemindersSent:
+		return m.PreventionRemindersSent()
+	case incidentreport.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *IncidentReportMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case incidentreport.FieldOccurredAt:
+		return m.OldOccurredAt(ctx)
+	case incidentreport.FieldPlace:
+		return m.OldPlace(ctx)
+	case incidentreport.FieldDescription:
+		return m.OldDescription(ctx)
+	case incidentreport.FieldAssessment:
+		return m.OldAssessment(ctx)
+	case incidentreport.FieldLevel:
+		return m.OldLevel(ctx)
+	case incidentreport.FieldAffectedPerson:
+		return m.OldAffectedPerson(ctx)
+	case incidentreport.FieldAffectedCondition:
+		return m.OldAffectedCondition(ctx)
+	case incidentreport.FieldFirstAid:
+		return m.OldFirstAid(ctx)
+	case incidentreport.FieldIsPatientTold:
+		return m.OldIsPatientTold(ctx)
+	case incidentreport.FieldIsFamilyTold:
+		return m.OldIsFamilyTold(ctx)
+	case incidentreport.FieldWitnesses:
+		return m.OldWitnesses(ctx)
+	case incidentreport.FieldReportedBy:
+		return m.OldReportedBy(ctx)
+	case incidentreport.FieldIncidentGroup:
+		return m.OldIncidentGroup(ctx)
+	case incidentreport.FieldCauseGroup:
+		return m.OldCauseGroup(ctx)
+	case incidentreport.FieldPrevention:
+		return m.OldPrevention(ctx)
+	case incidentreport.FieldPreventionDueOn:
+		return m.OldPreventionDueOn(ctx)
+	case incidentreport.FieldPreventionRecordedAt:
+		return m.OldPreventionRecordedAt(ctx)
+	case incidentreport.FieldPreventionRecordedBy:
+		return m.OldPreventionRecordedBy(ctx)
+	case incidentreport.FieldPreventionRemindersSent:
+		return m.OldPreventionRemindersSent(ctx)
+	case incidentreport.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown IncidentReport field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *IncidentReportMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case incidentreport.FieldOccurredAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOccurredAt(v)
+		return nil
+	case incidentreport.FieldPlace:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPlace(v)
+		return nil
+	case incidentreport.FieldDescription:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDescription(v)
+		return nil
+	case incidentreport.FieldAssessment:
+		v, ok := value.(incidentreport.Assessment)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAssessment(v)
+		return nil
+	case incidentreport.FieldLevel:
+		v, ok := value.(incidentreport.Level)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLevel(v)
+		return nil
+	case incidentreport.FieldAffectedPerson:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAffectedPerson(v)
+		return nil
+	case incidentreport.FieldAffectedCondition:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAffectedCondition(v)
+		return nil
+	case incidentreport.FieldFirstAid:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFirstAid(v)
+		return nil
+	case incidentreport.FieldIsPatientTold:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIsPatientTold(v)
+		return nil
+	case incidentreport.FieldIsFamilyTold:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIsFamilyTold(v)
+		return nil
+	case incidentreport.FieldWitnesses:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetWitnesses(v)
+		return nil
+	case incidentreport.FieldReportedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReportedBy(v)
+		return nil
+	case incidentreport.FieldIncidentGroup:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIncidentGroup(v)
+		return nil
+	case incidentreport.FieldCauseGroup:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCauseGroup(v)
+		return nil
+	case incidentreport.FieldPrevention:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPrevention(v)
+		return nil
+	case incidentreport.FieldPreventionDueOn:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPreventionDueOn(v)
+		return nil
+	case incidentreport.FieldPreventionRecordedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPreventionRecordedAt(v)
+		return nil
+	case incidentreport.FieldPreventionRecordedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPreventionRecordedBy(v)
+		return nil
+	case incidentreport.FieldPreventionRemindersSent:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPreventionRemindersSent(v)
+		return nil
+	case incidentreport.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown IncidentReport field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *IncidentReportMutation) AddedFields() []string {
+	var fields []string
+	if m.addprevention_reminders_sent != nil {
+		fields = append(fields, incidentreport.FieldPreventionRemindersSent)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *IncidentReportMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case incidentreport.FieldPreventionRemindersSent:
+		return m.AddedPreventionRemindersSent()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *IncidentReportMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case incidentreport.FieldPreventionRemindersSent:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPreventionRemindersSent(v)
+		return nil
+	}
+	return fmt.Errorf("unknown IncidentReport numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *IncidentReportMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(incidentreport.FieldAffectedPerson) {
+		fields = append(fields, incidentreport.FieldAffectedPerson)
+	}
+	if m.FieldCleared(incidentreport.FieldWitnesses) {
+		fields = append(fields, incidentreport.FieldWitnesses)
+	}
+	if m.FieldCleared(incidentreport.FieldIncidentGroup) {
+		fields = append(fields, incidentreport.FieldIncidentGroup)
+	}
+	if m.FieldCleared(incidentreport.FieldCauseGroup) {
+		fields = append(fields, incidentreport.FieldCauseGroup)
+	}
+	if m.FieldCleared(incidentreport.FieldPrevention) {
+		fields = append(fields, incidentreport.FieldPrevention)
+	}
+	if m.FieldCleared(incidentreport.FieldPreventionRecordedAt) {
+		fields = append(fields, incidentreport.FieldPreventionRecordedAt)
+	}
+	if m.FieldCleared(incidentreport.FieldPreventionRecordedBy) {
+		fields = append(fields, incidentreport.FieldPreventionRecordedBy)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *IncidentReportMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *IncidentReportMutation) ClearField(name string) error {
+	switch name {
+	case incidentreport.FieldAffectedPerson:
+		m.ClearAffectedPerson()
+		return nil
+	case incidentreport.FieldWitnesses:
+		m.ClearWitnesses()
+		return nil
+	case incidentreport.FieldIncidentGroup:
+		m.ClearIncidentGroup()
+		return nil
+	case incidentreport.FieldCauseGroup:
+		m.ClearCauseGroup()
+		return nil
+	case incidentreport.FieldPrevention:
+		m.ClearPrevention()
+		return nil
+	case incidentreport.FieldPreventionRecordedAt:
+		m.ClearPreventionRecordedAt()
+		return nil
+	case incidentreport.FieldPreventionRecordedBy:
+		m.ClearPreventionRecordedBy()
+		return nil
+	}
+	return fmt.Errorf("unknown IncidentReport nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *IncidentReportMutation) ResetField(name string) error {
+	switch name {
+	case incidentreport.FieldOccurredAt:
+		m.ResetOccurredAt()
+		return nil
+	case incidentreport.FieldPlace:
+		m.ResetPlace()
+		return nil
+	case incidentreport.FieldDescription:
+		m.ResetDescription()
+		return nil
+	case incidentreport.FieldAssessment:
+		m.ResetAssessment()
+		return nil
+	case incidentreport.FieldLevel:
+		m.ResetLevel()
+		return nil
+	case incidentreport.FieldAffectedPerson:
+		m.ResetAffectedPerson()
+		return nil
+	case incidentreport.FieldAffectedCondition:
+		m.ResetAffectedCondition()
+		return nil
+	case incidentreport.FieldFirstAid:
+		m.ResetFirstAid()
+		return nil
+	case incidentreport.FieldIsPatientTold:
+		m.ResetIsPatientTold()
+		return nil
+	case incidentreport.FieldIsFamilyTold:
+		m.ResetIsFamilyTold()
+		return nil
+	case incidentreport.FieldWitnesses:
+		m.ResetWitnesses()
+		return nil
+	case incidentreport.FieldReportedBy:
+		m.ResetReportedBy()
+		return nil
+	case incidentreport.FieldIncidentGroup:
+		m.ResetIncidentGroup()
+		return nil
+	case incidentreport.FieldCauseGroup:
+		m.ResetCauseGroup()
+		return nil
+	case incidentreport.FieldPrevention:
+		m.ResetPrevention()
+		return nil
+	case incidentreport.FieldPreventionDueOn:
+		m.ResetPreventionDueOn()
+		return nil
+	case incidentreport.FieldPreventionRecordedAt:
+		m.ResetPreventionRecordedAt()
+		return nil
+	case incidentreport.FieldPreventionRecordedBy:
+		m.ResetPreventionRecordedBy()
+		return nil
+	case incidentreport.FieldPreventionRemindersSent:
+		m.ResetPreventionRemindersSent()
+		return nil
+	case incidentreport.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown IncidentReport field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *IncidentReportMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.reporter != nil {
+		edges = append(edges, incidentreport.EdgeReporter)
+	}
+	if m.prevention_recorder != nil {
+		edges = append(edges, incidentreport.EdgePreventionRecorder)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *IncidentReportMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case incidentreport.EdgeReporter:
+		if id := m.reporter; id != nil {
+			return []ent.Value{*id}
+		}
+	case incidentreport.EdgePreventionRecorder:
+		if id := m.prevention_recorder; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *IncidentReportMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *IncidentReportMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *IncidentReportMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedreporter {
+		edges = append(edges, incidentreport.EdgeReporter)
+	}
+	if m.clearedprevention_recorder {
+		edges = append(edges, incidentreport.EdgePreventionRecorder)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *IncidentReportMutation) EdgeCleared(name string) bool {
+	switch name {
+	case incidentreport.EdgeReporter:
+		return m.clearedreporter
+	case incidentreport.EdgePreventionRecorder:
+		return m.clearedprevention_recorder
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *IncidentReportMutation) ClearEdge(name string) error {
+	switch name {
+	case incidentreport.EdgeReporter:
+		m.ClearReporter()
+		return nil
+	case incidentreport.EdgePreventionRecorder:
+		m.ClearPreventionRecorder()
+		return nil
+	}
+	return fmt.Errorf("unknown IncidentReport unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *IncidentReportMutation) ResetEdge(name string) error {
+	switch name {
+	case incidentreport.EdgeReporter:
+		m.ResetReporter()
+		return nil
+	case incidentreport.EdgePreventionRecorder:
+		m.ResetPreventionRecorder()
+		return nil
+	}
+	return fmt.Errorf("unknown IncidentReport edge %s", name)
 }
 
 // NotificationMutation represents an operation that mutates the Notification nodes in the graph.

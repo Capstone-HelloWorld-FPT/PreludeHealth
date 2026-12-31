@@ -363,3 +363,12 @@ Giấy của người đại diện: `POST /api/representative-paper-files` và 
 - Yêu cầu xóa: server liệt kê phần phải giữ (`kept`), lý do và căn cứ (CS-09), để không ai bỏ sót; không trả lời được là `done`. Chưa có hồ sơ nào đủ cũ để hủy. Yêu cầu đã trả lời giữ nguyên danh sách đã báo. Người bệnh: bệnh án, bằng chứng đồng ý, nhật ký xem. Tài khoản: nhật ký đăng nhập, và bằng chứng đồng ý nếu tài khoản là của người bệnh hoặc người đại diện.
 - Xóa được gì lúc này: chỉ ảnh đại diện (`erase=["avatar"]`, người xử lý có thêm `data_requests.manage`). Tệp bị xóa sau khi giao dịch xong; xóa tệp lỗi thì chỉ cảnh báo. Không chức năng nào ở đây xóa bệnh án, đồng ý, tệp tải lên hay nhật ký. Chức năng video hoặc chat sau này phải thêm phần xóa của mình ở đây.
 - Nhắc hạn (`data_requests.remind`, mỗi giờ): phản hồi vào ngày hạn và khi quá hạn, chỉ khi chưa phản hồi; làm xong khi còn 2 ngày làm việc và khi quá hạn. Người nhận là người xử lý và `data_requests.manage`; mỗi mốc một lần, hai hạn đến cùng lúc chỉ gửi một thông báo, thông báo không chứa nội dung yêu cầu.
+
+## 15. Phiếu sự cố chuyên môn (`incidents`)
+- Theo SRS BR-104-14. Phiếu tách khỏi hồ sơ người bệnh: không liên kết tới bản ghi người bệnh, người bị ảnh hưởng ghi bằng chữ.
+- `POST /api/incidents` (`incidents.report` hoặc `incidents.handle`): nơi, lúc xảy ra, mô tả, đánh giá ban đầu (nhẹ, trung bình, nặng), mức NC0 đến NC3, tình trạng, xử lý ban đầu, đã báo người bệnh và người nhà chưa, người chứng kiến. Người lập là người báo cáo.
+- Mức NC2, NC3 hoặc đánh giá ban đầu là nặng: báo ngay người có `incidents.handle`. Thông báo không kèm nội dung phiếu.
+- Chỉ người lập và người có `incidents.handle` (Trưởng khoa; `SUPER_ADMINS` cũng có mọi quyền) xem được. Người khác mở phiếu nhận `403` và bị ghi nhật ký.
+- `PATCH /api/incidents/{id}` (`incidents.handle`): xếp lại mức, nhóm sự cố, nhóm nguyên nhân, cách phòng ngừa. Nội dung người báo cáo ghi giữ nguyên.
+- Hạn ghi cách phòng ngừa là 60 ngày từ ngày lập; nhắc khi hết nửa hạn và khi đến hạn, cho đến khi có nội dung.
+- Báo Sở Y tế làm ngoài hệ thống.

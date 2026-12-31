@@ -25,6 +25,7 @@ import (
 	"preludehealth/backend/internal/features/documents"
 	"preludehealth/backend/internal/features/exercises"
 	"preludehealth/backend/internal/features/guidelines"
+	"preludehealth/backend/internal/features/incidents"
 	"preludehealth/backend/internal/features/notifications"
 	"preludehealth/backend/internal/features/patients"
 	"preludehealth/backend/internal/features/permissions"
@@ -112,6 +113,7 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 	(&clinicsettings.Feature{Clinic: clinic}).Register(authed)
 	(&notifications.Feature{DB: client, Now: clinic.Now}).Register(authed)
 	(&databreaches.Feature{Clinic: clinic}).Register(authed)
+	(&incidents.Feature{Clinic: clinic}).Register(authed)
 	(&complaints.Feature{Clinic: clinic}).Register(authed)
 	(&datarequests.Feature{Clinic: clinic, Avatars: s3}).Register(authed)
 	(&delegations.Feature{Clinic: clinic}).Register(authed)

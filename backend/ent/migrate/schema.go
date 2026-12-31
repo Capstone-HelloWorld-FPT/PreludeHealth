@@ -1638,6 +1638,62 @@ var (
 			},
 		},
 	}
+	// IncidentReportsColumns holds the columns for the "incident_reports" table.
+	IncidentReportsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "occurred_at", Type: field.TypeTime},
+		{Name: "place", Type: field.TypeString, Size: 200},
+		{Name: "description", Type: field.TypeString, Size: 2147483647},
+		{Name: "assessment", Type: field.TypeEnum, Enums: []string{"mild", "moderate", "severe"}},
+		{Name: "level", Type: field.TypeEnum, Enums: []string{"NC0", "NC1", "NC2", "NC3"}},
+		{Name: "affected_person", Type: field.TypeString, Nullable: true, Size: 200},
+		{Name: "affected_condition", Type: field.TypeString, Size: 2147483647},
+		{Name: "first_aid", Type: field.TypeString, Size: 2147483647},
+		{Name: "is_patient_told", Type: field.TypeBool},
+		{Name: "is_family_told", Type: field.TypeBool},
+		{Name: "witnesses", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "incident_group", Type: field.TypeString, Nullable: true, Size: 200},
+		{Name: "cause_group", Type: field.TypeString, Nullable: true, Size: 200},
+		{Name: "prevention", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "prevention_due_on", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "prevention_recorded_at", Type: field.TypeTime, Nullable: true},
+		{Name: "prevention_reminders_sent", Type: field.TypeInt, Default: 0},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "reported_by", Type: field.TypeInt64},
+		{Name: "prevention_recorded_by", Type: field.TypeInt64, Nullable: true},
+	}
+	// IncidentReportsTable holds the schema information for the "incident_reports" table.
+	IncidentReportsTable = &schema.Table{
+		Name:       "incident_reports",
+		Columns:    IncidentReportsColumns,
+		PrimaryKey: []*schema.Column{IncidentReportsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "incident_reports_accounts_reporter",
+				Columns:    []*schema.Column{IncidentReportsColumns[19]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "incident_reports_accounts_prevention_recorder",
+				Columns:    []*schema.Column{IncidentReportsColumns[20]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "incidentreport_reported_by",
+				Unique:  false,
+				Columns: []*schema.Column{IncidentReportsColumns[19]},
+			},
+			{
+				Name:    "incidentreport_prevention_due_on",
+				Unique:  false,
+				Columns: []*schema.Column{IncidentReportsColumns[15]},
+			},
+		},
+	}
 	// NotificationsColumns holds the columns for the "notifications" table.
 	NotificationsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -2950,6 +3006,7 @@ var (
 		GuidelineRelationsTable,
 		GuidelineRevisionsTable,
 		HeadDelegationsTable,
+		IncidentReportsTable,
 		NotificationsTable,
 		PatientsTable,
 		PendingLogEntriesTable,
@@ -3116,6 +3173,12 @@ func init() {
 	HeadDelegationsTable.Annotation.Checks = map[string]string{
 		"head_delegations_people_rule": "from_account_id <> to_account_id",
 		"head_delegations_time_rule":   "ends_at > starts_at",
+	}
+	IncidentReportsTable.ForeignKeys[0].RefTable = AccountsTable
+	IncidentReportsTable.ForeignKeys[1].RefTable = AccountsTable
+	IncidentReportsTable.Annotation = &entsql.Annotation{}
+	IncidentReportsTable.Annotation.Checks = map[string]string{
+		"incident_reports_prevention_rule": "(prevention IS NULL) = (prevention_recorded_at IS NULL)",
 	}
 	NotificationsTable.ForeignKeys[0].RefTable = AccountsTable
 	PatientsTable.ForeignKeys[0].RefTable = AccountsTable
