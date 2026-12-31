@@ -156,7 +156,7 @@ export function HomeHeader({
             aria-label="Điều hướng chính"
             className="-mx-6 mt-2 [scrollbar-width:none] overflow-x-auto px-3 sm:-mx-9 sm:px-5"
           >
-            <ul className="flex gap-1 py-1">
+            <ul className="flex gap-1 py-1 sm:flex-wrap">
               <li>
                 <Pill to="/home" label="Trang chủ" icon={HouseIcon} />
               </li>
