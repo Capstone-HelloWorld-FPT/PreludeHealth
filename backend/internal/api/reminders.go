@@ -32,6 +32,7 @@ func ScheduleReminders(cfg config.Config, scheduler gocron.Scheduler, clinic *ca
 		{"episode_closures.remind", "0 * * * *", (&staffing.Feature{Clinic: clinic}).RemindClosures},
 		{"alerts.escalate", "*/5 * * * *", (&treatment.Feature{Clinic: clinic}).Escalate},
 		{"therapy_orders.remind", "0 * * * *", (&staffing.Feature{Clinic: clinic}).RemindWaiting},
+		{"practice_reports.remind", "0 * * * *", (&staffing.Feature{Clinic: clinic}).RemindPracticeReports},
 		{"notifications.email", "* * * * *", (&notifications.Feature{DB: clinic.DB, Now: clinic.Now, Mailer: newMailer(cfg)}).SendEmails},
 		{"audit.write_pending", "* * * * *", clinic.WritePendingLog},
 		{"visits.check_planned", "0 * * * *", (&bookings.Feature{Clinic: clinic}).CheckPlanned},

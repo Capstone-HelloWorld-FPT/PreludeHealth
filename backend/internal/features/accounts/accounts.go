@@ -14,6 +14,7 @@ import (
 	"preludehealth/backend/internal/features/auth"
 	"preludehealth/backend/internal/features/roles"
 	"preludehealth/backend/internal/platform/authn"
+	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/mailer"
 	"preludehealth/backend/internal/platform/ratelimit"
 	"preludehealth/backend/internal/platform/rbac"
@@ -26,6 +27,7 @@ type Feature struct {
 	Limiter *ratelimit.Limiter
 	Mailer  *mailer.Sender
 	WebURL  string
+	Clinic  *care.Clinic
 }
 
 func (f *Feature) Register(grp *huma.Group) {

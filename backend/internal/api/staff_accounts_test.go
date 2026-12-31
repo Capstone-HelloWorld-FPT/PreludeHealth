@@ -14,7 +14,6 @@ import (
 	"preludehealth/backend/internal/features/accounts"
 	"preludehealth/backend/internal/features/shifts"
 	"preludehealth/backend/internal/platform/authn"
-	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/ratelimit"
 )
 
@@ -27,7 +26,7 @@ func invitingBy(a *app) (*inbox, func()) {
 	grp := huma.NewGroup(humaAPI, "/api")
 	grp.UseMiddleware((&authn.Authenticator{DB: a.db, Tokens: tokens}).Middleware(humaAPI))
 	feature := &accounts.Feature{
-		DB: a.db, Checker: a.clinic.Checker, Limiter: ratelimit.New(), Mailer: mail.mailer(), WebURL: "https://web.example.test/",
+		DB: a.db, Checker: a.clinic.Checker, Limiter: ratelimit.New(), Mailer: mail.mailer(), Clinic: a.clinic, WebURL: "https://web.example.test/",
 	}
 	feature.Register(grp)
 	a.handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -158,7 +157,7 @@ func TestALockedDoctorGetsNoNewWorkAndTheirPatientsCanBeHandedOver(t *testing.T)
 	p.check(!isWorking(), "a locked doctor counts as present")
 	_, err := calendar.Hold(ctx, p.db, shift.ID, shift.StartsAt)
 	p.check(err != nil, "a locked doctor can still be booked")
-	p.check(care.RequireRoom(ctx, p.db, p.doctor.id) != nil, "a locked doctor still takes patients")
+	p.check(p.clinic.RequireRoom(ctx, p.db, p.doctor.id) != nil, "a locked doctor still takes patients")
 	c.handOver(c.head).want(200)
 }
 

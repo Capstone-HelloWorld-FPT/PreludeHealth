@@ -100,7 +100,7 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 	(&auditlogs.Feature{DB: client, Checker: checker}).Register(authed)
 	(&roles.Feature{DB: client, Checker: checker}).Register(authed)
 	(&accounts.Feature{
-		DB: client, Checker: checker, Limiter: limiter, Mailer: newMailer(cfg), WebURL: cfg.WebURL,
+		DB: client, Checker: checker, Limiter: limiter, Mailer: newMailer(cfg), WebURL: cfg.WebURL, Clinic: clinic,
 	}).Register(authed)
 	library := &guidelines.Feature{DB: client, Checker: checker, Files: s3, OnChange: SourceWatcher(clinic)}
 	library.Register(authed, mux, authenticator)

@@ -44,8 +44,9 @@ type ShiftDTO struct {
 
 type StaffDTO struct {
 	care.AccountRef
-	IsDoctor bool     `json:"is_doctor"`
-	Skills   []string `json:"skills" doc:"What they treat as a therapist: physical, occupational or speech"`
+	IsDoctor     bool     `json:"is_doctor"`
+	Skills       []string `json:"skills" doc:"What they treat as a therapist: physical, occupational or speech"`
+	IsRegistered bool     `json:"is_registered" doc:"Whether their practising registration lets them have a new shift today"`
 }
 
 type ListInput struct {
@@ -55,7 +56,7 @@ type ListInput struct {
 
 type shiftsBody struct {
 	Shifts []ShiftDTO `json:"shifts" doc:"Earliest first"`
-	Staff  []StaffDTO `json:"staff" doc:"Everybody who can have a shift, doctors first"`
+	Staff  []StaffDTO `json:"staff" doc:"Every doctor and therapist, doctors first"`
 }
 
 func (f *Feature) list(ctx context.Context, acc *ent.Account, in *ListInput) (*rest.Body[shiftsBody], error) {
@@ -118,6 +119,13 @@ func (f *Feature) staff(ctx context.Context) ([]StaffDTO, error) {
 			out = append(out, StaffDTO{AccountRef: care.ToAccountRef(s.Edges.Therapist)})
 		}
 		out[i].Skills = append(out[i].Skills, string(s.Skill))
+	}
+	registered, err := f.DB.Account.Query().Where(isActive, care.RegisteredOn(f.Today())).IDs(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for i := range out {
+		out[i].IsRegistered = slices.Contains(registered, out[i].ID)
 	}
 	return out, nil
 }
@@ -189,6 +197,9 @@ func (f *Feature) store(ctx context.Context, db *ent.Client, acc *ent.Account, i
 	}
 	if !isStaff {
 		return uuid.Nil, rest.Invalid("staff_id", "Hãy chọn bác sĩ hoặc kỹ thuật viên của phòng khám.")
+	}
+	if err := care.RequireRegistration(ctx, db, person.ID, care.DateOf(from)); err != nil {
+		return uuid.Nil, err
 	}
 	overlaps, err := db.Shift.Query().Where(
 		shift.AccountIDEQ(person.ID), shift.CancelledAtIsNil(), shift.StartsAtLT(to), shift.EndsAtGT(from),

@@ -87,4 +87,4 @@
 ## ADR-19: Đăng ký hành nghề là các phiên bản chỉ thêm
 - **Bối cảnh**: Đổi giờ hoặc phạm vi hành nghề phải báo Sở Y tế, và phòng khám phải chứng minh được mỗi thời điểm đã đăng ký gì.
 - **Quyết định**: Mỗi thay đổi là một dòng mới trong `practice_registrations`; chỉ `completed_on` được ghi sau. Giờ hành nghề là một cột JSON, vì luôn đọc và lưu cùng phiên bản. Hai ngày của giấy phép được chép sang `doctors` trong cùng transaction, để điều kiện ủy quyền (ADR-16) không đổi.
-- **Hệ quả**: Sửa lỗi gõ cũng thành phiên bản mới và phải hoàn tất lại. Bác sĩ đã có trước đây giữ hai ngày cũ cho tới khi được nhập đăng ký. Khi bật chặn xếp ca, phải quyết phiên bản đã hoàn tất trước đó còn dùng được không trong lúc bản mới chờ hoàn tất.
+- **Hệ quả**: Sửa lỗi gõ cũng thành phiên bản mới và phải hoàn tất lại. Bác sĩ đã có trước đây giữ hai ngày cũ cho tới khi được nhập đăng ký. Bản mới chờ hoàn tất không làm mất hiệu lực của bản hoàn tất trước đó, vì nếu không mỗi lần sửa sẽ khiến nhân viên không nhận được việc.

@@ -248,7 +248,11 @@ Permission chưa đủ để được chọn làm bác sĩ chính hay KTV: `PUT 
 - Giờ ở phòng khám không được trùng giờ nơi khác (`422`). Có nơi làm khác thì phải ghi cả giờ ở đó. Ca qua nửa đêm ghi thành hai khoảng.
 - `PUT .../completion` ghi ngày hoàn tất cho phiên bản mới nhất; gửi phiên bản cũ thì trả `registration_changed`.
 - Khi đã có đăng ký, ngày hành nghề và hạn giấy phép của bác sĩ lấy từ đó (ủy quyền ở mục 12 dùng hai ngày này); `clinic-role` không đổi được nữa.
-- Chưa chặn gì: người chưa hoàn tất đăng ký vẫn xếp ca và được phân công. Nhắc báo Sở Y tế và xuất danh sách cũng chưa có.
+- Chưa có phiên bản nào hoàn tất, hoặc giấy phép của bản hoàn tất mới nhất hết hạn vào ngày đó, thì không xếp được ca mới, không làm bác sĩ chính, KTV phụ trách hay bác sĩ khám thay (`not_registered`; `care.RequireRegistration`). Bản mới chờ hoàn tất không làm mất hiệu lực của bản hoàn tất trước đó. Ca và phân công đã có không bị động đến, và vẫn đặt lịch vào ca đã có được.
+- Việc phải báo Sở Y tế (`practice_reports`): phiên bản đầu (`joined`) hoặc thay đổi (`changed`) trong 10 ngày; chỉ đổi giờ làm thì theo `hours_change_report_days`, chưa đặt số thì không có hạn và không nhắc; người đã có đăng ký mà bị khóa phần làm việc hoặc không còn là bác sĩ, KTV (`left`) trong 3 ngày làm việc. Hạn tính theo lịch luật định (9.5).
+  - Các thay đổi chưa báo của một người gộp vào một việc, theo hạn sớm nhất. Ghi hoàn tất đăng ký thì việc đó khép lại. Người quay lại trước khi báo nghỉ thì việc báo nghỉ bị bỏ; đã báo rồi thì phải báo lại (`joined`).
+  - `GET /api/practice-reports` trả các việc chưa báo, `PUT /api/practice-reports/{id}` ghi ngày đã báo. `practice_reports.remind` chạy mỗi giờ, nhắc người có `accounts.roles.manage` một lần trước hạn 2 ngày làm việc và một lần khi quá hạn.
+- `GET /api/practice-registrations/export`: danh sách CSV mọi bác sĩ, KTV đang làm và phiên bản mới nhất của họ. Mỗi lần tải được ghi nhật ký.
 
 ### 9.10 Bài tập (`exercises`)
 - 28 kỹ thuật của Quyết định 3553/QĐ-BYT có sẵn nhưng chưa dùng được. Người có `clinic.clinical_settings.manage` xem quy tắc rồi duyệt từng bài (`PUT /api/exercises/{id}/review`).

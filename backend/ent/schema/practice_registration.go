@@ -61,3 +61,30 @@ func (PracticeRegistration) Annotations() []schema.Annotation {
 		"practice_registrations_dates_rule": `license_expires_on >= practising_since`,
 	})
 }
+
+// PracticeReport is something the clinic has to tell the health authority about who practises here.
+type PracticeReport struct {
+	ent.Schema
+}
+
+func (PracticeReport) Fields() []ent.Field {
+	return []ent.Field{
+		recordID(),
+		field.Int64("account_id").Immutable(),
+		field.Enum("kind").Values("joined", "changed", "left").Immutable(),
+		// Nil when only the hours changed and the clinic hasn't set how many days it has.
+		field.Time("due_on").SchemaType(dateColumn).Optional().Nillable(),
+		field.Time("reported_on").SchemaType(dateColumn).Optional().Nillable(),
+		field.Int("reminders_sent").NonNegative().Default(0),
+		createdAt(),
+	}
+}
+
+func (PracticeReport) Edges() []ent.Edge {
+	return []ent.Edge{edge.To("account", Account.Type).Field("account_id").Unique().Required().Immutable().
+		Annotations(entsql.OnDelete(entsql.NoAction))}
+}
+
+func (PracticeReport) Indexes() []ent.Index {
+	return []ent.Index{index.Fields("account_id")}
+}

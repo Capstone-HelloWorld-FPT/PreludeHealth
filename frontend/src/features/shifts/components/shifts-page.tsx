@@ -182,6 +182,11 @@ function StaffRow({
             {who.skills.map((skill) => skillLabels[skill]).join(", ")}
           </span>
         )}
+        {!who.is_registered && (
+          <span className="block text-xs font-normal text-destructive">
+            Chưa hoàn tất đăng ký hành nghề
+          </span>
+        )}
       </th>
       {days.map((date) => (
         <td key={date} className="p-0.5 sm:p-1">
@@ -190,6 +195,7 @@ function StaffRow({
               key={half.key}
               label={`${who.full_name}, ${formatDay(date)}, ca ${half.name.toLowerCase()}`}
               staffId={who.id}
+              canAdd={who.is_registered}
               from={toInstant(`${date}T${half.from}`)}
               to={toInstant(`${date}T${half.to}`)}
               shift={shifts.find(
@@ -210,6 +216,7 @@ function StaffRow({
 function ShiftCell({
   label,
   staffId,
+  canAdd,
   from,
   to,
   shift,
@@ -217,6 +224,7 @@ function ShiftCell({
 }: {
   label: string
   staffId: number
+  canAdd: boolean
   from: string
   to: string
   shift?: Shift
@@ -234,7 +242,7 @@ function ShiftCell({
       aria-label={label}
       aria-pressed={Boolean(shift)}
       title={shift ? `${hours}, ${shift.booked} đã đặt` : hours}
-      disabled={!isManager || isOver || change.isPending}
+      disabled={!isManager || isOver || change.isPending || (!shift && !canAdd)}
       className={cn(
         "group mt-0.5 flex h-8 w-full items-center justify-center rounded-md text-xs tabular-nums outline-none first:mt-0 focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-7",
         shift
@@ -263,7 +271,8 @@ function ShiftCell({
       {shift
         ? shift.booked > 0 && shift.booked
         : !isOver &&
-          isManager && (
+          isManager &&
+          canAdd && (
             <PlusIcon
               aria-hidden
               className="size-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"

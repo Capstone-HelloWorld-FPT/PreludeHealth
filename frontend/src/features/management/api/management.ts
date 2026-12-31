@@ -76,6 +76,16 @@ export type PracticeRegistration = PracticeDetails & {
   created_at: string
 }
 
+/** Something the clinic hasn't told the health authority yet. */
+export type PracticeReport = {
+  id: string
+  staff: { id: number; full_name: string }
+  kind: "joined" | "changed" | "left"
+  /** Null while the clinic hasn't set the days for a change of hours. */
+  due_on: string | null
+  created_at: string
+}
+
 export const managementQueries = {
   users: () =>
     queryOptions({
@@ -108,6 +118,18 @@ export const managementQueries = {
             practice_registrations: Array<PracticeRegistration>
           }>(`/api/accounts/${userId}/practice-registration`)
         ).practice_registrations,
+    }),
+  practiceReports: () =>
+    queryOptions({
+      queryKey: [...managementKeys.all, "practice-reports"],
+      queryFn: async () =>
+        (
+          await apiFetch<{ practice_reports: Array<PracticeReport> }>(
+            "/api/practice-reports"
+          )
+        ).practice_reports,
+      // Refused to whoever may only look.
+      retry: false,
     }),
   roles: () =>
     queryOptions({
@@ -311,6 +333,23 @@ export const completePractice = (
     `/api/accounts/${userId}/practice-registration/completion`,
     json("PUT", payload)
   )
+
+export const sendPracticeReport = (reportId: string, reportedOn: string) =>
+  apiFetch<void>(
+    `/api/practice-reports/${reportId}`,
+    json("PUT", { reported_on: reportedOn })
+  )
+
+export async function downloadPractice() {
+  // A plain link can't carry the access token.
+  const response = await authFetch("/api/practice-registrations/export")
+  if (!response.ok) throw await apiError(response)
+  const link = document.createElement("a")
+  link.href = URL.createObjectURL(await response.blob())
+  link.download = "danh-sach-hanh-nghe.csv"
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
+}
 
 export const assignUserRole = (
   userId: number,

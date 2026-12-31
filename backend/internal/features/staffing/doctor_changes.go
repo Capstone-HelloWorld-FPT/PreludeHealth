@@ -167,7 +167,7 @@ func (f *Feature) requestChange(ctx context.Context, acc *ent.Account, in *Chang
 		if in.Body.DoctorID == current || in.Body.DoctorID == care.Or0(cs.Patient.AccountID) {
 			return uuid.Nil, rest.Invalid("doctor_id", "Hãy chọn một bác sĩ khác.")
 		}
-		if err := care.RequireRoom(ctx, db, in.Body.DoctorID); err != nil {
+		if err := f.RequireRoom(ctx, db, in.Body.DoctorID); err != nil {
 			return uuid.Nil, err
 		}
 		request, err := db.DoctorChange.Create().SetEpisodeID(cs.Episode.ID).SetFromAccountID(current).SetToAccountID(in.Body.DoctorID).
@@ -419,7 +419,7 @@ func (f *Feature) replaceDoctor(ctx context.Context, db *ent.Client, actor care.
 	if err != nil {
 		return err
 	}
-	if err := care.RequireRoom(ctx, db, request.ToAccountID); err != nil {
+	if err := f.RequireRoom(ctx, db, request.ToAccountID); err != nil {
 		return err
 	}
 	if err := old.Update().SetHandoverNote(*request.HandoverNote).SetApprovedBy(actor.Account.ID).Exec(ctx); err != nil {
