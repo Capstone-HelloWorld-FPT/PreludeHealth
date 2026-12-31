@@ -96,7 +96,7 @@ func TestASourceNoLongerInUseOutdatesTheDraft(t *testing.T) {
 	// Another decree that replaces this one takes over on the day it comes into force.
 	document := revision.QueryGuideline().OnlyX(ctx)
 	replacement := p.db.Guideline.Create().SetDocumentNumber("1234/QĐ-BYT").SetTitle("Mới").SetKind("procedure").
-		SetIssuedOn(p.clinic.Today()).SetIssuedYear(2026).SetEffectiveOn(p.clinic.Today().AddDate(0, 0, 2)).SaveX(ctx)
+		SetIssuedOn(p.clinic.Today()).SetIssuedYear(p.clinic.Today().Year()).SetEffectiveOn(p.clinic.Today().AddDate(0, 0, 2)).SaveX(ctx)
 	p.db.GuidelineRelation.Create().SetGuidelineID(replacement.ID).SetTargetID(document.ID).SetKind("replaces").ExecX(ctx)
 	second := p.draft(sit)
 	cite(second)
