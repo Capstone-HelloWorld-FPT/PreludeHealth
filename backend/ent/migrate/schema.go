@@ -9,6 +9,53 @@ import (
 )
 
 var (
+	// AbsenceReviewsColumns holds the columns for the "absence_reviews" table.
+	AbsenceReviewsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "direction", Type: field.TypeEnum, Enums: []string{"contact_more", "tell_head"}},
+		{Name: "reason", Type: field.TypeString, Size: 2147483647},
+		{Name: "contact_by", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "is_head_agreed", Type: field.TypeBool, Nullable: true},
+		{Name: "head_note", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "head_at", Type: field.TypeTime, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "episode_id", Type: field.TypeUUID},
+		{Name: "created_by", Type: field.TypeInt64},
+		{Name: "head_by", Type: field.TypeInt64, Nullable: true},
+	}
+	// AbsenceReviewsTable holds the schema information for the "absence_reviews" table.
+	AbsenceReviewsTable = &schema.Table{
+		Name:       "absence_reviews",
+		Columns:    AbsenceReviewsColumns,
+		PrimaryKey: []*schema.Column{AbsenceReviewsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "absence_reviews_treatment_episodes_episode",
+				Columns:    []*schema.Column{AbsenceReviewsColumns[8]},
+				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "absence_reviews_accounts_creator",
+				Columns:    []*schema.Column{AbsenceReviewsColumns[9]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "absence_reviews_accounts_head",
+				Columns:    []*schema.Column{AbsenceReviewsColumns[10]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "absencereview_episode_id",
+				Unique:  false,
+				Columns: []*schema.Column{AbsenceReviewsColumns[8]},
+			},
+		},
+	}
 	// AccessLogsColumns holds the columns for the "access_logs" table.
 	AccessLogsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -3185,6 +3232,7 @@ var (
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
+		AbsenceReviewsTable,
 		AccessLogsTable,
 		AccountsTable,
 		AccountRolesTable,
@@ -3251,6 +3299,9 @@ var (
 )
 
 func init() {
+	AbsenceReviewsTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
+	AbsenceReviewsTable.ForeignKeys[1].RefTable = AccountsTable
+	AbsenceReviewsTable.ForeignKeys[2].RefTable = AccountsTable
 	AccountRolesTable.ForeignKeys[0].RefTable = AccountsTable
 	AccountRolesTable.ForeignKeys[1].RefTable = RolesTable
 	AlertsTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable

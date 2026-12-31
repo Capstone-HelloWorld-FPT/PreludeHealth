@@ -7,6 +7,7 @@ import (
 	"encoding/json/jsontext"
 	"errors"
 	"fmt"
+	"preludehealth/backend/ent/absencereview"
 	"preludehealth/backend/ent/accesslog"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/accountrole"
@@ -89,6 +90,7 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
+	TypeAbsenceReview          = "AbsenceReview"
 	TypeAccessLog              = "AccessLog"
 	TypeAccount                = "Account"
 	TypeAccountRole            = "AccountRole"
@@ -152,6 +154,1097 @@ const (
 	TypeVerificationCode       = "VerificationCode"
 	TypeVisit                  = "Visit"
 )
+
+// AbsenceReviewMutation represents an operation that mutates the AbsenceReview nodes in the graph.
+type AbsenceReviewMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	direction      *absencereview.Direction
+	reason         *string
+	contact_by     *time.Time
+	is_head_agreed *bool
+	head_note      *string
+	head_at        *time.Time
+	created_at     *time.Time
+	clearedFields  map[string]struct{}
+	episode        *uuid.UUID
+	clearedepisode bool
+	creator        *int64
+	clearedcreator bool
+	head           *int64
+	clearedhead    bool
+	done           bool
+	oldValue       func(context.Context) (*AbsenceReview, error)
+	predicates     []predicate.AbsenceReview
+}
+
+var _ ent.Mutation = (*AbsenceReviewMutation)(nil)
+
+// absencereviewOption allows management of the mutation configuration using functional options.
+type absencereviewOption func(*AbsenceReviewMutation)
+
+// newAbsenceReviewMutation creates new mutation for the AbsenceReview entity.
+func newAbsenceReviewMutation(c config, op Op, opts ...absencereviewOption) *AbsenceReviewMutation {
+	m := &AbsenceReviewMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeAbsenceReview,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withAbsenceReviewID sets the ID field of the mutation.
+func withAbsenceReviewID(id uuid.UUID) absencereviewOption {
+	return func(m *AbsenceReviewMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *AbsenceReview
+		)
+		m.oldValue = func(ctx context.Context) (*AbsenceReview, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().AbsenceReview.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withAbsenceReview sets the old AbsenceReview of the mutation.
+func withAbsenceReview(node *AbsenceReview) absencereviewOption {
+	return func(m *AbsenceReviewMutation) {
+		m.oldValue = func(context.Context) (*AbsenceReview, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m AbsenceReviewMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m AbsenceReviewMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of AbsenceReview entities.
+func (m *AbsenceReviewMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *AbsenceReviewMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *AbsenceReviewMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().AbsenceReview.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetEpisodeID sets the "episode_id" field.
+func (m *AbsenceReviewMutation) SetEpisodeID(u uuid.UUID) {
+	m.episode = &u
+}
+
+// EpisodeID returns the value of the "episode_id" field in the mutation.
+func (m *AbsenceReviewMutation) EpisodeID() (r uuid.UUID, exists bool) {
+	v := m.episode
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEpisodeID returns the old "episode_id" field's value of the AbsenceReview entity.
+// If the AbsenceReview object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AbsenceReviewMutation) OldEpisodeID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEpisodeID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEpisodeID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEpisodeID: %w", err)
+	}
+	return oldValue.EpisodeID, nil
+}
+
+// ResetEpisodeID resets all changes to the "episode_id" field.
+func (m *AbsenceReviewMutation) ResetEpisodeID() {
+	m.episode = nil
+}
+
+// SetDirection sets the "direction" field.
+func (m *AbsenceReviewMutation) SetDirection(a absencereview.Direction) {
+	m.direction = &a
+}
+
+// Direction returns the value of the "direction" field in the mutation.
+func (m *AbsenceReviewMutation) Direction() (r absencereview.Direction, exists bool) {
+	v := m.direction
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDirection returns the old "direction" field's value of the AbsenceReview entity.
+// If the AbsenceReview object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AbsenceReviewMutation) OldDirection(ctx context.Context) (v absencereview.Direction, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDirection is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDirection requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDirection: %w", err)
+	}
+	return oldValue.Direction, nil
+}
+
+// ResetDirection resets all changes to the "direction" field.
+func (m *AbsenceReviewMutation) ResetDirection() {
+	m.direction = nil
+}
+
+// SetReason sets the "reason" field.
+func (m *AbsenceReviewMutation) SetReason(s string) {
+	m.reason = &s
+}
+
+// Reason returns the value of the "reason" field in the mutation.
+func (m *AbsenceReviewMutation) Reason() (r string, exists bool) {
+	v := m.reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReason returns the old "reason" field's value of the AbsenceReview entity.
+// If the AbsenceReview object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AbsenceReviewMutation) OldReason(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReason: %w", err)
+	}
+	return oldValue.Reason, nil
+}
+
+// ResetReason resets all changes to the "reason" field.
+func (m *AbsenceReviewMutation) ResetReason() {
+	m.reason = nil
+}
+
+// SetContactBy sets the "contact_by" field.
+func (m *AbsenceReviewMutation) SetContactBy(t time.Time) {
+	m.contact_by = &t
+}
+
+// ContactBy returns the value of the "contact_by" field in the mutation.
+func (m *AbsenceReviewMutation) ContactBy() (r time.Time, exists bool) {
+	v := m.contact_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldContactBy returns the old "contact_by" field's value of the AbsenceReview entity.
+// If the AbsenceReview object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AbsenceReviewMutation) OldContactBy(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldContactBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldContactBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldContactBy: %w", err)
+	}
+	return oldValue.ContactBy, nil
+}
+
+// ClearContactBy clears the value of the "contact_by" field.
+func (m *AbsenceReviewMutation) ClearContactBy() {
+	m.contact_by = nil
+	m.clearedFields[absencereview.FieldContactBy] = struct{}{}
+}
+
+// ContactByCleared returns if the "contact_by" field was cleared in this mutation.
+func (m *AbsenceReviewMutation) ContactByCleared() bool {
+	_, ok := m.clearedFields[absencereview.FieldContactBy]
+	return ok
+}
+
+// ResetContactBy resets all changes to the "contact_by" field.
+func (m *AbsenceReviewMutation) ResetContactBy() {
+	m.contact_by = nil
+	delete(m.clearedFields, absencereview.FieldContactBy)
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *AbsenceReviewMutation) SetCreatedBy(i int64) {
+	m.creator = &i
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *AbsenceReviewMutation) CreatedBy() (r int64, exists bool) {
+	v := m.creator
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the AbsenceReview entity.
+// If the AbsenceReview object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AbsenceReviewMutation) OldCreatedBy(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *AbsenceReviewMutation) ResetCreatedBy() {
+	m.creator = nil
+}
+
+// SetIsHeadAgreed sets the "is_head_agreed" field.
+func (m *AbsenceReviewMutation) SetIsHeadAgreed(b bool) {
+	m.is_head_agreed = &b
+}
+
+// IsHeadAgreed returns the value of the "is_head_agreed" field in the mutation.
+func (m *AbsenceReviewMutation) IsHeadAgreed() (r bool, exists bool) {
+	v := m.is_head_agreed
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIsHeadAgreed returns the old "is_head_agreed" field's value of the AbsenceReview entity.
+// If the AbsenceReview object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AbsenceReviewMutation) OldIsHeadAgreed(ctx context.Context) (v *bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIsHeadAgreed is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIsHeadAgreed requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIsHeadAgreed: %w", err)
+	}
+	return oldValue.IsHeadAgreed, nil
+}
+
+// ClearIsHeadAgreed clears the value of the "is_head_agreed" field.
+func (m *AbsenceReviewMutation) ClearIsHeadAgreed() {
+	m.is_head_agreed = nil
+	m.clearedFields[absencereview.FieldIsHeadAgreed] = struct{}{}
+}
+
+// IsHeadAgreedCleared returns if the "is_head_agreed" field was cleared in this mutation.
+func (m *AbsenceReviewMutation) IsHeadAgreedCleared() bool {
+	_, ok := m.clearedFields[absencereview.FieldIsHeadAgreed]
+	return ok
+}
+
+// ResetIsHeadAgreed resets all changes to the "is_head_agreed" field.
+func (m *AbsenceReviewMutation) ResetIsHeadAgreed() {
+	m.is_head_agreed = nil
+	delete(m.clearedFields, absencereview.FieldIsHeadAgreed)
+}
+
+// SetHeadNote sets the "head_note" field.
+func (m *AbsenceReviewMutation) SetHeadNote(s string) {
+	m.head_note = &s
+}
+
+// HeadNote returns the value of the "head_note" field in the mutation.
+func (m *AbsenceReviewMutation) HeadNote() (r string, exists bool) {
+	v := m.head_note
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHeadNote returns the old "head_note" field's value of the AbsenceReview entity.
+// If the AbsenceReview object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AbsenceReviewMutation) OldHeadNote(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHeadNote is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHeadNote requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHeadNote: %w", err)
+	}
+	return oldValue.HeadNote, nil
+}
+
+// ClearHeadNote clears the value of the "head_note" field.
+func (m *AbsenceReviewMutation) ClearHeadNote() {
+	m.head_note = nil
+	m.clearedFields[absencereview.FieldHeadNote] = struct{}{}
+}
+
+// HeadNoteCleared returns if the "head_note" field was cleared in this mutation.
+func (m *AbsenceReviewMutation) HeadNoteCleared() bool {
+	_, ok := m.clearedFields[absencereview.FieldHeadNote]
+	return ok
+}
+
+// ResetHeadNote resets all changes to the "head_note" field.
+func (m *AbsenceReviewMutation) ResetHeadNote() {
+	m.head_note = nil
+	delete(m.clearedFields, absencereview.FieldHeadNote)
+}
+
+// SetHeadBy sets the "head_by" field.
+func (m *AbsenceReviewMutation) SetHeadBy(i int64) {
+	m.head = &i
+}
+
+// HeadBy returns the value of the "head_by" field in the mutation.
+func (m *AbsenceReviewMutation) HeadBy() (r int64, exists bool) {
+	v := m.head
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHeadBy returns the old "head_by" field's value of the AbsenceReview entity.
+// If the AbsenceReview object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AbsenceReviewMutation) OldHeadBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHeadBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHeadBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHeadBy: %w", err)
+	}
+	return oldValue.HeadBy, nil
+}
+
+// ClearHeadBy clears the value of the "head_by" field.
+func (m *AbsenceReviewMutation) ClearHeadBy() {
+	m.head = nil
+	m.clearedFields[absencereview.FieldHeadBy] = struct{}{}
+}
+
+// HeadByCleared returns if the "head_by" field was cleared in this mutation.
+func (m *AbsenceReviewMutation) HeadByCleared() bool {
+	_, ok := m.clearedFields[absencereview.FieldHeadBy]
+	return ok
+}
+
+// ResetHeadBy resets all changes to the "head_by" field.
+func (m *AbsenceReviewMutation) ResetHeadBy() {
+	m.head = nil
+	delete(m.clearedFields, absencereview.FieldHeadBy)
+}
+
+// SetHeadAt sets the "head_at" field.
+func (m *AbsenceReviewMutation) SetHeadAt(t time.Time) {
+	m.head_at = &t
+}
+
+// HeadAt returns the value of the "head_at" field in the mutation.
+func (m *AbsenceReviewMutation) HeadAt() (r time.Time, exists bool) {
+	v := m.head_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHeadAt returns the old "head_at" field's value of the AbsenceReview entity.
+// If the AbsenceReview object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AbsenceReviewMutation) OldHeadAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHeadAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHeadAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHeadAt: %w", err)
+	}
+	return oldValue.HeadAt, nil
+}
+
+// ClearHeadAt clears the value of the "head_at" field.
+func (m *AbsenceReviewMutation) ClearHeadAt() {
+	m.head_at = nil
+	m.clearedFields[absencereview.FieldHeadAt] = struct{}{}
+}
+
+// HeadAtCleared returns if the "head_at" field was cleared in this mutation.
+func (m *AbsenceReviewMutation) HeadAtCleared() bool {
+	_, ok := m.clearedFields[absencereview.FieldHeadAt]
+	return ok
+}
+
+// ResetHeadAt resets all changes to the "head_at" field.
+func (m *AbsenceReviewMutation) ResetHeadAt() {
+	m.head_at = nil
+	delete(m.clearedFields, absencereview.FieldHeadAt)
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *AbsenceReviewMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *AbsenceReviewMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the AbsenceReview entity.
+// If the AbsenceReview object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AbsenceReviewMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *AbsenceReviewMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// ClearEpisode clears the "episode" edge to the TreatmentEpisode entity.
+func (m *AbsenceReviewMutation) ClearEpisode() {
+	m.clearedepisode = true
+	m.clearedFields[absencereview.FieldEpisodeID] = struct{}{}
+}
+
+// EpisodeCleared reports if the "episode" edge to the TreatmentEpisode entity was cleared.
+func (m *AbsenceReviewMutation) EpisodeCleared() bool {
+	return m.clearedepisode
+}
+
+// EpisodeIDs returns the "episode" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EpisodeID instead. It exists only for internal usage by the builders.
+func (m *AbsenceReviewMutation) EpisodeIDs() (ids []uuid.UUID) {
+	if id := m.episode; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEpisode resets all changes to the "episode" edge.
+func (m *AbsenceReviewMutation) ResetEpisode() {
+	m.episode = nil
+	m.clearedepisode = false
+}
+
+// SetCreatorID sets the "creator" edge to the Account entity by id.
+func (m *AbsenceReviewMutation) SetCreatorID(id int64) {
+	m.creator = &id
+}
+
+// ClearCreator clears the "creator" edge to the Account entity.
+func (m *AbsenceReviewMutation) ClearCreator() {
+	m.clearedcreator = true
+	m.clearedFields[absencereview.FieldCreatedBy] = struct{}{}
+}
+
+// CreatorCleared reports if the "creator" edge to the Account entity was cleared.
+func (m *AbsenceReviewMutation) CreatorCleared() bool {
+	return m.clearedcreator
+}
+
+// CreatorID returns the "creator" edge ID in the mutation.
+func (m *AbsenceReviewMutation) CreatorID() (id int64, exists bool) {
+	if m.creator != nil {
+		return *m.creator, true
+	}
+	return
+}
+
+// CreatorIDs returns the "creator" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CreatorID instead. It exists only for internal usage by the builders.
+func (m *AbsenceReviewMutation) CreatorIDs() (ids []int64) {
+	if id := m.creator; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCreator resets all changes to the "creator" edge.
+func (m *AbsenceReviewMutation) ResetCreator() {
+	m.creator = nil
+	m.clearedcreator = false
+}
+
+// SetHeadID sets the "head" edge to the Account entity by id.
+func (m *AbsenceReviewMutation) SetHeadID(id int64) {
+	m.head = &id
+}
+
+// ClearHead clears the "head" edge to the Account entity.
+func (m *AbsenceReviewMutation) ClearHead() {
+	m.clearedhead = true
+	m.clearedFields[absencereview.FieldHeadBy] = struct{}{}
+}
+
+// HeadCleared reports if the "head" edge to the Account entity was cleared.
+func (m *AbsenceReviewMutation) HeadCleared() bool {
+	return m.HeadByCleared() || m.clearedhead
+}
+
+// HeadID returns the "head" edge ID in the mutation.
+func (m *AbsenceReviewMutation) HeadID() (id int64, exists bool) {
+	if m.head != nil {
+		return *m.head, true
+	}
+	return
+}
+
+// HeadIDs returns the "head" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// HeadID instead. It exists only for internal usage by the builders.
+func (m *AbsenceReviewMutation) HeadIDs() (ids []int64) {
+	if id := m.head; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetHead resets all changes to the "head" edge.
+func (m *AbsenceReviewMutation) ResetHead() {
+	m.head = nil
+	m.clearedhead = false
+}
+
+// Where appends a list predicates to the AbsenceReviewMutation builder.
+func (m *AbsenceReviewMutation) Where(ps ...predicate.AbsenceReview) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the AbsenceReviewMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *AbsenceReviewMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.AbsenceReview, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *AbsenceReviewMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *AbsenceReviewMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (AbsenceReview).
+func (m *AbsenceReviewMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *AbsenceReviewMutation) Fields() []string {
+	fields := make([]string, 0, 10)
+	if m.episode != nil {
+		fields = append(fields, absencereview.FieldEpisodeID)
+	}
+	if m.direction != nil {
+		fields = append(fields, absencereview.FieldDirection)
+	}
+	if m.reason != nil {
+		fields = append(fields, absencereview.FieldReason)
+	}
+	if m.contact_by != nil {
+		fields = append(fields, absencereview.FieldContactBy)
+	}
+	if m.creator != nil {
+		fields = append(fields, absencereview.FieldCreatedBy)
+	}
+	if m.is_head_agreed != nil {
+		fields = append(fields, absencereview.FieldIsHeadAgreed)
+	}
+	if m.head_note != nil {
+		fields = append(fields, absencereview.FieldHeadNote)
+	}
+	if m.head != nil {
+		fields = append(fields, absencereview.FieldHeadBy)
+	}
+	if m.head_at != nil {
+		fields = append(fields, absencereview.FieldHeadAt)
+	}
+	if m.created_at != nil {
+		fields = append(fields, absencereview.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *AbsenceReviewMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case absencereview.FieldEpisodeID:
+		return m.EpisodeID()
+	case absencereview.FieldDirection:
+		return m.Direction()
+	case absencereview.FieldReason:
+		return m.Reason()
+	case absencereview.FieldContactBy:
+		return m.ContactBy()
+	case absencereview.FieldCreatedBy:
+		return m.CreatedBy()
+	case absencereview.FieldIsHeadAgreed:
+		return m.IsHeadAgreed()
+	case absencereview.FieldHeadNote:
+		return m.HeadNote()
+	case absencereview.FieldHeadBy:
+		return m.HeadBy()
+	case absencereview.FieldHeadAt:
+		return m.HeadAt()
+	case absencereview.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *AbsenceReviewMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case absencereview.FieldEpisodeID:
+		return m.OldEpisodeID(ctx)
+	case absencereview.FieldDirection:
+		return m.OldDirection(ctx)
+	case absencereview.FieldReason:
+		return m.OldReason(ctx)
+	case absencereview.FieldContactBy:
+		return m.OldContactBy(ctx)
+	case absencereview.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case absencereview.FieldIsHeadAgreed:
+		return m.OldIsHeadAgreed(ctx)
+	case absencereview.FieldHeadNote:
+		return m.OldHeadNote(ctx)
+	case absencereview.FieldHeadBy:
+		return m.OldHeadBy(ctx)
+	case absencereview.FieldHeadAt:
+		return m.OldHeadAt(ctx)
+	case absencereview.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown AbsenceReview field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AbsenceReviewMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case absencereview.FieldEpisodeID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEpisodeID(v)
+		return nil
+	case absencereview.FieldDirection:
+		v, ok := value.(absencereview.Direction)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDirection(v)
+		return nil
+	case absencereview.FieldReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReason(v)
+		return nil
+	case absencereview.FieldContactBy:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetContactBy(v)
+		return nil
+	case absencereview.FieldCreatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case absencereview.FieldIsHeadAgreed:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIsHeadAgreed(v)
+		return nil
+	case absencereview.FieldHeadNote:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHeadNote(v)
+		return nil
+	case absencereview.FieldHeadBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHeadBy(v)
+		return nil
+	case absencereview.FieldHeadAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHeadAt(v)
+		return nil
+	case absencereview.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown AbsenceReview field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *AbsenceReviewMutation) AddedFields() []string {
+	var fields []string
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *AbsenceReviewMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *AbsenceReviewMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown AbsenceReview numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *AbsenceReviewMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(absencereview.FieldContactBy) {
+		fields = append(fields, absencereview.FieldContactBy)
+	}
+	if m.FieldCleared(absencereview.FieldIsHeadAgreed) {
+		fields = append(fields, absencereview.FieldIsHeadAgreed)
+	}
+	if m.FieldCleared(absencereview.FieldHeadNote) {
+		fields = append(fields, absencereview.FieldHeadNote)
+	}
+	if m.FieldCleared(absencereview.FieldHeadBy) {
+		fields = append(fields, absencereview.FieldHeadBy)
+	}
+	if m.FieldCleared(absencereview.FieldHeadAt) {
+		fields = append(fields, absencereview.FieldHeadAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *AbsenceReviewMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *AbsenceReviewMutation) ClearField(name string) error {
+	switch name {
+	case absencereview.FieldContactBy:
+		m.ClearContactBy()
+		return nil
+	case absencereview.FieldIsHeadAgreed:
+		m.ClearIsHeadAgreed()
+		return nil
+	case absencereview.FieldHeadNote:
+		m.ClearHeadNote()
+		return nil
+	case absencereview.FieldHeadBy:
+		m.ClearHeadBy()
+		return nil
+	case absencereview.FieldHeadAt:
+		m.ClearHeadAt()
+		return nil
+	}
+	return fmt.Errorf("unknown AbsenceReview nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *AbsenceReviewMutation) ResetField(name string) error {
+	switch name {
+	case absencereview.FieldEpisodeID:
+		m.ResetEpisodeID()
+		return nil
+	case absencereview.FieldDirection:
+		m.ResetDirection()
+		return nil
+	case absencereview.FieldReason:
+		m.ResetReason()
+		return nil
+	case absencereview.FieldContactBy:
+		m.ResetContactBy()
+		return nil
+	case absencereview.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case absencereview.FieldIsHeadAgreed:
+		m.ResetIsHeadAgreed()
+		return nil
+	case absencereview.FieldHeadNote:
+		m.ResetHeadNote()
+		return nil
+	case absencereview.FieldHeadBy:
+		m.ResetHeadBy()
+		return nil
+	case absencereview.FieldHeadAt:
+		m.ResetHeadAt()
+		return nil
+	case absencereview.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown AbsenceReview field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *AbsenceReviewMutation) AddedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.episode != nil {
+		edges = append(edges, absencereview.EdgeEpisode)
+	}
+	if m.creator != nil {
+		edges = append(edges, absencereview.EdgeCreator)
+	}
+	if m.head != nil {
+		edges = append(edges, absencereview.EdgeHead)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *AbsenceReviewMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case absencereview.EdgeEpisode:
+		if id := m.episode; id != nil {
+			return []ent.Value{*id}
+		}
+	case absencereview.EdgeCreator:
+		if id := m.creator; id != nil {
+			return []ent.Value{*id}
+		}
+	case absencereview.EdgeHead:
+		if id := m.head; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *AbsenceReviewMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 3)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *AbsenceReviewMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *AbsenceReviewMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.clearedepisode {
+		edges = append(edges, absencereview.EdgeEpisode)
+	}
+	if m.clearedcreator {
+		edges = append(edges, absencereview.EdgeCreator)
+	}
+	if m.clearedhead {
+		edges = append(edges, absencereview.EdgeHead)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *AbsenceReviewMutation) EdgeCleared(name string) bool {
+	switch name {
+	case absencereview.EdgeEpisode:
+		return m.clearedepisode
+	case absencereview.EdgeCreator:
+		return m.clearedcreator
+	case absencereview.EdgeHead:
+		return m.clearedhead
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *AbsenceReviewMutation) ClearEdge(name string) error {
+	switch name {
+	case absencereview.EdgeEpisode:
+		m.ClearEpisode()
+		return nil
+	case absencereview.EdgeCreator:
+		m.ClearCreator()
+		return nil
+	case absencereview.EdgeHead:
+		m.ClearHead()
+		return nil
+	}
+	return fmt.Errorf("unknown AbsenceReview unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *AbsenceReviewMutation) ResetEdge(name string) error {
+	switch name {
+	case absencereview.EdgeEpisode:
+		m.ResetEpisode()
+		return nil
+	case absencereview.EdgeCreator:
+		m.ResetCreator()
+		return nil
+	case absencereview.EdgeHead:
+		m.ResetHead()
+		return nil
+	}
+	return fmt.Errorf("unknown AbsenceReview edge %s", name)
+}
 
 // AccessLogMutation represents an operation that mutates the AccessLog nodes in the graph.
 type AccessLogMutation struct {

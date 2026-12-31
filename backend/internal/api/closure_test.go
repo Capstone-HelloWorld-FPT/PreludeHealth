@@ -90,7 +90,8 @@ func (p *treated) away(desk person) {
 	for range 3 {
 		call := p.db.CallTask.Query().Where(calltask.DoneAtIsNil(), calltask.KindEQ(calltask.KindRebook)).OnlyX(ctx).ID
 		p.put(desk, "/api/call-tasks/"+call.String()+"/result", M{"result": "Không nghe máy", "outcome": "no_answer"}).want(200)
-		p.ahead += 24 * hours
+		// Another day, and another time of day.
+		p.ahead += 26 * hours
 	}
 }
 

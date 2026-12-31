@@ -6,6 +6,9 @@ import (
 	"entgo.io/ent/dialect/sql"
 )
 
+// AbsenceReview is the predicate function for absencereview builders.
+type AbsenceReview func(*sql.Selector)
+
 // AccessLog is the predicate function for accesslog builders.
 type AccessLog func(*sql.Selector)
 

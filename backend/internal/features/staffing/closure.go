@@ -206,6 +206,9 @@ func (f *Feature) ask(
 		if err := f.Bookings.RequirePhoned(ctx, db, cs.Patient.ID); err != nil {
 			return err
 		}
+		if err := f.requireHeadFirst(ctx, db, cs); err != nil {
+			return err
+		}
 	}
 	if reason != episodeclosure.ReasonDoctorStopped {
 		notice := "close_notice_days"

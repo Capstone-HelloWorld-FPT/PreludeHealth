@@ -39,6 +39,9 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, "Patients", "episode-closures-list", http.MethodGet, "/episode-closures", "List treatments whose end waits for approval", 200, f.listClosures)
 	rest.Add(grp, "Patients", "episodes-hospital-stay", http.MethodPut, "/episodes/{id}/hospital-stay", "Interrupt the treatment for a hospital stay", 204, f.startHospitalStay)
 	rest.Add(grp, "Patients", "examinations-hospital-transfer", http.MethodPut, "/examinations/{id}/hospital-transfer", "Interrupt the treatment once the patient of an emergency was taken to hospital", 204, f.recordTransfer)
+	rest.Add(grp, "Patients", "absence-reviews-record", http.MethodPost, "/episodes/{id}/absence-reviews", "Decide what to do about a patient who stopped coming", 201, f.reviewAbsence)
+	rest.Add(grp, "Patients", "absence-reviews-list", http.MethodGet, "/episodes/{id}/absence-reviews", "List those decisions", 200, f.listAbsenceReviews)
+	rest.Add(grp, "Patients", "absence-reviews-answer", http.MethodPut, "/absence-reviews/{id}/head-decision", "Answer as the head", 200, f.answerAbsenceReview)
 	rest.Add(grp, "Patients", "patients-death-report", http.MethodPut, "/patients/{id}/death-report", "Record news that a patient died", 204, f.reportDeath)
 	rest.Add(grp, "Patients", "patients-death-report-withdraw", http.MethodDelete, "/patients/{id}/death-report", "Restore a patient reported dead by mistake", 204, f.withdrawDeathReport)
 

@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"preludehealth/backend/ent/absencereview"
 	"preludehealth/backend/ent/accesslog"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/accountrole"
@@ -74,6 +75,16 @@ import (
 // (default values, validators, hooks and policies) and stitches it
 // to their package variables.
 func init() {
+	absencereviewFields := schema.AbsenceReview{}.Fields()
+	_ = absencereviewFields
+	// absencereviewDescCreatedAt is the schema descriptor for created_at field.
+	absencereviewDescCreatedAt := absencereviewFields[10].Descriptor()
+	// absencereview.DefaultCreatedAt holds the default value on creation for the created_at field.
+	absencereview.DefaultCreatedAt = absencereviewDescCreatedAt.Default.(func() time.Time)
+	// absencereviewDescID is the schema descriptor for id field.
+	absencereviewDescID := absencereviewFields[0].Descriptor()
+	// absencereview.DefaultID holds the default value on creation for the id field.
+	absencereview.DefaultID = absencereviewDescID.Default.(func() uuid.UUID)
 	accesslogFields := schema.AccessLog{}.Fields()
 	_ = accesslogFields
 	// accesslogDescActorRole is the schema descriptor for actor_role field.

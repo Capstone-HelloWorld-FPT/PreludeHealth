@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"preludehealth/backend/ent/absencereview"
 	"preludehealth/backend/ent/accesslog"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/accountrole"
@@ -134,6 +135,7 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
+			absencereview.Table:          absencereview.ValidColumn,
 			accesslog.Table:              accesslog.ValidColumn,
 			account.Table:                account.ValidColumn,
 			accountrole.Table:            accountrole.ValidColumn,

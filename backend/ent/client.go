@@ -11,6 +11,7 @@ import (
 
 	"preludehealth/backend/ent/migrate"
 
+	"preludehealth/backend/ent/absencereview"
 	"preludehealth/backend/ent/accesslog"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/accountrole"
@@ -88,6 +89,8 @@ type Client struct {
 	config
 	// Schema is the client for creating, migrating and dropping schema.
 	Schema *migrate.Schema
+	// AbsenceReview is the client for interacting with the AbsenceReview builders.
+	AbsenceReview *AbsenceReviewClient
 	// AccessLog is the client for interacting with the AccessLog builders.
 	AccessLog *AccessLogClient
 	// Account is the client for interacting with the Account builders.
@@ -223,6 +226,7 @@ func NewClient(opts ...Option) *Client {
 
 func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
+	c.AbsenceReview = NewAbsenceReviewClient(c.config)
 	c.AccessLog = NewAccessLogClient(c.config)
 	c.Account = NewAccountClient(c.config)
 	c.AccountRole = NewAccountRoleClient(c.config)
@@ -377,6 +381,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	return &Tx{
 		ctx:                    ctx,
 		config:                 cfg,
+		AbsenceReview:          NewAbsenceReviewClient(cfg),
 		AccessLog:              NewAccessLogClient(cfg),
 		Account:                NewAccountClient(cfg),
 		AccountRole:            NewAccountRoleClient(cfg),
@@ -458,6 +463,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	return &Tx{
 		ctx:                    ctx,
 		config:                 cfg,
+		AbsenceReview:          NewAbsenceReviewClient(cfg),
 		AccessLog:              NewAccessLogClient(cfg),
 		Account:                NewAccountClient(cfg),
 		AccountRole:            NewAccountRoleClient(cfg),
@@ -526,7 +532,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 // Debug returns a new debug-client. It's used to get verbose logging on specific operations.
 //
 //	client.Debug().
-//		AccessLog.
+//		AbsenceReview.
 //		Query().
 //		Count(ctx)
 func (c *Client) Debug() *Client {
@@ -549,15 +555,16 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.CallTask,
-		c.CapacityAssessment, c.CaregiverLink, c.ClientRequest, c.ClinicSetting,
-		c.ClinicalFinding, c.ClinicalRecord, c.Complaint, c.DataBreach, c.DataRequest,
-		c.DeathReport, c.Doctor, c.DoctorChange, c.Document, c.DocumentPage,
-		c.EpisodeClosure, c.ExaminationView, c.ExerciseLock, c.ExerciseResult,
-		c.ExerciseVideo, c.Guideline, c.GuidelineBlock, c.GuidelineBlockEdit,
-		c.GuidelineChunk, c.GuidelineFile, c.GuidelinePageClaim, c.GuidelineRelation,
-		c.GuidelineRevision, c.HeadDelegation, c.IncidentReport, c.Notification,
-		c.Patient, c.PendingLogEntry, c.PermissionNode, c.Proposal, c.RefreshToken,
+		c.AbsenceReview, c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment,
+		c.CallTask, c.CapacityAssessment, c.CaregiverLink, c.ClientRequest,
+		c.ClinicSetting, c.ClinicalFinding, c.ClinicalRecord, c.Complaint,
+		c.DataBreach, c.DataRequest, c.DeathReport, c.Doctor, c.DoctorChange,
+		c.Document, c.DocumentPage, c.EpisodeClosure, c.ExaminationView,
+		c.ExerciseLock, c.ExerciseResult, c.ExerciseVideo, c.Guideline,
+		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
+		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision,
+		c.HeadDelegation, c.IncidentReport, c.Notification, c.Patient,
+		c.PendingLogEntry, c.PermissionNode, c.Proposal, c.RefreshToken,
 		c.Representative, c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role,
 		c.RoleParent, c.Shift, c.SlotWaitlistEntry, c.StageAssessment,
 		c.StudioAuthorization, c.Technique, c.TherapistSkill, c.TherapyOrder,
@@ -572,15 +579,16 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.CallTask,
-		c.CapacityAssessment, c.CaregiverLink, c.ClientRequest, c.ClinicSetting,
-		c.ClinicalFinding, c.ClinicalRecord, c.Complaint, c.DataBreach, c.DataRequest,
-		c.DeathReport, c.Doctor, c.DoctorChange, c.Document, c.DocumentPage,
-		c.EpisodeClosure, c.ExaminationView, c.ExerciseLock, c.ExerciseResult,
-		c.ExerciseVideo, c.Guideline, c.GuidelineBlock, c.GuidelineBlockEdit,
-		c.GuidelineChunk, c.GuidelineFile, c.GuidelinePageClaim, c.GuidelineRelation,
-		c.GuidelineRevision, c.HeadDelegation, c.IncidentReport, c.Notification,
-		c.Patient, c.PendingLogEntry, c.PermissionNode, c.Proposal, c.RefreshToken,
+		c.AbsenceReview, c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment,
+		c.CallTask, c.CapacityAssessment, c.CaregiverLink, c.ClientRequest,
+		c.ClinicSetting, c.ClinicalFinding, c.ClinicalRecord, c.Complaint,
+		c.DataBreach, c.DataRequest, c.DeathReport, c.Doctor, c.DoctorChange,
+		c.Document, c.DocumentPage, c.EpisodeClosure, c.ExaminationView,
+		c.ExerciseLock, c.ExerciseResult, c.ExerciseVideo, c.Guideline,
+		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
+		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision,
+		c.HeadDelegation, c.IncidentReport, c.Notification, c.Patient,
+		c.PendingLogEntry, c.PermissionNode, c.Proposal, c.RefreshToken,
 		c.Representative, c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role,
 		c.RoleParent, c.Shift, c.SlotWaitlistEntry, c.StageAssessment,
 		c.StudioAuthorization, c.Technique, c.TherapistSkill, c.TherapyOrder,
@@ -594,6 +602,8 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 // Mutate implements the ent.Mutator interface.
 func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 	switch m := m.(type) {
+	case *AbsenceReviewMutation:
+		return c.AbsenceReview.mutate(ctx, m)
 	case *AccessLogMutation:
 		return c.AccessLog.mutate(ctx, m)
 	case *AccountMutation:
@@ -720,6 +730,187 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Visit.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
+	}
+}
+
+// AbsenceReviewClient is a client for the AbsenceReview schema.
+type AbsenceReviewClient struct {
+	config
+}
+
+// NewAbsenceReviewClient returns a client for the AbsenceReview from the given config.
+func NewAbsenceReviewClient(c config) *AbsenceReviewClient {
+	return &AbsenceReviewClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `absencereview.Hooks(f(g(h())))`.
+func (c *AbsenceReviewClient) Use(hooks ...Hook) {
+	c.hooks.AbsenceReview = append(c.hooks.AbsenceReview, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `absencereview.Intercept(f(g(h())))`.
+func (c *AbsenceReviewClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AbsenceReview = append(c.inters.AbsenceReview, interceptors...)
+}
+
+// Create returns a builder for creating a AbsenceReview entity.
+func (c *AbsenceReviewClient) Create() *AbsenceReviewCreate {
+	mutation := newAbsenceReviewMutation(c.config, OpCreate)
+	return &AbsenceReviewCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of AbsenceReview entities.
+func (c *AbsenceReviewClient) CreateBulk(builders ...*AbsenceReviewCreate) *AbsenceReviewCreateBulk {
+	return &AbsenceReviewCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AbsenceReviewClient) MapCreateBulk(slice any, setFunc func(*AbsenceReviewCreate, int)) *AbsenceReviewCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AbsenceReviewCreateBulk{err: fmt.Errorf("calling to AbsenceReviewClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AbsenceReviewCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AbsenceReviewCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for AbsenceReview.
+func (c *AbsenceReviewClient) Update() *AbsenceReviewUpdate {
+	mutation := newAbsenceReviewMutation(c.config, OpUpdate)
+	return &AbsenceReviewUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AbsenceReviewClient) UpdateOne(_m *AbsenceReview) *AbsenceReviewUpdateOne {
+	mutation := newAbsenceReviewMutation(c.config, OpUpdateOne, withAbsenceReview(_m))
+	return &AbsenceReviewUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AbsenceReviewClient) UpdateOneID(id uuid.UUID) *AbsenceReviewUpdateOne {
+	mutation := newAbsenceReviewMutation(c.config, OpUpdateOne, withAbsenceReviewID(id))
+	return &AbsenceReviewUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for AbsenceReview.
+func (c *AbsenceReviewClient) Delete() *AbsenceReviewDelete {
+	mutation := newAbsenceReviewMutation(c.config, OpDelete)
+	return &AbsenceReviewDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AbsenceReviewClient) DeleteOne(_m *AbsenceReview) *AbsenceReviewDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AbsenceReviewClient) DeleteOneID(id uuid.UUID) *AbsenceReviewDeleteOne {
+	builder := c.Delete().Where(absencereview.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AbsenceReviewDeleteOne{builder}
+}
+
+// Query returns a query builder for AbsenceReview.
+func (c *AbsenceReviewClient) Query() *AbsenceReviewQuery {
+	return &AbsenceReviewQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAbsenceReview},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a AbsenceReview entity by its id.
+func (c *AbsenceReviewClient) Get(ctx context.Context, id uuid.UUID) (*AbsenceReview, error) {
+	return c.Query().Where(absencereview.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AbsenceReviewClient) GetX(ctx context.Context, id uuid.UUID) *AbsenceReview {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryEpisode queries the episode edge of a AbsenceReview.
+func (c *AbsenceReviewClient) QueryEpisode(_m *AbsenceReview) *TreatmentEpisodeQuery {
+	query := (&TreatmentEpisodeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(absencereview.Table, absencereview.FieldID, id),
+			sqlgraph.To(treatmentepisode.Table, treatmentepisode.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, absencereview.EpisodeTable, absencereview.EpisodeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCreator queries the creator edge of a AbsenceReview.
+func (c *AbsenceReviewClient) QueryCreator(_m *AbsenceReview) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(absencereview.Table, absencereview.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, absencereview.CreatorTable, absencereview.CreatorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryHead queries the head edge of a AbsenceReview.
+func (c *AbsenceReviewClient) QueryHead(_m *AbsenceReview) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(absencereview.Table, absencereview.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, absencereview.HeadTable, absencereview.HeadColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *AbsenceReviewClient) Hooks() []Hook {
+	return c.hooks.AbsenceReview
+}
+
+// Interceptors returns the client interceptors.
+func (c *AbsenceReviewClient) Interceptors() []Interceptor {
+	return c.inters.AbsenceReview
+}
+
+func (c *AbsenceReviewClient) mutate(ctx context.Context, m *AbsenceReviewMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AbsenceReviewCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AbsenceReviewUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AbsenceReviewUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AbsenceReviewDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown AbsenceReview mutation op: %q", m.Op())
 	}
 }
 
@@ -12268,7 +12459,7 @@ func (c *VisitClient) mutate(ctx context.Context, m *VisitMutation) (Value, erro
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		AccessLog, Account, AccountRole, Alert, Assignment, CallTask,
+		AbsenceReview, AccessLog, Account, AccountRole, Alert, Assignment, CallTask,
 		CapacityAssessment, CaregiverLink, ClientRequest, ClinicSetting,
 		ClinicalFinding, ClinicalRecord, Complaint, DataBreach, DataRequest,
 		DeathReport, Doctor, DoctorChange, Document, DocumentPage, EpisodeClosure,
@@ -12283,7 +12474,7 @@ type (
 		Upload, VerificationCode, Visit []ent.Hook
 	}
 	inters struct {
-		AccessLog, Account, AccountRole, Alert, Assignment, CallTask,
+		AbsenceReview, AccessLog, Account, AccountRole, Alert, Assignment, CallTask,
 		CapacityAssessment, CaregiverLink, ClientRequest, ClinicSetting,
 		ClinicalFinding, ClinicalRecord, Complaint, DataBreach, DataRequest,
 		DeathReport, Doctor, DoctorChange, Document, DocumentPage, EpisodeClosure,

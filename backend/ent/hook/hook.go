@@ -8,6 +8,18 @@ import (
 	"preludehealth/backend/ent"
 )
 
+// The AbsenceReviewFunc type is an adapter to allow the use of ordinary
+// function as AbsenceReview mutator.
+type AbsenceReviewFunc func(context.Context, *ent.AbsenceReviewMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f AbsenceReviewFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AbsenceReviewMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AbsenceReviewMutation", m)
+}
+
 // The AccessLogFunc type is an adapter to allow the use of ordinary
 // function as AccessLog mutator.
 type AccessLogFunc func(context.Context, *ent.AccessLogMutation) (ent.Value, error)

@@ -398,3 +398,9 @@ Giấy của người đại diện: `POST /api/representative-paper-files` và 
 - `PUT /api/patients/{id}/death-report` (bác sĩ chính hoặc lễ tân): dừng tin nhắn cho phía người bệnh, hủy lịch, báo bác sĩ chính.
 - Bác sĩ chính đóng đợt lý do `deceased`: khóa tài khoản, xóa phiên đăng nhập, kết thúc liên kết người nhà.
 - Báo nhầm (`DELETE` cùng đường dẫn, bác sĩ chính): gỡ tin, mở lại tài khoản. Lịch đã hủy phải đặt lại; đợt đã đóng thì mở đợt mới.
+
+## 19. Vắng buổi và mất liên lạc
+- Vắng đủ số buổi liền: báo bác sĩ chính và giao lễ tân gọi. Trước khi chờ đóng cần đủ số cuộc gọi, khác ngày và khác khung 2 giờ.
+- Bác sĩ chính chọn: liên lạc thêm (hạn mới), báo Trưởng khoa (`/api/episodes/{id}/absence-reviews`), hoặc đóng lý do `lost_contact` (chờ 21 ngày, có thông báo).
+- Người chưa tự quyết được, bị gắn cờ năng lực, hoặc đã được bác sĩ báo Trưởng khoa: Trưởng khoa đồng ý trước (`PUT /api/absence-reviews/{id}/head-decision`) mới chờ đóng.
+- Hệ thống không tự đóng. Người bệnh quay lại thì rút yêu cầu, đợt vẫn mở; vắng quá `reassess_after_absent_days` thì phải khám lại trước khi tập.
