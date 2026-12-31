@@ -154,6 +154,16 @@ export const activateAccount = (payload: {
     { authenticated: false }
   )
 
+export const confirmEmailChange = (payload: {
+  token: string
+  password: string
+}) =>
+  apiFetch<void>(
+    "/api/auth/email-changes/confirmation",
+    { method: "POST", body: JSON.stringify(payload) },
+    { authenticated: false }
+  )
+
 export async function updateProfile(payload: ProfilePayload) {
   return apiFetch<{ account: AuthUser }>("/api/profile", {
     method: "PATCH",

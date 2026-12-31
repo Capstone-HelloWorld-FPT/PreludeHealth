@@ -39,6 +39,28 @@ it("locks somebody's work only after a confirmation", async () => {
   await waitFor(() => expect(api.count(`PUT ${LOCK}`)).toBe(1))
 })
 
+it("asks for the new email, which gets the link", async () => {
+  const CHANGE = "POST /api/accounts/7/email-changes"
+  const api = stubApi({ [CHANGE]: { status: 204 } })
+  renderWithClient(<UserRowMenu user={user} />)
+  await openMenu()
+  await userEvent.click(
+    await screen.findByRole("menuitem", { name: "Đổi email đăng nhập" })
+  )
+  await userEvent.type(
+    await screen.findByLabelText("Email mới"),
+    "new@example.test"
+  )
+  await userEvent.click(
+    screen.getByRole("button", { name: "Gửi đường dẫn xác nhận" })
+  )
+  expect(await screen.findByText("Đã gửi email")).toBeInTheDocument()
+  expect(api.requests).toContainEqual({
+    route: CHANGE,
+    body: { email: "new@example.test" },
+  })
+})
+
 it("sends a link for a new password, or the first one", async () => {
   const LINK = "POST /api/accounts/7/password-links"
   const api = stubApi({ [LINK]: { status: 204 } })

@@ -14,6 +14,7 @@ import { Route as ActivateRouteImport } from './routes/activate'
 import { Route as ChatRouteImport } from './routes/chat'
 import { Route as ClinicRouteImport } from './routes/clinic'
 import { Route as ComplaintsRouteImport } from './routes/complaints'
+import { Route as ConfirmEmailRouteImport } from './routes/confirm-email'
 import { Route as DataRequestsRouteImport } from './routes/data-requests'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as HomeRouteImport } from './routes/home'
@@ -62,6 +63,11 @@ const ClinicRoute = ClinicRouteImport.update({
 const ComplaintsRoute = ComplaintsRouteImport.update({
   id: '/complaints',
   path: '/complaints',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfirmEmailRoute = ConfirmEmailRouteImport.update({
+  id: '/confirm-email',
+  path: '/confirm-email',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DataRequestsRoute = DataRequestsRouteImport.update({
@@ -196,6 +202,7 @@ export interface FileRoutesByFullPath {
   '/chat': typeof ChatRoute
   '/clinic': typeof ClinicRoute
   '/complaints': typeof ComplaintsRoute
+  '/confirm-email': typeof ConfirmEmailRoute
   '/data-requests': typeof DataRequestsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/home': typeof HomeRoute
@@ -227,6 +234,7 @@ export interface FileRoutesByTo {
   '/chat': typeof ChatRoute
   '/clinic': typeof ClinicRoute
   '/complaints': typeof ComplaintsRoute
+  '/confirm-email': typeof ConfirmEmailRoute
   '/data-requests': typeof DataRequestsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/home': typeof HomeRoute
@@ -258,6 +266,7 @@ export interface FileRoutesById {
   '/chat': typeof ChatRoute
   '/clinic': typeof ClinicRoute
   '/complaints': typeof ComplaintsRoute
+  '/confirm-email': typeof ConfirmEmailRoute
   '/data-requests': typeof DataRequestsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/home': typeof HomeRoute
@@ -291,6 +300,7 @@ export interface FileRouteTypes {
     | '/chat'
     | '/clinic'
     | '/complaints'
+    | '/confirm-email'
     | '/data-requests'
     | '/forgot-password'
     | '/home'
@@ -322,6 +332,7 @@ export interface FileRouteTypes {
     | '/chat'
     | '/clinic'
     | '/complaints'
+    | '/confirm-email'
     | '/data-requests'
     | '/forgot-password'
     | '/home'
@@ -352,6 +363,7 @@ export interface FileRouteTypes {
     | '/chat'
     | '/clinic'
     | '/complaints'
+    | '/confirm-email'
     | '/data-requests'
     | '/forgot-password'
     | '/home'
@@ -384,6 +396,7 @@ export interface RootRouteChildren {
   ChatRoute: typeof ChatRoute
   ClinicRoute: typeof ClinicRoute
   ComplaintsRoute: typeof ComplaintsRoute
+  ConfirmEmailRoute: typeof ConfirmEmailRoute
   DataRequestsRoute: typeof DataRequestsRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   HomeRoute: typeof HomeRoute
@@ -436,6 +449,13 @@ declare module '@tanstack/react-router' {
       path: '/complaints'
       fullPath: '/complaints'
       preLoaderRoute: typeof ComplaintsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/confirm-email': {
+      id: '/confirm-email'
+      path: '/confirm-email'
+      fullPath: '/confirm-email'
+      preLoaderRoute: typeof ConfirmEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/data-requests': {
@@ -644,6 +664,7 @@ const rootRouteChildren: RootRouteChildren = {
   ChatRoute: ChatRoute,
   ClinicRoute: ClinicRoute,
   ComplaintsRoute: ComplaintsRoute,
+  ConfirmEmailRoute: ConfirmEmailRoute,
   DataRequestsRoute: DataRequestsRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   HomeRoute: HomeRoute,

@@ -101,6 +101,11 @@ export function PatientFacts({
         <Fact label="Khả năng tự quyết">Đang chờ bác sĩ đánh giá</Fact>
       )}
       <Fact label="Dùng ứng dụng">{appUseOf(detail ?? patient)}</Fact>
+      {detail?.account_email && (
+        <Fact label="Email đăng nhập">
+          <span className="break-all">{detail.account_email}</span>
+        </Fact>
+      )}
     </dl>
   )
 }

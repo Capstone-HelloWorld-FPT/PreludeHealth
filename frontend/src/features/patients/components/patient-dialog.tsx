@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { ChangeEmailDialog } from "@/features/auth"
 import {
   BackButton,
   FormError,
@@ -61,6 +62,7 @@ export function PatientDialog({
   onClose: () => void
 }) {
   const [step, setStep] = useState<Step>("details")
+  const [isChangingEmail, setChangingEmail] = useState(false)
   const [stopReason, setStopReason] = useState<string | null>(null)
   // What the last change answered, until the list has loaded it too.
   const [changed, setChanged] = useState<Patient | null>(null)
@@ -188,6 +190,11 @@ export function PatientDialog({
               : "Gửi đường dẫn đặt lại mật khẩu"}
           </Button>
         )}
+        {nodes.includes("patients.update") && patient.has_account && (
+          <Button variant="outline" onClick={() => setChangingEmail(true)}>
+            Đổi email đăng nhập
+          </Button>
+        )}
         {nodes.includes("patients.update") &&
           isAdult &&
           decider &&
@@ -244,6 +251,13 @@ export function PatientDialog({
           <Button onClick={() => setStep("book")}>Đặt lịch khám</Button>
         )}
       </DialogFooter>
+      <ChangeEmailDialog
+        name={patient.full_name}
+        path={`/api/patients/${patient.id}/email-changes`}
+        isAwaitingActivation={detail.data?.is_awaiting_activation}
+        open={isChangingEmail}
+        onOpenChange={setChangingEmail}
+      />
     </Frame>
   )
 }

@@ -38,7 +38,7 @@ func IsAwaitingActivation(ctx context.Context, db *ent.Client, accountID int64) 
 	return db.VerificationCode.Query().Where(verificationcode.AccountIDEQ(accountID), IsUnusedActivation).Exist(ctx)
 }
 
-// PasswordLinks makes accounts for other people and emails their owners a link to set the password.
+// PasswordLinks makes accounts for other people and emails their owners a link to set the password or change the email.
 type PasswordLinks struct {
 	DB      *ent.Client
 	Limiter *ratelimit.Limiter
@@ -119,18 +119,6 @@ func (l *PasswordLinks) Resend(ctx context.Context, by *ent.Account, accountID i
 }
 
 func (l *PasswordLinks) send(ctx context.Context, tx *ent.Client, to *ent.Account, purpose string, asksForTerms bool) error {
-	if l.WebURL == "" {
-		return rest.NotConnected("máy chủ chưa có địa chỉ trang web (WEB_URL) để gửi đường dẫn đặt mật khẩu")
-	}
-	token, hash, err := authn.GenerateOpaqueToken()
-	if err != nil {
-		return err
-	}
-	err = tx.VerificationCode.Create().SetAccountID(to.ID).SetPurpose(purpose).SetCodeHash(hash).
-		SetExpiresAt(time.Now().Add(passwordLinkTTL)).Exec(ctx)
-	if err != nil {
-		return err
-	}
 	path, subject := "/activate", "Kích hoạt tài khoản"
 	text := "Phòng khám đã tạo tài khoản cho bạn. Mở đường dẫn này để đặt mật khẩu:"
 	switch {
@@ -140,16 +128,33 @@ func (l *PasswordLinks) send(ctx context.Context, tx *ent.Client, to *ent.Accoun
 	case asksForTerms:
 		path = "/activate?for=patient"
 	}
+	code := tx.VerificationCode.Create().SetAccountID(to.ID).SetPurpose(purpose)
+	return l.mailLink(ctx, code, to.Email, path, subject, text)
+}
+
+// mailLink saves the code and emails the link that uses it up.
+func (l *PasswordLinks) mailLink(ctx context.Context, code *ent.VerificationCodeCreate, email, path, subject, text string) error {
+	if l.WebURL == "" {
+		return rest.NotConnected("máy chủ chưa có địa chỉ trang web (WEB_URL) để gửi đường dẫn")
+	}
+	token, hash, err := authn.GenerateOpaqueToken()
+	if err != nil {
+		return err
+	}
+	saved, err := code.SetCodeHash(hash).SetExpiresAt(time.Now().Add(passwordLinkTTL)).Save(ctx)
+	if err != nil {
+		return err
+	}
 	// After "#", so the token never reaches a server's log.
 	link := strings.TrimSuffix(l.WebURL, "/") + path + "#" + token
 	err = l.Mailer.Send(ctx, mailer.Message{
-		To: to.Email, Subject: subject,
+		To: email, Subject: subject,
 		Text: fmt.Sprintf("%s\n\n%s\n\nĐường dẫn dùng được một lần, trong %d giờ. Nếu bạn không liên quan đến việc này, "+
 			"hãy bỏ qua email.", text, link, int(passwordLinkTTL.Hours())),
 	})
 	if err != nil {
-		slog.ErrorContext(ctx, "password link email failed", "account_id", to.ID, "err", err)
-		return huma.Error502BadGateway("Không gửi được email đặt mật khẩu nên chưa lưu gì. Hãy thử lại.")
+		slog.ErrorContext(ctx, "link email failed", "account_id", saved.AccountID, "err", err)
+		return huma.Error502BadGateway("Không gửi được email nên chưa lưu gì. Hãy thử lại.")
 	}
 	return nil
 }

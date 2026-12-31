@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { ChangeEmailDialog } from "@/features/auth"
 import {
   RequiredNote,
   FormError,
@@ -99,6 +100,7 @@ function Fields({
 
   const upload = useUploadPapers()
   const save = useChange({ success: "Đã lưu người đại diện.", onDone })
+  const [isChangingEmail, setChangingEmail] = useState(false)
   const sendLink = useChange({ success: "Đã gửi email đặt mật khẩu." })
   const stop = useChange({ success: "Đã kết thúc vai trò.", onDone })
   const isPending = upload.isPending || save.isPending || stop.isPending
@@ -226,6 +228,20 @@ function Fields({
           >
             Gửi email đặt mật khẩu cho {current.full_name}
           </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setChangingEmail(true)}
+          >
+            Đổi email đăng nhập
+          </Button>
+          <ChangeEmailDialog
+            name={current.full_name}
+            path={`/api/representatives/${current.id}/email-changes`}
+            open={isChangingEmail}
+            onOpenChange={setChangingEmail}
+          />
           <FormError error={sendLink.error} />
         </>
       )}
@@ -351,7 +367,7 @@ function Fields({
           label="Email tài khoản (không bắt buộc)"
           htmlFor={`${id}-account_email`}
           error="Hãy nhập đúng địa chỉ email, hoặc để trống."
-          hint="Email chưa có tài khoản sẽ nhận đường dẫn kích hoạt."
+          hint="Email chưa có tài khoản sẽ nhận đường dẫn kích hoạt. Hãy đọc lại email cho họ kiểm tra trước khi lưu."
         >
           <Input {...field("account_email")} type="email" maxLength={255} />
         </Labelled>

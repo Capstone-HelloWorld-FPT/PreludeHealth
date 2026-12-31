@@ -20,7 +20,7 @@ Tài liệu này là đặc tả chuẩn cho `backend/` sau khi chuyển hoàn t
 - Không có Google OAuth.
 
 ### 2.2 Phiên đăng nhập (Stateless Access JWT + Rotating Refresh Session)
-- `POST /api/auth/register`: chỉ dành cho người nhà có mã mời (2.7). Tạo tài khoản với đủ hồ sơ (họ tên, `biological_sex`, `date_of_birth`), `email`, `password`, `invitation_code` và `accepts_terms`, gửi mã OTP xác thực qua email, cấp phiên đăng nhập.
+- `POST /api/auth/register`: chỉ dành cho người nhà có mã mời (2.8). Tạo tài khoản với đủ hồ sơ (họ tên, `biological_sex`, `date_of_birth`), `email`, `password`, `invitation_code` và `accepts_terms`, gửi mã OTP xác thực qua email, cấp phiên đăng nhập.
 - `POST /api/auth/session`: đăng nhập, tạo bản ghi `refresh_tokens` (lưu SHA-256 hash), trả Access JWT (HS256, mặc định 15 phút) + HttpOnly cookie `prelude_session`.
 - `POST /api/auth/session/tokens`: xoay vòng refresh token: thay hash của token ngay trên bản ghi phiên, token cũ chỉ còn dùng được 30 giây (để tải lại trang giữa lúc làm mới không bị đăng xuất), `expires_at` gốc giữ nguyên để không kéo dài vô hạn, và ID phiên không đổi để access token ở các tab khác vẫn còn hiệu lực.
 - `DELETE /api/auth/session`: thu hồi refresh token và xóa cookie.
@@ -54,12 +54,18 @@ Tài liệu này là đặc tả chuẩn cho `backend/` sau khi chuyển hoàn t
 - `PUT /api/auth/password`: người đang đăng nhập đổi mật khẩu, phải nhập đúng mật khẩu hiện tại.
 - Đặt mật khẩu theo cách nào cũng thu hồi mọi phiên, bỏ tạm khóa đăng nhập, hủy các mã còn lại và ghi nhật ký.
 
-### 2.7 Mã mời người nhà
+### 2.7 Đổi email đăng nhập
+- `POST /api/accounts/{account}/email-changes` (Quản trị), `POST /api/patients/{id}/email-changes` và `POST /api/representatives/{id}/email-changes` (lễ tân, `patients.update`; `no_account`, `staff_account` như 2.5), sau khi kiểm giấy tờ. Không đổi được email của `SUPER_ADMINS`.
+- Email mới nhận đường dẫn `WEB_URL/confirm-email#<mã>` (một lần, 24 giờ), email cũ nhận lời báo. `POST /api/auth/email-changes/confirmation` cần mã và mật khẩu hiện tại; đến lúc đó mới đổi, và mọi mã đã gửi trước đó hết hiệu lực. Phiên đang đăng nhập được giữ.
+- Tài khoản chưa kích hoạt thì đổi ngay và gửi lại đường dẫn kích hoạt, đường dẫn cũ hết hiệu lực.
+- Người vừa mất hộp thư cũ vừa quên mật khẩu chưa có cách nào để đổi.
+
+### 2.8 Mã mời người nhà
 - `POST /api/caregiver-invitations`: người đang quyết định về dữ liệu của người bệnh (`may_consent_to_data`) tạo mã. Mỗi mã cho một người, trong 48 giờ, tối đa 5 mã còn mở (`too_many_invitations`); chỉ lưu hash nên mã chỉ hiện một lần.
 - Mã chỉ cho phép đăng ký. Xem hồ sơ người bệnh là phần chia sẻ, chưa xây dựng (BE-37).
 - Email trong `SUPER_ADMINS` đăng ký không cần mã, để có người quản trị đầu tiên.
 
-### 2.8 Điều khoản sử dụng
+### 2.9 Điều khoản sử dụng
 - Người bệnh, người nhà phải đồng ý khi kích hoạt hoặc đăng ký; lưu `terms_version`, `terms_accepted_at`. Nhân viên không bị hỏi.
 - Bản 1 (`auth/terms.go`, trang `/terms`) là bản tạm. Tài khoản đã có trước đây chưa bị hỏi; đổi phiên bản và hỏi lại là việc của BE-45.
 

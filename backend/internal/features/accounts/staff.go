@@ -71,6 +71,27 @@ func (f *Feature) sendPasswordLink(ctx context.Context, acc *ent.Account, in *Pa
 	return nil, f.Passwords.Resend(ctx, acc, in.AccountID, false)
 }
 
+type ChangeEmailInput struct {
+	PathInput
+	Body struct {
+		Email string `json:"email" format:"email" maxLength:"255"`
+	}
+}
+
+func (f *Feature) changeEmail(ctx context.Context, acc *ent.Account, in *ChangeEmailInput) (*struct{}, error) {
+	if err := f.Checker.RequireAny(ctx, acc, rbac.AccountsUpdate); err != nil {
+		return nil, err
+	}
+	target, err := f.DB.Account.Get(ctx, in.AccountID)
+	if err != nil {
+		return nil, err
+	}
+	if f.Checker.IsSuperAdmin(target) {
+		return nil, rest.Refuse("super_admin", "Quản trị viên cấp cao được đặt theo email trên máy chủ nên không đổi email ở đây.")
+	}
+	return nil, f.Passwords.ChangeEmail(ctx, acc, in.AccountID, in.Body.Email, false)
+}
+
 type RenameInput struct {
 	PathInput
 	Body Name

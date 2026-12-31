@@ -83,6 +83,7 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, tag, "accounts-store", http.MethodPost, "/accounts", "Create a staff member's account and email them a link to set its password", 201, f.create)
 	rest.Add(grp, tag, "accounts-rename", http.MethodPatch, "/accounts/{account}", "Correct the name of an account", 200, f.rename)
 	rest.Add(grp, tag, "account-password-link-send", http.MethodPost, "/accounts/{account}/password-links", "Email the owner a link to set the first password, or a new one", 204, f.sendPasswordLink)
+	rest.Add(grp, tag, "account-email-change", http.MethodPost, "/accounts/{account}/email-changes", "Email a new address the link that makes it the sign-in email", 204, f.changeEmail)
 	rest.Add(grp, tag, "account-work-lock", http.MethodPut, "/accounts/{account}/work-lock", "Take away everything an account may do as staff", 204, f.lockWork)
 	rest.Add(grp, tag, "account-work-unlock", http.MethodDelete, "/accounts/{account}/work-lock", "Give an account its staff permissions back", 204, f.unlockWork)
 }

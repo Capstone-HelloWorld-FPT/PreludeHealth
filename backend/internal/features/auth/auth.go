@@ -78,6 +78,15 @@ func (f *Feature) RegisterPublic(grp *huma.Group) {
 	}, f.activate)
 
 	huma.Register(grp, huma.Operation{
+		OperationID:   "auth-confirm-email-change",
+		Method:        http.MethodPost,
+		Path:          "/email-changes/confirmation",
+		Summary:       "Change the sign-in email with the link sent to the new address and the current password",
+		Tags:          []string{"Auth"},
+		DefaultStatus: http.StatusNoContent,
+	}, f.confirmEmail)
+
+	huma.Register(grp, huma.Operation{
 		OperationID:   "auth-forgot-password",
 		Method:        http.MethodPost,
 		Path:          "/password-resets",
