@@ -33,6 +33,7 @@ import { ClinicCalendar } from "./clinic-calendar"
 import { ClinicInfo } from "./clinic-info"
 import { Delegations } from "./delegations"
 import { ExerciseCatalogue } from "./exercise-rules"
+import { TermsVersions } from "./terms-versions"
 
 /** What the clinic decides itself: its details, which exercises it uses, its numbers, when it is open, and who stands in for the head. */
 export function ClinicPage() {
@@ -55,6 +56,7 @@ export function ClinicPage() {
             )}
             {isTechnical && <ClinicInfo />}
             {isTechnical && <ClinicCalendar />}
+            {isTechnical && <TermsVersions />}
             {isClinical && <ExerciseCatalogue />}
             {(isClinical || isTechnical) && (
               <Settings

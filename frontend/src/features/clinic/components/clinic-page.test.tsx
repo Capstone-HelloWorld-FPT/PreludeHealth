@@ -4,10 +4,11 @@ import {
   createRootRoute,
   createRouter,
 } from "@tanstack/react-router"
-import { screen, waitFor } from "@testing-library/react"
+import { fireEvent, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { expect, it } from "vitest"
 
+import { addDays, clinicToday } from "@/features/home"
 import { stubApi } from "@/test/api"
 import { renderWithClient } from "@/test/render"
 
@@ -93,6 +94,7 @@ function open(exercise: object = {}, nodes = clinicalOnly) {
             choices: ["note", "attention", "urgent"],
           }),
           setting("lock", { kind: "technical", value: 5 }),
+          setting("terms_notice_days", { kind: "technical", value: 15 }),
         ],
       },
     },
@@ -102,6 +104,21 @@ function open(exercise: object = {}, nodes = clinicalOnly) {
     "PUT /api/settings/sign_level_fatigue": {},
     "GET /api/clinic": { body: { clinic: null } },
     "PUT /api/clinic": {},
+    "GET /api/terms": {
+      body: {
+        versions: [
+          {
+            version: 1,
+            state: "in_force",
+            content: "Old text",
+            changes: null,
+            effective_on: "2026-12-31",
+            published_at: "2026-12-31T00:00:00Z",
+          },
+        ],
+      },
+    },
+    "POST /api/terms": { status: 201 },
   })
   const router = createRouter({
     routeTree: createRootRoute({ component: ClinicPage }),
@@ -227,6 +244,34 @@ it("saves the clinic's details with a hospital nearby", async () => {
         phone: "028 1234 5678",
         duty_phone: "0900 000 001",
         nearby_hospitals: [{ name: "Hospital", phone: "12345678" }],
+      },
+    })
+  )
+})
+
+it("publishes new terms only with enough notice", async () => {
+  const api = open({}, ["clinic.settings.manage"])
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Công bố bản mới" })
+  )
+  const day = screen.getByLabelText("Ngày áp dụng")
+  await userEvent.type(screen.getByLabelText("Toàn văn"), " and more")
+  await userEvent.type(screen.getByLabelText("Nội dung thay đổi"), "More")
+  await waitFor(() =>
+    expect(day).toHaveAttribute("min", addDays(clinicToday(), 15))
+  )
+  fireEvent.change(day, { target: { value: addDays(clinicToday(), 14) } })
+  expect(day).toBeInvalid()
+  fireEvent.change(day, { target: { value: addDays(clinicToday(), 15) } })
+  await userEvent.click(screen.getByRole("button", { name: "Công bố" }))
+  await waitFor(() =>
+    expect(api.requests).toContainEqual({
+      route: "POST /api/terms",
+      body: {
+        client_key: expect.any(String),
+        content: "Old text and more",
+        changes: "More",
+        effective_on: addDays(clinicToday(), 15),
       },
     })
   )

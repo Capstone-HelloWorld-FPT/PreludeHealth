@@ -66,6 +66,7 @@ import (
 	"preludehealth/backend/ent/stageassessment"
 	"preludehealth/backend/ent/studioauthorization"
 	"preludehealth/backend/ent/technique"
+	"preludehealth/backend/ent/termsversion"
 	"preludehealth/backend/ent/therapistskill"
 	"preludehealth/backend/ent/therapyorder"
 	"preludehealth/backend/ent/therapysession"
@@ -200,6 +201,8 @@ type Client struct {
 	StudioAuthorization *StudioAuthorizationClient
 	// Technique is the client for interacting with the Technique builders.
 	Technique *TechniqueClient
+	// TermsVersion is the client for interacting with the TermsVersion builders.
+	TermsVersion *TermsVersionClient
 	// TherapistSkill is the client for interacting with the TherapistSkill builders.
 	TherapistSkill *TherapistSkillClient
 	// TherapyOrder is the client for interacting with the TherapyOrder builders.
@@ -284,6 +287,7 @@ func (c *Client) init() {
 	c.StageAssessment = NewStageAssessmentClient(c.config)
 	c.StudioAuthorization = NewStudioAuthorizationClient(c.config)
 	c.Technique = NewTechniqueClient(c.config)
+	c.TermsVersion = NewTermsVersionClient(c.config)
 	c.TherapistSkill = NewTherapistSkillClient(c.config)
 	c.TherapyOrder = NewTherapyOrderClient(c.config)
 	c.TherapySession = NewTherapySessionClient(c.config)
@@ -440,6 +444,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		StageAssessment:      NewStageAssessmentClient(cfg),
 		StudioAuthorization:  NewStudioAuthorizationClient(cfg),
 		Technique:            NewTechniqueClient(cfg),
+		TermsVersion:         NewTermsVersionClient(cfg),
 		TherapistSkill:       NewTherapistSkillClient(cfg),
 		TherapyOrder:         NewTherapyOrderClient(cfg),
 		TherapySession:       NewTherapySessionClient(cfg),
@@ -523,6 +528,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		StageAssessment:      NewStageAssessmentClient(cfg),
 		StudioAuthorization:  NewStudioAuthorizationClient(cfg),
 		Technique:            NewTechniqueClient(cfg),
+		TermsVersion:         NewTermsVersionClient(cfg),
 		TherapistSkill:       NewTherapistSkillClient(cfg),
 		TherapyOrder:         NewTherapyOrderClient(cfg),
 		TherapySession:       NewTherapySessionClient(cfg),
@@ -573,9 +579,9 @@ func (c *Client) Use(hooks ...Hook) {
 		c.PermissionNode, c.PracticeRegistration, c.PracticeReport, c.Proposal,
 		c.RefreshToken, c.Representative, c.RoadmapCitation, c.RoadmapItem,
 		c.RoadmapVersion, c.Role, c.RoleParent, c.Shift, c.SlotWaitlistEntry,
-		c.StageAssessment, c.StudioAuthorization, c.Technique, c.TherapistSkill,
-		c.TherapyOrder, c.TherapySession, c.TreatmentConsent, c.TreatmentEpisode,
-		c.TreatmentGoals, c.Upload, c.VerificationCode, c.Visit,
+		c.StageAssessment, c.StudioAuthorization, c.Technique, c.TermsVersion,
+		c.TherapistSkill, c.TherapyOrder, c.TherapySession, c.TreatmentConsent,
+		c.TreatmentEpisode, c.TreatmentGoals, c.Upload, c.VerificationCode, c.Visit,
 	} {
 		n.Use(hooks...)
 	}
@@ -597,9 +603,9 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.PermissionNode, c.PracticeRegistration, c.PracticeReport, c.Proposal,
 		c.RefreshToken, c.Representative, c.RoadmapCitation, c.RoadmapItem,
 		c.RoadmapVersion, c.Role, c.RoleParent, c.Shift, c.SlotWaitlistEntry,
-		c.StageAssessment, c.StudioAuthorization, c.Technique, c.TherapistSkill,
-		c.TherapyOrder, c.TherapySession, c.TreatmentConsent, c.TreatmentEpisode,
-		c.TreatmentGoals, c.Upload, c.VerificationCode, c.Visit,
+		c.StageAssessment, c.StudioAuthorization, c.Technique, c.TermsVersion,
+		c.TherapistSkill, c.TherapyOrder, c.TherapySession, c.TreatmentConsent,
+		c.TreatmentEpisode, c.TreatmentGoals, c.Upload, c.VerificationCode, c.Visit,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -718,6 +724,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.StudioAuthorization.mutate(ctx, m)
 	case *TechniqueMutation:
 		return c.Technique.mutate(ctx, m)
+	case *TermsVersionMutation:
+		return c.TermsVersion.mutate(ctx, m)
 	case *TherapistSkillMutation:
 		return c.TherapistSkill.mutate(ctx, m)
 	case *TherapyOrderMutation:
@@ -10728,6 +10736,155 @@ func (c *TechniqueClient) mutate(ctx context.Context, m *TechniqueMutation) (Val
 	}
 }
 
+// TermsVersionClient is a client for the TermsVersion schema.
+type TermsVersionClient struct {
+	config
+}
+
+// NewTermsVersionClient returns a client for the TermsVersion from the given config.
+func NewTermsVersionClient(c config) *TermsVersionClient {
+	return &TermsVersionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `termsversion.Hooks(f(g(h())))`.
+func (c *TermsVersionClient) Use(hooks ...Hook) {
+	c.hooks.TermsVersion = append(c.hooks.TermsVersion, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `termsversion.Intercept(f(g(h())))`.
+func (c *TermsVersionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.TermsVersion = append(c.inters.TermsVersion, interceptors...)
+}
+
+// Create returns a builder for creating a TermsVersion entity.
+func (c *TermsVersionClient) Create() *TermsVersionCreate {
+	mutation := newTermsVersionMutation(c.config, OpCreate)
+	return &TermsVersionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of TermsVersion entities.
+func (c *TermsVersionClient) CreateBulk(builders ...*TermsVersionCreate) *TermsVersionCreateBulk {
+	return &TermsVersionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *TermsVersionClient) MapCreateBulk(slice any, setFunc func(*TermsVersionCreate, int)) *TermsVersionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &TermsVersionCreateBulk{err: fmt.Errorf("calling to TermsVersionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*TermsVersionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &TermsVersionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for TermsVersion.
+func (c *TermsVersionClient) Update() *TermsVersionUpdate {
+	mutation := newTermsVersionMutation(c.config, OpUpdate)
+	return &TermsVersionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *TermsVersionClient) UpdateOne(_m *TermsVersion) *TermsVersionUpdateOne {
+	mutation := newTermsVersionMutation(c.config, OpUpdateOne, withTermsVersion(_m))
+	return &TermsVersionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *TermsVersionClient) UpdateOneID(id uuid.UUID) *TermsVersionUpdateOne {
+	mutation := newTermsVersionMutation(c.config, OpUpdateOne, withTermsVersionID(id))
+	return &TermsVersionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for TermsVersion.
+func (c *TermsVersionClient) Delete() *TermsVersionDelete {
+	mutation := newTermsVersionMutation(c.config, OpDelete)
+	return &TermsVersionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *TermsVersionClient) DeleteOne(_m *TermsVersion) *TermsVersionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *TermsVersionClient) DeleteOneID(id uuid.UUID) *TermsVersionDeleteOne {
+	builder := c.Delete().Where(termsversion.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &TermsVersionDeleteOne{builder}
+}
+
+// Query returns a query builder for TermsVersion.
+func (c *TermsVersionClient) Query() *TermsVersionQuery {
+	return &TermsVersionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeTermsVersion},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a TermsVersion entity by its id.
+func (c *TermsVersionClient) Get(ctx context.Context, id uuid.UUID) (*TermsVersion, error) {
+	return c.Query().Where(termsversion.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *TermsVersionClient) GetX(ctx context.Context, id uuid.UUID) *TermsVersion {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryPublisher queries the publisher edge of a TermsVersion.
+func (c *TermsVersionClient) QueryPublisher(_m *TermsVersion) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(termsversion.Table, termsversion.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, termsversion.PublisherTable, termsversion.PublisherColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *TermsVersionClient) Hooks() []Hook {
+	return c.hooks.TermsVersion
+}
+
+// Interceptors returns the client interceptors.
+func (c *TermsVersionClient) Interceptors() []Interceptor {
+	return c.inters.TermsVersion
+}
+
+func (c *TermsVersionClient) mutate(ctx context.Context, m *TermsVersionMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&TermsVersionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&TermsVersionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&TermsVersionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&TermsVersionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown TermsVersion mutation op: %q", m.Op())
+	}
+}
+
 // TherapistSkillClient is a client for the TherapistSkill schema.
 type TherapistSkillClient struct {
 	config
@@ -12515,7 +12672,7 @@ type (
 		PracticeRegistration, PracticeReport, Proposal, RefreshToken, Representative,
 		RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent, Shift,
 		SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
-		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
+		TermsVersion, TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
 		TreatmentEpisode, TreatmentGoals, Upload, VerificationCode, Visit []ent.Hook
 	}
 	inters struct {
@@ -12530,7 +12687,7 @@ type (
 		PracticeRegistration, PracticeReport, Proposal, RefreshToken, Representative,
 		RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent, Shift,
 		SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
-		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
+		TermsVersion, TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
 		TreatmentEpisode, TreatmentGoals, Upload, VerificationCode,
 		Visit []ent.Interceptor
 	}

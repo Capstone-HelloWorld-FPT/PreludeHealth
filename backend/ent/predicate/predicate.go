@@ -171,6 +171,9 @@ type StudioAuthorization func(*sql.Selector)
 // Technique is the predicate function for technique builders.
 type Technique func(*sql.Selector)
 
+// TermsVersion is the predicate function for termsversion builders.
+type TermsVersion func(*sql.Selector)
+
 // TherapistSkill is the predicate function for therapistskill builders.
 type TherapistSkill func(*sql.Selector)
 

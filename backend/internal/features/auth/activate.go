@@ -52,8 +52,7 @@ func (f *Feature) activate(ctx context.Context, in *ActivateInput) (*struct{}, e
 	}
 	err = db.WithTx(ctx, f.DB, func(tx *ent.Tx) error {
 		if asksForTerms {
-			err := tx.Account.UpdateOneID(code.AccountID).SetTermsVersion(TermsVersion).SetTermsAcceptedAt(time.Now()).Exec(ctx)
-			if err != nil {
+			if err := f.acceptTerms(ctx, tx.Client(), code.AccountID); err != nil {
 				return err
 			}
 		}

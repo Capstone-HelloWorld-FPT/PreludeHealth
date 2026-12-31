@@ -2,13 +2,8 @@ package authn
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"io"
-	"net/http"
 	"time"
-
-	"github.com/danielgtaylor/huma/v2"
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/refreshtoken"
@@ -58,14 +53,4 @@ func (a *Authenticator) notice(ctx context.Context, session *ent.RefreshToken, i
 	return a.DB.RefreshToken.Update().
 		Where(refreshtoken.IDEQ(session.ID), refreshtoken.UpdatedAtEQ(session.UpdatedAt)).
 		SetLastActiveAt(now).SetUpdatedAt(session.UpdatedAt).Exec(ctx)
-}
-
-func writeLocked(w io.Writer) {
-	_ = json.NewEncoder(w).Encode(struct {
-		huma.ErrorModel
-		Code string `json:"code"`
-	}{huma.ErrorModel{
-		Title: http.StatusText(http.StatusForbidden), Status: http.StatusForbidden,
-		Detail: "Màn hình đã khóa. Hãy nhập mật khẩu để tiếp tục.",
-	}, "session_locked"})
 }

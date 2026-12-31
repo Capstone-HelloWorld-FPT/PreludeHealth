@@ -93,8 +93,6 @@ func (f *Feature) register(ctx context.Context, in *RegisterInput) (*SessionResp
 			SetDateOfBirth(dateOfBirth).
 			SetEmail(email).
 			SetPassword(hashed).
-			SetTermsVersion(TermsVersion).
-			SetTermsAcceptedAt(time.Now()).
 			Save(ctx)
 		if err != nil {
 			return nil, err
@@ -121,7 +119,7 @@ func (f *Feature) register(ctx context.Context, in *RegisterInput) (*SessionResp
 		if err := audit.By(created.ID, "account.registered").On("account", created.ID).Record(ctx, tx.Client()); err != nil {
 			return nil, err
 		}
-		return created, nil
+		return created, f.acceptTerms(ctx, tx.Client(), created.ID)
 	})
 	if err != nil {
 		if errors.Is(err, errCodeUsed) {

@@ -6,6 +6,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { useCurrentUser } from "../hooks/use-auth"
 import type { AuthUser } from "../types"
 import { IdleLock } from "./idle-lock"
+import { NewTerms } from "./new-terms"
 
 /** Shows its content to a signed-in user. Anyone else is sent to sign in. */
 export function SignedIn({
@@ -29,6 +30,7 @@ export function SignedIn({
   return (
     <>
       {children(user)}
+      <NewTerms />
       <IdleLock name={user.full_name} />
     </>
   )

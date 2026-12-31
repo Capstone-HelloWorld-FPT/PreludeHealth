@@ -263,7 +263,7 @@ func (s *seeder) account(email, first, last string) (int64, bool, error) {
 		return 0, false, err
 	}
 	made, err := s.db.Account.Create().SetEmail(email).SetFirstName(first).SetLastName(last).SetPassword(s.password).
-		SetEmailVerifiedAt(s.now).Save(s.ctx)
+		SetEmailVerifiedAt(s.now).SetTermsVersion("1").SetTermsAcceptedAt(s.now).Save(s.ctx)
 	if err != nil {
 		return 0, false, err
 	}
