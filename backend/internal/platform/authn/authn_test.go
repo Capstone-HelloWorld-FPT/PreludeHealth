@@ -22,9 +22,8 @@ func TestPasswordArgon2id(t *testing.T) {
 
 func TestJWTAndOTP(t *testing.T) {
 	issuer := &TokenIssuer{
-		Secret:     "test-secret-key",
-		AccessTTL:  15 * time.Minute,
-		RefreshTTL: 30 * 24 * time.Hour,
+		Secret:    "test-secret-key",
+		AccessTTL: 15 * time.Minute,
 	}
 	tok, _, err := issuer.IssueAccessToken(42, 99, time.Now())
 	if err != nil {

@@ -31,7 +31,7 @@ Run these from `frontend/`.
 - Function components and hooks only, strict TypeScript.
 - Everything people read is in Vietnamese, written in the component; there is no translation layer. Say "người bệnh", never "bệnh nhân". Code, comments and API codes stay in English.
 - React Compiler handles memoization — don't add `useMemo` / `useCallback` / `memo` by default.
-- Call the API with `apiFetch` from `@/features/auth` (`authFetch` for streams): it holds the access token in memory and refreshes it. Never store the token.
+- Call the API with `apiFetch` from `@/features/auth` (`authFetch` for streams): it holds the access token in memory and refreshes it. Never store the token. A request made while nobody uses the page carries `X-Background`, so polling doesn't hold off the staff's idle lock (`features/auth/idle.ts`).
 - Server state goes through TanStack Query (`useQuery` / `useMutation`), never `useEffect` + `fetch`. Keep query keys consistent arrays (e.g. `['patients', id]`); invalidate on mutation success. Get the client from route context (`context.queryClient`) or `useQueryClient()`.
 - A scrolling area needs its own opaque background (such as `bg-popover`), or Chrome may redo its layers on every frame. In a management sheet, use `SheetBody`.
 - Routing: add a file under `src/routes/` (`createFileRoute`). Use `<Link>` / `useNavigate` from `@tanstack/react-router`, not `<a href>`, for internal navigation.

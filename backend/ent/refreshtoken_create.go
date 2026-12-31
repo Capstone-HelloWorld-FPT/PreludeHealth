@@ -55,6 +55,20 @@ func (_c *RefreshTokenCreate) SetExpiresAt(v time.Time) *RefreshTokenCreate {
 	return _c
 }
 
+// SetLastActiveAt sets the "last_active_at" field.
+func (_c *RefreshTokenCreate) SetLastActiveAt(v time.Time) *RefreshTokenCreate {
+	_c.mutation.SetLastActiveAt(v)
+	return _c
+}
+
+// SetNillableLastActiveAt sets the "last_active_at" field if the given value is not nil.
+func (_c *RefreshTokenCreate) SetNillableLastActiveAt(v *time.Time) *RefreshTokenCreate {
+	if v != nil {
+		_c.SetLastActiveAt(*v)
+	}
+	return _c
+}
+
 // SetRevokedAt sets the "revoked_at" field.
 func (_c *RefreshTokenCreate) SetRevokedAt(v time.Time) *RefreshTokenCreate {
 	_c.mutation.SetRevokedAt(v)
@@ -228,6 +242,10 @@ func (_c *RefreshTokenCreate) createSpec() (*RefreshToken, *sqlgraph.CreateSpec)
 		_spec.SetField(refreshtoken.FieldExpiresAt, field.TypeTime, value)
 		_node.ExpiresAt = value
 	}
+	if value, ok := _c.mutation.LastActiveAt(); ok {
+		_spec.SetField(refreshtoken.FieldLastActiveAt, field.TypeTime, value)
+		_node.LastActiveAt = &value
+	}
 	if value, ok := _c.mutation.RevokedAt(); ok {
 		_spec.SetField(refreshtoken.FieldRevokedAt, field.TypeTime, value)
 		_node.RevokedAt = &value
@@ -360,6 +378,24 @@ func (u *RefreshTokenUpsert) SetExpiresAt(v time.Time) *RefreshTokenUpsert {
 // UpdateExpiresAt sets the "expires_at" field to the value that was provided on create.
 func (u *RefreshTokenUpsert) UpdateExpiresAt() *RefreshTokenUpsert {
 	u.SetExcluded(refreshtoken.FieldExpiresAt)
+	return u
+}
+
+// SetLastActiveAt sets the "last_active_at" field.
+func (u *RefreshTokenUpsert) SetLastActiveAt(v time.Time) *RefreshTokenUpsert {
+	u.Set(refreshtoken.FieldLastActiveAt, v)
+	return u
+}
+
+// UpdateLastActiveAt sets the "last_active_at" field to the value that was provided on create.
+func (u *RefreshTokenUpsert) UpdateLastActiveAt() *RefreshTokenUpsert {
+	u.SetExcluded(refreshtoken.FieldLastActiveAt)
+	return u
+}
+
+// ClearLastActiveAt clears the value of the "last_active_at" field.
+func (u *RefreshTokenUpsert) ClearLastActiveAt() *RefreshTokenUpsert {
+	u.SetNull(refreshtoken.FieldLastActiveAt)
 	return u
 }
 
@@ -504,6 +540,27 @@ func (u *RefreshTokenUpsertOne) SetExpiresAt(v time.Time) *RefreshTokenUpsertOne
 func (u *RefreshTokenUpsertOne) UpdateExpiresAt() *RefreshTokenUpsertOne {
 	return u.Update(func(s *RefreshTokenUpsert) {
 		s.UpdateExpiresAt()
+	})
+}
+
+// SetLastActiveAt sets the "last_active_at" field.
+func (u *RefreshTokenUpsertOne) SetLastActiveAt(v time.Time) *RefreshTokenUpsertOne {
+	return u.Update(func(s *RefreshTokenUpsert) {
+		s.SetLastActiveAt(v)
+	})
+}
+
+// UpdateLastActiveAt sets the "last_active_at" field to the value that was provided on create.
+func (u *RefreshTokenUpsertOne) UpdateLastActiveAt() *RefreshTokenUpsertOne {
+	return u.Update(func(s *RefreshTokenUpsert) {
+		s.UpdateLastActiveAt()
+	})
+}
+
+// ClearLastActiveAt clears the value of the "last_active_at" field.
+func (u *RefreshTokenUpsertOne) ClearLastActiveAt() *RefreshTokenUpsertOne {
+	return u.Update(func(s *RefreshTokenUpsert) {
+		s.ClearLastActiveAt()
 	})
 }
 
@@ -819,6 +876,27 @@ func (u *RefreshTokenUpsertBulk) SetExpiresAt(v time.Time) *RefreshTokenUpsertBu
 func (u *RefreshTokenUpsertBulk) UpdateExpiresAt() *RefreshTokenUpsertBulk {
 	return u.Update(func(s *RefreshTokenUpsert) {
 		s.UpdateExpiresAt()
+	})
+}
+
+// SetLastActiveAt sets the "last_active_at" field.
+func (u *RefreshTokenUpsertBulk) SetLastActiveAt(v time.Time) *RefreshTokenUpsertBulk {
+	return u.Update(func(s *RefreshTokenUpsert) {
+		s.SetLastActiveAt(v)
+	})
+}
+
+// UpdateLastActiveAt sets the "last_active_at" field to the value that was provided on create.
+func (u *RefreshTokenUpsertBulk) UpdateLastActiveAt() *RefreshTokenUpsertBulk {
+	return u.Update(func(s *RefreshTokenUpsert) {
+		s.UpdateLastActiveAt()
+	})
+}
+
+// ClearLastActiveAt clears the value of the "last_active_at" field.
+func (u *RefreshTokenUpsertBulk) ClearLastActiveAt() *RefreshTokenUpsertBulk {
+	return u.Update(func(s *RefreshTokenUpsert) {
+		s.ClearLastActiveAt()
 	})
 }
 

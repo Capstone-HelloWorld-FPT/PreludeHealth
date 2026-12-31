@@ -1989,6 +1989,7 @@ var (
 		{Name: "token_hash", Type: field.TypeString, Unique: true},
 		{Name: "previous_token_hash", Type: field.TypeString, Unique: true, Nullable: true},
 		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "last_active_at", Type: field.TypeTime, Nullable: true},
 		{Name: "revoked_at", Type: field.TypeTime, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
@@ -2002,7 +2003,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "refresh_tokens_accounts_refresh_tokens",
-				Columns:    []*schema.Column{RefreshTokensColumns[7]},
+				Columns:    []*schema.Column{RefreshTokensColumns[8]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -2011,7 +2012,7 @@ var (
 			{
 				Name:    "refreshtoken_account_id_revoked_at",
 				Unique:  false,
-				Columns: []*schema.Column{RefreshTokensColumns[7], RefreshTokensColumns[4]},
+				Columns: []*schema.Column{RefreshTokensColumns[8], RefreshTokensColumns[5]},
 			},
 			{
 				Name:    "refreshtoken_expires_at",

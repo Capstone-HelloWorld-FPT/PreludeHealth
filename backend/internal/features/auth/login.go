@@ -75,5 +75,5 @@ func (f *Feature) login(ctx context.Context, in *LoginInput) (*SessionResponse, 
 		slog.ErrorContext(ctx, "login reset failed", "err", err)
 		return nil, huma.Error500InternalServerError("Không đăng nhập được. Hãy thử lại.")
 	}
-	return f.issueSession(ctx, acc)
+	return f.issueSession(ctx, acc, true)
 }

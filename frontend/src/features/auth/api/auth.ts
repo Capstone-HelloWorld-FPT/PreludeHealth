@@ -8,6 +8,7 @@ import {
   setAccessToken,
   withSessionLock,
 } from "./client"
+import { startCounting } from "../idle"
 import type {
   AuthUser,
   LoginPayload,
@@ -19,6 +20,7 @@ import type {
 
 export const authKeys = {
   me: ["auth", "me"] as const,
+  idleLock: ["auth", "idle-lock"] as const,
   avatar: (url: string | undefined) => ["auth", "avatar", url] as const,
 }
 
@@ -39,6 +41,16 @@ export const authQueries = {
       },
       // Such as while the API is being deployed: a guard would take "no user" for signed out.
       retry: 3,
+    }),
+  /** Asked again every minute, which also tells the API that the person is still reading. */
+  idleLock: () =>
+    queryOptions({
+      queryKey: authKeys.idleLock,
+      queryFn: () =>
+        apiFetch<{ minutes: number | null }>("/api/auth/idle-lock"),
+      refetchInterval: ({ state }) =>
+        state.data?.minutes === null ? false : 60 * 1000,
+      retry: false,
     }),
   /** The image as a data URL: an <img> can't send the access token itself. */
   avatar: (url: string | undefined) =>
@@ -69,6 +81,7 @@ function startSession(path: string, payload: unknown) {
       { authenticated: false }
     )
     setAccessToken(session.access_token)
+    startCounting()
     return session
   })
 }
@@ -147,6 +160,12 @@ export async function updateProfile(payload: ProfilePayload) {
     body: JSON.stringify(payload),
   })
 }
+
+export const unlockSession = (password: string) =>
+  apiFetch<void>("/api/auth/session/unlock", {
+    method: "POST",
+    body: JSON.stringify({ password }),
+  })
 
 export function logoutUser() {
   return withSessionLock(async () => {

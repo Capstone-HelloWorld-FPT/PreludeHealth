@@ -13,6 +13,7 @@ import (
 	"preludehealth/backend/ent/refreshtoken"
 	"preludehealth/backend/internal/platform/audit"
 	"preludehealth/backend/internal/platform/authn"
+	"preludehealth/backend/internal/platform/settings"
 )
 
 // refreshLeeway is how long a swapped refresh token still works. A page that is reloaded while it renews its session
@@ -43,19 +44,41 @@ type LogoutResponse struct {
 	SetCookie http.Cookie `header:"Set-Cookie"`
 }
 
-func (f *Feature) issueSession(ctx context.Context, acc *ent.Account) (*SessionResponse, error) {
+// sessionLength is shorter for staff, who share computers and see many patients.
+func (f *Feature) sessionLength(ctx context.Context, acc *ent.Account) (time.Duration, error) {
+	isStaff, err := f.Checker.IsStaff(ctx, acc)
+	if err != nil {
+		return 0, err
+	}
+	if isStaff {
+		hours, err := settings.Number(ctx, f.DB, "staff_session_hours")
+		return time.Duration(hours) * time.Hour, err
+	}
+	days, err := settings.Number(ctx, f.DB, "client_session_days")
+	return time.Duration(days) * 24 * time.Hour, err
+}
+
+// issueSession: Prelude Studio has nowhere to type the password again, so its sessions never lock.
+func (f *Feature) issueSession(ctx context.Context, acc *ent.Account, locksWhenIdle bool) (*SessionResponse, error) {
 	now := time.Now()
 	plainRefresh, refreshHash, err := authn.GenerateOpaqueToken()
 	if err != nil {
 		return nil, huma.Error500InternalServerError("Không tạo được phiên đăng nhập. Hãy thử lại.")
 	}
-	refreshExp := now.Add(f.Tokens.RefreshTTL)
+	length, err := f.sessionLength(ctx, acc)
+	if err != nil {
+		return nil, huma.Error500InternalServerError("Không tạo được phiên đăng nhập. Hãy thử lại.")
+	}
+	refreshExp := now.Add(length)
 
-	sess, err := f.DB.RefreshToken.Create().
+	create := f.DB.RefreshToken.Create().
 		SetAccountID(acc.ID).
 		SetTokenHash(refreshHash).
-		SetExpiresAt(refreshExp).
-		Save(ctx)
+		SetExpiresAt(refreshExp)
+	if locksWhenIdle {
+		create.SetLastActiveAt(now)
+	}
+	sess, err := create.Save(ctx)
 	if err != nil {
 		return nil, huma.Error500InternalServerError("Không lưu được phiên đăng nhập. Hãy thử lại.")
 	}
@@ -111,6 +134,19 @@ func (f *Feature) rotate(ctx context.Context, raw string) (*SessionResponse, err
 		return nil, huma.Error401Unauthorized("Mã làm mới không hợp lệ hoặc đã hết hạn.")
 	}
 
+	// Whoever became staff since signing in, or whose clinic shortened the sessions, doesn't keep the longer one.
+	length, err := f.sessionLength(ctx, existing.Edges.Account)
+	if err != nil {
+		return nil, huma.Error500InternalServerError("Không gia hạn được phiên đăng nhập. Hãy thử lại.")
+	}
+	expiresAt := existing.ExpiresAt
+	if end := existing.CreatedAt.Add(length); end.Before(expiresAt) {
+		expiresAt = end
+	}
+	if !expiresAt.After(now) {
+		return nil, huma.Error401Unauthorized("Mã làm mới không hợp lệ hoặc đã hết hạn.")
+	}
+
 	newPlain, newHash, err := authn.GenerateOpaqueToken()
 	if err != nil {
 		return nil, huma.Error500InternalServerError("Không đổi được mã làm mới. Hãy thử lại.")
@@ -121,6 +157,7 @@ func (f *Feature) rotate(ctx context.Context, raw string) (*SessionResponse, err
 		Where(refreshtoken.IDEQ(existing.ID), usable).
 		SetTokenHash(newHash).
 		SetPreviousTokenHash(hash).
+		SetExpiresAt(expiresAt).
 		Save(ctx)
 	if err != nil {
 		return nil, huma.Error500InternalServerError("Không cập nhật được phiên đăng nhập. Hãy thử lại.")
@@ -134,7 +171,7 @@ func (f *Feature) rotate(ctx context.Context, raw string) (*SessionResponse, err
 		return nil, huma.Error500InternalServerError("Không ký được mã truy cập. Hãy thử lại.")
 	}
 
-	resp := &SessionResponse{SetCookie: f.Tokens.RefreshCookie(newPlain, existing.ExpiresAt)}
+	resp := &SessionResponse{SetCookie: f.Tokens.RefreshCookie(newPlain, expiresAt)}
 	resp.Body.AccessToken = accessToken
 	resp.Body.ExpiresAt = accessExp
 	resp.Body.Account = ToAccountDTO(existing.Edges.Account)

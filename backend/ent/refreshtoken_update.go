@@ -91,6 +91,26 @@ func (_u *RefreshTokenUpdate) SetNillableExpiresAt(v *time.Time) *RefreshTokenUp
 	return _u
 }
 
+// SetLastActiveAt sets the "last_active_at" field.
+func (_u *RefreshTokenUpdate) SetLastActiveAt(v time.Time) *RefreshTokenUpdate {
+	_u.mutation.SetLastActiveAt(v)
+	return _u
+}
+
+// SetNillableLastActiveAt sets the "last_active_at" field if the given value is not nil.
+func (_u *RefreshTokenUpdate) SetNillableLastActiveAt(v *time.Time) *RefreshTokenUpdate {
+	if v != nil {
+		_u.SetLastActiveAt(*v)
+	}
+	return _u
+}
+
+// ClearLastActiveAt clears the value of the "last_active_at" field.
+func (_u *RefreshTokenUpdate) ClearLastActiveAt() *RefreshTokenUpdate {
+	_u.mutation.ClearLastActiveAt()
+	return _u
+}
+
 // SetRevokedAt sets the "revoked_at" field.
 func (_u *RefreshTokenUpdate) SetRevokedAt(v time.Time) *RefreshTokenUpdate {
 	_u.mutation.SetRevokedAt(v)
@@ -205,6 +225,12 @@ func (_u *RefreshTokenUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.ExpiresAt(); ok {
 		_spec.SetField(refreshtoken.FieldExpiresAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.LastActiveAt(); ok {
+		_spec.SetField(refreshtoken.FieldLastActiveAt, field.TypeTime, value)
+	}
+	if _u.mutation.LastActiveAtCleared() {
+		_spec.ClearField(refreshtoken.FieldLastActiveAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.RevokedAt(); ok {
 		_spec.SetField(refreshtoken.FieldRevokedAt, field.TypeTime, value)
@@ -323,6 +349,26 @@ func (_u *RefreshTokenUpdateOne) SetNillableExpiresAt(v *time.Time) *RefreshToke
 	if v != nil {
 		_u.SetExpiresAt(*v)
 	}
+	return _u
+}
+
+// SetLastActiveAt sets the "last_active_at" field.
+func (_u *RefreshTokenUpdateOne) SetLastActiveAt(v time.Time) *RefreshTokenUpdateOne {
+	_u.mutation.SetLastActiveAt(v)
+	return _u
+}
+
+// SetNillableLastActiveAt sets the "last_active_at" field if the given value is not nil.
+func (_u *RefreshTokenUpdateOne) SetNillableLastActiveAt(v *time.Time) *RefreshTokenUpdateOne {
+	if v != nil {
+		_u.SetLastActiveAt(*v)
+	}
+	return _u
+}
+
+// ClearLastActiveAt clears the value of the "last_active_at" field.
+func (_u *RefreshTokenUpdateOne) ClearLastActiveAt() *RefreshTokenUpdateOne {
+	_u.mutation.ClearLastActiveAt()
 	return _u
 }
 
@@ -470,6 +516,12 @@ func (_u *RefreshTokenUpdateOne) sqlSave(ctx context.Context) (_node *RefreshTok
 	}
 	if value, ok := _u.mutation.ExpiresAt(); ok {
 		_spec.SetField(refreshtoken.FieldExpiresAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.LastActiveAt(); ok {
+		_spec.SetField(refreshtoken.FieldLastActiveAt, field.TypeTime, value)
+	}
+	if _u.mutation.LastActiveAtCleared() {
+		_spec.ClearField(refreshtoken.FieldLastActiveAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.RevokedAt(); ok {
 		_spec.SetField(refreshtoken.FieldRevokedAt, field.TypeTime, value)

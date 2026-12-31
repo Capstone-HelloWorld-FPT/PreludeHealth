@@ -25,6 +25,9 @@ Tài liệu này là đặc tả chuẩn cho `backend/` sau khi chuyển hoàn t
 - `POST /api/auth/session/tokens`: xoay vòng refresh token: thay hash của token ngay trên bản ghi phiên, token cũ chỉ còn dùng được 30 giây (để tải lại trang giữa lúc làm mới không bị đăng xuất), `expires_at` gốc giữ nguyên để không kéo dài vô hạn, và ID phiên không đổi để access token ở các tab khác vẫn còn hiệu lực.
 - `DELETE /api/auth/session`: thu hồi refresh token và xóa cookie.
 - `GET /api/auth/me`: trả thông tin tài khoản hiện tại.
+- Thời hạn phiên lấy từ thiết lập: nhân viên (tài khoản có vai trò hoặc quyền riêng, kể cả `SUPER_ADMINS`) `staff_session_hours` (mặc định 12 giờ), còn lại `client_session_days` (mặc định 30 ngày), tính từ lúc đăng nhập. Mỗi lần xoay vòng xét lại, nên người vừa thành nhân viên bị rút ngắn, không bao giờ được kéo dài. Prelude Studio cũng theo thời hạn này.
+- Khóa khi không thao tác (chỉ nhân viên, `staff_idle_minutes`, mặc định 15 phút): quá thời gian thì API trả `403` với `code: session_locked` cho mọi yêu cầu, trừ `GET /api/auth/me`, xoay vòng, đăng xuất và `POST /api/auth/session/unlock` (nhập lại mật khẩu). `refresh_tokens.last_active_at` ghi lần thao tác cuối, tối đa 30 giây một lần; yêu cầu có `X-Background` do trang tự gửi không được tính. Trang web che màn hình cùng lúc và giữ nguyên nội dung đang nhập. Phiên Prelude Studio không khóa, vì ở đó không có chỗ nhập lại mật khẩu.
+- `GET /api/auth/idle-lock`: số phút trước khi khóa, `null` nếu không phải nhân viên. Trang web gọi mỗi phút, nên cũng là tín hiệu còn người đang đọc.
 - Middleware `RequireAuth` kiểm tra Access JWT, đồng thời kiểm tra phiên trong `refresh_tokens` chưa bị thu hồi và tài khoản không bị `suspended` (thu hồi phiên hoặc khóa tài khoản có hiệu lực ngay lập tức).
 
 ### 2.3 Đăng nhập Prelude Studio (authorization code + PKCE, RFC 8252)
