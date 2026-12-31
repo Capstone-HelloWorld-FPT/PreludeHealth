@@ -76,9 +76,10 @@ func isInUse() predicate.Shift {
 	return shift.And(shift.ConfirmedAtNotNil(), shift.CancelledAtIsNil(), shift.HasAccountWith(care.WorksHere()))
 }
 
-// Hold locks the shift, so two bookings of its last place wait for each other.
+// Hold serializes bookings without blocking the foreign key check when a move saves its old time.
 func (Calendar) Hold(ctx context.Context, db *ent.Client, shiftID uuid.UUID, startsAt time.Time) (care.Slot, error) {
-	s, err := db.Shift.Query().Where(shift.IDEQ(shiftID), isInUse()).ForUpdate().Only(ctx)
+	s, err := db.Shift.Query().Where(shift.IDEQ(shiftID), isInUse()).
+		ForUpdate(sql.WithLockClause("FOR NO KEY UPDATE")).Only(ctx)
 	if err != nil && !ent.IsNotFound(err) {
 		return care.Slot{}, err
 	}
@@ -97,10 +98,20 @@ func (Calendar) Hold(ctx context.Context, db *ent.Client, shiftID uuid.UUID, sta
 	return care.Slot{}, rest.Refuse("slot_full", "Khung giờ này đã kín chỗ.")
 }
 
+func workingAt(at time.Time) predicate.Shift {
+	return shift.And(isInUse(), shift.StartsAtLTE(at), shift.EndsAtGT(at))
+}
+
 func (Calendar) IsWorking(ctx context.Context, db *ent.Client, accountID int64, at time.Time) (bool, error) {
-	return db.Shift.Query().Where(
-		shift.AccountIDEQ(accountID), isInUse(), shift.StartsAtLTE(at), shift.EndsAtGT(at),
-	).Exist(ctx)
+	return db.Shift.Query().Where(shift.AccountIDEQ(accountID), workingAt(at)).Exist(ctx)
+}
+
+func (Calendar) HoldCover(ctx context.Context, db *ent.Client, accountID int64, at time.Time) (bool, error) {
+	_, err := db.Shift.Query().Where(shift.AccountIDEQ(accountID), workingAt(at)).ForShare().FirstID(ctx)
+	if ent.IsNotFound(err) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 func (Calendar) HasShiftInWeek(ctx context.Context, db *ent.Client, accountID int64, monday time.Time) (bool, error) {

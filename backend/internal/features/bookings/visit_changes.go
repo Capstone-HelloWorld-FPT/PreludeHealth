@@ -120,7 +120,7 @@ func (f *Feature) moveVisit(ctx context.Context, acc *ent.Account, in *MoveInput
 		if err != nil || wasPlanned {
 			return err
 		}
-		return f.offerSlot(ctx, db, waitsForVisit, v.DoctorID, *v.StartsAt, cs.Patient.ID)
+		return f.offerSlot(ctx, db, waitsForVisit, care.Or0(v.ShiftID), v.DoctorID, *v.StartsAt, cs.Patient.ID)
 	})
 }
 
@@ -183,7 +183,7 @@ func (f *Feature) cancelVisit(ctx context.Context, acc *ent.Account, in *CancelI
 		if err := f.tellAboutVisit(ctx, db, actor, cs.Patient, cancelled, "Lịch khám đã hủy"); err != nil || v.StartsAt == nil {
 			return err
 		}
-		return f.offerSlot(ctx, db, waitsForVisit, v.DoctorID, *v.StartsAt, cs.Patient.ID)
+		return f.offerSlot(ctx, db, waitsForVisit, care.Or0(v.ShiftID), v.DoctorID, *v.StartsAt, cs.Patient.ID)
 	})
 }
 

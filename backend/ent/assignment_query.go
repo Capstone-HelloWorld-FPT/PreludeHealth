@@ -23,17 +23,18 @@ import (
 // AssignmentQuery is the builder for querying Assignment entities.
 type AssignmentQuery struct {
 	config
-	ctx           *QueryContext
-	order         []assignment.OrderOption
-	inters        []Interceptor
-	predicates    []predicate.Assignment
-	withEpisode   *TreatmentEpisodeQuery
-	withDoctor    *AccountQuery
-	withTherapist *AccountQuery
-	withOrder     *TherapyOrderQuery
-	withCreator   *AccountQuery
-	withApprover  *AccountQuery
-	modifiers     []func(*sql.Selector)
+	ctx                 *QueryContext
+	order               []assignment.OrderOption
+	inters              []Interceptor
+	predicates          []predicate.Assignment
+	withEpisode         *TreatmentEpisodeQuery
+	withDoctor          *AccountQuery
+	withTherapist       *AccountQuery
+	withOrder           *TherapyOrderQuery
+	withChangeRequester *AccountQuery
+	withCreator         *AccountQuery
+	withApprover        *AccountQuery
+	modifiers           []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -151,6 +152,28 @@ func (_q *AssignmentQuery) QueryOrder() *TherapyOrderQuery {
 			sqlgraph.From(assignment.Table, assignment.FieldID, selector),
 			sqlgraph.To(therapyorder.Table, therapyorder.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, assignment.OrderTable, assignment.OrderColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryChangeRequester chains the current query on the "change_requester" edge.
+func (_q *AssignmentQuery) QueryChangeRequester() *AccountQuery {
+	query := (&AccountClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(assignment.Table, assignment.FieldID, selector),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, assignment.ChangeRequesterTable, assignment.ChangeRequesterColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -389,17 +412,18 @@ func (_q *AssignmentQuery) Clone() *AssignmentQuery {
 		return nil
 	}
 	return &AssignmentQuery{
-		config:        _q.config,
-		ctx:           _q.ctx.Clone(),
-		order:         append([]assignment.OrderOption{}, _q.order...),
-		inters:        append([]Interceptor{}, _q.inters...),
-		predicates:    append([]predicate.Assignment{}, _q.predicates...),
-		withEpisode:   _q.withEpisode.Clone(),
-		withDoctor:    _q.withDoctor.Clone(),
-		withTherapist: _q.withTherapist.Clone(),
-		withOrder:     _q.withOrder.Clone(),
-		withCreator:   _q.withCreator.Clone(),
-		withApprover:  _q.withApprover.Clone(),
+		config:              _q.config,
+		ctx:                 _q.ctx.Clone(),
+		order:               append([]assignment.OrderOption{}, _q.order...),
+		inters:              append([]Interceptor{}, _q.inters...),
+		predicates:          append([]predicate.Assignment{}, _q.predicates...),
+		withEpisode:         _q.withEpisode.Clone(),
+		withDoctor:          _q.withDoctor.Clone(),
+		withTherapist:       _q.withTherapist.Clone(),
+		withOrder:           _q.withOrder.Clone(),
+		withChangeRequester: _q.withChangeRequester.Clone(),
+		withCreator:         _q.withCreator.Clone(),
+		withApprover:        _q.withApprover.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -447,6 +471,17 @@ func (_q *AssignmentQuery) WithOrder(opts ...func(*TherapyOrderQuery)) *Assignme
 		opt(query)
 	}
 	_q.withOrder = query
+	return _q
+}
+
+// WithChangeRequester tells the query-builder to eager-load the nodes that are connected to
+// the "change_requester" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *AssignmentQuery) WithChangeRequester(opts ...func(*AccountQuery)) *AssignmentQuery {
+	query := (&AccountClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withChangeRequester = query
 	return _q
 }
 
@@ -550,11 +585,12 @@ func (_q *AssignmentQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*A
 	var (
 		nodes       = []*Assignment{}
 		_spec       = _q.querySpec()
-		loadedTypes = [6]bool{
+		loadedTypes = [7]bool{
 			_q.withEpisode != nil,
 			_q.withDoctor != nil,
 			_q.withTherapist != nil,
 			_q.withOrder != nil,
+			_q.withChangeRequester != nil,
 			_q.withCreator != nil,
 			_q.withApprover != nil,
 		}
@@ -601,6 +637,12 @@ func (_q *AssignmentQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*A
 	if query := _q.withOrder; query != nil {
 		if err := _q.loadOrder(ctx, query, nodes, nil,
 			func(n *Assignment, e *TherapyOrder) { n.Edges.Order = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withChangeRequester; query != nil {
+		if err := _q.loadChangeRequester(ctx, query, nodes, nil,
+			func(n *Assignment, e *Account) { n.Edges.ChangeRequester = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -744,6 +786,38 @@ func (_q *AssignmentQuery) loadOrder(ctx context.Context, query *TherapyOrderQue
 	}
 	return nil
 }
+func (_q *AssignmentQuery) loadChangeRequester(ctx context.Context, query *AccountQuery, nodes []*Assignment, init func(*Assignment), assign func(*Assignment, *Account)) error {
+	ids := make([]int64, 0, len(nodes))
+	nodeids := make(map[int64][]*Assignment)
+	for i := range nodes {
+		if nodes[i].ChangeRequestedBy == nil {
+			continue
+		}
+		fk := *nodes[i].ChangeRequestedBy
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(account.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "change_requested_by" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 func (_q *AssignmentQuery) loadCreator(ctx context.Context, query *AccountQuery, nodes []*Assignment, init func(*Assignment), assign func(*Assignment, *Account)) error {
 	ids := make([]int64, 0, len(nodes))
 	nodeids := make(map[int64][]*Assignment)
@@ -845,6 +919,9 @@ func (_q *AssignmentQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withOrder != nil {
 			_spec.Node.AddColumnOnce(assignment.FieldOrderID)
+		}
+		if _q.withChangeRequester != nil {
+			_spec.Node.AddColumnOnce(assignment.FieldChangeRequestedBy)
 		}
 		if _q.withCreator != nil {
 			_spec.Node.AddColumnOnce(assignment.FieldCreatedBy)

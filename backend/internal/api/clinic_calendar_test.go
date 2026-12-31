@@ -1,6 +1,7 @@
 package api_test
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -111,6 +112,95 @@ func TestADayOffClosesShiftsAndKeepsTheirBookings(t *testing.T) {
 	id := p.get(manager, "/api/clinic-calendar?from="+closed+"&to="+closed).want(200).has("closures", 2).get("closures.0.id").(string)
 	p.delete(admin, "/api/clinic-closures/"+id).want(204)
 	p.post(manager, "/api/shifts", add).want(201)
+}
+
+func TestADayOffEndsTheCoversOfItsBookings(t *testing.T) {
+	p := treatWithNumbers(t)
+	admin, desk, covering := p.person(adminMay...), p.person(rbac.AppointmentsManage), p.app.doctor()
+	day := p.clinic.Today().AddDate(0, 0, 3)
+	slot := p.openSlotAt(p.doctor, care.StartOf(day).Add(8*hours))
+	p.openSlotAt(covering, slot.StartsAt)
+	id := p.book(slot)
+	p.put(desk, visitPath(id, "/covering-doctor"), M{"doctor_id": covering.id}).want(200)
+
+	closed := day.Format(time.DateOnly)
+	p.post(admin, "/api/clinic-closures", dayOff(closed, closed, "whole", "clinic")).want(201).
+		is("closed_shifts", 2).is("to_rebook", 1)
+	p.put(p.account, visitPath(id, "/patient-choice"), M{"choice": "keep_day"}).refused("wrong_state")
+	p.check(p.openCalls(calltask.KindRebook) == 1, "the patient would come on a day off")
+	p.get(desk, shiftPath(slot.ShiftID)+"/affected-bookings").want(200).has("bookings", 1).is("bookings.0.id", id)
+}
+
+func TestHalfADayOffClosesLongShiftsWhole(t *testing.T) {
+	p := treatWithNumbers(t)
+	admin, desk, other := p.person(adminMay...), p.person(rbac.AppointmentsManage), p.app.doctor()
+	day := p.clinic.Today().AddDate(0, 0, 3)
+	at8, at14 := care.StartOf(day).Add(8*hours), care.StartOf(day).Add(14*hours)
+	// The main doctor works all day, the other one only in the afternoon.
+	long, short := p.openSlotAt(p.doctor, at14), p.openSlotAt(other, at14)
+	p.db.Shift.UpdateOneID(long.ShiftID).SetStartsAt(at8).ExecX(ctx)
+	id := p.book(long)
+	p.put(desk, visitPath(id, "/covering-doctor"), M{"doctor_id": other.id}).want(200)
+
+	closed := day.Format(time.DateOnly)
+	p.post(admin, "/api/clinic-closures", dayOff(closed, closed, "morning", "clinic")).want(201).
+		is("closed_shifts", 1).is("to_rebook", 0)
+	v := p.db.Visit.GetX(ctx, id)
+	p.check(v.CoveringDoctorID != nil && *v.CoveringDoctorID == other.id, "the covering doctor still works that afternoon")
+	p.check(p.db.Shift.GetX(ctx, short.ShiftID).CancelledAt == nil, "the afternoon closed as well")
+}
+
+func TestHalfADayOffFindsWhatALongShiftCovers(t *testing.T) {
+	p := treatWithNumbers(t)
+	admin, desk, covering := p.person(adminMay...), p.person(rbac.AppointmentsManage), p.app.doctor()
+	day := p.clinic.Today().AddDate(0, 0, 3)
+	at8, at14 := care.StartOf(day).Add(8*hours), care.StartOf(day).Add(14*hours)
+	slot, long := p.openSlotAt(p.doctor, at14), p.openSlotAt(covering, at14)
+	p.db.Shift.UpdateOneID(long.ShiftID).SetStartsAt(at8).ExecX(ctx)
+	id := p.book(slot)
+	p.put(desk, visitPath(id, "/covering-doctor"), M{"doctor_id": covering.id}).want(200)
+
+	closed := day.Format(time.DateOnly)
+	p.post(admin, "/api/clinic-closures", dayOff(closed, closed, "morning", "clinic")).want(201).
+		is("closed_shifts", 1).is("to_rebook", 1)
+	p.check(p.db.Visit.GetX(ctx, id).CoveringDoctorID == nil, "the covering doctor's shift is closed")
+	p.check(p.db.Shift.GetX(ctx, slot.ShiftID).CancelledAt == nil, "the afternoon closed as well")
+}
+
+func TestADayOffWhileAVisitMoves(t *testing.T) {
+	p := treatWithNumbers(t)
+	admin, desk := p.person(adminMay...), p.person(rbac.AppointmentsManage)
+	day := p.clinic.Today().AddDate(0, 0, 3)
+	old := p.openSlotAt(p.doctor, care.StartOf(day).Add(8*hours))
+	next := p.openSlotAt(p.doctor, old.StartsAt.Add(24*hours))
+	id := p.book(old)
+
+	deadline, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	block, err := p.sql.BeginTx(deadline, nil)
+	p.noError(err)
+	defer func() { _ = block.Rollback() }()
+	_, err = block.ExecContext(deadline, "SELECT id FROM shifts WHERE id = $1 FOR UPDATE", next.ShiftID)
+	p.noError(err)
+
+	closed := day.Format(time.DateOnly)
+	moved, off := make(chan response, 1), make(chan response, 1)
+	go func() { moved <- p.patch(desk, visitPath(id, ""), at(next)) }()
+	p.waitForBookingLocks(deadline, `SELECT %FROM "shifts"%FOR %UPDATE%`, 1)
+	go func() { off <- p.post(admin, "/api/clinic-closures", dayOff(closed, closed, "whole", "clinic")) }()
+	p.waitForBookingLocks(deadline, `SELECT %FROM "treatment_episodes"%FOR %UPDATE%`, 1)
+	p.noError(block.Commit())
+
+	for result, status := range map[chan response]int{moved: 200, off: 201} {
+		select {
+		case r := <-result:
+			r.want(status)
+		case <-deadline.Done():
+			t.Fatal("moving and closing the day did not finish")
+		}
+	}
+	p.check(*p.db.Visit.GetX(ctx, id).ShiftID == next.ShiftID, "the visit was not moved")
+	p.check(p.openCalls(calltask.KindRebook) == 0, "the moved visit is still listed")
 }
 
 func TestAShiftStaysWithinTheOpeningHours(t *testing.T) {

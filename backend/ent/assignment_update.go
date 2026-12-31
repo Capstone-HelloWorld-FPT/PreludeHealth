@@ -160,6 +160,66 @@ func (_u *AssignmentUpdate) ClearHandoverNote() *AssignmentUpdate {
 	return _u
 }
 
+// SetChangeRequestedAt sets the "change_requested_at" field.
+func (_u *AssignmentUpdate) SetChangeRequestedAt(v time.Time) *AssignmentUpdate {
+	_u.mutation.SetChangeRequestedAt(v)
+	return _u
+}
+
+// SetNillableChangeRequestedAt sets the "change_requested_at" field if the given value is not nil.
+func (_u *AssignmentUpdate) SetNillableChangeRequestedAt(v *time.Time) *AssignmentUpdate {
+	if v != nil {
+		_u.SetChangeRequestedAt(*v)
+	}
+	return _u
+}
+
+// ClearChangeRequestedAt clears the value of the "change_requested_at" field.
+func (_u *AssignmentUpdate) ClearChangeRequestedAt() *AssignmentUpdate {
+	_u.mutation.ClearChangeRequestedAt()
+	return _u
+}
+
+// SetChangeRequestReason sets the "change_request_reason" field.
+func (_u *AssignmentUpdate) SetChangeRequestReason(v string) *AssignmentUpdate {
+	_u.mutation.SetChangeRequestReason(v)
+	return _u
+}
+
+// SetNillableChangeRequestReason sets the "change_request_reason" field if the given value is not nil.
+func (_u *AssignmentUpdate) SetNillableChangeRequestReason(v *string) *AssignmentUpdate {
+	if v != nil {
+		_u.SetChangeRequestReason(*v)
+	}
+	return _u
+}
+
+// ClearChangeRequestReason clears the value of the "change_request_reason" field.
+func (_u *AssignmentUpdate) ClearChangeRequestReason() *AssignmentUpdate {
+	_u.mutation.ClearChangeRequestReason()
+	return _u
+}
+
+// SetChangeRequestedBy sets the "change_requested_by" field.
+func (_u *AssignmentUpdate) SetChangeRequestedBy(v int64) *AssignmentUpdate {
+	_u.mutation.SetChangeRequestedBy(v)
+	return _u
+}
+
+// SetNillableChangeRequestedBy sets the "change_requested_by" field if the given value is not nil.
+func (_u *AssignmentUpdate) SetNillableChangeRequestedBy(v *int64) *AssignmentUpdate {
+	if v != nil {
+		_u.SetChangeRequestedBy(*v)
+	}
+	return _u
+}
+
+// ClearChangeRequestedBy clears the value of the "change_requested_by" field.
+func (_u *AssignmentUpdate) ClearChangeRequestedBy() *AssignmentUpdate {
+	_u.mutation.ClearChangeRequestedBy()
+	return _u
+}
+
 // SetStartedAt sets the "started_at" field.
 func (_u *AssignmentUpdate) SetStartedAt(v time.Time) *AssignmentUpdate {
 	_u.mutation.SetStartedAt(v)
@@ -268,6 +328,25 @@ func (_u *AssignmentUpdate) SetOrder(v *TherapyOrder) *AssignmentUpdate {
 	return _u.SetOrderID(v.ID)
 }
 
+// SetChangeRequesterID sets the "change_requester" edge to the Account entity by ID.
+func (_u *AssignmentUpdate) SetChangeRequesterID(id int64) *AssignmentUpdate {
+	_u.mutation.SetChangeRequesterID(id)
+	return _u
+}
+
+// SetNillableChangeRequesterID sets the "change_requester" edge to the Account entity by ID if the given value is not nil.
+func (_u *AssignmentUpdate) SetNillableChangeRequesterID(id *int64) *AssignmentUpdate {
+	if id != nil {
+		_u = _u.SetChangeRequesterID(*id)
+	}
+	return _u
+}
+
+// SetChangeRequester sets the "change_requester" edge to the Account entity.
+func (_u *AssignmentUpdate) SetChangeRequester(v *Account) *AssignmentUpdate {
+	return _u.SetChangeRequesterID(v.ID)
+}
+
 // SetCreatorID sets the "creator" edge to the Account entity by ID.
 func (_u *AssignmentUpdate) SetCreatorID(id int64) *AssignmentUpdate {
 	_u.mutation.SetCreatorID(id)
@@ -324,6 +403,12 @@ func (_u *AssignmentUpdate) ClearTherapist() *AssignmentUpdate {
 // ClearOrder clears the "order" edge to the TherapyOrder entity.
 func (_u *AssignmentUpdate) ClearOrder() *AssignmentUpdate {
 	_u.mutation.ClearOrder()
+	return _u
+}
+
+// ClearChangeRequester clears the "change_requester" edge to the Account entity.
+func (_u *AssignmentUpdate) ClearChangeRequester() *AssignmentUpdate {
+	_u.mutation.ClearChangeRequester()
 	return _u
 }
 
@@ -408,6 +493,18 @@ func (_u *AssignmentUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	}
 	if _u.mutation.HandoverNoteCleared() {
 		_spec.ClearField(assignment.FieldHandoverNote, field.TypeString)
+	}
+	if value, ok := _u.mutation.ChangeRequestedAt(); ok {
+		_spec.SetField(assignment.FieldChangeRequestedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ChangeRequestedAtCleared() {
+		_spec.ClearField(assignment.FieldChangeRequestedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.ChangeRequestReason(); ok {
+		_spec.SetField(assignment.FieldChangeRequestReason, field.TypeString, value)
+	}
+	if _u.mutation.ChangeRequestReasonCleared() {
+		_spec.ClearField(assignment.FieldChangeRequestReason, field.TypeString)
 	}
 	if value, ok := _u.mutation.StartedAt(); ok {
 		_spec.SetField(assignment.FieldStartedAt, field.TypeTime, value)
@@ -533,6 +630,35 @@ func (_u *AssignmentUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(therapyorder.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ChangeRequesterCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   assignment.ChangeRequesterTable,
+			Columns: []string{assignment.ChangeRequesterColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ChangeRequesterIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   assignment.ChangeRequesterTable,
+			Columns: []string{assignment.ChangeRequesterColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -746,6 +872,66 @@ func (_u *AssignmentUpdateOne) ClearHandoverNote() *AssignmentUpdateOne {
 	return _u
 }
 
+// SetChangeRequestedAt sets the "change_requested_at" field.
+func (_u *AssignmentUpdateOne) SetChangeRequestedAt(v time.Time) *AssignmentUpdateOne {
+	_u.mutation.SetChangeRequestedAt(v)
+	return _u
+}
+
+// SetNillableChangeRequestedAt sets the "change_requested_at" field if the given value is not nil.
+func (_u *AssignmentUpdateOne) SetNillableChangeRequestedAt(v *time.Time) *AssignmentUpdateOne {
+	if v != nil {
+		_u.SetChangeRequestedAt(*v)
+	}
+	return _u
+}
+
+// ClearChangeRequestedAt clears the value of the "change_requested_at" field.
+func (_u *AssignmentUpdateOne) ClearChangeRequestedAt() *AssignmentUpdateOne {
+	_u.mutation.ClearChangeRequestedAt()
+	return _u
+}
+
+// SetChangeRequestReason sets the "change_request_reason" field.
+func (_u *AssignmentUpdateOne) SetChangeRequestReason(v string) *AssignmentUpdateOne {
+	_u.mutation.SetChangeRequestReason(v)
+	return _u
+}
+
+// SetNillableChangeRequestReason sets the "change_request_reason" field if the given value is not nil.
+func (_u *AssignmentUpdateOne) SetNillableChangeRequestReason(v *string) *AssignmentUpdateOne {
+	if v != nil {
+		_u.SetChangeRequestReason(*v)
+	}
+	return _u
+}
+
+// ClearChangeRequestReason clears the value of the "change_request_reason" field.
+func (_u *AssignmentUpdateOne) ClearChangeRequestReason() *AssignmentUpdateOne {
+	_u.mutation.ClearChangeRequestReason()
+	return _u
+}
+
+// SetChangeRequestedBy sets the "change_requested_by" field.
+func (_u *AssignmentUpdateOne) SetChangeRequestedBy(v int64) *AssignmentUpdateOne {
+	_u.mutation.SetChangeRequestedBy(v)
+	return _u
+}
+
+// SetNillableChangeRequestedBy sets the "change_requested_by" field if the given value is not nil.
+func (_u *AssignmentUpdateOne) SetNillableChangeRequestedBy(v *int64) *AssignmentUpdateOne {
+	if v != nil {
+		_u.SetChangeRequestedBy(*v)
+	}
+	return _u
+}
+
+// ClearChangeRequestedBy clears the value of the "change_requested_by" field.
+func (_u *AssignmentUpdateOne) ClearChangeRequestedBy() *AssignmentUpdateOne {
+	_u.mutation.ClearChangeRequestedBy()
+	return _u
+}
+
 // SetStartedAt sets the "started_at" field.
 func (_u *AssignmentUpdateOne) SetStartedAt(v time.Time) *AssignmentUpdateOne {
 	_u.mutation.SetStartedAt(v)
@@ -854,6 +1040,25 @@ func (_u *AssignmentUpdateOne) SetOrder(v *TherapyOrder) *AssignmentUpdateOne {
 	return _u.SetOrderID(v.ID)
 }
 
+// SetChangeRequesterID sets the "change_requester" edge to the Account entity by ID.
+func (_u *AssignmentUpdateOne) SetChangeRequesterID(id int64) *AssignmentUpdateOne {
+	_u.mutation.SetChangeRequesterID(id)
+	return _u
+}
+
+// SetNillableChangeRequesterID sets the "change_requester" edge to the Account entity by ID if the given value is not nil.
+func (_u *AssignmentUpdateOne) SetNillableChangeRequesterID(id *int64) *AssignmentUpdateOne {
+	if id != nil {
+		_u = _u.SetChangeRequesterID(*id)
+	}
+	return _u
+}
+
+// SetChangeRequester sets the "change_requester" edge to the Account entity.
+func (_u *AssignmentUpdateOne) SetChangeRequester(v *Account) *AssignmentUpdateOne {
+	return _u.SetChangeRequesterID(v.ID)
+}
+
 // SetCreatorID sets the "creator" edge to the Account entity by ID.
 func (_u *AssignmentUpdateOne) SetCreatorID(id int64) *AssignmentUpdateOne {
 	_u.mutation.SetCreatorID(id)
@@ -910,6 +1115,12 @@ func (_u *AssignmentUpdateOne) ClearTherapist() *AssignmentUpdateOne {
 // ClearOrder clears the "order" edge to the TherapyOrder entity.
 func (_u *AssignmentUpdateOne) ClearOrder() *AssignmentUpdateOne {
 	_u.mutation.ClearOrder()
+	return _u
+}
+
+// ClearChangeRequester clears the "change_requester" edge to the Account entity.
+func (_u *AssignmentUpdateOne) ClearChangeRequester() *AssignmentUpdateOne {
+	_u.mutation.ClearChangeRequester()
 	return _u
 }
 
@@ -1024,6 +1235,18 @@ func (_u *AssignmentUpdateOne) sqlSave(ctx context.Context) (_node *Assignment, 
 	}
 	if _u.mutation.HandoverNoteCleared() {
 		_spec.ClearField(assignment.FieldHandoverNote, field.TypeString)
+	}
+	if value, ok := _u.mutation.ChangeRequestedAt(); ok {
+		_spec.SetField(assignment.FieldChangeRequestedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ChangeRequestedAtCleared() {
+		_spec.ClearField(assignment.FieldChangeRequestedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.ChangeRequestReason(); ok {
+		_spec.SetField(assignment.FieldChangeRequestReason, field.TypeString, value)
+	}
+	if _u.mutation.ChangeRequestReasonCleared() {
+		_spec.ClearField(assignment.FieldChangeRequestReason, field.TypeString)
 	}
 	if value, ok := _u.mutation.StartedAt(); ok {
 		_spec.SetField(assignment.FieldStartedAt, field.TypeTime, value)
@@ -1149,6 +1372,35 @@ func (_u *AssignmentUpdateOne) sqlSave(ctx context.Context) (_node *Assignment, 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(therapyorder.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.ChangeRequesterCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   assignment.ChangeRequesterTable,
+			Columns: []string{assignment.ChangeRequesterColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ChangeRequesterIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: false,
+			Table:   assignment.ChangeRequesterTable,
+			Columns: []string{assignment.ChangeRequesterColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(account.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

@@ -86,6 +86,21 @@ func HandoverNote(v string) predicate.Assignment {
 	return predicate.Assignment(sql.FieldEQ(FieldHandoverNote, v))
 }
 
+// ChangeRequestedAt applies equality check predicate on the "change_requested_at" field. It's identical to ChangeRequestedAtEQ.
+func ChangeRequestedAt(v time.Time) predicate.Assignment {
+	return predicate.Assignment(sql.FieldEQ(FieldChangeRequestedAt, v))
+}
+
+// ChangeRequestReason applies equality check predicate on the "change_request_reason" field. It's identical to ChangeRequestReasonEQ.
+func ChangeRequestReason(v string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldEQ(FieldChangeRequestReason, v))
+}
+
+// ChangeRequestedBy applies equality check predicate on the "change_requested_by" field. It's identical to ChangeRequestedByEQ.
+func ChangeRequestedBy(v int64) predicate.Assignment {
+	return predicate.Assignment(sql.FieldEQ(FieldChangeRequestedBy, v))
+}
+
 // StartedAt applies equality check predicate on the "started_at" field. It's identical to StartedAtEQ.
 func StartedAt(v time.Time) predicate.Assignment {
 	return predicate.Assignment(sql.FieldEQ(FieldStartedAt, v))
@@ -334,6 +349,161 @@ func HandoverNoteEqualFold(v string) predicate.Assignment {
 // HandoverNoteContainsFold applies the ContainsFold predicate on the "handover_note" field.
 func HandoverNoteContainsFold(v string) predicate.Assignment {
 	return predicate.Assignment(sql.FieldContainsFold(FieldHandoverNote, v))
+}
+
+// ChangeRequestedAtEQ applies the EQ predicate on the "change_requested_at" field.
+func ChangeRequestedAtEQ(v time.Time) predicate.Assignment {
+	return predicate.Assignment(sql.FieldEQ(FieldChangeRequestedAt, v))
+}
+
+// ChangeRequestedAtNEQ applies the NEQ predicate on the "change_requested_at" field.
+func ChangeRequestedAtNEQ(v time.Time) predicate.Assignment {
+	return predicate.Assignment(sql.FieldNEQ(FieldChangeRequestedAt, v))
+}
+
+// ChangeRequestedAtIn applies the In predicate on the "change_requested_at" field.
+func ChangeRequestedAtIn(vs ...time.Time) predicate.Assignment {
+	return predicate.Assignment(sql.FieldIn(FieldChangeRequestedAt, vs...))
+}
+
+// ChangeRequestedAtNotIn applies the NotIn predicate on the "change_requested_at" field.
+func ChangeRequestedAtNotIn(vs ...time.Time) predicate.Assignment {
+	return predicate.Assignment(sql.FieldNotIn(FieldChangeRequestedAt, vs...))
+}
+
+// ChangeRequestedAtGT applies the GT predicate on the "change_requested_at" field.
+func ChangeRequestedAtGT(v time.Time) predicate.Assignment {
+	return predicate.Assignment(sql.FieldGT(FieldChangeRequestedAt, v))
+}
+
+// ChangeRequestedAtGTE applies the GTE predicate on the "change_requested_at" field.
+func ChangeRequestedAtGTE(v time.Time) predicate.Assignment {
+	return predicate.Assignment(sql.FieldGTE(FieldChangeRequestedAt, v))
+}
+
+// ChangeRequestedAtLT applies the LT predicate on the "change_requested_at" field.
+func ChangeRequestedAtLT(v time.Time) predicate.Assignment {
+	return predicate.Assignment(sql.FieldLT(FieldChangeRequestedAt, v))
+}
+
+// ChangeRequestedAtLTE applies the LTE predicate on the "change_requested_at" field.
+func ChangeRequestedAtLTE(v time.Time) predicate.Assignment {
+	return predicate.Assignment(sql.FieldLTE(FieldChangeRequestedAt, v))
+}
+
+// ChangeRequestedAtIsNil applies the IsNil predicate on the "change_requested_at" field.
+func ChangeRequestedAtIsNil() predicate.Assignment {
+	return predicate.Assignment(sql.FieldIsNull(FieldChangeRequestedAt))
+}
+
+// ChangeRequestedAtNotNil applies the NotNil predicate on the "change_requested_at" field.
+func ChangeRequestedAtNotNil() predicate.Assignment {
+	return predicate.Assignment(sql.FieldNotNull(FieldChangeRequestedAt))
+}
+
+// ChangeRequestReasonEQ applies the EQ predicate on the "change_request_reason" field.
+func ChangeRequestReasonEQ(v string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldEQ(FieldChangeRequestReason, v))
+}
+
+// ChangeRequestReasonNEQ applies the NEQ predicate on the "change_request_reason" field.
+func ChangeRequestReasonNEQ(v string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldNEQ(FieldChangeRequestReason, v))
+}
+
+// ChangeRequestReasonIn applies the In predicate on the "change_request_reason" field.
+func ChangeRequestReasonIn(vs ...string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldIn(FieldChangeRequestReason, vs...))
+}
+
+// ChangeRequestReasonNotIn applies the NotIn predicate on the "change_request_reason" field.
+func ChangeRequestReasonNotIn(vs ...string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldNotIn(FieldChangeRequestReason, vs...))
+}
+
+// ChangeRequestReasonGT applies the GT predicate on the "change_request_reason" field.
+func ChangeRequestReasonGT(v string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldGT(FieldChangeRequestReason, v))
+}
+
+// ChangeRequestReasonGTE applies the GTE predicate on the "change_request_reason" field.
+func ChangeRequestReasonGTE(v string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldGTE(FieldChangeRequestReason, v))
+}
+
+// ChangeRequestReasonLT applies the LT predicate on the "change_request_reason" field.
+func ChangeRequestReasonLT(v string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldLT(FieldChangeRequestReason, v))
+}
+
+// ChangeRequestReasonLTE applies the LTE predicate on the "change_request_reason" field.
+func ChangeRequestReasonLTE(v string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldLTE(FieldChangeRequestReason, v))
+}
+
+// ChangeRequestReasonContains applies the Contains predicate on the "change_request_reason" field.
+func ChangeRequestReasonContains(v string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldContains(FieldChangeRequestReason, v))
+}
+
+// ChangeRequestReasonHasPrefix applies the HasPrefix predicate on the "change_request_reason" field.
+func ChangeRequestReasonHasPrefix(v string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldHasPrefix(FieldChangeRequestReason, v))
+}
+
+// ChangeRequestReasonHasSuffix applies the HasSuffix predicate on the "change_request_reason" field.
+func ChangeRequestReasonHasSuffix(v string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldHasSuffix(FieldChangeRequestReason, v))
+}
+
+// ChangeRequestReasonIsNil applies the IsNil predicate on the "change_request_reason" field.
+func ChangeRequestReasonIsNil() predicate.Assignment {
+	return predicate.Assignment(sql.FieldIsNull(FieldChangeRequestReason))
+}
+
+// ChangeRequestReasonNotNil applies the NotNil predicate on the "change_request_reason" field.
+func ChangeRequestReasonNotNil() predicate.Assignment {
+	return predicate.Assignment(sql.FieldNotNull(FieldChangeRequestReason))
+}
+
+// ChangeRequestReasonEqualFold applies the EqualFold predicate on the "change_request_reason" field.
+func ChangeRequestReasonEqualFold(v string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldEqualFold(FieldChangeRequestReason, v))
+}
+
+// ChangeRequestReasonContainsFold applies the ContainsFold predicate on the "change_request_reason" field.
+func ChangeRequestReasonContainsFold(v string) predicate.Assignment {
+	return predicate.Assignment(sql.FieldContainsFold(FieldChangeRequestReason, v))
+}
+
+// ChangeRequestedByEQ applies the EQ predicate on the "change_requested_by" field.
+func ChangeRequestedByEQ(v int64) predicate.Assignment {
+	return predicate.Assignment(sql.FieldEQ(FieldChangeRequestedBy, v))
+}
+
+// ChangeRequestedByNEQ applies the NEQ predicate on the "change_requested_by" field.
+func ChangeRequestedByNEQ(v int64) predicate.Assignment {
+	return predicate.Assignment(sql.FieldNEQ(FieldChangeRequestedBy, v))
+}
+
+// ChangeRequestedByIn applies the In predicate on the "change_requested_by" field.
+func ChangeRequestedByIn(vs ...int64) predicate.Assignment {
+	return predicate.Assignment(sql.FieldIn(FieldChangeRequestedBy, vs...))
+}
+
+// ChangeRequestedByNotIn applies the NotIn predicate on the "change_requested_by" field.
+func ChangeRequestedByNotIn(vs ...int64) predicate.Assignment {
+	return predicate.Assignment(sql.FieldNotIn(FieldChangeRequestedBy, vs...))
+}
+
+// ChangeRequestedByIsNil applies the IsNil predicate on the "change_requested_by" field.
+func ChangeRequestedByIsNil() predicate.Assignment {
+	return predicate.Assignment(sql.FieldIsNull(FieldChangeRequestedBy))
+}
+
+// ChangeRequestedByNotNil applies the NotNil predicate on the "change_requested_by" field.
+func ChangeRequestedByNotNil() predicate.Assignment {
+	return predicate.Assignment(sql.FieldNotNull(FieldChangeRequestedBy))
 }
 
 // StartedAtEQ applies the EQ predicate on the "started_at" field.
@@ -635,6 +805,29 @@ func HasOrder() predicate.Assignment {
 func HasOrderWith(preds ...predicate.TherapyOrder) predicate.Assignment {
 	return predicate.Assignment(func(s *sql.Selector) {
 		step := newOrderStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasChangeRequester applies the HasEdge predicate on the "change_requester" edge.
+func HasChangeRequester() predicate.Assignment {
+	return predicate.Assignment(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, ChangeRequesterTable, ChangeRequesterColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasChangeRequesterWith applies the HasEdge predicate on the "change_requester" edge with a given conditions (other predicates).
+func HasChangeRequesterWith(preds ...predicate.Account) predicate.Assignment {
+	return predicate.Assignment(func(s *sql.Selector) {
+		step := newChangeRequesterStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

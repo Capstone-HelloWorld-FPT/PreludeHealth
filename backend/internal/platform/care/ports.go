@@ -170,6 +170,8 @@ type Shifts interface {
 	// Hold finds the slot and keeps others from booking it until the transaction ends. It refuses with slot_full or
 	// shift_not_confirmed.
 	Hold(ctx context.Context, db *ent.Client, shiftID uuid.UUID, startsAt time.Time) (Slot, error)
+	// HoldCover checks the covering clinician's shift and keeps it open until the transaction ends.
+	HoldCover(ctx context.Context, db *ent.Client, accountID int64, at time.Time) (bool, error)
 	IsWorking(ctx context.Context, db *ent.Client, accountID int64, at time.Time) (bool, error)
 	// HasShiftInWeek looks from this Monday to the Sunday after it.
 	HasShiftInWeek(ctx context.Context, db *ent.Client, accountID int64, monday time.Time) (bool, error)

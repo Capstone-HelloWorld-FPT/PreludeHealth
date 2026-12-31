@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"entgo.io/ent/dialect/sql"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 
@@ -47,7 +48,8 @@ func (f *Feature) change(ctx context.Context, acc *ent.Account, in *ChangeShiftI
 			return err
 		}
 		// Booking a slot and cancelling lock the same row.
-		if s, err = db.Shift.Query().Where(shift.IDEQ(s.ID), shift.CancelledAtIsNil()).ForUpdate().Only(ctx); err != nil {
+		if s, err = db.Shift.Query().Where(shift.IDEQ(s.ID), shift.CancelledAtIsNil()).
+			ForUpdate(sql.WithLockClause("FOR NO KEY UPDATE")).Only(ctx); err != nil {
 			return err
 		}
 		asksAgain := fit.isCollaborator && (from.Before(s.StartsAt) || to.After(s.EndsAt))
@@ -68,6 +70,13 @@ func (f *Feature) change(ctx context.Context, acc *ent.Account, in *ChangeShiftI
 				return rest.Refuse("shift_booked", "Ca làm việc này đã có lịch hẹn. Hãy dời hoặc hủy các lịch đó trước.")
 			}
 			fit.minutes, fit.places = s.SlotMinutes, s.Places
+		}
+		covers, err := readShiftBookings(ctx, db, s)
+		if err != nil {
+			return err
+		}
+		if covers.standsIn(s.AccountID, func(at time.Time) bool { return asksAgain || !(span{from, to}).has(at) }) {
+			return rest.Refuse("shift_booked", "Nhân viên này đang làm thay một lịch hẹn trong ca. Hãy đổi người thay trước.")
 		}
 		update := s.Update().SetStartsAt(from).SetEndsAt(to).SetSlotMinutes(fit.minutes).SetPlaces(fit.places)
 		if asksAgain {
@@ -150,7 +159,7 @@ func (f *Feature) confirmOne(ctx context.Context, db *ent.Client, acc *ent.Accou
 	if err != nil {
 		return err
 	}
-	s, err := db.Shift.Query().Where(shift.IDEQ(id)).ForUpdate().Only(ctx)
+	s, err := db.Shift.Query().Where(shift.IDEQ(id)).ForUpdate(sql.WithLockClause("FOR NO KEY UPDATE")).Only(ctx)
 	if err != nil {
 		return err
 	}

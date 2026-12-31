@@ -73,6 +73,10 @@ func (noShifts) Hold(context.Context, *ent.Client, uuid.UUID, time.Time) (Slot, 
 	return Slot{}, rest.NotConnected("ca làm việc")
 }
 
+func (noShifts) HoldCover(context.Context, *ent.Client, int64, time.Time) (bool, error) {
+	return false, rest.NotConnected("ca làm việc")
+}
+
 func (noShifts) IsWorking(context.Context, *ent.Client, int64, time.Time) (bool, error) {
 	return false, rest.NotConnected("ca làm việc")
 }

@@ -5,6 +5,7 @@ import (
 	"slices"
 	"time"
 
+	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
@@ -84,15 +85,14 @@ func (f *Feature) fit(ctx context.Context, db *ent.Client, staffID int64, from, 
 	return out, err
 }
 
+// lockPerson lets a booking that names this person be saved meanwhile, or the two could wait for each other forever.
 func lockPerson(ctx context.Context, db *ent.Client, accountID int64) error {
-	_, err := db.Account.Query().Where(account.IDEQ(accountID)).ForUpdate().Only(ctx)
+	_, err := db.Account.Query().Where(account.IDEQ(accountID)).ForUpdate(sql.WithLockClause("FOR NO KEY UPDATE")).Only(ctx)
 	if ent.IsNotFound(err) {
 		return nil
 	}
 	return err
 }
-
-type span struct{ from, to time.Time }
 
 // covers says whether the spans together leave no gap between from and to.
 func covers(spans []span, from, to time.Time) bool {

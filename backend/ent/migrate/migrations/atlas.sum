@@ -1,4 +1,4 @@
-h1:zZvI0Tm8IVzXvPs6WAky7MC4fyfbPtK1gRlAPeEIH/I=
+h1:iM1wFs/iI/VkHKOmtBX98+Vaj7g54UF9QFucfUVUf1s=
 20261228095104_create_tables.sql h1:pBZWKATmoWpqKFLfaiM1xbs0DCtgyL2Z0Mt9WYlIL+I=
 20261228095206_protect_access_logs.sql h1:ICWA4ypO2PI2ImdmZ0tb3Xdz2ERytZNrTtczz1VAXGU=
 20261228104213_create_guidelines.sql h1:MH8g0UZIRMuTyixUb7AjjiSg1TvddjRylWd/flQRYnA=
@@ -38,4 +38,5 @@ h1:zZvI0Tm8IVzXvPs6WAky7MC4fyfbPtK1gRlAPeEIH/I=
 20261231125628_session_activity.sql h1:2CLVVhm4gcYqtZzu8LXFuKhdj0U16kHkitMJYEN14Eo=
 20261231131748_email_changes.sql h1:cXQl38LUrB7Sn0s9ElZjsjcF/unP+PMke/mijN2MV4Y=
 20261231140006_clinic_calendar.sql h1:G9n4gGXaHtLn8kmtuevLOx95E3sptn+1dKf7Yh1SaM4=
-20261231152356_shift_confirmation.sql h1:53gofCzRckcV+KUPIEzGUrPOh9FxEDOF1c4OyLdGuXY=
+20261231144655_therapist_change_requests.sql h1:fbC8YqjYaFG4ZQXBkHIBv0H5uJtXjZOP46ZdGqd86nE=
+20261231152356_shift_confirmation.sql h1:/51dLlI7r8CQdxYSYGSG0UyzrKHOSiKRCBhEPYNQqa0=

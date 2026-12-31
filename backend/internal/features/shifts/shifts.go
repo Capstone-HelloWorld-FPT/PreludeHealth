@@ -31,7 +31,8 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, tag, "shifts-add", http.MethodPost, "/shifts", "Add a draft of a shift", 201, f.add)
 	rest.Add(grp, tag, "shifts-change", http.MethodPut, "/shifts/{id}", "Change when a shift starts and ends", 200, f.change)
 	rest.Add(grp, tag, "shifts-confirm", http.MethodPut, "/shifts/confirmations", "Confirm drafts, so that they can be booked", 200, f.confirm)
-	rest.Add(grp, tag, "shifts-cancel", http.MethodDelete, "/shifts/{id}", "Cancel a shift nobody has booked", 204, f.cancel)
+	rest.Add(grp, tag, "shifts-affected-bookings", http.MethodGet, "/shifts/{id}/affected-bookings", "List bookings affected by closing a shift", 200, f.listAffectedBookings)
+	rest.Add(grp, tag, "shifts-cancel", http.MethodDelete, "/shifts/{id}", "Close a shift", 204, f.cancel)
 	f.registerOwn(grp)
 	f.registerCalendar(grp)
 	rest.Add(grp, tag, "free-slots-list", http.MethodGet, "/free-slots", "List the free slots of a day", 200, f.freeSlots)
@@ -220,31 +221,4 @@ func (f *Feature) store(ctx context.Context, db *ent.Client, acc *ent.Account, i
 		}
 	}
 	return s.ID, audit.By(acc.ID, "shift.added").On("shift", s.ID).Record(ctx, db)
-}
-
-func (f *Feature) cancel(ctx context.Context, acc *ent.Account, in *rest.ID) (*struct{}, error) {
-	if err := f.RequirePermission(ctx, acc, rbac.ClinicShiftsManage); err != nil {
-		return nil, err
-	}
-	return nil, f.InTx(ctx, func(db *ent.Client) error {
-		// Booking a slot locks the same row, so nobody books it while it is cancelled.
-		s, err := db.Shift.Query().Where(shift.IDEQ(in.ID)).ForUpdate().Only(ctx)
-		if err != nil || s.CancelledAt != nil {
-			return err
-		}
-		if !s.EndsAt.After(f.Now()) {
-			return rest.Refuse("wrong_state", "Ca làm việc này đã qua.")
-		}
-		taken, err := bookings(ctx, db, []*ent.Shift{s})
-		if err != nil {
-			return err
-		}
-		if len(taken) > 0 {
-			return rest.Refuse("shift_booked", "Ca làm việc này đã có lịch hẹn. Hãy dời hoặc hủy các lịch đó trước.")
-		}
-		if err := s.Update().SetCancelledAt(f.Now()).Exec(ctx); err != nil {
-			return err
-		}
-		return audit.By(acc.ID, "shift.cancelled").On("shift", s.ID).Record(ctx, db)
-	})
 }
