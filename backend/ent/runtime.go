@@ -68,6 +68,7 @@ import (
 	"preludehealth/backend/ent/stageassessment"
 	"preludehealth/backend/ent/studioauthorization"
 	"preludehealth/backend/ent/technique"
+	"preludehealth/backend/ent/termsversion"
 	"preludehealth/backend/ent/therapyorder"
 	"preludehealth/backend/ent/therapysession"
 	"preludehealth/backend/ent/therapysessionrevision"
@@ -1556,6 +1557,20 @@ func init() {
 	techniqueDescID := techniqueFields[0].Descriptor()
 	// technique.DefaultID holds the default value on creation for the id field.
 	technique.DefaultID = techniqueDescID.Default.(func() uuid.UUID)
+	termsversionFields := schema.TermsVersion{}.Fields()
+	_ = termsversionFields
+	// termsversionDescVersionNo is the schema descriptor for version_no field.
+	termsversionDescVersionNo := termsversionFields[1].Descriptor()
+	// termsversion.VersionNoValidator is a validator for the "version_no" field. It is called by the builders before save.
+	termsversion.VersionNoValidator = termsversionDescVersionNo.Validators[0].(func(int) error)
+	// termsversionDescCreatedAt is the schema descriptor for created_at field.
+	termsversionDescCreatedAt := termsversionFields[6].Descriptor()
+	// termsversion.DefaultCreatedAt holds the default value on creation for the created_at field.
+	termsversion.DefaultCreatedAt = termsversionDescCreatedAt.Default.(func() time.Time)
+	// termsversionDescID is the schema descriptor for id field.
+	termsversionDescID := termsversionFields[0].Descriptor()
+	// termsversion.DefaultID holds the default value on creation for the id field.
+	termsversion.DefaultID = termsversionDescID.Default.(func() uuid.UUID)
 	therapyorderFields := schema.TherapyOrder{}.Fields()
 	_ = therapyorderFields
 	// therapyorderDescCreatedAt is the schema descriptor for created_at field.

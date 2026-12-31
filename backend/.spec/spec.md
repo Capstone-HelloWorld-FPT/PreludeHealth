@@ -67,7 +67,12 @@ Tài liệu này là đặc tả chuẩn cho `backend/` sau khi chuyển hoàn t
 
 ### 2.9 Điều khoản sử dụng
 - Người bệnh, người nhà phải đồng ý khi kích hoạt hoặc đăng ký; lưu `terms_version`, `terms_accepted_at`. Nhân viên không bị hỏi.
-- Bản 1 (`auth/terms.go`, trang `/terms`) là bản tạm. Tài khoản đã có trước đây chưa bị hỏi; đổi phiên bản và hỏi lại là việc của BE-45.
+- Mỗi phiên bản là một dòng của `terms_versions`, không sửa và không xóa. Bản đang áp dụng là số lớn nhất đã đến `effective_on`. Bản 1 là bản tạm, có sẵn trong migration.
+- `GET /api/terms`: ai cũng đọc được mọi phiên bản khi chưa đăng nhập.
+- `POST /api/terms` (`clinic.settings.manage`): toàn văn, nội dung thay đổi và ngày áp dụng, cách hôm nay ít nhất `terms_notice_days` ngày (chưa lưu thông số này thì `setting_missing`) và không sớm hơn bản trước. Mọi tài khoản không phải nhân viên được báo ngay trong ứng dụng, chưa đọc thì có email (dự án dùng email thay SMS). Công bố bản khác cùng ngày để thay một bản sắp áp dụng bị sai.
+- Từ ngày áp dụng, ai không phải nhân viên và chưa đồng ý bản đó, kể cả tài khoản có từ trước khi hỏi điều khoản, nhận `403` với `code: terms_not_accepted` ở mọi API, trừ `/api/auth/*` và `/api/terms*`. `GET /api/terms/acceptance` trả bản cần đồng ý, `PUT` ghi lại đồng ý (`terms_changed` nếu không phải bản đang áp dụng). Việc khám và điều trị không đổi.
+- Đồng ý điều khoản không thay cho đồng ý từng mục đích dùng dữ liệu (9.7). Thêm mục đích thì hỏi riêng ở đó.
+- Nhật ký: `terms.published`, `terms.accepted`, đều có số phiên bản.
 
 ## 3. Hệ thống phân quyền (Pure Permission-Based Authorization)
 

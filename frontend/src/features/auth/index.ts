@@ -23,5 +23,7 @@ export {
   changePassword,
   updateProfile,
 } from "./api/auth"
+export { termsQueries } from "./api/terms"
+export type { TermsVersion } from "./api/terms"
 export { ApiError, apiError, apiFetch, authFetch } from "./api/client"
 export type { AuthUser, BiologicalSex, ProfilePayload } from "./types"

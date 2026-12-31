@@ -38,6 +38,7 @@ import (
 	"preludehealth/backend/internal/features/roles"
 	"preludehealth/backend/internal/features/shifts"
 	"preludehealth/backend/internal/features/staffing"
+	"preludehealth/backend/internal/features/terms"
 	"preludehealth/backend/internal/features/treatment"
 	"preludehealth/backend/internal/features/uploads"
 	"preludehealth/backend/internal/platform/authn"
@@ -71,9 +72,17 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 		SecureCookies: cfg.IsProduction(),
 	}
 	checker := clinic.Checker
-	authenticator := &authn.Authenticator{DB: client, Tokens: tokens, Checker: checker, IdleMinutes: func(ctx context.Context) (int, error) {
-		return settings.Number(ctx, client, "staff_idle_minutes")
-	}}
+	termsFeature := &terms.Feature{Clinic: clinic}
+	authenticator := &authn.Authenticator{
+		DB: client, Tokens: tokens, Checker: checker,
+		IdleMinutes: func(ctx context.Context) (int, error) {
+			return settings.Number(ctx, client, "staff_idle_minutes")
+		},
+		OwesTerms: func(ctx context.Context, acc *ent.Account) (bool, error) {
+			due, err := termsFeature.Due(ctx, acc)
+			return due != nil, err
+		},
+	}
 	s3 := PrivateBucket(cfg)
 	imgproxy := &storage.Imgproxy{
 		URL:    cfg.ImgproxyURL,
@@ -90,10 +99,12 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 		Limiter: limiter,
 		Mailer:  newMailer(cfg),
 		OTPTTL:  cfg.OTPTTL,
+		Now:     clinic.Now,
 	}
 
 	publicAuth := huma.NewGroup(humaAPI, "/api/auth")
 	authFeature.RegisterPublic(publicAuth)
+	termsFeature.RegisterPublic(huma.NewGroup(humaAPI, "/api"))
 
 	authed := huma.NewGroup(humaAPI, "/api")
 	authed.UseMiddleware(authenticator.Middleware(humaAPI))
@@ -103,6 +114,7 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 	})
 
 	authFeature.RegisterAuthed(authed)
+	termsFeature.Register(authed)
 	(&profile.Feature{DB: client, Auth: authenticator, S3: s3, Imgproxy: imgproxy}).Register(authed, mux)
 	(&permissions.Feature{DB: client, Checker: checker}).Register(authed)
 	(&auditlogs.Feature{DB: client, Checker: checker}).Register(authed)

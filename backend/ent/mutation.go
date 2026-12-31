@@ -73,6 +73,7 @@ import (
 	"preludehealth/backend/ent/stageassessment"
 	"preludehealth/backend/ent/studioauthorization"
 	"preludehealth/backend/ent/technique"
+	"preludehealth/backend/ent/termsversion"
 	"preludehealth/backend/ent/therapistskill"
 	"preludehealth/backend/ent/therapyorder"
 	"preludehealth/backend/ent/therapysession"
@@ -165,6 +166,7 @@ const (
 	TypeStageAssessment        = "StageAssessment"
 	TypeStudioAuthorization    = "StudioAuthorization"
 	TypeTechnique              = "Technique"
+	TypeTermsVersion           = "TermsVersion"
 	TypeTherapistSkill         = "TherapistSkill"
 	TypeTherapyOrder           = "TherapyOrder"
 	TypeTherapySession         = "TherapySession"
@@ -76483,6 +76485,752 @@ func (m *TechniqueMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown Technique edge %s", name)
+}
+
+// TermsVersionMutation represents an operation that mutates the TermsVersion nodes in the graph.
+type TermsVersionMutation struct {
+	config
+	op               Op
+	typ              string
+	id               *uuid.UUID
+	version_no       *int
+	addversion_no    *int
+	content          *string
+	changes          *string
+	effective_on     *time.Time
+	created_at       *time.Time
+	clearedFields    map[string]struct{}
+	publisher        *int64
+	clearedpublisher bool
+	done             bool
+	oldValue         func(context.Context) (*TermsVersion, error)
+	predicates       []predicate.TermsVersion
+}
+
+var _ ent.Mutation = (*TermsVersionMutation)(nil)
+
+// termsversionOption allows management of the mutation configuration using functional options.
+type termsversionOption func(*TermsVersionMutation)
+
+// newTermsVersionMutation creates new mutation for the TermsVersion entity.
+func newTermsVersionMutation(c config, op Op, opts ...termsversionOption) *TermsVersionMutation {
+	m := &TermsVersionMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeTermsVersion,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withTermsVersionID sets the ID field of the mutation.
+func withTermsVersionID(id uuid.UUID) termsversionOption {
+	return func(m *TermsVersionMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *TermsVersion
+		)
+		m.oldValue = func(ctx context.Context) (*TermsVersion, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().TermsVersion.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withTermsVersion sets the old TermsVersion of the mutation.
+func withTermsVersion(node *TermsVersion) termsversionOption {
+	return func(m *TermsVersionMutation) {
+		m.oldValue = func(context.Context) (*TermsVersion, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m TermsVersionMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m TermsVersionMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of TermsVersion entities.
+func (m *TermsVersionMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *TermsVersionMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *TermsVersionMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().TermsVersion.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetVersionNo sets the "version_no" field.
+func (m *TermsVersionMutation) SetVersionNo(i int) {
+	m.version_no = &i
+	m.addversion_no = nil
+}
+
+// VersionNo returns the value of the "version_no" field in the mutation.
+func (m *TermsVersionMutation) VersionNo() (r int, exists bool) {
+	v := m.version_no
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVersionNo returns the old "version_no" field's value of the TermsVersion entity.
+// If the TermsVersion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TermsVersionMutation) OldVersionNo(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVersionNo is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVersionNo requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVersionNo: %w", err)
+	}
+	return oldValue.VersionNo, nil
+}
+
+// AddVersionNo adds i to the "version_no" field.
+func (m *TermsVersionMutation) AddVersionNo(i int) {
+	if m.addversion_no != nil {
+		*m.addversion_no += i
+	} else {
+		m.addversion_no = &i
+	}
+}
+
+// AddedVersionNo returns the value that was added to the "version_no" field in this mutation.
+func (m *TermsVersionMutation) AddedVersionNo() (r int, exists bool) {
+	v := m.addversion_no
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetVersionNo resets all changes to the "version_no" field.
+func (m *TermsVersionMutation) ResetVersionNo() {
+	m.version_no = nil
+	m.addversion_no = nil
+}
+
+// SetContent sets the "content" field.
+func (m *TermsVersionMutation) SetContent(s string) {
+	m.content = &s
+}
+
+// Content returns the value of the "content" field in the mutation.
+func (m *TermsVersionMutation) Content() (r string, exists bool) {
+	v := m.content
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldContent returns the old "content" field's value of the TermsVersion entity.
+// If the TermsVersion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TermsVersionMutation) OldContent(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldContent is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldContent requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldContent: %w", err)
+	}
+	return oldValue.Content, nil
+}
+
+// ResetContent resets all changes to the "content" field.
+func (m *TermsVersionMutation) ResetContent() {
+	m.content = nil
+}
+
+// SetChanges sets the "changes" field.
+func (m *TermsVersionMutation) SetChanges(s string) {
+	m.changes = &s
+}
+
+// Changes returns the value of the "changes" field in the mutation.
+func (m *TermsVersionMutation) Changes() (r string, exists bool) {
+	v := m.changes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChanges returns the old "changes" field's value of the TermsVersion entity.
+// If the TermsVersion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TermsVersionMutation) OldChanges(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChanges is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChanges requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChanges: %w", err)
+	}
+	return oldValue.Changes, nil
+}
+
+// ClearChanges clears the value of the "changes" field.
+func (m *TermsVersionMutation) ClearChanges() {
+	m.changes = nil
+	m.clearedFields[termsversion.FieldChanges] = struct{}{}
+}
+
+// ChangesCleared returns if the "changes" field was cleared in this mutation.
+func (m *TermsVersionMutation) ChangesCleared() bool {
+	_, ok := m.clearedFields[termsversion.FieldChanges]
+	return ok
+}
+
+// ResetChanges resets all changes to the "changes" field.
+func (m *TermsVersionMutation) ResetChanges() {
+	m.changes = nil
+	delete(m.clearedFields, termsversion.FieldChanges)
+}
+
+// SetEffectiveOn sets the "effective_on" field.
+func (m *TermsVersionMutation) SetEffectiveOn(t time.Time) {
+	m.effective_on = &t
+}
+
+// EffectiveOn returns the value of the "effective_on" field in the mutation.
+func (m *TermsVersionMutation) EffectiveOn() (r time.Time, exists bool) {
+	v := m.effective_on
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEffectiveOn returns the old "effective_on" field's value of the TermsVersion entity.
+// If the TermsVersion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TermsVersionMutation) OldEffectiveOn(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEffectiveOn is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEffectiveOn requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEffectiveOn: %w", err)
+	}
+	return oldValue.EffectiveOn, nil
+}
+
+// ResetEffectiveOn resets all changes to the "effective_on" field.
+func (m *TermsVersionMutation) ResetEffectiveOn() {
+	m.effective_on = nil
+}
+
+// SetPublishedBy sets the "published_by" field.
+func (m *TermsVersionMutation) SetPublishedBy(i int64) {
+	m.publisher = &i
+}
+
+// PublishedBy returns the value of the "published_by" field in the mutation.
+func (m *TermsVersionMutation) PublishedBy() (r int64, exists bool) {
+	v := m.publisher
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPublishedBy returns the old "published_by" field's value of the TermsVersion entity.
+// If the TermsVersion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TermsVersionMutation) OldPublishedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPublishedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPublishedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPublishedBy: %w", err)
+	}
+	return oldValue.PublishedBy, nil
+}
+
+// ClearPublishedBy clears the value of the "published_by" field.
+func (m *TermsVersionMutation) ClearPublishedBy() {
+	m.publisher = nil
+	m.clearedFields[termsversion.FieldPublishedBy] = struct{}{}
+}
+
+// PublishedByCleared returns if the "published_by" field was cleared in this mutation.
+func (m *TermsVersionMutation) PublishedByCleared() bool {
+	_, ok := m.clearedFields[termsversion.FieldPublishedBy]
+	return ok
+}
+
+// ResetPublishedBy resets all changes to the "published_by" field.
+func (m *TermsVersionMutation) ResetPublishedBy() {
+	m.publisher = nil
+	delete(m.clearedFields, termsversion.FieldPublishedBy)
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *TermsVersionMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *TermsVersionMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the TermsVersion entity.
+// If the TermsVersion object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TermsVersionMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *TermsVersionMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetPublisherID sets the "publisher" edge to the Account entity by id.
+func (m *TermsVersionMutation) SetPublisherID(id int64) {
+	m.publisher = &id
+}
+
+// ClearPublisher clears the "publisher" edge to the Account entity.
+func (m *TermsVersionMutation) ClearPublisher() {
+	m.clearedpublisher = true
+	m.clearedFields[termsversion.FieldPublishedBy] = struct{}{}
+}
+
+// PublisherCleared reports if the "publisher" edge to the Account entity was cleared.
+func (m *TermsVersionMutation) PublisherCleared() bool {
+	return m.PublishedByCleared() || m.clearedpublisher
+}
+
+// PublisherID returns the "publisher" edge ID in the mutation.
+func (m *TermsVersionMutation) PublisherID() (id int64, exists bool) {
+	if m.publisher != nil {
+		return *m.publisher, true
+	}
+	return
+}
+
+// PublisherIDs returns the "publisher" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// PublisherID instead. It exists only for internal usage by the builders.
+func (m *TermsVersionMutation) PublisherIDs() (ids []int64) {
+	if id := m.publisher; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetPublisher resets all changes to the "publisher" edge.
+func (m *TermsVersionMutation) ResetPublisher() {
+	m.publisher = nil
+	m.clearedpublisher = false
+}
+
+// Where appends a list predicates to the TermsVersionMutation builder.
+func (m *TermsVersionMutation) Where(ps ...predicate.TermsVersion) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the TermsVersionMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *TermsVersionMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.TermsVersion, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *TermsVersionMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *TermsVersionMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (TermsVersion).
+func (m *TermsVersionMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *TermsVersionMutation) Fields() []string {
+	fields := make([]string, 0, 6)
+	if m.version_no != nil {
+		fields = append(fields, termsversion.FieldVersionNo)
+	}
+	if m.content != nil {
+		fields = append(fields, termsversion.FieldContent)
+	}
+	if m.changes != nil {
+		fields = append(fields, termsversion.FieldChanges)
+	}
+	if m.effective_on != nil {
+		fields = append(fields, termsversion.FieldEffectiveOn)
+	}
+	if m.publisher != nil {
+		fields = append(fields, termsversion.FieldPublishedBy)
+	}
+	if m.created_at != nil {
+		fields = append(fields, termsversion.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *TermsVersionMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case termsversion.FieldVersionNo:
+		return m.VersionNo()
+	case termsversion.FieldContent:
+		return m.Content()
+	case termsversion.FieldChanges:
+		return m.Changes()
+	case termsversion.FieldEffectiveOn:
+		return m.EffectiveOn()
+	case termsversion.FieldPublishedBy:
+		return m.PublishedBy()
+	case termsversion.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *TermsVersionMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case termsversion.FieldVersionNo:
+		return m.OldVersionNo(ctx)
+	case termsversion.FieldContent:
+		return m.OldContent(ctx)
+	case termsversion.FieldChanges:
+		return m.OldChanges(ctx)
+	case termsversion.FieldEffectiveOn:
+		return m.OldEffectiveOn(ctx)
+	case termsversion.FieldPublishedBy:
+		return m.OldPublishedBy(ctx)
+	case termsversion.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown TermsVersion field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TermsVersionMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case termsversion.FieldVersionNo:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVersionNo(v)
+		return nil
+	case termsversion.FieldContent:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetContent(v)
+		return nil
+	case termsversion.FieldChanges:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChanges(v)
+		return nil
+	case termsversion.FieldEffectiveOn:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEffectiveOn(v)
+		return nil
+	case termsversion.FieldPublishedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPublishedBy(v)
+		return nil
+	case termsversion.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown TermsVersion field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *TermsVersionMutation) AddedFields() []string {
+	var fields []string
+	if m.addversion_no != nil {
+		fields = append(fields, termsversion.FieldVersionNo)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *TermsVersionMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case termsversion.FieldVersionNo:
+		return m.AddedVersionNo()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TermsVersionMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case termsversion.FieldVersionNo:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddVersionNo(v)
+		return nil
+	}
+	return fmt.Errorf("unknown TermsVersion numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *TermsVersionMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(termsversion.FieldChanges) {
+		fields = append(fields, termsversion.FieldChanges)
+	}
+	if m.FieldCleared(termsversion.FieldPublishedBy) {
+		fields = append(fields, termsversion.FieldPublishedBy)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *TermsVersionMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *TermsVersionMutation) ClearField(name string) error {
+	switch name {
+	case termsversion.FieldChanges:
+		m.ClearChanges()
+		return nil
+	case termsversion.FieldPublishedBy:
+		m.ClearPublishedBy()
+		return nil
+	}
+	return fmt.Errorf("unknown TermsVersion nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *TermsVersionMutation) ResetField(name string) error {
+	switch name {
+	case termsversion.FieldVersionNo:
+		m.ResetVersionNo()
+		return nil
+	case termsversion.FieldContent:
+		m.ResetContent()
+		return nil
+	case termsversion.FieldChanges:
+		m.ResetChanges()
+		return nil
+	case termsversion.FieldEffectiveOn:
+		m.ResetEffectiveOn()
+		return nil
+	case termsversion.FieldPublishedBy:
+		m.ResetPublishedBy()
+		return nil
+	case termsversion.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown TermsVersion field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *TermsVersionMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.publisher != nil {
+		edges = append(edges, termsversion.EdgePublisher)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *TermsVersionMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case termsversion.EdgePublisher:
+		if id := m.publisher; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *TermsVersionMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *TermsVersionMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *TermsVersionMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedpublisher {
+		edges = append(edges, termsversion.EdgePublisher)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *TermsVersionMutation) EdgeCleared(name string) bool {
+	switch name {
+	case termsversion.EdgePublisher:
+		return m.clearedpublisher
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *TermsVersionMutation) ClearEdge(name string) error {
+	switch name {
+	case termsversion.EdgePublisher:
+		m.ClearPublisher()
+		return nil
+	}
+	return fmt.Errorf("unknown TermsVersion unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *TermsVersionMutation) ResetEdge(name string) error {
+	switch name {
+	case termsversion.EdgePublisher:
+		m.ResetPublisher()
+		return nil
+	}
+	return fmt.Errorf("unknown TermsVersion edge %s", name)
 }
 
 // TherapistSkillMutation represents an operation that mutates the TherapistSkill nodes in the graph.

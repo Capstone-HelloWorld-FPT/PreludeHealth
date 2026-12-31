@@ -32,6 +32,8 @@ const ACTION_LABELS: Partial<Record<string, string>> = {
   "account.password_changed": "Đổi mật khẩu",
   "caregiver.invited": "Tạo mã mời người nhà",
   "account.renamed": "Sửa họ tên người dùng",
+  "terms.published": "Công bố điều khoản sử dụng",
+  "terms.accepted": "Đồng ý điều khoản sử dụng",
   "account.warned": "Nhắc vì vi phạm điều khoản",
   "account.locked": "Khóa tài khoản vì vi phạm",
   "account.unlocked": "Mở lại tài khoản bị khóa",

@@ -776,6 +776,18 @@ func (f TechniqueFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, e
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TechniqueMutation", m)
 }
 
+// The TermsVersionFunc type is an adapter to allow the use of ordinary
+// function as TermsVersion mutator.
+type TermsVersionFunc func(context.Context, *ent.TermsVersionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f TermsVersionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.TermsVersionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TermsVersionMutation", m)
+}
+
 // The TherapistSkillFunc type is an adapter to allow the use of ordinary
 // function as TherapistSkill mutator.
 type TherapistSkillFunc func(context.Context, *ent.TherapistSkillMutation) (ent.Value, error)

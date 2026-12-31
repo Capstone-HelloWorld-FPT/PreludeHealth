@@ -3139,6 +3139,37 @@ var (
 			},
 		},
 	}
+	// TermsVersionsColumns holds the columns for the "terms_versions" table.
+	TermsVersionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "version_no", Type: field.TypeInt},
+		{Name: "content", Type: field.TypeString, Size: 2147483647},
+		{Name: "changes", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "effective_on", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "published_by", Type: field.TypeInt64, Nullable: true},
+	}
+	// TermsVersionsTable holds the schema information for the "terms_versions" table.
+	TermsVersionsTable = &schema.Table{
+		Name:       "terms_versions",
+		Columns:    TermsVersionsColumns,
+		PrimaryKey: []*schema.Column{TermsVersionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "terms_versions_accounts_publisher",
+				Columns:    []*schema.Column{TermsVersionsColumns[6]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "termsversion_version_no",
+				Unique:  true,
+				Columns: []*schema.Column{TermsVersionsColumns[1]},
+			},
+		},
+	}
 	// TherapistSkillsColumns holds the columns for the "therapist_skills" table.
 	TherapistSkillsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -3733,6 +3764,7 @@ var (
 		StageAssessmentsTable,
 		StudioAuthorizationsTable,
 		TechniquesTable,
+		TermsVersionsTable,
 		TherapistSkillsTable,
 		TherapyOrdersTable,
 		TherapySessionsTable,
@@ -3993,6 +4025,7 @@ func init() {
 	StudioAuthorizationsTable.ForeignKeys[0].RefTable = AccountsTable
 	TechniquesTable.ForeignKeys[0].RefTable = GuidelineChunksTable
 	TechniquesTable.ForeignKeys[1].RefTable = AccountsTable
+	TermsVersionsTable.ForeignKeys[0].RefTable = AccountsTable
 	TherapistSkillsTable.ForeignKeys[0].RefTable = AccountsTable
 	TherapyOrdersTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
 	TherapyOrdersTable.ForeignKeys[1].RefTable = AccountsTable

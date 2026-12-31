@@ -6,16 +6,21 @@ import (
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/representative"
+	"preludehealth/backend/internal/features/terms"
 	"preludehealth/backend/internal/platform/rest"
 )
 
-// TermsVersion is the text at /terms on the web.
-// shortcut: one version, written in the code and asked for only at sign-up and activation; BE-45 publishes versions and
-// asks again.
-const TermsVersion = "1"
-
 func errTermsNotAccepted() error {
 	return rest.Invalid("accepts_terms", "Hãy đọc và đồng ý điều khoản sử dụng.")
+}
+
+// acceptTerms stores that they accepted the version in force at sign-up or activation. The terms slice asks again later.
+func (f *Feature) acceptTerms(ctx context.Context, db *ent.Client, accountID int64) error {
+	current, err := terms.InForce(ctx, db, f.Now())
+	if err != nil {
+		return err
+	}
+	return terms.Accept(ctx, db, accountID, current.VersionNo, f.Now())
 }
 
 // mustAcceptTerms: patients and whoever represents them do, staff don't.

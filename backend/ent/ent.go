@@ -70,6 +70,7 @@ import (
 	"preludehealth/backend/ent/stageassessment"
 	"preludehealth/backend/ent/studioauthorization"
 	"preludehealth/backend/ent/technique"
+	"preludehealth/backend/ent/termsversion"
 	"preludehealth/backend/ent/therapistskill"
 	"preludehealth/backend/ent/therapyorder"
 	"preludehealth/backend/ent/therapysession"
@@ -210,6 +211,7 @@ func checkColumn(t, c string) error {
 			stageassessment.Table:        stageassessment.ValidColumn,
 			studioauthorization.Table:    studioauthorization.ValidColumn,
 			technique.Table:              technique.ValidColumn,
+			termsversion.Table:           termsversion.ValidColumn,
 			therapistskill.Table:         therapistskill.ValidColumn,
 			therapyorder.Table:           therapyorder.ValidColumn,
 			therapysession.Table:         therapysession.ValidColumn,
