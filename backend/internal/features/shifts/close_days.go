@@ -128,7 +128,7 @@ func (f *Feature) bookingsOff(ctx context.Context, db *ent.Client, closing []*en
 		})
 	}
 	for _, v := range visits {
-		if isLost(*v.ShiftID, v.CoveringDoctorID, *v.StartsAt) {
+		if isLost(care.Or0(v.ShiftID), v.CoveringDoctorID, *v.StartsAt) {
 			rows.visits = append(rows.visits, v)
 		}
 	}
