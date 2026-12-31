@@ -428,6 +428,18 @@ func (f PermissionNodeFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Val
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PermissionNodeMutation", m)
 }
 
+// The PracticeRegistrationFunc type is an adapter to allow the use of ordinary
+// function as PracticeRegistration mutator.
+type PracticeRegistrationFunc func(context.Context, *ent.PracticeRegistrationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f PracticeRegistrationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.PracticeRegistrationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PracticeRegistrationMutation", m)
+}
+
 // The ProposalFunc type is an adapter to allow the use of ordinary
 // function as Proposal mutator.
 type ProposalFunc func(context.Context, *ent.ProposalMutation) (ent.Value, error)

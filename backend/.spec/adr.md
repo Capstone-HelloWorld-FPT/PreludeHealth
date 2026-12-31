@@ -83,3 +83,8 @@
 - **Bối cảnh**: Nhân viên nghỉ việc phải mất quyền ngay, nhưng họ có thể cũng là người bệnh hoặc người nhà. ADR-01 đã bỏ việc tách phiên `work`/`personal`, còn trạng thái `suspended` chặn cả đăng nhập.
 - **Quyết định**: Cột `accounts.work_locked_at`, `rbac` đọc ở mỗi lần kiểm quyền. `care.WorksHere` là chỗ duy nhất quyết ai còn được chọn, xếp ca, đặt lịch.
 - **Hệ quả**: Vai trò không bị gỡ nên mở khóa là như cũ. Người khóa không cần đang có các quyền bị khóa (khác ADR-08), vì Quản trị phải khóa được bác sĩ. Người bị khóa vẫn nhận thông báo về người bệnh cũ (không có tên hay kết quả khám) cho tới khi bàn giao xong.
+
+## ADR-19: Đăng ký hành nghề là các phiên bản chỉ thêm
+- **Bối cảnh**: Đổi giờ hoặc phạm vi hành nghề phải báo Sở Y tế, và phòng khám phải chứng minh được mỗi thời điểm đã đăng ký gì.
+- **Quyết định**: Mỗi thay đổi là một dòng mới trong `practice_registrations`; chỉ `completed_on` được ghi sau. Giờ hành nghề là một cột JSON, vì luôn đọc và lưu cùng phiên bản. Hai ngày của giấy phép được chép sang `doctors` trong cùng transaction, để điều kiện ủy quyền (ADR-16) không đổi.
+- **Hệ quả**: Sửa lỗi gõ cũng thành phiên bản mới và phải hoàn tất lại. Bác sĩ đã có trước đây giữ hai ngày cũ cho tới khi được nhập đăng ký. Khi bật chặn xếp ca, phải quyết phiên bản đã hoàn tất trước đó còn dùng được không trong lúc bản mới chờ hoàn tất.

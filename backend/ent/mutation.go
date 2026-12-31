@@ -42,6 +42,7 @@ import (
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/pendinglogentry"
 	"preludehealth/backend/ent/permissionnode"
+	"preludehealth/backend/ent/practiceregistration"
 	"preludehealth/backend/ent/predicate"
 	"preludehealth/backend/ent/proposal"
 	"preludehealth/backend/ent/refreshtoken"
@@ -84,63 +85,64 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
-	TypeAccessLog           = "AccessLog"
-	TypeAccount             = "Account"
-	TypeAccountRole         = "AccountRole"
-	TypeAlert               = "Alert"
-	TypeAssignment          = "Assignment"
-	TypeCallTask            = "CallTask"
-	TypeCapacityAssessment  = "CapacityAssessment"
-	TypeClientRequest       = "ClientRequest"
-	TypeClinicSetting       = "ClinicSetting"
-	TypeClinicalFinding     = "ClinicalFinding"
-	TypeClinicalRecord      = "ClinicalRecord"
-	TypeComplaint           = "Complaint"
-	TypeDataBreach          = "DataBreach"
-	TypeDataRequest         = "DataRequest"
-	TypeDoctor              = "Doctor"
-	TypeDoctorChange        = "DoctorChange"
-	TypeDocument            = "Document"
-	TypeDocumentPage        = "DocumentPage"
-	TypeEpisodeClosure      = "EpisodeClosure"
-	TypeExaminationView     = "ExaminationView"
-	TypeExerciseLock        = "ExerciseLock"
-	TypeExerciseResult      = "ExerciseResult"
-	TypeGuideline           = "Guideline"
-	TypeGuidelineBlock      = "GuidelineBlock"
-	TypeGuidelineBlockEdit  = "GuidelineBlockEdit"
-	TypeGuidelineChunk      = "GuidelineChunk"
-	TypeGuidelineFile       = "GuidelineFile"
-	TypeGuidelinePageClaim  = "GuidelinePageClaim"
-	TypeGuidelineRelation   = "GuidelineRelation"
-	TypeGuidelineRevision   = "GuidelineRevision"
-	TypeHeadDelegation      = "HeadDelegation"
-	TypeNotification        = "Notification"
-	TypePatient             = "Patient"
-	TypePendingLogEntry     = "PendingLogEntry"
-	TypePermissionNode      = "PermissionNode"
-	TypeProposal            = "Proposal"
-	TypeRefreshToken        = "RefreshToken"
-	TypeRepresentative      = "Representative"
-	TypeRoadmapCitation     = "RoadmapCitation"
-	TypeRoadmapItem         = "RoadmapItem"
-	TypeRoadmapVersion      = "RoadmapVersion"
-	TypeRole                = "Role"
-	TypeRoleParent          = "RoleParent"
-	TypeShift               = "Shift"
-	TypeSlotWaitlistEntry   = "SlotWaitlistEntry"
-	TypeStageAssessment     = "StageAssessment"
-	TypeStudioAuthorization = "StudioAuthorization"
-	TypeTechnique           = "Technique"
-	TypeTherapistSkill      = "TherapistSkill"
-	TypeTherapyOrder        = "TherapyOrder"
-	TypeTherapySession      = "TherapySession"
-	TypeTreatmentConsent    = "TreatmentConsent"
-	TypeTreatmentEpisode    = "TreatmentEpisode"
-	TypeTreatmentGoals      = "TreatmentGoals"
-	TypeUpload              = "Upload"
-	TypeVerificationCode    = "VerificationCode"
-	TypeVisit               = "Visit"
+	TypeAccessLog            = "AccessLog"
+	TypeAccount              = "Account"
+	TypeAccountRole          = "AccountRole"
+	TypeAlert                = "Alert"
+	TypeAssignment           = "Assignment"
+	TypeCallTask             = "CallTask"
+	TypeCapacityAssessment   = "CapacityAssessment"
+	TypeClientRequest        = "ClientRequest"
+	TypeClinicSetting        = "ClinicSetting"
+	TypeClinicalFinding      = "ClinicalFinding"
+	TypeClinicalRecord       = "ClinicalRecord"
+	TypeComplaint            = "Complaint"
+	TypeDataBreach           = "DataBreach"
+	TypeDataRequest          = "DataRequest"
+	TypeDoctor               = "Doctor"
+	TypeDoctorChange         = "DoctorChange"
+	TypeDocument             = "Document"
+	TypeDocumentPage         = "DocumentPage"
+	TypeEpisodeClosure       = "EpisodeClosure"
+	TypeExaminationView      = "ExaminationView"
+	TypeExerciseLock         = "ExerciseLock"
+	TypeExerciseResult       = "ExerciseResult"
+	TypeGuideline            = "Guideline"
+	TypeGuidelineBlock       = "GuidelineBlock"
+	TypeGuidelineBlockEdit   = "GuidelineBlockEdit"
+	TypeGuidelineChunk       = "GuidelineChunk"
+	TypeGuidelineFile        = "GuidelineFile"
+	TypeGuidelinePageClaim   = "GuidelinePageClaim"
+	TypeGuidelineRelation    = "GuidelineRelation"
+	TypeGuidelineRevision    = "GuidelineRevision"
+	TypeHeadDelegation       = "HeadDelegation"
+	TypeNotification         = "Notification"
+	TypePatient              = "Patient"
+	TypePendingLogEntry      = "PendingLogEntry"
+	TypePermissionNode       = "PermissionNode"
+	TypePracticeRegistration = "PracticeRegistration"
+	TypeProposal             = "Proposal"
+	TypeRefreshToken         = "RefreshToken"
+	TypeRepresentative       = "Representative"
+	TypeRoadmapCitation      = "RoadmapCitation"
+	TypeRoadmapItem          = "RoadmapItem"
+	TypeRoadmapVersion       = "RoadmapVersion"
+	TypeRole                 = "Role"
+	TypeRoleParent           = "RoleParent"
+	TypeShift                = "Shift"
+	TypeSlotWaitlistEntry    = "SlotWaitlistEntry"
+	TypeStageAssessment      = "StageAssessment"
+	TypeStudioAuthorization  = "StudioAuthorization"
+	TypeTechnique            = "Technique"
+	TypeTherapistSkill       = "TherapistSkill"
+	TypeTherapyOrder         = "TherapyOrder"
+	TypeTherapySession       = "TherapySession"
+	TypeTreatmentConsent     = "TreatmentConsent"
+	TypeTreatmentEpisode     = "TreatmentEpisode"
+	TypeTreatmentGoals       = "TreatmentGoals"
+	TypeUpload               = "Upload"
+	TypeVerificationCode     = "VerificationCode"
+	TypeVisit                = "Visit"
 )
 
 // AccessLogMutation represents an operation that mutates the AccessLog nodes in the graph.
@@ -43102,6 +43104,1176 @@ func (m *PermissionNodeMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *PermissionNodeMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown PermissionNode edge %s", name)
+}
+
+// PracticeRegistrationMutation represents an operation that mutates the PracticeRegistration nodes in the graph.
+type PracticeRegistrationMutation struct {
+	config
+	op                 Op
+	typ                string
+	id                 *uuid.UUID
+	version_no         *int
+	addversion_no      *int
+	employment         *practiceregistration.Employment
+	license_no         *string
+	scope              *string
+	practising_since   *time.Time
+	license_expires_on *time.Time
+	other_workplace    *string
+	hours              *[]schema.PracticeHours
+	appendhours        []schema.PracticeHours
+	completed_on       *time.Time
+	created_at         *time.Time
+	clearedFields      map[string]struct{}
+	account            *int64
+	clearedaccount     bool
+	creator            *int64
+	clearedcreator     bool
+	done               bool
+	oldValue           func(context.Context) (*PracticeRegistration, error)
+	predicates         []predicate.PracticeRegistration
+}
+
+var _ ent.Mutation = (*PracticeRegistrationMutation)(nil)
+
+// practiceregistrationOption allows management of the mutation configuration using functional options.
+type practiceregistrationOption func(*PracticeRegistrationMutation)
+
+// newPracticeRegistrationMutation creates new mutation for the PracticeRegistration entity.
+func newPracticeRegistrationMutation(c config, op Op, opts ...practiceregistrationOption) *PracticeRegistrationMutation {
+	m := &PracticeRegistrationMutation{
+		config:        c,
+		op:            op,
+		typ:           TypePracticeRegistration,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withPracticeRegistrationID sets the ID field of the mutation.
+func withPracticeRegistrationID(id uuid.UUID) practiceregistrationOption {
+	return func(m *PracticeRegistrationMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *PracticeRegistration
+		)
+		m.oldValue = func(ctx context.Context) (*PracticeRegistration, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().PracticeRegistration.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withPracticeRegistration sets the old PracticeRegistration of the mutation.
+func withPracticeRegistration(node *PracticeRegistration) practiceregistrationOption {
+	return func(m *PracticeRegistrationMutation) {
+		m.oldValue = func(context.Context) (*PracticeRegistration, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m PracticeRegistrationMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m PracticeRegistrationMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of PracticeRegistration entities.
+func (m *PracticeRegistrationMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *PracticeRegistrationMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *PracticeRegistrationMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().PracticeRegistration.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetAccountID sets the "account_id" field.
+func (m *PracticeRegistrationMutation) SetAccountID(i int64) {
+	m.account = &i
+}
+
+// AccountID returns the value of the "account_id" field in the mutation.
+func (m *PracticeRegistrationMutation) AccountID() (r int64, exists bool) {
+	v := m.account
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAccountID returns the old "account_id" field's value of the PracticeRegistration entity.
+// If the PracticeRegistration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PracticeRegistrationMutation) OldAccountID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAccountID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAccountID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAccountID: %w", err)
+	}
+	return oldValue.AccountID, nil
+}
+
+// ResetAccountID resets all changes to the "account_id" field.
+func (m *PracticeRegistrationMutation) ResetAccountID() {
+	m.account = nil
+}
+
+// SetVersionNo sets the "version_no" field.
+func (m *PracticeRegistrationMutation) SetVersionNo(i int) {
+	m.version_no = &i
+	m.addversion_no = nil
+}
+
+// VersionNo returns the value of the "version_no" field in the mutation.
+func (m *PracticeRegistrationMutation) VersionNo() (r int, exists bool) {
+	v := m.version_no
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVersionNo returns the old "version_no" field's value of the PracticeRegistration entity.
+// If the PracticeRegistration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PracticeRegistrationMutation) OldVersionNo(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVersionNo is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVersionNo requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVersionNo: %w", err)
+	}
+	return oldValue.VersionNo, nil
+}
+
+// AddVersionNo adds i to the "version_no" field.
+func (m *PracticeRegistrationMutation) AddVersionNo(i int) {
+	if m.addversion_no != nil {
+		*m.addversion_no += i
+	} else {
+		m.addversion_no = &i
+	}
+}
+
+// AddedVersionNo returns the value that was added to the "version_no" field in this mutation.
+func (m *PracticeRegistrationMutation) AddedVersionNo() (r int, exists bool) {
+	v := m.addversion_no
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetVersionNo resets all changes to the "version_no" field.
+func (m *PracticeRegistrationMutation) ResetVersionNo() {
+	m.version_no = nil
+	m.addversion_no = nil
+}
+
+// SetEmployment sets the "employment" field.
+func (m *PracticeRegistrationMutation) SetEmployment(pr practiceregistration.Employment) {
+	m.employment = &pr
+}
+
+// Employment returns the value of the "employment" field in the mutation.
+func (m *PracticeRegistrationMutation) Employment() (r practiceregistration.Employment, exists bool) {
+	v := m.employment
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEmployment returns the old "employment" field's value of the PracticeRegistration entity.
+// If the PracticeRegistration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PracticeRegistrationMutation) OldEmployment(ctx context.Context) (v practiceregistration.Employment, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEmployment is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEmployment requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEmployment: %w", err)
+	}
+	return oldValue.Employment, nil
+}
+
+// ResetEmployment resets all changes to the "employment" field.
+func (m *PracticeRegistrationMutation) ResetEmployment() {
+	m.employment = nil
+}
+
+// SetLicenseNo sets the "license_no" field.
+func (m *PracticeRegistrationMutation) SetLicenseNo(s string) {
+	m.license_no = &s
+}
+
+// LicenseNo returns the value of the "license_no" field in the mutation.
+func (m *PracticeRegistrationMutation) LicenseNo() (r string, exists bool) {
+	v := m.license_no
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLicenseNo returns the old "license_no" field's value of the PracticeRegistration entity.
+// If the PracticeRegistration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PracticeRegistrationMutation) OldLicenseNo(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLicenseNo is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLicenseNo requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLicenseNo: %w", err)
+	}
+	return oldValue.LicenseNo, nil
+}
+
+// ResetLicenseNo resets all changes to the "license_no" field.
+func (m *PracticeRegistrationMutation) ResetLicenseNo() {
+	m.license_no = nil
+}
+
+// SetScope sets the "scope" field.
+func (m *PracticeRegistrationMutation) SetScope(s string) {
+	m.scope = &s
+}
+
+// Scope returns the value of the "scope" field in the mutation.
+func (m *PracticeRegistrationMutation) Scope() (r string, exists bool) {
+	v := m.scope
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldScope returns the old "scope" field's value of the PracticeRegistration entity.
+// If the PracticeRegistration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PracticeRegistrationMutation) OldScope(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldScope is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldScope requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldScope: %w", err)
+	}
+	return oldValue.Scope, nil
+}
+
+// ResetScope resets all changes to the "scope" field.
+func (m *PracticeRegistrationMutation) ResetScope() {
+	m.scope = nil
+}
+
+// SetPractisingSince sets the "practising_since" field.
+func (m *PracticeRegistrationMutation) SetPractisingSince(t time.Time) {
+	m.practising_since = &t
+}
+
+// PractisingSince returns the value of the "practising_since" field in the mutation.
+func (m *PracticeRegistrationMutation) PractisingSince() (r time.Time, exists bool) {
+	v := m.practising_since
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPractisingSince returns the old "practising_since" field's value of the PracticeRegistration entity.
+// If the PracticeRegistration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PracticeRegistrationMutation) OldPractisingSince(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPractisingSince is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPractisingSince requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPractisingSince: %w", err)
+	}
+	return oldValue.PractisingSince, nil
+}
+
+// ClearPractisingSince clears the value of the "practising_since" field.
+func (m *PracticeRegistrationMutation) ClearPractisingSince() {
+	m.practising_since = nil
+	m.clearedFields[practiceregistration.FieldPractisingSince] = struct{}{}
+}
+
+// PractisingSinceCleared returns if the "practising_since" field was cleared in this mutation.
+func (m *PracticeRegistrationMutation) PractisingSinceCleared() bool {
+	_, ok := m.clearedFields[practiceregistration.FieldPractisingSince]
+	return ok
+}
+
+// ResetPractisingSince resets all changes to the "practising_since" field.
+func (m *PracticeRegistrationMutation) ResetPractisingSince() {
+	m.practising_since = nil
+	delete(m.clearedFields, practiceregistration.FieldPractisingSince)
+}
+
+// SetLicenseExpiresOn sets the "license_expires_on" field.
+func (m *PracticeRegistrationMutation) SetLicenseExpiresOn(t time.Time) {
+	m.license_expires_on = &t
+}
+
+// LicenseExpiresOn returns the value of the "license_expires_on" field in the mutation.
+func (m *PracticeRegistrationMutation) LicenseExpiresOn() (r time.Time, exists bool) {
+	v := m.license_expires_on
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLicenseExpiresOn returns the old "license_expires_on" field's value of the PracticeRegistration entity.
+// If the PracticeRegistration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PracticeRegistrationMutation) OldLicenseExpiresOn(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLicenseExpiresOn is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLicenseExpiresOn requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLicenseExpiresOn: %w", err)
+	}
+	return oldValue.LicenseExpiresOn, nil
+}
+
+// ClearLicenseExpiresOn clears the value of the "license_expires_on" field.
+func (m *PracticeRegistrationMutation) ClearLicenseExpiresOn() {
+	m.license_expires_on = nil
+	m.clearedFields[practiceregistration.FieldLicenseExpiresOn] = struct{}{}
+}
+
+// LicenseExpiresOnCleared returns if the "license_expires_on" field was cleared in this mutation.
+func (m *PracticeRegistrationMutation) LicenseExpiresOnCleared() bool {
+	_, ok := m.clearedFields[practiceregistration.FieldLicenseExpiresOn]
+	return ok
+}
+
+// ResetLicenseExpiresOn resets all changes to the "license_expires_on" field.
+func (m *PracticeRegistrationMutation) ResetLicenseExpiresOn() {
+	m.license_expires_on = nil
+	delete(m.clearedFields, practiceregistration.FieldLicenseExpiresOn)
+}
+
+// SetOtherWorkplace sets the "other_workplace" field.
+func (m *PracticeRegistrationMutation) SetOtherWorkplace(s string) {
+	m.other_workplace = &s
+}
+
+// OtherWorkplace returns the value of the "other_workplace" field in the mutation.
+func (m *PracticeRegistrationMutation) OtherWorkplace() (r string, exists bool) {
+	v := m.other_workplace
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOtherWorkplace returns the old "other_workplace" field's value of the PracticeRegistration entity.
+// If the PracticeRegistration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PracticeRegistrationMutation) OldOtherWorkplace(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOtherWorkplace is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOtherWorkplace requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOtherWorkplace: %w", err)
+	}
+	return oldValue.OtherWorkplace, nil
+}
+
+// ClearOtherWorkplace clears the value of the "other_workplace" field.
+func (m *PracticeRegistrationMutation) ClearOtherWorkplace() {
+	m.other_workplace = nil
+	m.clearedFields[practiceregistration.FieldOtherWorkplace] = struct{}{}
+}
+
+// OtherWorkplaceCleared returns if the "other_workplace" field was cleared in this mutation.
+func (m *PracticeRegistrationMutation) OtherWorkplaceCleared() bool {
+	_, ok := m.clearedFields[practiceregistration.FieldOtherWorkplace]
+	return ok
+}
+
+// ResetOtherWorkplace resets all changes to the "other_workplace" field.
+func (m *PracticeRegistrationMutation) ResetOtherWorkplace() {
+	m.other_workplace = nil
+	delete(m.clearedFields, practiceregistration.FieldOtherWorkplace)
+}
+
+// SetHours sets the "hours" field.
+func (m *PracticeRegistrationMutation) SetHours(sh []schema.PracticeHours) {
+	m.hours = &sh
+	m.appendhours = nil
+}
+
+// Hours returns the value of the "hours" field in the mutation.
+func (m *PracticeRegistrationMutation) Hours() (r []schema.PracticeHours, exists bool) {
+	v := m.hours
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHours returns the old "hours" field's value of the PracticeRegistration entity.
+// If the PracticeRegistration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PracticeRegistrationMutation) OldHours(ctx context.Context) (v []schema.PracticeHours, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHours is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHours requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHours: %w", err)
+	}
+	return oldValue.Hours, nil
+}
+
+// AppendHours adds sh to the "hours" field.
+func (m *PracticeRegistrationMutation) AppendHours(sh []schema.PracticeHours) {
+	m.appendhours = append(m.appendhours, sh...)
+}
+
+// AppendedHours returns the list of values that were appended to the "hours" field in this mutation.
+func (m *PracticeRegistrationMutation) AppendedHours() ([]schema.PracticeHours, bool) {
+	if len(m.appendhours) == 0 {
+		return nil, false
+	}
+	return m.appendhours, true
+}
+
+// ResetHours resets all changes to the "hours" field.
+func (m *PracticeRegistrationMutation) ResetHours() {
+	m.hours = nil
+	m.appendhours = nil
+}
+
+// SetCompletedOn sets the "completed_on" field.
+func (m *PracticeRegistrationMutation) SetCompletedOn(t time.Time) {
+	m.completed_on = &t
+}
+
+// CompletedOn returns the value of the "completed_on" field in the mutation.
+func (m *PracticeRegistrationMutation) CompletedOn() (r time.Time, exists bool) {
+	v := m.completed_on
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCompletedOn returns the old "completed_on" field's value of the PracticeRegistration entity.
+// If the PracticeRegistration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PracticeRegistrationMutation) OldCompletedOn(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCompletedOn is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCompletedOn requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCompletedOn: %w", err)
+	}
+	return oldValue.CompletedOn, nil
+}
+
+// ClearCompletedOn clears the value of the "completed_on" field.
+func (m *PracticeRegistrationMutation) ClearCompletedOn() {
+	m.completed_on = nil
+	m.clearedFields[practiceregistration.FieldCompletedOn] = struct{}{}
+}
+
+// CompletedOnCleared returns if the "completed_on" field was cleared in this mutation.
+func (m *PracticeRegistrationMutation) CompletedOnCleared() bool {
+	_, ok := m.clearedFields[practiceregistration.FieldCompletedOn]
+	return ok
+}
+
+// ResetCompletedOn resets all changes to the "completed_on" field.
+func (m *PracticeRegistrationMutation) ResetCompletedOn() {
+	m.completed_on = nil
+	delete(m.clearedFields, practiceregistration.FieldCompletedOn)
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *PracticeRegistrationMutation) SetCreatedBy(i int64) {
+	m.creator = &i
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *PracticeRegistrationMutation) CreatedBy() (r int64, exists bool) {
+	v := m.creator
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the PracticeRegistration entity.
+// If the PracticeRegistration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PracticeRegistrationMutation) OldCreatedBy(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *PracticeRegistrationMutation) ResetCreatedBy() {
+	m.creator = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *PracticeRegistrationMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *PracticeRegistrationMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the PracticeRegistration entity.
+// If the PracticeRegistration object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PracticeRegistrationMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *PracticeRegistrationMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// ClearAccount clears the "account" edge to the Account entity.
+func (m *PracticeRegistrationMutation) ClearAccount() {
+	m.clearedaccount = true
+	m.clearedFields[practiceregistration.FieldAccountID] = struct{}{}
+}
+
+// AccountCleared reports if the "account" edge to the Account entity was cleared.
+func (m *PracticeRegistrationMutation) AccountCleared() bool {
+	return m.clearedaccount
+}
+
+// AccountIDs returns the "account" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// AccountID instead. It exists only for internal usage by the builders.
+func (m *PracticeRegistrationMutation) AccountIDs() (ids []int64) {
+	if id := m.account; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetAccount resets all changes to the "account" edge.
+func (m *PracticeRegistrationMutation) ResetAccount() {
+	m.account = nil
+	m.clearedaccount = false
+}
+
+// SetCreatorID sets the "creator" edge to the Account entity by id.
+func (m *PracticeRegistrationMutation) SetCreatorID(id int64) {
+	m.creator = &id
+}
+
+// ClearCreator clears the "creator" edge to the Account entity.
+func (m *PracticeRegistrationMutation) ClearCreator() {
+	m.clearedcreator = true
+	m.clearedFields[practiceregistration.FieldCreatedBy] = struct{}{}
+}
+
+// CreatorCleared reports if the "creator" edge to the Account entity was cleared.
+func (m *PracticeRegistrationMutation) CreatorCleared() bool {
+	return m.clearedcreator
+}
+
+// CreatorID returns the "creator" edge ID in the mutation.
+func (m *PracticeRegistrationMutation) CreatorID() (id int64, exists bool) {
+	if m.creator != nil {
+		return *m.creator, true
+	}
+	return
+}
+
+// CreatorIDs returns the "creator" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CreatorID instead. It exists only for internal usage by the builders.
+func (m *PracticeRegistrationMutation) CreatorIDs() (ids []int64) {
+	if id := m.creator; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCreator resets all changes to the "creator" edge.
+func (m *PracticeRegistrationMutation) ResetCreator() {
+	m.creator = nil
+	m.clearedcreator = false
+}
+
+// Where appends a list predicates to the PracticeRegistrationMutation builder.
+func (m *PracticeRegistrationMutation) Where(ps ...predicate.PracticeRegistration) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the PracticeRegistrationMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *PracticeRegistrationMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.PracticeRegistration, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *PracticeRegistrationMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *PracticeRegistrationMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (PracticeRegistration).
+func (m *PracticeRegistrationMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *PracticeRegistrationMutation) Fields() []string {
+	fields := make([]string, 0, 12)
+	if m.account != nil {
+		fields = append(fields, practiceregistration.FieldAccountID)
+	}
+	if m.version_no != nil {
+		fields = append(fields, practiceregistration.FieldVersionNo)
+	}
+	if m.employment != nil {
+		fields = append(fields, practiceregistration.FieldEmployment)
+	}
+	if m.license_no != nil {
+		fields = append(fields, practiceregistration.FieldLicenseNo)
+	}
+	if m.scope != nil {
+		fields = append(fields, practiceregistration.FieldScope)
+	}
+	if m.practising_since != nil {
+		fields = append(fields, practiceregistration.FieldPractisingSince)
+	}
+	if m.license_expires_on != nil {
+		fields = append(fields, practiceregistration.FieldLicenseExpiresOn)
+	}
+	if m.other_workplace != nil {
+		fields = append(fields, practiceregistration.FieldOtherWorkplace)
+	}
+	if m.hours != nil {
+		fields = append(fields, practiceregistration.FieldHours)
+	}
+	if m.completed_on != nil {
+		fields = append(fields, practiceregistration.FieldCompletedOn)
+	}
+	if m.creator != nil {
+		fields = append(fields, practiceregistration.FieldCreatedBy)
+	}
+	if m.created_at != nil {
+		fields = append(fields, practiceregistration.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *PracticeRegistrationMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case practiceregistration.FieldAccountID:
+		return m.AccountID()
+	case practiceregistration.FieldVersionNo:
+		return m.VersionNo()
+	case practiceregistration.FieldEmployment:
+		return m.Employment()
+	case practiceregistration.FieldLicenseNo:
+		return m.LicenseNo()
+	case practiceregistration.FieldScope:
+		return m.Scope()
+	case practiceregistration.FieldPractisingSince:
+		return m.PractisingSince()
+	case practiceregistration.FieldLicenseExpiresOn:
+		return m.LicenseExpiresOn()
+	case practiceregistration.FieldOtherWorkplace:
+		return m.OtherWorkplace()
+	case practiceregistration.FieldHours:
+		return m.Hours()
+	case practiceregistration.FieldCompletedOn:
+		return m.CompletedOn()
+	case practiceregistration.FieldCreatedBy:
+		return m.CreatedBy()
+	case practiceregistration.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *PracticeRegistrationMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case practiceregistration.FieldAccountID:
+		return m.OldAccountID(ctx)
+	case practiceregistration.FieldVersionNo:
+		return m.OldVersionNo(ctx)
+	case practiceregistration.FieldEmployment:
+		return m.OldEmployment(ctx)
+	case practiceregistration.FieldLicenseNo:
+		return m.OldLicenseNo(ctx)
+	case practiceregistration.FieldScope:
+		return m.OldScope(ctx)
+	case practiceregistration.FieldPractisingSince:
+		return m.OldPractisingSince(ctx)
+	case practiceregistration.FieldLicenseExpiresOn:
+		return m.OldLicenseExpiresOn(ctx)
+	case practiceregistration.FieldOtherWorkplace:
+		return m.OldOtherWorkplace(ctx)
+	case practiceregistration.FieldHours:
+		return m.OldHours(ctx)
+	case practiceregistration.FieldCompletedOn:
+		return m.OldCompletedOn(ctx)
+	case practiceregistration.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case practiceregistration.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown PracticeRegistration field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *PracticeRegistrationMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case practiceregistration.FieldAccountID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAccountID(v)
+		return nil
+	case practiceregistration.FieldVersionNo:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVersionNo(v)
+		return nil
+	case practiceregistration.FieldEmployment:
+		v, ok := value.(practiceregistration.Employment)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEmployment(v)
+		return nil
+	case practiceregistration.FieldLicenseNo:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLicenseNo(v)
+		return nil
+	case practiceregistration.FieldScope:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetScope(v)
+		return nil
+	case practiceregistration.FieldPractisingSince:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPractisingSince(v)
+		return nil
+	case practiceregistration.FieldLicenseExpiresOn:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLicenseExpiresOn(v)
+		return nil
+	case practiceregistration.FieldOtherWorkplace:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOtherWorkplace(v)
+		return nil
+	case practiceregistration.FieldHours:
+		v, ok := value.([]schema.PracticeHours)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHours(v)
+		return nil
+	case practiceregistration.FieldCompletedOn:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCompletedOn(v)
+		return nil
+	case practiceregistration.FieldCreatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case practiceregistration.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown PracticeRegistration field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *PracticeRegistrationMutation) AddedFields() []string {
+	var fields []string
+	if m.addversion_no != nil {
+		fields = append(fields, practiceregistration.FieldVersionNo)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *PracticeRegistrationMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case practiceregistration.FieldVersionNo:
+		return m.AddedVersionNo()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *PracticeRegistrationMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case practiceregistration.FieldVersionNo:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddVersionNo(v)
+		return nil
+	}
+	return fmt.Errorf("unknown PracticeRegistration numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *PracticeRegistrationMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(practiceregistration.FieldPractisingSince) {
+		fields = append(fields, practiceregistration.FieldPractisingSince)
+	}
+	if m.FieldCleared(practiceregistration.FieldLicenseExpiresOn) {
+		fields = append(fields, practiceregistration.FieldLicenseExpiresOn)
+	}
+	if m.FieldCleared(practiceregistration.FieldOtherWorkplace) {
+		fields = append(fields, practiceregistration.FieldOtherWorkplace)
+	}
+	if m.FieldCleared(practiceregistration.FieldCompletedOn) {
+		fields = append(fields, practiceregistration.FieldCompletedOn)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *PracticeRegistrationMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *PracticeRegistrationMutation) ClearField(name string) error {
+	switch name {
+	case practiceregistration.FieldPractisingSince:
+		m.ClearPractisingSince()
+		return nil
+	case practiceregistration.FieldLicenseExpiresOn:
+		m.ClearLicenseExpiresOn()
+		return nil
+	case practiceregistration.FieldOtherWorkplace:
+		m.ClearOtherWorkplace()
+		return nil
+	case practiceregistration.FieldCompletedOn:
+		m.ClearCompletedOn()
+		return nil
+	}
+	return fmt.Errorf("unknown PracticeRegistration nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *PracticeRegistrationMutation) ResetField(name string) error {
+	switch name {
+	case practiceregistration.FieldAccountID:
+		m.ResetAccountID()
+		return nil
+	case practiceregistration.FieldVersionNo:
+		m.ResetVersionNo()
+		return nil
+	case practiceregistration.FieldEmployment:
+		m.ResetEmployment()
+		return nil
+	case practiceregistration.FieldLicenseNo:
+		m.ResetLicenseNo()
+		return nil
+	case practiceregistration.FieldScope:
+		m.ResetScope()
+		return nil
+	case practiceregistration.FieldPractisingSince:
+		m.ResetPractisingSince()
+		return nil
+	case practiceregistration.FieldLicenseExpiresOn:
+		m.ResetLicenseExpiresOn()
+		return nil
+	case practiceregistration.FieldOtherWorkplace:
+		m.ResetOtherWorkplace()
+		return nil
+	case practiceregistration.FieldHours:
+		m.ResetHours()
+		return nil
+	case practiceregistration.FieldCompletedOn:
+		m.ResetCompletedOn()
+		return nil
+	case practiceregistration.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case practiceregistration.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown PracticeRegistration field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *PracticeRegistrationMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.account != nil {
+		edges = append(edges, practiceregistration.EdgeAccount)
+	}
+	if m.creator != nil {
+		edges = append(edges, practiceregistration.EdgeCreator)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *PracticeRegistrationMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case practiceregistration.EdgeAccount:
+		if id := m.account; id != nil {
+			return []ent.Value{*id}
+		}
+	case practiceregistration.EdgeCreator:
+		if id := m.creator; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *PracticeRegistrationMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *PracticeRegistrationMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *PracticeRegistrationMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedaccount {
+		edges = append(edges, practiceregistration.EdgeAccount)
+	}
+	if m.clearedcreator {
+		edges = append(edges, practiceregistration.EdgeCreator)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *PracticeRegistrationMutation) EdgeCleared(name string) bool {
+	switch name {
+	case practiceregistration.EdgeAccount:
+		return m.clearedaccount
+	case practiceregistration.EdgeCreator:
+		return m.clearedcreator
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *PracticeRegistrationMutation) ClearEdge(name string) error {
+	switch name {
+	case practiceregistration.EdgeAccount:
+		m.ClearAccount()
+		return nil
+	case practiceregistration.EdgeCreator:
+		m.ClearCreator()
+		return nil
+	}
+	return fmt.Errorf("unknown PracticeRegistration unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *PracticeRegistrationMutation) ResetEdge(name string) error {
+	switch name {
+	case practiceregistration.EdgeAccount:
+		m.ResetAccount()
+		return nil
+	case practiceregistration.EdgeCreator:
+		m.ResetCreator()
+		return nil
+	}
+	return fmt.Errorf("unknown PracticeRegistration edge %s", name)
 }
 
 // ProposalMutation represents an operation that mutates the Proposal nodes in the graph.

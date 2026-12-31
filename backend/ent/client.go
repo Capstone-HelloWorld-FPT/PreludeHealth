@@ -46,6 +46,7 @@ import (
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/pendinglogentry"
 	"preludehealth/backend/ent/permissionnode"
+	"preludehealth/backend/ent/practiceregistration"
 	"preludehealth/backend/ent/proposal"
 	"preludehealth/backend/ent/refreshtoken"
 	"preludehealth/backend/ent/representative"
@@ -153,6 +154,8 @@ type Client struct {
 	PendingLogEntry *PendingLogEntryClient
 	// PermissionNode is the client for interacting with the PermissionNode builders.
 	PermissionNode *PermissionNodeClient
+	// PracticeRegistration is the client for interacting with the PracticeRegistration builders.
+	PracticeRegistration *PracticeRegistrationClient
 	// Proposal is the client for interacting with the Proposal builders.
 	Proposal *ProposalClient
 	// RefreshToken is the client for interacting with the RefreshToken builders.
@@ -243,6 +246,7 @@ func (c *Client) init() {
 	c.Patient = NewPatientClient(c.config)
 	c.PendingLogEntry = NewPendingLogEntryClient(c.config)
 	c.PermissionNode = NewPermissionNodeClient(c.config)
+	c.PracticeRegistration = NewPracticeRegistrationClient(c.config)
 	c.Proposal = NewProposalClient(c.config)
 	c.RefreshToken = NewRefreshTokenClient(c.config)
 	c.Representative = NewRepresentativeClient(c.config)
@@ -355,65 +359,66 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:                 ctx,
-		config:              cfg,
-		AccessLog:           NewAccessLogClient(cfg),
-		Account:             NewAccountClient(cfg),
-		AccountRole:         NewAccountRoleClient(cfg),
-		Alert:               NewAlertClient(cfg),
-		Assignment:          NewAssignmentClient(cfg),
-		CallTask:            NewCallTaskClient(cfg),
-		CapacityAssessment:  NewCapacityAssessmentClient(cfg),
-		ClientRequest:       NewClientRequestClient(cfg),
-		ClinicSetting:       NewClinicSettingClient(cfg),
-		ClinicalFinding:     NewClinicalFindingClient(cfg),
-		ClinicalRecord:      NewClinicalRecordClient(cfg),
-		Complaint:           NewComplaintClient(cfg),
-		DataBreach:          NewDataBreachClient(cfg),
-		DataRequest:         NewDataRequestClient(cfg),
-		Doctor:              NewDoctorClient(cfg),
-		DoctorChange:        NewDoctorChangeClient(cfg),
-		Document:            NewDocumentClient(cfg),
-		DocumentPage:        NewDocumentPageClient(cfg),
-		EpisodeClosure:      NewEpisodeClosureClient(cfg),
-		ExaminationView:     NewExaminationViewClient(cfg),
-		ExerciseLock:        NewExerciseLockClient(cfg),
-		ExerciseResult:      NewExerciseResultClient(cfg),
-		Guideline:           NewGuidelineClient(cfg),
-		GuidelineBlock:      NewGuidelineBlockClient(cfg),
-		GuidelineBlockEdit:  NewGuidelineBlockEditClient(cfg),
-		GuidelineChunk:      NewGuidelineChunkClient(cfg),
-		GuidelineFile:       NewGuidelineFileClient(cfg),
-		GuidelinePageClaim:  NewGuidelinePageClaimClient(cfg),
-		GuidelineRelation:   NewGuidelineRelationClient(cfg),
-		GuidelineRevision:   NewGuidelineRevisionClient(cfg),
-		HeadDelegation:      NewHeadDelegationClient(cfg),
-		Notification:        NewNotificationClient(cfg),
-		Patient:             NewPatientClient(cfg),
-		PendingLogEntry:     NewPendingLogEntryClient(cfg),
-		PermissionNode:      NewPermissionNodeClient(cfg),
-		Proposal:            NewProposalClient(cfg),
-		RefreshToken:        NewRefreshTokenClient(cfg),
-		Representative:      NewRepresentativeClient(cfg),
-		RoadmapCitation:     NewRoadmapCitationClient(cfg),
-		RoadmapItem:         NewRoadmapItemClient(cfg),
-		RoadmapVersion:      NewRoadmapVersionClient(cfg),
-		Role:                NewRoleClient(cfg),
-		RoleParent:          NewRoleParentClient(cfg),
-		Shift:               NewShiftClient(cfg),
-		SlotWaitlistEntry:   NewSlotWaitlistEntryClient(cfg),
-		StageAssessment:     NewStageAssessmentClient(cfg),
-		StudioAuthorization: NewStudioAuthorizationClient(cfg),
-		Technique:           NewTechniqueClient(cfg),
-		TherapistSkill:      NewTherapistSkillClient(cfg),
-		TherapyOrder:        NewTherapyOrderClient(cfg),
-		TherapySession:      NewTherapySessionClient(cfg),
-		TreatmentConsent:    NewTreatmentConsentClient(cfg),
-		TreatmentEpisode:    NewTreatmentEpisodeClient(cfg),
-		TreatmentGoals:      NewTreatmentGoalsClient(cfg),
-		Upload:              NewUploadClient(cfg),
-		VerificationCode:    NewVerificationCodeClient(cfg),
-		Visit:               NewVisitClient(cfg),
+		ctx:                  ctx,
+		config:               cfg,
+		AccessLog:            NewAccessLogClient(cfg),
+		Account:              NewAccountClient(cfg),
+		AccountRole:          NewAccountRoleClient(cfg),
+		Alert:                NewAlertClient(cfg),
+		Assignment:           NewAssignmentClient(cfg),
+		CallTask:             NewCallTaskClient(cfg),
+		CapacityAssessment:   NewCapacityAssessmentClient(cfg),
+		ClientRequest:        NewClientRequestClient(cfg),
+		ClinicSetting:        NewClinicSettingClient(cfg),
+		ClinicalFinding:      NewClinicalFindingClient(cfg),
+		ClinicalRecord:       NewClinicalRecordClient(cfg),
+		Complaint:            NewComplaintClient(cfg),
+		DataBreach:           NewDataBreachClient(cfg),
+		DataRequest:          NewDataRequestClient(cfg),
+		Doctor:               NewDoctorClient(cfg),
+		DoctorChange:         NewDoctorChangeClient(cfg),
+		Document:             NewDocumentClient(cfg),
+		DocumentPage:         NewDocumentPageClient(cfg),
+		EpisodeClosure:       NewEpisodeClosureClient(cfg),
+		ExaminationView:      NewExaminationViewClient(cfg),
+		ExerciseLock:         NewExerciseLockClient(cfg),
+		ExerciseResult:       NewExerciseResultClient(cfg),
+		Guideline:            NewGuidelineClient(cfg),
+		GuidelineBlock:       NewGuidelineBlockClient(cfg),
+		GuidelineBlockEdit:   NewGuidelineBlockEditClient(cfg),
+		GuidelineChunk:       NewGuidelineChunkClient(cfg),
+		GuidelineFile:        NewGuidelineFileClient(cfg),
+		GuidelinePageClaim:   NewGuidelinePageClaimClient(cfg),
+		GuidelineRelation:    NewGuidelineRelationClient(cfg),
+		GuidelineRevision:    NewGuidelineRevisionClient(cfg),
+		HeadDelegation:       NewHeadDelegationClient(cfg),
+		Notification:         NewNotificationClient(cfg),
+		Patient:              NewPatientClient(cfg),
+		PendingLogEntry:      NewPendingLogEntryClient(cfg),
+		PermissionNode:       NewPermissionNodeClient(cfg),
+		PracticeRegistration: NewPracticeRegistrationClient(cfg),
+		Proposal:             NewProposalClient(cfg),
+		RefreshToken:         NewRefreshTokenClient(cfg),
+		Representative:       NewRepresentativeClient(cfg),
+		RoadmapCitation:      NewRoadmapCitationClient(cfg),
+		RoadmapItem:          NewRoadmapItemClient(cfg),
+		RoadmapVersion:       NewRoadmapVersionClient(cfg),
+		Role:                 NewRoleClient(cfg),
+		RoleParent:           NewRoleParentClient(cfg),
+		Shift:                NewShiftClient(cfg),
+		SlotWaitlistEntry:    NewSlotWaitlistEntryClient(cfg),
+		StageAssessment:      NewStageAssessmentClient(cfg),
+		StudioAuthorization:  NewStudioAuthorizationClient(cfg),
+		Technique:            NewTechniqueClient(cfg),
+		TherapistSkill:       NewTherapistSkillClient(cfg),
+		TherapyOrder:         NewTherapyOrderClient(cfg),
+		TherapySession:       NewTherapySessionClient(cfg),
+		TreatmentConsent:     NewTreatmentConsentClient(cfg),
+		TreatmentEpisode:     NewTreatmentEpisodeClient(cfg),
+		TreatmentGoals:       NewTreatmentGoalsClient(cfg),
+		Upload:               NewUploadClient(cfg),
+		VerificationCode:     NewVerificationCodeClient(cfg),
+		Visit:                NewVisitClient(cfg),
 	}, nil
 }
 
@@ -431,65 +436,66 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:                 ctx,
-		config:              cfg,
-		AccessLog:           NewAccessLogClient(cfg),
-		Account:             NewAccountClient(cfg),
-		AccountRole:         NewAccountRoleClient(cfg),
-		Alert:               NewAlertClient(cfg),
-		Assignment:          NewAssignmentClient(cfg),
-		CallTask:            NewCallTaskClient(cfg),
-		CapacityAssessment:  NewCapacityAssessmentClient(cfg),
-		ClientRequest:       NewClientRequestClient(cfg),
-		ClinicSetting:       NewClinicSettingClient(cfg),
-		ClinicalFinding:     NewClinicalFindingClient(cfg),
-		ClinicalRecord:      NewClinicalRecordClient(cfg),
-		Complaint:           NewComplaintClient(cfg),
-		DataBreach:          NewDataBreachClient(cfg),
-		DataRequest:         NewDataRequestClient(cfg),
-		Doctor:              NewDoctorClient(cfg),
-		DoctorChange:        NewDoctorChangeClient(cfg),
-		Document:            NewDocumentClient(cfg),
-		DocumentPage:        NewDocumentPageClient(cfg),
-		EpisodeClosure:      NewEpisodeClosureClient(cfg),
-		ExaminationView:     NewExaminationViewClient(cfg),
-		ExerciseLock:        NewExerciseLockClient(cfg),
-		ExerciseResult:      NewExerciseResultClient(cfg),
-		Guideline:           NewGuidelineClient(cfg),
-		GuidelineBlock:      NewGuidelineBlockClient(cfg),
-		GuidelineBlockEdit:  NewGuidelineBlockEditClient(cfg),
-		GuidelineChunk:      NewGuidelineChunkClient(cfg),
-		GuidelineFile:       NewGuidelineFileClient(cfg),
-		GuidelinePageClaim:  NewGuidelinePageClaimClient(cfg),
-		GuidelineRelation:   NewGuidelineRelationClient(cfg),
-		GuidelineRevision:   NewGuidelineRevisionClient(cfg),
-		HeadDelegation:      NewHeadDelegationClient(cfg),
-		Notification:        NewNotificationClient(cfg),
-		Patient:             NewPatientClient(cfg),
-		PendingLogEntry:     NewPendingLogEntryClient(cfg),
-		PermissionNode:      NewPermissionNodeClient(cfg),
-		Proposal:            NewProposalClient(cfg),
-		RefreshToken:        NewRefreshTokenClient(cfg),
-		Representative:      NewRepresentativeClient(cfg),
-		RoadmapCitation:     NewRoadmapCitationClient(cfg),
-		RoadmapItem:         NewRoadmapItemClient(cfg),
-		RoadmapVersion:      NewRoadmapVersionClient(cfg),
-		Role:                NewRoleClient(cfg),
-		RoleParent:          NewRoleParentClient(cfg),
-		Shift:               NewShiftClient(cfg),
-		SlotWaitlistEntry:   NewSlotWaitlistEntryClient(cfg),
-		StageAssessment:     NewStageAssessmentClient(cfg),
-		StudioAuthorization: NewStudioAuthorizationClient(cfg),
-		Technique:           NewTechniqueClient(cfg),
-		TherapistSkill:      NewTherapistSkillClient(cfg),
-		TherapyOrder:        NewTherapyOrderClient(cfg),
-		TherapySession:      NewTherapySessionClient(cfg),
-		TreatmentConsent:    NewTreatmentConsentClient(cfg),
-		TreatmentEpisode:    NewTreatmentEpisodeClient(cfg),
-		TreatmentGoals:      NewTreatmentGoalsClient(cfg),
-		Upload:              NewUploadClient(cfg),
-		VerificationCode:    NewVerificationCodeClient(cfg),
-		Visit:               NewVisitClient(cfg),
+		ctx:                  ctx,
+		config:               cfg,
+		AccessLog:            NewAccessLogClient(cfg),
+		Account:              NewAccountClient(cfg),
+		AccountRole:          NewAccountRoleClient(cfg),
+		Alert:                NewAlertClient(cfg),
+		Assignment:           NewAssignmentClient(cfg),
+		CallTask:             NewCallTaskClient(cfg),
+		CapacityAssessment:   NewCapacityAssessmentClient(cfg),
+		ClientRequest:        NewClientRequestClient(cfg),
+		ClinicSetting:        NewClinicSettingClient(cfg),
+		ClinicalFinding:      NewClinicalFindingClient(cfg),
+		ClinicalRecord:       NewClinicalRecordClient(cfg),
+		Complaint:            NewComplaintClient(cfg),
+		DataBreach:           NewDataBreachClient(cfg),
+		DataRequest:          NewDataRequestClient(cfg),
+		Doctor:               NewDoctorClient(cfg),
+		DoctorChange:         NewDoctorChangeClient(cfg),
+		Document:             NewDocumentClient(cfg),
+		DocumentPage:         NewDocumentPageClient(cfg),
+		EpisodeClosure:       NewEpisodeClosureClient(cfg),
+		ExaminationView:      NewExaminationViewClient(cfg),
+		ExerciseLock:         NewExerciseLockClient(cfg),
+		ExerciseResult:       NewExerciseResultClient(cfg),
+		Guideline:            NewGuidelineClient(cfg),
+		GuidelineBlock:       NewGuidelineBlockClient(cfg),
+		GuidelineBlockEdit:   NewGuidelineBlockEditClient(cfg),
+		GuidelineChunk:       NewGuidelineChunkClient(cfg),
+		GuidelineFile:        NewGuidelineFileClient(cfg),
+		GuidelinePageClaim:   NewGuidelinePageClaimClient(cfg),
+		GuidelineRelation:    NewGuidelineRelationClient(cfg),
+		GuidelineRevision:    NewGuidelineRevisionClient(cfg),
+		HeadDelegation:       NewHeadDelegationClient(cfg),
+		Notification:         NewNotificationClient(cfg),
+		Patient:              NewPatientClient(cfg),
+		PendingLogEntry:      NewPendingLogEntryClient(cfg),
+		PermissionNode:       NewPermissionNodeClient(cfg),
+		PracticeRegistration: NewPracticeRegistrationClient(cfg),
+		Proposal:             NewProposalClient(cfg),
+		RefreshToken:         NewRefreshTokenClient(cfg),
+		Representative:       NewRepresentativeClient(cfg),
+		RoadmapCitation:      NewRoadmapCitationClient(cfg),
+		RoadmapItem:          NewRoadmapItemClient(cfg),
+		RoadmapVersion:       NewRoadmapVersionClient(cfg),
+		Role:                 NewRoleClient(cfg),
+		RoleParent:           NewRoleParentClient(cfg),
+		Shift:                NewShiftClient(cfg),
+		SlotWaitlistEntry:    NewSlotWaitlistEntryClient(cfg),
+		StageAssessment:      NewStageAssessmentClient(cfg),
+		StudioAuthorization:  NewStudioAuthorizationClient(cfg),
+		Technique:            NewTechniqueClient(cfg),
+		TherapistSkill:       NewTherapistSkillClient(cfg),
+		TherapyOrder:         NewTherapyOrderClient(cfg),
+		TherapySession:       NewTherapySessionClient(cfg),
+		TreatmentConsent:     NewTreatmentConsentClient(cfg),
+		TreatmentEpisode:     NewTreatmentEpisodeClient(cfg),
+		TreatmentGoals:       NewTreatmentGoalsClient(cfg),
+		Upload:               NewUploadClient(cfg),
+		VerificationCode:     NewVerificationCodeClient(cfg),
+		Visit:                NewVisitClient(cfg),
 	}, nil
 }
 
@@ -527,12 +533,12 @@ func (c *Client) Use(hooks ...Hook) {
 		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
 		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision,
 		c.HeadDelegation, c.Notification, c.Patient, c.PendingLogEntry,
-		c.PermissionNode, c.Proposal, c.RefreshToken, c.Representative,
-		c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role, c.RoleParent,
-		c.Shift, c.SlotWaitlistEntry, c.StageAssessment, c.StudioAuthorization,
-		c.Technique, c.TherapistSkill, c.TherapyOrder, c.TherapySession,
-		c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals, c.Upload,
-		c.VerificationCode, c.Visit,
+		c.PermissionNode, c.PracticeRegistration, c.Proposal, c.RefreshToken,
+		c.Representative, c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role,
+		c.RoleParent, c.Shift, c.SlotWaitlistEntry, c.StageAssessment,
+		c.StudioAuthorization, c.Technique, c.TherapistSkill, c.TherapyOrder,
+		c.TherapySession, c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals,
+		c.Upload, c.VerificationCode, c.Visit,
 	} {
 		n.Use(hooks...)
 	}
@@ -550,12 +556,12 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
 		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision,
 		c.HeadDelegation, c.Notification, c.Patient, c.PendingLogEntry,
-		c.PermissionNode, c.Proposal, c.RefreshToken, c.Representative,
-		c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role, c.RoleParent,
-		c.Shift, c.SlotWaitlistEntry, c.StageAssessment, c.StudioAuthorization,
-		c.Technique, c.TherapistSkill, c.TherapyOrder, c.TherapySession,
-		c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals, c.Upload,
-		c.VerificationCode, c.Visit,
+		c.PermissionNode, c.PracticeRegistration, c.Proposal, c.RefreshToken,
+		c.Representative, c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role,
+		c.RoleParent, c.Shift, c.SlotWaitlistEntry, c.StageAssessment,
+		c.StudioAuthorization, c.Technique, c.TherapistSkill, c.TherapyOrder,
+		c.TherapySession, c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals,
+		c.Upload, c.VerificationCode, c.Visit,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -634,6 +640,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.PendingLogEntry.mutate(ctx, m)
 	case *PermissionNodeMutation:
 		return c.PermissionNode.mutate(ctx, m)
+	case *PracticeRegistrationMutation:
+		return c.PracticeRegistration.mutate(ctx, m)
 	case *ProposalMutation:
 		return c.Proposal.mutate(ctx, m)
 	case *RefreshTokenMutation:
@@ -7066,6 +7074,171 @@ func (c *PermissionNodeClient) mutate(ctx context.Context, m *PermissionNodeMuta
 	}
 }
 
+// PracticeRegistrationClient is a client for the PracticeRegistration schema.
+type PracticeRegistrationClient struct {
+	config
+}
+
+// NewPracticeRegistrationClient returns a client for the PracticeRegistration from the given config.
+func NewPracticeRegistrationClient(c config) *PracticeRegistrationClient {
+	return &PracticeRegistrationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `practiceregistration.Hooks(f(g(h())))`.
+func (c *PracticeRegistrationClient) Use(hooks ...Hook) {
+	c.hooks.PracticeRegistration = append(c.hooks.PracticeRegistration, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `practiceregistration.Intercept(f(g(h())))`.
+func (c *PracticeRegistrationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.PracticeRegistration = append(c.inters.PracticeRegistration, interceptors...)
+}
+
+// Create returns a builder for creating a PracticeRegistration entity.
+func (c *PracticeRegistrationClient) Create() *PracticeRegistrationCreate {
+	mutation := newPracticeRegistrationMutation(c.config, OpCreate)
+	return &PracticeRegistrationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of PracticeRegistration entities.
+func (c *PracticeRegistrationClient) CreateBulk(builders ...*PracticeRegistrationCreate) *PracticeRegistrationCreateBulk {
+	return &PracticeRegistrationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *PracticeRegistrationClient) MapCreateBulk(slice any, setFunc func(*PracticeRegistrationCreate, int)) *PracticeRegistrationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &PracticeRegistrationCreateBulk{err: fmt.Errorf("calling to PracticeRegistrationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*PracticeRegistrationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &PracticeRegistrationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for PracticeRegistration.
+func (c *PracticeRegistrationClient) Update() *PracticeRegistrationUpdate {
+	mutation := newPracticeRegistrationMutation(c.config, OpUpdate)
+	return &PracticeRegistrationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *PracticeRegistrationClient) UpdateOne(_m *PracticeRegistration) *PracticeRegistrationUpdateOne {
+	mutation := newPracticeRegistrationMutation(c.config, OpUpdateOne, withPracticeRegistration(_m))
+	return &PracticeRegistrationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *PracticeRegistrationClient) UpdateOneID(id uuid.UUID) *PracticeRegistrationUpdateOne {
+	mutation := newPracticeRegistrationMutation(c.config, OpUpdateOne, withPracticeRegistrationID(id))
+	return &PracticeRegistrationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for PracticeRegistration.
+func (c *PracticeRegistrationClient) Delete() *PracticeRegistrationDelete {
+	mutation := newPracticeRegistrationMutation(c.config, OpDelete)
+	return &PracticeRegistrationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *PracticeRegistrationClient) DeleteOne(_m *PracticeRegistration) *PracticeRegistrationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *PracticeRegistrationClient) DeleteOneID(id uuid.UUID) *PracticeRegistrationDeleteOne {
+	builder := c.Delete().Where(practiceregistration.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &PracticeRegistrationDeleteOne{builder}
+}
+
+// Query returns a query builder for PracticeRegistration.
+func (c *PracticeRegistrationClient) Query() *PracticeRegistrationQuery {
+	return &PracticeRegistrationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypePracticeRegistration},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a PracticeRegistration entity by its id.
+func (c *PracticeRegistrationClient) Get(ctx context.Context, id uuid.UUID) (*PracticeRegistration, error) {
+	return c.Query().Where(practiceregistration.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *PracticeRegistrationClient) GetX(ctx context.Context, id uuid.UUID) *PracticeRegistration {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryAccount queries the account edge of a PracticeRegistration.
+func (c *PracticeRegistrationClient) QueryAccount(_m *PracticeRegistration) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(practiceregistration.Table, practiceregistration.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, practiceregistration.AccountTable, practiceregistration.AccountColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCreator queries the creator edge of a PracticeRegistration.
+func (c *PracticeRegistrationClient) QueryCreator(_m *PracticeRegistration) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(practiceregistration.Table, practiceregistration.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, practiceregistration.CreatorTable, practiceregistration.CreatorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *PracticeRegistrationClient) Hooks() []Hook {
+	return c.hooks.PracticeRegistration
+}
+
+// Interceptors returns the client interceptors.
+func (c *PracticeRegistrationClient) Interceptors() []Interceptor {
+	return c.inters.PracticeRegistration
+}
+
+func (c *PracticeRegistrationClient) mutate(ctx context.Context, m *PracticeRegistrationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&PracticeRegistrationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&PracticeRegistrationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&PracticeRegistrationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&PracticeRegistrationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown PracticeRegistration mutation op: %q", m.Op())
+	}
+}
+
 // ProposalClient is a client for the Proposal schema.
 type ProposalClient struct {
 	config
@@ -11330,11 +11503,11 @@ type (
 		ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
 		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
 		HeadDelegation, Notification, Patient, PendingLogEntry, PermissionNode,
-		Proposal, RefreshToken, Representative, RoadmapCitation, RoadmapItem,
-		RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry, StageAssessment,
-		StudioAuthorization, Technique, TherapistSkill, TherapyOrder, TherapySession,
-		TreatmentConsent, TreatmentEpisode, TreatmentGoals, Upload, VerificationCode,
-		Visit []ent.Hook
+		PracticeRegistration, Proposal, RefreshToken, Representative, RoadmapCitation,
+		RoadmapItem, RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry,
+		StageAssessment, StudioAuthorization, Technique, TherapistSkill, TherapyOrder,
+		TherapySession, TreatmentConsent, TreatmentEpisode, TreatmentGoals, Upload,
+		VerificationCode, Visit []ent.Hook
 	}
 	inters struct {
 		AccessLog, Account, AccountRole, Alert, Assignment, CallTask,
@@ -11344,11 +11517,11 @@ type (
 		ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
 		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
 		HeadDelegation, Notification, Patient, PendingLogEntry, PermissionNode,
-		Proposal, RefreshToken, Representative, RoadmapCitation, RoadmapItem,
-		RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry, StageAssessment,
-		StudioAuthorization, Technique, TherapistSkill, TherapyOrder, TherapySession,
-		TreatmentConsent, TreatmentEpisode, TreatmentGoals, Upload, VerificationCode,
-		Visit []ent.Interceptor
+		PracticeRegistration, Proposal, RefreshToken, Representative, RoadmapCitation,
+		RoadmapItem, RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry,
+		StageAssessment, StudioAuthorization, Technique, TherapistSkill, TherapyOrder,
+		TherapySession, TreatmentConsent, TreatmentEpisode, TreatmentGoals, Upload,
+		VerificationCode, Visit []ent.Interceptor
 	}
 )
 

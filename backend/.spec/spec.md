@@ -243,6 +243,13 @@ Trưởng khoa vẫn khám thì có thêm role bác sĩ. Quản trị không đ�
 
 Permission chưa đủ để được chọn làm bác sĩ chính hay KTV: `PUT /api/accounts/{account}/clinic-role` (`accounts.roles.manage`) đặt số người bệnh tối đa, ngày bắt đầu hành nghề phục hồi chức năng và hạn chứng chỉ của bác sĩ, và kỹ năng của KTV. Không bỏ được vai trò khi người đó còn đang điều trị cho ai (`still_treating`).
 
+Đăng ký hành nghề của bác sĩ và KTV (`staffing/practice_registration.go`, `accounts.roles.manage`):
+- `GET /api/accounts/{account}/practice-registration` trả mọi phiên bản, mới nhất trước. `PUT` lưu số giấy phép, phạm vi, loại (`permanent` cơ hữu, `collaborator` cộng tác), ngày bắt đầu hành nghề, hạn giấy phép, nơi làm khác và giờ hành nghề mỗi tuần. Khác bản mới nhất ở bất cứ điểm nào thì thành phiên bản mới, chưa hoàn tất; giống hệt thì không ghi gì. Người không phải bác sĩ hay KTV thì từ chối (`not_a_clinician`).
+- Giờ ở phòng khám không được trùng giờ nơi khác (`422`). Có nơi làm khác thì phải ghi cả giờ ở đó. Ca qua nửa đêm ghi thành hai khoảng.
+- `PUT .../completion` ghi ngày hoàn tất cho phiên bản mới nhất; gửi phiên bản cũ thì trả `registration_changed`.
+- Khi đã có đăng ký, ngày hành nghề và hạn giấy phép của bác sĩ lấy từ đó (ủy quyền ở mục 12 dùng hai ngày này); `clinic-role` không đổi được nữa.
+- Chưa chặn gì: người chưa hoàn tất đăng ký vẫn xếp ca và được phân công. Nhắc báo Sở Y tế và xuất danh sách cũng chưa có.
+
 ### 9.10 Bài tập (`exercises`)
 - 28 kỹ thuật của Quyết định 3553/QĐ-BYT có sẵn nhưng chưa dùng được. Người có `clinic.clinical_settings.manage` xem quy tắc rồi duyệt từng bài (`PUT /api/exercises/{id}/review`).
 - Mỗi quy tắc có `version` trong code, tăng mỗi khi quy tắc đổi. Duyệt bài gửi `rules_version` đã đọc (khác bản đang chạy hoặc không gửi thì `409 wrong_state`; bỏ dùng thì không cần) và lưu vào `approved_rules_version`. Hai số khác nhau (`needs_new_review`) thì điều Bị khóa hoặc Chưa tới lúc theo quy tắc mới áp dụng ngay, còn lại là `missing_data` chờ duyệt: không thêm được vào nháp, bài đang tập không bị khóa mà lộ trình được đánh dấu cần xem lại.

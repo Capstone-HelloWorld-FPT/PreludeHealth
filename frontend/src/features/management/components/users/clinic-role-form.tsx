@@ -10,6 +10,7 @@ import { managementQueries, setClinicRole } from "../../api/management"
 import type { ClinicRole } from "../../api/management"
 import { useManagementMutation } from "../../hooks/use-management-mutation"
 import { SheetSection } from "../shared/section"
+import { PracticeSection } from "./practice-registration"
 
 type Skill = keyof typeof skillLabels
 
@@ -18,12 +19,21 @@ export function ClinicRoleSection({ userId }: { userId: number }) {
   const { data } = useQuery(managementQueries.clinicRole(userId))
   if (!data) return null
   return (
-    <SheetSection
-      title="Làm việc tại phòng khám"
-      description="Những ai có thể được chọn làm bác sĩ hoặc kỹ thuật viên của người bệnh. Quyền thao tác vẫn dựa trên vai trò của họ."
-    >
-      <ClinicRoleForm key={JSON.stringify(data)} userId={userId} role={data} />
-    </SheetSection>
+    <>
+      <SheetSection
+        title="Làm việc tại phòng khám"
+        description="Những ai có thể được chọn làm bác sĩ hoặc kỹ thuật viên của người bệnh. Quyền thao tác vẫn dựa trên vai trò của họ."
+      >
+        <ClinicRoleForm
+          key={JSON.stringify(data)}
+          userId={userId}
+          role={data}
+        />
+      </SheetSection>
+      {(data.max_patients !== null || data.skills.length > 0) && (
+        <PracticeSection userId={userId} />
+      )}
+    </>
   )
 }
 
@@ -39,6 +49,11 @@ function ClinicRoleForm({
   const [since, setSince] = useState(role.practising_since ?? "")
   const [expires, setExpires] = useState(role.license_expires_on ?? "")
   const [chosen, setChosen] = useState<Array<Skill>>(role.skills)
+  // Their practising registration decides the licence, once there is one.
+  const registrations = useQuery({
+    ...managementQueries.practiceRegistrations(userId),
+    enabled: role.max_patients !== null || role.skills.length > 0,
+  }).data
   const queryClient = useQueryClient()
   const save = useManagementMutation({
     mutationFn: async (payload: ClinicRole) => {
@@ -83,7 +98,7 @@ function ClinicRoleForm({
           </label>
         )}
       </div>
-      {isDoctor && (
+      {isDoctor && !registrations?.length && (
         <div className="grid gap-3 text-muted-foreground sm:grid-cols-2">
           <label className="space-y-1">
             Hành nghề phục hồi chức năng từ
