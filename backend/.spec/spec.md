@@ -392,3 +392,9 @@ Giấy của người đại diện: `POST /api/representative-paper-files` và 
 - Bỏ 3 ngày phải tập liên tiếp: báo KTV. Dưới 50% trong 7 ngày: báo bác sĩ chính. Không báo người nhà.
 - `GET /api/me/home` trả `no_roadmap`, `active`, `paused` hoặc `closed`, kèm số 113.
 - Chưa làm: ô cam kết khi đánh dấu (BR-78-04), KTV nhận xét video, tập tại nhà sau khi đóng đợt, màn hình tải video. Cảnh báo bỏ tập tính cả những ngày lộ trình từng tạm dừng. Bản thật chưa ghi được mục đích `video` (BE-12).
+
+## 18. Nằm viện và người bệnh đã mất
+- Nhãn nằm viện hủy lịch, khóa bài, không đếm vắng, không nhắc; chỉ lần khám đủ điều kiện của bác sĩ chính gỡ được. Quá 30 ngày thì nhắc bác sĩ chính một lần để quyết định.
+- `PUT /api/patients/{id}/death-report` (bác sĩ chính hoặc lễ tân): dừng tin nhắn cho phía người bệnh, hủy lịch, báo bác sĩ chính.
+- Bác sĩ chính đóng đợt lý do `deceased`: khóa tài khoản, xóa phiên đăng nhập, kết thúc liên kết người nhà.
+- Báo nhầm (`DELETE` cùng đường dẫn, bác sĩ chính): gỡ tin, mở lại tài khoản. Lịch đã hủy phải đặt lại; đợt đã đóng thì mở đợt mới.

@@ -51,6 +51,26 @@ func (_u *PatientUpdate) ClearTrainingAddress() *PatientUpdate {
 	return _u
 }
 
+// SetReportedDeadAt sets the "reported_dead_at" field.
+func (_u *PatientUpdate) SetReportedDeadAt(v time.Time) *PatientUpdate {
+	_u.mutation.SetReportedDeadAt(v)
+	return _u
+}
+
+// SetNillableReportedDeadAt sets the "reported_dead_at" field if the given value is not nil.
+func (_u *PatientUpdate) SetNillableReportedDeadAt(v *time.Time) *PatientUpdate {
+	if v != nil {
+		_u.SetReportedDeadAt(*v)
+	}
+	return _u
+}
+
+// ClearReportedDeadAt clears the value of the "reported_dead_at" field.
+func (_u *PatientUpdate) ClearReportedDeadAt() *PatientUpdate {
+	_u.mutation.ClearReportedDeadAt()
+	return _u
+}
+
 // SetAccountID sets the "account_id" field.
 func (_u *PatientUpdate) SetAccountID(v int64) *PatientUpdate {
 	_u.mutation.SetAccountID(v)
@@ -500,6 +520,12 @@ func (_u *PatientUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.TrainingAddressCleared() {
 		_spec.ClearField(patient.FieldTrainingAddress, field.TypeString)
 	}
+	if value, ok := _u.mutation.ReportedDeadAt(); ok {
+		_spec.SetField(patient.FieldReportedDeadAt, field.TypeTime, value)
+	}
+	if _u.mutation.ReportedDeadAtCleared() {
+		_spec.ClearField(patient.FieldReportedDeadAt, field.TypeTime)
+	}
 	if value, ok := _u.mutation.FirstName(); ok {
 		_spec.SetField(patient.FieldFirstName, field.TypeString, value)
 	}
@@ -729,6 +755,26 @@ func (_u *PatientUpdateOne) SetNillableTrainingAddress(v *string) *PatientUpdate
 // ClearTrainingAddress clears the value of the "training_address" field.
 func (_u *PatientUpdateOne) ClearTrainingAddress() *PatientUpdateOne {
 	_u.mutation.ClearTrainingAddress()
+	return _u
+}
+
+// SetReportedDeadAt sets the "reported_dead_at" field.
+func (_u *PatientUpdateOne) SetReportedDeadAt(v time.Time) *PatientUpdateOne {
+	_u.mutation.SetReportedDeadAt(v)
+	return _u
+}
+
+// SetNillableReportedDeadAt sets the "reported_dead_at" field if the given value is not nil.
+func (_u *PatientUpdateOne) SetNillableReportedDeadAt(v *time.Time) *PatientUpdateOne {
+	if v != nil {
+		_u.SetReportedDeadAt(*v)
+	}
+	return _u
+}
+
+// ClearReportedDeadAt clears the value of the "reported_dead_at" field.
+func (_u *PatientUpdateOne) ClearReportedDeadAt() *PatientUpdateOne {
+	_u.mutation.ClearReportedDeadAt()
 	return _u
 }
 
@@ -1210,6 +1256,12 @@ func (_u *PatientUpdateOne) sqlSave(ctx context.Context) (_node *Patient, err er
 	}
 	if _u.mutation.TrainingAddressCleared() {
 		_spec.ClearField(patient.FieldTrainingAddress, field.TypeString)
+	}
+	if value, ok := _u.mutation.ReportedDeadAt(); ok {
+		_spec.SetField(patient.FieldReportedDeadAt, field.TypeTime, value)
+	}
+	if _u.mutation.ReportedDeadAtCleared() {
+		_spec.ClearField(patient.FieldReportedDeadAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.FirstName(); ok {
 		_spec.SetField(patient.FieldFirstName, field.TypeString, value)

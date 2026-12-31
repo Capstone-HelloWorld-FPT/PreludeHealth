@@ -89,7 +89,7 @@ func (f *Feature) beginHospitalStay(ctx context.Context, db *ent.Client, actor c
 	if err != nil {
 		return err
 	}
-	if err := db.TreatmentEpisode.UpdateOneID(cs.Episode.ID).SetHospitalizedAt(f.Now()).Exec(ctx); err != nil {
+	if err := db.TreatmentEpisode.UpdateOneID(cs.Episode.ID).SetHospitalizedAt(f.Now()).SetIsLongStayTold(false).Exec(ctx); err != nil {
 		return err
 	}
 	if err := f.Log(ctx, db, actor, cs, "episode.hospital_stay_started", "episode", cs.Episode.ID); err != nil {

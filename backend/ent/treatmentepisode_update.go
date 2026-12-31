@@ -148,6 +148,20 @@ func (_u *TreatmentEpisodeUpdate) ClearSkipRateToldOn() *TreatmentEpisodeUpdate 
 	return _u
 }
 
+// SetIsLongStayTold sets the "is_long_stay_told" field.
+func (_u *TreatmentEpisodeUpdate) SetIsLongStayTold(v bool) *TreatmentEpisodeUpdate {
+	_u.mutation.SetIsLongStayTold(v)
+	return _u
+}
+
+// SetNillableIsLongStayTold sets the "is_long_stay_told" field if the given value is not nil.
+func (_u *TreatmentEpisodeUpdate) SetNillableIsLongStayTold(v *bool) *TreatmentEpisodeUpdate {
+	if v != nil {
+		_u.SetIsLongStayTold(*v)
+	}
+	return _u
+}
+
 // SetClosedAt sets the "closed_at" field.
 func (_u *TreatmentEpisodeUpdate) SetClosedAt(v time.Time) *TreatmentEpisodeUpdate {
 	_u.mutation.SetClosedAt(v)
@@ -339,6 +353,9 @@ func (_u *TreatmentEpisodeUpdate) sqlSave(ctx context.Context) (_node int, err e
 	}
 	if _u.mutation.SkipRateToldOnCleared() {
 		_spec.ClearField(treatmentepisode.FieldSkipRateToldOn, field.TypeTime)
+	}
+	if value, ok := _u.mutation.IsLongStayTold(); ok {
+		_spec.SetField(treatmentepisode.FieldIsLongStayTold, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.ClosedAt(); ok {
 		_spec.SetField(treatmentepisode.FieldClosedAt, field.TypeTime, value)
@@ -601,6 +618,20 @@ func (_u *TreatmentEpisodeUpdateOne) ClearSkipRateToldOn() *TreatmentEpisodeUpda
 	return _u
 }
 
+// SetIsLongStayTold sets the "is_long_stay_told" field.
+func (_u *TreatmentEpisodeUpdateOne) SetIsLongStayTold(v bool) *TreatmentEpisodeUpdateOne {
+	_u.mutation.SetIsLongStayTold(v)
+	return _u
+}
+
+// SetNillableIsLongStayTold sets the "is_long_stay_told" field if the given value is not nil.
+func (_u *TreatmentEpisodeUpdateOne) SetNillableIsLongStayTold(v *bool) *TreatmentEpisodeUpdateOne {
+	if v != nil {
+		_u.SetIsLongStayTold(*v)
+	}
+	return _u
+}
+
 // SetClosedAt sets the "closed_at" field.
 func (_u *TreatmentEpisodeUpdateOne) SetClosedAt(v time.Time) *TreatmentEpisodeUpdateOne {
 	_u.mutation.SetClosedAt(v)
@@ -822,6 +853,9 @@ func (_u *TreatmentEpisodeUpdateOne) sqlSave(ctx context.Context) (_node *Treatm
 	}
 	if _u.mutation.SkipRateToldOnCleared() {
 		_spec.ClearField(treatmentepisode.FieldSkipRateToldOn, field.TypeTime)
+	}
+	if value, ok := _u.mutation.IsLongStayTold(); ok {
+		_spec.SetField(treatmentepisode.FieldIsLongStayTold, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.ClosedAt(); ok {
 		_spec.SetField(treatmentepisode.FieldClosedAt, field.TypeTime, value)

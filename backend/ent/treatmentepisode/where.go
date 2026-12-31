@@ -86,6 +86,11 @@ func SkipRateToldOn(v time.Time) predicate.TreatmentEpisode {
 	return predicate.TreatmentEpisode(sql.FieldEQ(FieldSkipRateToldOn, v))
 }
 
+// IsLongStayTold applies equality check predicate on the "is_long_stay_told" field. It's identical to IsLongStayToldEQ.
+func IsLongStayTold(v bool) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldEQ(FieldIsLongStayTold, v))
+}
+
 // ClosedAt applies equality check predicate on the "closed_at" field. It's identical to ClosedAtEQ.
 func ClosedAt(v time.Time) predicate.TreatmentEpisode {
 	return predicate.TreatmentEpisode(sql.FieldEQ(FieldClosedAt, v))
@@ -384,6 +389,16 @@ func SkipRateToldOnIsNil() predicate.TreatmentEpisode {
 // SkipRateToldOnNotNil applies the NotNil predicate on the "skip_rate_told_on" field.
 func SkipRateToldOnNotNil() predicate.TreatmentEpisode {
 	return predicate.TreatmentEpisode(sql.FieldNotNull(FieldSkipRateToldOn))
+}
+
+// IsLongStayToldEQ applies the EQ predicate on the "is_long_stay_told" field.
+func IsLongStayToldEQ(v bool) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldEQ(FieldIsLongStayTold, v))
+}
+
+// IsLongStayToldNEQ applies the NEQ predicate on the "is_long_stay_told" field.
+func IsLongStayToldNEQ(v bool) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldNEQ(FieldIsLongStayTold, v))
 }
 
 // ClosedAtEQ applies the EQ predicate on the "closed_at" field.

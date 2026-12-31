@@ -21,6 +21,8 @@ type Patient struct {
 	ID uuid.UUID `json:"id,omitempty"`
 	// TrainingAddress holds the value of the "training_address" field.
 	TrainingAddress *string `json:"training_address,omitempty"`
+	// ReportedDeadAt holds the value of the "reported_dead_at" field.
+	ReportedDeadAt *time.Time `json:"reported_dead_at,omitempty"`
 	// AccountID holds the value of the "account_id" field.
 	AccountID *int64 `json:"account_id,omitempty"`
 	// FirstName holds the value of the "first_name" field.
@@ -123,7 +125,7 @@ func (*Patient) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullInt64)
 		case patient.FieldTrainingAddress, patient.FieldFirstName, patient.FieldMiddleName, patient.FieldLastName, patient.FieldBiologicalSex, patient.FieldPhone, patient.FieldContactName, patient.FieldContactKind, patient.FieldCapacityFlagSource:
 			values[i] = new(sql.NullString)
-		case patient.FieldDateOfBirth, patient.FieldAppAgreedAt, patient.FieldCapacityFlaggedAt, patient.FieldCreatedAt:
+		case patient.FieldReportedDeadAt, patient.FieldDateOfBirth, patient.FieldAppAgreedAt, patient.FieldCapacityFlaggedAt, patient.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
 		case patient.FieldID:
 			values[i] = new(uuid.UUID)
@@ -154,6 +156,13 @@ func (_m *Patient) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.TrainingAddress = new(string)
 				*_m.TrainingAddress = value.String
+			}
+		case patient.FieldReportedDeadAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field reported_dead_at", values[i])
+			} else if value.Valid {
+				_m.ReportedDeadAt = new(time.Time)
+				*_m.ReportedDeadAt = value.Time
 			}
 		case patient.FieldAccountID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -315,6 +324,11 @@ func (_m *Patient) String() string {
 	if v := _m.TrainingAddress; v != nil {
 		builder.WriteString("training_address=")
 		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.ReportedDeadAt; v != nil {
+		builder.WriteString("reported_dead_at=")
+		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")
 	if v := _m.AccountID; v != nil {

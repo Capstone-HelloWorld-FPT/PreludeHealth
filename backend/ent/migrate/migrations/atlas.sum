@@ -1,4 +1,4 @@
-h1:YMeQHWuriYjpkFM0wqUUc3RPxjMGOdT5AxnJWSWKtLo=
+h1:9flOLMeLKAfPM83sax00yiiYaIUd6c7nHO9CjPOI57w=
 20261228095104_create_tables.sql h1:pBZWKATmoWpqKFLfaiM1xbs0DCtgyL2Z0Mt9WYlIL+I=
 20261228095206_protect_access_logs.sql h1:ICWA4ypO2PI2ImdmZ0tb3Xdz2ERytZNrTtczz1VAXGU=
 20261228104213_create_guidelines.sql h1:MH8g0UZIRMuTyixUb7AjjiSg1TvddjRylWd/flQRYnA=
@@ -34,3 +34,4 @@ h1:YMeQHWuriYjpkFM0wqUUc3RPxjMGOdT5AxnJWSWKtLo=
 20261231042411_session_record_versions.sql h1:rTBfz1M3j/82mAe+nqCOOdrcmZXOde150RLRilma6CM=
 20261231045438_caregiver_links.sql h1:a+yRrGDBKnJ1Uyt56GyFsohQr772atj+BrNeXG2tiC0=
 20261231052052_home_training.sql h1:1bOEpCsJbO6eYuVL5nSCh2TlnFJTOQqcSx3HlAvrV2Q=
+20261231062741_death_reports.sql h1:/pl5izBtbSQH5rpcUGVSYxRyeDT7gzL61JcKLuBXJuU=

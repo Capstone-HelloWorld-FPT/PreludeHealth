@@ -188,6 +188,18 @@ func (f DataRequestFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value,
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DataRequestMutation", m)
 }
 
+// The DeathReportFunc type is an adapter to allow the use of ordinary
+// function as DeathReport mutator.
+type DeathReportFunc func(context.Context, *ent.DeathReportMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f DeathReportFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.DeathReportMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DeathReportMutation", m)
+}
+
 // The DoctorFunc type is an adapter to allow the use of ordinary
 // function as Doctor mutator.
 type DoctorFunc func(context.Context, *ent.DoctorMutation) (ent.Value, error)

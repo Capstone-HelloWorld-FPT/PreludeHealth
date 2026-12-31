@@ -883,6 +883,51 @@ var (
 			},
 		},
 	}
+	// DeathReportsColumns holds the columns for the "death_reports" table.
+	DeathReportsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "informant", Type: field.TypeString, Size: 200},
+		{Name: "informed_at", Type: field.TypeTime},
+		{Name: "died_on", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "mistaken_at", Type: field.TypeTime, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "patient_id", Type: field.TypeUUID},
+		{Name: "reported_by", Type: field.TypeInt64},
+		{Name: "mistaken_by", Type: field.TypeInt64, Nullable: true},
+	}
+	// DeathReportsTable holds the schema information for the "death_reports" table.
+	DeathReportsTable = &schema.Table{
+		Name:       "death_reports",
+		Columns:    DeathReportsColumns,
+		PrimaryKey: []*schema.Column{DeathReportsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "death_reports_patients_patient",
+				Columns:    []*schema.Column{DeathReportsColumns[6]},
+				RefColumns: []*schema.Column{PatientsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "death_reports_accounts_reporter",
+				Columns:    []*schema.Column{DeathReportsColumns[7]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "death_reports_accounts_corrector",
+				Columns:    []*schema.Column{DeathReportsColumns[8]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "deathreport_patient_id",
+				Unique:  false,
+				Columns: []*schema.Column{DeathReportsColumns[6]},
+			},
+		},
+	}
 	// DoctorsColumns holds the columns for the "doctors" table.
 	DoctorsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -1840,6 +1885,7 @@ var (
 	PatientsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "training_address", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "reported_dead_at", Type: field.TypeTime, Nullable: true},
 		{Name: "first_name", Type: field.TypeString, Size: 100},
 		{Name: "middle_name", Type: field.TypeString, Nullable: true, Size: 100},
 		{Name: "last_name", Type: field.TypeString, Size: 100},
@@ -1864,19 +1910,19 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "patients_accounts_account",
-				Columns:    []*schema.Column{PatientsColumns[14]},
-				RefColumns: []*schema.Column{AccountsColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-			{
-				Symbol:     "patients_accounts_creator",
 				Columns:    []*schema.Column{PatientsColumns[15]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
-				Symbol:     "patients_accounts_capacity_flagger",
+				Symbol:     "patients_accounts_creator",
 				Columns:    []*schema.Column{PatientsColumns[16]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "patients_accounts_capacity_flagger",
+				Columns:    []*schema.Column{PatientsColumns[17]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -2915,6 +2961,7 @@ var (
 		{Name: "hospitalized_at", Type: field.TypeTime, Nullable: true},
 		{Name: "skip_streak_told_on", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
 		{Name: "skip_rate_told_on", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "is_long_stay_told", Type: field.TypeBool, Default: false},
 		{Name: "closed_at", Type: field.TypeTime, Nullable: true},
 		{Name: "patient_id", Type: field.TypeUUID},
 	}
@@ -2926,7 +2973,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "treatment_episodes_patients_patient",
-				Columns:    []*schema.Column{TreatmentEpisodesColumns[8]},
+				Columns:    []*schema.Column{TreatmentEpisodesColumns[9]},
 				RefColumns: []*schema.Column{PatientsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -2935,7 +2982,7 @@ var (
 			{
 				Name:    "treatmentepisode_patient_id",
 				Unique:  false,
-				Columns: []*schema.Column{TreatmentEpisodesColumns[8]},
+				Columns: []*schema.Column{TreatmentEpisodesColumns[9]},
 			},
 		},
 	}
@@ -3153,6 +3200,7 @@ var (
 		ComplaintsTable,
 		DataBreachesTable,
 		DataRequestsTable,
+		DeathReportsTable,
 		DoctorsTable,
 		DoctorChangesTable,
 		DocumentsTable,
@@ -3262,6 +3310,9 @@ func init() {
 		"data_requests_answered_rule": "(status = 'answered') = (answered_at IS NOT NULL)",
 		"data_requests_subject_rule":  "(subject = 'patient') = (patient_id IS NOT NULL)\n\t\t\tAND (subject = 'account') = (account_id IS NOT NULL)",
 	}
+	DeathReportsTable.ForeignKeys[0].RefTable = PatientsTable
+	DeathReportsTable.ForeignKeys[1].RefTable = AccountsTable
+	DeathReportsTable.ForeignKeys[2].RefTable = AccountsTable
 	DoctorsTable.ForeignKeys[0].RefTable = AccountsTable
 	DoctorChangesTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
 	DoctorChangesTable.ForeignKeys[1].RefTable = AccountsTable

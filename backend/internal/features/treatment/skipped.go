@@ -8,6 +8,7 @@ import (
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/exerciseresult"
+	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/treatmentepisode"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rest"
@@ -23,7 +24,8 @@ const (
 // WarnSkipped tells the staff, and never the relatives, about patients who stopped exercising at home.
 func (f *Feature) WarnSkipped(ctx context.Context) error {
 	episodes, err := f.DB.TreatmentEpisode.Query().
-		Where(treatmentepisode.StatusEQ(treatmentepisode.StatusAdmitted), treatmentepisode.HospitalizedAtIsNil()).
+		Where(treatmentepisode.StatusEQ(treatmentepisode.StatusAdmitted), treatmentepisode.HospitalizedAtIsNil(),
+			treatmentepisode.HasPatientWith(patient.ReportedDeadAtIsNil())).
 		WithPatient().All(ctx)
 	if err != nil {
 		return err

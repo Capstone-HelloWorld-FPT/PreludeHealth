@@ -40,6 +40,20 @@ func (_c *PatientCreate) SetNillableTrainingAddress(v *string) *PatientCreate {
 	return _c
 }
 
+// SetReportedDeadAt sets the "reported_dead_at" field.
+func (_c *PatientCreate) SetReportedDeadAt(v time.Time) *PatientCreate {
+	_c.mutation.SetReportedDeadAt(v)
+	return _c
+}
+
+// SetNillableReportedDeadAt sets the "reported_dead_at" field if the given value is not nil.
+func (_c *PatientCreate) SetNillableReportedDeadAt(v *time.Time) *PatientCreate {
+	if v != nil {
+		_c.SetReportedDeadAt(*v)
+	}
+	return _c
+}
+
 // SetAccountID sets the "account_id" field.
 func (_c *PatientCreate) SetAccountID(v int64) *PatientCreate {
 	_c.mutation.SetAccountID(v)
@@ -432,6 +446,10 @@ func (_c *PatientCreate) createSpec() (*Patient, *sqlgraph.CreateSpec) {
 		_spec.SetField(patient.FieldTrainingAddress, field.TypeString, value)
 		_node.TrainingAddress = &value
 	}
+	if value, ok := _c.mutation.ReportedDeadAt(); ok {
+		_spec.SetField(patient.FieldReportedDeadAt, field.TypeTime, value)
+		_node.ReportedDeadAt = &value
+	}
 	if value, ok := _c.mutation.FirstName(); ok {
 		_spec.SetField(patient.FieldFirstName, field.TypeString, value)
 		_node.FirstName = value
@@ -614,6 +632,24 @@ func (u *PatientUpsert) UpdateTrainingAddress() *PatientUpsert {
 // ClearTrainingAddress clears the value of the "training_address" field.
 func (u *PatientUpsert) ClearTrainingAddress() *PatientUpsert {
 	u.SetNull(patient.FieldTrainingAddress)
+	return u
+}
+
+// SetReportedDeadAt sets the "reported_dead_at" field.
+func (u *PatientUpsert) SetReportedDeadAt(v time.Time) *PatientUpsert {
+	u.Set(patient.FieldReportedDeadAt, v)
+	return u
+}
+
+// UpdateReportedDeadAt sets the "reported_dead_at" field to the value that was provided on create.
+func (u *PatientUpsert) UpdateReportedDeadAt() *PatientUpsert {
+	u.SetExcluded(patient.FieldReportedDeadAt)
+	return u
+}
+
+// ClearReportedDeadAt clears the value of the "reported_dead_at" field.
+func (u *PatientUpsert) ClearReportedDeadAt() *PatientUpsert {
+	u.SetNull(patient.FieldReportedDeadAt)
 	return u
 }
 
@@ -920,6 +956,27 @@ func (u *PatientUpsertOne) UpdateTrainingAddress() *PatientUpsertOne {
 func (u *PatientUpsertOne) ClearTrainingAddress() *PatientUpsertOne {
 	return u.Update(func(s *PatientUpsert) {
 		s.ClearTrainingAddress()
+	})
+}
+
+// SetReportedDeadAt sets the "reported_dead_at" field.
+func (u *PatientUpsertOne) SetReportedDeadAt(v time.Time) *PatientUpsertOne {
+	return u.Update(func(s *PatientUpsert) {
+		s.SetReportedDeadAt(v)
+	})
+}
+
+// UpdateReportedDeadAt sets the "reported_dead_at" field to the value that was provided on create.
+func (u *PatientUpsertOne) UpdateReportedDeadAt() *PatientUpsertOne {
+	return u.Update(func(s *PatientUpsert) {
+		s.UpdateReportedDeadAt()
+	})
+}
+
+// ClearReportedDeadAt clears the value of the "reported_dead_at" field.
+func (u *PatientUpsertOne) ClearReportedDeadAt() *PatientUpsertOne {
+	return u.Update(func(s *PatientUpsert) {
+		s.ClearReportedDeadAt()
 	})
 }
 
@@ -1432,6 +1489,27 @@ func (u *PatientUpsertBulk) UpdateTrainingAddress() *PatientUpsertBulk {
 func (u *PatientUpsertBulk) ClearTrainingAddress() *PatientUpsertBulk {
 	return u.Update(func(s *PatientUpsert) {
 		s.ClearTrainingAddress()
+	})
+}
+
+// SetReportedDeadAt sets the "reported_dead_at" field.
+func (u *PatientUpsertBulk) SetReportedDeadAt(v time.Time) *PatientUpsertBulk {
+	return u.Update(func(s *PatientUpsert) {
+		s.SetReportedDeadAt(v)
+	})
+}
+
+// UpdateReportedDeadAt sets the "reported_dead_at" field to the value that was provided on create.
+func (u *PatientUpsertBulk) UpdateReportedDeadAt() *PatientUpsertBulk {
+	return u.Update(func(s *PatientUpsert) {
+		s.UpdateReportedDeadAt()
+	})
+}
+
+// ClearReportedDeadAt clears the value of the "reported_dead_at" field.
+func (u *PatientUpsertBulk) ClearReportedDeadAt() *PatientUpsertBulk {
+	return u.Update(func(s *PatientUpsert) {
+		s.ClearReportedDeadAt()
 	})
 }
 

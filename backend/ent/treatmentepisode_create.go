@@ -109,6 +109,20 @@ func (_c *TreatmentEpisodeCreate) SetNillableSkipRateToldOn(v *time.Time) *Treat
 	return _c
 }
 
+// SetIsLongStayTold sets the "is_long_stay_told" field.
+func (_c *TreatmentEpisodeCreate) SetIsLongStayTold(v bool) *TreatmentEpisodeCreate {
+	_c.mutation.SetIsLongStayTold(v)
+	return _c
+}
+
+// SetNillableIsLongStayTold sets the "is_long_stay_told" field if the given value is not nil.
+func (_c *TreatmentEpisodeCreate) SetNillableIsLongStayTold(v *bool) *TreatmentEpisodeCreate {
+	if v != nil {
+		_c.SetIsLongStayTold(*v)
+	}
+	return _c
+}
+
 // SetClosedAt sets the "closed_at" field.
 func (_c *TreatmentEpisodeCreate) SetClosedAt(v time.Time) *TreatmentEpisodeCreate {
 	_c.mutation.SetClosedAt(v)
@@ -215,6 +229,10 @@ func (_c *TreatmentEpisodeCreate) defaults() {
 		v := treatmentepisode.DefaultAdmittedAt()
 		_c.mutation.SetAdmittedAt(v)
 	}
+	if _, ok := _c.mutation.IsLongStayTold(); !ok {
+		v := treatmentepisode.DefaultIsLongStayTold
+		_c.mutation.SetIsLongStayTold(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := treatmentepisode.DefaultID()
 		_c.mutation.SetID(v)
@@ -244,6 +262,9 @@ func (_c *TreatmentEpisodeCreate) check() error {
 	}
 	if _, ok := _c.mutation.AdmittedAt(); !ok {
 		return &ValidationError{Name: "admitted_at", err: errors.New(`ent: missing required field "TreatmentEpisode.admitted_at"`)}
+	}
+	if _, ok := _c.mutation.IsLongStayTold(); !ok {
+		return &ValidationError{Name: "is_long_stay_told", err: errors.New(`ent: missing required field "TreatmentEpisode.is_long_stay_told"`)}
 	}
 	if len(_c.mutation.PatientIDs()) == 0 {
 		return &ValidationError{Name: "patient", err: errors.New(`ent: missing required edge "TreatmentEpisode.patient"`)}
@@ -307,6 +328,10 @@ func (_c *TreatmentEpisodeCreate) createSpec() (*TreatmentEpisode, *sqlgraph.Cre
 	if value, ok := _c.mutation.SkipRateToldOn(); ok {
 		_spec.SetField(treatmentepisode.FieldSkipRateToldOn, field.TypeTime, value)
 		_node.SkipRateToldOn = &value
+	}
+	if value, ok := _c.mutation.IsLongStayTold(); ok {
+		_spec.SetField(treatmentepisode.FieldIsLongStayTold, field.TypeBool, value)
+		_node.IsLongStayTold = value
 	}
 	if value, ok := _c.mutation.ClosedAt(); ok {
 		_spec.SetField(treatmentepisode.FieldClosedAt, field.TypeTime, value)
@@ -515,6 +540,18 @@ func (u *TreatmentEpisodeUpsert) ClearSkipRateToldOn() *TreatmentEpisodeUpsert {
 	return u
 }
 
+// SetIsLongStayTold sets the "is_long_stay_told" field.
+func (u *TreatmentEpisodeUpsert) SetIsLongStayTold(v bool) *TreatmentEpisodeUpsert {
+	u.Set(treatmentepisode.FieldIsLongStayTold, v)
+	return u
+}
+
+// UpdateIsLongStayTold sets the "is_long_stay_told" field to the value that was provided on create.
+func (u *TreatmentEpisodeUpsert) UpdateIsLongStayTold() *TreatmentEpisodeUpsert {
+	u.SetExcluded(treatmentepisode.FieldIsLongStayTold)
+	return u
+}
+
 // SetClosedAt sets the "closed_at" field.
 func (u *TreatmentEpisodeUpsert) SetClosedAt(v time.Time) *TreatmentEpisodeUpsert {
 	u.Set(treatmentepisode.FieldClosedAt, v)
@@ -697,6 +734,20 @@ func (u *TreatmentEpisodeUpsertOne) UpdateSkipRateToldOn() *TreatmentEpisodeUpse
 func (u *TreatmentEpisodeUpsertOne) ClearSkipRateToldOn() *TreatmentEpisodeUpsertOne {
 	return u.Update(func(s *TreatmentEpisodeUpsert) {
 		s.ClearSkipRateToldOn()
+	})
+}
+
+// SetIsLongStayTold sets the "is_long_stay_told" field.
+func (u *TreatmentEpisodeUpsertOne) SetIsLongStayTold(v bool) *TreatmentEpisodeUpsertOne {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.SetIsLongStayTold(v)
+	})
+}
+
+// UpdateIsLongStayTold sets the "is_long_stay_told" field to the value that was provided on create.
+func (u *TreatmentEpisodeUpsertOne) UpdateIsLongStayTold() *TreatmentEpisodeUpsertOne {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.UpdateIsLongStayTold()
 	})
 }
 
@@ -1052,6 +1103,20 @@ func (u *TreatmentEpisodeUpsertBulk) UpdateSkipRateToldOn() *TreatmentEpisodeUps
 func (u *TreatmentEpisodeUpsertBulk) ClearSkipRateToldOn() *TreatmentEpisodeUpsertBulk {
 	return u.Update(func(s *TreatmentEpisodeUpsert) {
 		s.ClearSkipRateToldOn()
+	})
+}
+
+// SetIsLongStayTold sets the "is_long_stay_told" field.
+func (u *TreatmentEpisodeUpsertBulk) SetIsLongStayTold(v bool) *TreatmentEpisodeUpsertBulk {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.SetIsLongStayTold(v)
+	})
+}
+
+// UpdateIsLongStayTold sets the "is_long_stay_told" field to the value that was provided on create.
+func (u *TreatmentEpisodeUpsertBulk) UpdateIsLongStayTold() *TreatmentEpisodeUpsertBulk {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.UpdateIsLongStayTold()
 	})
 }
 

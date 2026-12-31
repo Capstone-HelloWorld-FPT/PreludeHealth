@@ -51,6 +51,9 @@ type DataBreach func(*sql.Selector)
 // DataRequest is the predicate function for datarequest builders.
 type DataRequest func(*sql.Selector)
 
+// DeathReport is the predicate function for deathreport builders.
+type DeathReport func(*sql.Selector)
+
 // Doctor is the predicate function for doctor builders.
 type Doctor func(*sql.Selector)
 

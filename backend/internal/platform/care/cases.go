@@ -54,7 +54,8 @@ func (cs *Case) LockPatient(ctx context.Context, db *ent.Client) error {
 
 // RequireActive refuses while the episode is closed, or interrupted by a hospital stay.
 func (cs *Case) RequireActive() error {
-	if cs.Episode.Status == treatmentepisode.StatusAdmitted && cs.Episode.HospitalizedAt == nil {
+	isDead := cs.Patient != nil && cs.Patient.ReportedDeadAt != nil
+	if cs.Episode.Status == treatmentepisode.StatusAdmitted && cs.Episode.HospitalizedAt == nil && !isDead {
 		return nil
 	}
 	return rest.Refuse("wrong_state", "Đợt điều trị này hiện không hoạt động.")
@@ -127,6 +128,19 @@ func (c *Clinic) LogListView(ctx context.Context, acc *ent.Account, list string)
 	entry := audit.By(acc.ID, "record.viewed").With(map[string]any{"list": list})
 	entry.ActorRole, entry.OccurredAt = &role, c.Now()
 	return entry.Record(ctx, c.DB)
+}
+
+// MainDoctorEverID is who last was the main doctor, also after the treatment ended, or 0.
+func MainDoctorEverID(ctx context.Context, db *ent.Client, episodeID uuid.UUID) (int64, error) {
+	a, err := db.Assignment.Query().Where(assignment.EpisodeIDEQ(episodeID), assignment.DoctorIDNotNil()).
+		Order(ent.Desc(assignment.FieldStartedAt), ent.Desc(assignment.FieldID)).First(ctx)
+	if ent.IsNotFound(err) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	return *a.DoctorID, nil
 }
 
 // MainDoctorID is 0 while the episode has none.

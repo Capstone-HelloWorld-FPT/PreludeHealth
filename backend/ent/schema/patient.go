@@ -36,6 +36,8 @@ type Patient struct {
 func (Patient) Fields() []ent.Field {
 	return []ent.Field{
 		field.Text("training_address").Optional().Nillable(),
+		// Set once somebody brings news of the death; cleared when the news was wrong.
+		field.Time("reported_dead_at").Optional().Nillable(),
 		recordID(),
 		field.Int64("account_id").Optional().Nillable().Unique(),
 		field.String("first_name").MaxLen(100),
@@ -161,6 +163,7 @@ func (TreatmentEpisode) Fields() []ent.Field {
 		// The last day the staff were told that the patient stopped exercising.
 		field.Time("skip_streak_told_on").SchemaType(dateColumn).Optional().Nillable(),
 		field.Time("skip_rate_told_on").SchemaType(dateColumn).Optional().Nillable(),
+		field.Bool("is_long_stay_told").Default(false),
 		field.Time("closed_at").Optional().Nillable(),
 	}
 }

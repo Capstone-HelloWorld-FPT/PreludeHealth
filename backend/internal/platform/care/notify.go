@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"preludehealth/backend/ent"
+	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/internal/platform/rbac"
 	"preludehealth/backend/internal/platform/settings"
 )
@@ -51,6 +52,9 @@ func (c *Clinic) HolderIDs(ctx context.Context, db *ent.Client, anyOf ...rbac.Pe
 func (c *Clinic) TellPatientSide(
 	ctx context.Context, db *ent.Client, patient *ent.Patient, group Group, n Notice,
 ) (bool, error) {
+	if isDead, err := isReportedDead(ctx, db, patient); err != nil || isDead {
+		return isDead, err
+	}
 	if uses, err := c.Consents.UsesApp(ctx, db, patient.ID); err != nil || !uses {
 		return false, err
 	}
@@ -83,4 +87,9 @@ func (c *Clinic) RemindersDue(ctx context.Context, since time.Time) (int, error)
 		}
 	}
 	return due, nil
+}
+
+// isReportedDead reads it again: once somebody died, nothing is sent to their side, and nobody is asked to phone.
+func isReportedDead(ctx context.Context, db *ent.Client, person *ent.Patient) (bool, error) {
+	return db.Patient.Query().Where(patient.IDEQ(person.ID), patient.ReportedDeadAtNotNil()).Exist(ctx)
 }

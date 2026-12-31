@@ -274,6 +274,9 @@ func (f *Feature) end(ctx context.Context, db *ent.Client, actor care.Actor, cs 
 	}
 	switch c.Reason {
 	case episodeclosure.ReasonDeceased:
+		if err := f.lockTheDead(ctx, db, cs.Patient); err != nil {
+			return err
+		}
 		// Nobody phones a family about the end of the treatment of somebody who died.
 		return f.TellHolders(ctx, db, care.Notice{
 			Type: "episode.closed", Title: "Một người bệnh đã mất", Body: "Đợt điều trị đã đóng. Mở ứng dụng để xem.",

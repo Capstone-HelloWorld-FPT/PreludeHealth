@@ -33,6 +33,8 @@ type TreatmentEpisode struct {
 	SkipStreakToldOn *time.Time `json:"skip_streak_told_on,omitempty"`
 	// SkipRateToldOn holds the value of the "skip_rate_told_on" field.
 	SkipRateToldOn *time.Time `json:"skip_rate_told_on,omitempty"`
+	// IsLongStayTold holds the value of the "is_long_stay_told" field.
+	IsLongStayTold bool `json:"is_long_stay_told,omitempty"`
 	// ClosedAt holds the value of the "closed_at" field.
 	ClosedAt *time.Time `json:"closed_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -88,6 +90,8 @@ func (*TreatmentEpisode) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case treatmentepisode.FieldIsLongStayTold:
+			values[i] = new(sql.NullBool)
 		case treatmentepisode.FieldConditionCode, treatmentepisode.FieldStatus:
 			values[i] = new(sql.NullString)
 		case treatmentepisode.FieldAdmittedAt, treatmentepisode.FieldHospitalizedAt, treatmentepisode.FieldSkipStreakToldOn, treatmentepisode.FieldSkipRateToldOn, treatmentepisode.FieldClosedAt:
@@ -159,6 +163,12 @@ func (_m *TreatmentEpisode) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.SkipRateToldOn = new(time.Time)
 				*_m.SkipRateToldOn = value.Time
+			}
+		case treatmentepisode.FieldIsLongStayTold:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field is_long_stay_told", values[i])
+			} else if value.Valid {
+				_m.IsLongStayTold = value.Bool
 			}
 		case treatmentepisode.FieldClosedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -244,6 +254,9 @@ func (_m *TreatmentEpisode) String() string {
 		builder.WriteString("skip_rate_told_on=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
+	builder.WriteString(", ")
+	builder.WriteString("is_long_stay_told=")
+	builder.WriteString(fmt.Sprintf("%v", _m.IsLongStayTold))
 	builder.WriteString(", ")
 	if v := _m.ClosedAt; v != nil {
 		builder.WriteString("closed_at=")

@@ -30,6 +30,8 @@ const (
 	FieldSkipStreakToldOn = "skip_streak_told_on"
 	// FieldSkipRateToldOn holds the string denoting the skip_rate_told_on field in the database.
 	FieldSkipRateToldOn = "skip_rate_told_on"
+	// FieldIsLongStayTold holds the string denoting the is_long_stay_told field in the database.
+	FieldIsLongStayTold = "is_long_stay_told"
 	// FieldClosedAt holds the string denoting the closed_at field in the database.
 	FieldClosedAt = "closed_at"
 	// EdgePatient holds the string denoting the patient edge name in mutations.
@@ -73,6 +75,7 @@ var Columns = []string{
 	FieldHospitalizedAt,
 	FieldSkipStreakToldOn,
 	FieldSkipRateToldOn,
+	FieldIsLongStayTold,
 	FieldClosedAt,
 }
 
@@ -91,6 +94,8 @@ var (
 	ConditionCodeValidator func(string) error
 	// DefaultAdmittedAt holds the default value on creation for the "admitted_at" field.
 	DefaultAdmittedAt func() time.Time
+	// DefaultIsLongStayTold holds the default value on creation for the "is_long_stay_told" field.
+	DefaultIsLongStayTold bool
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -163,6 +168,11 @@ func BySkipStreakToldOn(opts ...sql.OrderTermOption) OrderOption {
 // BySkipRateToldOn orders the results by the skip_rate_told_on field.
 func BySkipRateToldOn(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSkipRateToldOn, opts...).ToFunc()
+}
+
+// ByIsLongStayTold orders the results by the is_long_stay_told field.
+func ByIsLongStayTold(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldIsLongStayTold, opts...).ToFunc()
 }
 
 // ByClosedAt orders the results by the closed_at field.
