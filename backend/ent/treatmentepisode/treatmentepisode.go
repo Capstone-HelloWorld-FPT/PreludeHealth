@@ -32,6 +32,8 @@ const (
 	FieldSkipRateToldOn = "skip_rate_told_on"
 	// FieldIsLongStayTold holds the string denoting the is_long_stay_told field in the database.
 	FieldIsLongStayTold = "is_long_stay_told"
+	// FieldContinuesEpisodeID holds the string denoting the continues_episode_id field in the database.
+	FieldContinuesEpisodeID = "continues_episode_id"
 	// FieldClosedAt holds the string denoting the closed_at field in the database.
 	FieldClosedAt = "closed_at"
 	// EdgePatient holds the string denoting the patient edge name in mutations.
@@ -76,6 +78,7 @@ var Columns = []string{
 	FieldSkipStreakToldOn,
 	FieldSkipRateToldOn,
 	FieldIsLongStayTold,
+	FieldContinuesEpisodeID,
 	FieldClosedAt,
 }
 
@@ -173,6 +176,11 @@ func BySkipRateToldOn(opts ...sql.OrderTermOption) OrderOption {
 // ByIsLongStayTold orders the results by the is_long_stay_told field.
 func ByIsLongStayTold(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldIsLongStayTold, opts...).ToFunc()
+}
+
+// ByContinuesEpisodeID orders the results by the continues_episode_id field.
+func ByContinuesEpisodeID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldContinuesEpisodeID, opts...).ToFunc()
 }
 
 // ByClosedAt orders the results by the closed_at field.

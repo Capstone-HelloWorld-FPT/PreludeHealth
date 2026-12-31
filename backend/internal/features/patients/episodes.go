@@ -10,11 +10,13 @@ import (
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/doctor"
+	"preludehealth/backend/ent/episodeclosure"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/treatmentepisode"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rbac"
 	"preludehealth/backend/internal/platform/rest"
+	"preludehealth/backend/internal/platform/settings"
 )
 
 func isMainDoctor(s *sql.Selector) {
@@ -60,8 +62,12 @@ func (f *Feature) openEpisode(ctx context.Context, acc *ent.Account, in *OpenEpi
 		if err := care.RequireRoom(ctx, db, in.Body.DoctorID); err != nil {
 			return uuid.Nil, err
 		}
+		continued, err := f.continuedEpisode(ctx, db, p.ID)
+		if err != nil {
+			return uuid.Nil, err
+		}
 		episode, err := db.TreatmentEpisode.Create().SetPatientID(p.ID).SetConditionCode(in.Body.ConditionCode).
-			SetAdmittedAt(f.Now()).Save(ctx)
+			SetNillableContinuesEpisodeID(continued).SetAdmittedAt(f.Now()).Save(ctx)
 		if err != nil {
 			return uuid.Nil, err
 		}
@@ -81,6 +87,32 @@ func (f *Feature) openEpisode(ctx context.Context, acc *ent.Account, in *OpenEpi
 		return nil, err
 	}
 	return f.show(ctx, p.ID)
+}
+
+// continuedEpisode is the treatment a new one goes on from: the last one, when the patient stopped or was lost within
+// the clinic's window.
+func (f *Feature) continuedEpisode(ctx context.Context, db *ent.Client, patientID uuid.UUID) (*uuid.UUID, error) {
+	days, isSet, err := settings.NumberIfSet(ctx, db, "continuation_days")
+	if err != nil || !isSet {
+		return nil, err
+	}
+	last, err := db.TreatmentEpisode.Query().
+		Where(treatmentepisode.PatientIDEQ(patientID), treatmentepisode.StatusEQ(treatmentepisode.StatusDischarged)).
+		Order(ent.Desc(treatmentepisode.FieldClosedAt)).First(ctx)
+	if ent.IsNotFound(err) || err == nil && (last.ClosedAt == nil || last.ClosedAt.Before(f.Now().AddDate(0, 0, -days))) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	stopped, err := db.EpisodeClosure.Query().Where(
+		episodeclosure.EpisodeIDEQ(last.ID), episodeclosure.StatusEQ(episodeclosure.StatusClosed),
+		episodeclosure.ReasonIn(episodeclosure.ReasonLostContact, episodeclosure.ReasonPatientStopped),
+	).Exist(ctx)
+	if err != nil || !stopped {
+		return nil, err
+	}
+	return &last.ID, nil
 }
 
 type DoctorDTO struct {

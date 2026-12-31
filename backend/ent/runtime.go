@@ -606,11 +606,11 @@ func init() {
 	// episodeclosure.DefaultIsCommitmentSigned holds the default value on creation for the is_commitment_signed field.
 	episodeclosure.DefaultIsCommitmentSigned = episodeclosureDescIsCommitmentSigned.Default.(bool)
 	// episodeclosureDescIsDueTold is the schema descriptor for is_due_told field.
-	episodeclosureDescIsDueTold := episodeclosureFields[7].Descriptor()
+	episodeclosureDescIsDueTold := episodeclosureFields[9].Descriptor()
 	// episodeclosure.DefaultIsDueTold holds the default value on creation for the is_due_told field.
 	episodeclosure.DefaultIsDueTold = episodeclosureDescIsDueTold.Default.(bool)
 	// episodeclosureDescCreatedAt is the schema descriptor for created_at field.
-	episodeclosureDescCreatedAt := episodeclosureFields[9].Descriptor()
+	episodeclosureDescCreatedAt := episodeclosureFields[11].Descriptor()
 	// episodeclosure.DefaultCreatedAt holds the default value on creation for the created_at field.
 	episodeclosure.DefaultCreatedAt = episodeclosureDescCreatedAt.Default.(func() time.Time)
 	// episodeclosureDescID is the schema descriptor for id field.

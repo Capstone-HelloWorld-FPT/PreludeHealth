@@ -10,11 +10,13 @@ import (
 	"preludehealth/backend/internal/features/databreaches"
 	"preludehealth/backend/internal/features/datarequests"
 	"preludehealth/backend/internal/features/delegations"
+	"preludehealth/backend/internal/features/exercisevideos"
 	"preludehealth/backend/internal/features/incidents"
 	"preludehealth/backend/internal/features/patients"
 	"preludehealth/backend/internal/features/staffing"
 	"preludehealth/backend/internal/features/treatment"
 	"preludehealth/backend/internal/platform/care"
+	"preludehealth/backend/internal/platform/storage"
 )
 
 // ScheduleReminders looks for work that nobody has done in time. Each reminder is stored with what it is about, so a
@@ -47,4 +49,12 @@ func ScheduleReminders(scheduler gocron.Scheduler, clinic *care.Clinic) error {
 		}
 	}
 	return nil
+}
+
+// ScheduleVideoCleanup deletes the videos of treatments that have ended. It needs the bucket, unlike the reminders.
+func ScheduleVideoCleanup(scheduler gocron.Scheduler, clinic *care.Clinic, bucket *storage.S3) error {
+	cleaner := &exercisevideos.Feature{Clinic: clinic, Bucket: bucket}
+	_, err := scheduler.NewJob(gocron.CronJob("0 * * * *", false), gocron.NewTask(cleaner.DeleteOfClosed),
+		gocron.WithName("exercise_videos.delete_of_closed"))
+	return err
 }

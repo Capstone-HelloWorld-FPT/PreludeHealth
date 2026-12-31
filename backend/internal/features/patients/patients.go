@@ -50,6 +50,7 @@ type EpisodeDTO struct {
 	ClosedAt   *time.Time `json:"closed_at"`
 	// Both stop the bookings.
 	HospitalizedAt *time.Time `json:"hospitalized_at" doc:"Set while a hospital stay interrupts the treatment"`
+	Continues      *uuid.UUID `json:"continues_episode_id" doc:"The treatment this one goes on from"`
 	IsClosing      bool       `json:"is_closing" doc:"Whether the treatment is about to end"`
 
 	Doctor *care.AccountRef `json:"doctor" doc:"The main doctor now"`
@@ -88,7 +89,7 @@ func toDTO(p *ent.Patient) PatientDTO {
 	}
 	for i, e := range p.Edges.Episodes {
 		dto.Episodes[i] = EpisodeDTO{ID: e.ID, Status: string(e.Status), AdmittedAt: e.AdmittedAt, ClosedAt: e.ClosedAt,
-			HospitalizedAt: e.HospitalizedAt, IsClosing: len(e.Edges.Closures) > 0}
+			HospitalizedAt: e.HospitalizedAt, Continues: e.ContinuesEpisodeID, IsClosing: len(e.Edges.Closures) > 0}
 		for _, a := range e.Edges.Assignments {
 			ref := care.ToAccountRef(a.Edges.Doctor)
 			dto.Episodes[i].Doctor = &ref

@@ -107,6 +107,10 @@ func main() {
 	}
 	scheduler.Start()
 
+	if err := api.ScheduleVideoCleanup(scheduler, clinic, api.PrivateBucket(cfg)); err != nil {
+		slog.Error("failed to schedule the video cleanup", "err", err)
+		os.Exit(1)
+	}
 	handler, _ := api.New(cfg, entClient, embedder, clinic)
 	srv := &http.Server{
 		Addr:              cfg.ListenAddr,

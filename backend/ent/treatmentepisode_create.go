@@ -123,6 +123,20 @@ func (_c *TreatmentEpisodeCreate) SetNillableIsLongStayTold(v *bool) *TreatmentE
 	return _c
 }
 
+// SetContinuesEpisodeID sets the "continues_episode_id" field.
+func (_c *TreatmentEpisodeCreate) SetContinuesEpisodeID(v uuid.UUID) *TreatmentEpisodeCreate {
+	_c.mutation.SetContinuesEpisodeID(v)
+	return _c
+}
+
+// SetNillableContinuesEpisodeID sets the "continues_episode_id" field if the given value is not nil.
+func (_c *TreatmentEpisodeCreate) SetNillableContinuesEpisodeID(v *uuid.UUID) *TreatmentEpisodeCreate {
+	if v != nil {
+		_c.SetContinuesEpisodeID(*v)
+	}
+	return _c
+}
+
 // SetClosedAt sets the "closed_at" field.
 func (_c *TreatmentEpisodeCreate) SetClosedAt(v time.Time) *TreatmentEpisodeCreate {
 	_c.mutation.SetClosedAt(v)
@@ -332,6 +346,10 @@ func (_c *TreatmentEpisodeCreate) createSpec() (*TreatmentEpisode, *sqlgraph.Cre
 	if value, ok := _c.mutation.IsLongStayTold(); ok {
 		_spec.SetField(treatmentepisode.FieldIsLongStayTold, field.TypeBool, value)
 		_node.IsLongStayTold = value
+	}
+	if value, ok := _c.mutation.ContinuesEpisodeID(); ok {
+		_spec.SetField(treatmentepisode.FieldContinuesEpisodeID, field.TypeUUID, value)
+		_node.ContinuesEpisodeID = &value
 	}
 	if value, ok := _c.mutation.ClosedAt(); ok {
 		_spec.SetField(treatmentepisode.FieldClosedAt, field.TypeTime, value)
@@ -552,6 +570,24 @@ func (u *TreatmentEpisodeUpsert) UpdateIsLongStayTold() *TreatmentEpisodeUpsert 
 	return u
 }
 
+// SetContinuesEpisodeID sets the "continues_episode_id" field.
+func (u *TreatmentEpisodeUpsert) SetContinuesEpisodeID(v uuid.UUID) *TreatmentEpisodeUpsert {
+	u.Set(treatmentepisode.FieldContinuesEpisodeID, v)
+	return u
+}
+
+// UpdateContinuesEpisodeID sets the "continues_episode_id" field to the value that was provided on create.
+func (u *TreatmentEpisodeUpsert) UpdateContinuesEpisodeID() *TreatmentEpisodeUpsert {
+	u.SetExcluded(treatmentepisode.FieldContinuesEpisodeID)
+	return u
+}
+
+// ClearContinuesEpisodeID clears the value of the "continues_episode_id" field.
+func (u *TreatmentEpisodeUpsert) ClearContinuesEpisodeID() *TreatmentEpisodeUpsert {
+	u.SetNull(treatmentepisode.FieldContinuesEpisodeID)
+	return u
+}
+
 // SetClosedAt sets the "closed_at" field.
 func (u *TreatmentEpisodeUpsert) SetClosedAt(v time.Time) *TreatmentEpisodeUpsert {
 	u.Set(treatmentepisode.FieldClosedAt, v)
@@ -748,6 +784,27 @@ func (u *TreatmentEpisodeUpsertOne) SetIsLongStayTold(v bool) *TreatmentEpisodeU
 func (u *TreatmentEpisodeUpsertOne) UpdateIsLongStayTold() *TreatmentEpisodeUpsertOne {
 	return u.Update(func(s *TreatmentEpisodeUpsert) {
 		s.UpdateIsLongStayTold()
+	})
+}
+
+// SetContinuesEpisodeID sets the "continues_episode_id" field.
+func (u *TreatmentEpisodeUpsertOne) SetContinuesEpisodeID(v uuid.UUID) *TreatmentEpisodeUpsertOne {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.SetContinuesEpisodeID(v)
+	})
+}
+
+// UpdateContinuesEpisodeID sets the "continues_episode_id" field to the value that was provided on create.
+func (u *TreatmentEpisodeUpsertOne) UpdateContinuesEpisodeID() *TreatmentEpisodeUpsertOne {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.UpdateContinuesEpisodeID()
+	})
+}
+
+// ClearContinuesEpisodeID clears the value of the "continues_episode_id" field.
+func (u *TreatmentEpisodeUpsertOne) ClearContinuesEpisodeID() *TreatmentEpisodeUpsertOne {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.ClearContinuesEpisodeID()
 	})
 }
 
@@ -1117,6 +1174,27 @@ func (u *TreatmentEpisodeUpsertBulk) SetIsLongStayTold(v bool) *TreatmentEpisode
 func (u *TreatmentEpisodeUpsertBulk) UpdateIsLongStayTold() *TreatmentEpisodeUpsertBulk {
 	return u.Update(func(s *TreatmentEpisodeUpsert) {
 		s.UpdateIsLongStayTold()
+	})
+}
+
+// SetContinuesEpisodeID sets the "continues_episode_id" field.
+func (u *TreatmentEpisodeUpsertBulk) SetContinuesEpisodeID(v uuid.UUID) *TreatmentEpisodeUpsertBulk {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.SetContinuesEpisodeID(v)
+	})
+}
+
+// UpdateContinuesEpisodeID sets the "continues_episode_id" field to the value that was provided on create.
+func (u *TreatmentEpisodeUpsertBulk) UpdateContinuesEpisodeID() *TreatmentEpisodeUpsertBulk {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.UpdateContinuesEpisodeID()
+	})
+}
+
+// ClearContinuesEpisodeID clears the value of the "continues_episode_id" field.
+func (u *TreatmentEpisodeUpsertBulk) ClearContinuesEpisodeID() *TreatmentEpisodeUpsertBulk {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.ClearContinuesEpisodeID()
 	})
 }
 

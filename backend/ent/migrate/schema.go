@@ -1149,6 +1149,8 @@ var (
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "approved", "closed", "withdrawn", "rejected"}, Default: "pending"},
 		{Name: "summary", Type: field.TypeString, Size: 2147483647},
 		{Name: "is_commitment_signed", Type: field.TypeBool, Default: false},
+		{Name: "checklist", Type: field.TypeJSON, Nullable: true},
+		{Name: "follow_up_on", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
 		{Name: "due_on", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
 		{Name: "is_due_told", Type: field.TypeBool, Default: false},
 		{Name: "created_at", Type: field.TypeTime},
@@ -1166,19 +1168,19 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "episode_closures_treatment_episodes_episode",
-				Columns:    []*schema.Column{EpisodeClosuresColumns[10]},
+				Columns:    []*schema.Column{EpisodeClosuresColumns[12]},
 				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "episode_closures_accounts_requester",
-				Columns:    []*schema.Column{EpisodeClosuresColumns[11]},
+				Columns:    []*schema.Column{EpisodeClosuresColumns[13]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "episode_closures_accounts_decider",
-				Columns:    []*schema.Column{EpisodeClosuresColumns[12]},
+				Columns:    []*schema.Column{EpisodeClosuresColumns[14]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -1187,7 +1189,7 @@ var (
 			{
 				Name:    "episode_closures_one_open",
 				Unique:  true,
-				Columns: []*schema.Column{EpisodeClosuresColumns[10]},
+				Columns: []*schema.Column{EpisodeClosuresColumns[12]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "(((status)::text = 'pending'::text) OR ((status)::text = 'approved'::text))",
 				},
@@ -3009,6 +3011,7 @@ var (
 		{Name: "skip_streak_told_on", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
 		{Name: "skip_rate_told_on", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
 		{Name: "is_long_stay_told", Type: field.TypeBool, Default: false},
+		{Name: "continues_episode_id", Type: field.TypeUUID, Nullable: true},
 		{Name: "closed_at", Type: field.TypeTime, Nullable: true},
 		{Name: "patient_id", Type: field.TypeUUID},
 	}
@@ -3020,7 +3023,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "treatment_episodes_patients_patient",
-				Columns:    []*schema.Column{TreatmentEpisodesColumns[9]},
+				Columns:    []*schema.Column{TreatmentEpisodesColumns[10]},
 				RefColumns: []*schema.Column{PatientsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -3029,7 +3032,7 @@ var (
 			{
 				Name:    "treatmentepisode_patient_id",
 				Unique:  false,
-				Columns: []*schema.Column{TreatmentEpisodesColumns[9]},
+				Columns: []*schema.Column{TreatmentEpisodesColumns[10]},
 			},
 		},
 	}

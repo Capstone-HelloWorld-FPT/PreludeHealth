@@ -27928,6 +27928,9 @@ type EpisodeClosureMutation struct {
 	status               *episodeclosure.Status
 	summary              *string
 	is_commitment_signed *bool
+	checklist            *[]map[string]string
+	appendchecklist      []map[string]string
+	follow_up_on         *time.Time
 	due_on               *time.Time
 	is_due_told          *bool
 	created_at           *time.Time
@@ -28227,6 +28230,120 @@ func (m *EpisodeClosureMutation) OldIsCommitmentSigned(ctx context.Context) (v b
 // ResetIsCommitmentSigned resets all changes to the "is_commitment_signed" field.
 func (m *EpisodeClosureMutation) ResetIsCommitmentSigned() {
 	m.is_commitment_signed = nil
+}
+
+// SetChecklist sets the "checklist" field.
+func (m *EpisodeClosureMutation) SetChecklist(value []map[string]string) {
+	m.checklist = &value
+	m.appendchecklist = nil
+}
+
+// Checklist returns the value of the "checklist" field in the mutation.
+func (m *EpisodeClosureMutation) Checklist() (r []map[string]string, exists bool) {
+	v := m.checklist
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChecklist returns the old "checklist" field's value of the EpisodeClosure entity.
+// If the EpisodeClosure object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EpisodeClosureMutation) OldChecklist(ctx context.Context) (v []map[string]string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChecklist is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChecklist requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChecklist: %w", err)
+	}
+	return oldValue.Checklist, nil
+}
+
+// AppendChecklist adds value to the "checklist" field.
+func (m *EpisodeClosureMutation) AppendChecklist(value []map[string]string) {
+	m.appendchecklist = append(m.appendchecklist, value...)
+}
+
+// AppendedChecklist returns the list of values that were appended to the "checklist" field in this mutation.
+func (m *EpisodeClosureMutation) AppendedChecklist() ([]map[string]string, bool) {
+	if len(m.appendchecklist) == 0 {
+		return nil, false
+	}
+	return m.appendchecklist, true
+}
+
+// ClearChecklist clears the value of the "checklist" field.
+func (m *EpisodeClosureMutation) ClearChecklist() {
+	m.checklist = nil
+	m.appendchecklist = nil
+	m.clearedFields[episodeclosure.FieldChecklist] = struct{}{}
+}
+
+// ChecklistCleared returns if the "checklist" field was cleared in this mutation.
+func (m *EpisodeClosureMutation) ChecklistCleared() bool {
+	_, ok := m.clearedFields[episodeclosure.FieldChecklist]
+	return ok
+}
+
+// ResetChecklist resets all changes to the "checklist" field.
+func (m *EpisodeClosureMutation) ResetChecklist() {
+	m.checklist = nil
+	m.appendchecklist = nil
+	delete(m.clearedFields, episodeclosure.FieldChecklist)
+}
+
+// SetFollowUpOn sets the "follow_up_on" field.
+func (m *EpisodeClosureMutation) SetFollowUpOn(t time.Time) {
+	m.follow_up_on = &t
+}
+
+// FollowUpOn returns the value of the "follow_up_on" field in the mutation.
+func (m *EpisodeClosureMutation) FollowUpOn() (r time.Time, exists bool) {
+	v := m.follow_up_on
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFollowUpOn returns the old "follow_up_on" field's value of the EpisodeClosure entity.
+// If the EpisodeClosure object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *EpisodeClosureMutation) OldFollowUpOn(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFollowUpOn is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFollowUpOn requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFollowUpOn: %w", err)
+	}
+	return oldValue.FollowUpOn, nil
+}
+
+// ClearFollowUpOn clears the value of the "follow_up_on" field.
+func (m *EpisodeClosureMutation) ClearFollowUpOn() {
+	m.follow_up_on = nil
+	m.clearedFields[episodeclosure.FieldFollowUpOn] = struct{}{}
+}
+
+// FollowUpOnCleared returns if the "follow_up_on" field was cleared in this mutation.
+func (m *EpisodeClosureMutation) FollowUpOnCleared() bool {
+	_, ok := m.clearedFields[episodeclosure.FieldFollowUpOn]
+	return ok
+}
+
+// ResetFollowUpOn resets all changes to the "follow_up_on" field.
+func (m *EpisodeClosureMutation) ResetFollowUpOn() {
+	m.follow_up_on = nil
+	delete(m.clearedFields, episodeclosure.FieldFollowUpOn)
 }
 
 // SetDueOn sets the "due_on" field.
@@ -28674,7 +28791,7 @@ func (m *EpisodeClosureMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *EpisodeClosureMutation) Fields() []string {
-	fields := make([]string, 0, 12)
+	fields := make([]string, 0, 14)
 	if m.episode != nil {
 		fields = append(fields, episodeclosure.FieldEpisodeID)
 	}
@@ -28689,6 +28806,12 @@ func (m *EpisodeClosureMutation) Fields() []string {
 	}
 	if m.is_commitment_signed != nil {
 		fields = append(fields, episodeclosure.FieldIsCommitmentSigned)
+	}
+	if m.checklist != nil {
+		fields = append(fields, episodeclosure.FieldChecklist)
+	}
+	if m.follow_up_on != nil {
+		fields = append(fields, episodeclosure.FieldFollowUpOn)
 	}
 	if m.due_on != nil {
 		fields = append(fields, episodeclosure.FieldDueOn)
@@ -28729,6 +28852,10 @@ func (m *EpisodeClosureMutation) Field(name string) (ent.Value, bool) {
 		return m.Summary()
 	case episodeclosure.FieldIsCommitmentSigned:
 		return m.IsCommitmentSigned()
+	case episodeclosure.FieldChecklist:
+		return m.Checklist()
+	case episodeclosure.FieldFollowUpOn:
+		return m.FollowUpOn()
 	case episodeclosure.FieldDueOn:
 		return m.DueOn()
 	case episodeclosure.FieldIsDueTold:
@@ -28762,6 +28889,10 @@ func (m *EpisodeClosureMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldSummary(ctx)
 	case episodeclosure.FieldIsCommitmentSigned:
 		return m.OldIsCommitmentSigned(ctx)
+	case episodeclosure.FieldChecklist:
+		return m.OldChecklist(ctx)
+	case episodeclosure.FieldFollowUpOn:
+		return m.OldFollowUpOn(ctx)
 	case episodeclosure.FieldDueOn:
 		return m.OldDueOn(ctx)
 	case episodeclosure.FieldIsDueTold:
@@ -28819,6 +28950,20 @@ func (m *EpisodeClosureMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetIsCommitmentSigned(v)
+		return nil
+	case episodeclosure.FieldChecklist:
+		v, ok := value.([]map[string]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChecklist(v)
+		return nil
+	case episodeclosure.FieldFollowUpOn:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFollowUpOn(v)
 		return nil
 	case episodeclosure.FieldDueOn:
 		v, ok := value.(time.Time)
@@ -28902,6 +29047,12 @@ func (m *EpisodeClosureMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *EpisodeClosureMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(episodeclosure.FieldChecklist) {
+		fields = append(fields, episodeclosure.FieldChecklist)
+	}
+	if m.FieldCleared(episodeclosure.FieldFollowUpOn) {
+		fields = append(fields, episodeclosure.FieldFollowUpOn)
+	}
 	if m.FieldCleared(episodeclosure.FieldDueOn) {
 		fields = append(fields, episodeclosure.FieldDueOn)
 	}
@@ -28928,6 +29079,12 @@ func (m *EpisodeClosureMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *EpisodeClosureMutation) ClearField(name string) error {
 	switch name {
+	case episodeclosure.FieldChecklist:
+		m.ClearChecklist()
+		return nil
+	case episodeclosure.FieldFollowUpOn:
+		m.ClearFollowUpOn()
+		return nil
 	case episodeclosure.FieldDueOn:
 		m.ClearDueOn()
 		return nil
@@ -28962,6 +29119,12 @@ func (m *EpisodeClosureMutation) ResetField(name string) error {
 		return nil
 	case episodeclosure.FieldIsCommitmentSigned:
 		m.ResetIsCommitmentSigned()
+		return nil
+	case episodeclosure.FieldChecklist:
+		m.ResetChecklist()
+		return nil
+	case episodeclosure.FieldFollowUpOn:
+		m.ResetFollowUpOn()
 		return nil
 	case episodeclosure.FieldDueOn:
 		m.ResetDueOn()
@@ -72431,29 +72594,30 @@ func (m *TreatmentConsentMutation) ResetEdge(name string) error {
 // TreatmentEpisodeMutation represents an operation that mutates the TreatmentEpisode nodes in the graph.
 type TreatmentEpisodeMutation struct {
 	config
-	op                  Op
-	typ                 string
-	id                  *uuid.UUID
-	condition_code      *string
-	status              *treatmentepisode.Status
-	admitted_at         *time.Time
-	hospitalized_at     *time.Time
-	skip_streak_told_on *time.Time
-	skip_rate_told_on   *time.Time
-	is_long_stay_told   *bool
-	closed_at           *time.Time
-	clearedFields       map[string]struct{}
-	patient             *uuid.UUID
-	clearedpatient      bool
-	assignments         map[uuid.UUID]struct{}
-	removedassignments  map[uuid.UUID]struct{}
-	clearedassignments  bool
-	closures            map[uuid.UUID]struct{}
-	removedclosures     map[uuid.UUID]struct{}
-	clearedclosures     bool
-	done                bool
-	oldValue            func(context.Context) (*TreatmentEpisode, error)
-	predicates          []predicate.TreatmentEpisode
+	op                   Op
+	typ                  string
+	id                   *uuid.UUID
+	condition_code       *string
+	status               *treatmentepisode.Status
+	admitted_at          *time.Time
+	hospitalized_at      *time.Time
+	skip_streak_told_on  *time.Time
+	skip_rate_told_on    *time.Time
+	is_long_stay_told    *bool
+	continues_episode_id *uuid.UUID
+	closed_at            *time.Time
+	clearedFields        map[string]struct{}
+	patient              *uuid.UUID
+	clearedpatient       bool
+	assignments          map[uuid.UUID]struct{}
+	removedassignments   map[uuid.UUID]struct{}
+	clearedassignments   bool
+	closures             map[uuid.UUID]struct{}
+	removedclosures      map[uuid.UUID]struct{}
+	clearedclosures      bool
+	done                 bool
+	oldValue             func(context.Context) (*TreatmentEpisode, error)
+	predicates           []predicate.TreatmentEpisode
 }
 
 var _ ent.Mutation = (*TreatmentEpisodeMutation)(nil)
@@ -72887,6 +73051,55 @@ func (m *TreatmentEpisodeMutation) ResetIsLongStayTold() {
 	m.is_long_stay_told = nil
 }
 
+// SetContinuesEpisodeID sets the "continues_episode_id" field.
+func (m *TreatmentEpisodeMutation) SetContinuesEpisodeID(u uuid.UUID) {
+	m.continues_episode_id = &u
+}
+
+// ContinuesEpisodeID returns the value of the "continues_episode_id" field in the mutation.
+func (m *TreatmentEpisodeMutation) ContinuesEpisodeID() (r uuid.UUID, exists bool) {
+	v := m.continues_episode_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldContinuesEpisodeID returns the old "continues_episode_id" field's value of the TreatmentEpisode entity.
+// If the TreatmentEpisode object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TreatmentEpisodeMutation) OldContinuesEpisodeID(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldContinuesEpisodeID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldContinuesEpisodeID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldContinuesEpisodeID: %w", err)
+	}
+	return oldValue.ContinuesEpisodeID, nil
+}
+
+// ClearContinuesEpisodeID clears the value of the "continues_episode_id" field.
+func (m *TreatmentEpisodeMutation) ClearContinuesEpisodeID() {
+	m.continues_episode_id = nil
+	m.clearedFields[treatmentepisode.FieldContinuesEpisodeID] = struct{}{}
+}
+
+// ContinuesEpisodeIDCleared returns if the "continues_episode_id" field was cleared in this mutation.
+func (m *TreatmentEpisodeMutation) ContinuesEpisodeIDCleared() bool {
+	_, ok := m.clearedFields[treatmentepisode.FieldContinuesEpisodeID]
+	return ok
+}
+
+// ResetContinuesEpisodeID resets all changes to the "continues_episode_id" field.
+func (m *TreatmentEpisodeMutation) ResetContinuesEpisodeID() {
+	m.continues_episode_id = nil
+	delete(m.clearedFields, treatmentepisode.FieldContinuesEpisodeID)
+}
+
 // SetClosedAt sets the "closed_at" field.
 func (m *TreatmentEpisodeMutation) SetClosedAt(t time.Time) {
 	m.closed_at = &t
@@ -73105,7 +73318,7 @@ func (m *TreatmentEpisodeMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *TreatmentEpisodeMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 10)
 	if m.patient != nil {
 		fields = append(fields, treatmentepisode.FieldPatientID)
 	}
@@ -73129,6 +73342,9 @@ func (m *TreatmentEpisodeMutation) Fields() []string {
 	}
 	if m.is_long_stay_told != nil {
 		fields = append(fields, treatmentepisode.FieldIsLongStayTold)
+	}
+	if m.continues_episode_id != nil {
+		fields = append(fields, treatmentepisode.FieldContinuesEpisodeID)
 	}
 	if m.closed_at != nil {
 		fields = append(fields, treatmentepisode.FieldClosedAt)
@@ -73157,6 +73373,8 @@ func (m *TreatmentEpisodeMutation) Field(name string) (ent.Value, bool) {
 		return m.SkipRateToldOn()
 	case treatmentepisode.FieldIsLongStayTold:
 		return m.IsLongStayTold()
+	case treatmentepisode.FieldContinuesEpisodeID:
+		return m.ContinuesEpisodeID()
 	case treatmentepisode.FieldClosedAt:
 		return m.ClosedAt()
 	}
@@ -73184,6 +73402,8 @@ func (m *TreatmentEpisodeMutation) OldField(ctx context.Context, name string) (e
 		return m.OldSkipRateToldOn(ctx)
 	case treatmentepisode.FieldIsLongStayTold:
 		return m.OldIsLongStayTold(ctx)
+	case treatmentepisode.FieldContinuesEpisodeID:
+		return m.OldContinuesEpisodeID(ctx)
 	case treatmentepisode.FieldClosedAt:
 		return m.OldClosedAt(ctx)
 	}
@@ -73251,6 +73471,13 @@ func (m *TreatmentEpisodeMutation) SetField(name string, value ent.Value) error 
 		}
 		m.SetIsLongStayTold(v)
 		return nil
+	case treatmentepisode.FieldContinuesEpisodeID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetContinuesEpisodeID(v)
+		return nil
 	case treatmentepisode.FieldClosedAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -73297,6 +73524,9 @@ func (m *TreatmentEpisodeMutation) ClearedFields() []string {
 	if m.FieldCleared(treatmentepisode.FieldSkipRateToldOn) {
 		fields = append(fields, treatmentepisode.FieldSkipRateToldOn)
 	}
+	if m.FieldCleared(treatmentepisode.FieldContinuesEpisodeID) {
+		fields = append(fields, treatmentepisode.FieldContinuesEpisodeID)
+	}
 	if m.FieldCleared(treatmentepisode.FieldClosedAt) {
 		fields = append(fields, treatmentepisode.FieldClosedAt)
 	}
@@ -73322,6 +73552,9 @@ func (m *TreatmentEpisodeMutation) ClearField(name string) error {
 		return nil
 	case treatmentepisode.FieldSkipRateToldOn:
 		m.ClearSkipRateToldOn()
+		return nil
+	case treatmentepisode.FieldContinuesEpisodeID:
+		m.ClearContinuesEpisodeID()
 		return nil
 	case treatmentepisode.FieldClosedAt:
 		m.ClearClosedAt()
@@ -73357,6 +73590,9 @@ func (m *TreatmentEpisodeMutation) ResetField(name string) error {
 		return nil
 	case treatmentepisode.FieldIsLongStayTold:
 		m.ResetIsLongStayTold()
+		return nil
+	case treatmentepisode.FieldContinuesEpisodeID:
+		m.ResetContinuesEpisodeID()
 		return nil
 	case treatmentepisode.FieldClosedAt:
 		m.ResetClosedAt()

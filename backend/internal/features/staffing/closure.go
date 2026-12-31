@@ -36,6 +36,9 @@ type ClosureInput struct {
 		Reason             string `json:"reason" enum:"completed,transferred,patient_stopped,lost_contact,doctor_stopped,out_of_scope,condition_changed,deceased"`
 		Summary            string `json:"summary" minLength:"1" pattern:"\\S" doc:"What was reached, why it ends, and where the patient goes next"`
 		IsCommitmentSigned bool   `json:"is_commitment_signed,omitempty" doc:"patient_stopped: they signed on paper that they stop against advice"`
+
+		Checklist  []ChecklistAnswer `json:"checklist,omitempty" maxItems:"6" doc:"completed: every item answered"`
+		FollowUpOn string            `json:"follow_up_on,omitempty" format:"date" doc:"When to examine the patient again after the end"`
 	}
 }
 
@@ -54,6 +57,9 @@ type ClosureDTO struct {
 	DecidedBy          *care.AccountRef `json:"decided_by"`
 	DecisionNote       *string          `json:"decision_note"`
 	ClosedAt           *time.Time       `json:"closed_at"`
+
+	Checklist  []map[string]string `json:"checklist"`
+	FollowUpOn *string             `json:"follow_up_on" format:"date"`
 }
 
 type closureBody struct {
@@ -69,6 +75,7 @@ func (f *Feature) toClosureDTO(c *ent.EpisodeClosure) ClosureDTO {
 	dto := ClosureDTO{
 		ID: c.ID, EpisodeID: c.EpisodeID, Patient: care.ToPatientRef(c.Edges.Episode.Edges.Patient), Reason: string(c.Reason),
 		Status: string(c.Status), Summary: c.Summary, IsCommitmentSigned: c.IsCommitmentSigned, DueOn: care.Day(c.DueOn),
+		Checklist: c.Checklist, FollowUpOn: care.Day(c.FollowUpOn),
 		IsDue: f.isDue(c), RequestedBy: care.ToAccountRef(c.Edges.Requester), RequestedAt: c.CreatedAt, DecisionNote: c.DecisionNote,
 	}
 	if c.Edges.Decider != nil {
@@ -112,6 +119,16 @@ func (f *Feature) closeEpisode(ctx context.Context, acc *ent.Account, in *Closur
 	}
 	reason, summary := episodeclosure.Reason(in.Body.Reason), strings.TrimSpace(in.Body.Summary)
 	isSigned := reason == episodeclosure.ReasonPatientStopped && in.Body.IsCommitmentSigned
+	var checklist []map[string]string
+	if reason == episodeclosure.ReasonCompleted {
+		if checklist, err = checkedList(in.Body.Checklist); err != nil {
+			return nil, err
+		}
+	}
+	followUp, err := followUpDay(in.Body.Reason, in.Body.FollowUpOn, f.Today())
+	if err != nil {
+		return nil, err
+	}
 	err = f.InTx(ctx, func(db *ent.Client) error {
 		if err := cs.Lock(ctx, db); err != nil {
 			return err
@@ -155,7 +172,10 @@ func (f *Feature) closeEpisode(ctx context.Context, acc *ent.Account, in *Closur
 			}
 		}
 		create := db.EpisodeClosure.Create().SetEpisodeID(cs.Episode.ID).SetReason(reason).SetSummary(summary).
-			SetIsCommitmentSigned(isSigned).SetRequestedBy(acc.ID).SetCreatedAt(f.Now())
+			SetIsCommitmentSigned(isSigned).SetRequestedBy(acc.ID).SetCreatedAt(f.Now()).SetNillableFollowUpOn(followUp)
+		if checklist != nil {
+			create.SetChecklist(checklist)
+		}
 		if !needsApproval(reason) || isSigned {
 			stored, err := create.Save(ctx)
 			if err != nil {
@@ -274,6 +294,11 @@ func (f *Feature) end(ctx context.Context, db *ent.Client, actor care.Actor, cs 
 	}
 	if err := f.Log(ctx, db, actor, cs, "episode.closed", "episode", cs.Episode.ID); err != nil {
 		return err
+	}
+	if c.FollowUpOn != nil {
+		if err := f.AskToCall(ctx, db, cs.Patient.ID, calltask.KindRebook, care.About{EpisodeID: cs.Episode.ID}); err != nil {
+			return err
+		}
 	}
 	switch c.Reason {
 	case episodeclosure.ReasonDeceased:

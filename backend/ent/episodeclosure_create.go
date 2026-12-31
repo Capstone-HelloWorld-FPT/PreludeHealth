@@ -72,6 +72,26 @@ func (_c *EpisodeClosureCreate) SetNillableIsCommitmentSigned(v *bool) *EpisodeC
 	return _c
 }
 
+// SetChecklist sets the "checklist" field.
+func (_c *EpisodeClosureCreate) SetChecklist(v []map[string]string) *EpisodeClosureCreate {
+	_c.mutation.SetChecklist(v)
+	return _c
+}
+
+// SetFollowUpOn sets the "follow_up_on" field.
+func (_c *EpisodeClosureCreate) SetFollowUpOn(v time.Time) *EpisodeClosureCreate {
+	_c.mutation.SetFollowUpOn(v)
+	return _c
+}
+
+// SetNillableFollowUpOn sets the "follow_up_on" field if the given value is not nil.
+func (_c *EpisodeClosureCreate) SetNillableFollowUpOn(v *time.Time) *EpisodeClosureCreate {
+	if v != nil {
+		_c.SetFollowUpOn(*v)
+	}
+	return _c
+}
+
 // SetDueOn sets the "due_on" field.
 func (_c *EpisodeClosureCreate) SetDueOn(v time.Time) *EpisodeClosureCreate {
 	_c.mutation.SetDueOn(v)
@@ -362,6 +382,14 @@ func (_c *EpisodeClosureCreate) createSpec() (*EpisodeClosure, *sqlgraph.CreateS
 		_spec.SetField(episodeclosure.FieldIsCommitmentSigned, field.TypeBool, value)
 		_node.IsCommitmentSigned = value
 	}
+	if value, ok := _c.mutation.Checklist(); ok {
+		_spec.SetField(episodeclosure.FieldChecklist, field.TypeJSON, value)
+		_node.Checklist = value
+	}
+	if value, ok := _c.mutation.FollowUpOn(); ok {
+		_spec.SetField(episodeclosure.FieldFollowUpOn, field.TypeTime, value)
+		_node.FollowUpOn = &value
+	}
 	if value, ok := _c.mutation.DueOn(); ok {
 		_spec.SetField(episodeclosure.FieldDueOn, field.TypeTime, value)
 		_node.DueOn = &value
@@ -542,6 +570,42 @@ func (u *EpisodeClosureUpsert) SetIsCommitmentSigned(v bool) *EpisodeClosureUpse
 // UpdateIsCommitmentSigned sets the "is_commitment_signed" field to the value that was provided on create.
 func (u *EpisodeClosureUpsert) UpdateIsCommitmentSigned() *EpisodeClosureUpsert {
 	u.SetExcluded(episodeclosure.FieldIsCommitmentSigned)
+	return u
+}
+
+// SetChecklist sets the "checklist" field.
+func (u *EpisodeClosureUpsert) SetChecklist(v []map[string]string) *EpisodeClosureUpsert {
+	u.Set(episodeclosure.FieldChecklist, v)
+	return u
+}
+
+// UpdateChecklist sets the "checklist" field to the value that was provided on create.
+func (u *EpisodeClosureUpsert) UpdateChecklist() *EpisodeClosureUpsert {
+	u.SetExcluded(episodeclosure.FieldChecklist)
+	return u
+}
+
+// ClearChecklist clears the value of the "checklist" field.
+func (u *EpisodeClosureUpsert) ClearChecklist() *EpisodeClosureUpsert {
+	u.SetNull(episodeclosure.FieldChecklist)
+	return u
+}
+
+// SetFollowUpOn sets the "follow_up_on" field.
+func (u *EpisodeClosureUpsert) SetFollowUpOn(v time.Time) *EpisodeClosureUpsert {
+	u.Set(episodeclosure.FieldFollowUpOn, v)
+	return u
+}
+
+// UpdateFollowUpOn sets the "follow_up_on" field to the value that was provided on create.
+func (u *EpisodeClosureUpsert) UpdateFollowUpOn() *EpisodeClosureUpsert {
+	u.SetExcluded(episodeclosure.FieldFollowUpOn)
+	return u
+}
+
+// ClearFollowUpOn clears the value of the "follow_up_on" field.
+func (u *EpisodeClosureUpsert) ClearFollowUpOn() *EpisodeClosureUpsert {
+	u.SetNull(episodeclosure.FieldFollowUpOn)
 	return u
 }
 
@@ -759,6 +823,48 @@ func (u *EpisodeClosureUpsertOne) SetIsCommitmentSigned(v bool) *EpisodeClosureU
 func (u *EpisodeClosureUpsertOne) UpdateIsCommitmentSigned() *EpisodeClosureUpsertOne {
 	return u.Update(func(s *EpisodeClosureUpsert) {
 		s.UpdateIsCommitmentSigned()
+	})
+}
+
+// SetChecklist sets the "checklist" field.
+func (u *EpisodeClosureUpsertOne) SetChecklist(v []map[string]string) *EpisodeClosureUpsertOne {
+	return u.Update(func(s *EpisodeClosureUpsert) {
+		s.SetChecklist(v)
+	})
+}
+
+// UpdateChecklist sets the "checklist" field to the value that was provided on create.
+func (u *EpisodeClosureUpsertOne) UpdateChecklist() *EpisodeClosureUpsertOne {
+	return u.Update(func(s *EpisodeClosureUpsert) {
+		s.UpdateChecklist()
+	})
+}
+
+// ClearChecklist clears the value of the "checklist" field.
+func (u *EpisodeClosureUpsertOne) ClearChecklist() *EpisodeClosureUpsertOne {
+	return u.Update(func(s *EpisodeClosureUpsert) {
+		s.ClearChecklist()
+	})
+}
+
+// SetFollowUpOn sets the "follow_up_on" field.
+func (u *EpisodeClosureUpsertOne) SetFollowUpOn(v time.Time) *EpisodeClosureUpsertOne {
+	return u.Update(func(s *EpisodeClosureUpsert) {
+		s.SetFollowUpOn(v)
+	})
+}
+
+// UpdateFollowUpOn sets the "follow_up_on" field to the value that was provided on create.
+func (u *EpisodeClosureUpsertOne) UpdateFollowUpOn() *EpisodeClosureUpsertOne {
+	return u.Update(func(s *EpisodeClosureUpsert) {
+		s.UpdateFollowUpOn()
+	})
+}
+
+// ClearFollowUpOn clears the value of the "follow_up_on" field.
+func (u *EpisodeClosureUpsertOne) ClearFollowUpOn() *EpisodeClosureUpsertOne {
+	return u.Update(func(s *EpisodeClosureUpsert) {
+		s.ClearFollowUpOn()
 	})
 }
 
@@ -1159,6 +1265,48 @@ func (u *EpisodeClosureUpsertBulk) SetIsCommitmentSigned(v bool) *EpisodeClosure
 func (u *EpisodeClosureUpsertBulk) UpdateIsCommitmentSigned() *EpisodeClosureUpsertBulk {
 	return u.Update(func(s *EpisodeClosureUpsert) {
 		s.UpdateIsCommitmentSigned()
+	})
+}
+
+// SetChecklist sets the "checklist" field.
+func (u *EpisodeClosureUpsertBulk) SetChecklist(v []map[string]string) *EpisodeClosureUpsertBulk {
+	return u.Update(func(s *EpisodeClosureUpsert) {
+		s.SetChecklist(v)
+	})
+}
+
+// UpdateChecklist sets the "checklist" field to the value that was provided on create.
+func (u *EpisodeClosureUpsertBulk) UpdateChecklist() *EpisodeClosureUpsertBulk {
+	return u.Update(func(s *EpisodeClosureUpsert) {
+		s.UpdateChecklist()
+	})
+}
+
+// ClearChecklist clears the value of the "checklist" field.
+func (u *EpisodeClosureUpsertBulk) ClearChecklist() *EpisodeClosureUpsertBulk {
+	return u.Update(func(s *EpisodeClosureUpsert) {
+		s.ClearChecklist()
+	})
+}
+
+// SetFollowUpOn sets the "follow_up_on" field.
+func (u *EpisodeClosureUpsertBulk) SetFollowUpOn(v time.Time) *EpisodeClosureUpsertBulk {
+	return u.Update(func(s *EpisodeClosureUpsert) {
+		s.SetFollowUpOn(v)
+	})
+}
+
+// UpdateFollowUpOn sets the "follow_up_on" field to the value that was provided on create.
+func (u *EpisodeClosureUpsertBulk) UpdateFollowUpOn() *EpisodeClosureUpsertBulk {
+	return u.Update(func(s *EpisodeClosureUpsert) {
+		s.UpdateFollowUpOn()
+	})
+}
+
+// ClearFollowUpOn clears the value of the "follow_up_on" field.
+func (u *EpisodeClosureUpsertBulk) ClearFollowUpOn() *EpisodeClosureUpsertBulk {
+	return u.Update(func(s *EpisodeClosureUpsert) {
+		s.ClearFollowUpOn()
 	})
 }
 

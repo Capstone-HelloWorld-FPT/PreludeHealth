@@ -45,6 +45,16 @@ import { examinationQueries } from "../api/examinations"
 
 type Episode = Patient["episodes"][number]
 
+/** What the doctor goes through before ending a treatment as completed. */
+const checklist = {
+  final_assessment: "Đánh giá cuối",
+  goals: "Từng mục tiêu đã đặt",
+  home_exercises: "Bài tập tại nhà",
+  caregiver: "Người chăm sóc",
+  fast_113: "Dấu hiệu đột quỵ (FAST) và gọi 113",
+  follow_up: "Lịch tái khám",
+}
+
 /** What happens after the doctor asks, for the reasons that don't end it at once. */
 const waits: Partial<Record<CloseReason, string>> = {
   patient_stopped:
@@ -202,6 +212,8 @@ function CloseDialog({
   const [reason, setReason] = useState<CloseReason>("completed")
   const [summary, setSummary] = useState("")
   const [isSigned, setIsSigned] = useState(false)
+  const [done, setDone] = useState<Record<string, boolean>>({})
+  const [missing, setMissing] = useState<Record<string, string>>({})
   const save = useChange<{ closure: ClosureData }>({
     success: "Đã lưu.",
     onDone: ({ closure }) =>
@@ -215,7 +227,7 @@ function CloseDialog({
 
   return (
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader className="pr-8">
           <DialogTitle className="text-lg">Đóng đợt điều trị</DialogTitle>
           <DialogDescription>
@@ -239,6 +251,16 @@ function CloseDialog({
                 reason,
                 summary: summary.trim(),
                 is_commitment_signed: reason === "patient_stopped" && isSigned,
+                checklist:
+                  reason === "completed"
+                    ? Object.keys(checklist).map((item) => ({
+                        item,
+                        is_done: !!done[item],
+                        missing_reason: done[item]
+                          ? undefined
+                          : (missing[item] ?? "").trim(),
+                      }))
+                    : undefined,
               },
             })
           }}
@@ -262,6 +284,37 @@ function CloseDialog({
               <Checkbox checked={isSigned} onCheckedChange={setIsSigned} />
               Đã ký cam kết tự ngừng trái chỉ định
             </label>
+          )}
+          {reason === "completed" && (
+            <fieldset className="space-y-2">
+              <legend className="mb-2 text-sm font-medium">
+                Danh mục kiểm
+              </legend>
+              {Object.entries(checklist).map(([item, label]) => (
+                <div key={item} className="space-y-1">
+                  <label className="flex cursor-pointer items-center gap-3 text-sm">
+                    <Checkbox
+                      checked={!!done[item]}
+                      onCheckedChange={(isDone) =>
+                        setDone((old) => ({ ...old, [item]: isDone }))
+                      }
+                    />
+                    {label}
+                  </label>
+                  {!done[item] && (
+                    <TextField
+                      label={`Vì sao chưa làm: ${label}`}
+                      required
+                      error="Hãy ghi lý do, hoặc đánh dấu đã làm."
+                      value={missing[item] ?? ""}
+                      onChange={(value) =>
+                        setMissing((old) => ({ ...old, [item]: value }))
+                      }
+                    />
+                  )}
+                </div>
+              ))}
+            </fieldset>
           )}
           <TextField
             label="Tổng kết"

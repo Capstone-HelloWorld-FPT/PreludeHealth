@@ -404,3 +404,11 @@ Giấy của người đại diện: `POST /api/representative-paper-files` và 
 - Bác sĩ chính chọn: liên lạc thêm (hạn mới), báo Trưởng khoa (`/api/episodes/{id}/absence-reviews`), hoặc đóng lý do `lost_contact` (chờ 21 ngày, có thông báo).
 - Người chưa tự quyết được, bị gắn cờ năng lực, hoặc đã được bác sĩ báo Trưởng khoa: Trưởng khoa đồng ý trước (`PUT /api/absence-reviews/{id}/head-decision`) mới chờ đóng.
 - Hệ thống không tự đóng. Người bệnh quay lại thì rút yêu cầu, đợt vẫn mở; vắng quá `reassess_after_absent_days` thì phải khám lại trước khi tập.
+
+## 20. Đóng đợt và đợt tiếp theo
+- Lý do `completed` bắt buộc trả lời đủ 6 mục của danh mục kiểm; mục thiếu phải ghi lý do.
+- `follow_up_on` đặt tái khám (không cho `lost_contact`, `deceased`, `out_of_scope`); lễ tân được giao gọi xếp lịch.
+- `GET /api/episodes/{id}/closure/form` xuất phiếu; chưa ký cam kết thì ghi "chưa ký".
+- Đợt mở trong `continuation_days` sau khi đóng vì mất liên lạc hoặc xin dừng ghi `continues_episode_id`.
+- Video bài tập của đợt đã đóng được xóa mỗi giờ. Hệ thống chưa lưu lịch sử hỏi đáp AI nên chưa có gì để xóa.
+- Chưa làm: ký cam kết bằng OTP, chuyển sang tập tại nhà sau khi đóng.

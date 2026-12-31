@@ -91,6 +91,11 @@ func IsLongStayTold(v bool) predicate.TreatmentEpisode {
 	return predicate.TreatmentEpisode(sql.FieldEQ(FieldIsLongStayTold, v))
 }
 
+// ContinuesEpisodeID applies equality check predicate on the "continues_episode_id" field. It's identical to ContinuesEpisodeIDEQ.
+func ContinuesEpisodeID(v uuid.UUID) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldEQ(FieldContinuesEpisodeID, v))
+}
+
 // ClosedAt applies equality check predicate on the "closed_at" field. It's identical to ClosedAtEQ.
 func ClosedAt(v time.Time) predicate.TreatmentEpisode {
 	return predicate.TreatmentEpisode(sql.FieldEQ(FieldClosedAt, v))
@@ -399,6 +404,56 @@ func IsLongStayToldEQ(v bool) predicate.TreatmentEpisode {
 // IsLongStayToldNEQ applies the NEQ predicate on the "is_long_stay_told" field.
 func IsLongStayToldNEQ(v bool) predicate.TreatmentEpisode {
 	return predicate.TreatmentEpisode(sql.FieldNEQ(FieldIsLongStayTold, v))
+}
+
+// ContinuesEpisodeIDEQ applies the EQ predicate on the "continues_episode_id" field.
+func ContinuesEpisodeIDEQ(v uuid.UUID) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldEQ(FieldContinuesEpisodeID, v))
+}
+
+// ContinuesEpisodeIDNEQ applies the NEQ predicate on the "continues_episode_id" field.
+func ContinuesEpisodeIDNEQ(v uuid.UUID) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldNEQ(FieldContinuesEpisodeID, v))
+}
+
+// ContinuesEpisodeIDIn applies the In predicate on the "continues_episode_id" field.
+func ContinuesEpisodeIDIn(vs ...uuid.UUID) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldIn(FieldContinuesEpisodeID, vs...))
+}
+
+// ContinuesEpisodeIDNotIn applies the NotIn predicate on the "continues_episode_id" field.
+func ContinuesEpisodeIDNotIn(vs ...uuid.UUID) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldNotIn(FieldContinuesEpisodeID, vs...))
+}
+
+// ContinuesEpisodeIDGT applies the GT predicate on the "continues_episode_id" field.
+func ContinuesEpisodeIDGT(v uuid.UUID) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldGT(FieldContinuesEpisodeID, v))
+}
+
+// ContinuesEpisodeIDGTE applies the GTE predicate on the "continues_episode_id" field.
+func ContinuesEpisodeIDGTE(v uuid.UUID) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldGTE(FieldContinuesEpisodeID, v))
+}
+
+// ContinuesEpisodeIDLT applies the LT predicate on the "continues_episode_id" field.
+func ContinuesEpisodeIDLT(v uuid.UUID) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldLT(FieldContinuesEpisodeID, v))
+}
+
+// ContinuesEpisodeIDLTE applies the LTE predicate on the "continues_episode_id" field.
+func ContinuesEpisodeIDLTE(v uuid.UUID) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldLTE(FieldContinuesEpisodeID, v))
+}
+
+// ContinuesEpisodeIDIsNil applies the IsNil predicate on the "continues_episode_id" field.
+func ContinuesEpisodeIDIsNil() predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldIsNull(FieldContinuesEpisodeID))
+}
+
+// ContinuesEpisodeIDNotNil applies the NotNil predicate on the "continues_episode_id" field.
+func ContinuesEpisodeIDNotNil() predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldNotNull(FieldContinuesEpisodeID))
 }
 
 // ClosedAtEQ applies the EQ predicate on the "closed_at" field.
