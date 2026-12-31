@@ -6,6 +6,7 @@ import (
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
+	"github.com/google/uuid"
 )
 
 // ExerciseResult is how one exercise went: in a therapy session, or once at home when it names no session.
@@ -23,6 +24,8 @@ func (ExerciseResult) Fields() []ent.Field {
 		field.Text("reason").Optional().Nillable(),
 		field.Time("done_on").SchemaType(dateColumn),
 		field.Int64("recorded_by"),
+		// When the patient did it at home; createdAt is when the server heard of it.
+		field.Time("done_at").Optional().Nillable(),
 		createdAt(),
 	}
 }
@@ -106,4 +109,46 @@ func (Upload) Fields() []ent.Field {
 func (Upload) Edges() []ent.Edge {
 	return []ent.Edge{edge.To("uploader", Account.Type).Field("uploaded_by").Unique().Required().
 		Annotations(entsql.OnDelete(entsql.NoAction))}
+}
+
+// TherapySessionRevision is what a session's record said before somebody corrected it. It is never changed.
+type TherapySessionRevision struct {
+	ent.Schema
+}
+
+// RecordedResult is one exercise as a replaced record had it.
+type RecordedResult struct {
+	ItemID uuid.UUID `json:"item_id"`
+	Result string    `json:"result"`
+	Reason *string   `json:"reason,omitempty"`
+}
+
+func (TherapySessionRevision) Fields() []ent.Field {
+	return []ent.Field{
+		recordID(),
+		field.UUID("therapy_session_id", uuidType),
+		field.Int("number").Positive(),
+		field.Int("systolic").Optional().Nillable(),
+		field.Int("diastolic").Optional().Nillable(),
+		field.Int("pulse").Optional().Nillable(),
+		field.Text("note").Optional().Nillable(),
+		field.JSON("results", []RecordedResult{}),
+		field.Int64("recorded_by"),
+		field.Time("recorded_at"),
+		field.Int64("replaced_by"),
+		field.Time("replaced_at"),
+		field.Text("replace_reason"),
+	}
+}
+
+func (TherapySessionRevision) Edges() []ent.Edge {
+	return []ent.Edge{
+		link("therapy_session", TherapySession.Type, "therapy_session_id"),
+		link("recorder", Account.Type, "recorded_by"),
+		link("replacer", Account.Type, "replaced_by"),
+	}
+}
+
+func (TherapySessionRevision) Indexes() []ent.Index {
+	return []ent.Index{index.Fields("therapy_session_id", "number").Unique()}
 }

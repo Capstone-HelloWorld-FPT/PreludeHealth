@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"preludehealth/backend/ent/absencereview"
 	"preludehealth/backend/ent/accesslog"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/accountrole"
@@ -10,9 +11,11 @@ import (
 	"preludehealth/backend/ent/alert"
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/availability"
+	"preludehealth/backend/ent/backfillentry"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/capacityassessment"
 	"preludehealth/backend/ent/caregiverinvitation"
+	"preludehealth/backend/ent/caregiverlink"
 	"preludehealth/backend/ent/clientrequest"
 	"preludehealth/backend/ent/clinicalfinding"
 	"preludehealth/backend/ent/clinicalrecord"
@@ -21,14 +24,17 @@ import (
 	"preludehealth/backend/ent/complaint"
 	"preludehealth/backend/ent/databreach"
 	"preludehealth/backend/ent/datarequest"
+	"preludehealth/backend/ent/deathreport"
 	"preludehealth/backend/ent/doctor"
 	"preludehealth/backend/ent/doctorchange"
 	"preludehealth/backend/ent/document"
 	"preludehealth/backend/ent/documentpage"
+	"preludehealth/backend/ent/downtimepack"
 	"preludehealth/backend/ent/episodeclosure"
 	"preludehealth/backend/ent/examinationview"
 	"preludehealth/backend/ent/exerciselock"
 	"preludehealth/backend/ent/exerciseresult"
+	"preludehealth/backend/ent/exercisevideo"
 	"preludehealth/backend/ent/guideline"
 	"preludehealth/backend/ent/guidelineblock"
 	"preludehealth/backend/ent/guidelineblockedit"
@@ -38,8 +44,10 @@ import (
 	"preludehealth/backend/ent/guidelinerelation"
 	"preludehealth/backend/ent/guidelinerevision"
 	"preludehealth/backend/ent/headdelegation"
+	"preludehealth/backend/ent/incidentreport"
 	"preludehealth/backend/ent/notification"
 	"preludehealth/backend/ent/openinghours"
+	"preludehealth/backend/ent/outage"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/pendinglogentry"
 	"preludehealth/backend/ent/permissionnode"
@@ -56,12 +64,14 @@ import (
 	"preludehealth/backend/ent/schema"
 	"preludehealth/backend/ent/shift"
 	"preludehealth/backend/ent/slotwaitlistentry"
+	"preludehealth/backend/ent/staffleave"
 	"preludehealth/backend/ent/stageassessment"
 	"preludehealth/backend/ent/studioauthorization"
 	"preludehealth/backend/ent/technique"
 	"preludehealth/backend/ent/termsversion"
 	"preludehealth/backend/ent/therapyorder"
 	"preludehealth/backend/ent/therapysession"
+	"preludehealth/backend/ent/therapysessionrevision"
 	"preludehealth/backend/ent/treatmentconsent"
 	"preludehealth/backend/ent/treatmentepisode"
 	"preludehealth/backend/ent/treatmentgoals"
@@ -77,6 +87,16 @@ import (
 // (default values, validators, hooks and policies) and stitches it
 // to their package variables.
 func init() {
+	absencereviewFields := schema.AbsenceReview{}.Fields()
+	_ = absencereviewFields
+	// absencereviewDescCreatedAt is the schema descriptor for created_at field.
+	absencereviewDescCreatedAt := absencereviewFields[10].Descriptor()
+	// absencereview.DefaultCreatedAt holds the default value on creation for the created_at field.
+	absencereview.DefaultCreatedAt = absencereviewDescCreatedAt.Default.(func() time.Time)
+	// absencereviewDescID is the schema descriptor for id field.
+	absencereviewDescID := absencereviewFields[0].Descriptor()
+	// absencereview.DefaultID holds the default value on creation for the id field.
+	absencereview.DefaultID = absencereviewDescID.Default.(func() uuid.UUID)
 	accesslogFields := schema.AccessLog{}.Fields()
 	_ = accesslogFields
 	// accesslogDescActorRole is the schema descriptor for actor_role field.
@@ -283,6 +303,24 @@ func init() {
 	availabilityDescID := availabilityFields[0].Descriptor()
 	// availability.DefaultID holds the default value on creation for the id field.
 	availability.DefaultID = availabilityDescID.Default.(func() uuid.UUID)
+	backfillentryFields := schema.BackfillEntry{}.Fields()
+	_ = backfillentryFields
+	// backfillentryDescSheetNumber is the schema descriptor for sheet_number field.
+	backfillentryDescSheetNumber := backfillentryFields[3].Descriptor()
+	// backfillentry.SheetNumberValidator is a validator for the "sheet_number" field. It is called by the builders before save.
+	backfillentry.SheetNumberValidator = backfillentryDescSheetNumber.Validators[0].(func(int) error)
+	// backfillentryDescIsConflict is the schema descriptor for is_conflict field.
+	backfillentryDescIsConflict := backfillentryFields[9].Descriptor()
+	// backfillentry.DefaultIsConflict holds the default value on creation for the is_conflict field.
+	backfillentry.DefaultIsConflict = backfillentryDescIsConflict.Default.(bool)
+	// backfillentryDescCreatedAt is the schema descriptor for created_at field.
+	backfillentryDescCreatedAt := backfillentryFields[13].Descriptor()
+	// backfillentry.DefaultCreatedAt holds the default value on creation for the created_at field.
+	backfillentry.DefaultCreatedAt = backfillentryDescCreatedAt.Default.(func() time.Time)
+	// backfillentryDescID is the schema descriptor for id field.
+	backfillentryDescID := backfillentryFields[0].Descriptor()
+	// backfillentry.DefaultID holds the default value on creation for the id field.
+	backfillentry.DefaultID = backfillentryDescID.Default.(func() uuid.UUID)
 	calltaskFields := schema.CallTask{}.Fields()
 	_ = calltaskFields
 	// calltaskDescCreatedAt is the schema descriptor for created_at field.
@@ -317,6 +355,20 @@ func init() {
 	caregiverinvitationDescID := caregiverinvitationFields[0].Descriptor()
 	// caregiverinvitation.DefaultID holds the default value on creation for the id field.
 	caregiverinvitation.DefaultID = caregiverinvitationDescID.Default.(func() uuid.UUID)
+	caregiverlinkFields := schema.CaregiverLink{}.Fields()
+	_ = caregiverlinkFields
+	// caregiverlinkDescCodeHash is the schema descriptor for code_hash field.
+	caregiverlinkDescCodeHash := caregiverlinkFields[3].Descriptor()
+	// caregiverlink.CodeHashValidator is a validator for the "code_hash" field. It is called by the builders before save.
+	caregiverlink.CodeHashValidator = caregiverlinkDescCodeHash.Validators[0].(func(string) error)
+	// caregiverlinkDescCreatedAt is the schema descriptor for created_at field.
+	caregiverlinkDescCreatedAt := caregiverlinkFields[13].Descriptor()
+	// caregiverlink.DefaultCreatedAt holds the default value on creation for the created_at field.
+	caregiverlink.DefaultCreatedAt = caregiverlinkDescCreatedAt.Default.(func() time.Time)
+	// caregiverlinkDescID is the schema descriptor for id field.
+	caregiverlinkDescID := caregiverlinkFields[0].Descriptor()
+	// caregiverlink.DefaultID holds the default value on creation for the id field.
+	caregiverlink.DefaultID = caregiverlinkDescID.Default.(func() uuid.UUID)
 	clientrequestFields := schema.ClientRequest{}.Fields()
 	_ = clientrequestFields
 	// clientrequestDescAction is the schema descriptor for action field.
@@ -517,6 +569,20 @@ func init() {
 	datarequestDescID := datarequestFields[0].Descriptor()
 	// datarequest.DefaultID holds the default value on creation for the id field.
 	datarequest.DefaultID = datarequestDescID.Default.(func() uuid.UUID)
+	deathreportFields := schema.DeathReport{}.Fields()
+	_ = deathreportFields
+	// deathreportDescInformant is the schema descriptor for informant field.
+	deathreportDescInformant := deathreportFields[2].Descriptor()
+	// deathreport.InformantValidator is a validator for the "informant" field. It is called by the builders before save.
+	deathreport.InformantValidator = deathreportDescInformant.Validators[0].(func(string) error)
+	// deathreportDescCreatedAt is the schema descriptor for created_at field.
+	deathreportDescCreatedAt := deathreportFields[8].Descriptor()
+	// deathreport.DefaultCreatedAt holds the default value on creation for the created_at field.
+	deathreport.DefaultCreatedAt = deathreportDescCreatedAt.Default.(func() time.Time)
+	// deathreportDescID is the schema descriptor for id field.
+	deathreportDescID := deathreportFields[0].Descriptor()
+	// deathreport.DefaultID holds the default value on creation for the id field.
+	deathreport.DefaultID = deathreportDescID.Default.(func() uuid.UUID)
 	doctorFields := schema.Doctor{}.Fields()
 	_ = doctorFields
 	// doctorDescMaxPatients is the schema descriptor for max_patients field.
@@ -615,6 +681,20 @@ func init() {
 	documentpageDescID := documentpageFields[0].Descriptor()
 	// documentpage.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	documentpage.IDValidator = documentpageDescID.Validators[0].(func(int64) error)
+	downtimepackFields := schema.DowntimePack{}.Fields()
+	_ = downtimepackFields
+	// downtimepackDescOpenings is the schema descriptor for openings field.
+	downtimepackDescOpenings := downtimepackFields[4].Descriptor()
+	// downtimepack.DefaultOpenings holds the default value on creation for the openings field.
+	downtimepack.DefaultOpenings = downtimepackDescOpenings.Default.([]schema.PackOpening)
+	// downtimepackDescCreatedAt is the schema descriptor for created_at field.
+	downtimepackDescCreatedAt := downtimepackFields[6].Descriptor()
+	// downtimepack.DefaultCreatedAt holds the default value on creation for the created_at field.
+	downtimepack.DefaultCreatedAt = downtimepackDescCreatedAt.Default.(func() time.Time)
+	// downtimepackDescID is the schema descriptor for id field.
+	downtimepackDescID := downtimepackFields[0].Descriptor()
+	// downtimepack.DefaultID holds the default value on creation for the id field.
+	downtimepack.DefaultID = downtimepackDescID.Default.(func() uuid.UUID)
 	episodeclosureFields := schema.EpisodeClosure{}.Fields()
 	_ = episodeclosureFields
 	// episodeclosureDescIsCommitmentSigned is the schema descriptor for is_commitment_signed field.
@@ -622,11 +702,11 @@ func init() {
 	// episodeclosure.DefaultIsCommitmentSigned holds the default value on creation for the is_commitment_signed field.
 	episodeclosure.DefaultIsCommitmentSigned = episodeclosureDescIsCommitmentSigned.Default.(bool)
 	// episodeclosureDescIsDueTold is the schema descriptor for is_due_told field.
-	episodeclosureDescIsDueTold := episodeclosureFields[7].Descriptor()
+	episodeclosureDescIsDueTold := episodeclosureFields[9].Descriptor()
 	// episodeclosure.DefaultIsDueTold holds the default value on creation for the is_due_told field.
 	episodeclosure.DefaultIsDueTold = episodeclosureDescIsDueTold.Default.(bool)
 	// episodeclosureDescCreatedAt is the schema descriptor for created_at field.
-	episodeclosureDescCreatedAt := episodeclosureFields[9].Descriptor()
+	episodeclosureDescCreatedAt := episodeclosureFields[11].Descriptor()
 	// episodeclosure.DefaultCreatedAt holds the default value on creation for the created_at field.
 	episodeclosure.DefaultCreatedAt = episodeclosureDescCreatedAt.Default.(func() time.Time)
 	// episodeclosureDescID is the schema descriptor for id field.
@@ -656,13 +736,27 @@ func init() {
 	exerciseresultFields := schema.ExerciseResult{}.Fields()
 	_ = exerciseresultFields
 	// exerciseresultDescCreatedAt is the schema descriptor for created_at field.
-	exerciseresultDescCreatedAt := exerciseresultFields[8].Descriptor()
+	exerciseresultDescCreatedAt := exerciseresultFields[9].Descriptor()
 	// exerciseresult.DefaultCreatedAt holds the default value on creation for the created_at field.
 	exerciseresult.DefaultCreatedAt = exerciseresultDescCreatedAt.Default.(func() time.Time)
 	// exerciseresultDescID is the schema descriptor for id field.
 	exerciseresultDescID := exerciseresultFields[0].Descriptor()
 	// exerciseresult.DefaultID holds the default value on creation for the id field.
 	exerciseresult.DefaultID = exerciseresultDescID.Default.(func() uuid.UUID)
+	exercisevideoFields := schema.ExerciseVideo{}.Fields()
+	_ = exercisevideoFields
+	// exercisevideoDescContentType is the schema descriptor for content_type field.
+	exercisevideoDescContentType := exercisevideoFields[3].Descriptor()
+	// exercisevideo.ContentTypeValidator is a validator for the "content_type" field. It is called by the builders before save.
+	exercisevideo.ContentTypeValidator = exercisevideoDescContentType.Validators[0].(func(string) error)
+	// exercisevideoDescCreatedAt is the schema descriptor for created_at field.
+	exercisevideoDescCreatedAt := exercisevideoFields[7].Descriptor()
+	// exercisevideo.DefaultCreatedAt holds the default value on creation for the created_at field.
+	exercisevideo.DefaultCreatedAt = exercisevideoDescCreatedAt.Default.(func() time.Time)
+	// exercisevideoDescID is the schema descriptor for id field.
+	exercisevideoDescID := exercisevideoFields[0].Descriptor()
+	// exercisevideo.DefaultID holds the default value on creation for the id field.
+	exercisevideo.DefaultID = exercisevideoDescID.Default.(func() uuid.UUID)
 	guidelineFields := schema.Guideline{}.Fields()
 	_ = guidelineFields
 	// guidelineDescDocumentNumber is the schema descriptor for document_number field.
@@ -895,6 +989,36 @@ func init() {
 	headdelegationDescID := headdelegationFields[0].Descriptor()
 	// headdelegation.DefaultID holds the default value on creation for the id field.
 	headdelegation.DefaultID = headdelegationDescID.Default.(func() uuid.UUID)
+	incidentreportFields := schema.IncidentReport{}.Fields()
+	_ = incidentreportFields
+	// incidentreportDescPlace is the schema descriptor for place field.
+	incidentreportDescPlace := incidentreportFields[2].Descriptor()
+	// incidentreport.PlaceValidator is a validator for the "place" field. It is called by the builders before save.
+	incidentreport.PlaceValidator = incidentreportDescPlace.Validators[0].(func(string) error)
+	// incidentreportDescAffectedPerson is the schema descriptor for affected_person field.
+	incidentreportDescAffectedPerson := incidentreportFields[6].Descriptor()
+	// incidentreport.AffectedPersonValidator is a validator for the "affected_person" field. It is called by the builders before save.
+	incidentreport.AffectedPersonValidator = incidentreportDescAffectedPerson.Validators[0].(func(string) error)
+	// incidentreportDescIncidentGroup is the schema descriptor for incident_group field.
+	incidentreportDescIncidentGroup := incidentreportFields[13].Descriptor()
+	// incidentreport.IncidentGroupValidator is a validator for the "incident_group" field. It is called by the builders before save.
+	incidentreport.IncidentGroupValidator = incidentreportDescIncidentGroup.Validators[0].(func(string) error)
+	// incidentreportDescCauseGroup is the schema descriptor for cause_group field.
+	incidentreportDescCauseGroup := incidentreportFields[14].Descriptor()
+	// incidentreport.CauseGroupValidator is a validator for the "cause_group" field. It is called by the builders before save.
+	incidentreport.CauseGroupValidator = incidentreportDescCauseGroup.Validators[0].(func(string) error)
+	// incidentreportDescPreventionRemindersSent is the schema descriptor for prevention_reminders_sent field.
+	incidentreportDescPreventionRemindersSent := incidentreportFields[19].Descriptor()
+	// incidentreport.DefaultPreventionRemindersSent holds the default value on creation for the prevention_reminders_sent field.
+	incidentreport.DefaultPreventionRemindersSent = incidentreportDescPreventionRemindersSent.Default.(int)
+	// incidentreportDescCreatedAt is the schema descriptor for created_at field.
+	incidentreportDescCreatedAt := incidentreportFields[20].Descriptor()
+	// incidentreport.DefaultCreatedAt holds the default value on creation for the created_at field.
+	incidentreport.DefaultCreatedAt = incidentreportDescCreatedAt.Default.(func() time.Time)
+	// incidentreportDescID is the schema descriptor for id field.
+	incidentreportDescID := incidentreportFields[0].Descriptor()
+	// incidentreport.DefaultID holds the default value on creation for the id field.
+	incidentreport.DefaultID = incidentreportDescID.Default.(func() uuid.UUID)
 	notificationFields := schema.Notification{}.Fields()
 	_ = notificationFields
 	// notificationDescType is the schema descriptor for type field.
@@ -945,34 +1069,44 @@ func init() {
 	openinghoursDescID := openinghoursFields[0].Descriptor()
 	// openinghours.DefaultID holds the default value on creation for the id field.
 	openinghours.DefaultID = openinghoursDescID.Default.(func() uuid.UUID)
+	outageFields := schema.Outage{}.Fields()
+	_ = outageFields
+	// outageDescCreatedAt is the schema descriptor for created_at field.
+	outageDescCreatedAt := outageFields[8].Descriptor()
+	// outage.DefaultCreatedAt holds the default value on creation for the created_at field.
+	outage.DefaultCreatedAt = outageDescCreatedAt.Default.(func() time.Time)
+	// outageDescID is the schema descriptor for id field.
+	outageDescID := outageFields[0].Descriptor()
+	// outage.DefaultID holds the default value on creation for the id field.
+	outage.DefaultID = outageDescID.Default.(func() uuid.UUID)
 	patientFields := schema.Patient{}.Fields()
 	_ = patientFields
 	// patientDescFirstName is the schema descriptor for first_name field.
-	patientDescFirstName := patientFields[2].Descriptor()
+	patientDescFirstName := patientFields[4].Descriptor()
 	// patient.FirstNameValidator is a validator for the "first_name" field. It is called by the builders before save.
 	patient.FirstNameValidator = patientDescFirstName.Validators[0].(func(string) error)
 	// patientDescMiddleName is the schema descriptor for middle_name field.
-	patientDescMiddleName := patientFields[3].Descriptor()
+	patientDescMiddleName := patientFields[5].Descriptor()
 	// patient.MiddleNameValidator is a validator for the "middle_name" field. It is called by the builders before save.
 	patient.MiddleNameValidator = patientDescMiddleName.Validators[0].(func(string) error)
 	// patientDescLastName is the schema descriptor for last_name field.
-	patientDescLastName := patientFields[4].Descriptor()
+	patientDescLastName := patientFields[6].Descriptor()
 	// patient.LastNameValidator is a validator for the "last_name" field. It is called by the builders before save.
 	patient.LastNameValidator = patientDescLastName.Validators[0].(func(string) error)
 	// patientDescPhone is the schema descriptor for phone field.
-	patientDescPhone := patientFields[7].Descriptor()
+	patientDescPhone := patientFields[9].Descriptor()
 	// patient.PhoneValidator is a validator for the "phone" field. It is called by the builders before save.
 	patient.PhoneValidator = patientDescPhone.Validators[0].(func(string) error)
 	// patientDescContactName is the schema descriptor for contact_name field.
-	patientDescContactName := patientFields[9].Descriptor()
+	patientDescContactName := patientFields[11].Descriptor()
 	// patient.ContactNameValidator is a validator for the "contact_name" field. It is called by the builders before save.
 	patient.ContactNameValidator = patientDescContactName.Validators[0].(func(string) error)
 	// patientDescCreatedAt is the schema descriptor for created_at field.
-	patientDescCreatedAt := patientFields[15].Descriptor()
+	patientDescCreatedAt := patientFields[17].Descriptor()
 	// patient.DefaultCreatedAt holds the default value on creation for the created_at field.
 	patient.DefaultCreatedAt = patientDescCreatedAt.Default.(func() time.Time)
 	// patientDescID is the schema descriptor for id field.
-	patientDescID := patientFields[0].Descriptor()
+	patientDescID := patientFields[2].Descriptor()
 	// patient.DefaultID holds the default value on creation for the id field.
 	patient.DefaultID = patientDescID.Default.(func() uuid.UUID)
 	pendinglogentryFields := schema.PendingLogEntry{}.Fields()
@@ -1341,6 +1475,16 @@ func init() {
 	slotwaitlistentryDescID := slotwaitlistentryFields[0].Descriptor()
 	// slotwaitlistentry.DefaultID holds the default value on creation for the id field.
 	slotwaitlistentry.DefaultID = slotwaitlistentryDescID.Default.(func() uuid.UUID)
+	staffleaveFields := schema.StaffLeave{}.Fields()
+	_ = staffleaveFields
+	// staffleaveDescCreatedAt is the schema descriptor for created_at field.
+	staffleaveDescCreatedAt := staffleaveFields[8].Descriptor()
+	// staffleave.DefaultCreatedAt holds the default value on creation for the created_at field.
+	staffleave.DefaultCreatedAt = staffleaveDescCreatedAt.Default.(func() time.Time)
+	// staffleaveDescID is the schema descriptor for id field.
+	staffleaveDescID := staffleaveFields[0].Descriptor()
+	// staffleave.DefaultID holds the default value on creation for the id field.
+	staffleave.DefaultID = staffleaveDescID.Default.(func() uuid.UUID)
 	stageassessmentFields := schema.StageAssessment{}.Fields()
 	_ = stageassessmentFields
 	// stageassessmentDescRecordedAt is the schema descriptor for recorded_at field.
@@ -1447,6 +1591,16 @@ func init() {
 	therapysessionDescID := therapysessionFields[0].Descriptor()
 	// therapysession.DefaultID holds the default value on creation for the id field.
 	therapysession.DefaultID = therapysessionDescID.Default.(func() uuid.UUID)
+	therapysessionrevisionFields := schema.TherapySessionRevision{}.Fields()
+	_ = therapysessionrevisionFields
+	// therapysessionrevisionDescNumber is the schema descriptor for number field.
+	therapysessionrevisionDescNumber := therapysessionrevisionFields[2].Descriptor()
+	// therapysessionrevision.NumberValidator is a validator for the "number" field. It is called by the builders before save.
+	therapysessionrevision.NumberValidator = therapysessionrevisionDescNumber.Validators[0].(func(int) error)
+	// therapysessionrevisionDescID is the schema descriptor for id field.
+	therapysessionrevisionDescID := therapysessionrevisionFields[0].Descriptor()
+	// therapysessionrevision.DefaultID holds the default value on creation for the id field.
+	therapysessionrevision.DefaultID = therapysessionrevisionDescID.Default.(func() uuid.UUID)
 	treatmentconsentFields := schema.TreatmentConsent{}.Fields()
 	_ = treatmentconsentFields
 	// treatmentconsentDescID is the schema descriptor for id field.
@@ -1463,6 +1617,10 @@ func init() {
 	treatmentepisodeDescAdmittedAt := treatmentepisodeFields[4].Descriptor()
 	// treatmentepisode.DefaultAdmittedAt holds the default value on creation for the admitted_at field.
 	treatmentepisode.DefaultAdmittedAt = treatmentepisodeDescAdmittedAt.Default.(func() time.Time)
+	// treatmentepisodeDescIsLongStayTold is the schema descriptor for is_long_stay_told field.
+	treatmentepisodeDescIsLongStayTold := treatmentepisodeFields[8].Descriptor()
+	// treatmentepisode.DefaultIsLongStayTold holds the default value on creation for the is_long_stay_told field.
+	treatmentepisode.DefaultIsLongStayTold = treatmentepisodeDescIsLongStayTold.Default.(bool)
 	// treatmentepisodeDescID is the schema descriptor for id field.
 	treatmentepisodeDescID := treatmentepisodeFields[0].Descriptor()
 	// treatmentepisode.DefaultID holds the default value on creation for the id field.

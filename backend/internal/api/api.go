@@ -17,6 +17,7 @@ import (
 	"preludehealth/backend/internal/features/auditlogs"
 	"preludehealth/backend/internal/features/auth"
 	"preludehealth/backend/internal/features/bookings"
+	"preludehealth/backend/internal/features/caregivers"
 	"preludehealth/backend/internal/features/chat"
 	"preludehealth/backend/internal/features/clinicsettings"
 	"preludehealth/backend/internal/features/complaints"
@@ -24,9 +25,13 @@ import (
 	"preludehealth/backend/internal/features/datarequests"
 	"preludehealth/backend/internal/features/delegations"
 	"preludehealth/backend/internal/features/documents"
+	"preludehealth/backend/internal/features/downtime"
 	"preludehealth/backend/internal/features/exercises"
+	"preludehealth/backend/internal/features/exercisevideos"
 	"preludehealth/backend/internal/features/guidelines"
+	"preludehealth/backend/internal/features/incidents"
 	"preludehealth/backend/internal/features/notifications"
+	"preludehealth/backend/internal/features/outages"
 	"preludehealth/backend/internal/features/patients"
 	"preludehealth/backend/internal/features/permissions"
 	"preludehealth/backend/internal/features/profile"
@@ -123,6 +128,10 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 	(&clinicsettings.Feature{Clinic: clinic}).Register(authed)
 	(&notifications.Feature{DB: client, Now: clinic.Now}).Register(authed)
 	(&databreaches.Feature{Clinic: clinic}).Register(authed)
+	(&incidents.Feature{Clinic: clinic}).Register(authed)
+	(&outages.Feature{Clinic: clinic}).Register(authed)
+	(&downtime.Feature{Clinic: clinic}).Register(authed)
+	(&caregivers.Feature{Clinic: clinic}).Register(authed)
 	(&complaints.Feature{Clinic: clinic}).Register(authed)
 	(&datarequests.Feature{Clinic: clinic, Avatars: s3}).Register(authed)
 	(&delegations.Feature{Clinic: clinic}).Register(authed)
@@ -130,6 +139,7 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 	(&shifts.Feature{Clinic: clinic}).Register(authed)
 	(&exercises.Feature{Clinic: clinic}).Register(authed)
 	(&uploads.Feature{Clinic: clinic, Bucket: s3}).Register(mux, authenticator)
+	(&exercisevideos.Feature{Clinic: clinic, Bucket: s3}).Register(mux, authenticator)
 	searcher := &guidelines.Searcher{DB: client, Embedder: embedder}
 	treating := &treatment.Feature{Clinic: clinic, MayCallAI: cfg.MayCallAI}
 	maySearchByMeaning := cfg.MayCallAI(cfg.EmbeddingsModel)
@@ -163,13 +173,15 @@ func NewClinic(cfg config.Config, client *ent.Client) *care.Clinic {
 	ports := care.Unconnected()
 	ports.Shifts, ports.DaysOff = shifts.Calendar{}, shifts.DaysOff{}
 	ports.Consents = patients.Consents{DB: client, Clock: time.Now, Mailer: newMailer(cfg), CodeTTL: cfg.OTPTTL}
-	ports.Caregivers = patients.Caregivers{}
 	ports.DecisionMakers = patients.DecisionMakers{Clock: time.Now}
 	ports.ExerciseFits, ports.Files = exercises.Fits{}, uploads.Files{}
-	demo.Connect(cfg, &ports)
-	return &care.Clinic{
-		DB: client, Checker: &rbac.Checker{DB: client, SuperAdmins: cfg.SuperAdmins}, Clock: time.Now, Ports: ports,
+	clinic := &care.Clinic{
+		DB: client, Checker: &rbac.Checker{DB: client, SuperAdmins: cfg.SuperAdmins}, Clock: time.Now,
 	}
+	ports.Caregivers = caregivers.Links{Clinic: clinic}
+	demo.Connect(cfg, &ports)
+	clinic.Ports = ports
+	return clinic
 }
 
 func newMailer(cfg config.Config) *mailer.Sender {

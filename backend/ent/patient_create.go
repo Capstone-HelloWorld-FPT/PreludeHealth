@@ -26,6 +26,34 @@ type PatientCreate struct {
 	conflict []sql.ConflictOption
 }
 
+// SetTrainingAddress sets the "training_address" field.
+func (_c *PatientCreate) SetTrainingAddress(v string) *PatientCreate {
+	_c.mutation.SetTrainingAddress(v)
+	return _c
+}
+
+// SetNillableTrainingAddress sets the "training_address" field if the given value is not nil.
+func (_c *PatientCreate) SetNillableTrainingAddress(v *string) *PatientCreate {
+	if v != nil {
+		_c.SetTrainingAddress(*v)
+	}
+	return _c
+}
+
+// SetReportedDeadAt sets the "reported_dead_at" field.
+func (_c *PatientCreate) SetReportedDeadAt(v time.Time) *PatientCreate {
+	_c.mutation.SetReportedDeadAt(v)
+	return _c
+}
+
+// SetNillableReportedDeadAt sets the "reported_dead_at" field if the given value is not nil.
+func (_c *PatientCreate) SetNillableReportedDeadAt(v *time.Time) *PatientCreate {
+	if v != nil {
+		_c.SetReportedDeadAt(*v)
+	}
+	return _c
+}
+
 // SetAccountID sets the "account_id" field.
 func (_c *PatientCreate) SetAccountID(v int64) *PatientCreate {
 	_c.mutation.SetAccountID(v)
@@ -414,6 +442,14 @@ func (_c *PatientCreate) createSpec() (*Patient, *sqlgraph.CreateSpec) {
 		_node.ID = id
 		_spec.ID.Value = &id
 	}
+	if value, ok := _c.mutation.TrainingAddress(); ok {
+		_spec.SetField(patient.FieldTrainingAddress, field.TypeString, value)
+		_node.TrainingAddress = &value
+	}
+	if value, ok := _c.mutation.ReportedDeadAt(); ok {
+		_spec.SetField(patient.FieldReportedDeadAt, field.TypeTime, value)
+		_node.ReportedDeadAt = &value
+	}
 	if value, ok := _c.mutation.FirstName(); ok {
 		_spec.SetField(patient.FieldFirstName, field.TypeString, value)
 		_node.FirstName = value
@@ -536,7 +572,7 @@ func (_c *PatientCreate) createSpec() (*Patient, *sqlgraph.CreateSpec) {
 // of the `INSERT` statement. For example:
 //
 //	client.Patient.Create().
-//		SetAccountID(v).
+//		SetTrainingAddress(v).
 //		OnConflict(
 //			// Update the row with the new values
 //			// the was proposed for insertion.
@@ -545,7 +581,7 @@ func (_c *PatientCreate) createSpec() (*Patient, *sqlgraph.CreateSpec) {
 //		// Override some of the fields with custom
 //		// update values.
 //		Update(func(u *ent.PatientUpsert) {
-//			SetAccountID(v+v).
+//			SetTrainingAddress(v+v).
 //		}).
 //		Exec(ctx)
 func (_c *PatientCreate) OnConflict(opts ...sql.ConflictOption) *PatientUpsertOne {
@@ -580,6 +616,42 @@ type (
 		*sql.UpdateSet
 	}
 )
+
+// SetTrainingAddress sets the "training_address" field.
+func (u *PatientUpsert) SetTrainingAddress(v string) *PatientUpsert {
+	u.Set(patient.FieldTrainingAddress, v)
+	return u
+}
+
+// UpdateTrainingAddress sets the "training_address" field to the value that was provided on create.
+func (u *PatientUpsert) UpdateTrainingAddress() *PatientUpsert {
+	u.SetExcluded(patient.FieldTrainingAddress)
+	return u
+}
+
+// ClearTrainingAddress clears the value of the "training_address" field.
+func (u *PatientUpsert) ClearTrainingAddress() *PatientUpsert {
+	u.SetNull(patient.FieldTrainingAddress)
+	return u
+}
+
+// SetReportedDeadAt sets the "reported_dead_at" field.
+func (u *PatientUpsert) SetReportedDeadAt(v time.Time) *PatientUpsert {
+	u.Set(patient.FieldReportedDeadAt, v)
+	return u
+}
+
+// UpdateReportedDeadAt sets the "reported_dead_at" field to the value that was provided on create.
+func (u *PatientUpsert) UpdateReportedDeadAt() *PatientUpsert {
+	u.SetExcluded(patient.FieldReportedDeadAt)
+	return u
+}
+
+// ClearReportedDeadAt clears the value of the "reported_dead_at" field.
+func (u *PatientUpsert) ClearReportedDeadAt() *PatientUpsert {
+	u.SetNull(patient.FieldReportedDeadAt)
+	return u
+}
 
 // SetAccountID sets the "account_id" field.
 func (u *PatientUpsert) SetAccountID(v int64) *PatientUpsert {
@@ -864,6 +936,48 @@ func (u *PatientUpsertOne) Update(set func(*PatientUpsert)) *PatientUpsertOne {
 		set(&PatientUpsert{UpdateSet: update})
 	}))
 	return u
+}
+
+// SetTrainingAddress sets the "training_address" field.
+func (u *PatientUpsertOne) SetTrainingAddress(v string) *PatientUpsertOne {
+	return u.Update(func(s *PatientUpsert) {
+		s.SetTrainingAddress(v)
+	})
+}
+
+// UpdateTrainingAddress sets the "training_address" field to the value that was provided on create.
+func (u *PatientUpsertOne) UpdateTrainingAddress() *PatientUpsertOne {
+	return u.Update(func(s *PatientUpsert) {
+		s.UpdateTrainingAddress()
+	})
+}
+
+// ClearTrainingAddress clears the value of the "training_address" field.
+func (u *PatientUpsertOne) ClearTrainingAddress() *PatientUpsertOne {
+	return u.Update(func(s *PatientUpsert) {
+		s.ClearTrainingAddress()
+	})
+}
+
+// SetReportedDeadAt sets the "reported_dead_at" field.
+func (u *PatientUpsertOne) SetReportedDeadAt(v time.Time) *PatientUpsertOne {
+	return u.Update(func(s *PatientUpsert) {
+		s.SetReportedDeadAt(v)
+	})
+}
+
+// UpdateReportedDeadAt sets the "reported_dead_at" field to the value that was provided on create.
+func (u *PatientUpsertOne) UpdateReportedDeadAt() *PatientUpsertOne {
+	return u.Update(func(s *PatientUpsert) {
+		s.UpdateReportedDeadAt()
+	})
+}
+
+// ClearReportedDeadAt clears the value of the "reported_dead_at" field.
+func (u *PatientUpsertOne) ClearReportedDeadAt() *PatientUpsertOne {
+	return u.Update(func(s *PatientUpsert) {
+		s.ClearReportedDeadAt()
+	})
 }
 
 // SetAccountID sets the "account_id" field.
@@ -1275,7 +1389,7 @@ func (_c *PatientCreateBulk) ExecX(ctx context.Context) {
 //		// Override some of the fields with custom
 //		// update values.
 //		Update(func(u *ent.PatientUpsert) {
-//			SetAccountID(v+v).
+//			SetTrainingAddress(v+v).
 //		}).
 //		Exec(ctx)
 func (_c *PatientCreateBulk) OnConflict(opts ...sql.ConflictOption) *PatientUpsertBulk {
@@ -1355,6 +1469,48 @@ func (u *PatientUpsertBulk) Update(set func(*PatientUpsert)) *PatientUpsertBulk 
 		set(&PatientUpsert{UpdateSet: update})
 	}))
 	return u
+}
+
+// SetTrainingAddress sets the "training_address" field.
+func (u *PatientUpsertBulk) SetTrainingAddress(v string) *PatientUpsertBulk {
+	return u.Update(func(s *PatientUpsert) {
+		s.SetTrainingAddress(v)
+	})
+}
+
+// UpdateTrainingAddress sets the "training_address" field to the value that was provided on create.
+func (u *PatientUpsertBulk) UpdateTrainingAddress() *PatientUpsertBulk {
+	return u.Update(func(s *PatientUpsert) {
+		s.UpdateTrainingAddress()
+	})
+}
+
+// ClearTrainingAddress clears the value of the "training_address" field.
+func (u *PatientUpsertBulk) ClearTrainingAddress() *PatientUpsertBulk {
+	return u.Update(func(s *PatientUpsert) {
+		s.ClearTrainingAddress()
+	})
+}
+
+// SetReportedDeadAt sets the "reported_dead_at" field.
+func (u *PatientUpsertBulk) SetReportedDeadAt(v time.Time) *PatientUpsertBulk {
+	return u.Update(func(s *PatientUpsert) {
+		s.SetReportedDeadAt(v)
+	})
+}
+
+// UpdateReportedDeadAt sets the "reported_dead_at" field to the value that was provided on create.
+func (u *PatientUpsertBulk) UpdateReportedDeadAt() *PatientUpsertBulk {
+	return u.Update(func(s *PatientUpsert) {
+		s.UpdateReportedDeadAt()
+	})
+}
+
+// ClearReportedDeadAt clears the value of the "reported_dead_at" field.
+func (u *PatientUpsertBulk) ClearReportedDeadAt() *PatientUpsertBulk {
+	return u.Update(func(s *PatientUpsert) {
+		s.ClearReportedDeadAt()
+	})
 }
 
 // SetAccountID sets the "account_id" field.

@@ -86,6 +86,13 @@ func (Calendar) Hold(ctx context.Context, db *ent.Client, shiftID uuid.UUID, sta
 	if s == nil {
 		return care.Slot{}, rest.Refuse("shift_not_confirmed", "Ca làm việc này chưa được chốt hoặc không còn hoạt động.")
 	}
+	isOut, err := care.OutOfService(ctx, db, s.AccountID, startsAt)
+	if err != nil {
+		return care.Slot{}, err
+	}
+	if isOut {
+		return care.Slot{}, rest.Refuse("shift_not_confirmed", "Người này đang tạm ngừng nhận lịch.")
+	}
 	taken, err := bookings(ctx, db, []*ent.Shift{s})
 	if err != nil {
 		return care.Slot{}, err
@@ -138,6 +145,13 @@ func free(ctx context.Context, db *ent.Client, now time.Time, limit int, which .
 	}
 	var out []care.Slot
 	for _, s := range rows {
+		isOut, err := care.OutOfService(ctx, db, s.AccountID, s.StartsAt)
+		if err != nil {
+			return nil, err
+		}
+		if isOut {
+			continue
+		}
 		for _, slot := range slots(s, taken) {
 			if limit > 0 && len(out) == limit {
 				return out, nil

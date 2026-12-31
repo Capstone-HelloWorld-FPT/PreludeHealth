@@ -165,7 +165,8 @@ func (f *Feature) RequirePhoned(ctx context.Context, db *ent.Client, patientID u
 	if err != nil {
 		return err
 	}
-	days := map[time.Time]bool{}
+	// Each on another day, and at another time of day: two-hour blocks of the clinic's clock.
+	days, hours := map[time.Time]bool{}, map[int]bool{}
 	for _, call := range calls {
 		// Calls of an earlier absence say nothing about this one.
 		if calls[0].DoneAt.Before(f.Now().AddDate(0, 0, -window)) {
@@ -176,10 +177,15 @@ func (f *Feature) RequirePhoned(ctx context.Context, db *ent.Client, patientID u
 			break
 		}
 		days[care.DateOf(*call.DoneAt)] = true
+		hours[care.InClinicTime(*call.DoneAt).Hour()/2] = true
 	}
 	if len(days) < atLeast {
 		return rest.Refuse("not_phoned_enough",
 			fmt.Sprintf("Lễ tân cần gọi vào ít nhất %d ngày khác nhau trong %d ngày qua. Hiện mới được %d ngày.", atLeast, window, len(days)))
+	}
+	if len(hours) < atLeast {
+		return rest.Refuse("not_phoned_enough",
+			fmt.Sprintf("Lễ tân cần gọi vào ít nhất %d khung giờ khác nhau. Hiện mới được %d khung giờ.", atLeast, len(hours)))
 	}
 	return nil
 }

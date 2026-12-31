@@ -86,6 +86,11 @@ func RecordedBy(v int64) predicate.ExerciseResult {
 	return predicate.ExerciseResult(sql.FieldEQ(FieldRecordedBy, v))
 }
 
+// DoneAt applies equality check predicate on the "done_at" field. It's identical to DoneAtEQ.
+func DoneAt(v time.Time) predicate.ExerciseResult {
+	return predicate.ExerciseResult(sql.FieldEQ(FieldDoneAt, v))
+}
+
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
 func CreatedAt(v time.Time) predicate.ExerciseResult {
 	return predicate.ExerciseResult(sql.FieldEQ(FieldCreatedAt, v))
@@ -314,6 +319,56 @@ func RecordedByIn(vs ...int64) predicate.ExerciseResult {
 // RecordedByNotIn applies the NotIn predicate on the "recorded_by" field.
 func RecordedByNotIn(vs ...int64) predicate.ExerciseResult {
 	return predicate.ExerciseResult(sql.FieldNotIn(FieldRecordedBy, vs...))
+}
+
+// DoneAtEQ applies the EQ predicate on the "done_at" field.
+func DoneAtEQ(v time.Time) predicate.ExerciseResult {
+	return predicate.ExerciseResult(sql.FieldEQ(FieldDoneAt, v))
+}
+
+// DoneAtNEQ applies the NEQ predicate on the "done_at" field.
+func DoneAtNEQ(v time.Time) predicate.ExerciseResult {
+	return predicate.ExerciseResult(sql.FieldNEQ(FieldDoneAt, v))
+}
+
+// DoneAtIn applies the In predicate on the "done_at" field.
+func DoneAtIn(vs ...time.Time) predicate.ExerciseResult {
+	return predicate.ExerciseResult(sql.FieldIn(FieldDoneAt, vs...))
+}
+
+// DoneAtNotIn applies the NotIn predicate on the "done_at" field.
+func DoneAtNotIn(vs ...time.Time) predicate.ExerciseResult {
+	return predicate.ExerciseResult(sql.FieldNotIn(FieldDoneAt, vs...))
+}
+
+// DoneAtGT applies the GT predicate on the "done_at" field.
+func DoneAtGT(v time.Time) predicate.ExerciseResult {
+	return predicate.ExerciseResult(sql.FieldGT(FieldDoneAt, v))
+}
+
+// DoneAtGTE applies the GTE predicate on the "done_at" field.
+func DoneAtGTE(v time.Time) predicate.ExerciseResult {
+	return predicate.ExerciseResult(sql.FieldGTE(FieldDoneAt, v))
+}
+
+// DoneAtLT applies the LT predicate on the "done_at" field.
+func DoneAtLT(v time.Time) predicate.ExerciseResult {
+	return predicate.ExerciseResult(sql.FieldLT(FieldDoneAt, v))
+}
+
+// DoneAtLTE applies the LTE predicate on the "done_at" field.
+func DoneAtLTE(v time.Time) predicate.ExerciseResult {
+	return predicate.ExerciseResult(sql.FieldLTE(FieldDoneAt, v))
+}
+
+// DoneAtIsNil applies the IsNil predicate on the "done_at" field.
+func DoneAtIsNil() predicate.ExerciseResult {
+	return predicate.ExerciseResult(sql.FieldIsNull(FieldDoneAt))
+}
+
+// DoneAtNotNil applies the NotNil predicate on the "done_at" field.
+func DoneAtNotNil() predicate.ExerciseResult {
+	return predicate.ExerciseResult(sql.FieldNotNull(FieldDoneAt))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.

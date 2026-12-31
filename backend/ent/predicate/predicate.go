@@ -6,6 +6,9 @@ import (
 	"entgo.io/ent/dialect/sql"
 )
 
+// AbsenceReview is the predicate function for absencereview builders.
+type AbsenceReview func(*sql.Selector)
+
 // AccessLog is the predicate function for accesslog builders.
 type AccessLog func(*sql.Selector)
 
@@ -27,6 +30,9 @@ type Assignment func(*sql.Selector)
 // Availability is the predicate function for availability builders.
 type Availability func(*sql.Selector)
 
+// BackfillEntry is the predicate function for backfillentry builders.
+type BackfillEntry func(*sql.Selector)
+
 // CallTask is the predicate function for calltask builders.
 type CallTask func(*sql.Selector)
 
@@ -35,6 +41,9 @@ type CapacityAssessment func(*sql.Selector)
 
 // CaregiverInvitation is the predicate function for caregiverinvitation builders.
 type CaregiverInvitation func(*sql.Selector)
+
+// CaregiverLink is the predicate function for caregiverlink builders.
+type CaregiverLink func(*sql.Selector)
 
 // ClientRequest is the predicate function for clientrequest builders.
 type ClientRequest func(*sql.Selector)
@@ -60,6 +69,9 @@ type DataBreach func(*sql.Selector)
 // DataRequest is the predicate function for datarequest builders.
 type DataRequest func(*sql.Selector)
 
+// DeathReport is the predicate function for deathreport builders.
+type DeathReport func(*sql.Selector)
+
 // Doctor is the predicate function for doctor builders.
 type Doctor func(*sql.Selector)
 
@@ -72,6 +84,9 @@ type Document func(*sql.Selector)
 // DocumentPage is the predicate function for documentpage builders.
 type DocumentPage func(*sql.Selector)
 
+// DowntimePack is the predicate function for downtimepack builders.
+type DowntimePack func(*sql.Selector)
+
 // EpisodeClosure is the predicate function for episodeclosure builders.
 type EpisodeClosure func(*sql.Selector)
 
@@ -83,6 +98,9 @@ type ExerciseLock func(*sql.Selector)
 
 // ExerciseResult is the predicate function for exerciseresult builders.
 type ExerciseResult func(*sql.Selector)
+
+// ExerciseVideo is the predicate function for exercisevideo builders.
+type ExerciseVideo func(*sql.Selector)
 
 // Guideline is the predicate function for guideline builders.
 type Guideline func(*sql.Selector)
@@ -111,11 +129,17 @@ type GuidelineRevision func(*sql.Selector)
 // HeadDelegation is the predicate function for headdelegation builders.
 type HeadDelegation func(*sql.Selector)
 
+// IncidentReport is the predicate function for incidentreport builders.
+type IncidentReport func(*sql.Selector)
+
 // Notification is the predicate function for notification builders.
 type Notification func(*sql.Selector)
 
 // OpeningHours is the predicate function for openinghours builders.
 type OpeningHours func(*sql.Selector)
+
+// Outage is the predicate function for outage builders.
+type Outage func(*sql.Selector)
 
 // Patient is the predicate function for patient builders.
 type Patient func(*sql.Selector)
@@ -162,6 +186,9 @@ type Shift func(*sql.Selector)
 // SlotWaitlistEntry is the predicate function for slotwaitlistentry builders.
 type SlotWaitlistEntry func(*sql.Selector)
 
+// StaffLeave is the predicate function for staffleave builders.
+type StaffLeave func(*sql.Selector)
+
 // StageAssessment is the predicate function for stageassessment builders.
 type StageAssessment func(*sql.Selector)
 
@@ -182,6 +209,9 @@ type TherapyOrder func(*sql.Selector)
 
 // TherapySession is the predicate function for therapysession builders.
 type TherapySession func(*sql.Selector)
+
+// TherapySessionRevision is the predicate function for therapysessionrevision builders.
+type TherapySessionRevision func(*sql.Selector)
 
 // TreatmentConsent is the predicate function for treatmentconsent builders.
 type TreatmentConsent func(*sql.Selector)

@@ -102,20 +102,20 @@ type demoRole struct {
 var (
 	doctorRole = demoRole{"demo-doctor", "Bác sĩ (mẫu)", []rbac.Permission{
 		rbac.RoadmapsView, rbac.RoadmapsApprove, rbac.TherapyOrdersManage, rbac.ProposalsDecide, rbac.VisitsManage,
-		rbac.HandoversWrite, rbac.DataBreachesReport, rbac.GuidelinesAsk,
+		rbac.HandoversWrite, rbac.DataBreachesReport, rbac.GuidelinesAsk, rbac.IncidentsReport,
 	}}
 	therapistRole = demoRole{"demo-therapist", "Kỹ thuật viên (mẫu)", []rbac.Permission{
-		rbac.RoadmapsView, rbac.ProposalsSend, rbac.TherapySessionsRecord, rbac.HandoversWrite, rbac.DataBreachesReport, rbac.GuidelinesAsk,
+		rbac.RoadmapsView, rbac.ProposalsSend, rbac.TherapySessionsRecord, rbac.HandoversWrite, rbac.DataBreachesReport, rbac.GuidelinesAsk, rbac.IncidentsReport,
 	}}
 	receptionRole = demoRole{"demo-reception", "Lễ tân (mẫu)", []rbac.Permission{
 		rbac.PatientsView, rbac.PatientsCreate, rbac.PatientsUpdate, rbac.AppointmentsManage, rbac.AppointmentsStaffAssign,
-		rbac.TreatmentConsentsRecord, rbac.DataBreachesReport, rbac.ComplaintsReceive, rbac.DataRequestsReceive,
+		rbac.TreatmentConsentsRecord, rbac.DataBreachesReport, rbac.ComplaintsReceive, rbac.DataRequestsReceive, rbac.IncidentsReport,
 	}}
 	headRole = demoRole{"demo-head", "Trưởng khoa (mẫu)", []rbac.Permission{
 		rbac.PatientsView, rbac.RoadmapsViewAll, rbac.DoctorChangesDecide, rbac.ClosuresDecide, rbac.TreatmentConsentsDecide, rbac.ClinicShiftsManage,
 		rbac.AppointmentsCoversAssign, rbac.ClinicClinicalSettingsManage, rbac.DataBreachesConclude, rbac.GuidelinesAsk,
 		rbac.ComplaintsClinicalAnswer, rbac.DataRequestsClinicalAnswer,
-		rbac.HeadDelegationsManage,
+		rbac.HeadDelegationsManage, rbac.IncidentsHandle, rbac.OutagesManage,
 	}}
 	adminRole = demoRole{"demo-admin", "Quản trị (mẫu)", []rbac.Permission{
 		rbac.ClinicSettingsManage, rbac.AccountsView, rbac.AccountsUpdate, rbac.AccountsRolesManage, rbac.RolesView,

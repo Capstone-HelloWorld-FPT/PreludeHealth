@@ -244,9 +244,13 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - Mỗi cuộc gọi có kết quả (`outcome`). Không ai nghe hoặc sai số thì việc gọi trở lại danh sách; gọi đủ số lần, người bệnh muốn dừng hoặc đang nằm viện thì báo bác sĩ chính.
 - Mọi hạn theo ngày làm việc đếm ở một chỗ (`platform/care/deadlines.go`), theo lịch nghỉ `care.Ports.DaysOff` và ngày ở Việt Nam, bắt đầu từ ngày hôm sau. Có ba cách: ngày làm việc (`AfterWorkingDays`, mở nửa buổi vẫn là ngày làm việc), ngày liên tục (`AfterDays`, ngày cuối trúng ngày nghỉ thì dời tới ngày làm việc kế tiếp), và loại hạn: hạn luật định chỉ bỏ ngày nghỉ hằng tuần và ngày lễ theo luật, hạn của phòng khám bỏ thêm ngày phòng khám tự nghỉ. Hạn đã lưu không đổi khi lịch nghỉ đổi. Hạn tính bằng giờ (24, 72 giờ) đếm liên tục, không qua lịch nghỉ. Khi chưa nhập giờ mở cửa: hạn nội bộ của phòng khám bỏ thứ Bảy và Chủ nhật; hạn luật định không bỏ ngày nào trong tuần, nên không bao giờ muộn hơn hạn đúng. Lịch nghỉ hơn 366 ngày liên tiếp thì báo lỗi.
 - Người bệnh không dùng ứng dụng thì mọi thông báo thành việc gọi điện của lễ tân (`/api/call-tasks`).
+- Hết giờ mà chưa điểm danh thì máy chủ tự ghi `missed` (mỗi 5 phút), trừ khi người bệnh đang nằm viện. Lễ tân vẫn ghi vắng tay được.
+- Kỹ thuật viên vắng hoặc buổi ngoài ca: lễ tân xếp người tập thay (`PUT /api/therapy-sessions/{id}/covering-therapist`) cùng kỹ năng, đang trong ca; người này chỉ có quyền khi buổi đã điểm danh.
+- Chưa đặt ngưỡng huyết áp, mạch thì chỉ mở buổi đánh giá. Không tập vì ngoài ngưỡng thì báo bác sĩ chính. Cảnh báo khẩn cấp trả kèm `guidance` gọi 113.
+- Sửa kết quả buổi tập (`POST /api/therapy-sessions/{id}/record-versions`, kèm lý do) tạo phiên bản mới; bản cũ giữ nguyên và xem được ở `GET` cùng đường dẫn.
 
 ### 9.6 Phần chưa xây dựng
-`care.Ports` khai báo những gì điều trị cần từ các phần chưa có: đồng ý từng mục đích dùng dữ liệu. Khi chưa nối, việc cần đến chúng trả `503`. `internal/demo` có lịch nghỉ mẫu, chỉ bật khi `APP_ENV=local` và `DEMO_PARTS=days_off`. Người bệnh chưa mở được hồ sơ cho người nhà, nên chưa người nhà nào xem được gì. `care.Ports.Caregivers` là hợp đồng cho phần sẽ lưu liên kết: `WhoMaySee` (ai được xem một nhóm của một người bệnh), `LinksOf` (một người nhà đang liên kết với ai, được mở những nhóm nào) và `LinkedTo` (mọi người nhà đang liên kết, chỉ dùng để báo cấp cứu). Nhóm là `schedule` (G1), `roadmap` (G2), `progress` (G3), `record` (G4), `ask_ai` (G5). `WhoMaySee` và nhóm của `LinksOf` phải đã trừ người bệnh không còn đồng ý chia sẻ (mục đích 3) và hồ sơ RESTRICTED; `LinkedTo` không xét nhóm và không xét mục đích. Chưa có liên kết thì trả rỗng trước khi hỏi `Agrees`. Trên máy lập trình, `DEMO_PARTS=caregivers` đọc liên kết từ `DEMO_CAREGIVER_LINKS`; không lưu gì. Chưa nối nhà cung cấp AI nào để gợi ý lộ trình: phần AI chỉ cần viết một `care.Suggester` (`platform/care/suggester.go`), `Model()` trả tên nhà cung cấp và mô hình, rỗng khi không dùng được; chưa nối thì `ai_unavailable`. Trên máy lập trình, `DEMO_PARTS=suggester` chọn bài đầu của mỗi bước mà không gọi mạng; nó vẫn qua cổng gọi AI, nên cần `AI_API_KEY` và `demo` trong `AI_APPROVED_PROVIDERS`. Chưa có hình ảnh hướng dẫn cho từng bài tập. So với SRS còn thiếu: phần ghi đồng ý riêng cho từng mục đích, hồ sơ tạm khi cấp cứu, báo cáo sự cố y khoa, danh sách kiểm (gồm mục tiêu điều trị) khi đóng đợt, theo dõi sau khi đóng đợt, nhắc khi người bệnh bỏ tập, hẹn ngày gọi lại khi nằm viện, phần nhập lịch nghỉ lễ và dùng ngoại tuyến.
+`care.Ports` khai báo những gì điều trị cần từ các phần chưa có: đồng ý từng mục đích dùng dữ liệu. Khi chưa nối, việc cần đến chúng trả `503`. `internal/demo` có lịch nghỉ mẫu, chỉ bật khi `APP_ENV=local` và `DEMO_PARTS=days_off`. Người bệnh mở hồ sơ cho người nhà ở mục 16. `care.Ports.Caregivers` là hợp đồng cho phần sẽ lưu liên kết: `WhoMaySee` (ai được xem một nhóm của một người bệnh), `LinksOf` (một người nhà đang liên kết với ai, được mở những nhóm nào) và `LinkedTo` (mọi người nhà đang liên kết, chỉ dùng để báo cấp cứu). Nhóm là `schedule` (G1), `roadmap` (G2), `progress` (G3), `record` (G4), `ask_ai` (G5). `WhoMaySee` và nhóm của `LinksOf` phải đã trừ người bệnh không còn đồng ý chia sẻ (mục đích 3) và hồ sơ RESTRICTED; `LinkedTo` không xét nhóm và không xét mục đích. Chưa có liên kết thì trả rỗng trước khi hỏi `Agrees`. Trên máy lập trình, `DEMO_PARTS=caregivers` đọc liên kết từ `DEMO_CAREGIVER_LINKS`; không lưu gì. Chưa nối nhà cung cấp AI nào để gợi ý lộ trình: phần AI chỉ cần viết một `care.Suggester` (`platform/care/suggester.go`), `Model()` trả tên nhà cung cấp và mô hình, rỗng khi không dùng được; chưa nối thì `ai_unavailable`. Trên máy lập trình, `DEMO_PARTS=suggester` chọn bài đầu của mỗi bước mà không gọi mạng; nó vẫn qua cổng gọi AI, nên cần `AI_API_KEY` và `demo` trong `AI_APPROVED_PROVIDERS`. Chưa có hình ảnh hướng dẫn cho từng bài tập. So với SRS còn thiếu: phần ghi đồng ý riêng cho từng mục đích, hồ sơ tạm khi cấp cứu, theo dõi sau khi đóng đợt, hẹn ngày gọi lại khi nằm viện, phần nhập lịch nghỉ lễ và dùng ngoại tuyến.
 
 ### 9.7 Người bệnh (`patients`)
 - `GET/POST /api/patients`, `GET/PUT /api/patients/{id}`: thông tin hành chính, cần `patients.view/create/update`. Người đang điều trị (có `patients.roadmaps.view`) chỉ thấy người bệnh của mình. Trùng họ tên, ngày sinh và số điện thoại thì từ chối (`patient_exists`).
@@ -441,3 +445,70 @@ Giấy của người đại diện: `POST /api/representative-paper-files` và 
 - Yêu cầu xóa: server liệt kê phần phải giữ (`kept`), lý do và căn cứ (CS-09), để không ai bỏ sót; không trả lời được là `done`. Chưa có hồ sơ nào đủ cũ để hủy. Yêu cầu đã trả lời giữ nguyên danh sách đã báo. Người bệnh: bệnh án, bằng chứng đồng ý, nhật ký xem. Tài khoản: nhật ký đăng nhập, và bằng chứng đồng ý nếu tài khoản là của người bệnh hoặc người đại diện.
 - Xóa được gì lúc này: chỉ ảnh đại diện (`erase=["avatar"]`, người xử lý có thêm `data_requests.manage`). Tệp bị xóa sau khi giao dịch xong; xóa tệp lỗi thì chỉ cảnh báo. Không chức năng nào ở đây xóa bệnh án, đồng ý, tệp tải lên hay nhật ký. Chức năng video hoặc chat sau này phải thêm phần xóa của mình ở đây.
 - Nhắc hạn (`data_requests.remind`, mỗi giờ): phản hồi vào ngày hạn và khi quá hạn, chỉ khi chưa phản hồi; làm xong khi còn 2 ngày làm việc và khi quá hạn. Người nhận là người xử lý và `data_requests.manage`; mỗi mốc một lần, hai hạn đến cùng lúc chỉ gửi một thông báo, thông báo không chứa nội dung yêu cầu.
+
+## 15. Phiếu sự cố chuyên môn (`incidents`)
+- Theo SRS BR-104-14. Phiếu tách khỏi hồ sơ người bệnh: không liên kết tới bản ghi người bệnh, người bị ảnh hưởng ghi bằng chữ.
+- `POST /api/incidents` (`incidents.report` hoặc `incidents.handle`): nơi, lúc xảy ra, mô tả, đánh giá ban đầu (nhẹ, trung bình, nặng), mức NC0 đến NC3, tình trạng, xử lý ban đầu, đã báo người bệnh và người nhà chưa, người chứng kiến. Người lập là người báo cáo.
+- Mức NC2, NC3 hoặc đánh giá ban đầu là nặng: báo ngay người có `incidents.handle`. Thông báo không kèm nội dung phiếu.
+- Chỉ người lập và người có `incidents.handle` (Trưởng khoa; `SUPER_ADMINS` cũng có mọi quyền) xem được. Người khác mở phiếu nhận `403` và bị ghi nhật ký.
+- `PATCH /api/incidents/{id}` (`incidents.handle`): xếp lại mức, nhóm sự cố, nhóm nguyên nhân, cách phòng ngừa. Nội dung người báo cáo ghi giữ nguyên.
+- Hạn ghi cách phòng ngừa là 60 ngày từ ngày lập; nhắc khi hết nửa hạn và khi đến hạn, cho đến khi có nội dung.
+- Báo Sở Y tế làm ngoài hệ thống.
+
+## 16. Người nhà (`caregivers`)
+- Người kiểm soát là người bệnh tự quyết được, hoặc người đại diện theo pháp luật (`may_consent_to_data`). Người đại diện do gia đình chọn không mở được chia sẻ.
+- Tạo mã mời (`POST /api/me/caregiver-invitations`, dùng một lần, 48 giờ, chỉ lưu mã băm) → người nhà nhập mã (`.../redeem`) → người kiểm soát duyệt và chọn nhóm (`PUT /api/me/caregivers/{id}`). Người kiểm soát từ chối, gỡ; người nhà tự gỡ (`DELETE`).
+- Nhóm: `schedule` (luôn có), `roadmap` (xem và đánh dấu bài tại nhà), `progress`, `record`, `ask_ai`. Quyền xét ở mỗi lần gọi; cần người bệnh đồng ý mục đích `sharing`. Thu hẹp quyền không cần đồng ý này.
+- Người bệnh xem hồ sơ (`GET /api/patients/{id}/record`) và ai đã dùng dữ liệu (`GET /api/me/access-log`). Lần xem của người nhà được ghi nhật ký trước khi trả dữ liệu.
+- Người nhà có `roadmap` đánh dấu và gửi video thay người bệnh.
+- Chưa làm: xác nhận bằng OTP hoặc chữ ký, lễ tân hỗ trợ tại quầy, liên kết chờ duyệt tự hết hạn, `ask_ai` tự bật sẵn. Bản thật chưa ghi được mục đích `sharing` (BE-12) nên chưa chia sẻ được.
+
+## 17. Tập tại nhà
+- Chỉ trả bài khi đã đồng ý điều trị và có địa chỉ nơi tập (`PUT /api/patients/{id}/training-address`).
+- Đánh dấu lưu người nhập, `done_at` (giờ tập) và giờ nhận; nhận muộn tối đa 7 ngày. Bài đã dừng mà đánh dấu trước đó gửi muộn vẫn được lưu và báo bác sĩ chính.
+- Video (`PUT /api/exercise-results/{id}/video`): cần đồng ý mục đích `video`, MP4 hoặc MOV, tối đa 2 phút và 100 MB, mỗi lần tập một video. Người bệnh, người đại diện, người nhà có `roadmap`, bác sĩ chính và KTV phụ trách xem (`GET /api/exercise-videos/{id}`); mỗi lần xem ghi nhật ký trước khi trả.
+- Bỏ 3 ngày phải tập liên tiếp: báo KTV. Dưới 50% trong 7 ngày: báo bác sĩ chính. Không báo người nhà.
+- `GET /api/me/home` trả `no_roadmap`, `active`, `paused` hoặc `closed`, kèm số 113.
+- Chưa làm: ô cam kết khi đánh dấu (BR-78-04), KTV nhận xét video, tập tại nhà sau khi đóng đợt, màn hình tải video. Cảnh báo bỏ tập tính cả những ngày lộ trình từng tạm dừng. Bản thật chưa ghi được mục đích `video` (BE-12).
+
+## 18. Nằm viện và người bệnh đã mất
+- Nhãn nằm viện hủy lịch, khóa bài, không đếm vắng, không nhắc; chỉ lần khám đủ điều kiện của bác sĩ chính gỡ được. Quá 30 ngày thì nhắc bác sĩ chính một lần để quyết định.
+- `PUT /api/patients/{id}/death-report` (bác sĩ chính hoặc lễ tân): dừng tin nhắn cho phía người bệnh, hủy lịch, báo bác sĩ chính.
+- Bác sĩ chính đóng đợt lý do `deceased`: khóa tài khoản, xóa phiên đăng nhập, kết thúc liên kết người nhà.
+- Báo nhầm (`DELETE` cùng đường dẫn, bác sĩ chính): gỡ tin, mở lại tài khoản. Lịch đã hủy phải đặt lại; đợt đã đóng thì mở đợt mới.
+
+## 19. Vắng buổi và mất liên lạc
+- Vắng đủ số buổi liền: báo bác sĩ chính và giao lễ tân gọi. Trước khi chờ đóng cần đủ số cuộc gọi, khác ngày và khác khung 2 giờ.
+- Bác sĩ chính chọn: liên lạc thêm (hạn mới), báo Trưởng khoa (`/api/episodes/{id}/absence-reviews`), hoặc đóng lý do `lost_contact` (chờ 21 ngày, có thông báo).
+- Người chưa tự quyết được, bị gắn cờ năng lực, hoặc đã được bác sĩ báo Trưởng khoa: Trưởng khoa đồng ý trước (`PUT /api/absence-reviews/{id}/head-decision`) mới chờ đóng.
+- Hệ thống không tự đóng. Người bệnh quay lại thì rút yêu cầu, đợt vẫn mở; vắng quá `reassess_after_absent_days` thì phải khám lại trước khi tập.
+
+## 20. Đóng đợt và đợt tiếp theo
+- Lý do `completed` bắt buộc trả lời đủ 6 mục của danh mục kiểm; mục thiếu phải ghi lý do.
+- `follow_up_on` đặt tái khám (không cho `lost_contact`, `deceased`, `out_of_scope`); lễ tân được giao gọi xếp lịch.
+- `GET /api/episodes/{id}/closure/form` xuất phiếu; chưa ký cam kết thì ghi "chưa ký".
+- Đợt mở trong `continuation_days` sau khi đóng vì mất liên lạc hoặc xin dừng ghi `continues_episode_id`.
+- Video bài tập của đợt đã đóng được xóa mỗi giờ. Hệ thống chưa lưu lịch sử hỏi đáp AI nên chưa có gì để xóa.
+- Chưa làm: ký cam kết bằng OTP, chuyển sang tập tại nhà sau khi đóng.
+
+## 21. Cho nhân sự nghỉ
+- Người quản lý tài khoản ghi ngày nghỉ, xem việc chưa chuyển (đợt đang phụ trách, lịch khám, buổi tập, đề nghị, cảnh báo) ở `GET /api/accounts/{account}/open-work`. Danh sách chỉ có mã, không có tên người bệnh.
+- Tạm dừng dịch vụ (`PUT .../leave/suspension`): không đặt thêm lịch, không nhận thêm người bệnh. Giấy phép bác sĩ hết hạn cũng vậy, tự động.
+- Hoàn tất (`PUT .../leave/completion`) chỉ khi không còn việc: gỡ vai trò và kỹ năng KTV, `max_patients` về 0, hủy ca chưa tới. Hồ sơ, nhật ký và phần Cá nhân giữ nguyên.
+- Chưa làm: nhắc báo Sở Y tế trong 3 ngày làm việc.
+
+## 22. Mất kết nối và nhập bù
+- Người có `outages.manage` ghi giờ bắt đầu (`POST /api/outages`), giờ hết (`PUT .../end`) và đóng (`PUT .../closure`). Chỉ đóng được khi số tờ giấy bằng số mục đã nhập.
+- Mỗi mục nhập bù (`POST .../entries`) giữ giờ xảy ra và giờ nhập, nhãn "nhập bù". Quyền xét theo giờ xảy ra: người phụ trách lúc đó; điểm danh, lịch hẹn, cuộc gọi cần `appointments.manage`.
+- Hồ sơ đã có bản mới hơn: giữ cả hai, bác sĩ chính chọn (`PUT /api/backfill-entries/{id}/choice`). Giấy ghi khóa bài thì khóa.
+- Buổi tập trong lúc sự cố chưa đóng không tự thành vắng. Ngày máy chủ ngừng được cộng vào hạn đóng đợt đang chờ và không tính là bỏ tập.
+- Việc tự chạy bị lỡ: các job đều chạy lại an toàn nên tự bù ở lần chạy kế tiếp.
+- Chưa làm: nhập bù ghi thành văn bản kèm mã bản ghi, chưa tự tạo lần khám hay kết quả buổi tập; hủy buổi vì sự cố phòng khám.
+
+## 23. Gói dự phòng và kiểm sau khôi phục
+- `POST /api/downtime-packs` tạo tệp của người gọi cho một ngày (hôm nay đến 7 ngày tới): trang HTML mã hóa AES-GCM, mở bằng mật khẩu trong trình duyệt không cần mạng. Máy chủ không lưu tệp và mật khẩu.
+- `reception` (`appointments.manage`): giờ hẹn, tên, số điện thoại, bác sĩ, KTV; không có thông tin y khoa.
+- `clinical`: chỉ người bệnh mình phụ trách hoặc tập, khám thay trong ngày đó.
+- Ghi ai tạo, tạo cho ai; giờ mở được ghi bù ở `POST .../openings`. 6 giờ và 17 giờ nhắc tải gói.
+- `GET /api/restore-check` (`outages.manage`): bài đang khóa, lộ trình tạm dừng, đồng ý đã rút.
+- Chưa làm: sao lưu cơ sở dữ liệu mỗi giờ là việc của hạ tầng (Dokploy), không nằm trong mã; kiểm video và lịch sử hỏi đáp đã xóa.

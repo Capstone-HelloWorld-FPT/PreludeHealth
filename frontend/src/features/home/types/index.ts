@@ -310,7 +310,7 @@ export type HomeExercise = {
 export type MyExercises = {
   /** Null while they aren't in treatment. */
   episode_id: string | null
-  state: "none" | "not_agreed" | "paused" | "alert" | "active"
+  state: "none" | "not_agreed" | "paused" | "alert" | "active" | "no_address"
   exercises: Array<HomeExercise>
 }
 

@@ -26,6 +26,10 @@ const (
 	FieldSummary = "summary"
 	// FieldIsCommitmentSigned holds the string denoting the is_commitment_signed field in the database.
 	FieldIsCommitmentSigned = "is_commitment_signed"
+	// FieldChecklist holds the string denoting the checklist field in the database.
+	FieldChecklist = "checklist"
+	// FieldFollowUpOn holds the string denoting the follow_up_on field in the database.
+	FieldFollowUpOn = "follow_up_on"
 	// FieldDueOn holds the string denoting the due_on field in the database.
 	FieldDueOn = "due_on"
 	// FieldIsDueTold holds the string denoting the is_due_told field in the database.
@@ -79,6 +83,8 @@ var Columns = []string{
 	FieldStatus,
 	FieldSummary,
 	FieldIsCommitmentSigned,
+	FieldChecklist,
+	FieldFollowUpOn,
 	FieldDueOn,
 	FieldIsDueTold,
 	FieldRequestedBy,
@@ -198,6 +204,11 @@ func BySummary(opts ...sql.OrderTermOption) OrderOption {
 // ByIsCommitmentSigned orders the results by the is_commitment_signed field.
 func ByIsCommitmentSigned(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldIsCommitmentSigned, opts...).ToFunc()
+}
+
+// ByFollowUpOn orders the results by the follow_up_on field.
+func ByFollowUpOn(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFollowUpOn, opts...).ToFunc()
 }
 
 // ByDueOn orders the results by the due_on field.

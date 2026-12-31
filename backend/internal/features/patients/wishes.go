@@ -32,18 +32,3 @@ func (c Consents) Agrees(ctx context.Context, db *ent.Client, patientID uuid.UUI
 	}
 	return c.UsesApp(ctx, db, patientID)
 }
-
-// Caregivers is care.Caregivers. A patient can't open their record to anybody yet, so nobody sees it.
-type Caregivers struct{}
-
-func (Caregivers) WhoMaySee(context.Context, *ent.Client, uuid.UUID, care.Group) ([]int64, error) {
-	return nil, nil
-}
-
-func (Caregivers) LinksOf(context.Context, *ent.Client, int64) ([]care.CaregiverLink, error) {
-	return nil, nil
-}
-
-func (Caregivers) LinkedTo(context.Context, *ent.Client, uuid.UUID) ([]int64, error) {
-	return nil, nil
-}

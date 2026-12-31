@@ -274,7 +274,7 @@ func (a *app) treatBy(doctor person) *treated {
 	a.Helper()
 	account := a.person()
 	patient := a.db.Patient.Create().SetAccountID(account.id).SetFirstName("An").SetLastName("Trần").
-		SetContactName("Trần Bình").SetCreatedBy(doctor.id).SaveX(ctx)
+		SetContactName("Trần Bình").SetTrainingAddress("12 Đường Thử").SetCreatedBy(doctor.id).SaveX(ctx)
 	a.fakes.AppUsers = append(a.fakes.AppUsers, patient.ID)
 	episode := a.db.TreatmentEpisode.Create().SetPatientID(patient.ID).SetConditionCode("I63").SaveX(ctx).ID
 	a.db.Assignment.Create().SetEpisodeID(episode).SetDoctorID(doctor.id).SetCreatedBy(doctor.id).ExecX(ctx)

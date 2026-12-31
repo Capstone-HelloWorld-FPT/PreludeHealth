@@ -14,6 +14,7 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 )
@@ -98,6 +99,44 @@ func (_u *EpisodeClosureUpdate) SetNillableIsCommitmentSigned(v *bool) *EpisodeC
 	if v != nil {
 		_u.SetIsCommitmentSigned(*v)
 	}
+	return _u
+}
+
+// SetChecklist sets the "checklist" field.
+func (_u *EpisodeClosureUpdate) SetChecklist(v []map[string]string) *EpisodeClosureUpdate {
+	_u.mutation.SetChecklist(v)
+	return _u
+}
+
+// AppendChecklist appends value to the "checklist" field.
+func (_u *EpisodeClosureUpdate) AppendChecklist(v []map[string]string) *EpisodeClosureUpdate {
+	_u.mutation.AppendChecklist(v)
+	return _u
+}
+
+// ClearChecklist clears the value of the "checklist" field.
+func (_u *EpisodeClosureUpdate) ClearChecklist() *EpisodeClosureUpdate {
+	_u.mutation.ClearChecklist()
+	return _u
+}
+
+// SetFollowUpOn sets the "follow_up_on" field.
+func (_u *EpisodeClosureUpdate) SetFollowUpOn(v time.Time) *EpisodeClosureUpdate {
+	_u.mutation.SetFollowUpOn(v)
+	return _u
+}
+
+// SetNillableFollowUpOn sets the "follow_up_on" field if the given value is not nil.
+func (_u *EpisodeClosureUpdate) SetNillableFollowUpOn(v *time.Time) *EpisodeClosureUpdate {
+	if v != nil {
+		_u.SetFollowUpOn(*v)
+	}
+	return _u
+}
+
+// ClearFollowUpOn clears the value of the "follow_up_on" field.
+func (_u *EpisodeClosureUpdate) ClearFollowUpOn() *EpisodeClosureUpdate {
+	_u.mutation.ClearFollowUpOn()
 	return _u
 }
 
@@ -339,6 +378,23 @@ func (_u *EpisodeClosureUpdate) sqlSave(ctx context.Context) (_node int, err err
 	if value, ok := _u.mutation.IsCommitmentSigned(); ok {
 		_spec.SetField(episodeclosure.FieldIsCommitmentSigned, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.Checklist(); ok {
+		_spec.SetField(episodeclosure.FieldChecklist, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedChecklist(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, episodeclosure.FieldChecklist, value)
+		})
+	}
+	if _u.mutation.ChecklistCleared() {
+		_spec.ClearField(episodeclosure.FieldChecklist, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.FollowUpOn(); ok {
+		_spec.SetField(episodeclosure.FieldFollowUpOn, field.TypeTime, value)
+	}
+	if _u.mutation.FollowUpOnCleared() {
+		_spec.ClearField(episodeclosure.FieldFollowUpOn, field.TypeTime)
+	}
 	if value, ok := _u.mutation.DueOn(); ok {
 		_spec.SetField(episodeclosure.FieldDueOn, field.TypeTime, value)
 	}
@@ -534,6 +590,44 @@ func (_u *EpisodeClosureUpdateOne) SetNillableIsCommitmentSigned(v *bool) *Episo
 	if v != nil {
 		_u.SetIsCommitmentSigned(*v)
 	}
+	return _u
+}
+
+// SetChecklist sets the "checklist" field.
+func (_u *EpisodeClosureUpdateOne) SetChecklist(v []map[string]string) *EpisodeClosureUpdateOne {
+	_u.mutation.SetChecklist(v)
+	return _u
+}
+
+// AppendChecklist appends value to the "checklist" field.
+func (_u *EpisodeClosureUpdateOne) AppendChecklist(v []map[string]string) *EpisodeClosureUpdateOne {
+	_u.mutation.AppendChecklist(v)
+	return _u
+}
+
+// ClearChecklist clears the value of the "checklist" field.
+func (_u *EpisodeClosureUpdateOne) ClearChecklist() *EpisodeClosureUpdateOne {
+	_u.mutation.ClearChecklist()
+	return _u
+}
+
+// SetFollowUpOn sets the "follow_up_on" field.
+func (_u *EpisodeClosureUpdateOne) SetFollowUpOn(v time.Time) *EpisodeClosureUpdateOne {
+	_u.mutation.SetFollowUpOn(v)
+	return _u
+}
+
+// SetNillableFollowUpOn sets the "follow_up_on" field if the given value is not nil.
+func (_u *EpisodeClosureUpdateOne) SetNillableFollowUpOn(v *time.Time) *EpisodeClosureUpdateOne {
+	if v != nil {
+		_u.SetFollowUpOn(*v)
+	}
+	return _u
+}
+
+// ClearFollowUpOn clears the value of the "follow_up_on" field.
+func (_u *EpisodeClosureUpdateOne) ClearFollowUpOn() *EpisodeClosureUpdateOne {
+	_u.mutation.ClearFollowUpOn()
 	return _u
 }
 
@@ -804,6 +898,23 @@ func (_u *EpisodeClosureUpdateOne) sqlSave(ctx context.Context) (_node *EpisodeC
 	}
 	if value, ok := _u.mutation.IsCommitmentSigned(); ok {
 		_spec.SetField(episodeclosure.FieldIsCommitmentSigned, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.Checklist(); ok {
+		_spec.SetField(episodeclosure.FieldChecklist, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedChecklist(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, episodeclosure.FieldChecklist, value)
+		})
+	}
+	if _u.mutation.ChecklistCleared() {
+		_spec.ClearField(episodeclosure.FieldChecklist, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.FollowUpOn(); ok {
+		_spec.SetField(episodeclosure.FieldFollowUpOn, field.TypeTime, value)
+	}
+	if _u.mutation.FollowUpOnCleared() {
+		_spec.ClearField(episodeclosure.FieldFollowUpOn, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DueOn(); ok {
 		_spec.SetField(episodeclosure.FieldDueOn, field.TypeTime, value)

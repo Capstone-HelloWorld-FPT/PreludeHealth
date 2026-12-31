@@ -408,12 +408,12 @@ func (_q *PatientQuery) WithEpisodes(opts ...func(*TreatmentEpisodeQuery)) *Pati
 // Example:
 //
 //	var v []struct {
-//		AccountID int64 `json:"account_id,omitempty"`
+//		TrainingAddress string `json:"training_address,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.Patient.Query().
-//		GroupBy(patient.FieldAccountID).
+//		GroupBy(patient.FieldTrainingAddress).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *PatientQuery) GroupBy(field string, fields ...string) *PatientGroupBy {
@@ -431,11 +431,11 @@ func (_q *PatientQuery) GroupBy(field string, fields ...string) *PatientGroupBy 
 // Example:
 //
 //	var v []struct {
-//		AccountID int64 `json:"account_id,omitempty"`
+//		TrainingAddress string `json:"training_address,omitempty"`
 //	}
 //
 //	client.Patient.Query().
-//		Select(patient.FieldAccountID).
+//		Select(patient.FieldTrainingAddress).
 //		Scan(ctx, &v)
 func (_q *PatientQuery) Select(fields ...string) *PatientSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)

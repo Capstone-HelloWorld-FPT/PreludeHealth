@@ -12,7 +12,9 @@ import (
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/exerciseresult"
+	"preludehealth/backend/ent/exercisevideo"
 	"preludehealth/backend/ent/therapysession"
+	"preludehealth/backend/ent/therapysessionrevision"
 	"preludehealth/backend/ent/treatmentepisode"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rbac"
@@ -29,6 +31,9 @@ type ResultDTO struct {
 	DoneOn     string          `json:"done_on" format:"date"`
 	IsHome     bool            `json:"is_home"`
 	RecordedBy care.AccountRef `json:"recorded_by"`
+	DoneAt     *time.Time      `json:"done_at" doc:"When the patient did it; null for a clinic session"`
+	ReceivedAt time.Time       `json:"received_at"`
+	VideoID    *uuid.UUID      `json:"video_id"`
 }
 
 type resultsBody struct {
@@ -37,6 +42,7 @@ type resultsBody struct {
 
 func toResultDTO(r *ent.ExerciseResult) ResultDTO {
 	return ResultDTO{
+		DoneAt: r.DoneAt, ReceivedAt: r.CreatedAt,
 		ID: r.ID, ItemID: r.RoadmapItemID, Name: r.Edges.RoadmapItem.Title, Result: string(r.Result), Reason: r.Reason,
 		DoneOn: *care.Day(&r.DoneOn), IsHome: r.TherapySessionID == nil, RecordedBy: care.ToAccountRef(r.Edges.Recorder),
 	}
@@ -44,7 +50,9 @@ func toResultDTO(r *ent.ExerciseResult) ResultDTO {
 
 // results shows how the exercises went, at the clinic and at home.
 func (f *Feature) results(ctx context.Context, acc *ent.Account, in *rest.ID) (*rest.Body[resultsBody], error) {
-	actor, cs, err := f.openEpisode(ctx, acc, in.ID, viewers...)
+	actor, cs, err := f.openEpisode(ctx, acc, in.ID, append(slices.Clone(viewers),
+		care.Party{Relation: care.Decider}, care.Party{Relation: care.Patient},
+		care.Party{Relation: care.Caregiver, Group: care.ProgressGroup})...)
 	if err != nil {
 		return nil, err
 	}
@@ -60,6 +68,15 @@ func (f *Feature) results(ctx context.Context, acc *ent.Account, in *rest.ID) (*
 	out := make([]ResultDTO, len(rows))
 	for i, row := range rows {
 		out[i] = toResultDTO(row)
+	}
+	videos, err := f.DB.ExerciseVideo.Query().Where(exercisevideo.EpisodeIDEQ(in.ID)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, video := range videos {
+		if at := slices.IndexFunc(out, func(it ResultDTO) bool { return it.ID == video.ExerciseResultID }); at >= 0 {
+			out[at].VideoID = &video.ID
+		}
 	}
 	return rest.OK(resultsBody{out})
 }
@@ -80,6 +97,7 @@ type SessionWorkDTO struct {
 	Note             *string         `json:"note"`
 	Results          []ResultDTO     `json:"results"`
 	MayRecord        bool            `json:"may_record"`
+	RecordVersion    int             `json:"record_version" doc:"Which version of the record this is, from 1"`
 }
 
 type sessionWorkBody struct {
@@ -146,6 +164,9 @@ func (f *Feature) toSessionWork(ctx context.Context, s *ent.TherapySession, cs *
 	if err == nil {
 		err = f.requireRecentlySeen(ctx, f.DB, cs)
 	}
+	if err == nil && !s.IsAssessmentOnly {
+		err = requireLimits(ctx, f.DB)
+	}
 	if refusal, ok := errors.AsType[*rest.Refusal](err); ok {
 		dto.Blocked = &refusal.Detail
 	} else if err != nil {
@@ -162,6 +183,11 @@ func (f *Feature) toSessionWork(ctx context.Context, s *ent.TherapySession, cs *
 			}
 		}
 	}
+	earlier, err := f.DB.TherapySessionRevision.Query().Where(therapysessionrevision.TherapySessionIDEQ(s.ID)).Count(ctx)
+	if err != nil {
+		return dto, err
+	}
+	dto.RecordVersion = earlier + 1
 	rows, err := f.DB.ExerciseResult.Query().Where(exerciseresult.TherapySessionIDEQ(s.ID)).
 		Order(ent.Asc(exerciseresult.FieldID)).WithRoadmapItem().WithRecorder().All(ctx)
 	for _, row := range rows {
@@ -236,28 +262,52 @@ func (f *Feature) storeSession(
 	ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, s *ent.TherapySession, in *RecordInput,
 ) error {
 	body := &in.Body
-	note := textOrNil(body.Note)
-	isTrained := slices.ContainsFunc(body.Results, func(it SessionResultInput) bool { return it.Result != "not_done" })
-	if len(body.Results) == 0 && note == nil {
+	record := sessionRecord{
+		Systolic: body.Systolic, Diastolic: body.Diastolic, Pulse: body.Pulse, Results: body.Results, Note: body.Note,
+		DoneOn: f.Today(),
+	}
+	if err := f.storeRecord(ctx, db, actor, cs, s, record); err != nil {
+		return err
+	}
+	return f.Log(ctx, db, actor, cs, "therapy_session.recorded", "therapy_session", s.ID)
+}
+
+type sessionRecord struct {
+	Systolic, Diastolic, Pulse *int
+	Results                    []SessionResultInput
+	Note                       string
+	DoneOn                     time.Time
+	// Version is the roadmap whose exercises were done. Nil is the one in use.
+	Version uuid.UUID
+}
+
+func (f *Feature) storeRecord(
+	ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, s *ent.TherapySession, record sessionRecord,
+) error {
+	note := textOrNil(record.Note)
+	isTrained := slices.ContainsFunc(record.Results, func(it SessionResultInput) bool { return it.Result != "not_done" })
+	if len(record.Results) == 0 && note == nil {
 		return rest.Invalid("note", "Hãy ghi nhận xét của bạn.")
 	}
-	if len(body.Results) > 0 {
+	if len(record.Results) > 0 {
 		if s.IsAssessmentOnly {
 			return rest.Refuse("assessment_only", "Buổi này chỉ để lượng giá người bệnh.")
 		}
-		if err := f.checkResults(ctx, db, cs, s, body.Results, isTrained); err != nil {
+		if err := f.checkResults(ctx, db, cs, s, record, isTrained); err != nil {
 			return err
 		}
 	}
 	if isTrained {
-		if err := checkVitals(ctx, db, body.Systolic, body.Diastolic, body.Pulse); err != nil {
+		if err := checkVitals(ctx, db, record.Systolic, record.Diastolic, record.Pulse); err != nil {
 			return err
 		}
+	} else if err := f.tellOfVitals(ctx, db, cs, record); err != nil {
+		return err
 	}
-	err := db.ExerciseResult.MapCreateBulk(body.Results, func(create *ent.ExerciseResultCreate, i int) {
-		it := body.Results[i]
+	err := db.ExerciseResult.MapCreateBulk(record.Results, func(create *ent.ExerciseResultCreate, i int) {
+		it := record.Results[i]
 		create.SetEpisodeID(s.EpisodeID).SetRoadmapItemID(it.ItemID).SetTherapySessionID(s.ID).
-			SetResult(exerciseresult.Result(it.Result)).SetNillableReason(textOrNil(it.Reason)).SetDoneOn(f.Today()).
+			SetResult(exerciseresult.Result(it.Result)).SetNillableReason(textOrNil(it.Reason)).SetDoneOn(record.DoneOn).
 			SetRecordedBy(actor.Account.ID).SetCreatedAt(f.Now())
 	}).Exec(ctx)
 	if err != nil {
@@ -267,34 +317,80 @@ func (f *Feature) storeSession(
 	if !s.IsAssessmentOnly && !isTrained {
 		status = therapysession.StatusNotDone
 	}
-	err = s.Update().SetStatus(status).SetNillableSystolic(body.Systolic).SetNillableDiastolic(body.Diastolic).
-		SetNillablePulse(body.Pulse).SetNillableNote(note).SetRecordedBy(actor.Account.ID).SetRecordedAt(f.Now()).Exec(ctx)
+	// Whatever the new record leaves out is cleared, so a correction doesn't keep the old value.
+	update := s.Update().SetStatus(status).SetRecordedBy(actor.Account.ID).SetRecordedAt(f.Now())
+	setOrClear(record.Systolic, update.SetSystolic, update.ClearSystolic)
+	setOrClear(record.Diastolic, update.SetDiastolic, update.ClearDiastolic)
+	setOrClear(record.Pulse, update.SetPulse, update.ClearPulse)
+	setOrClear(note, update.SetNote, update.ClearNote)
+	return update.Exec(ctx)
+}
+
+func setOrClear[T, B any](value *T, set func(T) B, clear func() B) {
+	if value == nil {
+		clear()
+	} else {
+		set(*value)
+	}
+}
+
+// tellOfVitals tells the main doctor when nothing was trained and the blood pressure or pulse was outside the limits.
+func (f *Feature) tellOfVitals(ctx context.Context, db *ent.Client, cs *care.Case, record sessionRecord) error {
+	if record.Systolic == nil || record.Diastolic == nil || record.Pulse == nil {
+		return nil
+	}
+	err := checkVitals(ctx, db, record.Systolic, record.Diastolic, record.Pulse)
+	refusal, ok := errors.AsType[*rest.Refusal](err)
+	if !ok {
+		return err
+	}
+	// Without the clinic's limits there is nothing to compare with.
+	if refusal.Code != "vitals_out_of_range" {
+		return nil
+	}
+	doctor, err := care.MainDoctorID(ctx, db, cs.Episode.ID)
 	if err != nil {
 		return err
 	}
-	return f.Log(ctx, db, actor, cs, "therapy_session.recorded", "therapy_session", s.ID)
+	return f.Tell(ctx, db, care.Notice{
+		Type: "session.vitals_out_of_range", Title: "Người bệnh không tập vì huyết áp hoặc mạch",
+		Body: "Huyết áp hoặc mạch nằm ngoài giới hạn. Mở ứng dụng để xem.",
+	}, doctor)
 }
 
 func (f *Feature) checkResults(
-	ctx context.Context, db *ent.Client, cs *care.Case, s *ent.TherapySession, results []SessionResultInput, isTrained bool,
+	ctx context.Context, db *ent.Client, cs *care.Case, s *ent.TherapySession, record sessionRecord, isTrained bool,
 ) error {
-	version, err := f.trainable(ctx, db, cs)
-	// What wasn't done can always be written down.
-	if err != nil && (isTrained || version == nil) {
-		return err
-	}
-	if isTrained {
-		if err := f.requireRecentlySeen(ctx, db, cs); err != nil {
+	results, versionID := record.Results, record.Version
+	// A correction is about what already happened, so only the exercises and reasons are checked again.
+	if versionID == uuid.Nil {
+		version, err := f.trainable(ctx, db, cs)
+		// What wasn't done can always be written down.
+		if err != nil && (isTrained || version == nil) {
 			return err
 		}
+		if isTrained {
+			if err := f.requireRecentlySeen(ctx, db, cs); err != nil {
+				return err
+			}
+		}
+		versionID = version.ID
 	}
-	items, err := itemsOf(ctx, db, version.ID)
+	items, err := itemsOf(ctx, db, versionID)
 	if err != nil {
 		return err
 	}
-	stopped, err := f.limitsOf(ctx, version, items)
-	if err != nil {
-		return err
+	var locked map[uuid.UUID]bool
+	if record.Version == uuid.Nil {
+		version, err := db.RoadmapVersion.Get(ctx, versionID)
+		if err != nil {
+			return err
+		}
+		stopped, err := f.limitsOf(ctx, version, items)
+		if err != nil {
+			return err
+		}
+		locked = stopped.locked
 	}
 	for i, result := range results {
 		field := fmt.Sprintf("results[%d]", i)
@@ -303,7 +399,7 @@ func (f *Feature) checkResults(
 		switch {
 		case at < 0 || isRepeated || string(items[at].Edges.Technique.Skill) != string(s.Edges.Order.Skill):
 			return rest.Invalid(field+".item_id", "Hãy chọn mỗi bài tập một lần trong lộ trình đang áp dụng.")
-		case result.Result != "not_done" && stopped.locked[result.ItemID]:
+		case result.Result != "not_done" && locked[result.ItemID]:
 			return refuseItem("exercise_locked", "Bài tập này đang bị khóa: %s.", items[at])
 		case result.Result != "done" && strings.TrimSpace(result.Reason) == "":
 			return rest.Invalid(field+".reason", "Hãy ghi rõ lý do chưa hoàn thành bài tập.")
@@ -340,15 +436,30 @@ func (f *Feature) requireRecentlySeen(ctx context.Context, db *ent.Client, cs *c
 	return nil
 }
 
+var vitalLimits = []string{
+	"training_systolic_min", "training_systolic_max", "training_diastolic_max", "training_pulse_min", "training_pulse_max",
+}
+
+// requireLimits: until the clinic has decided its limits, only an assessment may be done.
+func requireLimits(ctx context.Context, db *ent.Client) error {
+	for _, key := range vitalLimits {
+		if _, isSet, err := settings.NumberIfSet(ctx, db, key); err != nil || !isSet {
+			if err != nil {
+				return err
+			}
+			return rest.Refuse("limits_missing", "Phòng khám chưa đặt ngưỡng huyết áp và mạch nên chỉ mở buổi đánh giá.")
+		}
+	}
+	return nil
+}
+
 // checkVitals refuses with setting_missing until the clinic has decided its limits.
 func checkVitals(ctx context.Context, db *ent.Client, systolic, diastolic, pulse *int) error {
 	if systolic == nil || diastolic == nil || pulse == nil {
 		return rest.Invalid("systolic", "Hãy đo huyết áp và mạch trước khi tập.")
 	}
 	limits := map[string]int{}
-	for _, key := range []string{
-		"training_systolic_min", "training_systolic_max", "training_diastolic_max", "training_pulse_min", "training_pulse_max",
-	} {
+	for _, key := range vitalLimits {
 		limit, err := settings.Number(ctx, db, key)
 		if err != nil {
 			return err
@@ -410,6 +521,11 @@ func (f *Feature) myExercises(ctx context.Context, acc *ent.Account, _ *struct{}
 	if err != nil {
 		return nil, err
 	}
+	return f.exercisesOf(ctx, person, cs)
+}
+
+// exercisesOf is what the patient has to do at home; cs is nil while they aren't in treatment.
+func (f *Feature) exercisesOf(ctx context.Context, person *ent.Patient, cs *care.Case) (*rest.Body[myExercisesBody], error) {
 	out := myExercisesBody{Patient: care.ToPatientRef(person), State: "none", Exercises: []HomeExerciseDTO{}}
 	if cs == nil {
 		return rest.OK(out)
@@ -425,6 +541,11 @@ func (f *Feature) myExercises(ctx context.Context, acc *ent.Account, _ *struct{}
 	if err != nil {
 		return nil, err
 	}
+	// Without it nobody can be sent to them, so nothing is shown.
+	if person.TrainingAddress == nil {
+		out.State = "no_address"
+		return rest.OK(out)
+	}
 	out.State = "active"
 	items, err := itemsOf(ctx, f.DB, version.ID)
 	if err != nil {
@@ -438,14 +559,14 @@ func (f *Feature) myExercises(ctx context.Context, acc *ent.Account, _ *struct{}
 		if !stopped.allowAtHome(item) || stopped.locked[item.ID] || item.HomeTimesPerDay == nil {
 			continue
 		}
-		done, err := f.doneToday(ctx, f.DB, item.ID)
+		done, err := f.doneOn(ctx, f.DB, item.ID, f.Today())
 		if err != nil {
 			return nil, err
 		}
 		out.Exercises = append(out.Exercises, HomeExerciseDTO{
 			ID: item.ID, Name: item.Title, Dose: item.Dose, Frequency: item.Frequency, StopSigns: item.StopSigns,
 			SafetyNote: item.SafetyNote, Support: item.HomeSupport, StopWhen: item.HomeStopWhen, Days: item.HomeDays,
-			IsToday: f.isHomeDay(item), TimesPerDay: *item.HomeTimesPerDay, DoneToday: done,
+			IsToday: isDayOf(item, f.Today()), TimesPerDay: *item.HomeTimesPerDay, DoneToday: done,
 		})
 	}
 	return rest.OK(out)
@@ -455,68 +576,9 @@ func (f *Feature) isHomeDay(item *ent.RoadmapItem) bool {
 	return slices.Contains(item.HomeDays, (int(f.Today().Weekday())+6)%7+1)
 }
 
-// doneToday counts every answer of today, also that it wasn't done.
-func (f *Feature) doneToday(ctx context.Context, db *ent.Client, itemID uuid.UUID) (int, error) {
+// doneOn counts every answer of the day, also that it wasn't done.
+func (f *Feature) doneOn(ctx context.Context, db *ent.Client, itemID uuid.UUID, day time.Time) (int, error) {
 	return db.ExerciseResult.Query().Where(
-		exerciseresult.RoadmapItemIDEQ(itemID), exerciseresult.TherapySessionIDIsNil(), exerciseresult.DoneOnEQ(f.Today()),
+		exerciseresult.RoadmapItemIDEQ(itemID), exerciseresult.TherapySessionIDIsNil(), exerciseresult.DoneOnEQ(day),
 	).Count(ctx)
-}
-
-type HomeResultInput struct {
-	rest.ID
-	Body struct {
-		ClientKey uuid.UUID `json:"client_key"`
-		Result    string    `json:"result" enum:"done,partial,not_done"`
-		Reason    string    `json:"reason,omitempty" maxLength:"500"`
-	}
-}
-
-// recordAtHome keeps one answer for each time of today.
-func (f *Feature) recordAtHome(ctx context.Context, acc *ent.Account, in *HomeResultInput) (*rest.Body[myExercisesBody], error) {
-	actor, _, cs, err := f.mine(ctx, acc)
-	if err != nil {
-		return nil, err
-	}
-	if cs == nil {
-		return nil, rest.Refuse("no_roadmap", "Chưa có lộ trình nào được duyệt.")
-	}
-	_, err = f.Once(ctx, acc.ID, in.Body.ClientKey, "exercise.record", func(db *ent.Client) (uuid.UUID, error) {
-		if err := cs.Lock(ctx, db); err != nil {
-			return uuid.Nil, err
-		}
-		version, err := f.trainable(ctx, db, cs)
-		if err != nil {
-			return uuid.Nil, err
-		}
-		items, err := itemsOf(ctx, db, version.ID)
-		if err != nil {
-			return uuid.Nil, err
-		}
-		stopped, err := f.limitsOf(ctx, version, items)
-		if err != nil {
-			return uuid.Nil, err
-		}
-		at := slices.IndexFunc(items, func(it *ent.RoadmapItem) bool { return it.ID == in.ID.ID })
-		if at < 0 || !stopped.allowAtHome(items[at]) || stopped.locked[in.ID.ID] || !f.isHomeDay(items[at]) {
-			return uuid.Nil, rest.Refuse("exercise_not_allowed", "Bài tập này không dành cho hôm nay.")
-		}
-		done, err := f.doneToday(ctx, db, in.ID.ID)
-		if err != nil {
-			return uuid.Nil, err
-		}
-		if done >= *items[at].HomeTimesPerDay {
-			return uuid.Nil, rest.Refuse("already_done", "Bạn đã tập đủ số lần cho hôm nay.")
-		}
-		stored, err := db.ExerciseResult.Create().SetEpisodeID(cs.Episode.ID).SetRoadmapItemID(in.ID.ID).
-			SetResult(exerciseresult.Result(in.Body.Result)).SetNillableReason(textOrNil(in.Body.Reason)).SetDoneOn(f.Today()).
-			SetRecordedBy(acc.ID).SetCreatedAt(f.Now()).Save(ctx)
-		if err != nil {
-			return uuid.Nil, err
-		}
-		return stored.ID, f.Log(ctx, db, actor, cs, "exercise.recorded", "exercise_result", stored.ID)
-	})
-	if err != nil {
-		return nil, err
-	}
-	return f.myExercises(ctx, acc, nil)
 }

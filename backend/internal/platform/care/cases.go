@@ -53,7 +53,8 @@ func (cs *Case) LockPatient(ctx context.Context, db *ent.Client) error {
 
 // RequireActive refuses while the episode is closed, or interrupted by a hospital stay.
 func (cs *Case) RequireActive() error {
-	if cs.Episode.Status == treatmentepisode.StatusAdmitted && cs.Episode.HospitalizedAt == nil {
+	isDead := cs.Patient != nil && cs.Patient.ReportedDeadAt != nil
+	if cs.Episode.Status == treatmentepisode.StatusAdmitted && cs.Episode.HospitalizedAt == nil && !isDead {
 		return nil
 	}
 	return rest.Refuse("wrong_state", "Đợt điều trị này hiện không hoạt động.")
@@ -110,7 +111,8 @@ func (c *Clinic) about(entry audit.Entry, cs *Case, entity string, id uuid.UUID)
 
 // LogView records that somebody who doesn't treat the patient opened the record. Call it before showing anything.
 func (c *Clinic) LogView(ctx context.Context, actor Actor, cs *Case, entity string, id uuid.UUID) error {
-	if !actor.IsOutsider {
+	// A caregiver's views are logged too: the patient may ask who saw what.
+	if !actor.IsOutsider && !actor.Is(Caregiver) {
 		return nil
 	}
 	return c.Log(ctx, c.DB, actor, cs, "record.viewed", entity, id)
@@ -125,6 +127,19 @@ func (c *Clinic) LogListView(ctx context.Context, acc *ent.Account, list string)
 	entry := audit.By(acc.ID, "record.viewed").With(map[string]any{"list": list})
 	entry.ActorRole, entry.OccurredAt = &role, c.Now()
 	return entry.Record(ctx, c.DB)
+}
+
+// MainDoctorEverID is who last was the main doctor, also after the treatment ended, or 0.
+func MainDoctorEverID(ctx context.Context, db *ent.Client, episodeID uuid.UUID) (int64, error) {
+	a, err := db.Assignment.Query().Where(assignment.EpisodeIDEQ(episodeID), assignment.DoctorIDNotNil()).
+		Order(ent.Desc(assignment.FieldStartedAt), ent.Desc(assignment.FieldID)).First(ctx)
+	if ent.IsNotFound(err) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	return *a.DoctorID, nil
 }
 
 // MainDoctorID is 0 while the episode has none.
@@ -198,6 +213,14 @@ func (c *Clinic) RequireRoom(ctx context.Context, db *ent.Client, doctorID int64
 	}
 	if err != nil {
 		return err
+	}
+	// Today in the clinic; a licence is good through its last day.
+	isOut, err := OutOfService(ctx, db, doctorID, c.Now())
+	if err != nil {
+		return err
+	}
+	if isOut {
+		return rest.Refuse("doctor_full", "Bác sĩ này đang tạm ngừng nhận người bệnh.")
 	}
 	if err := RequireRegistration(ctx, db, doctorID, c.Today()); err != nil {
 		return err

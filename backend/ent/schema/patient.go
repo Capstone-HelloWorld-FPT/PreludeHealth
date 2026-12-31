@@ -35,6 +35,9 @@ type Patient struct {
 
 func (Patient) Fields() []ent.Field {
 	return []ent.Field{
+		field.Text("training_address").Optional().Nillable(),
+		// Set once somebody brings news of the death; cleared when the news was wrong.
+		field.Time("reported_dead_at").Optional().Nillable(),
 		recordID(),
 		field.Int64("account_id").Optional().Nillable().Unique(),
 		field.String("first_name").MaxLen(100),
@@ -157,6 +160,12 @@ func (TreatmentEpisode) Fields() []ent.Field {
 		field.Time("admitted_at").Default(time.Now),
 		// Set while a hospital stay interrupts the treatment.
 		field.Time("hospitalized_at").Optional().Nillable(),
+		// The last day the staff were told that the patient stopped exercising.
+		field.Time("skip_streak_told_on").SchemaType(dateColumn).Optional().Nillable(),
+		field.Time("skip_rate_told_on").SchemaType(dateColumn).Optional().Nillable(),
+		field.Bool("is_long_stay_told").Default(false),
+		// Set when this treatment goes on from one that stopped not long ago.
+		field.UUID("continues_episode_id", uuidType).Optional().Nillable(),
 		field.Time("closed_at").Optional().Nillable(),
 	}
 }
@@ -191,6 +200,9 @@ func (EpisodeClosure) Fields() []ent.Field {
 		field.Text("summary"),
 		// The patient signed on paper that they stop against advice.
 		field.Bool("is_commitment_signed").Default(false),
+		// The completed checklist: each item and, when it is missing, why.
+		field.JSON("checklist", []map[string]string{}).Optional(),
+		field.Time("follow_up_on").SchemaType(dateColumn).Optional().Nillable(),
 		// The first day it may end, once the notice has run.
 		field.Time("due_on").SchemaType(dateColumn).Optional().Nillable(),
 		field.Bool("is_due_told").Default(false),

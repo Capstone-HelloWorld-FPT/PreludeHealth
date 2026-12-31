@@ -14,6 +14,8 @@ import (
 // Tx is a transactional client that is created by calling Client.Tx().
 type Tx struct {
 	config
+	// AbsenceReview is the client for interacting with the AbsenceReview builders.
+	AbsenceReview *AbsenceReviewClient
 	// AccessLog is the client for interacting with the AccessLog builders.
 	AccessLog *AccessLogClient
 	// Account is the client for interacting with the Account builders.
@@ -28,12 +30,16 @@ type Tx struct {
 	Assignment *AssignmentClient
 	// Availability is the client for interacting with the Availability builders.
 	Availability *AvailabilityClient
+	// BackfillEntry is the client for interacting with the BackfillEntry builders.
+	BackfillEntry *BackfillEntryClient
 	// CallTask is the client for interacting with the CallTask builders.
 	CallTask *CallTaskClient
 	// CapacityAssessment is the client for interacting with the CapacityAssessment builders.
 	CapacityAssessment *CapacityAssessmentClient
 	// CaregiverInvitation is the client for interacting with the CaregiverInvitation builders.
 	CaregiverInvitation *CaregiverInvitationClient
+	// CaregiverLink is the client for interacting with the CaregiverLink builders.
+	CaregiverLink *CaregiverLinkClient
 	// ClientRequest is the client for interacting with the ClientRequest builders.
 	ClientRequest *ClientRequestClient
 	// ClinicClosure is the client for interacting with the ClinicClosure builders.
@@ -50,6 +56,8 @@ type Tx struct {
 	DataBreach *DataBreachClient
 	// DataRequest is the client for interacting with the DataRequest builders.
 	DataRequest *DataRequestClient
+	// DeathReport is the client for interacting with the DeathReport builders.
+	DeathReport *DeathReportClient
 	// Doctor is the client for interacting with the Doctor builders.
 	Doctor *DoctorClient
 	// DoctorChange is the client for interacting with the DoctorChange builders.
@@ -58,6 +66,8 @@ type Tx struct {
 	Document *DocumentClient
 	// DocumentPage is the client for interacting with the DocumentPage builders.
 	DocumentPage *DocumentPageClient
+	// DowntimePack is the client for interacting with the DowntimePack builders.
+	DowntimePack *DowntimePackClient
 	// EpisodeClosure is the client for interacting with the EpisodeClosure builders.
 	EpisodeClosure *EpisodeClosureClient
 	// ExaminationView is the client for interacting with the ExaminationView builders.
@@ -66,6 +76,8 @@ type Tx struct {
 	ExerciseLock *ExerciseLockClient
 	// ExerciseResult is the client for interacting with the ExerciseResult builders.
 	ExerciseResult *ExerciseResultClient
+	// ExerciseVideo is the client for interacting with the ExerciseVideo builders.
+	ExerciseVideo *ExerciseVideoClient
 	// Guideline is the client for interacting with the Guideline builders.
 	Guideline *GuidelineClient
 	// GuidelineBlock is the client for interacting with the GuidelineBlock builders.
@@ -84,10 +96,14 @@ type Tx struct {
 	GuidelineRevision *GuidelineRevisionClient
 	// HeadDelegation is the client for interacting with the HeadDelegation builders.
 	HeadDelegation *HeadDelegationClient
+	// IncidentReport is the client for interacting with the IncidentReport builders.
+	IncidentReport *IncidentReportClient
 	// Notification is the client for interacting with the Notification builders.
 	Notification *NotificationClient
 	// OpeningHours is the client for interacting with the OpeningHours builders.
 	OpeningHours *OpeningHoursClient
+	// Outage is the client for interacting with the Outage builders.
+	Outage *OutageClient
 	// Patient is the client for interacting with the Patient builders.
 	Patient *PatientClient
 	// PendingLogEntry is the client for interacting with the PendingLogEntry builders.
@@ -118,6 +134,8 @@ type Tx struct {
 	Shift *ShiftClient
 	// SlotWaitlistEntry is the client for interacting with the SlotWaitlistEntry builders.
 	SlotWaitlistEntry *SlotWaitlistEntryClient
+	// StaffLeave is the client for interacting with the StaffLeave builders.
+	StaffLeave *StaffLeaveClient
 	// StageAssessment is the client for interacting with the StageAssessment builders.
 	StageAssessment *StageAssessmentClient
 	// StudioAuthorization is the client for interacting with the StudioAuthorization builders.
@@ -132,6 +150,8 @@ type Tx struct {
 	TherapyOrder *TherapyOrderClient
 	// TherapySession is the client for interacting with the TherapySession builders.
 	TherapySession *TherapySessionClient
+	// TherapySessionRevision is the client for interacting with the TherapySessionRevision builders.
+	TherapySessionRevision *TherapySessionRevisionClient
 	// TreatmentConsent is the client for interacting with the TreatmentConsent builders.
 	TreatmentConsent *TreatmentConsentClient
 	// TreatmentEpisode is the client for interacting with the TreatmentEpisode builders.
@@ -275,6 +295,7 @@ func (tx *Tx) Client() *Client {
 }
 
 func (tx *Tx) init() {
+	tx.AbsenceReview = NewAbsenceReviewClient(tx.config)
 	tx.AccessLog = NewAccessLogClient(tx.config)
 	tx.Account = NewAccountClient(tx.config)
 	tx.AccountRole = NewAccountRoleClient(tx.config)
@@ -282,9 +303,11 @@ func (tx *Tx) init() {
 	tx.Alert = NewAlertClient(tx.config)
 	tx.Assignment = NewAssignmentClient(tx.config)
 	tx.Availability = NewAvailabilityClient(tx.config)
+	tx.BackfillEntry = NewBackfillEntryClient(tx.config)
 	tx.CallTask = NewCallTaskClient(tx.config)
 	tx.CapacityAssessment = NewCapacityAssessmentClient(tx.config)
 	tx.CaregiverInvitation = NewCaregiverInvitationClient(tx.config)
+	tx.CaregiverLink = NewCaregiverLinkClient(tx.config)
 	tx.ClientRequest = NewClientRequestClient(tx.config)
 	tx.ClinicClosure = NewClinicClosureClient(tx.config)
 	tx.ClinicSetting = NewClinicSettingClient(tx.config)
@@ -293,14 +316,17 @@ func (tx *Tx) init() {
 	tx.Complaint = NewComplaintClient(tx.config)
 	tx.DataBreach = NewDataBreachClient(tx.config)
 	tx.DataRequest = NewDataRequestClient(tx.config)
+	tx.DeathReport = NewDeathReportClient(tx.config)
 	tx.Doctor = NewDoctorClient(tx.config)
 	tx.DoctorChange = NewDoctorChangeClient(tx.config)
 	tx.Document = NewDocumentClient(tx.config)
 	tx.DocumentPage = NewDocumentPageClient(tx.config)
+	tx.DowntimePack = NewDowntimePackClient(tx.config)
 	tx.EpisodeClosure = NewEpisodeClosureClient(tx.config)
 	tx.ExaminationView = NewExaminationViewClient(tx.config)
 	tx.ExerciseLock = NewExerciseLockClient(tx.config)
 	tx.ExerciseResult = NewExerciseResultClient(tx.config)
+	tx.ExerciseVideo = NewExerciseVideoClient(tx.config)
 	tx.Guideline = NewGuidelineClient(tx.config)
 	tx.GuidelineBlock = NewGuidelineBlockClient(tx.config)
 	tx.GuidelineBlockEdit = NewGuidelineBlockEditClient(tx.config)
@@ -310,8 +336,10 @@ func (tx *Tx) init() {
 	tx.GuidelineRelation = NewGuidelineRelationClient(tx.config)
 	tx.GuidelineRevision = NewGuidelineRevisionClient(tx.config)
 	tx.HeadDelegation = NewHeadDelegationClient(tx.config)
+	tx.IncidentReport = NewIncidentReportClient(tx.config)
 	tx.Notification = NewNotificationClient(tx.config)
 	tx.OpeningHours = NewOpeningHoursClient(tx.config)
+	tx.Outage = NewOutageClient(tx.config)
 	tx.Patient = NewPatientClient(tx.config)
 	tx.PendingLogEntry = NewPendingLogEntryClient(tx.config)
 	tx.PermissionNode = NewPermissionNodeClient(tx.config)
@@ -327,6 +355,7 @@ func (tx *Tx) init() {
 	tx.RoleParent = NewRoleParentClient(tx.config)
 	tx.Shift = NewShiftClient(tx.config)
 	tx.SlotWaitlistEntry = NewSlotWaitlistEntryClient(tx.config)
+	tx.StaffLeave = NewStaffLeaveClient(tx.config)
 	tx.StageAssessment = NewStageAssessmentClient(tx.config)
 	tx.StudioAuthorization = NewStudioAuthorizationClient(tx.config)
 	tx.Technique = NewTechniqueClient(tx.config)
@@ -334,6 +363,7 @@ func (tx *Tx) init() {
 	tx.TherapistSkill = NewTherapistSkillClient(tx.config)
 	tx.TherapyOrder = NewTherapyOrderClient(tx.config)
 	tx.TherapySession = NewTherapySessionClient(tx.config)
+	tx.TherapySessionRevision = NewTherapySessionRevisionClient(tx.config)
 	tx.TreatmentConsent = NewTreatmentConsentClient(tx.config)
 	tx.TreatmentEpisode = NewTreatmentEpisodeClient(tx.config)
 	tx.TreatmentGoals = NewTreatmentGoalsClient(tx.config)
@@ -349,7 +379,7 @@ func (tx *Tx) init() {
 // of them in order to commit or rollback the transaction.
 //
 // If a closed transaction is embedded in one of the generated entities, and the entity
-// applies a query, for example: AccessLog.QueryXXX(), the query will be executed
+// applies a query, for example: AbsenceReview.QueryXXX(), the query will be executed
 // through the driver which created this transaction.
 //
 // Note that txDriver is not goroutine safe.

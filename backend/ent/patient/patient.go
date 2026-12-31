@@ -16,6 +16,10 @@ const (
 	Label = "patient"
 	// FieldID holds the string denoting the id field in the database.
 	FieldID = "id"
+	// FieldTrainingAddress holds the string denoting the training_address field in the database.
+	FieldTrainingAddress = "training_address"
+	// FieldReportedDeadAt holds the string denoting the reported_dead_at field in the database.
+	FieldReportedDeadAt = "reported_dead_at"
 	// FieldAccountID holds the string denoting the account_id field in the database.
 	FieldAccountID = "account_id"
 	// FieldFirstName holds the string denoting the first_name field in the database.
@@ -89,6 +93,8 @@ const (
 // Columns holds all SQL columns for patient fields.
 var Columns = []string{
 	FieldID,
+	FieldTrainingAddress,
+	FieldReportedDeadAt,
 	FieldAccountID,
 	FieldFirstName,
 	FieldMiddleName,
@@ -209,6 +215,16 @@ type OrderOption func(*sql.Selector)
 // ByID orders the results by the id field.
 func ByID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldID, opts...).ToFunc()
+}
+
+// ByTrainingAddress orders the results by the training_address field.
+func ByTrainingAddress(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTrainingAddress, opts...).ToFunc()
+}
+
+// ByReportedDeadAt orders the results by the reported_dead_at field.
+func ByReportedDeadAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReportedDeadAt, opts...).ToFunc()
 }
 
 // ByAccountID orders the results by the account_id field.

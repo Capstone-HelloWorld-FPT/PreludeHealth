@@ -35,6 +35,7 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, visits, "therapy-sessions-list", http.MethodGet, "/therapy-sessions", "List therapy sessions between two days", 200, f.listSessions)
 	rest.Add(grp, visits, "therapy-sessions-book", http.MethodPost, "/therapy-sessions", "Book a therapy session", 201, f.bookSession)
 	rest.Add(grp, visits, "therapy-sessions-check-in", http.MethodPut, "/therapy-sessions/{id}/check-in", "Record that the patient arrived", 200, f.checkInSession)
+	rest.Add(grp, visits, "therapy-sessions-cover", http.MethodPut, "/therapy-sessions/{id}/covering-therapist", "Have another therapist lead the session once", 200, f.coverSession)
 	rest.Add(grp, visits, "therapy-sessions-miss", http.MethodPut, "/therapy-sessions/{id}/absence", "Record that the patient didn't come", 200, f.missSession)
 	rest.Add(grp, visits, "therapy-sessions-move", http.MethodPatch, "/therapy-sessions/{id}", "Move a therapy session", 200, f.moveSession)
 	rest.Add(grp, visits, "therapy-sessions-cancel", http.MethodPut, "/therapy-sessions/{id}/cancellation", "Cancel a therapy session", 200, f.cancelSession)

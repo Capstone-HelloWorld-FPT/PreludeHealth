@@ -55,7 +55,8 @@ func TestTheMainDoctorEndsTheTreatment(t *testing.T) {
 	waiting := p.order("assessment")
 
 	path := p.path("/closure")
-	closing := M{"reason": "completed", "summary": "Tự đi 50 m"}
+	p.put(p.doctor, p.path("/closure"), M{"reason": "completed", "summary": "Tự đi 50 m"}).want(422)
+	closing := M{"reason": "completed", "summary": "Tự đi 50 m", "follow_up_on": p.dayIn(30), "checklist": wholeChecklist()}
 	p.send("PUT", path, desk.token, closing).want(403)
 	p.send("PUT", path, physio.token, closing).want(403)
 	p.send("PUT", path, p.doctor.token, M{"reason": "completed", "summary": " "}).want(422)
@@ -92,7 +93,8 @@ func (p *treated) away(desk person) {
 	for range 3 {
 		call := p.db.CallTask.Query().Where(calltask.DoneAtIsNil(), calltask.KindEQ(calltask.KindRebook)).OnlyX(ctx).ID
 		p.put(desk, "/api/call-tasks/"+call.String()+"/result", M{"result": "Không nghe máy", "outcome": "no_answer"}).want(200)
-		p.ahead += 24 * hours
+		// Another day, and another time of day.
+		p.ahead += 26 * hours
 	}
 }
 
@@ -229,4 +231,13 @@ func TestAHospitalStayStopsTheTreatmentUntilTheNextExamination(t *testing.T) {
 func (t *treated) reported(level alert.Level) *ent.Alert {
 	return t.db.Alert.Create().SetEpisodeID(t.episode).SetLevel(level).SetSymptoms([]string{"pain"}).SetReportedBy(t.doctor.id).
 		SetReportedAt(t.clinic.Now()).SetCreatedAt(t.clinic.Now()).SaveX(ctx)
+}
+
+// wholeChecklist answers every item of the completed checklist, one of them missing.
+func wholeChecklist() []M {
+	out := []M{{"item": "final_assessment", "is_done": false, "missing_reason": "Người bệnh không đến"}}
+	for _, item := range []string{"goals", "home_exercises", "caregiver", "fast_113", "follow_up"} {
+		out = append(out, M{"item": item, "is_done": true})
+	}
+	return out
 }

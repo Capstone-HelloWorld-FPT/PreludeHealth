@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"preludehealth/backend/ent/absencereview"
 	"preludehealth/backend/ent/accesslog"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/accountrole"
@@ -13,9 +14,11 @@ import (
 	"preludehealth/backend/ent/alert"
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/availability"
+	"preludehealth/backend/ent/backfillentry"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/capacityassessment"
 	"preludehealth/backend/ent/caregiverinvitation"
+	"preludehealth/backend/ent/caregiverlink"
 	"preludehealth/backend/ent/clientrequest"
 	"preludehealth/backend/ent/clinicalfinding"
 	"preludehealth/backend/ent/clinicalrecord"
@@ -24,14 +27,17 @@ import (
 	"preludehealth/backend/ent/complaint"
 	"preludehealth/backend/ent/databreach"
 	"preludehealth/backend/ent/datarequest"
+	"preludehealth/backend/ent/deathreport"
 	"preludehealth/backend/ent/doctor"
 	"preludehealth/backend/ent/doctorchange"
 	"preludehealth/backend/ent/document"
 	"preludehealth/backend/ent/documentpage"
+	"preludehealth/backend/ent/downtimepack"
 	"preludehealth/backend/ent/episodeclosure"
 	"preludehealth/backend/ent/examinationview"
 	"preludehealth/backend/ent/exerciselock"
 	"preludehealth/backend/ent/exerciseresult"
+	"preludehealth/backend/ent/exercisevideo"
 	"preludehealth/backend/ent/guideline"
 	"preludehealth/backend/ent/guidelineblock"
 	"preludehealth/backend/ent/guidelineblockedit"
@@ -41,8 +47,10 @@ import (
 	"preludehealth/backend/ent/guidelinerelation"
 	"preludehealth/backend/ent/guidelinerevision"
 	"preludehealth/backend/ent/headdelegation"
+	"preludehealth/backend/ent/incidentreport"
 	"preludehealth/backend/ent/notification"
 	"preludehealth/backend/ent/openinghours"
+	"preludehealth/backend/ent/outage"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/pendinglogentry"
 	"preludehealth/backend/ent/permissionnode"
@@ -58,6 +66,7 @@ import (
 	"preludehealth/backend/ent/roleparent"
 	"preludehealth/backend/ent/shift"
 	"preludehealth/backend/ent/slotwaitlistentry"
+	"preludehealth/backend/ent/staffleave"
 	"preludehealth/backend/ent/stageassessment"
 	"preludehealth/backend/ent/studioauthorization"
 	"preludehealth/backend/ent/technique"
@@ -65,6 +74,7 @@ import (
 	"preludehealth/backend/ent/therapistskill"
 	"preludehealth/backend/ent/therapyorder"
 	"preludehealth/backend/ent/therapysession"
+	"preludehealth/backend/ent/therapysessionrevision"
 	"preludehealth/backend/ent/treatmentconsent"
 	"preludehealth/backend/ent/treatmentepisode"
 	"preludehealth/backend/ent/treatmentgoals"
@@ -137,71 +147,81 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			accesslog.Table:            accesslog.ValidColumn,
-			account.Table:              account.ValidColumn,
-			accountrole.Table:          accountrole.ValidColumn,
-			accountviolation.Table:     accountviolation.ValidColumn,
-			alert.Table:                alert.ValidColumn,
-			assignment.Table:           assignment.ValidColumn,
-			availability.Table:         availability.ValidColumn,
-			calltask.Table:             calltask.ValidColumn,
-			capacityassessment.Table:   capacityassessment.ValidColumn,
-			caregiverinvitation.Table:  caregiverinvitation.ValidColumn,
-			clientrequest.Table:        clientrequest.ValidColumn,
-			clinicclosure.Table:        clinicclosure.ValidColumn,
-			clinicsetting.Table:        clinicsetting.ValidColumn,
-			clinicalfinding.Table:      clinicalfinding.ValidColumn,
-			clinicalrecord.Table:       clinicalrecord.ValidColumn,
-			complaint.Table:            complaint.ValidColumn,
-			databreach.Table:           databreach.ValidColumn,
-			datarequest.Table:          datarequest.ValidColumn,
-			doctor.Table:               doctor.ValidColumn,
-			doctorchange.Table:         doctorchange.ValidColumn,
-			document.Table:             document.ValidColumn,
-			documentpage.Table:         documentpage.ValidColumn,
-			episodeclosure.Table:       episodeclosure.ValidColumn,
-			examinationview.Table:      examinationview.ValidColumn,
-			exerciselock.Table:         exerciselock.ValidColumn,
-			exerciseresult.Table:       exerciseresult.ValidColumn,
-			guideline.Table:            guideline.ValidColumn,
-			guidelineblock.Table:       guidelineblock.ValidColumn,
-			guidelineblockedit.Table:   guidelineblockedit.ValidColumn,
-			guidelinechunk.Table:       guidelinechunk.ValidColumn,
-			guidelinefile.Table:        guidelinefile.ValidColumn,
-			guidelinepageclaim.Table:   guidelinepageclaim.ValidColumn,
-			guidelinerelation.Table:    guidelinerelation.ValidColumn,
-			guidelinerevision.Table:    guidelinerevision.ValidColumn,
-			headdelegation.Table:       headdelegation.ValidColumn,
-			notification.Table:         notification.ValidColumn,
-			openinghours.Table:         openinghours.ValidColumn,
-			patient.Table:              patient.ValidColumn,
-			pendinglogentry.Table:      pendinglogentry.ValidColumn,
-			permissionnode.Table:       permissionnode.ValidColumn,
-			practiceregistration.Table: practiceregistration.ValidColumn,
-			practicereport.Table:       practicereport.ValidColumn,
-			proposal.Table:             proposal.ValidColumn,
-			refreshtoken.Table:         refreshtoken.ValidColumn,
-			representative.Table:       representative.ValidColumn,
-			roadmapcitation.Table:      roadmapcitation.ValidColumn,
-			roadmapitem.Table:          roadmapitem.ValidColumn,
-			roadmapversion.Table:       roadmapversion.ValidColumn,
-			role.Table:                 role.ValidColumn,
-			roleparent.Table:           roleparent.ValidColumn,
-			shift.Table:                shift.ValidColumn,
-			slotwaitlistentry.Table:    slotwaitlistentry.ValidColumn,
-			stageassessment.Table:      stageassessment.ValidColumn,
-			studioauthorization.Table:  studioauthorization.ValidColumn,
-			technique.Table:            technique.ValidColumn,
-			termsversion.Table:         termsversion.ValidColumn,
-			therapistskill.Table:       therapistskill.ValidColumn,
-			therapyorder.Table:         therapyorder.ValidColumn,
-			therapysession.Table:       therapysession.ValidColumn,
-			treatmentconsent.Table:     treatmentconsent.ValidColumn,
-			treatmentepisode.Table:     treatmentepisode.ValidColumn,
-			treatmentgoals.Table:       treatmentgoals.ValidColumn,
-			upload.Table:               upload.ValidColumn,
-			verificationcode.Table:     verificationcode.ValidColumn,
-			visit.Table:                visit.ValidColumn,
+			absencereview.Table:          absencereview.ValidColumn,
+			accesslog.Table:              accesslog.ValidColumn,
+			account.Table:                account.ValidColumn,
+			accountrole.Table:            accountrole.ValidColumn,
+			accountviolation.Table:       accountviolation.ValidColumn,
+			alert.Table:                  alert.ValidColumn,
+			assignment.Table:             assignment.ValidColumn,
+			availability.Table:           availability.ValidColumn,
+			backfillentry.Table:          backfillentry.ValidColumn,
+			calltask.Table:               calltask.ValidColumn,
+			capacityassessment.Table:     capacityassessment.ValidColumn,
+			caregiverinvitation.Table:    caregiverinvitation.ValidColumn,
+			caregiverlink.Table:          caregiverlink.ValidColumn,
+			clientrequest.Table:          clientrequest.ValidColumn,
+			clinicclosure.Table:          clinicclosure.ValidColumn,
+			clinicsetting.Table:          clinicsetting.ValidColumn,
+			clinicalfinding.Table:        clinicalfinding.ValidColumn,
+			clinicalrecord.Table:         clinicalrecord.ValidColumn,
+			complaint.Table:              complaint.ValidColumn,
+			databreach.Table:             databreach.ValidColumn,
+			datarequest.Table:            datarequest.ValidColumn,
+			deathreport.Table:            deathreport.ValidColumn,
+			doctor.Table:                 doctor.ValidColumn,
+			doctorchange.Table:           doctorchange.ValidColumn,
+			document.Table:               document.ValidColumn,
+			documentpage.Table:           documentpage.ValidColumn,
+			downtimepack.Table:           downtimepack.ValidColumn,
+			episodeclosure.Table:         episodeclosure.ValidColumn,
+			examinationview.Table:        examinationview.ValidColumn,
+			exerciselock.Table:           exerciselock.ValidColumn,
+			exerciseresult.Table:         exerciseresult.ValidColumn,
+			exercisevideo.Table:          exercisevideo.ValidColumn,
+			guideline.Table:              guideline.ValidColumn,
+			guidelineblock.Table:         guidelineblock.ValidColumn,
+			guidelineblockedit.Table:     guidelineblockedit.ValidColumn,
+			guidelinechunk.Table:         guidelinechunk.ValidColumn,
+			guidelinefile.Table:          guidelinefile.ValidColumn,
+			guidelinepageclaim.Table:     guidelinepageclaim.ValidColumn,
+			guidelinerelation.Table:      guidelinerelation.ValidColumn,
+			guidelinerevision.Table:      guidelinerevision.ValidColumn,
+			headdelegation.Table:         headdelegation.ValidColumn,
+			incidentreport.Table:         incidentreport.ValidColumn,
+			notification.Table:           notification.ValidColumn,
+			openinghours.Table:           openinghours.ValidColumn,
+			outage.Table:                 outage.ValidColumn,
+			patient.Table:                patient.ValidColumn,
+			pendinglogentry.Table:        pendinglogentry.ValidColumn,
+			permissionnode.Table:         permissionnode.ValidColumn,
+			practiceregistration.Table:   practiceregistration.ValidColumn,
+			practicereport.Table:         practicereport.ValidColumn,
+			proposal.Table:               proposal.ValidColumn,
+			refreshtoken.Table:           refreshtoken.ValidColumn,
+			representative.Table:         representative.ValidColumn,
+			roadmapcitation.Table:        roadmapcitation.ValidColumn,
+			roadmapitem.Table:            roadmapitem.ValidColumn,
+			roadmapversion.Table:         roadmapversion.ValidColumn,
+			role.Table:                   role.ValidColumn,
+			roleparent.Table:             roleparent.ValidColumn,
+			shift.Table:                  shift.ValidColumn,
+			slotwaitlistentry.Table:      slotwaitlistentry.ValidColumn,
+			staffleave.Table:             staffleave.ValidColumn,
+			stageassessment.Table:        stageassessment.ValidColumn,
+			studioauthorization.Table:    studioauthorization.ValidColumn,
+			technique.Table:              technique.ValidColumn,
+			termsversion.Table:           termsversion.ValidColumn,
+			therapistskill.Table:         therapistskill.ValidColumn,
+			therapyorder.Table:           therapyorder.ValidColumn,
+			therapysession.Table:         therapysession.ValidColumn,
+			therapysessionrevision.Table: therapysessionrevision.ValidColumn,
+			treatmentconsent.Table:       treatmentconsent.ValidColumn,
+			treatmentepisode.Table:       treatmentepisode.ValidColumn,
+			treatmentgoals.Table:         treatmentgoals.ValidColumn,
+			upload.Table:                 upload.ValidColumn,
+			verificationcode.Table:       verificationcode.ValidColumn,
+			visit.Table:                  visit.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

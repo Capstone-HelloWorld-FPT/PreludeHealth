@@ -71,6 +71,11 @@ func IsCommitmentSigned(v bool) predicate.EpisodeClosure {
 	return predicate.EpisodeClosure(sql.FieldEQ(FieldIsCommitmentSigned, v))
 }
 
+// FollowUpOn applies equality check predicate on the "follow_up_on" field. It's identical to FollowUpOnEQ.
+func FollowUpOn(v time.Time) predicate.EpisodeClosure {
+	return predicate.EpisodeClosure(sql.FieldEQ(FieldFollowUpOn, v))
+}
+
 // DueOn applies equality check predicate on the "due_on" field. It's identical to DueOnEQ.
 func DueOn(v time.Time) predicate.EpisodeClosure {
 	return predicate.EpisodeClosure(sql.FieldEQ(FieldDueOn, v))
@@ -239,6 +244,66 @@ func IsCommitmentSignedEQ(v bool) predicate.EpisodeClosure {
 // IsCommitmentSignedNEQ applies the NEQ predicate on the "is_commitment_signed" field.
 func IsCommitmentSignedNEQ(v bool) predicate.EpisodeClosure {
 	return predicate.EpisodeClosure(sql.FieldNEQ(FieldIsCommitmentSigned, v))
+}
+
+// ChecklistIsNil applies the IsNil predicate on the "checklist" field.
+func ChecklistIsNil() predicate.EpisodeClosure {
+	return predicate.EpisodeClosure(sql.FieldIsNull(FieldChecklist))
+}
+
+// ChecklistNotNil applies the NotNil predicate on the "checklist" field.
+func ChecklistNotNil() predicate.EpisodeClosure {
+	return predicate.EpisodeClosure(sql.FieldNotNull(FieldChecklist))
+}
+
+// FollowUpOnEQ applies the EQ predicate on the "follow_up_on" field.
+func FollowUpOnEQ(v time.Time) predicate.EpisodeClosure {
+	return predicate.EpisodeClosure(sql.FieldEQ(FieldFollowUpOn, v))
+}
+
+// FollowUpOnNEQ applies the NEQ predicate on the "follow_up_on" field.
+func FollowUpOnNEQ(v time.Time) predicate.EpisodeClosure {
+	return predicate.EpisodeClosure(sql.FieldNEQ(FieldFollowUpOn, v))
+}
+
+// FollowUpOnIn applies the In predicate on the "follow_up_on" field.
+func FollowUpOnIn(vs ...time.Time) predicate.EpisodeClosure {
+	return predicate.EpisodeClosure(sql.FieldIn(FieldFollowUpOn, vs...))
+}
+
+// FollowUpOnNotIn applies the NotIn predicate on the "follow_up_on" field.
+func FollowUpOnNotIn(vs ...time.Time) predicate.EpisodeClosure {
+	return predicate.EpisodeClosure(sql.FieldNotIn(FieldFollowUpOn, vs...))
+}
+
+// FollowUpOnGT applies the GT predicate on the "follow_up_on" field.
+func FollowUpOnGT(v time.Time) predicate.EpisodeClosure {
+	return predicate.EpisodeClosure(sql.FieldGT(FieldFollowUpOn, v))
+}
+
+// FollowUpOnGTE applies the GTE predicate on the "follow_up_on" field.
+func FollowUpOnGTE(v time.Time) predicate.EpisodeClosure {
+	return predicate.EpisodeClosure(sql.FieldGTE(FieldFollowUpOn, v))
+}
+
+// FollowUpOnLT applies the LT predicate on the "follow_up_on" field.
+func FollowUpOnLT(v time.Time) predicate.EpisodeClosure {
+	return predicate.EpisodeClosure(sql.FieldLT(FieldFollowUpOn, v))
+}
+
+// FollowUpOnLTE applies the LTE predicate on the "follow_up_on" field.
+func FollowUpOnLTE(v time.Time) predicate.EpisodeClosure {
+	return predicate.EpisodeClosure(sql.FieldLTE(FieldFollowUpOn, v))
+}
+
+// FollowUpOnIsNil applies the IsNil predicate on the "follow_up_on" field.
+func FollowUpOnIsNil() predicate.EpisodeClosure {
+	return predicate.EpisodeClosure(sql.FieldIsNull(FieldFollowUpOn))
+}
+
+// FollowUpOnNotNil applies the NotNil predicate on the "follow_up_on" field.
+func FollowUpOnNotNil() predicate.EpisodeClosure {
+	return predicate.EpisodeClosure(sql.FieldNotNull(FieldFollowUpOn))
 }
 
 // DueOnEQ applies the EQ predicate on the "due_on" field.

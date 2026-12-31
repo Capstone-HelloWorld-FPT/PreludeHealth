@@ -108,6 +108,80 @@ func (_u *TreatmentEpisodeUpdate) ClearHospitalizedAt() *TreatmentEpisodeUpdate 
 	return _u
 }
 
+// SetSkipStreakToldOn sets the "skip_streak_told_on" field.
+func (_u *TreatmentEpisodeUpdate) SetSkipStreakToldOn(v time.Time) *TreatmentEpisodeUpdate {
+	_u.mutation.SetSkipStreakToldOn(v)
+	return _u
+}
+
+// SetNillableSkipStreakToldOn sets the "skip_streak_told_on" field if the given value is not nil.
+func (_u *TreatmentEpisodeUpdate) SetNillableSkipStreakToldOn(v *time.Time) *TreatmentEpisodeUpdate {
+	if v != nil {
+		_u.SetSkipStreakToldOn(*v)
+	}
+	return _u
+}
+
+// ClearSkipStreakToldOn clears the value of the "skip_streak_told_on" field.
+func (_u *TreatmentEpisodeUpdate) ClearSkipStreakToldOn() *TreatmentEpisodeUpdate {
+	_u.mutation.ClearSkipStreakToldOn()
+	return _u
+}
+
+// SetSkipRateToldOn sets the "skip_rate_told_on" field.
+func (_u *TreatmentEpisodeUpdate) SetSkipRateToldOn(v time.Time) *TreatmentEpisodeUpdate {
+	_u.mutation.SetSkipRateToldOn(v)
+	return _u
+}
+
+// SetNillableSkipRateToldOn sets the "skip_rate_told_on" field if the given value is not nil.
+func (_u *TreatmentEpisodeUpdate) SetNillableSkipRateToldOn(v *time.Time) *TreatmentEpisodeUpdate {
+	if v != nil {
+		_u.SetSkipRateToldOn(*v)
+	}
+	return _u
+}
+
+// ClearSkipRateToldOn clears the value of the "skip_rate_told_on" field.
+func (_u *TreatmentEpisodeUpdate) ClearSkipRateToldOn() *TreatmentEpisodeUpdate {
+	_u.mutation.ClearSkipRateToldOn()
+	return _u
+}
+
+// SetIsLongStayTold sets the "is_long_stay_told" field.
+func (_u *TreatmentEpisodeUpdate) SetIsLongStayTold(v bool) *TreatmentEpisodeUpdate {
+	_u.mutation.SetIsLongStayTold(v)
+	return _u
+}
+
+// SetNillableIsLongStayTold sets the "is_long_stay_told" field if the given value is not nil.
+func (_u *TreatmentEpisodeUpdate) SetNillableIsLongStayTold(v *bool) *TreatmentEpisodeUpdate {
+	if v != nil {
+		_u.SetIsLongStayTold(*v)
+	}
+	return _u
+}
+
+// SetContinuesEpisodeID sets the "continues_episode_id" field.
+func (_u *TreatmentEpisodeUpdate) SetContinuesEpisodeID(v uuid.UUID) *TreatmentEpisodeUpdate {
+	_u.mutation.SetContinuesEpisodeID(v)
+	return _u
+}
+
+// SetNillableContinuesEpisodeID sets the "continues_episode_id" field if the given value is not nil.
+func (_u *TreatmentEpisodeUpdate) SetNillableContinuesEpisodeID(v *uuid.UUID) *TreatmentEpisodeUpdate {
+	if v != nil {
+		_u.SetContinuesEpisodeID(*v)
+	}
+	return _u
+}
+
+// ClearContinuesEpisodeID clears the value of the "continues_episode_id" field.
+func (_u *TreatmentEpisodeUpdate) ClearContinuesEpisodeID() *TreatmentEpisodeUpdate {
+	_u.mutation.ClearContinuesEpisodeID()
+	return _u
+}
+
 // SetClosedAt sets the "closed_at" field.
 func (_u *TreatmentEpisodeUpdate) SetClosedAt(v time.Time) *TreatmentEpisodeUpdate {
 	_u.mutation.SetClosedAt(v)
@@ -287,6 +361,27 @@ func (_u *TreatmentEpisodeUpdate) sqlSave(ctx context.Context) (_node int, err e
 	}
 	if _u.mutation.HospitalizedAtCleared() {
 		_spec.ClearField(treatmentepisode.FieldHospitalizedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.SkipStreakToldOn(); ok {
+		_spec.SetField(treatmentepisode.FieldSkipStreakToldOn, field.TypeTime, value)
+	}
+	if _u.mutation.SkipStreakToldOnCleared() {
+		_spec.ClearField(treatmentepisode.FieldSkipStreakToldOn, field.TypeTime)
+	}
+	if value, ok := _u.mutation.SkipRateToldOn(); ok {
+		_spec.SetField(treatmentepisode.FieldSkipRateToldOn, field.TypeTime, value)
+	}
+	if _u.mutation.SkipRateToldOnCleared() {
+		_spec.ClearField(treatmentepisode.FieldSkipRateToldOn, field.TypeTime)
+	}
+	if value, ok := _u.mutation.IsLongStayTold(); ok {
+		_spec.SetField(treatmentepisode.FieldIsLongStayTold, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.ContinuesEpisodeID(); ok {
+		_spec.SetField(treatmentepisode.FieldContinuesEpisodeID, field.TypeUUID, value)
+	}
+	if _u.mutation.ContinuesEpisodeIDCleared() {
+		_spec.ClearField(treatmentepisode.FieldContinuesEpisodeID, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.ClosedAt(); ok {
 		_spec.SetField(treatmentepisode.FieldClosedAt, field.TypeTime, value)
@@ -509,6 +604,80 @@ func (_u *TreatmentEpisodeUpdateOne) ClearHospitalizedAt() *TreatmentEpisodeUpda
 	return _u
 }
 
+// SetSkipStreakToldOn sets the "skip_streak_told_on" field.
+func (_u *TreatmentEpisodeUpdateOne) SetSkipStreakToldOn(v time.Time) *TreatmentEpisodeUpdateOne {
+	_u.mutation.SetSkipStreakToldOn(v)
+	return _u
+}
+
+// SetNillableSkipStreakToldOn sets the "skip_streak_told_on" field if the given value is not nil.
+func (_u *TreatmentEpisodeUpdateOne) SetNillableSkipStreakToldOn(v *time.Time) *TreatmentEpisodeUpdateOne {
+	if v != nil {
+		_u.SetSkipStreakToldOn(*v)
+	}
+	return _u
+}
+
+// ClearSkipStreakToldOn clears the value of the "skip_streak_told_on" field.
+func (_u *TreatmentEpisodeUpdateOne) ClearSkipStreakToldOn() *TreatmentEpisodeUpdateOne {
+	_u.mutation.ClearSkipStreakToldOn()
+	return _u
+}
+
+// SetSkipRateToldOn sets the "skip_rate_told_on" field.
+func (_u *TreatmentEpisodeUpdateOne) SetSkipRateToldOn(v time.Time) *TreatmentEpisodeUpdateOne {
+	_u.mutation.SetSkipRateToldOn(v)
+	return _u
+}
+
+// SetNillableSkipRateToldOn sets the "skip_rate_told_on" field if the given value is not nil.
+func (_u *TreatmentEpisodeUpdateOne) SetNillableSkipRateToldOn(v *time.Time) *TreatmentEpisodeUpdateOne {
+	if v != nil {
+		_u.SetSkipRateToldOn(*v)
+	}
+	return _u
+}
+
+// ClearSkipRateToldOn clears the value of the "skip_rate_told_on" field.
+func (_u *TreatmentEpisodeUpdateOne) ClearSkipRateToldOn() *TreatmentEpisodeUpdateOne {
+	_u.mutation.ClearSkipRateToldOn()
+	return _u
+}
+
+// SetIsLongStayTold sets the "is_long_stay_told" field.
+func (_u *TreatmentEpisodeUpdateOne) SetIsLongStayTold(v bool) *TreatmentEpisodeUpdateOne {
+	_u.mutation.SetIsLongStayTold(v)
+	return _u
+}
+
+// SetNillableIsLongStayTold sets the "is_long_stay_told" field if the given value is not nil.
+func (_u *TreatmentEpisodeUpdateOne) SetNillableIsLongStayTold(v *bool) *TreatmentEpisodeUpdateOne {
+	if v != nil {
+		_u.SetIsLongStayTold(*v)
+	}
+	return _u
+}
+
+// SetContinuesEpisodeID sets the "continues_episode_id" field.
+func (_u *TreatmentEpisodeUpdateOne) SetContinuesEpisodeID(v uuid.UUID) *TreatmentEpisodeUpdateOne {
+	_u.mutation.SetContinuesEpisodeID(v)
+	return _u
+}
+
+// SetNillableContinuesEpisodeID sets the "continues_episode_id" field if the given value is not nil.
+func (_u *TreatmentEpisodeUpdateOne) SetNillableContinuesEpisodeID(v *uuid.UUID) *TreatmentEpisodeUpdateOne {
+	if v != nil {
+		_u.SetContinuesEpisodeID(*v)
+	}
+	return _u
+}
+
+// ClearContinuesEpisodeID clears the value of the "continues_episode_id" field.
+func (_u *TreatmentEpisodeUpdateOne) ClearContinuesEpisodeID() *TreatmentEpisodeUpdateOne {
+	_u.mutation.ClearContinuesEpisodeID()
+	return _u
+}
+
 // SetClosedAt sets the "closed_at" field.
 func (_u *TreatmentEpisodeUpdateOne) SetClosedAt(v time.Time) *TreatmentEpisodeUpdateOne {
 	_u.mutation.SetClosedAt(v)
@@ -718,6 +887,27 @@ func (_u *TreatmentEpisodeUpdateOne) sqlSave(ctx context.Context) (_node *Treatm
 	}
 	if _u.mutation.HospitalizedAtCleared() {
 		_spec.ClearField(treatmentepisode.FieldHospitalizedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.SkipStreakToldOn(); ok {
+		_spec.SetField(treatmentepisode.FieldSkipStreakToldOn, field.TypeTime, value)
+	}
+	if _u.mutation.SkipStreakToldOnCleared() {
+		_spec.ClearField(treatmentepisode.FieldSkipStreakToldOn, field.TypeTime)
+	}
+	if value, ok := _u.mutation.SkipRateToldOn(); ok {
+		_spec.SetField(treatmentepisode.FieldSkipRateToldOn, field.TypeTime, value)
+	}
+	if _u.mutation.SkipRateToldOnCleared() {
+		_spec.ClearField(treatmentepisode.FieldSkipRateToldOn, field.TypeTime)
+	}
+	if value, ok := _u.mutation.IsLongStayTold(); ok {
+		_spec.SetField(treatmentepisode.FieldIsLongStayTold, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.ContinuesEpisodeID(); ok {
+		_spec.SetField(treatmentepisode.FieldContinuesEpisodeID, field.TypeUUID, value)
+	}
+	if _u.mutation.ContinuesEpisodeIDCleared() {
+		_spec.ClearField(treatmentepisode.FieldContinuesEpisodeID, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.ClosedAt(); ok {
 		_spec.SetField(treatmentepisode.FieldClosedAt, field.TypeTime, value)

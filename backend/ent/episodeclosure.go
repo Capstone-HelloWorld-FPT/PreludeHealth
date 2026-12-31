@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/episodeclosure"
@@ -30,6 +31,10 @@ type EpisodeClosure struct {
 	Summary string `json:"summary,omitempty"`
 	// IsCommitmentSigned holds the value of the "is_commitment_signed" field.
 	IsCommitmentSigned bool `json:"is_commitment_signed,omitempty"`
+	// Checklist holds the value of the "checklist" field.
+	Checklist []map[string]string `json:"checklist,omitempty"`
+	// FollowUpOn holds the value of the "follow_up_on" field.
+	FollowUpOn *time.Time `json:"follow_up_on,omitempty"`
 	// DueOn holds the value of the "due_on" field.
 	DueOn *time.Time `json:"due_on,omitempty"`
 	// IsDueTold holds the value of the "is_due_told" field.
@@ -101,13 +106,15 @@ func (*EpisodeClosure) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case episodeclosure.FieldChecklist:
+			values[i] = new([]byte)
 		case episodeclosure.FieldIsCommitmentSigned, episodeclosure.FieldIsDueTold:
 			values[i] = new(sql.NullBool)
 		case episodeclosure.FieldRequestedBy, episodeclosure.FieldDecidedBy:
 			values[i] = new(sql.NullInt64)
 		case episodeclosure.FieldReason, episodeclosure.FieldStatus, episodeclosure.FieldSummary, episodeclosure.FieldDecisionNote:
 			values[i] = new(sql.NullString)
-		case episodeclosure.FieldDueOn, episodeclosure.FieldCreatedAt, episodeclosure.FieldDecidedAt:
+		case episodeclosure.FieldFollowUpOn, episodeclosure.FieldDueOn, episodeclosure.FieldCreatedAt, episodeclosure.FieldDecidedAt:
 			values[i] = new(sql.NullTime)
 		case episodeclosure.FieldID, episodeclosure.FieldEpisodeID:
 			values[i] = new(uuid.UUID)
@@ -161,6 +168,21 @@ func (_m *EpisodeClosure) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field is_commitment_signed", values[i])
 			} else if value.Valid {
 				_m.IsCommitmentSigned = value.Bool
+			}
+		case episodeclosure.FieldChecklist:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field checklist", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Checklist); err != nil {
+					return fmt.Errorf("unmarshal field checklist: %w", err)
+				}
+			}
+		case episodeclosure.FieldFollowUpOn:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field follow_up_on", values[i])
+			} else if value.Valid {
+				_m.FollowUpOn = new(time.Time)
+				*_m.FollowUpOn = value.Time
 			}
 		case episodeclosure.FieldDueOn:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -273,6 +295,14 @@ func (_m *EpisodeClosure) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("is_commitment_signed=")
 	builder.WriteString(fmt.Sprintf("%v", _m.IsCommitmentSigned))
+	builder.WriteString(", ")
+	builder.WriteString("checklist=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Checklist))
+	builder.WriteString(", ")
+	if v := _m.FollowUpOn; v != nil {
+		builder.WriteString("follow_up_on=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteString(", ")
 	if v := _m.DueOn; v != nil {
 		builder.WriteString("due_on=")

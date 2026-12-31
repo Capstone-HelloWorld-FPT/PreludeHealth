@@ -34,6 +34,7 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, tag, "patients-register", http.MethodPost, "/patients", "Register a patient", 201, f.register)
 	rest.Add(grp, tag, "patients-get", http.MethodGet, "/patients/{id}", "Show a patient's details", 200, f.get)
 	rest.Add(grp, tag, "patients-update", http.MethodPut, "/patients/{id}", "Correct a patient's details", 200, f.update)
+	rest.Add(grp, tag, "patients-training-address", http.MethodPut, "/patients/{id}/training-address", "Set where the patient exercises", 200, f.setTrainingAddress)
 	rest.Add(grp, tag, "capacity-flag", http.MethodPut, "/patients/{id}/capacity-flag", "Ask a doctor whether the patient can decide", 200, f.flagCapacity)
 	rest.Add(grp, tag, "capacity-assessments-record", http.MethodPost, "/patients/{id}/capacity-assessments", "Record whether the patient can decide", 201, f.assessCapacity)
 	rest.Add(grp, tag, "capacity-assessments-list", http.MethodGet, "/patients/{id}/capacity-assessments", "List the assessments of whether the patient can decide", 200, f.listCapacityAssessments)
@@ -56,6 +57,7 @@ type EpisodeDTO struct {
 	ClosedAt   *time.Time `json:"closed_at"`
 	// Both stop the bookings.
 	HospitalizedAt *time.Time `json:"hospitalized_at" doc:"Set while a hospital stay interrupts the treatment"`
+	Continues      *uuid.UUID `json:"continues_episode_id" doc:"The treatment this one goes on from"`
 	IsClosing      bool       `json:"is_closing" doc:"Whether the treatment is about to end"`
 
 	Doctor *care.AccountRef `json:"doctor" doc:"The main doctor now"`
@@ -94,7 +96,7 @@ func toDTO(p *ent.Patient) PatientDTO {
 	}
 	for i, e := range p.Edges.Episodes {
 		dto.Episodes[i] = EpisodeDTO{ID: e.ID, Status: string(e.Status), AdmittedAt: e.AdmittedAt, ClosedAt: e.ClosedAt,
-			HospitalizedAt: e.HospitalizedAt, IsClosing: len(e.Edges.Closures) > 0}
+			HospitalizedAt: e.HospitalizedAt, Continues: e.ContinuesEpisodeID, IsClosing: len(e.Edges.Closures) > 0}
 		for _, a := range e.Edges.Assignments {
 			ref := care.ToAccountRef(a.Edges.Doctor)
 			dto.Episodes[i].Doctor = &ref
