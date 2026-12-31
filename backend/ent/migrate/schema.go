@@ -275,6 +275,40 @@ var (
 			},
 		},
 	}
+	// AvailabilitiesColumns holds the columns for the "availabilities" table.
+	AvailabilitiesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "starts_at", Type: field.TypeTime},
+		{Name: "ends_at", Type: field.TypeTime},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "account_id", Type: field.TypeInt64},
+	}
+	// AvailabilitiesTable holds the schema information for the "availabilities" table.
+	AvailabilitiesTable = &schema.Table{
+		Name:       "availabilities",
+		Columns:    AvailabilitiesColumns,
+		PrimaryKey: []*schema.Column{AvailabilitiesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "availabilities_accounts_account",
+				Columns:    []*schema.Column{AvailabilitiesColumns[4]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "availability_account_id_starts_at",
+				Unique:  false,
+				Columns: []*schema.Column{AvailabilitiesColumns[4], AvailabilitiesColumns[1]},
+			},
+			{
+				Name:    "availability_starts_at",
+				Unique:  false,
+				Columns: []*schema.Column{AvailabilitiesColumns[1]},
+			},
+		},
+	}
 	// CallTasksColumns holds the columns for the "call_tasks" table.
 	CallTasksColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -2404,6 +2438,8 @@ var (
 		{Name: "ends_at", Type: field.TypeTime},
 		{Name: "slot_minutes", Type: field.TypeInt},
 		{Name: "places", Type: field.TypeInt},
+		{Name: "confirmed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "no_conflict_at", Type: field.TypeTime, Nullable: true},
 		{Name: "cancelled_at", Type: field.TypeTime, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "account_id", Type: field.TypeInt64},
@@ -2417,13 +2453,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "shifts_accounts_account",
-				Columns:    []*schema.Column{ShiftsColumns[7]},
+				Columns:    []*schema.Column{ShiftsColumns[9]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "shifts_accounts_creator",
-				Columns:    []*schema.Column{ShiftsColumns[8]},
+				Columns:    []*schema.Column{ShiftsColumns[10]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -2432,7 +2468,7 @@ var (
 			{
 				Name:    "shift_account_id_starts_at",
 				Unique:  false,
-				Columns: []*schema.Column{ShiftsColumns[7], ShiftsColumns[1]},
+				Columns: []*schema.Column{ShiftsColumns[9], ShiftsColumns[1]},
 			},
 			{
 				Name:    "shift_starts_at",
@@ -3113,6 +3149,7 @@ var (
 		AccountRolesTable,
 		AlertsTable,
 		AssignmentsTable,
+		AvailabilitiesTable,
 		CallTasksTable,
 		CapacityAssessmentsTable,
 		CaregiverInvitationsTable,
@@ -3189,6 +3226,11 @@ func init() {
 	AssignmentsTable.Annotation.Checks = map[string]string{
 		"assignments_one_assignee_rule": "(doctor_id IS NULL) <> (therapist_id IS NULL)",
 		"assignments_skill_rule":        "(therapist_id IS NULL) = (skill IS NULL)",
+	}
+	AvailabilitiesTable.ForeignKeys[0].RefTable = AccountsTable
+	AvailabilitiesTable.Annotation = &entsql.Annotation{}
+	AvailabilitiesTable.Annotation.Checks = map[string]string{
+		"availabilities_time_rule": "ends_at > starts_at",
 	}
 	CallTasksTable.ForeignKeys[0].RefTable = PatientsTable
 	CallTasksTable.ForeignKeys[1].RefTable = TreatmentEpisodesTable

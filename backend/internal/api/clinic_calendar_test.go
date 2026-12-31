@@ -135,7 +135,8 @@ func TestAShiftStaysWithinTheOpeningHours(t *testing.T) {
 	}
 	monday := care.MondayOf(p.clinic.Today()).AddDate(0, 0, 7)
 	add(monday, 7*hours, 11*hours).refused("clinic_closed")
-	add(monday, 8*hours, 17*hours).want(201)
+	add(monday, 8*hours, 17*hours).refused("clinic_closed")
+	add(monday, 13*hours+30*time.Minute, 17*hours).want(201)
 	add(monday.AddDate(0, 0, 5), 14*hours, 16*hours).refused("clinic_closed")
 	add(monday.AddDate(0, 0, 6), 8*hours, 10*hours).refused("clinic_closed")
 }

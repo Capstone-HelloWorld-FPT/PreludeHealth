@@ -37,6 +37,18 @@ func RegisteredOn(day time.Time) predicate.Account {
 	}
 }
 
+// PracticesInForce are the newest registrations that the health authority has completed, by account.
+func PracticesInForce(ctx context.Context, db *ent.Client, accountIDs ...int64) (map[int64]*ent.PracticeRegistration, error) {
+	rows, err := db.PracticeRegistration.Query().
+		Where(practiceregistration.AccountIDIn(accountIDs...), practiceregistration.CompletedOnNotNil()).
+		Order(ent.Asc(practiceregistration.FieldVersionNo)).All(ctx)
+	inForce := make(map[int64]*ent.PracticeRegistration, len(rows))
+	for _, row := range rows {
+		inForce[row.AccountID] = row
+	}
+	return inForce, err
+}
+
 // RequireRegistration refuses to give work on this day to somebody who may not practise then.
 func RequireRegistration(ctx context.Context, db *ent.Client, accountID int64, day time.Time) error {
 	isRegistered, err := db.Account.Query().Where(account.IDEQ(accountID), RegisteredOn(day)).Exist(ctx)

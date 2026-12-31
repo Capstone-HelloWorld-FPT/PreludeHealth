@@ -249,8 +249,12 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - `POST /api/patients/{id}/episodes` (`appointments.staff.assign`): mở đợt điều trị với bác sĩ chính còn chỗ. Mỗi người bệnh có một đợt đang điều trị (`episode_open`), vì quyền tính theo người bệnh. `GET /api/doctors`: số người bệnh hiện có, số tối đa và có đang trong ca không.
 
 ### 9.8 Ca làm (`shifts`)
-- `GET/POST /api/shifts`, `DELETE /api/shifts/{id}`: thêm và hủy cần `clinic.shifts.manage`. Ca của một người không được chồng nhau. Ca còn lịch thì không hủy được (`shift_booked`).
-- Độ dài khung giờ và số người mỗi khung lấy từ `slot_minutes`, `slot_capacity` lúc tạo ca và lưu cùng ca, nên đổi thiết lập không làm lệch lịch đã đặt.
+- `GET/POST /api/shifts`, `PUT/DELETE /api/shifts/{id}`, `PUT /api/shifts/confirmations`: thêm, đổi giờ, chốt và hủy cần `clinic.shifts.manage`. Ca mới là ca nháp. Ca nháp chỉ hiện cho người xếp ca và chính người cộng tác, không bao giờ được dùng để chọn người hay đặt lịch.
+- Ca phải nằm trong giờ mở cửa của một buổi, trong giờ hành nghề đã đăng ký tại phòng khám (`outside_registered_hours`), và không chồng ca khác của cùng người (`shift_overlaps`). Các điều kiện này được kiểm tra lại khi chốt; ca nào không đạt thì vẫn là nháp, kèm lý do, và các ca khác vẫn được chốt.
+- Bác sĩ, kỹ thuật viên cộng tác gửi giờ rảnh trước (`POST /api/me/availabilities`); ca của họ phải nằm trong giờ rảnh đó (`outside_availability`) và chính họ xác nhận không trùng giờ nơi khác (`PUT /api/me/shifts/{id}/no-conflict`) thì mới chốt được (`conflict_not_confirmed`). Đổi ca ra ngoài giờ cũ thì ca về nháp và phải xác nhận lại. Giờ rảnh đang có ca thì không rút được (`availability_used`).
+- `GET /api/me/shifts`: ca của chính bác sĩ hoặc kỹ thuật viên; ca nháp chỉ hiện cho người cộng tác.
+- Ca còn lịch thì không hủy được, và giờ mới phải giữ được các lịch đó (`shift_booked`).
+- Độ dài khung giờ và số người mỗi khung lấy từ `slot_minutes`, `slot_capacity` lúc chốt ca và lưu cùng ca, nên đổi thiết lập không làm lệch lịch đã đặt.
 - `GET /api/free-slots?date&staff_id`: khung còn chỗ của một người, hoặc của mọi bác sĩ.
 - Lịch của phòng khám: `opening_hours` (giờ mở cửa từng buổi trong tuần, sáng và chiều chia ở 12:00; buổi không có dòng là nghỉ) và `clinic_closures` (ngày nghỉ, cả ngày hoặc một buổi, loại `legal` là ngày lễ theo luật, `clinic` là phòng khám tự nghỉ). `GET /api/clinic-calendar?from&to` cho người xem được ca hoặc có `clinic.settings.manage`; `PUT /api/opening-hours`, `POST /api/clinic-closures` (tối đa 31 ngày một lần, từ hôm nay trở đi), `DELETE /api/clinic-closures/{id}` cần `clinic.settings.manage`.
 - Ca mới phải nằm trong giờ mở cửa và không trúng ngày nghỉ (`clinic_closed`). Đổi giờ mở cửa không đụng tới ca đã xếp.

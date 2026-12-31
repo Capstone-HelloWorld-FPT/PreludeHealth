@@ -141,7 +141,7 @@ func TestALockedDoctorGetsNoNewWorkAndTheirPatientsCanBeHandedOver(t *testing.T)
 	p := newApp(t).treat()
 	c := p.askForDoctor()
 	shift := p.db.Shift.Create().SetAccountID(p.doctor.id).SetStartsAt(p.clinic.Now().Add(-time.Hour)).
-		SetEndsAt(p.clinic.Now().Add(time.Hour)).SetSlotMinutes(30).SetPlaces(1).SetCreatedBy(p.doctor.id).SaveX(ctx)
+		SetEndsAt(p.clinic.Now().Add(time.Hour)).SetConfirmedAt(p.clinic.Now()).SetSlotMinutes(30).SetPlaces(1).SetCreatedBy(p.doctor.id).SaveX(ctx)
 	calendar := shifts.Calendar{}
 	isWorking := func() bool {
 		is, err := calendar.IsWorking(ctx, p.db, p.doctor.id, p.clinic.Now())

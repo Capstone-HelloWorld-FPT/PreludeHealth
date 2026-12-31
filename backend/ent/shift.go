@@ -29,6 +29,10 @@ type Shift struct {
 	SlotMinutes int `json:"slot_minutes,omitempty"`
 	// Places holds the value of the "places" field.
 	Places int `json:"places,omitempty"`
+	// ConfirmedAt holds the value of the "confirmed_at" field.
+	ConfirmedAt *time.Time `json:"confirmed_at,omitempty"`
+	// NoConflictAt holds the value of the "no_conflict_at" field.
+	NoConflictAt *time.Time `json:"no_conflict_at,omitempty"`
 	// CancelledAt holds the value of the "cancelled_at" field.
 	CancelledAt *time.Time `json:"cancelled_at,omitempty"`
 	// CreatedBy holds the value of the "created_by" field.
@@ -81,7 +85,7 @@ func (*Shift) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case shift.FieldAccountID, shift.FieldSlotMinutes, shift.FieldPlaces, shift.FieldCreatedBy:
 			values[i] = new(sql.NullInt64)
-		case shift.FieldStartsAt, shift.FieldEndsAt, shift.FieldCancelledAt, shift.FieldCreatedAt:
+		case shift.FieldStartsAt, shift.FieldEndsAt, shift.FieldConfirmedAt, shift.FieldNoConflictAt, shift.FieldCancelledAt, shift.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
 		case shift.FieldID:
 			values[i] = new(uuid.UUID)
@@ -135,6 +139,20 @@ func (_m *Shift) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field places", values[i])
 			} else if value.Valid {
 				_m.Places = int(value.Int64)
+			}
+		case shift.FieldConfirmedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field confirmed_at", values[i])
+			} else if value.Valid {
+				_m.ConfirmedAt = new(time.Time)
+				*_m.ConfirmedAt = value.Time
+			}
+		case shift.FieldNoConflictAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field no_conflict_at", values[i])
+			} else if value.Valid {
+				_m.NoConflictAt = new(time.Time)
+				*_m.NoConflictAt = value.Time
 			}
 		case shift.FieldCancelledAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -215,6 +233,16 @@ func (_m *Shift) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("places=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Places))
+	builder.WriteString(", ")
+	if v := _m.ConfirmedAt; v != nil {
+		builder.WriteString("confirmed_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.NoConflictAt; v != nil {
+		builder.WriteString("no_conflict_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteString(", ")
 	if v := _m.CancelledAt; v != nil {
 		builder.WriteString("cancelled_at=")

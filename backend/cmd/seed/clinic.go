@@ -319,7 +319,7 @@ func (s *seeder) calendar() error {
 				continue
 			}
 			made, err := s.db.Shift.Create().SetAccountID(s.accounts[who.email]).SetStartsAt(from).SetEndsAt(to).SetSlotMinutes(30).
-				SetPlaces(1).SetCreatedBy(s.accounts["truongkhoa@example.test"]).Save(s.ctx)
+				SetPlaces(1).SetConfirmedAt(s.now).SetCreatedBy(s.accounts["truongkhoa@example.test"]).Save(s.ctx)
 			if err != nil {
 				return err
 			}

@@ -217,7 +217,7 @@ func (f *Feature) closeDay(
 		start = start.Add(12 * time.Hour)
 	}
 	// Booking a slot locks the same rows, so nobody books one while it closes.
-	// shortcut: a shift over both halves closes whole when one is off, split it once the shifts page can add such shifts.
+	// An old shift over both halves closes whole when one is off. A new one is always within one half.
 	closing, err := db.Shift.Query().Where(
 		shift.CancelledAtIsNil(), shift.StartsAtLT(end), shift.EndsAtGT(start), shift.EndsAtGT(f.Now()),
 	).Order(ent.Asc(shift.FieldID)).ForUpdate().All(ctx)

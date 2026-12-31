@@ -113,6 +113,46 @@ func (_u *ShiftUpdate) AddPlaces(v int) *ShiftUpdate {
 	return _u
 }
 
+// SetConfirmedAt sets the "confirmed_at" field.
+func (_u *ShiftUpdate) SetConfirmedAt(v time.Time) *ShiftUpdate {
+	_u.mutation.SetConfirmedAt(v)
+	return _u
+}
+
+// SetNillableConfirmedAt sets the "confirmed_at" field if the given value is not nil.
+func (_u *ShiftUpdate) SetNillableConfirmedAt(v *time.Time) *ShiftUpdate {
+	if v != nil {
+		_u.SetConfirmedAt(*v)
+	}
+	return _u
+}
+
+// ClearConfirmedAt clears the value of the "confirmed_at" field.
+func (_u *ShiftUpdate) ClearConfirmedAt() *ShiftUpdate {
+	_u.mutation.ClearConfirmedAt()
+	return _u
+}
+
+// SetNoConflictAt sets the "no_conflict_at" field.
+func (_u *ShiftUpdate) SetNoConflictAt(v time.Time) *ShiftUpdate {
+	_u.mutation.SetNoConflictAt(v)
+	return _u
+}
+
+// SetNillableNoConflictAt sets the "no_conflict_at" field if the given value is not nil.
+func (_u *ShiftUpdate) SetNillableNoConflictAt(v *time.Time) *ShiftUpdate {
+	if v != nil {
+		_u.SetNoConflictAt(*v)
+	}
+	return _u
+}
+
+// ClearNoConflictAt clears the value of the "no_conflict_at" field.
+func (_u *ShiftUpdate) ClearNoConflictAt() *ShiftUpdate {
+	_u.mutation.ClearNoConflictAt()
+	return _u
+}
+
 // SetCancelledAt sets the "cancelled_at" field.
 func (_u *ShiftUpdate) SetCancelledAt(v time.Time) *ShiftUpdate {
 	_u.mutation.SetCancelledAt(v)
@@ -257,6 +297,18 @@ func (_u *ShiftUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedPlaces(); ok {
 		_spec.AddField(shift.FieldPlaces, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.ConfirmedAt(); ok {
+		_spec.SetField(shift.FieldConfirmedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ConfirmedAtCleared() {
+		_spec.ClearField(shift.FieldConfirmedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.NoConflictAt(); ok {
+		_spec.SetField(shift.FieldNoConflictAt, field.TypeTime, value)
+	}
+	if _u.mutation.NoConflictAtCleared() {
+		_spec.ClearField(shift.FieldNoConflictAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.CancelledAt(); ok {
 		_spec.SetField(shift.FieldCancelledAt, field.TypeTime, value)
@@ -423,6 +475,46 @@ func (_u *ShiftUpdateOne) SetNillablePlaces(v *int) *ShiftUpdateOne {
 // AddPlaces adds value to the "places" field.
 func (_u *ShiftUpdateOne) AddPlaces(v int) *ShiftUpdateOne {
 	_u.mutation.AddPlaces(v)
+	return _u
+}
+
+// SetConfirmedAt sets the "confirmed_at" field.
+func (_u *ShiftUpdateOne) SetConfirmedAt(v time.Time) *ShiftUpdateOne {
+	_u.mutation.SetConfirmedAt(v)
+	return _u
+}
+
+// SetNillableConfirmedAt sets the "confirmed_at" field if the given value is not nil.
+func (_u *ShiftUpdateOne) SetNillableConfirmedAt(v *time.Time) *ShiftUpdateOne {
+	if v != nil {
+		_u.SetConfirmedAt(*v)
+	}
+	return _u
+}
+
+// ClearConfirmedAt clears the value of the "confirmed_at" field.
+func (_u *ShiftUpdateOne) ClearConfirmedAt() *ShiftUpdateOne {
+	_u.mutation.ClearConfirmedAt()
+	return _u
+}
+
+// SetNoConflictAt sets the "no_conflict_at" field.
+func (_u *ShiftUpdateOne) SetNoConflictAt(v time.Time) *ShiftUpdateOne {
+	_u.mutation.SetNoConflictAt(v)
+	return _u
+}
+
+// SetNillableNoConflictAt sets the "no_conflict_at" field if the given value is not nil.
+func (_u *ShiftUpdateOne) SetNillableNoConflictAt(v *time.Time) *ShiftUpdateOne {
+	if v != nil {
+		_u.SetNoConflictAt(*v)
+	}
+	return _u
+}
+
+// ClearNoConflictAt clears the value of the "no_conflict_at" field.
+func (_u *ShiftUpdateOne) ClearNoConflictAt() *ShiftUpdateOne {
+	_u.mutation.ClearNoConflictAt()
 	return _u
 }
 
@@ -600,6 +692,18 @@ func (_u *ShiftUpdateOne) sqlSave(ctx context.Context) (_node *Shift, err error)
 	}
 	if value, ok := _u.mutation.AddedPlaces(); ok {
 		_spec.AddField(shift.FieldPlaces, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.ConfirmedAt(); ok {
+		_spec.SetField(shift.FieldConfirmedAt, field.TypeTime, value)
+	}
+	if _u.mutation.ConfirmedAtCleared() {
+		_spec.ClearField(shift.FieldConfirmedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.NoConflictAt(); ok {
+		_spec.SetField(shift.FieldNoConflictAt, field.TypeTime, value)
+	}
+	if _u.mutation.NoConflictAtCleared() {
+		_spec.ClearField(shift.FieldNoConflictAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.CancelledAt(); ok {
 		_spec.SetField(shift.FieldCancelledAt, field.TypeTime, value)

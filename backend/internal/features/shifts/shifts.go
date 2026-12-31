@@ -11,15 +11,14 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
-	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/doctor"
+	"preludehealth/backend/ent/schema"
 	"preludehealth/backend/ent/shift"
 	"preludehealth/backend/ent/therapistskill"
 	"preludehealth/backend/internal/platform/audit"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rbac"
 	"preludehealth/backend/internal/platform/rest"
-	"preludehealth/backend/internal/platform/settings"
 )
 
 type Feature struct {
@@ -29,25 +28,32 @@ type Feature struct {
 func (f *Feature) Register(grp *huma.Group) {
 	const tag = "Shifts"
 	rest.Add(grp, tag, "shifts-list", http.MethodGet, "/shifts", "List shifts between two days, and who can have one", 200, f.list)
-	rest.Add(grp, tag, "shifts-add", http.MethodPost, "/shifts", "Add a shift", 201, f.add)
+	rest.Add(grp, tag, "shifts-add", http.MethodPost, "/shifts", "Add a draft of a shift", 201, f.add)
+	rest.Add(grp, tag, "shifts-change", http.MethodPut, "/shifts/{id}", "Change when a shift starts and ends", 200, f.change)
+	rest.Add(grp, tag, "shifts-confirm", http.MethodPut, "/shifts/confirmations", "Confirm drafts, so that they can be booked", 200, f.confirm)
 	rest.Add(grp, tag, "shifts-cancel", http.MethodDelete, "/shifts/{id}", "Cancel a shift nobody has booked", 204, f.cancel)
+	f.registerOwn(grp)
 	f.registerCalendar(grp)
 	rest.Add(grp, tag, "free-slots-list", http.MethodGet, "/free-slots", "List the free slots of a day", 200, f.freeSlots)
 }
 
 type ShiftDTO struct {
-	ID       uuid.UUID `json:"id"`
-	StaffID  int64     `json:"staff_id"`
-	StartsAt time.Time `json:"starts_at"`
-	EndsAt   time.Time `json:"ends_at"`
-	Booked   int       `json:"booked" doc:"How many bookings it has"`
+	ID            uuid.UUID `json:"id"`
+	StaffID       int64     `json:"staff_id"`
+	StartsAt      time.Time `json:"starts_at"`
+	EndsAt        time.Time `json:"ends_at"`
+	Booked        int       `json:"booked" doc:"How many bookings it has"`
+	IsConfirmed   bool      `json:"is_confirmed" doc:"A draft is never used to choose somebody or to book"`
+	HasNoConflict bool      `json:"has_no_conflict" doc:"Whether a collaborator said that they don't work elsewhere then"`
 }
 
 type StaffDTO struct {
 	care.AccountRef
-	IsDoctor     bool     `json:"is_doctor"`
-	Skills       []string `json:"skills" doc:"What they treat as a therapist: physical, occupational or speech"`
-	IsRegistered bool     `json:"is_registered" doc:"Whether their practising registration lets them have a new shift today"`
+	IsDoctor       bool                   `json:"is_doctor"`
+	Skills         []string               `json:"skills" doc:"What they treat as a therapist: physical, occupational or speech"`
+	IsRegistered   bool                   `json:"is_registered" doc:"Whether their practising registration lets them have a new shift today"`
+	IsCollaborator bool                   `json:"is_collaborator" doc:"Their shifts need their free time and their own confirmation"`
+	Hours          []schema.PracticeHours `json:"hours" doc:"When they are registered to practise at the clinic"`
 }
 
 type ListInput struct {
@@ -55,9 +61,14 @@ type ListInput struct {
 	To   string `query:"to" required:"true" format:"date"`
 }
 
+func (in *ListInput) span() (from, until time.Time) {
+	return care.StartOf(care.ParseDay(in.From)), care.StartOf(care.ParseDay(in.To).AddDate(0, 0, 1))
+}
+
 type shiftsBody struct {
-	Shifts []ShiftDTO `json:"shifts" doc:"Earliest first"`
-	Staff  []StaffDTO `json:"staff" doc:"Every doctor and therapist, doctors first"`
+	Shifts         []ShiftDTO    `json:"shifts" doc:"Earliest first. Only the manager of shifts gets the drafts"`
+	Staff          []StaffDTO    `json:"staff" doc:"Every doctor and therapist, doctors first"`
+	Availabilities []FreeTimeDTO `json:"availabilities" doc:"When collaborators can work. Only the manager of shifts gets them"`
 }
 
 func (f *Feature) list(ctx context.Context, acc *ent.Account, in *ListInput) (*rest.Body[shiftsBody], error) {
@@ -65,10 +76,16 @@ func (f *Feature) list(ctx context.Context, acc *ent.Account, in *ListInput) (*r
 	if err != nil {
 		return nil, err
 	}
-	rows, err := f.DB.Shift.Query().Where(
-		shift.CancelledAtIsNil(), shift.StartsAtGTE(care.StartOf(care.ParseDay(in.From))),
-		shift.StartsAtLT(care.StartOf(care.ParseDay(in.To).AddDate(0, 0, 1))),
-	).Order(ent.Asc(shift.FieldStartsAt, shift.FieldID)).All(ctx)
+	isManager, err := f.Holds(ctx, acc, rbac.ClinicShiftsManage)
+	if err != nil {
+		return nil, err
+	}
+	from, until := in.span()
+	query := f.DB.Shift.Query().Where(shift.CancelledAtIsNil(), shift.StartsAtGTE(from), shift.StartsAtLT(until))
+	if !isManager {
+		query.Where(shift.ConfirmedAtNotNil())
+	}
+	rows, err := query.Order(ent.Asc(shift.FieldStartsAt, shift.FieldID)).All(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -76,19 +93,26 @@ func (f *Feature) list(ctx context.Context, acc *ent.Account, in *ListInput) (*r
 	if err != nil {
 		return nil, err
 	}
-	out := shiftsBody{Shifts: make([]ShiftDTO, len(rows))}
+	out := shiftsBody{Shifts: make([]ShiftDTO, len(rows)), Availabilities: []FreeTimeDTO{}}
 	for i, s := range rows {
 		out.Shifts[i] = toDTO(s, taken)
 	}
-	out.Staff, err = f.staff(ctx)
-	if err != nil {
+	if out.Staff, err = f.staff(ctx); err != nil {
 		return nil, err
+	}
+	if isManager {
+		if out.Availabilities, err = f.availabilities(ctx, from, until); err != nil {
+			return nil, err
+		}
 	}
 	return rest.OK(out)
 }
 
 func toDTO(s *ent.Shift, taken map[slotKey]int) ShiftDTO {
-	dto := ShiftDTO{ID: s.ID, StaffID: s.AccountID, StartsAt: s.StartsAt, EndsAt: s.EndsAt}
+	dto := ShiftDTO{
+		ID: s.ID, StaffID: s.AccountID, StartsAt: s.StartsAt, EndsAt: s.EndsAt,
+		IsConfirmed: s.ConfirmedAt != nil, HasNoConflict: s.NoConflictAt != nil,
+	}
 	for key, count := range taken {
 		if key.shift == s.ID {
 			dto.Booked += count
@@ -125,8 +149,18 @@ func (f *Feature) staff(ctx context.Context) ([]StaffDTO, error) {
 	if err != nil {
 		return nil, err
 	}
+	ids := make([]int64, len(out))
+	for i, who := range out {
+		ids[i] = who.ID
+	}
+	practices, err := care.PracticesInForce(ctx, f.DB, ids...)
+	if err != nil {
+		return nil, err
+	}
 	for i := range out {
+		practice := practices[out[i].ID]
 		out[i].IsRegistered = slices.Contains(registered, out[i].ID)
+		out[i].IsCollaborator, out[i].Hours = isCollaborator(practice), clinicHours(practice)
 	}
 	return out, nil
 }
@@ -154,6 +188,10 @@ func (f *Feature) add(ctx context.Context, acc *ent.Account, in *AddInput) (*res
 	if err != nil {
 		return nil, err
 	}
+	return f.show(ctx, id)
+}
+
+func (f *Feature) show(ctx context.Context, id uuid.UUID) (*rest.Body[shiftBody], error) {
 	s, err := f.DB.Shift.Get(ctx, id)
 	if err != nil {
 		return nil, err
@@ -167,58 +205,19 @@ func (f *Feature) add(ctx context.Context, acc *ent.Account, in *AddInput) (*res
 
 func (f *Feature) store(ctx context.Context, db *ent.Client, acc *ent.Account, in *AddInput) (uuid.UUID, error) {
 	from, to := in.Body.StartsAt, in.Body.EndsAt
-	if !to.After(f.Now()) {
-		return uuid.Nil, rest.Invalid("ends_at", "Ca làm việc này đã qua.")
-	}
-	minutes, err := settings.Number(ctx, db, "slot_minutes")
+	fit, err := f.fit(ctx, db, in.Body.StaffID, from, to, uuid.Nil)
 	if err != nil {
 		return uuid.Nil, err
 	}
-	places, err := settings.Number(ctx, db, "slot_capacity")
+	s, err := db.Shift.Create().SetAccountID(in.Body.StaffID).SetStartsAt(from).SetEndsAt(to).SetSlotMinutes(fit.minutes).
+		SetPlaces(fit.places).SetCreatedBy(acc.ID).SetCreatedAt(f.Now()).Save(ctx)
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if to.Before(from.Add(time.Duration(minutes)*time.Minute)) || !care.DateOf(from).Equal(care.DateOf(to)) {
-		return uuid.Nil, rest.Invalid("ends_at", "Ca làm việc phải dài ít nhất một khung giờ và kết thúc trong cùng ngày.")
-	}
-
-	if err := requireOpen(ctx, db, from, to); err != nil {
-		return uuid.Nil, err
-	}
-
-	// Two shifts of one person at the same moment wait for each other here.
-	person, err := db.Account.Query().Where(account.IDEQ(in.Body.StaffID), care.WorksHere()).ForUpdate().Only(ctx)
-	if err != nil && !ent.IsNotFound(err) {
-		return uuid.Nil, err
-	}
-	isStaff := false
-	if person != nil {
-		if isStaff, err = db.Doctor.Query().Where(doctor.AccountIDEQ(person.ID)).Exist(ctx); err == nil && !isStaff {
-			isStaff, err = db.TherapistSkill.Query().Where(therapistskill.TherapistIDEQ(person.ID)).Exist(ctx)
-		}
-		if err != nil {
+	if fit.isCollaborator {
+		if err := f.askCollaborator(ctx, db, s.AccountID); err != nil {
 			return uuid.Nil, err
 		}
-	}
-	if !isStaff {
-		return uuid.Nil, rest.Invalid("staff_id", "Hãy chọn bác sĩ hoặc kỹ thuật viên của phòng khám.")
-	}
-	if err := care.RequireRegistration(ctx, db, person.ID, care.DateOf(from)); err != nil {
-		return uuid.Nil, err
-	}
-	overlaps, err := db.Shift.Query().Where(
-		shift.AccountIDEQ(person.ID), shift.CancelledAtIsNil(), shift.StartsAtLT(to), shift.EndsAtGT(from),
-	).Exist(ctx)
-	if err != nil {
-		return uuid.Nil, err
-	}
-	if overlaps {
-		return uuid.Nil, rest.Refuse("shift_overlaps", "Nhân viên này đã có ca làm việc trùng khung giờ đó.")
-	}
-	s, err := db.Shift.Create().SetAccountID(person.ID).SetStartsAt(from).SetEndsAt(to).SetSlotMinutes(minutes).
-		SetPlaces(places).SetCreatedBy(acc.ID).SetCreatedAt(f.Now()).Save(ctx)
-	if err != nil {
-		return uuid.Nil, err
 	}
 	return s.ID, audit.By(acc.ID, "shift.added").On("shift", s.ID).Record(ctx, db)
 }
