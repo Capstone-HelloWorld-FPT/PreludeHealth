@@ -124,7 +124,7 @@ var All = []Definition{
 	technical("staff_session_hours", "Phiên của nhân viên (giờ)", 12),
 	technical("client_session_days", "Phiên của người bệnh, người nhà (ngày)", 30),
 	technical("staff_idle_minutes", "Không thao tác thì khóa màn hình (phút)", 15),
-	technical("closure_calendar_reminder_days", "Nhắc nhập lịch nghỉ năm sau trước (ngày)", 30).onlySuggested(),
+	technical("closure_calendar_reminder_days", "Nhắc nhập lịch nghỉ năm sau trước (ngày)", 30),
 	technical("terms_notice_days", "Báo trước khi đổi điều khoản (ngày)", 15).onlySuggested(),
 	technical("complaint_answer_working_days", "Hạn trả lời khiếu nại (ngày làm việc)", 7),
 	technical("file_link_minutes", "Hạn của đường dẫn mở file (phút)", 5),

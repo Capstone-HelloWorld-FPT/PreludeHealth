@@ -312,7 +312,14 @@ func (f *Feature) RemindWaiting(ctx context.Context) error {
 		return err
 	}
 	for _, order := range waiting {
-		err := f.InTx(ctx, func(db *ent.Client) error {
+		dueOn, err := f.AfterDays(ctx, f.DB, care.ClinicDeadline, care.DateOf(order.CreatedAt), days)
+		if err != nil {
+			return err
+		}
+		if !f.IsOverdue(dueOn) {
+			continue
+		}
+		err = f.InTx(ctx, func(db *ent.Client) error {
 			// Skip one that got a therapist, or that another server reminded of, in the meantime.
 			waiting, err := db.TherapyOrder.Update().Where(
 				therapyorder.IDEQ(order.ID), therapyorder.StatusEQ(therapyorder.StatusWaiting), therapyorder.WaitingRemindedAtIsNil(),

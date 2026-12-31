@@ -216,7 +216,11 @@ func (f *Feature) ask(
 		if err != nil {
 			return err
 		}
-		create.SetDueOn(f.Today().AddDate(0, 0, days))
+		dueOn, err := f.AfterDays(ctx, db, care.ClinicDeadline, f.Today(), days)
+		if err != nil {
+			return err
+		}
+		create.SetDueOn(dueOn)
 		// Others can use the slots meanwhile.
 		if err := f.Bookings.StopTreatment(ctx, db, actor, cs); err != nil {
 			return err
@@ -435,7 +439,10 @@ func (f *Feature) decideClosure(ctx context.Context, acc *ent.Account, in *Closu
 		if err != nil {
 			return err
 		}
-		dueOn := f.Today().AddDate(0, 0, days)
+		dueOn, err := f.AfterDays(ctx, db, care.ClinicDeadline, f.Today(), days)
+		if err != nil {
+			return err
+		}
 		if err := update.SetStatus(episodeclosure.StatusApproved).SetDueOn(dueOn).Exec(ctx); err != nil {
 			return err
 		}

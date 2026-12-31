@@ -33,6 +33,9 @@ type CaregiverInvitation func(*sql.Selector)
 // ClientRequest is the predicate function for clientrequest builders.
 type ClientRequest func(*sql.Selector)
 
+// ClinicClosure is the predicate function for clinicclosure builders.
+type ClinicClosure func(*sql.Selector)
+
 // ClinicSetting is the predicate function for clinicsetting builders.
 type ClinicSetting func(*sql.Selector)
 
@@ -104,6 +107,9 @@ type HeadDelegation func(*sql.Selector)
 
 // Notification is the predicate function for notification builders.
 type Notification func(*sql.Selector)
+
+// OpeningHours is the predicate function for openinghours builders.
+type OpeningHours func(*sql.Selector)
 
 // Patient is the predicate function for patient builders.
 type Patient func(*sql.Selector)

@@ -1,6 +1,7 @@
 package complaints
 
 import (
+	"context"
 	"net/http"
 	"time"
 
@@ -107,14 +108,20 @@ func (f *Feature) isOverdue(filed *ent.Complaint) bool {
 	}
 }
 
-func (f *Feature) calendarKind() string {
-	switch f.DaysOff.(type) {
-	case care.WeeklyDaysOff:
-		return "none"
+func (f *Feature) calendarKind(ctx context.Context) (string, error) {
+	switch calendar := f.DaysOff.(type) {
 	case interface{ IsSample() bool }:
-		return "sample"
+		return "sample", nil
+	case interface {
+		IsEntered(ctx context.Context, db *ent.Client) (bool, error)
+	}:
+		isEntered, err := calendar.IsEntered(ctx, f.DB)
+		if err != nil || !isEntered {
+			return "none", err
+		}
+		return "clinic", nil
 	default:
-		return "clinic"
+		return "none", nil
 	}
 }
 

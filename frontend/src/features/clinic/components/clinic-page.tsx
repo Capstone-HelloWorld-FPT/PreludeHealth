@@ -24,10 +24,11 @@ import {
 
 import { clinicQueries } from "../api/clinic"
 import type { Setting, SettingValue } from "../api/clinic"
+import { ClinicCalendar } from "./clinic-calendar"
 import { Delegations } from "./delegations"
 import { ExerciseCatalogue } from "./exercise-rules"
 
-/** What the clinic decides itself: which exercises it uses, its numbers, and who stands in for the head. */
+/** What the clinic decides itself: which exercises it uses, its numbers, when it is open, and who stands in for the head. */
 export function ClinicPage() {
   return (
     <WorkPage
@@ -46,6 +47,7 @@ export function ClinicPage() {
             {nodes.includes("clinic.head_delegations.manage") && (
               <Delegations accountId={user.id} />
             )}
+            {isTechnical && <ClinicCalendar />}
             {isClinical && <ExerciseCatalogue />}
             {(isClinical || isTechnical) && (
               <Settings

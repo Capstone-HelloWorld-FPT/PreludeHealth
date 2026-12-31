@@ -31,7 +31,7 @@ func (f *fakes) ports() care.Ports {
 	return care.Ports{
 		Caregivers: fakeCaregivers{f}, Consents: fakeConsents{f}, DecisionMakers: fakeDecisionMakers{f},
 		ExerciseFits: fakeExerciseFits{f}, Files: fakeFiles{f}, Shifts: shifts.Calendar{},
-		DaysOff: care.WeeklyDaysOff{}, Suggester: fakeSuggester{f},
+		DaysOff: shifts.DaysOff{}, Suggester: fakeSuggester{f},
 	}
 }
 

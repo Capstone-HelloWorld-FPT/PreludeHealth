@@ -1,4 +1,4 @@
-// Package shifts is when doctors and therapists work, and the slots that patients book in it.
+// Package shifts is when the clinic is open, when doctors and therapists work, and the slots that patients book in it.
 package shifts
 
 import (
@@ -31,6 +31,7 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, tag, "shifts-list", http.MethodGet, "/shifts", "List shifts between two days, and who can have one", 200, f.list)
 	rest.Add(grp, tag, "shifts-add", http.MethodPost, "/shifts", "Add a shift", 201, f.add)
 	rest.Add(grp, tag, "shifts-cancel", http.MethodDelete, "/shifts/{id}", "Cancel a shift nobody has booked", 204, f.cancel)
+	f.registerCalendar(grp)
 	rest.Add(grp, tag, "free-slots-list", http.MethodGet, "/free-slots", "List the free slots of a day", 200, f.freeSlots)
 }
 
@@ -179,6 +180,10 @@ func (f *Feature) store(ctx context.Context, db *ent.Client, acc *ent.Account, i
 	}
 	if to.Before(from.Add(time.Duration(minutes)*time.Minute)) || !care.DateOf(from).Equal(care.DateOf(to)) {
 		return uuid.Nil, rest.Invalid("ends_at", "Ca làm việc phải dài ít nhất một khung giờ và kết thúc trong cùng ngày.")
+	}
+
+	if err := requireOpen(ctx, db, from, to); err != nil {
+		return uuid.Nil, err
 	}
 
 	// Two shifts of one person at the same moment wait for each other here.

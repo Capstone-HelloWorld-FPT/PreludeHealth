@@ -14,6 +14,7 @@ import (
 	"preludehealth/backend/ent/clientrequest"
 	"preludehealth/backend/ent/clinicalfinding"
 	"preludehealth/backend/ent/clinicalrecord"
+	"preludehealth/backend/ent/clinicclosure"
 	"preludehealth/backend/ent/clinicsetting"
 	"preludehealth/backend/ent/complaint"
 	"preludehealth/backend/ent/databreach"
@@ -36,6 +37,7 @@ import (
 	"preludehealth/backend/ent/guidelinerevision"
 	"preludehealth/backend/ent/headdelegation"
 	"preludehealth/backend/ent/notification"
+	"preludehealth/backend/ent/openinghours"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/pendinglogentry"
 	"preludehealth/backend/ent/permissionnode"
@@ -302,6 +304,20 @@ func init() {
 	clientrequestDescCreatedAt := clientrequestFields[5].Descriptor()
 	// clientrequest.DefaultCreatedAt holds the default value on creation for the created_at field.
 	clientrequest.DefaultCreatedAt = clientrequestDescCreatedAt.Default.(func() time.Time)
+	clinicclosureFields := schema.ClinicClosure{}.Fields()
+	_ = clinicclosureFields
+	// clinicclosureDescName is the schema descriptor for name field.
+	clinicclosureDescName := clinicclosureFields[4].Descriptor()
+	// clinicclosure.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	clinicclosure.NameValidator = clinicclosureDescName.Validators[0].(func(string) error)
+	// clinicclosureDescCreatedAt is the schema descriptor for created_at field.
+	clinicclosureDescCreatedAt := clinicclosureFields[6].Descriptor()
+	// clinicclosure.DefaultCreatedAt holds the default value on creation for the created_at field.
+	clinicclosure.DefaultCreatedAt = clinicclosureDescCreatedAt.Default.(func() time.Time)
+	// clinicclosureDescID is the schema descriptor for id field.
+	clinicclosureDescID := clinicclosureFields[0].Descriptor()
+	// clinicclosure.DefaultID holds the default value on creation for the id field.
+	clinicclosure.DefaultID = clinicclosureDescID.Default.(func() uuid.UUID)
 	clinicsettingFields := schema.ClinicSetting{}.Fields()
 	_ = clinicsettingFields
 	// clinicsettingDescKey is the schema descriptor for key field.
@@ -874,6 +890,38 @@ func init() {
 	notificationDescID := notificationFields[0].Descriptor()
 	// notification.DefaultID holds the default value on creation for the id field.
 	notification.DefaultID = notificationDescID.Default.(func() uuid.UUID)
+	openinghoursFields := schema.OpeningHours{}.Fields()
+	_ = openinghoursFields
+	// openinghoursDescWeekday is the schema descriptor for weekday field.
+	openinghoursDescWeekday := openinghoursFields[1].Descriptor()
+	// openinghours.WeekdayValidator is a validator for the "weekday" field. It is called by the builders before save.
+	openinghours.WeekdayValidator = func() func(int) error {
+		validators := openinghoursDescWeekday.Validators
+		fns := [...]func(int) error{
+			validators[0].(func(int) error),
+			validators[1].(func(int) error),
+		}
+		return func(weekday int) error {
+			for _, fn := range fns {
+				if err := fn(weekday); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// openinghoursDescOpensAt is the schema descriptor for opens_at field.
+	openinghoursDescOpensAt := openinghoursFields[3].Descriptor()
+	// openinghours.OpensAtValidator is a validator for the "opens_at" field. It is called by the builders before save.
+	openinghours.OpensAtValidator = openinghoursDescOpensAt.Validators[0].(func(string) error)
+	// openinghoursDescClosesAt is the schema descriptor for closes_at field.
+	openinghoursDescClosesAt := openinghoursFields[4].Descriptor()
+	// openinghours.ClosesAtValidator is a validator for the "closes_at" field. It is called by the builders before save.
+	openinghours.ClosesAtValidator = openinghoursDescClosesAt.Validators[0].(func(string) error)
+	// openinghoursDescID is the schema descriptor for id field.
+	openinghoursDescID := openinghoursFields[0].Descriptor()
+	// openinghours.DefaultID holds the default value on creation for the id field.
+	openinghours.DefaultID = openinghoursDescID.Default.(func() uuid.UUID)
 	patientFields := schema.Patient{}.Fields()
 	_ = patientFields
 	// patientDescFirstName is the schema descriptor for first_name field.

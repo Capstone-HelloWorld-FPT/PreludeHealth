@@ -483,6 +483,37 @@ var (
 			},
 		},
 	}
+	// ClinicClosuresColumns holds the columns for the "clinic_closures" table.
+	ClinicClosuresColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "day", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "half", Type: field.TypeEnum, Enums: []string{"whole", "morning", "afternoon"}},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"legal", "clinic"}},
+		{Name: "name", Type: field.TypeString, Size: 200},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeInt64},
+	}
+	// ClinicClosuresTable holds the schema information for the "clinic_closures" table.
+	ClinicClosuresTable = &schema.Table{
+		Name:       "clinic_closures",
+		Columns:    ClinicClosuresColumns,
+		PrimaryKey: []*schema.Column{ClinicClosuresColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "clinic_closures_accounts_creator",
+				Columns:    []*schema.Column{ClinicClosuresColumns[6]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "clinicclosure_day_half",
+				Unique:  true,
+				Columns: []*schema.Column{ClinicClosuresColumns[1], ClinicClosuresColumns[2]},
+			},
+		},
+	}
 	// ClinicSettingsColumns holds the columns for the "clinic_settings" table.
 	ClinicSettingsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -1722,6 +1753,27 @@ var (
 				Annotation: &entsql.IndexAnnotation{
 					Where: "(emailed_at IS NULL)",
 				},
+			},
+		},
+	}
+	// OpeningHoursColumns holds the columns for the "opening_hours" table.
+	OpeningHoursColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "weekday", Type: field.TypeInt},
+		{Name: "half", Type: field.TypeEnum, Enums: []string{"morning", "afternoon"}},
+		{Name: "opens_at", Type: field.TypeString, Size: 5},
+		{Name: "closes_at", Type: field.TypeString, Size: 5},
+	}
+	// OpeningHoursTable holds the schema information for the "opening_hours" table.
+	OpeningHoursTable = &schema.Table{
+		Name:       "opening_hours",
+		Columns:    OpeningHoursColumns,
+		PrimaryKey: []*schema.Column{OpeningHoursColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "openinghours_weekday_half",
+				Unique:  true,
+				Columns: []*schema.Column{OpeningHoursColumns[1], OpeningHoursColumns[2]},
 			},
 		},
 	}
@@ -3065,6 +3117,7 @@ var (
 		CapacityAssessmentsTable,
 		CaregiverInvitationsTable,
 		ClientRequestsTable,
+		ClinicClosuresTable,
 		ClinicSettingsTable,
 		ClinicalFindingsTable,
 		ClinicalRecordsTable,
@@ -3089,6 +3142,7 @@ var (
 		GuidelineRevisionsTable,
 		HeadDelegationsTable,
 		NotificationsTable,
+		OpeningHoursTable,
 		PatientsTable,
 		PendingLogEntriesTable,
 		PermissionNodesTable,
@@ -3148,6 +3202,7 @@ func init() {
 	CaregiverInvitationsTable.ForeignKeys[1].RefTable = AccountsTable
 	CaregiverInvitationsTable.ForeignKeys[2].RefTable = AccountsTable
 	ClientRequestsTable.ForeignKeys[0].RefTable = AccountsTable
+	ClinicClosuresTable.ForeignKeys[0].RefTable = AccountsTable
 	ClinicSettingsTable.ForeignKeys[0].RefTable = AccountsTable
 	ClinicalFindingsTable.ForeignKeys[0].RefTable = ClinicalRecordsTable
 	ClinicalRecordsTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
@@ -3261,6 +3316,12 @@ func init() {
 		"head_delegations_time_rule":   "ends_at > starts_at",
 	}
 	NotificationsTable.ForeignKeys[0].RefTable = AccountsTable
+	OpeningHoursTable.Annotation = &entsql.Annotation{
+		Table: "opening_hours",
+	}
+	OpeningHoursTable.Annotation.Checks = map[string]string{
+		"opening_hours_time_rule": "opens_at < closes_at AND (half = 'morning' AND closes_at <= '12:00' OR half = 'afternoon' AND opens_at >= '12:00')",
+	}
 	PatientsTable.ForeignKeys[0].RefTable = AccountsTable
 	PatientsTable.ForeignKeys[1].RefTable = AccountsTable
 	PatientsTable.ForeignKeys[2].RefTable = AccountsTable

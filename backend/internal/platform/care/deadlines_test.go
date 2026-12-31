@@ -105,25 +105,7 @@ func TestACalendarWithNoWorkingDayFails(t *testing.T) {
 }
 
 func TestACountLongerThanAYearStillAnswers(t *testing.T) {
-	clinic := clinicWith(care.WeeklyDaysOff{})
+	clinic := clinicWith(demo.DaysOff{})
 	got, err := clinic.AfterWorkingDays(context.Background(), nil, care.ClinicDeadline, day("2026-03-02"), 500)
-	wantDay(t, "500 working days", got, err, "2028-01-31")
-}
-
-func TestWithoutACalendarALegalDeadlineNeverComesLate(t *testing.T) {
-	withoutCalendar, withHolidays := clinicWith(care.WeeklyDaysOff{}), clinicWith(demo.DaysOff{})
-	ctx := context.Background()
-	for from := day("2026-01-01"); from.Before(day("2027-01-01")); from = from.AddDate(0, 0, 1) {
-		early, err := withoutCalendar.AfterWorkingDays(ctx, nil, care.LegalDeadline, from, 7)
-		if err != nil {
-			t.Fatal(err)
-		}
-		late, err := withHolidays.AfterWorkingDays(ctx, nil, care.LegalDeadline, from, 7)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if early.After(late) {
-			t.Fatalf("from %s: %s is after %s", from.Format(time.DateOnly), early, late)
-		}
-	}
+	wantDay(t, "500 working days", got, err, "2028-02-08")
 }
