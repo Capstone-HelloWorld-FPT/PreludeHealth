@@ -26,6 +26,10 @@ const (
 	FieldAdmittedAt = "admitted_at"
 	// FieldHospitalizedAt holds the string denoting the hospitalized_at field in the database.
 	FieldHospitalizedAt = "hospitalized_at"
+	// FieldSkipStreakToldOn holds the string denoting the skip_streak_told_on field in the database.
+	FieldSkipStreakToldOn = "skip_streak_told_on"
+	// FieldSkipRateToldOn holds the string denoting the skip_rate_told_on field in the database.
+	FieldSkipRateToldOn = "skip_rate_told_on"
 	// FieldClosedAt holds the string denoting the closed_at field in the database.
 	FieldClosedAt = "closed_at"
 	// EdgePatient holds the string denoting the patient edge name in mutations.
@@ -67,6 +71,8 @@ var Columns = []string{
 	FieldStatus,
 	FieldAdmittedAt,
 	FieldHospitalizedAt,
+	FieldSkipStreakToldOn,
+	FieldSkipRateToldOn,
 	FieldClosedAt,
 }
 
@@ -147,6 +153,16 @@ func ByAdmittedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByHospitalizedAt orders the results by the hospitalized_at field.
 func ByHospitalizedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldHospitalizedAt, opts...).ToFunc()
+}
+
+// BySkipStreakToldOn orders the results by the skip_streak_told_on field.
+func BySkipStreakToldOn(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSkipStreakToldOn, opts...).ToFunc()
+}
+
+// BySkipRateToldOn orders the results by the skip_rate_told_on field.
+func BySkipRateToldOn(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSkipRateToldOn, opts...).ToFunc()
 }
 
 // ByClosedAt orders the results by the closed_at field.

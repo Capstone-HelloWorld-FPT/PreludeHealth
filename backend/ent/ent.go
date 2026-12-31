@@ -29,6 +29,7 @@ import (
 	"preludehealth/backend/ent/examinationview"
 	"preludehealth/backend/ent/exerciselock"
 	"preludehealth/backend/ent/exerciseresult"
+	"preludehealth/backend/ent/exercisevideo"
 	"preludehealth/backend/ent/guideline"
 	"preludehealth/backend/ent/guidelineblock"
 	"preludehealth/backend/ent/guidelineblockedit"
@@ -155,6 +156,7 @@ func checkColumn(t, c string) error {
 			examinationview.Table:        examinationview.ValidColumn,
 			exerciselock.Table:           exerciselock.ValidColumn,
 			exerciseresult.Table:         exerciseresult.ValidColumn,
+			exercisevideo.Table:          exercisevideo.ValidColumn,
 			guideline.Table:              guideline.ValidColumn,
 			guidelineblock.Table:         guidelineblock.ValidColumn,
 			guidelineblockedit.Table:     guidelineblockedit.ValidColumn,

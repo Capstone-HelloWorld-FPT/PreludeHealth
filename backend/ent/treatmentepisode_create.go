@@ -81,6 +81,34 @@ func (_c *TreatmentEpisodeCreate) SetNillableHospitalizedAt(v *time.Time) *Treat
 	return _c
 }
 
+// SetSkipStreakToldOn sets the "skip_streak_told_on" field.
+func (_c *TreatmentEpisodeCreate) SetSkipStreakToldOn(v time.Time) *TreatmentEpisodeCreate {
+	_c.mutation.SetSkipStreakToldOn(v)
+	return _c
+}
+
+// SetNillableSkipStreakToldOn sets the "skip_streak_told_on" field if the given value is not nil.
+func (_c *TreatmentEpisodeCreate) SetNillableSkipStreakToldOn(v *time.Time) *TreatmentEpisodeCreate {
+	if v != nil {
+		_c.SetSkipStreakToldOn(*v)
+	}
+	return _c
+}
+
+// SetSkipRateToldOn sets the "skip_rate_told_on" field.
+func (_c *TreatmentEpisodeCreate) SetSkipRateToldOn(v time.Time) *TreatmentEpisodeCreate {
+	_c.mutation.SetSkipRateToldOn(v)
+	return _c
+}
+
+// SetNillableSkipRateToldOn sets the "skip_rate_told_on" field if the given value is not nil.
+func (_c *TreatmentEpisodeCreate) SetNillableSkipRateToldOn(v *time.Time) *TreatmentEpisodeCreate {
+	if v != nil {
+		_c.SetSkipRateToldOn(*v)
+	}
+	return _c
+}
+
 // SetClosedAt sets the "closed_at" field.
 func (_c *TreatmentEpisodeCreate) SetClosedAt(v time.Time) *TreatmentEpisodeCreate {
 	_c.mutation.SetClosedAt(v)
@@ -272,6 +300,14 @@ func (_c *TreatmentEpisodeCreate) createSpec() (*TreatmentEpisode, *sqlgraph.Cre
 		_spec.SetField(treatmentepisode.FieldHospitalizedAt, field.TypeTime, value)
 		_node.HospitalizedAt = &value
 	}
+	if value, ok := _c.mutation.SkipStreakToldOn(); ok {
+		_spec.SetField(treatmentepisode.FieldSkipStreakToldOn, field.TypeTime, value)
+		_node.SkipStreakToldOn = &value
+	}
+	if value, ok := _c.mutation.SkipRateToldOn(); ok {
+		_spec.SetField(treatmentepisode.FieldSkipRateToldOn, field.TypeTime, value)
+		_node.SkipRateToldOn = &value
+	}
 	if value, ok := _c.mutation.ClosedAt(); ok {
 		_spec.SetField(treatmentepisode.FieldClosedAt, field.TypeTime, value)
 		_node.ClosedAt = &value
@@ -443,6 +479,42 @@ func (u *TreatmentEpisodeUpsert) ClearHospitalizedAt() *TreatmentEpisodeUpsert {
 	return u
 }
 
+// SetSkipStreakToldOn sets the "skip_streak_told_on" field.
+func (u *TreatmentEpisodeUpsert) SetSkipStreakToldOn(v time.Time) *TreatmentEpisodeUpsert {
+	u.Set(treatmentepisode.FieldSkipStreakToldOn, v)
+	return u
+}
+
+// UpdateSkipStreakToldOn sets the "skip_streak_told_on" field to the value that was provided on create.
+func (u *TreatmentEpisodeUpsert) UpdateSkipStreakToldOn() *TreatmentEpisodeUpsert {
+	u.SetExcluded(treatmentepisode.FieldSkipStreakToldOn)
+	return u
+}
+
+// ClearSkipStreakToldOn clears the value of the "skip_streak_told_on" field.
+func (u *TreatmentEpisodeUpsert) ClearSkipStreakToldOn() *TreatmentEpisodeUpsert {
+	u.SetNull(treatmentepisode.FieldSkipStreakToldOn)
+	return u
+}
+
+// SetSkipRateToldOn sets the "skip_rate_told_on" field.
+func (u *TreatmentEpisodeUpsert) SetSkipRateToldOn(v time.Time) *TreatmentEpisodeUpsert {
+	u.Set(treatmentepisode.FieldSkipRateToldOn, v)
+	return u
+}
+
+// UpdateSkipRateToldOn sets the "skip_rate_told_on" field to the value that was provided on create.
+func (u *TreatmentEpisodeUpsert) UpdateSkipRateToldOn() *TreatmentEpisodeUpsert {
+	u.SetExcluded(treatmentepisode.FieldSkipRateToldOn)
+	return u
+}
+
+// ClearSkipRateToldOn clears the value of the "skip_rate_told_on" field.
+func (u *TreatmentEpisodeUpsert) ClearSkipRateToldOn() *TreatmentEpisodeUpsert {
+	u.SetNull(treatmentepisode.FieldSkipRateToldOn)
+	return u
+}
+
 // SetClosedAt sets the "closed_at" field.
 func (u *TreatmentEpisodeUpsert) SetClosedAt(v time.Time) *TreatmentEpisodeUpsert {
 	u.Set(treatmentepisode.FieldClosedAt, v)
@@ -583,6 +655,48 @@ func (u *TreatmentEpisodeUpsertOne) UpdateHospitalizedAt() *TreatmentEpisodeUpse
 func (u *TreatmentEpisodeUpsertOne) ClearHospitalizedAt() *TreatmentEpisodeUpsertOne {
 	return u.Update(func(s *TreatmentEpisodeUpsert) {
 		s.ClearHospitalizedAt()
+	})
+}
+
+// SetSkipStreakToldOn sets the "skip_streak_told_on" field.
+func (u *TreatmentEpisodeUpsertOne) SetSkipStreakToldOn(v time.Time) *TreatmentEpisodeUpsertOne {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.SetSkipStreakToldOn(v)
+	})
+}
+
+// UpdateSkipStreakToldOn sets the "skip_streak_told_on" field to the value that was provided on create.
+func (u *TreatmentEpisodeUpsertOne) UpdateSkipStreakToldOn() *TreatmentEpisodeUpsertOne {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.UpdateSkipStreakToldOn()
+	})
+}
+
+// ClearSkipStreakToldOn clears the value of the "skip_streak_told_on" field.
+func (u *TreatmentEpisodeUpsertOne) ClearSkipStreakToldOn() *TreatmentEpisodeUpsertOne {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.ClearSkipStreakToldOn()
+	})
+}
+
+// SetSkipRateToldOn sets the "skip_rate_told_on" field.
+func (u *TreatmentEpisodeUpsertOne) SetSkipRateToldOn(v time.Time) *TreatmentEpisodeUpsertOne {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.SetSkipRateToldOn(v)
+	})
+}
+
+// UpdateSkipRateToldOn sets the "skip_rate_told_on" field to the value that was provided on create.
+func (u *TreatmentEpisodeUpsertOne) UpdateSkipRateToldOn() *TreatmentEpisodeUpsertOne {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.UpdateSkipRateToldOn()
+	})
+}
+
+// ClearSkipRateToldOn clears the value of the "skip_rate_told_on" field.
+func (u *TreatmentEpisodeUpsertOne) ClearSkipRateToldOn() *TreatmentEpisodeUpsertOne {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.ClearSkipRateToldOn()
 	})
 }
 
@@ -896,6 +1010,48 @@ func (u *TreatmentEpisodeUpsertBulk) UpdateHospitalizedAt() *TreatmentEpisodeUps
 func (u *TreatmentEpisodeUpsertBulk) ClearHospitalizedAt() *TreatmentEpisodeUpsertBulk {
 	return u.Update(func(s *TreatmentEpisodeUpsert) {
 		s.ClearHospitalizedAt()
+	})
+}
+
+// SetSkipStreakToldOn sets the "skip_streak_told_on" field.
+func (u *TreatmentEpisodeUpsertBulk) SetSkipStreakToldOn(v time.Time) *TreatmentEpisodeUpsertBulk {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.SetSkipStreakToldOn(v)
+	})
+}
+
+// UpdateSkipStreakToldOn sets the "skip_streak_told_on" field to the value that was provided on create.
+func (u *TreatmentEpisodeUpsertBulk) UpdateSkipStreakToldOn() *TreatmentEpisodeUpsertBulk {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.UpdateSkipStreakToldOn()
+	})
+}
+
+// ClearSkipStreakToldOn clears the value of the "skip_streak_told_on" field.
+func (u *TreatmentEpisodeUpsertBulk) ClearSkipStreakToldOn() *TreatmentEpisodeUpsertBulk {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.ClearSkipStreakToldOn()
+	})
+}
+
+// SetSkipRateToldOn sets the "skip_rate_told_on" field.
+func (u *TreatmentEpisodeUpsertBulk) SetSkipRateToldOn(v time.Time) *TreatmentEpisodeUpsertBulk {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.SetSkipRateToldOn(v)
+	})
+}
+
+// UpdateSkipRateToldOn sets the "skip_rate_told_on" field to the value that was provided on create.
+func (u *TreatmentEpisodeUpsertBulk) UpdateSkipRateToldOn() *TreatmentEpisodeUpsertBulk {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.UpdateSkipRateToldOn()
+	})
+}
+
+// ClearSkipRateToldOn clears the value of the "skip_rate_told_on" field.
+func (u *TreatmentEpisodeUpsertBulk) ClearSkipRateToldOn() *TreatmentEpisodeUpsertBulk {
+	return u.Update(func(s *TreatmentEpisodeUpsert) {
+		s.ClearSkipRateToldOn()
 	})
 }
 

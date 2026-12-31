@@ -29,6 +29,10 @@ type TreatmentEpisode struct {
 	AdmittedAt time.Time `json:"admitted_at,omitempty"`
 	// HospitalizedAt holds the value of the "hospitalized_at" field.
 	HospitalizedAt *time.Time `json:"hospitalized_at,omitempty"`
+	// SkipStreakToldOn holds the value of the "skip_streak_told_on" field.
+	SkipStreakToldOn *time.Time `json:"skip_streak_told_on,omitempty"`
+	// SkipRateToldOn holds the value of the "skip_rate_told_on" field.
+	SkipRateToldOn *time.Time `json:"skip_rate_told_on,omitempty"`
 	// ClosedAt holds the value of the "closed_at" field.
 	ClosedAt *time.Time `json:"closed_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -86,7 +90,7 @@ func (*TreatmentEpisode) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case treatmentepisode.FieldConditionCode, treatmentepisode.FieldStatus:
 			values[i] = new(sql.NullString)
-		case treatmentepisode.FieldAdmittedAt, treatmentepisode.FieldHospitalizedAt, treatmentepisode.FieldClosedAt:
+		case treatmentepisode.FieldAdmittedAt, treatmentepisode.FieldHospitalizedAt, treatmentepisode.FieldSkipStreakToldOn, treatmentepisode.FieldSkipRateToldOn, treatmentepisode.FieldClosedAt:
 			values[i] = new(sql.NullTime)
 		case treatmentepisode.FieldID, treatmentepisode.FieldPatientID:
 			values[i] = new(uuid.UUID)
@@ -141,6 +145,20 @@ func (_m *TreatmentEpisode) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.HospitalizedAt = new(time.Time)
 				*_m.HospitalizedAt = value.Time
+			}
+		case treatmentepisode.FieldSkipStreakToldOn:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field skip_streak_told_on", values[i])
+			} else if value.Valid {
+				_m.SkipStreakToldOn = new(time.Time)
+				*_m.SkipStreakToldOn = value.Time
+			}
+		case treatmentepisode.FieldSkipRateToldOn:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field skip_rate_told_on", values[i])
+			} else if value.Valid {
+				_m.SkipRateToldOn = new(time.Time)
+				*_m.SkipRateToldOn = value.Time
 			}
 		case treatmentepisode.FieldClosedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -214,6 +232,16 @@ func (_m *TreatmentEpisode) String() string {
 	builder.WriteString(", ")
 	if v := _m.HospitalizedAt; v != nil {
 		builder.WriteString("hospitalized_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.SkipStreakToldOn; v != nil {
+		builder.WriteString("skip_streak_told_on=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.SkipRateToldOn; v != nil {
+		builder.WriteString("skip_rate_told_on=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")

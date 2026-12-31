@@ -284,6 +284,18 @@ func (f ExerciseResultFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Val
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ExerciseResultMutation", m)
 }
 
+// The ExerciseVideoFunc type is an adapter to allow the use of ordinary
+// function as ExerciseVideo mutator.
+type ExerciseVideoFunc func(context.Context, *ent.ExerciseVideoMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ExerciseVideoFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ExerciseVideoMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ExerciseVideoMutation", m)
+}
+
 // The GuidelineFunc type is an adapter to allow the use of ordinary
 // function as Guideline mutator.
 type GuidelineFunc func(context.Context, *ent.GuidelineMutation) (ent.Value, error)

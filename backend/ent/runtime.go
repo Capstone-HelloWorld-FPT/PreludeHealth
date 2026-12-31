@@ -26,6 +26,7 @@ import (
 	"preludehealth/backend/ent/examinationview"
 	"preludehealth/backend/ent/exerciselock"
 	"preludehealth/backend/ent/exerciseresult"
+	"preludehealth/backend/ent/exercisevideo"
 	"preludehealth/backend/ent/guideline"
 	"preludehealth/backend/ent/guidelineblock"
 	"preludehealth/backend/ent/guidelineblockedit"
@@ -613,13 +614,27 @@ func init() {
 	exerciseresultFields := schema.ExerciseResult{}.Fields()
 	_ = exerciseresultFields
 	// exerciseresultDescCreatedAt is the schema descriptor for created_at field.
-	exerciseresultDescCreatedAt := exerciseresultFields[8].Descriptor()
+	exerciseresultDescCreatedAt := exerciseresultFields[9].Descriptor()
 	// exerciseresult.DefaultCreatedAt holds the default value on creation for the created_at field.
 	exerciseresult.DefaultCreatedAt = exerciseresultDescCreatedAt.Default.(func() time.Time)
 	// exerciseresultDescID is the schema descriptor for id field.
 	exerciseresultDescID := exerciseresultFields[0].Descriptor()
 	// exerciseresult.DefaultID holds the default value on creation for the id field.
 	exerciseresult.DefaultID = exerciseresultDescID.Default.(func() uuid.UUID)
+	exercisevideoFields := schema.ExerciseVideo{}.Fields()
+	_ = exercisevideoFields
+	// exercisevideoDescContentType is the schema descriptor for content_type field.
+	exercisevideoDescContentType := exercisevideoFields[3].Descriptor()
+	// exercisevideo.ContentTypeValidator is a validator for the "content_type" field. It is called by the builders before save.
+	exercisevideo.ContentTypeValidator = exercisevideoDescContentType.Validators[0].(func(string) error)
+	// exercisevideoDescCreatedAt is the schema descriptor for created_at field.
+	exercisevideoDescCreatedAt := exercisevideoFields[7].Descriptor()
+	// exercisevideo.DefaultCreatedAt holds the default value on creation for the created_at field.
+	exercisevideo.DefaultCreatedAt = exercisevideoDescCreatedAt.Default.(func() time.Time)
+	// exercisevideoDescID is the schema descriptor for id field.
+	exercisevideoDescID := exercisevideoFields[0].Descriptor()
+	// exercisevideo.DefaultID holds the default value on creation for the id field.
+	exercisevideo.DefaultID = exercisevideoDescID.Default.(func() uuid.UUID)
 	guidelineFields := schema.Guideline{}.Fields()
 	_ = guidelineFields
 	// guidelineDescDocumentNumber is the schema descriptor for document_number field.
@@ -903,31 +918,31 @@ func init() {
 	patientFields := schema.Patient{}.Fields()
 	_ = patientFields
 	// patientDescFirstName is the schema descriptor for first_name field.
-	patientDescFirstName := patientFields[2].Descriptor()
+	patientDescFirstName := patientFields[3].Descriptor()
 	// patient.FirstNameValidator is a validator for the "first_name" field. It is called by the builders before save.
 	patient.FirstNameValidator = patientDescFirstName.Validators[0].(func(string) error)
 	// patientDescMiddleName is the schema descriptor for middle_name field.
-	patientDescMiddleName := patientFields[3].Descriptor()
+	patientDescMiddleName := patientFields[4].Descriptor()
 	// patient.MiddleNameValidator is a validator for the "middle_name" field. It is called by the builders before save.
 	patient.MiddleNameValidator = patientDescMiddleName.Validators[0].(func(string) error)
 	// patientDescLastName is the schema descriptor for last_name field.
-	patientDescLastName := patientFields[4].Descriptor()
+	patientDescLastName := patientFields[5].Descriptor()
 	// patient.LastNameValidator is a validator for the "last_name" field. It is called by the builders before save.
 	patient.LastNameValidator = patientDescLastName.Validators[0].(func(string) error)
 	// patientDescPhone is the schema descriptor for phone field.
-	patientDescPhone := patientFields[7].Descriptor()
+	patientDescPhone := patientFields[8].Descriptor()
 	// patient.PhoneValidator is a validator for the "phone" field. It is called by the builders before save.
 	patient.PhoneValidator = patientDescPhone.Validators[0].(func(string) error)
 	// patientDescContactName is the schema descriptor for contact_name field.
-	patientDescContactName := patientFields[9].Descriptor()
+	patientDescContactName := patientFields[10].Descriptor()
 	// patient.ContactNameValidator is a validator for the "contact_name" field. It is called by the builders before save.
 	patient.ContactNameValidator = patientDescContactName.Validators[0].(func(string) error)
 	// patientDescCreatedAt is the schema descriptor for created_at field.
-	patientDescCreatedAt := patientFields[15].Descriptor()
+	patientDescCreatedAt := patientFields[16].Descriptor()
 	// patient.DefaultCreatedAt holds the default value on creation for the created_at field.
 	patient.DefaultCreatedAt = patientDescCreatedAt.Default.(func() time.Time)
 	// patientDescID is the schema descriptor for id field.
-	patientDescID := patientFields[0].Descriptor()
+	patientDescID := patientFields[1].Descriptor()
 	// patient.DefaultID holds the default value on creation for the id field.
 	patient.DefaultID = patientDescID.Default.(func() uuid.UUID)
 	pendinglogentryFields := schema.PendingLogEntry{}.Fields()

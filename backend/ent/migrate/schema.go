@@ -1194,6 +1194,7 @@ var (
 		{Name: "result", Type: field.TypeEnum, Enums: []string{"done", "partial", "not_done"}},
 		{Name: "reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "done_on", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "done_at", Type: field.TypeTime, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "episode_id", Type: field.TypeUUID},
 		{Name: "roadmap_item_id", Type: field.TypeUUID},
@@ -1208,25 +1209,25 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "exercise_results_treatment_episodes_episode",
-				Columns:    []*schema.Column{ExerciseResultsColumns[5]},
+				Columns:    []*schema.Column{ExerciseResultsColumns[6]},
 				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "exercise_results_roadmap_items_roadmap_item",
-				Columns:    []*schema.Column{ExerciseResultsColumns[6]},
+				Columns:    []*schema.Column{ExerciseResultsColumns[7]},
 				RefColumns: []*schema.Column{RoadmapItemsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "exercise_results_therapy_sessions_therapy_session",
-				Columns:    []*schema.Column{ExerciseResultsColumns[7]},
+				Columns:    []*schema.Column{ExerciseResultsColumns[8]},
 				RefColumns: []*schema.Column{TherapySessionsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "exercise_results_accounts_recorder",
-				Columns:    []*schema.Column{ExerciseResultsColumns[8]},
+				Columns:    []*schema.Column{ExerciseResultsColumns[9]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -1235,12 +1236,61 @@ var (
 			{
 				Name:    "exerciseresult_episode_id_done_on",
 				Unique:  false,
-				Columns: []*schema.Column{ExerciseResultsColumns[5], ExerciseResultsColumns[3]},
+				Columns: []*schema.Column{ExerciseResultsColumns[6], ExerciseResultsColumns[3]},
 			},
 			{
 				Name:    "exerciseresult_therapy_session_id_roadmap_item_id",
 				Unique:  true,
-				Columns: []*schema.Column{ExerciseResultsColumns[7], ExerciseResultsColumns[6]},
+				Columns: []*schema.Column{ExerciseResultsColumns[8], ExerciseResultsColumns[7]},
+			},
+		},
+	}
+	// ExerciseVideosColumns holds the columns for the "exercise_videos" table.
+	ExerciseVideosColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "content_type", Type: field.TypeString, Size: 40},
+		{Name: "size_bytes", Type: field.TypeInt64},
+		{Name: "seconds", Type: field.TypeInt},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "exercise_result_id", Type: field.TypeUUID},
+		{Name: "episode_id", Type: field.TypeUUID},
+		{Name: "uploaded_by", Type: field.TypeInt64},
+	}
+	// ExerciseVideosTable holds the schema information for the "exercise_videos" table.
+	ExerciseVideosTable = &schema.Table{
+		Name:       "exercise_videos",
+		Columns:    ExerciseVideosColumns,
+		PrimaryKey: []*schema.Column{ExerciseVideosColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "exercise_videos_exercise_results_exercise_result",
+				Columns:    []*schema.Column{ExerciseVideosColumns[5]},
+				RefColumns: []*schema.Column{ExerciseResultsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "exercise_videos_treatment_episodes_episode",
+				Columns:    []*schema.Column{ExerciseVideosColumns[6]},
+				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "exercise_videos_accounts_uploader",
+				Columns:    []*schema.Column{ExerciseVideosColumns[7]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "exercisevideo_episode_id",
+				Unique:  false,
+				Columns: []*schema.Column{ExerciseVideosColumns[6]},
+			},
+			{
+				Name:    "exercisevideo_exercise_result_id",
+				Unique:  true,
+				Columns: []*schema.Column{ExerciseVideosColumns[5]},
 			},
 		},
 	}
@@ -1789,6 +1839,7 @@ var (
 	// PatientsColumns holds the columns for the "patients" table.
 	PatientsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
+		{Name: "training_address", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "first_name", Type: field.TypeString, Size: 100},
 		{Name: "middle_name", Type: field.TypeString, Nullable: true, Size: 100},
 		{Name: "last_name", Type: field.TypeString, Size: 100},
@@ -1813,19 +1864,19 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "patients_accounts_account",
-				Columns:    []*schema.Column{PatientsColumns[13]},
-				RefColumns: []*schema.Column{AccountsColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-			{
-				Symbol:     "patients_accounts_creator",
 				Columns:    []*schema.Column{PatientsColumns[14]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
-				Symbol:     "patients_accounts_capacity_flagger",
+				Symbol:     "patients_accounts_creator",
 				Columns:    []*schema.Column{PatientsColumns[15]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "patients_accounts_capacity_flagger",
+				Columns:    []*schema.Column{PatientsColumns[16]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -2862,6 +2913,8 @@ var (
 		{Name: "status", Type: field.TypeEnum, Enums: []string{"admitted", "discharged", "cancelled"}, Default: "admitted"},
 		{Name: "admitted_at", Type: field.TypeTime},
 		{Name: "hospitalized_at", Type: field.TypeTime, Nullable: true},
+		{Name: "skip_streak_told_on", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "skip_rate_told_on", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
 		{Name: "closed_at", Type: field.TypeTime, Nullable: true},
 		{Name: "patient_id", Type: field.TypeUUID},
 	}
@@ -2873,7 +2926,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "treatment_episodes_patients_patient",
-				Columns:    []*schema.Column{TreatmentEpisodesColumns[6]},
+				Columns:    []*schema.Column{TreatmentEpisodesColumns[8]},
 				RefColumns: []*schema.Column{PatientsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -2882,7 +2935,7 @@ var (
 			{
 				Name:    "treatmentepisode_patient_id",
 				Unique:  false,
-				Columns: []*schema.Column{TreatmentEpisodesColumns[6]},
+				Columns: []*schema.Column{TreatmentEpisodesColumns[8]},
 			},
 		},
 	}
@@ -3108,6 +3161,7 @@ var (
 		ExaminationViewsTable,
 		ExerciseLocksTable,
 		ExerciseResultsTable,
+		ExerciseVideosTable,
 		GuidelinesTable,
 		GuidelineBlocksTable,
 		GuidelineBlockEditsTable,
@@ -3229,6 +3283,9 @@ func init() {
 	ExerciseResultsTable.ForeignKeys[1].RefTable = RoadmapItemsTable
 	ExerciseResultsTable.ForeignKeys[2].RefTable = TherapySessionsTable
 	ExerciseResultsTable.ForeignKeys[3].RefTable = AccountsTable
+	ExerciseVideosTable.ForeignKeys[0].RefTable = ExerciseResultsTable
+	ExerciseVideosTable.ForeignKeys[1].RefTable = TreatmentEpisodesTable
+	ExerciseVideosTable.ForeignKeys[2].RefTable = AccountsTable
 	GuidelinesTable.ForeignKeys[0].RefTable = AccountsTable
 	GuidelinesTable.Annotation = &entsql.Annotation{}
 	GuidelinesTable.Annotation.Checks = map[string]string{

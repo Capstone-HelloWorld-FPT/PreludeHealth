@@ -30,6 +30,8 @@ const (
 	FieldDoneOn = "done_on"
 	// FieldRecordedBy holds the string denoting the recorded_by field in the database.
 	FieldRecordedBy = "recorded_by"
+	// FieldDoneAt holds the string denoting the done_at field in the database.
+	FieldDoneAt = "done_at"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
 	// EdgeEpisode holds the string denoting the episode edge name in mutations.
@@ -82,6 +84,7 @@ var Columns = []string{
 	FieldReason,
 	FieldDoneOn,
 	FieldRecordedBy,
+	FieldDoneAt,
 	FieldCreatedAt,
 }
 
@@ -167,6 +170,11 @@ func ByDoneOn(opts ...sql.OrderTermOption) OrderOption {
 // ByRecordedBy orders the results by the recorded_by field.
 func ByRecordedBy(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRecordedBy, opts...).ToFunc()
+}
+
+// ByDoneAt orders the results by the done_at field.
+func ByDoneAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDoneAt, opts...).ToFunc()
 }
 
 // ByCreatedAt orders the results by the created_at field.

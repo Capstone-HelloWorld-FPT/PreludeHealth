@@ -35,6 +35,7 @@ type Patient struct {
 
 func (Patient) Fields() []ent.Field {
 	return []ent.Field{
+		field.Text("training_address").Optional().Nillable(),
 		recordID(),
 		field.Int64("account_id").Optional().Nillable().Unique(),
 		field.String("first_name").MaxLen(100),
@@ -157,6 +158,9 @@ func (TreatmentEpisode) Fields() []ent.Field {
 		field.Time("admitted_at").Default(time.Now),
 		// Set while a hospital stay interrupts the treatment.
 		field.Time("hospitalized_at").Optional().Nillable(),
+		// The last day the staff were told that the patient stopped exercising.
+		field.Time("skip_streak_told_on").SchemaType(dateColumn).Optional().Nillable(),
+		field.Time("skip_rate_told_on").SchemaType(dateColumn).Optional().Nillable(),
 		field.Time("closed_at").Optional().Nillable(),
 	}
 }

@@ -24,6 +24,8 @@ func (ExerciseResult) Fields() []ent.Field {
 		field.Text("reason").Optional().Nillable(),
 		field.Time("done_on").SchemaType(dateColumn),
 		field.Int64("recorded_by"),
+		// When the patient did it at home; createdAt is when the server heard of it.
+		field.Time("done_at").Optional().Nillable(),
 		createdAt(),
 	}
 }

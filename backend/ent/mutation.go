@@ -30,6 +30,7 @@ import (
 	"preludehealth/backend/ent/examinationview"
 	"preludehealth/backend/ent/exerciselock"
 	"preludehealth/backend/ent/exerciseresult"
+	"preludehealth/backend/ent/exercisevideo"
 	"preludehealth/backend/ent/guideline"
 	"preludehealth/backend/ent/guidelineblock"
 	"preludehealth/backend/ent/guidelineblockedit"
@@ -110,6 +111,7 @@ const (
 	TypeExaminationView        = "ExaminationView"
 	TypeExerciseLock           = "ExerciseLock"
 	TypeExerciseResult         = "ExerciseResult"
+	TypeExerciseVideo          = "ExerciseVideo"
 	TypeGuideline              = "Guideline"
 	TypeGuidelineBlock         = "GuidelineBlock"
 	TypeGuidelineBlockEdit     = "GuidelineBlockEdit"
@@ -28451,6 +28453,7 @@ type ExerciseResultMutation struct {
 	result                 *exerciseresult.Result
 	reason                 *string
 	done_on                *time.Time
+	done_at                *time.Time
 	created_at             *time.Time
 	clearedFields          map[string]struct{}
 	episode                *uuid.UUID
@@ -28848,6 +28851,55 @@ func (m *ExerciseResultMutation) ResetRecordedBy() {
 	m.recorder = nil
 }
 
+// SetDoneAt sets the "done_at" field.
+func (m *ExerciseResultMutation) SetDoneAt(t time.Time) {
+	m.done_at = &t
+}
+
+// DoneAt returns the value of the "done_at" field in the mutation.
+func (m *ExerciseResultMutation) DoneAt() (r time.Time, exists bool) {
+	v := m.done_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDoneAt returns the old "done_at" field's value of the ExerciseResult entity.
+// If the ExerciseResult object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ExerciseResultMutation) OldDoneAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDoneAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDoneAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDoneAt: %w", err)
+	}
+	return oldValue.DoneAt, nil
+}
+
+// ClearDoneAt clears the value of the "done_at" field.
+func (m *ExerciseResultMutation) ClearDoneAt() {
+	m.done_at = nil
+	m.clearedFields[exerciseresult.FieldDoneAt] = struct{}{}
+}
+
+// DoneAtCleared returns if the "done_at" field was cleared in this mutation.
+func (m *ExerciseResultMutation) DoneAtCleared() bool {
+	_, ok := m.clearedFields[exerciseresult.FieldDoneAt]
+	return ok
+}
+
+// ResetDoneAt resets all changes to the "done_at" field.
+func (m *ExerciseResultMutation) ResetDoneAt() {
+	m.done_at = nil
+	delete(m.clearedFields, exerciseresult.FieldDoneAt)
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (m *ExerciseResultMutation) SetCreatedAt(t time.Time) {
 	m.created_at = &t
@@ -29039,7 +29091,7 @@ func (m *ExerciseResultMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ExerciseResultMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 9)
 	if m.episode != nil {
 		fields = append(fields, exerciseresult.FieldEpisodeID)
 	}
@@ -29060,6 +29112,9 @@ func (m *ExerciseResultMutation) Fields() []string {
 	}
 	if m.recorder != nil {
 		fields = append(fields, exerciseresult.FieldRecordedBy)
+	}
+	if m.done_at != nil {
+		fields = append(fields, exerciseresult.FieldDoneAt)
 	}
 	if m.created_at != nil {
 		fields = append(fields, exerciseresult.FieldCreatedAt)
@@ -29086,6 +29141,8 @@ func (m *ExerciseResultMutation) Field(name string) (ent.Value, bool) {
 		return m.DoneOn()
 	case exerciseresult.FieldRecordedBy:
 		return m.RecordedBy()
+	case exerciseresult.FieldDoneAt:
+		return m.DoneAt()
 	case exerciseresult.FieldCreatedAt:
 		return m.CreatedAt()
 	}
@@ -29111,6 +29168,8 @@ func (m *ExerciseResultMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldDoneOn(ctx)
 	case exerciseresult.FieldRecordedBy:
 		return m.OldRecordedBy(ctx)
+	case exerciseresult.FieldDoneAt:
+		return m.OldDoneAt(ctx)
 	case exerciseresult.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
 	}
@@ -29171,6 +29230,13 @@ func (m *ExerciseResultMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetRecordedBy(v)
 		return nil
+	case exerciseresult.FieldDoneAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDoneAt(v)
+		return nil
 	case exerciseresult.FieldCreatedAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -29217,6 +29283,9 @@ func (m *ExerciseResultMutation) ClearedFields() []string {
 	if m.FieldCleared(exerciseresult.FieldReason) {
 		fields = append(fields, exerciseresult.FieldReason)
 	}
+	if m.FieldCleared(exerciseresult.FieldDoneAt) {
+		fields = append(fields, exerciseresult.FieldDoneAt)
+	}
 	return fields
 }
 
@@ -29236,6 +29305,9 @@ func (m *ExerciseResultMutation) ClearField(name string) error {
 		return nil
 	case exerciseresult.FieldReason:
 		m.ClearReason()
+		return nil
+	case exerciseresult.FieldDoneAt:
+		m.ClearDoneAt()
 		return nil
 	}
 	return fmt.Errorf("unknown ExerciseResult nullable field %s", name)
@@ -29265,6 +29337,9 @@ func (m *ExerciseResultMutation) ResetField(name string) error {
 		return nil
 	case exerciseresult.FieldRecordedBy:
 		m.ResetRecordedBy()
+		return nil
+	case exerciseresult.FieldDoneAt:
+		m.ResetDoneAt()
 		return nil
 	case exerciseresult.FieldCreatedAt:
 		m.ResetCreatedAt()
@@ -29399,6 +29474,890 @@ func (m *ExerciseResultMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown ExerciseResult edge %s", name)
+}
+
+// ExerciseVideoMutation represents an operation that mutates the ExerciseVideo nodes in the graph.
+type ExerciseVideoMutation struct {
+	config
+	op                     Op
+	typ                    string
+	id                     *uuid.UUID
+	content_type           *string
+	size_bytes             *int64
+	addsize_bytes          *int64
+	seconds                *int
+	addseconds             *int
+	created_at             *time.Time
+	clearedFields          map[string]struct{}
+	exercise_result        *uuid.UUID
+	clearedexercise_result bool
+	episode                *uuid.UUID
+	clearedepisode         bool
+	uploader               *int64
+	cleareduploader        bool
+	done                   bool
+	oldValue               func(context.Context) (*ExerciseVideo, error)
+	predicates             []predicate.ExerciseVideo
+}
+
+var _ ent.Mutation = (*ExerciseVideoMutation)(nil)
+
+// exercisevideoOption allows management of the mutation configuration using functional options.
+type exercisevideoOption func(*ExerciseVideoMutation)
+
+// newExerciseVideoMutation creates new mutation for the ExerciseVideo entity.
+func newExerciseVideoMutation(c config, op Op, opts ...exercisevideoOption) *ExerciseVideoMutation {
+	m := &ExerciseVideoMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeExerciseVideo,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withExerciseVideoID sets the ID field of the mutation.
+func withExerciseVideoID(id uuid.UUID) exercisevideoOption {
+	return func(m *ExerciseVideoMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ExerciseVideo
+		)
+		m.oldValue = func(ctx context.Context) (*ExerciseVideo, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ExerciseVideo.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withExerciseVideo sets the old ExerciseVideo of the mutation.
+func withExerciseVideo(node *ExerciseVideo) exercisevideoOption {
+	return func(m *ExerciseVideoMutation) {
+		m.oldValue = func(context.Context) (*ExerciseVideo, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ExerciseVideoMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ExerciseVideoMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of ExerciseVideo entities.
+func (m *ExerciseVideoMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ExerciseVideoMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ExerciseVideoMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ExerciseVideo.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetExerciseResultID sets the "exercise_result_id" field.
+func (m *ExerciseVideoMutation) SetExerciseResultID(u uuid.UUID) {
+	m.exercise_result = &u
+}
+
+// ExerciseResultID returns the value of the "exercise_result_id" field in the mutation.
+func (m *ExerciseVideoMutation) ExerciseResultID() (r uuid.UUID, exists bool) {
+	v := m.exercise_result
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExerciseResultID returns the old "exercise_result_id" field's value of the ExerciseVideo entity.
+// If the ExerciseVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ExerciseVideoMutation) OldExerciseResultID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExerciseResultID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExerciseResultID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExerciseResultID: %w", err)
+	}
+	return oldValue.ExerciseResultID, nil
+}
+
+// ResetExerciseResultID resets all changes to the "exercise_result_id" field.
+func (m *ExerciseVideoMutation) ResetExerciseResultID() {
+	m.exercise_result = nil
+}
+
+// SetEpisodeID sets the "episode_id" field.
+func (m *ExerciseVideoMutation) SetEpisodeID(u uuid.UUID) {
+	m.episode = &u
+}
+
+// EpisodeID returns the value of the "episode_id" field in the mutation.
+func (m *ExerciseVideoMutation) EpisodeID() (r uuid.UUID, exists bool) {
+	v := m.episode
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEpisodeID returns the old "episode_id" field's value of the ExerciseVideo entity.
+// If the ExerciseVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ExerciseVideoMutation) OldEpisodeID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEpisodeID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEpisodeID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEpisodeID: %w", err)
+	}
+	return oldValue.EpisodeID, nil
+}
+
+// ResetEpisodeID resets all changes to the "episode_id" field.
+func (m *ExerciseVideoMutation) ResetEpisodeID() {
+	m.episode = nil
+}
+
+// SetContentType sets the "content_type" field.
+func (m *ExerciseVideoMutation) SetContentType(s string) {
+	m.content_type = &s
+}
+
+// ContentType returns the value of the "content_type" field in the mutation.
+func (m *ExerciseVideoMutation) ContentType() (r string, exists bool) {
+	v := m.content_type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldContentType returns the old "content_type" field's value of the ExerciseVideo entity.
+// If the ExerciseVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ExerciseVideoMutation) OldContentType(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldContentType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldContentType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldContentType: %w", err)
+	}
+	return oldValue.ContentType, nil
+}
+
+// ResetContentType resets all changes to the "content_type" field.
+func (m *ExerciseVideoMutation) ResetContentType() {
+	m.content_type = nil
+}
+
+// SetSizeBytes sets the "size_bytes" field.
+func (m *ExerciseVideoMutation) SetSizeBytes(i int64) {
+	m.size_bytes = &i
+	m.addsize_bytes = nil
+}
+
+// SizeBytes returns the value of the "size_bytes" field in the mutation.
+func (m *ExerciseVideoMutation) SizeBytes() (r int64, exists bool) {
+	v := m.size_bytes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSizeBytes returns the old "size_bytes" field's value of the ExerciseVideo entity.
+// If the ExerciseVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ExerciseVideoMutation) OldSizeBytes(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSizeBytes is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSizeBytes requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSizeBytes: %w", err)
+	}
+	return oldValue.SizeBytes, nil
+}
+
+// AddSizeBytes adds i to the "size_bytes" field.
+func (m *ExerciseVideoMutation) AddSizeBytes(i int64) {
+	if m.addsize_bytes != nil {
+		*m.addsize_bytes += i
+	} else {
+		m.addsize_bytes = &i
+	}
+}
+
+// AddedSizeBytes returns the value that was added to the "size_bytes" field in this mutation.
+func (m *ExerciseVideoMutation) AddedSizeBytes() (r int64, exists bool) {
+	v := m.addsize_bytes
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSizeBytes resets all changes to the "size_bytes" field.
+func (m *ExerciseVideoMutation) ResetSizeBytes() {
+	m.size_bytes = nil
+	m.addsize_bytes = nil
+}
+
+// SetSeconds sets the "seconds" field.
+func (m *ExerciseVideoMutation) SetSeconds(i int) {
+	m.seconds = &i
+	m.addseconds = nil
+}
+
+// Seconds returns the value of the "seconds" field in the mutation.
+func (m *ExerciseVideoMutation) Seconds() (r int, exists bool) {
+	v := m.seconds
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSeconds returns the old "seconds" field's value of the ExerciseVideo entity.
+// If the ExerciseVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ExerciseVideoMutation) OldSeconds(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSeconds is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSeconds requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSeconds: %w", err)
+	}
+	return oldValue.Seconds, nil
+}
+
+// AddSeconds adds i to the "seconds" field.
+func (m *ExerciseVideoMutation) AddSeconds(i int) {
+	if m.addseconds != nil {
+		*m.addseconds += i
+	} else {
+		m.addseconds = &i
+	}
+}
+
+// AddedSeconds returns the value that was added to the "seconds" field in this mutation.
+func (m *ExerciseVideoMutation) AddedSeconds() (r int, exists bool) {
+	v := m.addseconds
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSeconds resets all changes to the "seconds" field.
+func (m *ExerciseVideoMutation) ResetSeconds() {
+	m.seconds = nil
+	m.addseconds = nil
+}
+
+// SetUploadedBy sets the "uploaded_by" field.
+func (m *ExerciseVideoMutation) SetUploadedBy(i int64) {
+	m.uploader = &i
+}
+
+// UploadedBy returns the value of the "uploaded_by" field in the mutation.
+func (m *ExerciseVideoMutation) UploadedBy() (r int64, exists bool) {
+	v := m.uploader
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUploadedBy returns the old "uploaded_by" field's value of the ExerciseVideo entity.
+// If the ExerciseVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ExerciseVideoMutation) OldUploadedBy(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUploadedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUploadedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUploadedBy: %w", err)
+	}
+	return oldValue.UploadedBy, nil
+}
+
+// ResetUploadedBy resets all changes to the "uploaded_by" field.
+func (m *ExerciseVideoMutation) ResetUploadedBy() {
+	m.uploader = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ExerciseVideoMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ExerciseVideoMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ExerciseVideo entity.
+// If the ExerciseVideo object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ExerciseVideoMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ExerciseVideoMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// ClearExerciseResult clears the "exercise_result" edge to the ExerciseResult entity.
+func (m *ExerciseVideoMutation) ClearExerciseResult() {
+	m.clearedexercise_result = true
+	m.clearedFields[exercisevideo.FieldExerciseResultID] = struct{}{}
+}
+
+// ExerciseResultCleared reports if the "exercise_result" edge to the ExerciseResult entity was cleared.
+func (m *ExerciseVideoMutation) ExerciseResultCleared() bool {
+	return m.clearedexercise_result
+}
+
+// ExerciseResultIDs returns the "exercise_result" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ExerciseResultID instead. It exists only for internal usage by the builders.
+func (m *ExerciseVideoMutation) ExerciseResultIDs() (ids []uuid.UUID) {
+	if id := m.exercise_result; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetExerciseResult resets all changes to the "exercise_result" edge.
+func (m *ExerciseVideoMutation) ResetExerciseResult() {
+	m.exercise_result = nil
+	m.clearedexercise_result = false
+}
+
+// ClearEpisode clears the "episode" edge to the TreatmentEpisode entity.
+func (m *ExerciseVideoMutation) ClearEpisode() {
+	m.clearedepisode = true
+	m.clearedFields[exercisevideo.FieldEpisodeID] = struct{}{}
+}
+
+// EpisodeCleared reports if the "episode" edge to the TreatmentEpisode entity was cleared.
+func (m *ExerciseVideoMutation) EpisodeCleared() bool {
+	return m.clearedepisode
+}
+
+// EpisodeIDs returns the "episode" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// EpisodeID instead. It exists only for internal usage by the builders.
+func (m *ExerciseVideoMutation) EpisodeIDs() (ids []uuid.UUID) {
+	if id := m.episode; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetEpisode resets all changes to the "episode" edge.
+func (m *ExerciseVideoMutation) ResetEpisode() {
+	m.episode = nil
+	m.clearedepisode = false
+}
+
+// SetUploaderID sets the "uploader" edge to the Account entity by id.
+func (m *ExerciseVideoMutation) SetUploaderID(id int64) {
+	m.uploader = &id
+}
+
+// ClearUploader clears the "uploader" edge to the Account entity.
+func (m *ExerciseVideoMutation) ClearUploader() {
+	m.cleareduploader = true
+	m.clearedFields[exercisevideo.FieldUploadedBy] = struct{}{}
+}
+
+// UploaderCleared reports if the "uploader" edge to the Account entity was cleared.
+func (m *ExerciseVideoMutation) UploaderCleared() bool {
+	return m.cleareduploader
+}
+
+// UploaderID returns the "uploader" edge ID in the mutation.
+func (m *ExerciseVideoMutation) UploaderID() (id int64, exists bool) {
+	if m.uploader != nil {
+		return *m.uploader, true
+	}
+	return
+}
+
+// UploaderIDs returns the "uploader" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UploaderID instead. It exists only for internal usage by the builders.
+func (m *ExerciseVideoMutation) UploaderIDs() (ids []int64) {
+	if id := m.uploader; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUploader resets all changes to the "uploader" edge.
+func (m *ExerciseVideoMutation) ResetUploader() {
+	m.uploader = nil
+	m.cleareduploader = false
+}
+
+// Where appends a list predicates to the ExerciseVideoMutation builder.
+func (m *ExerciseVideoMutation) Where(ps ...predicate.ExerciseVideo) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ExerciseVideoMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ExerciseVideoMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ExerciseVideo, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ExerciseVideoMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ExerciseVideoMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ExerciseVideo).
+func (m *ExerciseVideoMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ExerciseVideoMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.exercise_result != nil {
+		fields = append(fields, exercisevideo.FieldExerciseResultID)
+	}
+	if m.episode != nil {
+		fields = append(fields, exercisevideo.FieldEpisodeID)
+	}
+	if m.content_type != nil {
+		fields = append(fields, exercisevideo.FieldContentType)
+	}
+	if m.size_bytes != nil {
+		fields = append(fields, exercisevideo.FieldSizeBytes)
+	}
+	if m.seconds != nil {
+		fields = append(fields, exercisevideo.FieldSeconds)
+	}
+	if m.uploader != nil {
+		fields = append(fields, exercisevideo.FieldUploadedBy)
+	}
+	if m.created_at != nil {
+		fields = append(fields, exercisevideo.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ExerciseVideoMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case exercisevideo.FieldExerciseResultID:
+		return m.ExerciseResultID()
+	case exercisevideo.FieldEpisodeID:
+		return m.EpisodeID()
+	case exercisevideo.FieldContentType:
+		return m.ContentType()
+	case exercisevideo.FieldSizeBytes:
+		return m.SizeBytes()
+	case exercisevideo.FieldSeconds:
+		return m.Seconds()
+	case exercisevideo.FieldUploadedBy:
+		return m.UploadedBy()
+	case exercisevideo.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ExerciseVideoMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case exercisevideo.FieldExerciseResultID:
+		return m.OldExerciseResultID(ctx)
+	case exercisevideo.FieldEpisodeID:
+		return m.OldEpisodeID(ctx)
+	case exercisevideo.FieldContentType:
+		return m.OldContentType(ctx)
+	case exercisevideo.FieldSizeBytes:
+		return m.OldSizeBytes(ctx)
+	case exercisevideo.FieldSeconds:
+		return m.OldSeconds(ctx)
+	case exercisevideo.FieldUploadedBy:
+		return m.OldUploadedBy(ctx)
+	case exercisevideo.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown ExerciseVideo field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ExerciseVideoMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case exercisevideo.FieldExerciseResultID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExerciseResultID(v)
+		return nil
+	case exercisevideo.FieldEpisodeID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEpisodeID(v)
+		return nil
+	case exercisevideo.FieldContentType:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetContentType(v)
+		return nil
+	case exercisevideo.FieldSizeBytes:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSizeBytes(v)
+		return nil
+	case exercisevideo.FieldSeconds:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSeconds(v)
+		return nil
+	case exercisevideo.FieldUploadedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUploadedBy(v)
+		return nil
+	case exercisevideo.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ExerciseVideo field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ExerciseVideoMutation) AddedFields() []string {
+	var fields []string
+	if m.addsize_bytes != nil {
+		fields = append(fields, exercisevideo.FieldSizeBytes)
+	}
+	if m.addseconds != nil {
+		fields = append(fields, exercisevideo.FieldSeconds)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ExerciseVideoMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case exercisevideo.FieldSizeBytes:
+		return m.AddedSizeBytes()
+	case exercisevideo.FieldSeconds:
+		return m.AddedSeconds()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ExerciseVideoMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case exercisevideo.FieldSizeBytes:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSizeBytes(v)
+		return nil
+	case exercisevideo.FieldSeconds:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSeconds(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ExerciseVideo numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ExerciseVideoMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ExerciseVideoMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ExerciseVideoMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown ExerciseVideo nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ExerciseVideoMutation) ResetField(name string) error {
+	switch name {
+	case exercisevideo.FieldExerciseResultID:
+		m.ResetExerciseResultID()
+		return nil
+	case exercisevideo.FieldEpisodeID:
+		m.ResetEpisodeID()
+		return nil
+	case exercisevideo.FieldContentType:
+		m.ResetContentType()
+		return nil
+	case exercisevideo.FieldSizeBytes:
+		m.ResetSizeBytes()
+		return nil
+	case exercisevideo.FieldSeconds:
+		m.ResetSeconds()
+		return nil
+	case exercisevideo.FieldUploadedBy:
+		m.ResetUploadedBy()
+		return nil
+	case exercisevideo.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown ExerciseVideo field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ExerciseVideoMutation) AddedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.exercise_result != nil {
+		edges = append(edges, exercisevideo.EdgeExerciseResult)
+	}
+	if m.episode != nil {
+		edges = append(edges, exercisevideo.EdgeEpisode)
+	}
+	if m.uploader != nil {
+		edges = append(edges, exercisevideo.EdgeUploader)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ExerciseVideoMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case exercisevideo.EdgeExerciseResult:
+		if id := m.exercise_result; id != nil {
+			return []ent.Value{*id}
+		}
+	case exercisevideo.EdgeEpisode:
+		if id := m.episode; id != nil {
+			return []ent.Value{*id}
+		}
+	case exercisevideo.EdgeUploader:
+		if id := m.uploader; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ExerciseVideoMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 3)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ExerciseVideoMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ExerciseVideoMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 3)
+	if m.clearedexercise_result {
+		edges = append(edges, exercisevideo.EdgeExerciseResult)
+	}
+	if m.clearedepisode {
+		edges = append(edges, exercisevideo.EdgeEpisode)
+	}
+	if m.cleareduploader {
+		edges = append(edges, exercisevideo.EdgeUploader)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ExerciseVideoMutation) EdgeCleared(name string) bool {
+	switch name {
+	case exercisevideo.EdgeExerciseResult:
+		return m.clearedexercise_result
+	case exercisevideo.EdgeEpisode:
+		return m.clearedepisode
+	case exercisevideo.EdgeUploader:
+		return m.cleareduploader
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ExerciseVideoMutation) ClearEdge(name string) error {
+	switch name {
+	case exercisevideo.EdgeExerciseResult:
+		m.ClearExerciseResult()
+		return nil
+	case exercisevideo.EdgeEpisode:
+		m.ClearEpisode()
+		return nil
+	case exercisevideo.EdgeUploader:
+		m.ClearUploader()
+		return nil
+	}
+	return fmt.Errorf("unknown ExerciseVideo unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ExerciseVideoMutation) ResetEdge(name string) error {
+	switch name {
+	case exercisevideo.EdgeExerciseResult:
+		m.ResetExerciseResult()
+		return nil
+	case exercisevideo.EdgeEpisode:
+		m.ResetEpisode()
+		return nil
+	case exercisevideo.EdgeUploader:
+		m.ResetUploader()
+		return nil
+	}
+	return fmt.Errorf("unknown ExerciseVideo edge %s", name)
 }
 
 // GuidelineMutation represents an operation that mutates the Guideline nodes in the graph.
@@ -42505,6 +43464,7 @@ type PatientMutation struct {
 	op                      Op
 	typ                     string
 	id                      *uuid.UUID
+	training_address        *string
 	first_name              *string
 	middle_name             *string
 	last_name               *string
@@ -42634,6 +43594,55 @@ func (m *PatientMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
 	default:
 		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
 	}
+}
+
+// SetTrainingAddress sets the "training_address" field.
+func (m *PatientMutation) SetTrainingAddress(s string) {
+	m.training_address = &s
+}
+
+// TrainingAddress returns the value of the "training_address" field in the mutation.
+func (m *PatientMutation) TrainingAddress() (r string, exists bool) {
+	v := m.training_address
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTrainingAddress returns the old "training_address" field's value of the Patient entity.
+// If the Patient object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PatientMutation) OldTrainingAddress(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTrainingAddress is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTrainingAddress requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTrainingAddress: %w", err)
+	}
+	return oldValue.TrainingAddress, nil
+}
+
+// ClearTrainingAddress clears the value of the "training_address" field.
+func (m *PatientMutation) ClearTrainingAddress() {
+	m.training_address = nil
+	m.clearedFields[patient.FieldTrainingAddress] = struct{}{}
+}
+
+// TrainingAddressCleared returns if the "training_address" field was cleared in this mutation.
+func (m *PatientMutation) TrainingAddressCleared() bool {
+	_, ok := m.clearedFields[patient.FieldTrainingAddress]
+	return ok
+}
+
+// ResetTrainingAddress resets all changes to the "training_address" field.
+func (m *PatientMutation) ResetTrainingAddress() {
+	m.training_address = nil
+	delete(m.clearedFields, patient.FieldTrainingAddress)
 }
 
 // SetAccountID sets the "account_id" field.
@@ -43514,7 +44523,10 @@ func (m *PatientMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *PatientMutation) Fields() []string {
-	fields := make([]string, 0, 15)
+	fields := make([]string, 0, 16)
+	if m.training_address != nil {
+		fields = append(fields, patient.FieldTrainingAddress)
+	}
 	if m.account != nil {
 		fields = append(fields, patient.FieldAccountID)
 	}
@@ -43568,6 +44580,8 @@ func (m *PatientMutation) Fields() []string {
 // schema.
 func (m *PatientMutation) Field(name string) (ent.Value, bool) {
 	switch name {
+	case patient.FieldTrainingAddress:
+		return m.TrainingAddress()
 	case patient.FieldAccountID:
 		return m.AccountID()
 	case patient.FieldFirstName:
@@ -43607,6 +44621,8 @@ func (m *PatientMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *PatientMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
+	case patient.FieldTrainingAddress:
+		return m.OldTrainingAddress(ctx)
 	case patient.FieldAccountID:
 		return m.OldAccountID(ctx)
 	case patient.FieldFirstName:
@@ -43646,6 +44662,13 @@ func (m *PatientMutation) OldField(ctx context.Context, name string) (ent.Value,
 // type.
 func (m *PatientMutation) SetField(name string, value ent.Value) error {
 	switch name {
+	case patient.FieldTrainingAddress:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTrainingAddress(v)
+		return nil
 	case patient.FieldAccountID:
 		v, ok := value.(int64)
 		if !ok {
@@ -43784,6 +44807,9 @@ func (m *PatientMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *PatientMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(patient.FieldTrainingAddress) {
+		fields = append(fields, patient.FieldTrainingAddress)
+	}
 	if m.FieldCleared(patient.FieldAccountID) {
 		fields = append(fields, patient.FieldAccountID)
 	}
@@ -43831,6 +44857,9 @@ func (m *PatientMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *PatientMutation) ClearField(name string) error {
 	switch name {
+	case patient.FieldTrainingAddress:
+		m.ClearTrainingAddress()
+		return nil
 	case patient.FieldAccountID:
 		m.ClearAccountID()
 		return nil
@@ -43872,6 +44901,9 @@ func (m *PatientMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *PatientMutation) ResetField(name string) error {
 	switch name {
+	case patient.FieldTrainingAddress:
+		m.ResetTrainingAddress()
+		return nil
 	case patient.FieldAccountID:
 		m.ResetAccountID()
 		return nil
@@ -69286,26 +70318,28 @@ func (m *TreatmentConsentMutation) ResetEdge(name string) error {
 // TreatmentEpisodeMutation represents an operation that mutates the TreatmentEpisode nodes in the graph.
 type TreatmentEpisodeMutation struct {
 	config
-	op                 Op
-	typ                string
-	id                 *uuid.UUID
-	condition_code     *string
-	status             *treatmentepisode.Status
-	admitted_at        *time.Time
-	hospitalized_at    *time.Time
-	closed_at          *time.Time
-	clearedFields      map[string]struct{}
-	patient            *uuid.UUID
-	clearedpatient     bool
-	assignments        map[uuid.UUID]struct{}
-	removedassignments map[uuid.UUID]struct{}
-	clearedassignments bool
-	closures           map[uuid.UUID]struct{}
-	removedclosures    map[uuid.UUID]struct{}
-	clearedclosures    bool
-	done               bool
-	oldValue           func(context.Context) (*TreatmentEpisode, error)
-	predicates         []predicate.TreatmentEpisode
+	op                  Op
+	typ                 string
+	id                  *uuid.UUID
+	condition_code      *string
+	status              *treatmentepisode.Status
+	admitted_at         *time.Time
+	hospitalized_at     *time.Time
+	skip_streak_told_on *time.Time
+	skip_rate_told_on   *time.Time
+	closed_at           *time.Time
+	clearedFields       map[string]struct{}
+	patient             *uuid.UUID
+	clearedpatient      bool
+	assignments         map[uuid.UUID]struct{}
+	removedassignments  map[uuid.UUID]struct{}
+	clearedassignments  bool
+	closures            map[uuid.UUID]struct{}
+	removedclosures     map[uuid.UUID]struct{}
+	clearedclosures     bool
+	done                bool
+	oldValue            func(context.Context) (*TreatmentEpisode, error)
+	predicates          []predicate.TreatmentEpisode
 }
 
 var _ ent.Mutation = (*TreatmentEpisodeMutation)(nil)
@@ -69605,6 +70639,104 @@ func (m *TreatmentEpisodeMutation) ResetHospitalizedAt() {
 	delete(m.clearedFields, treatmentepisode.FieldHospitalizedAt)
 }
 
+// SetSkipStreakToldOn sets the "skip_streak_told_on" field.
+func (m *TreatmentEpisodeMutation) SetSkipStreakToldOn(t time.Time) {
+	m.skip_streak_told_on = &t
+}
+
+// SkipStreakToldOn returns the value of the "skip_streak_told_on" field in the mutation.
+func (m *TreatmentEpisodeMutation) SkipStreakToldOn() (r time.Time, exists bool) {
+	v := m.skip_streak_told_on
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSkipStreakToldOn returns the old "skip_streak_told_on" field's value of the TreatmentEpisode entity.
+// If the TreatmentEpisode object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TreatmentEpisodeMutation) OldSkipStreakToldOn(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSkipStreakToldOn is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSkipStreakToldOn requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSkipStreakToldOn: %w", err)
+	}
+	return oldValue.SkipStreakToldOn, nil
+}
+
+// ClearSkipStreakToldOn clears the value of the "skip_streak_told_on" field.
+func (m *TreatmentEpisodeMutation) ClearSkipStreakToldOn() {
+	m.skip_streak_told_on = nil
+	m.clearedFields[treatmentepisode.FieldSkipStreakToldOn] = struct{}{}
+}
+
+// SkipStreakToldOnCleared returns if the "skip_streak_told_on" field was cleared in this mutation.
+func (m *TreatmentEpisodeMutation) SkipStreakToldOnCleared() bool {
+	_, ok := m.clearedFields[treatmentepisode.FieldSkipStreakToldOn]
+	return ok
+}
+
+// ResetSkipStreakToldOn resets all changes to the "skip_streak_told_on" field.
+func (m *TreatmentEpisodeMutation) ResetSkipStreakToldOn() {
+	m.skip_streak_told_on = nil
+	delete(m.clearedFields, treatmentepisode.FieldSkipStreakToldOn)
+}
+
+// SetSkipRateToldOn sets the "skip_rate_told_on" field.
+func (m *TreatmentEpisodeMutation) SetSkipRateToldOn(t time.Time) {
+	m.skip_rate_told_on = &t
+}
+
+// SkipRateToldOn returns the value of the "skip_rate_told_on" field in the mutation.
+func (m *TreatmentEpisodeMutation) SkipRateToldOn() (r time.Time, exists bool) {
+	v := m.skip_rate_told_on
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSkipRateToldOn returns the old "skip_rate_told_on" field's value of the TreatmentEpisode entity.
+// If the TreatmentEpisode object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TreatmentEpisodeMutation) OldSkipRateToldOn(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSkipRateToldOn is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSkipRateToldOn requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSkipRateToldOn: %w", err)
+	}
+	return oldValue.SkipRateToldOn, nil
+}
+
+// ClearSkipRateToldOn clears the value of the "skip_rate_told_on" field.
+func (m *TreatmentEpisodeMutation) ClearSkipRateToldOn() {
+	m.skip_rate_told_on = nil
+	m.clearedFields[treatmentepisode.FieldSkipRateToldOn] = struct{}{}
+}
+
+// SkipRateToldOnCleared returns if the "skip_rate_told_on" field was cleared in this mutation.
+func (m *TreatmentEpisodeMutation) SkipRateToldOnCleared() bool {
+	_, ok := m.clearedFields[treatmentepisode.FieldSkipRateToldOn]
+	return ok
+}
+
+// ResetSkipRateToldOn resets all changes to the "skip_rate_told_on" field.
+func (m *TreatmentEpisodeMutation) ResetSkipRateToldOn() {
+	m.skip_rate_told_on = nil
+	delete(m.clearedFields, treatmentepisode.FieldSkipRateToldOn)
+}
+
 // SetClosedAt sets the "closed_at" field.
 func (m *TreatmentEpisodeMutation) SetClosedAt(t time.Time) {
 	m.closed_at = &t
@@ -69823,7 +70955,7 @@ func (m *TreatmentEpisodeMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *TreatmentEpisodeMutation) Fields() []string {
-	fields := make([]string, 0, 6)
+	fields := make([]string, 0, 8)
 	if m.patient != nil {
 		fields = append(fields, treatmentepisode.FieldPatientID)
 	}
@@ -69838,6 +70970,12 @@ func (m *TreatmentEpisodeMutation) Fields() []string {
 	}
 	if m.hospitalized_at != nil {
 		fields = append(fields, treatmentepisode.FieldHospitalizedAt)
+	}
+	if m.skip_streak_told_on != nil {
+		fields = append(fields, treatmentepisode.FieldSkipStreakToldOn)
+	}
+	if m.skip_rate_told_on != nil {
+		fields = append(fields, treatmentepisode.FieldSkipRateToldOn)
 	}
 	if m.closed_at != nil {
 		fields = append(fields, treatmentepisode.FieldClosedAt)
@@ -69860,6 +70998,10 @@ func (m *TreatmentEpisodeMutation) Field(name string) (ent.Value, bool) {
 		return m.AdmittedAt()
 	case treatmentepisode.FieldHospitalizedAt:
 		return m.HospitalizedAt()
+	case treatmentepisode.FieldSkipStreakToldOn:
+		return m.SkipStreakToldOn()
+	case treatmentepisode.FieldSkipRateToldOn:
+		return m.SkipRateToldOn()
 	case treatmentepisode.FieldClosedAt:
 		return m.ClosedAt()
 	}
@@ -69881,6 +71023,10 @@ func (m *TreatmentEpisodeMutation) OldField(ctx context.Context, name string) (e
 		return m.OldAdmittedAt(ctx)
 	case treatmentepisode.FieldHospitalizedAt:
 		return m.OldHospitalizedAt(ctx)
+	case treatmentepisode.FieldSkipStreakToldOn:
+		return m.OldSkipStreakToldOn(ctx)
+	case treatmentepisode.FieldSkipRateToldOn:
+		return m.OldSkipRateToldOn(ctx)
 	case treatmentepisode.FieldClosedAt:
 		return m.OldClosedAt(ctx)
 	}
@@ -69927,6 +71073,20 @@ func (m *TreatmentEpisodeMutation) SetField(name string, value ent.Value) error 
 		}
 		m.SetHospitalizedAt(v)
 		return nil
+	case treatmentepisode.FieldSkipStreakToldOn:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSkipStreakToldOn(v)
+		return nil
+	case treatmentepisode.FieldSkipRateToldOn:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSkipRateToldOn(v)
+		return nil
 	case treatmentepisode.FieldClosedAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -69967,6 +71127,12 @@ func (m *TreatmentEpisodeMutation) ClearedFields() []string {
 	if m.FieldCleared(treatmentepisode.FieldHospitalizedAt) {
 		fields = append(fields, treatmentepisode.FieldHospitalizedAt)
 	}
+	if m.FieldCleared(treatmentepisode.FieldSkipStreakToldOn) {
+		fields = append(fields, treatmentepisode.FieldSkipStreakToldOn)
+	}
+	if m.FieldCleared(treatmentepisode.FieldSkipRateToldOn) {
+		fields = append(fields, treatmentepisode.FieldSkipRateToldOn)
+	}
 	if m.FieldCleared(treatmentepisode.FieldClosedAt) {
 		fields = append(fields, treatmentepisode.FieldClosedAt)
 	}
@@ -69986,6 +71152,12 @@ func (m *TreatmentEpisodeMutation) ClearField(name string) error {
 	switch name {
 	case treatmentepisode.FieldHospitalizedAt:
 		m.ClearHospitalizedAt()
+		return nil
+	case treatmentepisode.FieldSkipStreakToldOn:
+		m.ClearSkipStreakToldOn()
+		return nil
+	case treatmentepisode.FieldSkipRateToldOn:
+		m.ClearSkipRateToldOn()
 		return nil
 	case treatmentepisode.FieldClosedAt:
 		m.ClearClosedAt()
@@ -70012,6 +71184,12 @@ func (m *TreatmentEpisodeMutation) ResetField(name string) error {
 		return nil
 	case treatmentepisode.FieldHospitalizedAt:
 		m.ResetHospitalizedAt()
+		return nil
+	case treatmentepisode.FieldSkipStreakToldOn:
+		m.ResetSkipStreakToldOn()
+		return nil
+	case treatmentepisode.FieldSkipRateToldOn:
+		m.ResetSkipRateToldOn()
 		return nil
 	case treatmentepisode.FieldClosedAt:
 		m.ResetClosedAt()

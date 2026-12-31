@@ -75,6 +75,9 @@ type ExerciseLock func(*sql.Selector)
 // ExerciseResult is the predicate function for exerciseresult builders.
 type ExerciseResult func(*sql.Selector)
 
+// ExerciseVideo is the predicate function for exercisevideo builders.
+type ExerciseVideo func(*sql.Selector)
+
 // Guideline is the predicate function for guideline builders.
 type Guideline func(*sql.Selector)
 

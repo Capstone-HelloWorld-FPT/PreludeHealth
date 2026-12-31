@@ -143,6 +143,26 @@ func (_u *ExerciseResultUpdate) SetNillableRecordedBy(v *int64) *ExerciseResultU
 	return _u
 }
 
+// SetDoneAt sets the "done_at" field.
+func (_u *ExerciseResultUpdate) SetDoneAt(v time.Time) *ExerciseResultUpdate {
+	_u.mutation.SetDoneAt(v)
+	return _u
+}
+
+// SetNillableDoneAt sets the "done_at" field if the given value is not nil.
+func (_u *ExerciseResultUpdate) SetNillableDoneAt(v *time.Time) *ExerciseResultUpdate {
+	if v != nil {
+		_u.SetDoneAt(*v)
+	}
+	return _u
+}
+
+// ClearDoneAt clears the value of the "done_at" field.
+func (_u *ExerciseResultUpdate) ClearDoneAt() *ExerciseResultUpdate {
+	_u.mutation.ClearDoneAt()
+	return _u
+}
+
 // SetEpisode sets the "episode" edge to the TreatmentEpisode entity.
 func (_u *ExerciseResultUpdate) SetEpisode(v *TreatmentEpisode) *ExerciseResultUpdate {
 	return _u.SetEpisodeID(v.ID)
@@ -267,6 +287,12 @@ func (_u *ExerciseResultUpdate) sqlSave(ctx context.Context) (_node int, err err
 	}
 	if value, ok := _u.mutation.DoneOn(); ok {
 		_spec.SetField(exerciseresult.FieldDoneOn, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.DoneAt(); ok {
+		_spec.SetField(exerciseresult.FieldDoneAt, field.TypeTime, value)
+	}
+	if _u.mutation.DoneAtCleared() {
+		_spec.ClearField(exerciseresult.FieldDoneAt, field.TypeTime)
 	}
 	if _u.mutation.EpisodeCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -514,6 +540,26 @@ func (_u *ExerciseResultUpdateOne) SetNillableRecordedBy(v *int64) *ExerciseResu
 	return _u
 }
 
+// SetDoneAt sets the "done_at" field.
+func (_u *ExerciseResultUpdateOne) SetDoneAt(v time.Time) *ExerciseResultUpdateOne {
+	_u.mutation.SetDoneAt(v)
+	return _u
+}
+
+// SetNillableDoneAt sets the "done_at" field if the given value is not nil.
+func (_u *ExerciseResultUpdateOne) SetNillableDoneAt(v *time.Time) *ExerciseResultUpdateOne {
+	if v != nil {
+		_u.SetDoneAt(*v)
+	}
+	return _u
+}
+
+// ClearDoneAt clears the value of the "done_at" field.
+func (_u *ExerciseResultUpdateOne) ClearDoneAt() *ExerciseResultUpdateOne {
+	_u.mutation.ClearDoneAt()
+	return _u
+}
+
 // SetEpisode sets the "episode" edge to the TreatmentEpisode entity.
 func (_u *ExerciseResultUpdateOne) SetEpisode(v *TreatmentEpisode) *ExerciseResultUpdateOne {
 	return _u.SetEpisodeID(v.ID)
@@ -668,6 +714,12 @@ func (_u *ExerciseResultUpdateOne) sqlSave(ctx context.Context) (_node *Exercise
 	}
 	if value, ok := _u.mutation.DoneOn(); ok {
 		_spec.SetField(exerciseresult.FieldDoneOn, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.DoneAt(); ok {
+		_spec.SetField(exerciseresult.FieldDoneAt, field.TypeTime, value)
+	}
+	if _u.mutation.DoneAtCleared() {
+		_spec.ClearField(exerciseresult.FieldDoneAt, field.TypeTime)
 	}
 	if _u.mutation.EpisodeCleared() {
 		edge := &sqlgraph.EdgeSpec{

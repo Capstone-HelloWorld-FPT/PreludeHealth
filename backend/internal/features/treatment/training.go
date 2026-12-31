@@ -12,6 +12,7 @@ import (
 
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/exerciseresult"
+	"preludehealth/backend/ent/exercisevideo"
 	"preludehealth/backend/ent/therapysession"
 	"preludehealth/backend/ent/therapysessionrevision"
 	"preludehealth/backend/ent/treatmentepisode"
@@ -30,6 +31,9 @@ type ResultDTO struct {
 	DoneOn     string          `json:"done_on" format:"date"`
 	IsHome     bool            `json:"is_home"`
 	RecordedBy care.AccountRef `json:"recorded_by"`
+	DoneAt     *time.Time      `json:"done_at" doc:"When the patient did it; null for a clinic session"`
+	ReceivedAt time.Time       `json:"received_at"`
+	VideoID    *uuid.UUID      `json:"video_id"`
 }
 
 type resultsBody struct {
@@ -38,6 +42,7 @@ type resultsBody struct {
 
 func toResultDTO(r *ent.ExerciseResult) ResultDTO {
 	return ResultDTO{
+		DoneAt: r.DoneAt, ReceivedAt: r.CreatedAt,
 		ID: r.ID, ItemID: r.RoadmapItemID, Name: r.Edges.RoadmapItem.Title, Result: string(r.Result), Reason: r.Reason,
 		DoneOn: *care.Day(&r.DoneOn), IsHome: r.TherapySessionID == nil, RecordedBy: care.ToAccountRef(r.Edges.Recorder),
 	}
@@ -63,6 +68,15 @@ func (f *Feature) results(ctx context.Context, acc *ent.Account, in *rest.ID) (*
 	out := make([]ResultDTO, len(rows))
 	for i, row := range rows {
 		out[i] = toResultDTO(row)
+	}
+	videos, err := f.DB.ExerciseVideo.Query().Where(exercisevideo.EpisodeIDEQ(in.ID)).All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, video := range videos {
+		if at := slices.IndexFunc(out, func(it ResultDTO) bool { return it.ID == video.ExerciseResultID }); at >= 0 {
+			out[at].VideoID = &video.ID
+		}
 	}
 	return rest.OK(resultsBody{out})
 }
@@ -527,6 +541,11 @@ func (f *Feature) exercisesOf(ctx context.Context, person *ent.Patient, cs *care
 	if err != nil {
 		return nil, err
 	}
+	// Without it nobody can be sent to them, so nothing is shown.
+	if person.TrainingAddress == nil {
+		out.State = "no_address"
+		return rest.OK(out)
+	}
 	out.State = "active"
 	items, err := itemsOf(ctx, f.DB, version.ID)
 	if err != nil {
@@ -540,14 +559,14 @@ func (f *Feature) exercisesOf(ctx context.Context, person *ent.Patient, cs *care
 		if !stopped.allowAtHome(item) || stopped.locked[item.ID] || item.HomeTimesPerDay == nil {
 			continue
 		}
-		done, err := f.doneToday(ctx, f.DB, item.ID)
+		done, err := f.doneOn(ctx, f.DB, item.ID, f.Today())
 		if err != nil {
 			return nil, err
 		}
 		out.Exercises = append(out.Exercises, HomeExerciseDTO{
 			ID: item.ID, Name: item.Title, Dose: item.Dose, Frequency: item.Frequency, StopSigns: item.StopSigns,
 			SafetyNote: item.SafetyNote, Support: item.HomeSupport, StopWhen: item.HomeStopWhen, Days: item.HomeDays,
-			IsToday: f.isHomeDay(item), TimesPerDay: *item.HomeTimesPerDay, DoneToday: done,
+			IsToday: isDayOf(item, f.Today()), TimesPerDay: *item.HomeTimesPerDay, DoneToday: done,
 		})
 	}
 	return rest.OK(out)
@@ -557,76 +576,9 @@ func (f *Feature) isHomeDay(item *ent.RoadmapItem) bool {
 	return slices.Contains(item.HomeDays, (int(f.Today().Weekday())+6)%7+1)
 }
 
-// doneToday counts every answer of today, also that it wasn't done.
-func (f *Feature) doneToday(ctx context.Context, db *ent.Client, itemID uuid.UUID) (int, error) {
+// doneOn counts every answer of the day, also that it wasn't done.
+func (f *Feature) doneOn(ctx context.Context, db *ent.Client, itemID uuid.UUID, day time.Time) (int, error) {
 	return db.ExerciseResult.Query().Where(
-		exerciseresult.RoadmapItemIDEQ(itemID), exerciseresult.TherapySessionIDIsNil(), exerciseresult.DoneOnEQ(f.Today()),
+		exerciseresult.RoadmapItemIDEQ(itemID), exerciseresult.TherapySessionIDIsNil(), exerciseresult.DoneOnEQ(day),
 	).Count(ctx)
-}
-
-type HomeResult struct {
-	ClientKey uuid.UUID `json:"client_key"`
-	Result    string    `json:"result" enum:"done,partial,not_done"`
-	Reason    string    `json:"reason,omitempty" maxLength:"500"`
-}
-
-type HomeResultInput struct {
-	rest.ID
-	Body HomeResult
-}
-
-// recordAtHome keeps one answer for each time of today.
-func (f *Feature) recordAtHome(ctx context.Context, acc *ent.Account, in *HomeResultInput) (*rest.Body[myExercisesBody], error) {
-	actor, person, cs, err := f.mine(ctx, acc)
-	if err != nil {
-		return nil, err
-	}
-	return f.storeAtHome(ctx, acc, actor, person, cs, in.ID.ID, in.Body)
-}
-
-func (f *Feature) storeAtHome(
-	ctx context.Context, acc *ent.Account, actor care.Actor, person *ent.Patient, cs *care.Case, itemID uuid.UUID, said HomeResult,
-) (*rest.Body[myExercisesBody], error) {
-	if cs == nil {
-		return nil, rest.Refuse("no_roadmap", "Chưa có lộ trình nào được duyệt.")
-	}
-	_, err := f.Once(ctx, acc.ID, said.ClientKey, "exercise.record", func(db *ent.Client) (uuid.UUID, error) {
-		if err := cs.Lock(ctx, db); err != nil {
-			return uuid.Nil, err
-		}
-		version, err := f.trainable(ctx, db, cs)
-		if err != nil {
-			return uuid.Nil, err
-		}
-		items, err := itemsOf(ctx, db, version.ID)
-		if err != nil {
-			return uuid.Nil, err
-		}
-		stopped, err := f.limitsOf(ctx, version, items)
-		if err != nil {
-			return uuid.Nil, err
-		}
-		at := slices.IndexFunc(items, func(it *ent.RoadmapItem) bool { return it.ID == itemID })
-		if at < 0 || !stopped.allowAtHome(items[at]) || stopped.locked[itemID] || !f.isHomeDay(items[at]) {
-			return uuid.Nil, rest.Refuse("exercise_not_allowed", "Bài tập này không dành cho hôm nay.")
-		}
-		done, err := f.doneToday(ctx, db, itemID)
-		if err != nil {
-			return uuid.Nil, err
-		}
-		if done >= *items[at].HomeTimesPerDay {
-			return uuid.Nil, rest.Refuse("already_done", "Bạn đã tập đủ số lần cho hôm nay.")
-		}
-		stored, err := db.ExerciseResult.Create().SetEpisodeID(cs.Episode.ID).SetRoadmapItemID(itemID).
-			SetResult(exerciseresult.Result(said.Result)).SetNillableReason(textOrNil(said.Reason)).SetDoneOn(f.Today()).
-			SetRecordedBy(acc.ID).SetCreatedAt(f.Now()).Save(ctx)
-		if err != nil {
-			return uuid.Nil, err
-		}
-		return stored.ID, f.Log(ctx, db, actor, cs, "exercise.recorded", "exercise_result", stored.ID)
-	})
-	if err != nil {
-		return nil, err
-	}
-	return f.exercisesOf(ctx, person, cs)
 }

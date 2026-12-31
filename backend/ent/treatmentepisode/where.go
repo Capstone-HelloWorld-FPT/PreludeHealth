@@ -76,6 +76,16 @@ func HospitalizedAt(v time.Time) predicate.TreatmentEpisode {
 	return predicate.TreatmentEpisode(sql.FieldEQ(FieldHospitalizedAt, v))
 }
 
+// SkipStreakToldOn applies equality check predicate on the "skip_streak_told_on" field. It's identical to SkipStreakToldOnEQ.
+func SkipStreakToldOn(v time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldEQ(FieldSkipStreakToldOn, v))
+}
+
+// SkipRateToldOn applies equality check predicate on the "skip_rate_told_on" field. It's identical to SkipRateToldOnEQ.
+func SkipRateToldOn(v time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldEQ(FieldSkipRateToldOn, v))
+}
+
 // ClosedAt applies equality check predicate on the "closed_at" field. It's identical to ClosedAtEQ.
 func ClosedAt(v time.Time) predicate.TreatmentEpisode {
 	return predicate.TreatmentEpisode(sql.FieldEQ(FieldClosedAt, v))
@@ -274,6 +284,106 @@ func HospitalizedAtIsNil() predicate.TreatmentEpisode {
 // HospitalizedAtNotNil applies the NotNil predicate on the "hospitalized_at" field.
 func HospitalizedAtNotNil() predicate.TreatmentEpisode {
 	return predicate.TreatmentEpisode(sql.FieldNotNull(FieldHospitalizedAt))
+}
+
+// SkipStreakToldOnEQ applies the EQ predicate on the "skip_streak_told_on" field.
+func SkipStreakToldOnEQ(v time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldEQ(FieldSkipStreakToldOn, v))
+}
+
+// SkipStreakToldOnNEQ applies the NEQ predicate on the "skip_streak_told_on" field.
+func SkipStreakToldOnNEQ(v time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldNEQ(FieldSkipStreakToldOn, v))
+}
+
+// SkipStreakToldOnIn applies the In predicate on the "skip_streak_told_on" field.
+func SkipStreakToldOnIn(vs ...time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldIn(FieldSkipStreakToldOn, vs...))
+}
+
+// SkipStreakToldOnNotIn applies the NotIn predicate on the "skip_streak_told_on" field.
+func SkipStreakToldOnNotIn(vs ...time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldNotIn(FieldSkipStreakToldOn, vs...))
+}
+
+// SkipStreakToldOnGT applies the GT predicate on the "skip_streak_told_on" field.
+func SkipStreakToldOnGT(v time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldGT(FieldSkipStreakToldOn, v))
+}
+
+// SkipStreakToldOnGTE applies the GTE predicate on the "skip_streak_told_on" field.
+func SkipStreakToldOnGTE(v time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldGTE(FieldSkipStreakToldOn, v))
+}
+
+// SkipStreakToldOnLT applies the LT predicate on the "skip_streak_told_on" field.
+func SkipStreakToldOnLT(v time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldLT(FieldSkipStreakToldOn, v))
+}
+
+// SkipStreakToldOnLTE applies the LTE predicate on the "skip_streak_told_on" field.
+func SkipStreakToldOnLTE(v time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldLTE(FieldSkipStreakToldOn, v))
+}
+
+// SkipStreakToldOnIsNil applies the IsNil predicate on the "skip_streak_told_on" field.
+func SkipStreakToldOnIsNil() predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldIsNull(FieldSkipStreakToldOn))
+}
+
+// SkipStreakToldOnNotNil applies the NotNil predicate on the "skip_streak_told_on" field.
+func SkipStreakToldOnNotNil() predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldNotNull(FieldSkipStreakToldOn))
+}
+
+// SkipRateToldOnEQ applies the EQ predicate on the "skip_rate_told_on" field.
+func SkipRateToldOnEQ(v time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldEQ(FieldSkipRateToldOn, v))
+}
+
+// SkipRateToldOnNEQ applies the NEQ predicate on the "skip_rate_told_on" field.
+func SkipRateToldOnNEQ(v time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldNEQ(FieldSkipRateToldOn, v))
+}
+
+// SkipRateToldOnIn applies the In predicate on the "skip_rate_told_on" field.
+func SkipRateToldOnIn(vs ...time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldIn(FieldSkipRateToldOn, vs...))
+}
+
+// SkipRateToldOnNotIn applies the NotIn predicate on the "skip_rate_told_on" field.
+func SkipRateToldOnNotIn(vs ...time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldNotIn(FieldSkipRateToldOn, vs...))
+}
+
+// SkipRateToldOnGT applies the GT predicate on the "skip_rate_told_on" field.
+func SkipRateToldOnGT(v time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldGT(FieldSkipRateToldOn, v))
+}
+
+// SkipRateToldOnGTE applies the GTE predicate on the "skip_rate_told_on" field.
+func SkipRateToldOnGTE(v time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldGTE(FieldSkipRateToldOn, v))
+}
+
+// SkipRateToldOnLT applies the LT predicate on the "skip_rate_told_on" field.
+func SkipRateToldOnLT(v time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldLT(FieldSkipRateToldOn, v))
+}
+
+// SkipRateToldOnLTE applies the LTE predicate on the "skip_rate_told_on" field.
+func SkipRateToldOnLTE(v time.Time) predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldLTE(FieldSkipRateToldOn, v))
+}
+
+// SkipRateToldOnIsNil applies the IsNil predicate on the "skip_rate_told_on" field.
+func SkipRateToldOnIsNil() predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldIsNull(FieldSkipRateToldOn))
+}
+
+// SkipRateToldOnNotNil applies the NotNil predicate on the "skip_rate_told_on" field.
+func SkipRateToldOnNotNil() predicate.TreatmentEpisode {
+	return predicate.TreatmentEpisode(sql.FieldNotNull(FieldSkipRateToldOn))
 }
 
 // ClosedAtEQ applies the EQ predicate on the "closed_at" field.

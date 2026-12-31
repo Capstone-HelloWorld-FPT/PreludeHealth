@@ -34,6 +34,7 @@ import (
 	"preludehealth/backend/ent/examinationview"
 	"preludehealth/backend/ent/exerciselock"
 	"preludehealth/backend/ent/exerciseresult"
+	"preludehealth/backend/ent/exercisevideo"
 	"preludehealth/backend/ent/guideline"
 	"preludehealth/backend/ent/guidelineblock"
 	"preludehealth/backend/ent/guidelineblockedit"
@@ -132,6 +133,8 @@ type Client struct {
 	ExerciseLock *ExerciseLockClient
 	// ExerciseResult is the client for interacting with the ExerciseResult builders.
 	ExerciseResult *ExerciseResultClient
+	// ExerciseVideo is the client for interacting with the ExerciseVideo builders.
+	ExerciseVideo *ExerciseVideoClient
 	// Guideline is the client for interacting with the Guideline builders.
 	Guideline *GuidelineClient
 	// GuidelineBlock is the client for interacting with the GuidelineBlock builders.
@@ -240,6 +243,7 @@ func (c *Client) init() {
 	c.ExaminationView = NewExaminationViewClient(c.config)
 	c.ExerciseLock = NewExerciseLockClient(c.config)
 	c.ExerciseResult = NewExerciseResultClient(c.config)
+	c.ExerciseVideo = NewExerciseVideoClient(c.config)
 	c.Guideline = NewGuidelineClient(c.config)
 	c.GuidelineBlock = NewGuidelineBlockClient(c.config)
 	c.GuidelineBlockEdit = NewGuidelineBlockEditClient(c.config)
@@ -392,6 +396,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		ExaminationView:        NewExaminationViewClient(cfg),
 		ExerciseLock:           NewExerciseLockClient(cfg),
 		ExerciseResult:         NewExerciseResultClient(cfg),
+		ExerciseVideo:          NewExerciseVideoClient(cfg),
 		Guideline:              NewGuidelineClient(cfg),
 		GuidelineBlock:         NewGuidelineBlockClient(cfg),
 		GuidelineBlockEdit:     NewGuidelineBlockEditClient(cfg),
@@ -471,6 +476,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		ExaminationView:        NewExaminationViewClient(cfg),
 		ExerciseLock:           NewExerciseLockClient(cfg),
 		ExerciseResult:         NewExerciseResultClient(cfg),
+		ExerciseVideo:          NewExerciseVideoClient(cfg),
 		Guideline:              NewGuidelineClient(cfg),
 		GuidelineBlock:         NewGuidelineBlockClient(cfg),
 		GuidelineBlockEdit:     NewGuidelineBlockEditClient(cfg),
@@ -541,11 +547,11 @@ func (c *Client) Use(hooks ...Hook) {
 		c.CapacityAssessment, c.CaregiverLink, c.ClientRequest, c.ClinicSetting,
 		c.ClinicalFinding, c.ClinicalRecord, c.Complaint, c.DataBreach, c.DataRequest,
 		c.Doctor, c.DoctorChange, c.Document, c.DocumentPage, c.EpisodeClosure,
-		c.ExaminationView, c.ExerciseLock, c.ExerciseResult, c.Guideline,
-		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
-		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision,
-		c.HeadDelegation, c.IncidentReport, c.Notification, c.Patient,
-		c.PendingLogEntry, c.PermissionNode, c.Proposal, c.RefreshToken,
+		c.ExaminationView, c.ExerciseLock, c.ExerciseResult, c.ExerciseVideo,
+		c.Guideline, c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk,
+		c.GuidelineFile, c.GuidelinePageClaim, c.GuidelineRelation,
+		c.GuidelineRevision, c.HeadDelegation, c.IncidentReport, c.Notification,
+		c.Patient, c.PendingLogEntry, c.PermissionNode, c.Proposal, c.RefreshToken,
 		c.Representative, c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role,
 		c.RoleParent, c.Shift, c.SlotWaitlistEntry, c.StageAssessment,
 		c.StudioAuthorization, c.Technique, c.TherapistSkill, c.TherapyOrder,
@@ -564,11 +570,11 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.CapacityAssessment, c.CaregiverLink, c.ClientRequest, c.ClinicSetting,
 		c.ClinicalFinding, c.ClinicalRecord, c.Complaint, c.DataBreach, c.DataRequest,
 		c.Doctor, c.DoctorChange, c.Document, c.DocumentPage, c.EpisodeClosure,
-		c.ExaminationView, c.ExerciseLock, c.ExerciseResult, c.Guideline,
-		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
-		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision,
-		c.HeadDelegation, c.IncidentReport, c.Notification, c.Patient,
-		c.PendingLogEntry, c.PermissionNode, c.Proposal, c.RefreshToken,
+		c.ExaminationView, c.ExerciseLock, c.ExerciseResult, c.ExerciseVideo,
+		c.Guideline, c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk,
+		c.GuidelineFile, c.GuidelinePageClaim, c.GuidelineRelation,
+		c.GuidelineRevision, c.HeadDelegation, c.IncidentReport, c.Notification,
+		c.Patient, c.PendingLogEntry, c.PermissionNode, c.Proposal, c.RefreshToken,
 		c.Representative, c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role,
 		c.RoleParent, c.Shift, c.SlotWaitlistEntry, c.StageAssessment,
 		c.StudioAuthorization, c.Technique, c.TherapistSkill, c.TherapyOrder,
@@ -628,6 +634,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ExerciseLock.mutate(ctx, m)
 	case *ExerciseResultMutation:
 		return c.ExerciseResult.mutate(ctx, m)
+	case *ExerciseVideoMutation:
+		return c.ExerciseVideo.mutate(ctx, m)
 	case *GuidelineMutation:
 		return c.Guideline.mutate(ctx, m)
 	case *GuidelineBlockMutation:
@@ -4915,6 +4923,187 @@ func (c *ExerciseResultClient) mutate(ctx context.Context, m *ExerciseResultMuta
 		return (&ExerciseResultDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown ExerciseResult mutation op: %q", m.Op())
+	}
+}
+
+// ExerciseVideoClient is a client for the ExerciseVideo schema.
+type ExerciseVideoClient struct {
+	config
+}
+
+// NewExerciseVideoClient returns a client for the ExerciseVideo from the given config.
+func NewExerciseVideoClient(c config) *ExerciseVideoClient {
+	return &ExerciseVideoClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `exercisevideo.Hooks(f(g(h())))`.
+func (c *ExerciseVideoClient) Use(hooks ...Hook) {
+	c.hooks.ExerciseVideo = append(c.hooks.ExerciseVideo, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `exercisevideo.Intercept(f(g(h())))`.
+func (c *ExerciseVideoClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ExerciseVideo = append(c.inters.ExerciseVideo, interceptors...)
+}
+
+// Create returns a builder for creating a ExerciseVideo entity.
+func (c *ExerciseVideoClient) Create() *ExerciseVideoCreate {
+	mutation := newExerciseVideoMutation(c.config, OpCreate)
+	return &ExerciseVideoCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of ExerciseVideo entities.
+func (c *ExerciseVideoClient) CreateBulk(builders ...*ExerciseVideoCreate) *ExerciseVideoCreateBulk {
+	return &ExerciseVideoCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *ExerciseVideoClient) MapCreateBulk(slice any, setFunc func(*ExerciseVideoCreate, int)) *ExerciseVideoCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &ExerciseVideoCreateBulk{err: fmt.Errorf("calling to ExerciseVideoClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*ExerciseVideoCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &ExerciseVideoCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for ExerciseVideo.
+func (c *ExerciseVideoClient) Update() *ExerciseVideoUpdate {
+	mutation := newExerciseVideoMutation(c.config, OpUpdate)
+	return &ExerciseVideoUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *ExerciseVideoClient) UpdateOne(_m *ExerciseVideo) *ExerciseVideoUpdateOne {
+	mutation := newExerciseVideoMutation(c.config, OpUpdateOne, withExerciseVideo(_m))
+	return &ExerciseVideoUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *ExerciseVideoClient) UpdateOneID(id uuid.UUID) *ExerciseVideoUpdateOne {
+	mutation := newExerciseVideoMutation(c.config, OpUpdateOne, withExerciseVideoID(id))
+	return &ExerciseVideoUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for ExerciseVideo.
+func (c *ExerciseVideoClient) Delete() *ExerciseVideoDelete {
+	mutation := newExerciseVideoMutation(c.config, OpDelete)
+	return &ExerciseVideoDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *ExerciseVideoClient) DeleteOne(_m *ExerciseVideo) *ExerciseVideoDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *ExerciseVideoClient) DeleteOneID(id uuid.UUID) *ExerciseVideoDeleteOne {
+	builder := c.Delete().Where(exercisevideo.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &ExerciseVideoDeleteOne{builder}
+}
+
+// Query returns a query builder for ExerciseVideo.
+func (c *ExerciseVideoClient) Query() *ExerciseVideoQuery {
+	return &ExerciseVideoQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeExerciseVideo},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a ExerciseVideo entity by its id.
+func (c *ExerciseVideoClient) Get(ctx context.Context, id uuid.UUID) (*ExerciseVideo, error) {
+	return c.Query().Where(exercisevideo.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *ExerciseVideoClient) GetX(ctx context.Context, id uuid.UUID) *ExerciseVideo {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryExerciseResult queries the exercise_result edge of a ExerciseVideo.
+func (c *ExerciseVideoClient) QueryExerciseResult(_m *ExerciseVideo) *ExerciseResultQuery {
+	query := (&ExerciseResultClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(exercisevideo.Table, exercisevideo.FieldID, id),
+			sqlgraph.To(exerciseresult.Table, exerciseresult.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, exercisevideo.ExerciseResultTable, exercisevideo.ExerciseResultColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryEpisode queries the episode edge of a ExerciseVideo.
+func (c *ExerciseVideoClient) QueryEpisode(_m *ExerciseVideo) *TreatmentEpisodeQuery {
+	query := (&TreatmentEpisodeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(exercisevideo.Table, exercisevideo.FieldID, id),
+			sqlgraph.To(treatmentepisode.Table, treatmentepisode.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, exercisevideo.EpisodeTable, exercisevideo.EpisodeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryUploader queries the uploader edge of a ExerciseVideo.
+func (c *ExerciseVideoClient) QueryUploader(_m *ExerciseVideo) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(exercisevideo.Table, exercisevideo.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, exercisevideo.UploaderTable, exercisevideo.UploaderColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *ExerciseVideoClient) Hooks() []Hook {
+	return c.hooks.ExerciseVideo
+}
+
+// Interceptors returns the client interceptors.
+func (c *ExerciseVideoClient) Interceptors() []Interceptor {
+	return c.inters.ExerciseVideo
+}
+
+func (c *ExerciseVideoClient) mutate(ctx context.Context, m *ExerciseVideoMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&ExerciseVideoCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&ExerciseVideoUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&ExerciseVideoUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&ExerciseVideoDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown ExerciseVideo mutation op: %q", m.Op())
 	}
 }
 
@@ -11894,12 +12083,12 @@ type (
 		CapacityAssessment, CaregiverLink, ClientRequest, ClinicSetting,
 		ClinicalFinding, ClinicalRecord, Complaint, DataBreach, DataRequest, Doctor,
 		DoctorChange, Document, DocumentPage, EpisodeClosure, ExaminationView,
-		ExerciseLock, ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit,
-		GuidelineChunk, GuidelineFile, GuidelinePageClaim, GuidelineRelation,
-		GuidelineRevision, HeadDelegation, IncidentReport, Notification, Patient,
-		PendingLogEntry, PermissionNode, Proposal, RefreshToken, Representative,
-		RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent, Shift,
-		SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
+		ExerciseLock, ExerciseResult, ExerciseVideo, Guideline, GuidelineBlock,
+		GuidelineBlockEdit, GuidelineChunk, GuidelineFile, GuidelinePageClaim,
+		GuidelineRelation, GuidelineRevision, HeadDelegation, IncidentReport,
+		Notification, Patient, PendingLogEntry, PermissionNode, Proposal, RefreshToken,
+		Representative, RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent,
+		Shift, SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
 		TherapistSkill, TherapyOrder, TherapySession, TherapySessionRevision,
 		TreatmentConsent, TreatmentEpisode, TreatmentGoals, Upload, VerificationCode,
 		Visit []ent.Hook
@@ -11909,12 +12098,12 @@ type (
 		CapacityAssessment, CaregiverLink, ClientRequest, ClinicSetting,
 		ClinicalFinding, ClinicalRecord, Complaint, DataBreach, DataRequest, Doctor,
 		DoctorChange, Document, DocumentPage, EpisodeClosure, ExaminationView,
-		ExerciseLock, ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit,
-		GuidelineChunk, GuidelineFile, GuidelinePageClaim, GuidelineRelation,
-		GuidelineRevision, HeadDelegation, IncidentReport, Notification, Patient,
-		PendingLogEntry, PermissionNode, Proposal, RefreshToken, Representative,
-		RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent, Shift,
-		SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
+		ExerciseLock, ExerciseResult, ExerciseVideo, Guideline, GuidelineBlock,
+		GuidelineBlockEdit, GuidelineChunk, GuidelineFile, GuidelinePageClaim,
+		GuidelineRelation, GuidelineRevision, HeadDelegation, IncidentReport,
+		Notification, Patient, PendingLogEntry, PermissionNode, Proposal, RefreshToken,
+		Representative, RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent,
+		Shift, SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
 		TherapistSkill, TherapyOrder, TherapySession, TherapySessionRevision,
 		TreatmentConsent, TreatmentEpisode, TreatmentGoals, Upload, VerificationCode,
 		Visit []ent.Interceptor

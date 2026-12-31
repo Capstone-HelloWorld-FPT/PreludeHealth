@@ -36,6 +36,8 @@ type ExerciseResult struct {
 	DoneOn time.Time `json:"done_on,omitempty"`
 	// RecordedBy holds the value of the "recorded_by" field.
 	RecordedBy int64 `json:"recorded_by,omitempty"`
+	// DoneAt holds the value of the "done_at" field.
+	DoneAt *time.Time `json:"done_at,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -114,7 +116,7 @@ func (*ExerciseResult) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullInt64)
 		case exerciseresult.FieldResult, exerciseresult.FieldReason:
 			values[i] = new(sql.NullString)
-		case exerciseresult.FieldDoneOn, exerciseresult.FieldCreatedAt:
+		case exerciseresult.FieldDoneOn, exerciseresult.FieldDoneAt, exerciseresult.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
 		case exerciseresult.FieldID, exerciseresult.FieldEpisodeID, exerciseresult.FieldRoadmapItemID:
 			values[i] = new(uuid.UUID)
@@ -182,6 +184,13 @@ func (_m *ExerciseResult) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field recorded_by", values[i])
 			} else if value.Valid {
 				_m.RecordedBy = value.Int64
+			}
+		case exerciseresult.FieldDoneAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field done_at", values[i])
+			} else if value.Valid {
+				_m.DoneAt = new(time.Time)
+				*_m.DoneAt = value.Time
 			}
 		case exerciseresult.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -269,6 +278,11 @@ func (_m *ExerciseResult) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("recorded_by=")
 	builder.WriteString(fmt.Sprintf("%v", _m.RecordedBy))
+	builder.WriteString(", ")
+	if v := _m.DoneAt; v != nil {
+		builder.WriteString("done_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))

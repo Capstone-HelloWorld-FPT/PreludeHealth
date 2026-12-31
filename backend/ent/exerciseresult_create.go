@@ -86,6 +86,20 @@ func (_c *ExerciseResultCreate) SetRecordedBy(v int64) *ExerciseResultCreate {
 	return _c
 }
 
+// SetDoneAt sets the "done_at" field.
+func (_c *ExerciseResultCreate) SetDoneAt(v time.Time) *ExerciseResultCreate {
+	_c.mutation.SetDoneAt(v)
+	return _c
+}
+
+// SetNillableDoneAt sets the "done_at" field if the given value is not nil.
+func (_c *ExerciseResultCreate) SetNillableDoneAt(v *time.Time) *ExerciseResultCreate {
+	if v != nil {
+		_c.SetDoneAt(*v)
+	}
+	return _c
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (_c *ExerciseResultCreate) SetCreatedAt(v time.Time) *ExerciseResultCreate {
 	_c.mutation.SetCreatedAt(v)
@@ -266,6 +280,10 @@ func (_c *ExerciseResultCreate) createSpec() (*ExerciseResult, *sqlgraph.CreateS
 	if value, ok := _c.mutation.DoneOn(); ok {
 		_spec.SetField(exerciseresult.FieldDoneOn, field.TypeTime, value)
 		_node.DoneOn = value
+	}
+	if value, ok := _c.mutation.DoneAt(); ok {
+		_spec.SetField(exerciseresult.FieldDoneAt, field.TypeTime, value)
+		_node.DoneAt = &value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(exerciseresult.FieldCreatedAt, field.TypeTime, value)
@@ -487,6 +505,24 @@ func (u *ExerciseResultUpsert) UpdateRecordedBy() *ExerciseResultUpsert {
 	return u
 }
 
+// SetDoneAt sets the "done_at" field.
+func (u *ExerciseResultUpsert) SetDoneAt(v time.Time) *ExerciseResultUpsert {
+	u.Set(exerciseresult.FieldDoneAt, v)
+	return u
+}
+
+// UpdateDoneAt sets the "done_at" field to the value that was provided on create.
+func (u *ExerciseResultUpsert) UpdateDoneAt() *ExerciseResultUpsert {
+	u.SetExcluded(exerciseresult.FieldDoneAt)
+	return u
+}
+
+// ClearDoneAt clears the value of the "done_at" field.
+func (u *ExerciseResultUpsert) ClearDoneAt() *ExerciseResultUpsert {
+	u.SetNull(exerciseresult.FieldDoneAt)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -647,6 +683,27 @@ func (u *ExerciseResultUpsertOne) SetRecordedBy(v int64) *ExerciseResultUpsertOn
 func (u *ExerciseResultUpsertOne) UpdateRecordedBy() *ExerciseResultUpsertOne {
 	return u.Update(func(s *ExerciseResultUpsert) {
 		s.UpdateRecordedBy()
+	})
+}
+
+// SetDoneAt sets the "done_at" field.
+func (u *ExerciseResultUpsertOne) SetDoneAt(v time.Time) *ExerciseResultUpsertOne {
+	return u.Update(func(s *ExerciseResultUpsert) {
+		s.SetDoneAt(v)
+	})
+}
+
+// UpdateDoneAt sets the "done_at" field to the value that was provided on create.
+func (u *ExerciseResultUpsertOne) UpdateDoneAt() *ExerciseResultUpsertOne {
+	return u.Update(func(s *ExerciseResultUpsert) {
+		s.UpdateDoneAt()
+	})
+}
+
+// ClearDoneAt clears the value of the "done_at" field.
+func (u *ExerciseResultUpsertOne) ClearDoneAt() *ExerciseResultUpsertOne {
+	return u.Update(func(s *ExerciseResultUpsert) {
+		s.ClearDoneAt()
 	})
 }
 
@@ -977,6 +1034,27 @@ func (u *ExerciseResultUpsertBulk) SetRecordedBy(v int64) *ExerciseResultUpsertB
 func (u *ExerciseResultUpsertBulk) UpdateRecordedBy() *ExerciseResultUpsertBulk {
 	return u.Update(func(s *ExerciseResultUpsert) {
 		s.UpdateRecordedBy()
+	})
+}
+
+// SetDoneAt sets the "done_at" field.
+func (u *ExerciseResultUpsertBulk) SetDoneAt(v time.Time) *ExerciseResultUpsertBulk {
+	return u.Update(func(s *ExerciseResultUpsert) {
+		s.SetDoneAt(v)
+	})
+}
+
+// UpdateDoneAt sets the "done_at" field to the value that was provided on create.
+func (u *ExerciseResultUpsertBulk) UpdateDoneAt() *ExerciseResultUpsertBulk {
+	return u.Update(func(s *ExerciseResultUpsert) {
+		s.UpdateDoneAt()
+	})
+}
+
+// ClearDoneAt clears the value of the "done_at" field.
+func (u *ExerciseResultUpsertBulk) ClearDoneAt() *ExerciseResultUpsertBulk {
+	return u.Update(func(s *ExerciseResultUpsert) {
+		s.ClearDoneAt()
 	})
 }
 

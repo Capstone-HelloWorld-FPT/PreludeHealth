@@ -22,6 +22,11 @@ const notes: Record<
     description:
       "Bác sĩ sẽ giải thích và bạn ký đồng ý điều trị trước khi bắt đầu.",
   },
+  no_address: {
+    title: "Thiếu địa chỉ nơi tập",
+    description:
+      "Phòng khám cần bổ sung địa chỉ nơi bạn tập trước khi hiện bài.",
+  },
   paused: {
     title: "Bài tập của bạn đang tạm dừng",
     description: "Bạn chờ hướng dẫn của bác sĩ nhé.",

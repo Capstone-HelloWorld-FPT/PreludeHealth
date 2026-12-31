@@ -382,4 +382,13 @@ Giấy của người đại diện: `POST /api/representative-paper-files` và 
 - Tạo mã mời (`POST /api/me/caregiver-invitations`, dùng một lần, 48 giờ, chỉ lưu mã băm) → người nhà nhập mã (`.../redeem`) → người kiểm soát duyệt và chọn nhóm (`PUT /api/me/caregivers/{id}`). Người kiểm soát từ chối, gỡ; người nhà tự gỡ (`DELETE`).
 - Nhóm: `schedule` (luôn có), `roadmap` (xem và đánh dấu bài tại nhà), `progress`, `record`, `ask_ai`. Quyền xét ở mỗi lần gọi; cần người bệnh đồng ý mục đích `sharing`. Thu hẹp quyền không cần đồng ý này.
 - Người bệnh xem hồ sơ (`GET /api/patients/{id}/record`) và ai đã dùng dữ liệu (`GET /api/me/access-log`). Lần xem của người nhà được ghi nhật ký trước khi trả dữ liệu.
+- Người nhà có `roadmap` đánh dấu và gửi video thay người bệnh.
 - Chưa làm: xác nhận bằng OTP hoặc chữ ký, lễ tân hỗ trợ tại quầy, liên kết chờ duyệt tự hết hạn, `ask_ai` tự bật sẵn. Bản thật chưa ghi được mục đích `sharing` (BE-12) nên chưa chia sẻ được.
+
+## 17. Tập tại nhà
+- Chỉ trả bài khi đã đồng ý điều trị và có địa chỉ nơi tập (`PUT /api/patients/{id}/training-address`).
+- Đánh dấu lưu người nhập, `done_at` (giờ tập) và giờ nhận; nhận muộn tối đa 7 ngày. Bài đã dừng mà đánh dấu trước đó gửi muộn vẫn được lưu và báo bác sĩ chính.
+- Video (`PUT /api/exercise-results/{id}/video`): cần đồng ý mục đích `video`, MP4 hoặc MOV, tối đa 2 phút và 100 MB, mỗi lần tập một video. Người bệnh, người đại diện, người nhà có `roadmap`, bác sĩ chính và KTV phụ trách xem (`GET /api/exercise-videos/{id}`); mỗi lần xem ghi nhật ký trước khi trả.
+- Bỏ 3 ngày phải tập liên tiếp: báo KTV. Dưới 50% trong 7 ngày: báo bác sĩ chính. Không báo người nhà.
+- `GET /api/me/home` trả `no_roadmap`, `active`, `paused` hoặc `closed`, kèm số 113.
+- Chưa làm: ô cam kết khi đánh dấu (BR-78-04), KTV nhận xét video, tập tại nhà sau khi đóng đợt, màn hình tải video. Cảnh báo bỏ tập tính cả những ngày lộ trình từng tạm dừng. Bản thật chưa ghi được mục đích `video` (BE-12).

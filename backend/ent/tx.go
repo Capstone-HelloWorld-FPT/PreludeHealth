@@ -60,6 +60,8 @@ type Tx struct {
 	ExerciseLock *ExerciseLockClient
 	// ExerciseResult is the client for interacting with the ExerciseResult builders.
 	ExerciseResult *ExerciseResultClient
+	// ExerciseVideo is the client for interacting with the ExerciseVideo builders.
+	ExerciseVideo *ExerciseVideoClient
 	// Guideline is the client for interacting with the Guideline builders.
 	Guideline *GuidelineClient
 	// GuidelineBlock is the client for interacting with the GuidelineBlock builders.
@@ -288,6 +290,7 @@ func (tx *Tx) init() {
 	tx.ExaminationView = NewExaminationViewClient(tx.config)
 	tx.ExerciseLock = NewExerciseLockClient(tx.config)
 	tx.ExerciseResult = NewExerciseResultClient(tx.config)
+	tx.ExerciseVideo = NewExerciseVideoClient(tx.config)
 	tx.Guideline = NewGuidelineClient(tx.config)
 	tx.GuidelineBlock = NewGuidelineBlockClient(tx.config)
 	tx.GuidelineBlockEdit = NewGuidelineBlockEditClient(tx.config)

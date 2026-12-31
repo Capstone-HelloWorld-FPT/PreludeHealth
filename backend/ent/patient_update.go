@@ -31,6 +31,26 @@ func (_u *PatientUpdate) Where(ps ...predicate.Patient) *PatientUpdate {
 	return _u
 }
 
+// SetTrainingAddress sets the "training_address" field.
+func (_u *PatientUpdate) SetTrainingAddress(v string) *PatientUpdate {
+	_u.mutation.SetTrainingAddress(v)
+	return _u
+}
+
+// SetNillableTrainingAddress sets the "training_address" field if the given value is not nil.
+func (_u *PatientUpdate) SetNillableTrainingAddress(v *string) *PatientUpdate {
+	if v != nil {
+		_u.SetTrainingAddress(*v)
+	}
+	return _u
+}
+
+// ClearTrainingAddress clears the value of the "training_address" field.
+func (_u *PatientUpdate) ClearTrainingAddress() *PatientUpdate {
+	_u.mutation.ClearTrainingAddress()
+	return _u
+}
+
 // SetAccountID sets the "account_id" field.
 func (_u *PatientUpdate) SetAccountID(v int64) *PatientUpdate {
 	_u.mutation.SetAccountID(v)
@@ -474,6 +494,12 @@ func (_u *PatientUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			}
 		}
 	}
+	if value, ok := _u.mutation.TrainingAddress(); ok {
+		_spec.SetField(patient.FieldTrainingAddress, field.TypeString, value)
+	}
+	if _u.mutation.TrainingAddressCleared() {
+		_spec.ClearField(patient.FieldTrainingAddress, field.TypeString)
+	}
 	if value, ok := _u.mutation.FirstName(); ok {
 		_spec.SetField(patient.FieldFirstName, field.TypeString, value)
 	}
@@ -684,6 +710,26 @@ type PatientUpdateOne struct {
 	fields   []string
 	hooks    []Hook
 	mutation *PatientMutation
+}
+
+// SetTrainingAddress sets the "training_address" field.
+func (_u *PatientUpdateOne) SetTrainingAddress(v string) *PatientUpdateOne {
+	_u.mutation.SetTrainingAddress(v)
+	return _u
+}
+
+// SetNillableTrainingAddress sets the "training_address" field if the given value is not nil.
+func (_u *PatientUpdateOne) SetNillableTrainingAddress(v *string) *PatientUpdateOne {
+	if v != nil {
+		_u.SetTrainingAddress(*v)
+	}
+	return _u
+}
+
+// ClearTrainingAddress clears the value of the "training_address" field.
+func (_u *PatientUpdateOne) ClearTrainingAddress() *PatientUpdateOne {
+	_u.mutation.ClearTrainingAddress()
+	return _u
 }
 
 // SetAccountID sets the "account_id" field.
@@ -1158,6 +1204,12 @@ func (_u *PatientUpdateOne) sqlSave(ctx context.Context) (_node *Patient, err er
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.TrainingAddress(); ok {
+		_spec.SetField(patient.FieldTrainingAddress, field.TypeString, value)
+	}
+	if _u.mutation.TrainingAddressCleared() {
+		_spec.ClearField(patient.FieldTrainingAddress, field.TypeString)
 	}
 	if value, ok := _u.mutation.FirstName(); ok {
 		_spec.SetField(patient.FieldFirstName, field.TypeString, value)

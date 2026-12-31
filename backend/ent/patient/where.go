@@ -56,6 +56,11 @@ func IDLTE(id uuid.UUID) predicate.Patient {
 	return predicate.Patient(sql.FieldLTE(FieldID, id))
 }
 
+// TrainingAddress applies equality check predicate on the "training_address" field. It's identical to TrainingAddressEQ.
+func TrainingAddress(v string) predicate.Patient {
+	return predicate.Patient(sql.FieldEQ(FieldTrainingAddress, v))
+}
+
 // AccountID applies equality check predicate on the "account_id" field. It's identical to AccountIDEQ.
 func AccountID(v int64) predicate.Patient {
 	return predicate.Patient(sql.FieldEQ(FieldAccountID, v))
@@ -114,6 +119,81 @@ func CreatedBy(v int64) predicate.Patient {
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
 func CreatedAt(v time.Time) predicate.Patient {
 	return predicate.Patient(sql.FieldEQ(FieldCreatedAt, v))
+}
+
+// TrainingAddressEQ applies the EQ predicate on the "training_address" field.
+func TrainingAddressEQ(v string) predicate.Patient {
+	return predicate.Patient(sql.FieldEQ(FieldTrainingAddress, v))
+}
+
+// TrainingAddressNEQ applies the NEQ predicate on the "training_address" field.
+func TrainingAddressNEQ(v string) predicate.Patient {
+	return predicate.Patient(sql.FieldNEQ(FieldTrainingAddress, v))
+}
+
+// TrainingAddressIn applies the In predicate on the "training_address" field.
+func TrainingAddressIn(vs ...string) predicate.Patient {
+	return predicate.Patient(sql.FieldIn(FieldTrainingAddress, vs...))
+}
+
+// TrainingAddressNotIn applies the NotIn predicate on the "training_address" field.
+func TrainingAddressNotIn(vs ...string) predicate.Patient {
+	return predicate.Patient(sql.FieldNotIn(FieldTrainingAddress, vs...))
+}
+
+// TrainingAddressGT applies the GT predicate on the "training_address" field.
+func TrainingAddressGT(v string) predicate.Patient {
+	return predicate.Patient(sql.FieldGT(FieldTrainingAddress, v))
+}
+
+// TrainingAddressGTE applies the GTE predicate on the "training_address" field.
+func TrainingAddressGTE(v string) predicate.Patient {
+	return predicate.Patient(sql.FieldGTE(FieldTrainingAddress, v))
+}
+
+// TrainingAddressLT applies the LT predicate on the "training_address" field.
+func TrainingAddressLT(v string) predicate.Patient {
+	return predicate.Patient(sql.FieldLT(FieldTrainingAddress, v))
+}
+
+// TrainingAddressLTE applies the LTE predicate on the "training_address" field.
+func TrainingAddressLTE(v string) predicate.Patient {
+	return predicate.Patient(sql.FieldLTE(FieldTrainingAddress, v))
+}
+
+// TrainingAddressContains applies the Contains predicate on the "training_address" field.
+func TrainingAddressContains(v string) predicate.Patient {
+	return predicate.Patient(sql.FieldContains(FieldTrainingAddress, v))
+}
+
+// TrainingAddressHasPrefix applies the HasPrefix predicate on the "training_address" field.
+func TrainingAddressHasPrefix(v string) predicate.Patient {
+	return predicate.Patient(sql.FieldHasPrefix(FieldTrainingAddress, v))
+}
+
+// TrainingAddressHasSuffix applies the HasSuffix predicate on the "training_address" field.
+func TrainingAddressHasSuffix(v string) predicate.Patient {
+	return predicate.Patient(sql.FieldHasSuffix(FieldTrainingAddress, v))
+}
+
+// TrainingAddressIsNil applies the IsNil predicate on the "training_address" field.
+func TrainingAddressIsNil() predicate.Patient {
+	return predicate.Patient(sql.FieldIsNull(FieldTrainingAddress))
+}
+
+// TrainingAddressNotNil applies the NotNil predicate on the "training_address" field.
+func TrainingAddressNotNil() predicate.Patient {
+	return predicate.Patient(sql.FieldNotNull(FieldTrainingAddress))
+}
+
+// TrainingAddressEqualFold applies the EqualFold predicate on the "training_address" field.
+func TrainingAddressEqualFold(v string) predicate.Patient {
+	return predicate.Patient(sql.FieldEqualFold(FieldTrainingAddress, v))
+}
+
+// TrainingAddressContainsFold applies the ContainsFold predicate on the "training_address" field.
+func TrainingAddressContainsFold(v string) predicate.Patient {
+	return predicate.Patient(sql.FieldContainsFold(FieldTrainingAddress, v))
 }
 
 // AccountIDEQ applies the EQ predicate on the "account_id" field.

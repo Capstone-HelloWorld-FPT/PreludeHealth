@@ -25,6 +25,7 @@ import (
 	"preludehealth/backend/internal/features/delegations"
 	"preludehealth/backend/internal/features/documents"
 	"preludehealth/backend/internal/features/exercises"
+	"preludehealth/backend/internal/features/exercisevideos"
 	"preludehealth/backend/internal/features/guidelines"
 	"preludehealth/backend/internal/features/incidents"
 	"preludehealth/backend/internal/features/notifications"
@@ -123,6 +124,7 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 	(&shifts.Feature{Clinic: clinic}).Register(authed)
 	(&exercises.Feature{Clinic: clinic}).Register(authed)
 	(&uploads.Feature{Clinic: clinic, Bucket: s3}).Register(mux, authenticator)
+	(&exercisevideos.Feature{Clinic: clinic, Bucket: s3}).Register(mux, authenticator)
 	searcher := &guidelines.Searcher{DB: client, Embedder: embedder}
 	treating := &treatment.Feature{Clinic: clinic, MayCallAI: cfg.MayCallAI}
 	maySearchByMeaning := cfg.MayCallAI(cfg.EmbeddingsModel)
