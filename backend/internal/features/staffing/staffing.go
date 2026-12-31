@@ -48,6 +48,11 @@ func (f *Feature) Register(grp *huma.Group) {
 
 	rest.Add(grp, "Accounts", "clinic-role-get", http.MethodGet, "/accounts/{account}/clinic-role", "Show whether somebody is a doctor or therapist", 200, f.showClinicRole)
 	rest.Add(grp, "Accounts", "clinic-role-set", http.MethodPut, "/accounts/{account}/clinic-role", "Make somebody a doctor or therapist", 200, f.setClinicRole)
+	rest.Add(grp, "Accounts", "staff-open-work", http.MethodGet, "/accounts/{account}/open-work", "List what somebody still has to hand over", 200, f.showOpenWork)
+	rest.Add(grp, "Accounts", "staff-leave-start", http.MethodPut, "/accounts/{account}/leave", "Record that somebody is leaving", 200, f.startLeave)
+	rest.Add(grp, "Accounts", "staff-leave-cancel", http.MethodDelete, "/accounts/{account}/leave", "Keep somebody who stays after all", 200, f.cancelLeave)
+	rest.Add(grp, "Accounts", "staff-leave-suspend", http.MethodPut, "/accounts/{account}/leave/suspension", "Stop new bookings of somebody leaving", 200, f.suspendService)
+	rest.Add(grp, "Accounts", "staff-leave-complete", http.MethodPut, "/accounts/{account}/leave/completion", "End somebody's work access", 200, f.completeLeave)
 
 	rest.Add(grp, changes, "doctor-changes-list", http.MethodGet, "/assignment-requests", "List requests to change a main doctor", 200, f.listChanges)
 	rest.Add(grp, changes, "doctor-changes-request", http.MethodPost, "/episodes/{id}/doctor-change-requests", "Ask for another main doctor", 201, f.requestChange)

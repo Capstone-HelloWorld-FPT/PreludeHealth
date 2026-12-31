@@ -156,6 +156,9 @@ type Shift func(*sql.Selector)
 // SlotWaitlistEntry is the predicate function for slotwaitlistentry builders.
 type SlotWaitlistEntry func(*sql.Selector)
 
+// StaffLeave is the predicate function for staffleave builders.
+type StaffLeave func(*sql.Selector)
+
 // StageAssessment is the predicate function for stageassessment builders.
 type StageAssessment func(*sql.Selector)
 

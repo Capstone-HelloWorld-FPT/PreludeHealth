@@ -114,6 +114,8 @@ type Tx struct {
 	Shift *ShiftClient
 	// SlotWaitlistEntry is the client for interacting with the SlotWaitlistEntry builders.
 	SlotWaitlistEntry *SlotWaitlistEntryClient
+	// StaffLeave is the client for interacting with the StaffLeave builders.
+	StaffLeave *StaffLeaveClient
 	// StageAssessment is the client for interacting with the StageAssessment builders.
 	StageAssessment *StageAssessmentClient
 	// StudioAuthorization is the client for interacting with the StudioAuthorization builders.
@@ -321,6 +323,7 @@ func (tx *Tx) init() {
 	tx.RoleParent = NewRoleParentClient(tx.config)
 	tx.Shift = NewShiftClient(tx.config)
 	tx.SlotWaitlistEntry = NewSlotWaitlistEntryClient(tx.config)
+	tx.StaffLeave = NewStaffLeaveClient(tx.config)
 	tx.StageAssessment = NewStageAssessmentClient(tx.config)
 	tx.StudioAuthorization = NewStudioAuthorizationClient(tx.config)
 	tx.Technique = NewTechniqueClient(tx.config)

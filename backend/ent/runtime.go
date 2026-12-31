@@ -54,6 +54,7 @@ import (
 	"preludehealth/backend/ent/schema"
 	"preludehealth/backend/ent/shift"
 	"preludehealth/backend/ent/slotwaitlistentry"
+	"preludehealth/backend/ent/staffleave"
 	"preludehealth/backend/ent/stageassessment"
 	"preludehealth/backend/ent/studioauthorization"
 	"preludehealth/backend/ent/technique"
@@ -1299,6 +1300,16 @@ func init() {
 	slotwaitlistentryDescID := slotwaitlistentryFields[0].Descriptor()
 	// slotwaitlistentry.DefaultID holds the default value on creation for the id field.
 	slotwaitlistentry.DefaultID = slotwaitlistentryDescID.Default.(func() uuid.UUID)
+	staffleaveFields := schema.StaffLeave{}.Fields()
+	_ = staffleaveFields
+	// staffleaveDescCreatedAt is the schema descriptor for created_at field.
+	staffleaveDescCreatedAt := staffleaveFields[8].Descriptor()
+	// staffleave.DefaultCreatedAt holds the default value on creation for the created_at field.
+	staffleave.DefaultCreatedAt = staffleaveDescCreatedAt.Default.(func() time.Time)
+	// staffleaveDescID is the schema descriptor for id field.
+	staffleaveDescID := staffleaveFields[0].Descriptor()
+	// staffleave.DefaultID holds the default value on creation for the id field.
+	staffleave.DefaultID = staffleaveDescID.Default.(func() uuid.UUID)
 	stageassessmentFields := schema.StageAssessment{}.Fields()
 	_ = stageassessmentFields
 	// stageassessmentDescRecordedAt is the schema descriptor for recorded_at field.

@@ -59,6 +59,7 @@ import (
 	"preludehealth/backend/ent/schema"
 	"preludehealth/backend/ent/shift"
 	"preludehealth/backend/ent/slotwaitlistentry"
+	"preludehealth/backend/ent/staffleave"
 	"preludehealth/backend/ent/stageassessment"
 	"preludehealth/backend/ent/studioauthorization"
 	"preludehealth/backend/ent/technique"
@@ -140,6 +141,7 @@ const (
 	TypeRoleParent             = "RoleParent"
 	TypeShift                  = "Shift"
 	TypeSlotWaitlistEntry      = "SlotWaitlistEntry"
+	TypeStaffLeave             = "StaffLeave"
 	TypeStageAssessment        = "StageAssessment"
 	TypeStudioAuthorization    = "StudioAuthorization"
 	TypeTechnique              = "Technique"
@@ -62047,6 +62049,911 @@ func (m *SlotWaitlistEntryMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown SlotWaitlistEntry edge %s", name)
+}
+
+// StaffLeaveMutation represents an operation that mutates the StaffLeave nodes in the graph.
+type StaffLeaveMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *uuid.UUID
+	last_day       *time.Time
+	note           *string
+	suspended_at   *time.Time
+	completed_at   *time.Time
+	cancelled_at   *time.Time
+	created_at     *time.Time
+	clearedFields  map[string]struct{}
+	account        *int64
+	clearedaccount bool
+	creator        *int64
+	clearedcreator bool
+	done           bool
+	oldValue       func(context.Context) (*StaffLeave, error)
+	predicates     []predicate.StaffLeave
+}
+
+var _ ent.Mutation = (*StaffLeaveMutation)(nil)
+
+// staffleaveOption allows management of the mutation configuration using functional options.
+type staffleaveOption func(*StaffLeaveMutation)
+
+// newStaffLeaveMutation creates new mutation for the StaffLeave entity.
+func newStaffLeaveMutation(c config, op Op, opts ...staffleaveOption) *StaffLeaveMutation {
+	m := &StaffLeaveMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeStaffLeave,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withStaffLeaveID sets the ID field of the mutation.
+func withStaffLeaveID(id uuid.UUID) staffleaveOption {
+	return func(m *StaffLeaveMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *StaffLeave
+		)
+		m.oldValue = func(ctx context.Context) (*StaffLeave, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().StaffLeave.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withStaffLeave sets the old StaffLeave of the mutation.
+func withStaffLeave(node *StaffLeave) staffleaveOption {
+	return func(m *StaffLeaveMutation) {
+		m.oldValue = func(context.Context) (*StaffLeave, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m StaffLeaveMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m StaffLeaveMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of StaffLeave entities.
+func (m *StaffLeaveMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *StaffLeaveMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *StaffLeaveMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().StaffLeave.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetAccountID sets the "account_id" field.
+func (m *StaffLeaveMutation) SetAccountID(i int64) {
+	m.account = &i
+}
+
+// AccountID returns the value of the "account_id" field in the mutation.
+func (m *StaffLeaveMutation) AccountID() (r int64, exists bool) {
+	v := m.account
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAccountID returns the old "account_id" field's value of the StaffLeave entity.
+// If the StaffLeave object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *StaffLeaveMutation) OldAccountID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAccountID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAccountID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAccountID: %w", err)
+	}
+	return oldValue.AccountID, nil
+}
+
+// ResetAccountID resets all changes to the "account_id" field.
+func (m *StaffLeaveMutation) ResetAccountID() {
+	m.account = nil
+}
+
+// SetLastDay sets the "last_day" field.
+func (m *StaffLeaveMutation) SetLastDay(t time.Time) {
+	m.last_day = &t
+}
+
+// LastDay returns the value of the "last_day" field in the mutation.
+func (m *StaffLeaveMutation) LastDay() (r time.Time, exists bool) {
+	v := m.last_day
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastDay returns the old "last_day" field's value of the StaffLeave entity.
+// If the StaffLeave object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *StaffLeaveMutation) OldLastDay(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastDay is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastDay requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastDay: %w", err)
+	}
+	return oldValue.LastDay, nil
+}
+
+// ResetLastDay resets all changes to the "last_day" field.
+func (m *StaffLeaveMutation) ResetLastDay() {
+	m.last_day = nil
+}
+
+// SetNote sets the "note" field.
+func (m *StaffLeaveMutation) SetNote(s string) {
+	m.note = &s
+}
+
+// Note returns the value of the "note" field in the mutation.
+func (m *StaffLeaveMutation) Note() (r string, exists bool) {
+	v := m.note
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNote returns the old "note" field's value of the StaffLeave entity.
+// If the StaffLeave object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *StaffLeaveMutation) OldNote(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNote is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNote requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNote: %w", err)
+	}
+	return oldValue.Note, nil
+}
+
+// ClearNote clears the value of the "note" field.
+func (m *StaffLeaveMutation) ClearNote() {
+	m.note = nil
+	m.clearedFields[staffleave.FieldNote] = struct{}{}
+}
+
+// NoteCleared returns if the "note" field was cleared in this mutation.
+func (m *StaffLeaveMutation) NoteCleared() bool {
+	_, ok := m.clearedFields[staffleave.FieldNote]
+	return ok
+}
+
+// ResetNote resets all changes to the "note" field.
+func (m *StaffLeaveMutation) ResetNote() {
+	m.note = nil
+	delete(m.clearedFields, staffleave.FieldNote)
+}
+
+// SetSuspendedAt sets the "suspended_at" field.
+func (m *StaffLeaveMutation) SetSuspendedAt(t time.Time) {
+	m.suspended_at = &t
+}
+
+// SuspendedAt returns the value of the "suspended_at" field in the mutation.
+func (m *StaffLeaveMutation) SuspendedAt() (r time.Time, exists bool) {
+	v := m.suspended_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSuspendedAt returns the old "suspended_at" field's value of the StaffLeave entity.
+// If the StaffLeave object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *StaffLeaveMutation) OldSuspendedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSuspendedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSuspendedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSuspendedAt: %w", err)
+	}
+	return oldValue.SuspendedAt, nil
+}
+
+// ClearSuspendedAt clears the value of the "suspended_at" field.
+func (m *StaffLeaveMutation) ClearSuspendedAt() {
+	m.suspended_at = nil
+	m.clearedFields[staffleave.FieldSuspendedAt] = struct{}{}
+}
+
+// SuspendedAtCleared returns if the "suspended_at" field was cleared in this mutation.
+func (m *StaffLeaveMutation) SuspendedAtCleared() bool {
+	_, ok := m.clearedFields[staffleave.FieldSuspendedAt]
+	return ok
+}
+
+// ResetSuspendedAt resets all changes to the "suspended_at" field.
+func (m *StaffLeaveMutation) ResetSuspendedAt() {
+	m.suspended_at = nil
+	delete(m.clearedFields, staffleave.FieldSuspendedAt)
+}
+
+// SetCompletedAt sets the "completed_at" field.
+func (m *StaffLeaveMutation) SetCompletedAt(t time.Time) {
+	m.completed_at = &t
+}
+
+// CompletedAt returns the value of the "completed_at" field in the mutation.
+func (m *StaffLeaveMutation) CompletedAt() (r time.Time, exists bool) {
+	v := m.completed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCompletedAt returns the old "completed_at" field's value of the StaffLeave entity.
+// If the StaffLeave object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *StaffLeaveMutation) OldCompletedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCompletedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCompletedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCompletedAt: %w", err)
+	}
+	return oldValue.CompletedAt, nil
+}
+
+// ClearCompletedAt clears the value of the "completed_at" field.
+func (m *StaffLeaveMutation) ClearCompletedAt() {
+	m.completed_at = nil
+	m.clearedFields[staffleave.FieldCompletedAt] = struct{}{}
+}
+
+// CompletedAtCleared returns if the "completed_at" field was cleared in this mutation.
+func (m *StaffLeaveMutation) CompletedAtCleared() bool {
+	_, ok := m.clearedFields[staffleave.FieldCompletedAt]
+	return ok
+}
+
+// ResetCompletedAt resets all changes to the "completed_at" field.
+func (m *StaffLeaveMutation) ResetCompletedAt() {
+	m.completed_at = nil
+	delete(m.clearedFields, staffleave.FieldCompletedAt)
+}
+
+// SetCancelledAt sets the "cancelled_at" field.
+func (m *StaffLeaveMutation) SetCancelledAt(t time.Time) {
+	m.cancelled_at = &t
+}
+
+// CancelledAt returns the value of the "cancelled_at" field in the mutation.
+func (m *StaffLeaveMutation) CancelledAt() (r time.Time, exists bool) {
+	v := m.cancelled_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCancelledAt returns the old "cancelled_at" field's value of the StaffLeave entity.
+// If the StaffLeave object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *StaffLeaveMutation) OldCancelledAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCancelledAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCancelledAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCancelledAt: %w", err)
+	}
+	return oldValue.CancelledAt, nil
+}
+
+// ClearCancelledAt clears the value of the "cancelled_at" field.
+func (m *StaffLeaveMutation) ClearCancelledAt() {
+	m.cancelled_at = nil
+	m.clearedFields[staffleave.FieldCancelledAt] = struct{}{}
+}
+
+// CancelledAtCleared returns if the "cancelled_at" field was cleared in this mutation.
+func (m *StaffLeaveMutation) CancelledAtCleared() bool {
+	_, ok := m.clearedFields[staffleave.FieldCancelledAt]
+	return ok
+}
+
+// ResetCancelledAt resets all changes to the "cancelled_at" field.
+func (m *StaffLeaveMutation) ResetCancelledAt() {
+	m.cancelled_at = nil
+	delete(m.clearedFields, staffleave.FieldCancelledAt)
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *StaffLeaveMutation) SetCreatedBy(i int64) {
+	m.creator = &i
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *StaffLeaveMutation) CreatedBy() (r int64, exists bool) {
+	v := m.creator
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the StaffLeave entity.
+// If the StaffLeave object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *StaffLeaveMutation) OldCreatedBy(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *StaffLeaveMutation) ResetCreatedBy() {
+	m.creator = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *StaffLeaveMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *StaffLeaveMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the StaffLeave entity.
+// If the StaffLeave object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *StaffLeaveMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *StaffLeaveMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// ClearAccount clears the "account" edge to the Account entity.
+func (m *StaffLeaveMutation) ClearAccount() {
+	m.clearedaccount = true
+	m.clearedFields[staffleave.FieldAccountID] = struct{}{}
+}
+
+// AccountCleared reports if the "account" edge to the Account entity was cleared.
+func (m *StaffLeaveMutation) AccountCleared() bool {
+	return m.clearedaccount
+}
+
+// AccountIDs returns the "account" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// AccountID instead. It exists only for internal usage by the builders.
+func (m *StaffLeaveMutation) AccountIDs() (ids []int64) {
+	if id := m.account; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetAccount resets all changes to the "account" edge.
+func (m *StaffLeaveMutation) ResetAccount() {
+	m.account = nil
+	m.clearedaccount = false
+}
+
+// SetCreatorID sets the "creator" edge to the Account entity by id.
+func (m *StaffLeaveMutation) SetCreatorID(id int64) {
+	m.creator = &id
+}
+
+// ClearCreator clears the "creator" edge to the Account entity.
+func (m *StaffLeaveMutation) ClearCreator() {
+	m.clearedcreator = true
+	m.clearedFields[staffleave.FieldCreatedBy] = struct{}{}
+}
+
+// CreatorCleared reports if the "creator" edge to the Account entity was cleared.
+func (m *StaffLeaveMutation) CreatorCleared() bool {
+	return m.clearedcreator
+}
+
+// CreatorID returns the "creator" edge ID in the mutation.
+func (m *StaffLeaveMutation) CreatorID() (id int64, exists bool) {
+	if m.creator != nil {
+		return *m.creator, true
+	}
+	return
+}
+
+// CreatorIDs returns the "creator" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CreatorID instead. It exists only for internal usage by the builders.
+func (m *StaffLeaveMutation) CreatorIDs() (ids []int64) {
+	if id := m.creator; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCreator resets all changes to the "creator" edge.
+func (m *StaffLeaveMutation) ResetCreator() {
+	m.creator = nil
+	m.clearedcreator = false
+}
+
+// Where appends a list predicates to the StaffLeaveMutation builder.
+func (m *StaffLeaveMutation) Where(ps ...predicate.StaffLeave) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the StaffLeaveMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *StaffLeaveMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.StaffLeave, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *StaffLeaveMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *StaffLeaveMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (StaffLeave).
+func (m *StaffLeaveMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *StaffLeaveMutation) Fields() []string {
+	fields := make([]string, 0, 8)
+	if m.account != nil {
+		fields = append(fields, staffleave.FieldAccountID)
+	}
+	if m.last_day != nil {
+		fields = append(fields, staffleave.FieldLastDay)
+	}
+	if m.note != nil {
+		fields = append(fields, staffleave.FieldNote)
+	}
+	if m.suspended_at != nil {
+		fields = append(fields, staffleave.FieldSuspendedAt)
+	}
+	if m.completed_at != nil {
+		fields = append(fields, staffleave.FieldCompletedAt)
+	}
+	if m.cancelled_at != nil {
+		fields = append(fields, staffleave.FieldCancelledAt)
+	}
+	if m.creator != nil {
+		fields = append(fields, staffleave.FieldCreatedBy)
+	}
+	if m.created_at != nil {
+		fields = append(fields, staffleave.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *StaffLeaveMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case staffleave.FieldAccountID:
+		return m.AccountID()
+	case staffleave.FieldLastDay:
+		return m.LastDay()
+	case staffleave.FieldNote:
+		return m.Note()
+	case staffleave.FieldSuspendedAt:
+		return m.SuspendedAt()
+	case staffleave.FieldCompletedAt:
+		return m.CompletedAt()
+	case staffleave.FieldCancelledAt:
+		return m.CancelledAt()
+	case staffleave.FieldCreatedBy:
+		return m.CreatedBy()
+	case staffleave.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *StaffLeaveMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case staffleave.FieldAccountID:
+		return m.OldAccountID(ctx)
+	case staffleave.FieldLastDay:
+		return m.OldLastDay(ctx)
+	case staffleave.FieldNote:
+		return m.OldNote(ctx)
+	case staffleave.FieldSuspendedAt:
+		return m.OldSuspendedAt(ctx)
+	case staffleave.FieldCompletedAt:
+		return m.OldCompletedAt(ctx)
+	case staffleave.FieldCancelledAt:
+		return m.OldCancelledAt(ctx)
+	case staffleave.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case staffleave.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown StaffLeave field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *StaffLeaveMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case staffleave.FieldAccountID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAccountID(v)
+		return nil
+	case staffleave.FieldLastDay:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastDay(v)
+		return nil
+	case staffleave.FieldNote:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNote(v)
+		return nil
+	case staffleave.FieldSuspendedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSuspendedAt(v)
+		return nil
+	case staffleave.FieldCompletedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCompletedAt(v)
+		return nil
+	case staffleave.FieldCancelledAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCancelledAt(v)
+		return nil
+	case staffleave.FieldCreatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case staffleave.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown StaffLeave field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *StaffLeaveMutation) AddedFields() []string {
+	var fields []string
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *StaffLeaveMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *StaffLeaveMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown StaffLeave numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *StaffLeaveMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(staffleave.FieldNote) {
+		fields = append(fields, staffleave.FieldNote)
+	}
+	if m.FieldCleared(staffleave.FieldSuspendedAt) {
+		fields = append(fields, staffleave.FieldSuspendedAt)
+	}
+	if m.FieldCleared(staffleave.FieldCompletedAt) {
+		fields = append(fields, staffleave.FieldCompletedAt)
+	}
+	if m.FieldCleared(staffleave.FieldCancelledAt) {
+		fields = append(fields, staffleave.FieldCancelledAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *StaffLeaveMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *StaffLeaveMutation) ClearField(name string) error {
+	switch name {
+	case staffleave.FieldNote:
+		m.ClearNote()
+		return nil
+	case staffleave.FieldSuspendedAt:
+		m.ClearSuspendedAt()
+		return nil
+	case staffleave.FieldCompletedAt:
+		m.ClearCompletedAt()
+		return nil
+	case staffleave.FieldCancelledAt:
+		m.ClearCancelledAt()
+		return nil
+	}
+	return fmt.Errorf("unknown StaffLeave nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *StaffLeaveMutation) ResetField(name string) error {
+	switch name {
+	case staffleave.FieldAccountID:
+		m.ResetAccountID()
+		return nil
+	case staffleave.FieldLastDay:
+		m.ResetLastDay()
+		return nil
+	case staffleave.FieldNote:
+		m.ResetNote()
+		return nil
+	case staffleave.FieldSuspendedAt:
+		m.ResetSuspendedAt()
+		return nil
+	case staffleave.FieldCompletedAt:
+		m.ResetCompletedAt()
+		return nil
+	case staffleave.FieldCancelledAt:
+		m.ResetCancelledAt()
+		return nil
+	case staffleave.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case staffleave.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown StaffLeave field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *StaffLeaveMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.account != nil {
+		edges = append(edges, staffleave.EdgeAccount)
+	}
+	if m.creator != nil {
+		edges = append(edges, staffleave.EdgeCreator)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *StaffLeaveMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case staffleave.EdgeAccount:
+		if id := m.account; id != nil {
+			return []ent.Value{*id}
+		}
+	case staffleave.EdgeCreator:
+		if id := m.creator; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *StaffLeaveMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *StaffLeaveMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *StaffLeaveMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedaccount {
+		edges = append(edges, staffleave.EdgeAccount)
+	}
+	if m.clearedcreator {
+		edges = append(edges, staffleave.EdgeCreator)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *StaffLeaveMutation) EdgeCleared(name string) bool {
+	switch name {
+	case staffleave.EdgeAccount:
+		return m.clearedaccount
+	case staffleave.EdgeCreator:
+		return m.clearedcreator
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *StaffLeaveMutation) ClearEdge(name string) error {
+	switch name {
+	case staffleave.EdgeAccount:
+		m.ClearAccount()
+		return nil
+	case staffleave.EdgeCreator:
+		m.ClearCreator()
+		return nil
+	}
+	return fmt.Errorf("unknown StaffLeave unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *StaffLeaveMutation) ResetEdge(name string) error {
+	switch name {
+	case staffleave.EdgeAccount:
+		m.ResetAccount()
+		return nil
+	case staffleave.EdgeCreator:
+		m.ResetCreator()
+		return nil
+	}
+	return fmt.Errorf("unknown StaffLeave edge %s", name)
 }
 
 // StageAssessmentMutation represents an operation that mutates the StageAssessment nodes in the graph.

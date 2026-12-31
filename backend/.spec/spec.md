@@ -412,3 +412,9 @@ Giấy của người đại diện: `POST /api/representative-paper-files` và 
 - Đợt mở trong `continuation_days` sau khi đóng vì mất liên lạc hoặc xin dừng ghi `continues_episode_id`.
 - Video bài tập của đợt đã đóng được xóa mỗi giờ. Hệ thống chưa lưu lịch sử hỏi đáp AI nên chưa có gì để xóa.
 - Chưa làm: ký cam kết bằng OTP, chuyển sang tập tại nhà sau khi đóng.
+
+## 21. Cho nhân sự nghỉ
+- Người quản lý tài khoản ghi ngày nghỉ, xem việc chưa chuyển (đợt đang phụ trách, lịch khám, buổi tập, đề nghị, cảnh báo) ở `GET /api/accounts/{account}/open-work`. Danh sách chỉ có mã, không có tên người bệnh.
+- Tạm dừng dịch vụ (`PUT .../leave/suspension`): không đặt thêm lịch, không nhận thêm người bệnh. Giấy phép bác sĩ hết hạn cũng vậy, tự động.
+- Hoàn tất (`PUT .../leave/completion`) chỉ khi không còn việc: gỡ vai trò và kỹ năng KTV, `max_patients` về 0, hủy ca chưa tới. Hồ sơ, nhật ký và phần Cá nhân giữ nguyên.
+- Chưa làm: nhắc báo Sở Y tế trong 3 ngày làm việc.

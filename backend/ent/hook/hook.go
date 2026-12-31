@@ -608,6 +608,18 @@ func (f SlotWaitlistEntryFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SlotWaitlistEntryMutation", m)
 }
 
+// The StaffLeaveFunc type is an adapter to allow the use of ordinary
+// function as StaffLeave mutator.
+type StaffLeaveFunc func(context.Context, *ent.StaffLeaveMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f StaffLeaveFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.StaffLeaveMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.StaffLeaveMutation", m)
+}
+
 // The StageAssessmentFunc type is an adapter to allow the use of ordinary
 // function as StageAssessment mutator.
 type StageAssessmentFunc func(context.Context, *ent.StageAssessmentMutation) (ent.Value, error)

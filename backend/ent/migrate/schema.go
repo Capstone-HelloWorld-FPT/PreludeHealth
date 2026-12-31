@@ -2559,6 +2559,45 @@ var (
 			},
 		},
 	}
+	// StaffLeavesColumns holds the columns for the "staff_leaves" table.
+	StaffLeavesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "last_day", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "note", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "suspended_at", Type: field.TypeTime, Nullable: true},
+		{Name: "completed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "cancelled_at", Type: field.TypeTime, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "account_id", Type: field.TypeInt64},
+		{Name: "created_by", Type: field.TypeInt64},
+	}
+	// StaffLeavesTable holds the schema information for the "staff_leaves" table.
+	StaffLeavesTable = &schema.Table{
+		Name:       "staff_leaves",
+		Columns:    StaffLeavesColumns,
+		PrimaryKey: []*schema.Column{StaffLeavesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "staff_leaves_accounts_account",
+				Columns:    []*schema.Column{StaffLeavesColumns[7]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "staff_leaves_accounts_creator",
+				Columns:    []*schema.Column{StaffLeavesColumns[8]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "staffleave_account_id",
+				Unique:  false,
+				Columns: []*schema.Column{StaffLeavesColumns[7]},
+			},
+		},
+	}
 	// StageAssessmentsColumns holds the columns for the "stage_assessments" table.
 	StageAssessmentsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -3285,6 +3324,7 @@ var (
 		RoleParentsTable,
 		ShiftsTable,
 		SlotWaitlistEntriesTable,
+		StaffLeavesTable,
 		StageAssessmentsTable,
 		StudioAuthorizationsTable,
 		TechniquesTable,
@@ -3498,6 +3538,8 @@ func init() {
 	}
 	SlotWaitlistEntriesTable.ForeignKeys[0].RefTable = PatientsTable
 	SlotWaitlistEntriesTable.ForeignKeys[1].RefTable = AccountsTable
+	StaffLeavesTable.ForeignKeys[0].RefTable = AccountsTable
+	StaffLeavesTable.ForeignKeys[1].RefTable = AccountsTable
 	StageAssessmentsTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
 	StageAssessmentsTable.ForeignKeys[1].RefTable = ClinicalRecordsTable
 	StageAssessmentsTable.ForeignKeys[2].RefTable = TherapyOrdersTable

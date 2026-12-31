@@ -2,6 +2,7 @@ package care
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -214,6 +215,14 @@ func RequireRoom(ctx context.Context, db *ent.Client, doctorID int64) error {
 	}
 	if err != nil {
 		return err
+	}
+	// Today in the clinic; a licence is good through its last day.
+	isOut, err := OutOfService(ctx, db, doctorID, time.Now())
+	if err != nil {
+		return err
+	}
+	if isOut {
+		return rest.Refuse("doctor_full", "Bác sĩ này đang tạm ngừng nhận người bệnh.")
 	}
 	open, err := db.Assignment.Query().Where(assignment.DoctorIDEQ(doctorID), assignment.EndedAtIsNil()).Count(ctx)
 	if err == nil && open >= limits.MaxPatients {

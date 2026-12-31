@@ -61,6 +61,7 @@ import (
 	"preludehealth/backend/ent/roleparent"
 	"preludehealth/backend/ent/shift"
 	"preludehealth/backend/ent/slotwaitlistentry"
+	"preludehealth/backend/ent/staffleave"
 	"preludehealth/backend/ent/stageassessment"
 	"preludehealth/backend/ent/studioauthorization"
 	"preludehealth/backend/ent/technique"
@@ -189,6 +190,8 @@ type Client struct {
 	Shift *ShiftClient
 	// SlotWaitlistEntry is the client for interacting with the SlotWaitlistEntry builders.
 	SlotWaitlistEntry *SlotWaitlistEntryClient
+	// StaffLeave is the client for interacting with the StaffLeave builders.
+	StaffLeave *StaffLeaveClient
 	// StageAssessment is the client for interacting with the StageAssessment builders.
 	StageAssessment *StageAssessmentClient
 	// StudioAuthorization is the client for interacting with the StudioAuthorization builders.
@@ -276,6 +279,7 @@ func (c *Client) init() {
 	c.RoleParent = NewRoleParentClient(c.config)
 	c.Shift = NewShiftClient(c.config)
 	c.SlotWaitlistEntry = NewSlotWaitlistEntryClient(c.config)
+	c.StaffLeave = NewStaffLeaveClient(c.config)
 	c.StageAssessment = NewStageAssessmentClient(c.config)
 	c.StudioAuthorization = NewStudioAuthorizationClient(c.config)
 	c.Technique = NewTechniqueClient(c.config)
@@ -431,6 +435,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		RoleParent:             NewRoleParentClient(cfg),
 		Shift:                  NewShiftClient(cfg),
 		SlotWaitlistEntry:      NewSlotWaitlistEntryClient(cfg),
+		StaffLeave:             NewStaffLeaveClient(cfg),
 		StageAssessment:        NewStageAssessmentClient(cfg),
 		StudioAuthorization:    NewStudioAuthorizationClient(cfg),
 		Technique:              NewTechniqueClient(cfg),
@@ -513,6 +518,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		RoleParent:             NewRoleParentClient(cfg),
 		Shift:                  NewShiftClient(cfg),
 		SlotWaitlistEntry:      NewSlotWaitlistEntryClient(cfg),
+		StaffLeave:             NewStaffLeaveClient(cfg),
 		StageAssessment:        NewStageAssessmentClient(cfg),
 		StudioAuthorization:    NewStudioAuthorizationClient(cfg),
 		Technique:              NewTechniqueClient(cfg),
@@ -566,7 +572,7 @@ func (c *Client) Use(hooks ...Hook) {
 		c.HeadDelegation, c.IncidentReport, c.Notification, c.Patient,
 		c.PendingLogEntry, c.PermissionNode, c.Proposal, c.RefreshToken,
 		c.Representative, c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role,
-		c.RoleParent, c.Shift, c.SlotWaitlistEntry, c.StageAssessment,
+		c.RoleParent, c.Shift, c.SlotWaitlistEntry, c.StaffLeave, c.StageAssessment,
 		c.StudioAuthorization, c.Technique, c.TherapistSkill, c.TherapyOrder,
 		c.TherapySession, c.TherapySessionRevision, c.TreatmentConsent,
 		c.TreatmentEpisode, c.TreatmentGoals, c.Upload, c.VerificationCode, c.Visit,
@@ -590,7 +596,7 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.HeadDelegation, c.IncidentReport, c.Notification, c.Patient,
 		c.PendingLogEntry, c.PermissionNode, c.Proposal, c.RefreshToken,
 		c.Representative, c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role,
-		c.RoleParent, c.Shift, c.SlotWaitlistEntry, c.StageAssessment,
+		c.RoleParent, c.Shift, c.SlotWaitlistEntry, c.StaffLeave, c.StageAssessment,
 		c.StudioAuthorization, c.Technique, c.TherapistSkill, c.TherapyOrder,
 		c.TherapySession, c.TherapySessionRevision, c.TreatmentConsent,
 		c.TreatmentEpisode, c.TreatmentGoals, c.Upload, c.VerificationCode, c.Visit,
@@ -702,6 +708,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Shift.mutate(ctx, m)
 	case *SlotWaitlistEntryMutation:
 		return c.SlotWaitlistEntry.mutate(ctx, m)
+	case *StaffLeaveMutation:
+		return c.StaffLeave.mutate(ctx, m)
 	case *StageAssessmentMutation:
 		return c.StageAssessment.mutate(ctx, m)
 	case *StudioAuthorizationMutation:
@@ -9943,6 +9951,171 @@ func (c *SlotWaitlistEntryClient) mutate(ctx context.Context, m *SlotWaitlistEnt
 	}
 }
 
+// StaffLeaveClient is a client for the StaffLeave schema.
+type StaffLeaveClient struct {
+	config
+}
+
+// NewStaffLeaveClient returns a client for the StaffLeave from the given config.
+func NewStaffLeaveClient(c config) *StaffLeaveClient {
+	return &StaffLeaveClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `staffleave.Hooks(f(g(h())))`.
+func (c *StaffLeaveClient) Use(hooks ...Hook) {
+	c.hooks.StaffLeave = append(c.hooks.StaffLeave, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `staffleave.Intercept(f(g(h())))`.
+func (c *StaffLeaveClient) Intercept(interceptors ...Interceptor) {
+	c.inters.StaffLeave = append(c.inters.StaffLeave, interceptors...)
+}
+
+// Create returns a builder for creating a StaffLeave entity.
+func (c *StaffLeaveClient) Create() *StaffLeaveCreate {
+	mutation := newStaffLeaveMutation(c.config, OpCreate)
+	return &StaffLeaveCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of StaffLeave entities.
+func (c *StaffLeaveClient) CreateBulk(builders ...*StaffLeaveCreate) *StaffLeaveCreateBulk {
+	return &StaffLeaveCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *StaffLeaveClient) MapCreateBulk(slice any, setFunc func(*StaffLeaveCreate, int)) *StaffLeaveCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &StaffLeaveCreateBulk{err: fmt.Errorf("calling to StaffLeaveClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*StaffLeaveCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &StaffLeaveCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for StaffLeave.
+func (c *StaffLeaveClient) Update() *StaffLeaveUpdate {
+	mutation := newStaffLeaveMutation(c.config, OpUpdate)
+	return &StaffLeaveUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *StaffLeaveClient) UpdateOne(_m *StaffLeave) *StaffLeaveUpdateOne {
+	mutation := newStaffLeaveMutation(c.config, OpUpdateOne, withStaffLeave(_m))
+	return &StaffLeaveUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *StaffLeaveClient) UpdateOneID(id uuid.UUID) *StaffLeaveUpdateOne {
+	mutation := newStaffLeaveMutation(c.config, OpUpdateOne, withStaffLeaveID(id))
+	return &StaffLeaveUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for StaffLeave.
+func (c *StaffLeaveClient) Delete() *StaffLeaveDelete {
+	mutation := newStaffLeaveMutation(c.config, OpDelete)
+	return &StaffLeaveDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *StaffLeaveClient) DeleteOne(_m *StaffLeave) *StaffLeaveDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *StaffLeaveClient) DeleteOneID(id uuid.UUID) *StaffLeaveDeleteOne {
+	builder := c.Delete().Where(staffleave.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &StaffLeaveDeleteOne{builder}
+}
+
+// Query returns a query builder for StaffLeave.
+func (c *StaffLeaveClient) Query() *StaffLeaveQuery {
+	return &StaffLeaveQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeStaffLeave},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a StaffLeave entity by its id.
+func (c *StaffLeaveClient) Get(ctx context.Context, id uuid.UUID) (*StaffLeave, error) {
+	return c.Query().Where(staffleave.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *StaffLeaveClient) GetX(ctx context.Context, id uuid.UUID) *StaffLeave {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryAccount queries the account edge of a StaffLeave.
+func (c *StaffLeaveClient) QueryAccount(_m *StaffLeave) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(staffleave.Table, staffleave.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, staffleave.AccountTable, staffleave.AccountColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCreator queries the creator edge of a StaffLeave.
+func (c *StaffLeaveClient) QueryCreator(_m *StaffLeave) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(staffleave.Table, staffleave.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, staffleave.CreatorTable, staffleave.CreatorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *StaffLeaveClient) Hooks() []Hook {
+	return c.hooks.StaffLeave
+}
+
+// Interceptors returns the client interceptors.
+func (c *StaffLeaveClient) Interceptors() []Interceptor {
+	return c.inters.StaffLeave
+}
+
+func (c *StaffLeaveClient) mutate(ctx context.Context, m *StaffLeaveMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&StaffLeaveCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&StaffLeaveUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&StaffLeaveUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&StaffLeaveDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown StaffLeave mutation op: %q", m.Op())
+	}
+}
+
 // StageAssessmentClient is a client for the StageAssessment schema.
 type StageAssessmentClient struct {
 	config
@@ -12468,10 +12641,10 @@ type (
 		GuidelinePageClaim, GuidelineRelation, GuidelineRevision, HeadDelegation,
 		IncidentReport, Notification, Patient, PendingLogEntry, PermissionNode,
 		Proposal, RefreshToken, Representative, RoadmapCitation, RoadmapItem,
-		RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry, StageAssessment,
-		StudioAuthorization, Technique, TherapistSkill, TherapyOrder, TherapySession,
-		TherapySessionRevision, TreatmentConsent, TreatmentEpisode, TreatmentGoals,
-		Upload, VerificationCode, Visit []ent.Hook
+		RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry, StaffLeave,
+		StageAssessment, StudioAuthorization, Technique, TherapistSkill, TherapyOrder,
+		TherapySession, TherapySessionRevision, TreatmentConsent, TreatmentEpisode,
+		TreatmentGoals, Upload, VerificationCode, Visit []ent.Hook
 	}
 	inters struct {
 		AbsenceReview, AccessLog, Account, AccountRole, Alert, Assignment, CallTask,
@@ -12483,10 +12656,10 @@ type (
 		GuidelinePageClaim, GuidelineRelation, GuidelineRevision, HeadDelegation,
 		IncidentReport, Notification, Patient, PendingLogEntry, PermissionNode,
 		Proposal, RefreshToken, Representative, RoadmapCitation, RoadmapItem,
-		RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry, StageAssessment,
-		StudioAuthorization, Technique, TherapistSkill, TherapyOrder, TherapySession,
-		TherapySessionRevision, TreatmentConsent, TreatmentEpisode, TreatmentGoals,
-		Upload, VerificationCode, Visit []ent.Interceptor
+		RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry, StaffLeave,
+		StageAssessment, StudioAuthorization, Technique, TherapistSkill, TherapyOrder,
+		TherapySession, TherapySessionRevision, TreatmentConsent, TreatmentEpisode,
+		TreatmentGoals, Upload, VerificationCode, Visit []ent.Interceptor
 	}
 )
 

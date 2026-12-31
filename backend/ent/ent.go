@@ -56,6 +56,7 @@ import (
 	"preludehealth/backend/ent/roleparent"
 	"preludehealth/backend/ent/shift"
 	"preludehealth/backend/ent/slotwaitlistentry"
+	"preludehealth/backend/ent/staffleave"
 	"preludehealth/backend/ent/stageassessment"
 	"preludehealth/backend/ent/studioauthorization"
 	"preludehealth/backend/ent/technique"
@@ -185,6 +186,7 @@ func checkColumn(t, c string) error {
 			roleparent.Table:             roleparent.ValidColumn,
 			shift.Table:                  shift.ValidColumn,
 			slotwaitlistentry.Table:      slotwaitlistentry.ValidColumn,
+			staffleave.Table:             staffleave.ValidColumn,
 			stageassessment.Table:        stageassessment.ValidColumn,
 			studioauthorization.Table:    studioauthorization.ValidColumn,
 			technique.Table:              technique.ValidColumn,
