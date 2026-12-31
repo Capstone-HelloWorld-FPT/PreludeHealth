@@ -10,6 +10,7 @@ import (
 func TestAPractisingRegistrationKeepsItsVersions(t *testing.T) {
 	a := newApp(t)
 	admin, doctor := a.person(rbac.AccountsRolesManage), a.doctor()
+	a.db.PracticeRegistration.Delete().ExecX(ctx)
 	path := "/api/accounts/" + itoa(doctor.id) + "/practice-registration"
 	hours := func(from, to string) []M {
 		return []M{
@@ -50,6 +51,7 @@ func TestAPractisingRegistrationKeepsItsVersions(t *testing.T) {
 func TestOnlyDoctorsAndTherapistsHaveAPractisingRegistration(t *testing.T) {
 	a := newApp(t)
 	admin, patient, therapist := a.person(rbac.AccountsRolesManage), a.person(), a.therapist(therapistskill.SkillSpeech)
+	a.db.PracticeRegistration.Delete().ExecX(ctx)
 	path := func(who person) string { return "/api/accounts/" + itoa(who.id) + "/practice-registration" }
 	body := M{
 		"employment": "permanent", "license_no": "1", "scope": "Ngôn ngữ trị liệu", "practising_since": nil, "license_expires_on": nil,

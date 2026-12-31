@@ -45,6 +45,9 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, "Accounts", "practice-registrations-list", http.MethodGet, "/accounts/{account}/practice-registration", "List the versions of somebody's practising registration", 200, f.listPracticeRegistrations)
 	rest.Add(grp, "Accounts", "practice-registrations-set", http.MethodPut, "/accounts/{account}/practice-registration", "Register what somebody practises, as a new version", 200, f.registerPractice)
 	rest.Add(grp, "Accounts", "practice-registrations-complete", http.MethodPut, "/accounts/{account}/practice-registration/completion", "Record that the health authority completed the newest version", 200, f.completePractice)
+	rest.Add(grp, "Accounts", "practice-registrations-export", http.MethodGet, "/practice-registrations/export", "Download who practises here, as a CSV file", 200, f.exportPractice)
+	rest.Add(grp, "Accounts", "practice-reports-list", http.MethodGet, "/practice-reports", "List what the health authority still has to be told", 200, f.listPracticeReports)
+	rest.Add(grp, "Accounts", "practice-reports-send", http.MethodPut, "/practice-reports/{id}", "Record that the health authority was told", 204, f.sendPracticeReport)
 
 	rest.Add(grp, changes, "doctor-changes-list", http.MethodGet, "/assignment-requests", "List requests to change a main doctor", 200, f.listChanges)
 	rest.Add(grp, changes, "doctor-changes-request", http.MethodPost, "/episodes/{id}/doctor-change-requests", "Ask for another main doctor", 201, f.requestChange)

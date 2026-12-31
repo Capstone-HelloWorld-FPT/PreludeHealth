@@ -40,6 +40,9 @@ func (f *Feature) cover(ctx context.Context, acc *ent.Account, in *CoverInput) (
 		if !mayTreat || doctorID == v.DoctorID {
 			return rest.Invalid("doctor_id", "Bác sĩ này không thể khám thay cho lịch khám này.")
 		}
+		if err := care.RequireRegistration(ctx, db, doctorID, care.DateOf(*v.StartsAt)); err != nil {
+			return err
+		}
 		isWorking, err := f.Shifts.IsWorking(ctx, db, doctorID, *v.StartsAt)
 		if err != nil {
 			return err

@@ -16,7 +16,9 @@ import (
 	"preludehealth/backend/ent/migrate/migrations"
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/permissionnode"
+	"preludehealth/backend/ent/practiceregistration"
 	"preludehealth/backend/ent/role"
+	"preludehealth/backend/ent/schema"
 	"preludehealth/backend/internal/platform/authn"
 	"preludehealth/backend/internal/platform/config"
 	"preludehealth/backend/internal/platform/db"
@@ -145,6 +147,22 @@ var staff = []struct {
 	{"bacsi3@example.test", "Vân", "Đặng", secondApproverRole, 25, ""},
 }
 
+// registerPractice makes a completed registration, without which nobody gets shifts or patients.
+func (s *seeder) registerPractice(id int64) error {
+	isRegistered, err := s.db.PracticeRegistration.Query().Where(practiceregistration.AccountIDEQ(id)).Exist(s.ctx)
+	if err != nil || isRegistered {
+		return err
+	}
+	var hours []schema.PracticeHours
+	for weekday := 1; weekday <= 7; weekday++ {
+		hours = append(hours, schema.PracticeHours{Place: "clinic", Weekday: weekday, StartsAt: "07:00", EndsAt: "19:00"})
+	}
+	since := time.Date(2015, 1, 1, 0, 0, 0, 0, time.UTC)
+	return s.db.PracticeRegistration.Create().SetAccountID(id).SetVersionNo(1).
+		SetEmployment(practiceregistration.EmploymentPermanent).SetLicenseNo(fmt.Sprintf("DEMO-%d", id)).
+		SetScope("Phục hồi chức năng").SetPractisingSince(since).SetHours(hours).SetCompletedOn(since).SetCreatedBy(id).Exec(s.ctx)
+}
+
 func (s *seeder) people() error {
 	s.accounts = map[string]int64{}
 	if err := db.SeedDefaultRole(s.ctx, s.db); err != nil {
@@ -158,6 +176,11 @@ func (s *seeder) people() error {
 		id, isNew, err := s.account(who.email, who.first, who.last)
 		if err != nil {
 			return err
+		}
+		if who.maxPatients > 0 || who.skill != "" {
+			if err := s.registerPractice(id); err != nil {
+				return err
+			}
 		}
 		if !isNew {
 			continue

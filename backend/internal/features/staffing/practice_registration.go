@@ -11,6 +11,7 @@ import (
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/doctor"
 	"preludehealth/backend/ent/practiceregistration"
+	"preludehealth/backend/ent/practicereport"
 	"preludehealth/backend/ent/schema"
 	"preludehealth/backend/internal/platform/audit"
 	"preludehealth/backend/internal/platform/care"
@@ -197,6 +198,9 @@ func (f *Feature) registerPractice(
 		if err := setLicence(db.Doctor.Update().Where(doctor.AccountIDEQ(in.Account)), since, expires).Exec(ctx); err != nil {
 			return err
 		}
+		if err := f.owePracticeReport(ctx, db, in.Account, newest, wanted); err != nil {
+			return err
+		}
 		return audit.By(acc.ID, "account.practice_registered").On("account", in.Account).
 			With(map[string]any{"version_no": version}).Record(ctx, db)
 	})
@@ -231,6 +235,11 @@ func (f *Feature) completePractice(
 			return nil
 		}
 		if err := newest.Update().SetCompletedOn(completed).Exec(ctx); err != nil {
+			return err
+		}
+		// The authority can't complete what it was never told.
+		if err := db.PracticeReport.Update().Where(practicereport.AccountIDEQ(in.Account), practicereport.ReportedOnIsNil(),
+			practicereport.KindNEQ(practicereport.KindLeft)).SetReportedOn(completed).Exec(ctx); err != nil {
 			return err
 		}
 		return audit.By(acc.ID, "account.practice_completed").On("account", in.Account).

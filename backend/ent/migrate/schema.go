@@ -1814,6 +1814,37 @@ var (
 			},
 		},
 	}
+	// PracticeReportsColumns holds the columns for the "practice_reports" table.
+	PracticeReportsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"joined", "changed", "left"}},
+		{Name: "due_on", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "reported_on", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "reminders_sent", Type: field.TypeInt, Default: 0},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "account_id", Type: field.TypeInt64},
+	}
+	// PracticeReportsTable holds the schema information for the "practice_reports" table.
+	PracticeReportsTable = &schema.Table{
+		Name:       "practice_reports",
+		Columns:    PracticeReportsColumns,
+		PrimaryKey: []*schema.Column{PracticeReportsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "practice_reports_accounts_account",
+				Columns:    []*schema.Column{PracticeReportsColumns[6]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "practicereport_account_id",
+				Unique:  false,
+				Columns: []*schema.Column{PracticeReportsColumns[6]},
+			},
+		},
+	}
 	// ProposalsColumns holds the columns for the "proposals" table.
 	ProposalsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -3013,6 +3044,7 @@ var (
 		PendingLogEntriesTable,
 		PermissionNodesTable,
 		PracticeRegistrationsTable,
+		PracticeReportsTable,
 		ProposalsTable,
 		RefreshTokensTable,
 		RepresentativesTable,
@@ -3186,6 +3218,7 @@ func init() {
 	PracticeRegistrationsTable.Annotation.Checks = map[string]string{
 		"practice_registrations_dates_rule": "license_expires_on >= practising_since",
 	}
+	PracticeReportsTable.ForeignKeys[0].RefTable = AccountsTable
 	ProposalsTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
 	ProposalsTable.ForeignKeys[1].RefTable = AccountsTable
 	ProposalsTable.ForeignKeys[2].RefTable = AccountsTable

@@ -50,7 +50,7 @@ export function PracticeSection({ userId }: { userId: number }) {
   return (
     <SheetSection
       title="Đăng ký hành nghề"
-      description="Mỗi lần đổi giấy phép, phạm vi hoặc giờ làm là một phiên bản mới, và cần được hoàn tất lại."
+      description="Chưa có bản nào hoàn tất, hoặc giấy phép đã hết hạn, thì không xếp được ca mới và không được phân công. Mỗi thay đổi là một phiên bản mới; trong lúc chờ hoàn tất, bản hoàn tất trước đó vẫn dùng được."
     >
       {query.isError ? (
         <QueryError
@@ -156,9 +156,16 @@ function CompletionForm({
 }) {
   const id = useId()
   const [day, setDay] = useState(clinicToday())
+  const queryClient = useQueryClient()
   const complete = useManagementMutation({
-    mutationFn: () =>
-      completePractice(userId, { version_no: version, completed_on: day }),
+    mutationFn: async () => {
+      await completePractice(userId, {
+        version_no: version,
+        completed_on: day,
+      })
+      // Who can have shifts and patients.
+      void queryClient.invalidateQueries({ queryKey: homeKeys.all })
+    },
     success: "Đã ghi hoàn tất đăng ký",
   })
   return (

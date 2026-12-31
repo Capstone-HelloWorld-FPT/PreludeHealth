@@ -16,6 +16,8 @@ export type Shift = {
 export type Staff = Person & {
   is_doctor: boolean
   skills: Array<"physical" | "occupational" | "speech">
+  /** Without a completed practising registration nobody gets a new shift. */
+  is_registered: boolean
 }
 
 export const shiftsQuery = (from: string, to: string) =>

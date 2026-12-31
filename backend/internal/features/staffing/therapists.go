@@ -95,7 +95,8 @@ func (f *Feature) availabilityFor(
 
 // candidatesFor returns the therapists with the skill who are available for the order.
 func (f *Feature) candidatesFor(ctx context.Context, db *ent.Client, order *ent.TherapyOrder, patient *ent.Patient) ([]CandidateDTO, error) {
-	skilled, err := db.TherapistSkill.Query().Where(skilledFor(order, patient)).
+	skilled, err := db.TherapistSkill.Query().
+		Where(skilledFor(order, patient), therapistskill.HasTherapistWith(care.RegisteredOn(f.Today()))).
 		Order(ent.Asc(therapistskill.FieldTherapistID)).WithTherapist().All(ctx)
 	if err != nil {
 		return nil, err
@@ -133,6 +134,9 @@ func (f *Feature) requireCandidate(ctx context.Context, db *ent.Client, order *e
 	}
 	if !isSkilled {
 		return rest.Invalid("therapist_id", "Kỹ thuật viên này không thể nhận chỉ định này.")
+	}
+	if err := care.RequireRegistration(ctx, db, therapistID, f.Today()); err != nil {
+		return err
 	}
 	isAvailable, _, _, err := f.availabilityFor(ctx, db, order, therapistID, 1)
 	if err == nil && !isAvailable {

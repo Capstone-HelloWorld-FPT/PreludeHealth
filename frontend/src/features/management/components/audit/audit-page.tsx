@@ -29,6 +29,8 @@ const ACTION_LABELS: Partial<Record<string, string>> = {
   "account.work_unlocked": "Mở khóa phần làm việc",
   "account.practice_registered": "Lưu đăng ký hành nghề",
   "account.practice_completed": "Ghi hoàn tất đăng ký hành nghề",
+  "practice_report.sent": "Ghi đã báo Sở Y tế",
+  "practice_registrations.exported": "Tải danh sách hành nghề",
   "account.email_verified": "Xác minh email",
   "account.permission_set": "Cập nhật quyền người dùng",
   "account.permission_removed": "Xóa quyền người dùng",

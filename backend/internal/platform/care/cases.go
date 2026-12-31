@@ -189,7 +189,7 @@ func ConfirmedStage(ctx context.Context, db *ent.Client, episodeID uuid.UUID) (s
 }
 
 // RequireRoom: the clinic sets how many episodes each doctor takes. Without a number the doctor gets nobody.
-func RequireRoom(ctx context.Context, db *ent.Client, doctorID int64) error {
+func (c *Clinic) RequireRoom(ctx context.Context, db *ent.Client, doctorID int64) error {
 	// Two requests for the last place wait for each other here.
 	limits, err := db.Doctor.Query().
 		Where(doctor.AccountIDEQ(doctorID), doctor.HasAccountWith(WorksHere())).ForUpdate().Only(ctx)
@@ -197,6 +197,9 @@ func RequireRoom(ctx context.Context, db *ent.Client, doctorID int64) error {
 		return rest.Invalid("doctor_id", "Hãy chọn bác sĩ của phòng khám.")
 	}
 	if err != nil {
+		return err
+	}
+	if err := RequireRegistration(ctx, db, doctorID, c.Today()); err != nil {
 		return err
 	}
 	open, err := db.Assignment.Query().Where(assignment.DoctorIDEQ(doctorID), assignment.EndedAtIsNil()).Count(ctx)

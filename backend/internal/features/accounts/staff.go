@@ -15,6 +15,7 @@ import (
 	"preludehealth/backend/internal/features/auth"
 	"preludehealth/backend/internal/platform/audit"
 	"preludehealth/backend/internal/platform/authn"
+	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/db"
 	"preludehealth/backend/internal/platform/mailer"
 	"preludehealth/backend/internal/platform/rbac"
@@ -191,13 +192,30 @@ func (f *Feature) lockWork(ctx context.Context, acc *ent.Account, in *PathInput)
 	if f.Checker.IsSuperAdmin(target) {
 		return nil, rest.Refuse("super_admin", "Quản trị viên cấp cao được đặt trên máy chủ nên không khóa được ở đây.")
 	}
-	return nil, db.WithTx(ctx, f.DB, func(tx *ent.Tx) error {
+	return nil, f.changePractising(ctx, in.AccountID, func(tx *ent.Client) error {
 		locked, err := tx.Account.Update().Where(account.IDEQ(in.AccountID), account.WorkLockedAtIsNil()).
 			SetWorkLockedAt(time.Now()).Save(ctx)
 		if err != nil || locked == 0 {
 			return err
 		}
-		return audit.By(acc.ID, "account.work_locked").On("account", in.AccountID).Record(ctx, tx.Client())
+		return audit.By(acc.ID, "account.work_locked").On("account", in.AccountID).Record(ctx, tx)
+	})
+}
+
+// changePractising also notes what the health authority has to be told, when the account is a doctor or therapist.
+func (f *Feature) changePractising(ctx context.Context, accountID int64, change func(db *ent.Client) error) error {
+	return f.Clinic.InTx(ctx, func(db *ent.Client) error {
+		if _, err := db.Account.Query().Where(account.IDEQ(accountID)).ForUpdate().Only(ctx); err != nil {
+			return err
+		}
+		practised, err := care.Practises(ctx, db, accountID)
+		if err != nil {
+			return err
+		}
+		if err := change(db); err != nil {
+			return err
+		}
+		return f.Clinic.PractisingChanged(ctx, db, accountID, practised)
 	})
 }
 
@@ -208,12 +226,12 @@ func (f *Feature) unlockWork(ctx context.Context, acc *ent.Account, in *PathInpu
 	if _, err := f.DB.Account.Get(ctx, in.AccountID); err != nil {
 		return nil, err
 	}
-	return nil, db.WithTx(ctx, f.DB, func(tx *ent.Tx) error {
+	return nil, f.changePractising(ctx, in.AccountID, func(tx *ent.Client) error {
 		unlocked, err := tx.Account.Update().Where(account.IDEQ(in.AccountID), account.WorkLockedAtNotNil()).
 			ClearWorkLockedAt().Save(ctx)
 		if err != nil || unlocked == 0 {
 			return err
 		}
-		return audit.By(acc.ID, "account.work_unlocked").On("account", in.AccountID).Record(ctx, tx.Client())
+		return audit.By(acc.ID, "account.work_unlocked").On("account", in.AccountID).Record(ctx, tx)
 	})
 }

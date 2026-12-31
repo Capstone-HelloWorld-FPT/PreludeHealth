@@ -114,6 +114,9 @@ type PermissionNode func(*sql.Selector)
 // PracticeRegistration is the predicate function for practiceregistration builders.
 type PracticeRegistration func(*sql.Selector)
 
+// PracticeReport is the predicate function for practicereport builders.
+type PracticeReport func(*sql.Selector)
+
 // Proposal is the predicate function for proposal builders.
 type Proposal func(*sql.Selector)
 

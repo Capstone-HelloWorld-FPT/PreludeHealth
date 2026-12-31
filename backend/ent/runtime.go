@@ -39,6 +39,7 @@ import (
 	"preludehealth/backend/ent/pendinglogentry"
 	"preludehealth/backend/ent/permissionnode"
 	"preludehealth/backend/ent/practiceregistration"
+	"preludehealth/backend/ent/practicereport"
 	"preludehealth/backend/ent/proposal"
 	"preludehealth/backend/ent/refreshtoken"
 	"preludehealth/backend/ent/representative"
@@ -1006,6 +1007,22 @@ func init() {
 	practiceregistrationDescID := practiceregistrationFields[0].Descriptor()
 	// practiceregistration.DefaultID holds the default value on creation for the id field.
 	practiceregistration.DefaultID = practiceregistrationDescID.Default.(func() uuid.UUID)
+	practicereportFields := schema.PracticeReport{}.Fields()
+	_ = practicereportFields
+	// practicereportDescRemindersSent is the schema descriptor for reminders_sent field.
+	practicereportDescRemindersSent := practicereportFields[5].Descriptor()
+	// practicereport.DefaultRemindersSent holds the default value on creation for the reminders_sent field.
+	practicereport.DefaultRemindersSent = practicereportDescRemindersSent.Default.(int)
+	// practicereport.RemindersSentValidator is a validator for the "reminders_sent" field. It is called by the builders before save.
+	practicereport.RemindersSentValidator = practicereportDescRemindersSent.Validators[0].(func(int) error)
+	// practicereportDescCreatedAt is the schema descriptor for created_at field.
+	practicereportDescCreatedAt := practicereportFields[6].Descriptor()
+	// practicereport.DefaultCreatedAt holds the default value on creation for the created_at field.
+	practicereport.DefaultCreatedAt = practicereportDescCreatedAt.Default.(func() time.Time)
+	// practicereportDescID is the schema descriptor for id field.
+	practicereportDescID := practicereportFields[0].Descriptor()
+	// practicereport.DefaultID holds the default value on creation for the id field.
+	practicereport.DefaultID = practicereportDescID.Default.(func() uuid.UUID)
 	proposalFields := schema.Proposal{}.Fields()
 	_ = proposalFields
 	// proposalDescRemindersSent is the schema descriptor for reminders_sent field.

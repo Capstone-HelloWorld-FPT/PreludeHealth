@@ -15,8 +15,10 @@ import (
 	"preludehealth/backend/ent/clinicsetting"
 	"preludehealth/backend/ent/notification"
 	"preludehealth/backend/ent/permissionnode"
+	"preludehealth/backend/ent/practiceregistration"
 	"preludehealth/backend/ent/roadmapitem"
 	"preludehealth/backend/ent/roadmapversion"
+	"preludehealth/backend/ent/schema"
 	"preludehealth/backend/ent/stageassessment"
 	"preludehealth/backend/ent/therapistskill"
 	"preludehealth/backend/internal/platform/care"
@@ -65,6 +67,7 @@ func (a *app) doctor(extra ...rbac.Permission) person {
 	a.Helper()
 	who := a.person(append(extra, doctorMay...)...)
 	a.db.Doctor.Create().SetAccountID(who.id).SetMaxPatients(10).ExecX(ctx)
+	a.registerPractice(who)
 	return who
 }
 
@@ -72,7 +75,14 @@ func (a *app) therapist(skill therapistskill.Skill) person {
 	a.Helper()
 	who := a.person(therapistMay...)
 	a.db.TherapistSkill.Create().SetTherapistID(who.id).SetSkill(skill).ExecX(ctx)
+	a.registerPractice(who)
 	return who
+}
+
+func (a *app) registerPractice(who person) {
+	a.db.PracticeRegistration.Create().SetAccountID(who.id).SetVersionNo(1).SetEmployment(practiceregistration.EmploymentPermanent).
+		SetLicenseNo("1").SetScope("Phục hồi chức năng").SetHours([]schema.PracticeHours{}).
+		SetCompletedOn(a.clinic.Today()).SetCreatedBy(who.id).ExecX(ctx)
 }
 
 func (a *app) get(who person, path string) response {

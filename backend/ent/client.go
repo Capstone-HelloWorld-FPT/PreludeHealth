@@ -47,6 +47,7 @@ import (
 	"preludehealth/backend/ent/pendinglogentry"
 	"preludehealth/backend/ent/permissionnode"
 	"preludehealth/backend/ent/practiceregistration"
+	"preludehealth/backend/ent/practicereport"
 	"preludehealth/backend/ent/proposal"
 	"preludehealth/backend/ent/refreshtoken"
 	"preludehealth/backend/ent/representative"
@@ -156,6 +157,8 @@ type Client struct {
 	PermissionNode *PermissionNodeClient
 	// PracticeRegistration is the client for interacting with the PracticeRegistration builders.
 	PracticeRegistration *PracticeRegistrationClient
+	// PracticeReport is the client for interacting with the PracticeReport builders.
+	PracticeReport *PracticeReportClient
 	// Proposal is the client for interacting with the Proposal builders.
 	Proposal *ProposalClient
 	// RefreshToken is the client for interacting with the RefreshToken builders.
@@ -247,6 +250,7 @@ func (c *Client) init() {
 	c.PendingLogEntry = NewPendingLogEntryClient(c.config)
 	c.PermissionNode = NewPermissionNodeClient(c.config)
 	c.PracticeRegistration = NewPracticeRegistrationClient(c.config)
+	c.PracticeReport = NewPracticeReportClient(c.config)
 	c.Proposal = NewProposalClient(c.config)
 	c.RefreshToken = NewRefreshTokenClient(c.config)
 	c.Representative = NewRepresentativeClient(c.config)
@@ -397,6 +401,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		PendingLogEntry:      NewPendingLogEntryClient(cfg),
 		PermissionNode:       NewPermissionNodeClient(cfg),
 		PracticeRegistration: NewPracticeRegistrationClient(cfg),
+		PracticeReport:       NewPracticeReportClient(cfg),
 		Proposal:             NewProposalClient(cfg),
 		RefreshToken:         NewRefreshTokenClient(cfg),
 		Representative:       NewRepresentativeClient(cfg),
@@ -474,6 +479,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		PendingLogEntry:      NewPendingLogEntryClient(cfg),
 		PermissionNode:       NewPermissionNodeClient(cfg),
 		PracticeRegistration: NewPracticeRegistrationClient(cfg),
+		PracticeReport:       NewPracticeReportClient(cfg),
 		Proposal:             NewProposalClient(cfg),
 		RefreshToken:         NewRefreshTokenClient(cfg),
 		Representative:       NewRepresentativeClient(cfg),
@@ -533,12 +539,12 @@ func (c *Client) Use(hooks ...Hook) {
 		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
 		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision,
 		c.HeadDelegation, c.Notification, c.Patient, c.PendingLogEntry,
-		c.PermissionNode, c.PracticeRegistration, c.Proposal, c.RefreshToken,
-		c.Representative, c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role,
-		c.RoleParent, c.Shift, c.SlotWaitlistEntry, c.StageAssessment,
-		c.StudioAuthorization, c.Technique, c.TherapistSkill, c.TherapyOrder,
-		c.TherapySession, c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals,
-		c.Upload, c.VerificationCode, c.Visit,
+		c.PermissionNode, c.PracticeRegistration, c.PracticeReport, c.Proposal,
+		c.RefreshToken, c.Representative, c.RoadmapCitation, c.RoadmapItem,
+		c.RoadmapVersion, c.Role, c.RoleParent, c.Shift, c.SlotWaitlistEntry,
+		c.StageAssessment, c.StudioAuthorization, c.Technique, c.TherapistSkill,
+		c.TherapyOrder, c.TherapySession, c.TreatmentConsent, c.TreatmentEpisode,
+		c.TreatmentGoals, c.Upload, c.VerificationCode, c.Visit,
 	} {
 		n.Use(hooks...)
 	}
@@ -556,12 +562,12 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
 		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision,
 		c.HeadDelegation, c.Notification, c.Patient, c.PendingLogEntry,
-		c.PermissionNode, c.PracticeRegistration, c.Proposal, c.RefreshToken,
-		c.Representative, c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role,
-		c.RoleParent, c.Shift, c.SlotWaitlistEntry, c.StageAssessment,
-		c.StudioAuthorization, c.Technique, c.TherapistSkill, c.TherapyOrder,
-		c.TherapySession, c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals,
-		c.Upload, c.VerificationCode, c.Visit,
+		c.PermissionNode, c.PracticeRegistration, c.PracticeReport, c.Proposal,
+		c.RefreshToken, c.Representative, c.RoadmapCitation, c.RoadmapItem,
+		c.RoadmapVersion, c.Role, c.RoleParent, c.Shift, c.SlotWaitlistEntry,
+		c.StageAssessment, c.StudioAuthorization, c.Technique, c.TherapistSkill,
+		c.TherapyOrder, c.TherapySession, c.TreatmentConsent, c.TreatmentEpisode,
+		c.TreatmentGoals, c.Upload, c.VerificationCode, c.Visit,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -642,6 +648,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.PermissionNode.mutate(ctx, m)
 	case *PracticeRegistrationMutation:
 		return c.PracticeRegistration.mutate(ctx, m)
+	case *PracticeReportMutation:
+		return c.PracticeReport.mutate(ctx, m)
 	case *ProposalMutation:
 		return c.Proposal.mutate(ctx, m)
 	case *RefreshTokenMutation:
@@ -7239,6 +7247,155 @@ func (c *PracticeRegistrationClient) mutate(ctx context.Context, m *PracticeRegi
 	}
 }
 
+// PracticeReportClient is a client for the PracticeReport schema.
+type PracticeReportClient struct {
+	config
+}
+
+// NewPracticeReportClient returns a client for the PracticeReport from the given config.
+func NewPracticeReportClient(c config) *PracticeReportClient {
+	return &PracticeReportClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `practicereport.Hooks(f(g(h())))`.
+func (c *PracticeReportClient) Use(hooks ...Hook) {
+	c.hooks.PracticeReport = append(c.hooks.PracticeReport, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `practicereport.Intercept(f(g(h())))`.
+func (c *PracticeReportClient) Intercept(interceptors ...Interceptor) {
+	c.inters.PracticeReport = append(c.inters.PracticeReport, interceptors...)
+}
+
+// Create returns a builder for creating a PracticeReport entity.
+func (c *PracticeReportClient) Create() *PracticeReportCreate {
+	mutation := newPracticeReportMutation(c.config, OpCreate)
+	return &PracticeReportCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of PracticeReport entities.
+func (c *PracticeReportClient) CreateBulk(builders ...*PracticeReportCreate) *PracticeReportCreateBulk {
+	return &PracticeReportCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *PracticeReportClient) MapCreateBulk(slice any, setFunc func(*PracticeReportCreate, int)) *PracticeReportCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &PracticeReportCreateBulk{err: fmt.Errorf("calling to PracticeReportClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*PracticeReportCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &PracticeReportCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for PracticeReport.
+func (c *PracticeReportClient) Update() *PracticeReportUpdate {
+	mutation := newPracticeReportMutation(c.config, OpUpdate)
+	return &PracticeReportUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *PracticeReportClient) UpdateOne(_m *PracticeReport) *PracticeReportUpdateOne {
+	mutation := newPracticeReportMutation(c.config, OpUpdateOne, withPracticeReport(_m))
+	return &PracticeReportUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *PracticeReportClient) UpdateOneID(id uuid.UUID) *PracticeReportUpdateOne {
+	mutation := newPracticeReportMutation(c.config, OpUpdateOne, withPracticeReportID(id))
+	return &PracticeReportUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for PracticeReport.
+func (c *PracticeReportClient) Delete() *PracticeReportDelete {
+	mutation := newPracticeReportMutation(c.config, OpDelete)
+	return &PracticeReportDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *PracticeReportClient) DeleteOne(_m *PracticeReport) *PracticeReportDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *PracticeReportClient) DeleteOneID(id uuid.UUID) *PracticeReportDeleteOne {
+	builder := c.Delete().Where(practicereport.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &PracticeReportDeleteOne{builder}
+}
+
+// Query returns a query builder for PracticeReport.
+func (c *PracticeReportClient) Query() *PracticeReportQuery {
+	return &PracticeReportQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypePracticeReport},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a PracticeReport entity by its id.
+func (c *PracticeReportClient) Get(ctx context.Context, id uuid.UUID) (*PracticeReport, error) {
+	return c.Query().Where(practicereport.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *PracticeReportClient) GetX(ctx context.Context, id uuid.UUID) *PracticeReport {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryAccount queries the account edge of a PracticeReport.
+func (c *PracticeReportClient) QueryAccount(_m *PracticeReport) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(practicereport.Table, practicereport.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, practicereport.AccountTable, practicereport.AccountColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *PracticeReportClient) Hooks() []Hook {
+	return c.hooks.PracticeReport
+}
+
+// Interceptors returns the client interceptors.
+func (c *PracticeReportClient) Interceptors() []Interceptor {
+	return c.inters.PracticeReport
+}
+
+func (c *PracticeReportClient) mutate(ctx context.Context, m *PracticeReportMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&PracticeReportCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&PracticeReportUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&PracticeReportUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&PracticeReportDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown PracticeReport mutation op: %q", m.Op())
+	}
+}
+
 // ProposalClient is a client for the Proposal schema.
 type ProposalClient struct {
 	config
@@ -11503,11 +11660,11 @@ type (
 		ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
 		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
 		HeadDelegation, Notification, Patient, PendingLogEntry, PermissionNode,
-		PracticeRegistration, Proposal, RefreshToken, Representative, RoadmapCitation,
-		RoadmapItem, RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry,
-		StageAssessment, StudioAuthorization, Technique, TherapistSkill, TherapyOrder,
-		TherapySession, TreatmentConsent, TreatmentEpisode, TreatmentGoals, Upload,
-		VerificationCode, Visit []ent.Hook
+		PracticeRegistration, PracticeReport, Proposal, RefreshToken, Representative,
+		RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent, Shift,
+		SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
+		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
+		TreatmentEpisode, TreatmentGoals, Upload, VerificationCode, Visit []ent.Hook
 	}
 	inters struct {
 		AccessLog, Account, AccountRole, Alert, Assignment, CallTask,
@@ -11517,11 +11674,12 @@ type (
 		ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
 		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
 		HeadDelegation, Notification, Patient, PendingLogEntry, PermissionNode,
-		PracticeRegistration, Proposal, RefreshToken, Representative, RoadmapCitation,
-		RoadmapItem, RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry,
-		StageAssessment, StudioAuthorization, Technique, TherapistSkill, TherapyOrder,
-		TherapySession, TreatmentConsent, TreatmentEpisode, TreatmentGoals, Upload,
-		VerificationCode, Visit []ent.Interceptor
+		PracticeRegistration, PracticeReport, Proposal, RefreshToken, Representative,
+		RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent, Shift,
+		SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
+		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
+		TreatmentEpisode, TreatmentGoals, Upload, VerificationCode,
+		Visit []ent.Interceptor
 	}
 )
 

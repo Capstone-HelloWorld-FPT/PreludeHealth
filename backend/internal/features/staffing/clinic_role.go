@@ -124,6 +124,10 @@ func (f *Feature) setClinicRole(ctx context.Context, acc *ent.Account, in *Clini
 				return rest.Refuse("still_treating", "Nhân viên này vẫn đang điều trị người bệnh. Hãy bàn giao cho người khác trước.")
 			}
 		}
+		practised, err := care.Practises(ctx, db, in.Account)
+		if err != nil {
+			return err
+		}
 		if _, err := db.TherapistSkill.Delete().Where(therapistskill.TherapistIDEQ(in.Account)).Exec(ctx); err != nil {
 			return err
 		}
@@ -144,6 +148,9 @@ func (f *Feature) setClinicRole(ctx context.Context, acc *ent.Account, in *Clini
 			err = setLicence(update, parseDay(wanted.PractisingSince), parseDay(wanted.LicenseExpiresOn)).Exec(ctx)
 		}
 		if err != nil {
+			return err
+		}
+		if err := f.PractisingChanged(ctx, db, in.Account, practised); err != nil {
 			return err
 		}
 		return audit.By(acc.ID, "account.clinic_role_changed").On("account", in.Account).Record(ctx, db)
