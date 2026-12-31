@@ -253,7 +253,7 @@ func init() {
 	// assignment.DefaultIsAssessmentOnly holds the default value on creation for the is_assessment_only field.
 	assignment.DefaultIsAssessmentOnly = assignmentDescIsAssessmentOnly.Default.(bool)
 	// assignmentDescStartedAt is the schema descriptor for started_at field.
-	assignmentDescStartedAt := assignmentFields[8].Descriptor()
+	assignmentDescStartedAt := assignmentFields[11].Descriptor()
 	// assignment.DefaultStartedAt holds the default value on creation for the started_at field.
 	assignment.DefaultStartedAt = assignmentDescStartedAt.Default.(func() time.Time)
 	// assignmentDescID is the schema descriptor for id field.

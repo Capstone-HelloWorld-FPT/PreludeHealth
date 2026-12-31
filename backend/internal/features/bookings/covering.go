@@ -43,7 +43,7 @@ func (f *Feature) cover(ctx context.Context, acc *ent.Account, in *CoverInput) (
 		if err := care.RequireRegistration(ctx, db, doctorID, care.DateOf(*v.StartsAt)); err != nil {
 			return err
 		}
-		isWorking, err := f.Shifts.IsWorking(ctx, db, doctorID, *v.StartsAt)
+		isWorking, err := f.Shifts.HoldCover(ctx, db, doctorID, *v.StartsAt)
 		if err != nil {
 			return err
 		}

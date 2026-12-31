@@ -5116,31 +5116,35 @@ func (m *AlertMutation) ResetEdge(name string) error {
 // AssignmentMutation represents an operation that mutates the Assignment nodes in the graph.
 type AssignmentMutation struct {
 	config
-	op                 Op
-	typ                string
-	id                 *uuid.UUID
-	skill              *assignment.Skill
-	is_assessment_only *bool
-	handover_note      *string
-	started_at         *time.Time
-	ended_at           *time.Time
-	end_reason         *string
-	clearedFields      map[string]struct{}
-	episode            *uuid.UUID
-	clearedepisode     bool
-	doctor             *int64
-	cleareddoctor      bool
-	therapist          *int64
-	clearedtherapist   bool
-	_order             *uuid.UUID
-	cleared_order      bool
-	creator            *int64
-	clearedcreator     bool
-	approver           *int64
-	clearedapprover    bool
-	done               bool
-	oldValue           func(context.Context) (*Assignment, error)
-	predicates         []predicate.Assignment
+	op                      Op
+	typ                     string
+	id                      *uuid.UUID
+	skill                   *assignment.Skill
+	is_assessment_only      *bool
+	handover_note           *string
+	change_requested_at     *time.Time
+	change_request_reason   *string
+	started_at              *time.Time
+	ended_at                *time.Time
+	end_reason              *string
+	clearedFields           map[string]struct{}
+	episode                 *uuid.UUID
+	clearedepisode          bool
+	doctor                  *int64
+	cleareddoctor           bool
+	therapist               *int64
+	clearedtherapist        bool
+	_order                  *uuid.UUID
+	cleared_order           bool
+	change_requester        *int64
+	clearedchange_requester bool
+	creator                 *int64
+	clearedcreator          bool
+	approver                *int64
+	clearedapprover         bool
+	done                    bool
+	oldValue                func(context.Context) (*Assignment, error)
+	predicates              []predicate.Assignment
 }
 
 var _ ent.Mutation = (*AssignmentMutation)(nil)
@@ -5564,6 +5568,153 @@ func (m *AssignmentMutation) ResetHandoverNote() {
 	delete(m.clearedFields, assignment.FieldHandoverNote)
 }
 
+// SetChangeRequestedAt sets the "change_requested_at" field.
+func (m *AssignmentMutation) SetChangeRequestedAt(t time.Time) {
+	m.change_requested_at = &t
+}
+
+// ChangeRequestedAt returns the value of the "change_requested_at" field in the mutation.
+func (m *AssignmentMutation) ChangeRequestedAt() (r time.Time, exists bool) {
+	v := m.change_requested_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChangeRequestedAt returns the old "change_requested_at" field's value of the Assignment entity.
+// If the Assignment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AssignmentMutation) OldChangeRequestedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChangeRequestedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChangeRequestedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChangeRequestedAt: %w", err)
+	}
+	return oldValue.ChangeRequestedAt, nil
+}
+
+// ClearChangeRequestedAt clears the value of the "change_requested_at" field.
+func (m *AssignmentMutation) ClearChangeRequestedAt() {
+	m.change_requested_at = nil
+	m.clearedFields[assignment.FieldChangeRequestedAt] = struct{}{}
+}
+
+// ChangeRequestedAtCleared returns if the "change_requested_at" field was cleared in this mutation.
+func (m *AssignmentMutation) ChangeRequestedAtCleared() bool {
+	_, ok := m.clearedFields[assignment.FieldChangeRequestedAt]
+	return ok
+}
+
+// ResetChangeRequestedAt resets all changes to the "change_requested_at" field.
+func (m *AssignmentMutation) ResetChangeRequestedAt() {
+	m.change_requested_at = nil
+	delete(m.clearedFields, assignment.FieldChangeRequestedAt)
+}
+
+// SetChangeRequestReason sets the "change_request_reason" field.
+func (m *AssignmentMutation) SetChangeRequestReason(s string) {
+	m.change_request_reason = &s
+}
+
+// ChangeRequestReason returns the value of the "change_request_reason" field in the mutation.
+func (m *AssignmentMutation) ChangeRequestReason() (r string, exists bool) {
+	v := m.change_request_reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChangeRequestReason returns the old "change_request_reason" field's value of the Assignment entity.
+// If the Assignment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AssignmentMutation) OldChangeRequestReason(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChangeRequestReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChangeRequestReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChangeRequestReason: %w", err)
+	}
+	return oldValue.ChangeRequestReason, nil
+}
+
+// ClearChangeRequestReason clears the value of the "change_request_reason" field.
+func (m *AssignmentMutation) ClearChangeRequestReason() {
+	m.change_request_reason = nil
+	m.clearedFields[assignment.FieldChangeRequestReason] = struct{}{}
+}
+
+// ChangeRequestReasonCleared returns if the "change_request_reason" field was cleared in this mutation.
+func (m *AssignmentMutation) ChangeRequestReasonCleared() bool {
+	_, ok := m.clearedFields[assignment.FieldChangeRequestReason]
+	return ok
+}
+
+// ResetChangeRequestReason resets all changes to the "change_request_reason" field.
+func (m *AssignmentMutation) ResetChangeRequestReason() {
+	m.change_request_reason = nil
+	delete(m.clearedFields, assignment.FieldChangeRequestReason)
+}
+
+// SetChangeRequestedBy sets the "change_requested_by" field.
+func (m *AssignmentMutation) SetChangeRequestedBy(i int64) {
+	m.change_requester = &i
+}
+
+// ChangeRequestedBy returns the value of the "change_requested_by" field in the mutation.
+func (m *AssignmentMutation) ChangeRequestedBy() (r int64, exists bool) {
+	v := m.change_requester
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldChangeRequestedBy returns the old "change_requested_by" field's value of the Assignment entity.
+// If the Assignment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AssignmentMutation) OldChangeRequestedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldChangeRequestedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldChangeRequestedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldChangeRequestedBy: %w", err)
+	}
+	return oldValue.ChangeRequestedBy, nil
+}
+
+// ClearChangeRequestedBy clears the value of the "change_requested_by" field.
+func (m *AssignmentMutation) ClearChangeRequestedBy() {
+	m.change_requester = nil
+	m.clearedFields[assignment.FieldChangeRequestedBy] = struct{}{}
+}
+
+// ChangeRequestedByCleared returns if the "change_requested_by" field was cleared in this mutation.
+func (m *AssignmentMutation) ChangeRequestedByCleared() bool {
+	_, ok := m.clearedFields[assignment.FieldChangeRequestedBy]
+	return ok
+}
+
+// ResetChangeRequestedBy resets all changes to the "change_requested_by" field.
+func (m *AssignmentMutation) ResetChangeRequestedBy() {
+	m.change_requester = nil
+	delete(m.clearedFields, assignment.FieldChangeRequestedBy)
+}
+
 // SetStartedAt sets the "started_at" field.
 func (m *AssignmentMutation) SetStartedAt(t time.Time) {
 	m.started_at = &t
@@ -5891,6 +6042,46 @@ func (m *AssignmentMutation) ResetOrder() {
 	m.cleared_order = false
 }
 
+// SetChangeRequesterID sets the "change_requester" edge to the Account entity by id.
+func (m *AssignmentMutation) SetChangeRequesterID(id int64) {
+	m.change_requester = &id
+}
+
+// ClearChangeRequester clears the "change_requester" edge to the Account entity.
+func (m *AssignmentMutation) ClearChangeRequester() {
+	m.clearedchange_requester = true
+	m.clearedFields[assignment.FieldChangeRequestedBy] = struct{}{}
+}
+
+// ChangeRequesterCleared reports if the "change_requester" edge to the Account entity was cleared.
+func (m *AssignmentMutation) ChangeRequesterCleared() bool {
+	return m.ChangeRequestedByCleared() || m.clearedchange_requester
+}
+
+// ChangeRequesterID returns the "change_requester" edge ID in the mutation.
+func (m *AssignmentMutation) ChangeRequesterID() (id int64, exists bool) {
+	if m.change_requester != nil {
+		return *m.change_requester, true
+	}
+	return
+}
+
+// ChangeRequesterIDs returns the "change_requester" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ChangeRequesterID instead. It exists only for internal usage by the builders.
+func (m *AssignmentMutation) ChangeRequesterIDs() (ids []int64) {
+	if id := m.change_requester; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetChangeRequester resets all changes to the "change_requester" edge.
+func (m *AssignmentMutation) ResetChangeRequester() {
+	m.change_requester = nil
+	m.clearedchange_requester = false
+}
+
 // SetCreatorID sets the "creator" edge to the Account entity by id.
 func (m *AssignmentMutation) SetCreatorID(id int64) {
 	m.creator = &id
@@ -6005,7 +6196,7 @@ func (m *AssignmentMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AssignmentMutation) Fields() []string {
-	fields := make([]string, 0, 12)
+	fields := make([]string, 0, 15)
 	if m.episode != nil {
 		fields = append(fields, assignment.FieldEpisodeID)
 	}
@@ -6026,6 +6217,15 @@ func (m *AssignmentMutation) Fields() []string {
 	}
 	if m.handover_note != nil {
 		fields = append(fields, assignment.FieldHandoverNote)
+	}
+	if m.change_requested_at != nil {
+		fields = append(fields, assignment.FieldChangeRequestedAt)
+	}
+	if m.change_request_reason != nil {
+		fields = append(fields, assignment.FieldChangeRequestReason)
+	}
+	if m.change_requester != nil {
+		fields = append(fields, assignment.FieldChangeRequestedBy)
 	}
 	if m.started_at != nil {
 		fields = append(fields, assignment.FieldStartedAt)
@@ -6064,6 +6264,12 @@ func (m *AssignmentMutation) Field(name string) (ent.Value, bool) {
 		return m.IsAssessmentOnly()
 	case assignment.FieldHandoverNote:
 		return m.HandoverNote()
+	case assignment.FieldChangeRequestedAt:
+		return m.ChangeRequestedAt()
+	case assignment.FieldChangeRequestReason:
+		return m.ChangeRequestReason()
+	case assignment.FieldChangeRequestedBy:
+		return m.ChangeRequestedBy()
 	case assignment.FieldStartedAt:
 		return m.StartedAt()
 	case assignment.FieldEndedAt:
@@ -6097,6 +6303,12 @@ func (m *AssignmentMutation) OldField(ctx context.Context, name string) (ent.Val
 		return m.OldIsAssessmentOnly(ctx)
 	case assignment.FieldHandoverNote:
 		return m.OldHandoverNote(ctx)
+	case assignment.FieldChangeRequestedAt:
+		return m.OldChangeRequestedAt(ctx)
+	case assignment.FieldChangeRequestReason:
+		return m.OldChangeRequestReason(ctx)
+	case assignment.FieldChangeRequestedBy:
+		return m.OldChangeRequestedBy(ctx)
 	case assignment.FieldStartedAt:
 		return m.OldStartedAt(ctx)
 	case assignment.FieldEndedAt:
@@ -6164,6 +6376,27 @@ func (m *AssignmentMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetHandoverNote(v)
+		return nil
+	case assignment.FieldChangeRequestedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChangeRequestedAt(v)
+		return nil
+	case assignment.FieldChangeRequestReason:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChangeRequestReason(v)
+		return nil
+	case assignment.FieldChangeRequestedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetChangeRequestedBy(v)
 		return nil
 	case assignment.FieldStartedAt:
 		v, ok := value.(time.Time)
@@ -6248,6 +6481,15 @@ func (m *AssignmentMutation) ClearedFields() []string {
 	if m.FieldCleared(assignment.FieldHandoverNote) {
 		fields = append(fields, assignment.FieldHandoverNote)
 	}
+	if m.FieldCleared(assignment.FieldChangeRequestedAt) {
+		fields = append(fields, assignment.FieldChangeRequestedAt)
+	}
+	if m.FieldCleared(assignment.FieldChangeRequestReason) {
+		fields = append(fields, assignment.FieldChangeRequestReason)
+	}
+	if m.FieldCleared(assignment.FieldChangeRequestedBy) {
+		fields = append(fields, assignment.FieldChangeRequestedBy)
+	}
 	if m.FieldCleared(assignment.FieldEndedAt) {
 		fields = append(fields, assignment.FieldEndedAt)
 	}
@@ -6285,6 +6527,15 @@ func (m *AssignmentMutation) ClearField(name string) error {
 		return nil
 	case assignment.FieldHandoverNote:
 		m.ClearHandoverNote()
+		return nil
+	case assignment.FieldChangeRequestedAt:
+		m.ClearChangeRequestedAt()
+		return nil
+	case assignment.FieldChangeRequestReason:
+		m.ClearChangeRequestReason()
+		return nil
+	case assignment.FieldChangeRequestedBy:
+		m.ClearChangeRequestedBy()
 		return nil
 	case assignment.FieldEndedAt:
 		m.ClearEndedAt()
@@ -6324,6 +6575,15 @@ func (m *AssignmentMutation) ResetField(name string) error {
 	case assignment.FieldHandoverNote:
 		m.ResetHandoverNote()
 		return nil
+	case assignment.FieldChangeRequestedAt:
+		m.ResetChangeRequestedAt()
+		return nil
+	case assignment.FieldChangeRequestReason:
+		m.ResetChangeRequestReason()
+		return nil
+	case assignment.FieldChangeRequestedBy:
+		m.ResetChangeRequestedBy()
+		return nil
 	case assignment.FieldStartedAt:
 		m.ResetStartedAt()
 		return nil
@@ -6345,7 +6605,7 @@ func (m *AssignmentMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *AssignmentMutation) AddedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 7)
 	if m.episode != nil {
 		edges = append(edges, assignment.EdgeEpisode)
 	}
@@ -6357,6 +6617,9 @@ func (m *AssignmentMutation) AddedEdges() []string {
 	}
 	if m._order != nil {
 		edges = append(edges, assignment.EdgeOrder)
+	}
+	if m.change_requester != nil {
+		edges = append(edges, assignment.EdgeChangeRequester)
 	}
 	if m.creator != nil {
 		edges = append(edges, assignment.EdgeCreator)
@@ -6387,6 +6650,10 @@ func (m *AssignmentMutation) AddedIDs(name string) []ent.Value {
 		if id := m._order; id != nil {
 			return []ent.Value{*id}
 		}
+	case assignment.EdgeChangeRequester:
+		if id := m.change_requester; id != nil {
+			return []ent.Value{*id}
+		}
 	case assignment.EdgeCreator:
 		if id := m.creator; id != nil {
 			return []ent.Value{*id}
@@ -6401,7 +6668,7 @@ func (m *AssignmentMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *AssignmentMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 7)
 	return edges
 }
 
@@ -6413,7 +6680,7 @@ func (m *AssignmentMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *AssignmentMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 6)
+	edges := make([]string, 0, 7)
 	if m.clearedepisode {
 		edges = append(edges, assignment.EdgeEpisode)
 	}
@@ -6425,6 +6692,9 @@ func (m *AssignmentMutation) ClearedEdges() []string {
 	}
 	if m.cleared_order {
 		edges = append(edges, assignment.EdgeOrder)
+	}
+	if m.clearedchange_requester {
+		edges = append(edges, assignment.EdgeChangeRequester)
 	}
 	if m.clearedcreator {
 		edges = append(edges, assignment.EdgeCreator)
@@ -6447,6 +6717,8 @@ func (m *AssignmentMutation) EdgeCleared(name string) bool {
 		return m.clearedtherapist
 	case assignment.EdgeOrder:
 		return m.cleared_order
+	case assignment.EdgeChangeRequester:
+		return m.clearedchange_requester
 	case assignment.EdgeCreator:
 		return m.clearedcreator
 	case assignment.EdgeApprover:
@@ -6470,6 +6742,9 @@ func (m *AssignmentMutation) ClearEdge(name string) error {
 		return nil
 	case assignment.EdgeOrder:
 		m.ClearOrder()
+		return nil
+	case assignment.EdgeChangeRequester:
+		m.ClearChangeRequester()
 		return nil
 	case assignment.EdgeCreator:
 		m.ClearCreator()
@@ -6496,6 +6771,9 @@ func (m *AssignmentMutation) ResetEdge(name string) error {
 		return nil
 	case assignment.EdgeOrder:
 		m.ResetOrder()
+		return nil
+	case assignment.EdgeChangeRequester:
+		m.ResetChangeRequester()
 		return nil
 	case assignment.EdgeCreator:
 		m.ResetCreator()

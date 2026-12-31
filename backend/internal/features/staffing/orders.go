@@ -17,52 +17,132 @@ import (
 	"preludehealth/backend/internal/platform/settings"
 )
 
+type TherapistChangeRequestDTO struct {
+	Reason      string          `json:"reason"`
+	RequestedBy care.AccountRef `json:"requested_by"`
+	RequestedAt time.Time       `json:"requested_at"`
+}
+
 type OrderDTO struct {
-	ID                 uuid.UUID        `json:"id"`
-	EpisodeID          uuid.UUID        `json:"episode_id"`
-	Patient            care.PatientRef  `json:"patient"`
-	Kind               string           `json:"kind" enum:"therapy,assessment"`
-	Skill              string           `json:"skill" enum:"physical,occupational,speech"`
-	SessionCount       *int             `json:"session_count"`
-	PreferredTherapist *care.AccountRef `json:"preferred_therapist"`
-	Status             string           `json:"status" enum:"waiting,assigned,completed,cancelled"`
-	Therapist          *care.AccountRef `json:"therapist" doc:"Responsible now, or when the order ended"`
-	Doctor             care.AccountRef  `json:"doctor" doc:"Who gave the order"`
-	CreatedAt          time.Time        `json:"created_at"`
-	AssignedAt         *time.Time       `json:"assigned_at" doc:"When the therapist above was given the order"`
-	EndedAt            *time.Time       `json:"ended_at" doc:"When it was completed or cancelled"`
+	ID                     uuid.UUID                  `json:"id"`
+	EpisodeID              uuid.UUID                  `json:"episode_id"`
+	Patient                care.PatientRef            `json:"patient"`
+	Kind                   string                     `json:"kind" enum:"therapy,assessment"`
+	Skill                  string                     `json:"skill" enum:"physical,occupational,speech"`
+	SessionCount           *int                       `json:"session_count"`
+	PreferredTherapist     *care.AccountRef           `json:"preferred_therapist"`
+	Status                 string                     `json:"status" enum:"waiting,assigned,completed,cancelled"`
+	Therapist              *care.AccountRef           `json:"therapist" doc:"Responsible now, or when the order ended"`
+	Doctor                 care.AccountRef            `json:"doctor" doc:"Who gave the order"`
+	CreatedAt              time.Time                  `json:"created_at"`
+	AssignedAt             *time.Time                 `json:"assigned_at" doc:"When the therapist above was given the order"`
+	EndedAt                *time.Time                 `json:"ended_at" doc:"When it was completed or cancelled"`
+	TherapistChangeRequest *TherapistChangeRequestDTO `json:"therapist_change_request" doc:"The main doctor's request for another therapist, while the assignment is open"`
 }
 
 func withOrderPatient(q *ent.TherapyOrderQuery) *ent.TherapyOrderQuery {
 	return q.WithEpisode(func(q *ent.TreatmentEpisodeQuery) { q.WithPatient() })
 }
 
+func hasOpenChangeRequest(order *ent.TherapyOrder, a *ent.Assignment) bool {
+	return order.Status == therapyorder.StatusAssigned && a != nil && a.EndedAt == nil && a.ChangeRequestedAt != nil
+}
+
+// changeRequestVisibility says which episodes' therapist-change requests this caller may read: a holder of
+// appointments.staff.assign sees every one while therapist_assigned_by is receptionist; a main doctor sees their own
+// patients'; everyone else sees none.
+func (f *Feature) changeRequestVisibility(
+	ctx context.Context, acc *ent.Account, episodes []uuid.UUID,
+) (all bool, ofEpisode map[uuid.UUID]bool, err error) {
+	if len(episodes) == 0 {
+		return false, nil, nil
+	}
+	mayAssign, err := f.Holds(ctx, acc, rbac.AppointmentsStaffAssign)
+	if err != nil {
+		return false, nil, err
+	}
+	if mayAssign {
+		who, err := settings.Word(ctx, f.DB, "therapist_assigned_by")
+		if err != nil {
+			return false, nil, err
+		}
+		if who == "receptionist" {
+			return true, nil, nil
+		}
+	}
+	var ids []uuid.UUID
+	err = f.DB.Assignment.Query().Where(
+		assignment.EpisodeIDIn(episodes...), assignment.DoctorIDEQ(acc.ID), assignment.EndedAtIsNil(),
+	).Select(assignment.FieldEpisodeID).Scan(ctx, &ids)
+	if err != nil {
+		return false, nil, err
+	}
+	ofEpisode = make(map[uuid.UUID]bool, len(ids))
+	for _, id := range ids {
+		ofEpisode[id] = true
+	}
+	return false, ofEpisode, nil
+}
+
 // toOrderDTOs needs the episodes and patients loaded.
-func (f *Feature) toOrderDTOs(ctx context.Context, orders []*ent.TherapyOrder) ([]OrderDTO, error) {
-	therapists := make([]*int64, len(orders))
-	assignedAt := make([]*time.Time, len(orders))
-	var accounts []int64
+func (f *Feature) toOrderDTOs(ctx context.Context, acc *ent.Account, orders []*ent.TherapyOrder) ([]OrderDTO, error) {
+	assignments := make([]*ent.Assignment, len(orders))
+	var requested []uuid.UUID
 	for i, order := range orders {
 		a, err := f.assignmentOf(ctx, order)
 		if err != nil {
 			return nil, err
 		}
-		if a != nil {
-			therapists[i], assignedAt[i] = a.TherapistID, &a.StartedAt
+		assignments[i] = a
+		if hasOpenChangeRequest(order, a) {
+			requested = append(requested, order.EpisodeID)
 		}
-		accounts = append(accounts, care.Or0(therapists[i]), care.Or0(order.PreferredTherapistID), order.DoctorID)
+	}
+	seesAllRequests, mainDoctorOf, err := f.changeRequestVisibility(ctx, acc, requested)
+	if err != nil {
+		return nil, err
+	}
+	var accounts []int64
+	for i, order := range orders {
+		a := assignments[i]
+		var therapistID, requestedBy *int64
+		if a != nil {
+			therapistID = a.TherapistID
+			if hasOpenChangeRequest(order, a) && (seesAllRequests || mainDoctorOf[order.EpisodeID]) {
+				requestedBy = a.ChangeRequestedBy
+			}
+		}
+		accounts = append(accounts, care.Or0(therapistID), care.Or0(order.PreferredTherapistID), order.DoctorID, care.Or0(requestedBy))
 	}
 	people, err := care.LoadPeople(ctx, f.DB, accounts, nil)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]OrderDTO, len(orders))
 	for i, order := range orders {
+		a := assignments[i]
+		var therapistID *int64
+		var assignedAt *time.Time
+		var changeRequest *TherapistChangeRequestDTO
+		if a != nil {
+			therapistID, assignedAt = a.TherapistID, &a.StartedAt
+			if hasOpenChangeRequest(order, a) && (seesAllRequests || mainDoctorOf[order.EpisodeID]) {
+				changeRequest = &TherapistChangeRequestDTO{
+					Reason:      *a.ChangeRequestReason,
+					RequestedBy: people.Account(*a.ChangeRequestedBy),
+					RequestedAt: *a.ChangeRequestedAt,
+				}
+			}
+		}
 		out[i] = OrderDTO{
 			ID: order.ID, EpisodeID: order.EpisodeID, Patient: care.ToPatientRef(order.Edges.Episode.Edges.Patient),
 			Kind: string(order.Kind), Skill: string(order.Skill), SessionCount: order.SessionCount, Status: string(order.Status),
-			PreferredTherapist: people.Optional(order.PreferredTherapistID), Therapist: people.Optional(therapists[i]),
-			Doctor: people.Account(order.DoctorID), CreatedAt: order.CreatedAt, AssignedAt: assignedAt[i], EndedAt: order.EndedAt,
+			PreferredTherapist: people.Optional(order.PreferredTherapistID), Therapist: people.Optional(therapistID),
+			Doctor: people.Account(order.DoctorID), CreatedAt: order.CreatedAt, AssignedAt: assignedAt, EndedAt: order.EndedAt,
+			TherapistChangeRequest: changeRequest,
 		}
 	}
-	return out, err
+	return out, nil
 }
 
 func (f *Feature) assignmentOf(ctx context.Context, order *ent.TherapyOrder) (*ent.Assignment, error) {
@@ -81,12 +161,12 @@ type orderBody struct {
 	Order OrderDTO `json:"order"`
 }
 
-func (f *Feature) showOrder(ctx context.Context, id uuid.UUID) (*rest.Body[orderBody], error) {
+func (f *Feature) showOrder(ctx context.Context, acc *ent.Account, id uuid.UUID) (*rest.Body[orderBody], error) {
 	order, err := withOrderPatient(f.DB.TherapyOrder.Query().Where(therapyorder.IDEQ(id))).Only(ctx)
 	if err != nil {
 		return nil, err
 	}
-	dtos, err := f.toOrderDTOs(ctx, []*ent.TherapyOrder{order})
+	dtos, err := f.toOrderDTOs(ctx, acc, []*ent.TherapyOrder{order})
 	if err != nil {
 		return nil, err
 	}
@@ -141,7 +221,7 @@ func (f *Feature) listOrders(ctx context.Context, acc *ent.Account, in *OrderLis
 		return nil, err
 	}
 	rows, next := rest.Take(in.Page, rows, func(o *ent.TherapyOrder) uuid.UUID { return o.ID })
-	dtos, err := f.toOrderDTOs(ctx, rows)
+	dtos, err := f.toOrderDTOs(ctx, acc, rows)
 	if err != nil {
 		return nil, err
 	}
@@ -191,7 +271,7 @@ func (f *Feature) createOrder(ctx context.Context, acc *ent.Account, in *OrderIn
 	if err != nil {
 		return nil, err
 	}
-	return f.showOrder(ctx, id)
+	return f.showOrder(ctx, acc, id)
 }
 
 func (f *Feature) storeOrder(ctx context.Context, db *ent.Client, actor care.Actor, cs *care.Case, in *OrderInput) (uuid.UUID, error) {

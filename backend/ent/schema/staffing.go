@@ -127,7 +127,8 @@ func (TherapyOrder) Indexes() []ent.Index {
 	return []ent.Index{index.Fields("episode_id", "created_at")}
 }
 
-// Assignment puts one doctor or one therapist on an episode. Only its end may change later.
+// Assignment puts one doctor or one therapist on an episode. Who is assigned never changes; only its handover note,
+// therapist-change request and end may change later.
 type Assignment struct {
 	ent.Schema
 }
@@ -144,6 +145,9 @@ func (Assignment) Fields() []ent.Field {
 		// For scoring only: no treatment, and no place in the limit of one therapist per skill.
 		field.Bool("is_assessment_only").Default(false),
 		field.Text("handover_note").Optional().Nillable(),
+		field.Time("change_requested_at").Optional().Nillable(),
+		field.Text("change_request_reason").Optional().Nillable(),
+		field.Int64("change_requested_by").Optional().Nillable(),
 		field.Time("started_at").Default(time.Now),
 		field.Time("ended_at").Optional().Nillable(),
 		field.Text("end_reason").Optional().Nillable(),
@@ -158,6 +162,7 @@ func (Assignment) Edges() []ent.Edge {
 		optionalLink("doctor", Account.Type, "doctor_id"),
 		optionalLink("therapist", Account.Type, "therapist_id"),
 		optionalLink("order", TherapyOrder.Type, "order_id"),
+		optionalLink("change_requester", Account.Type, "change_requested_by"),
 		link("creator", Account.Type, "created_by"),
 		optionalLink("approver", Account.Type, "approved_by"),
 	}
@@ -177,8 +182,9 @@ func (Assignment) Indexes() []ent.Index {
 
 func (Assignment) Annotations() []schema.Annotation {
 	return checks(map[string]string{
-		"assignments_one_assignee_rule": `(doctor_id IS NULL) <> (therapist_id IS NULL)`,
-		"assignments_skill_rule":        `(therapist_id IS NULL) = (skill IS NULL)`,
+		"assignments_one_assignee_rule":   `(doctor_id IS NULL) <> (therapist_id IS NULL)`,
+		"assignments_skill_rule":          `(therapist_id IS NULL) = (skill IS NULL)`,
+		"assignments_change_request_rule": `((change_requested_at IS NULL) = (change_request_reason IS NULL)) AND ((change_requested_at IS NULL) = (change_requested_by IS NULL)) AND ((change_requested_at IS NULL) OR (therapist_id IS NOT NULL))`,
 	})
 }
 
