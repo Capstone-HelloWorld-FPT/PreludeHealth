@@ -26,6 +26,7 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, orders, "therapy-orders-cancel", http.MethodDelete, "/therapy-orders/{id}", "Cancel an order", 204, f.cancelOrder)
 	rest.Add(grp, orders, "therapy-orders-candidates", http.MethodGet, "/therapy-orders/{id}/therapist-candidates", "List therapists who can take an order", 200, f.listCandidates)
 	rest.Add(grp, orders, "therapy-orders-assign", http.MethodPut, "/therapy-orders/{id}/therapist", "Assign the first therapist", 200, f.assignTherapist)
+	rest.Add(grp, orders, "therapy-orders-request-therapist-change", http.MethodPut, "/therapy-orders/{id}/therapist-change-request", "Ask for another therapist", 200, f.requestTherapistChange)
 	rest.Add(grp, orders, "therapy-orders-change-therapist", http.MethodPost, "/therapy-orders/{id}/therapist-changes", "Change the therapist", 201, f.changeTherapist)
 	rest.Add(grp, orders, "assessments-get", http.MethodGet, "/therapy-orders/{id}/assessment", "Show an assessment order, the diagnosis and the score", 200, f.showAssessment)
 	rest.Add(grp, orders, "assessments-score", http.MethodPost, "/therapy-orders/{id}/assessment", "Score the patient, and complete the order", 201, f.scoreAssessment)

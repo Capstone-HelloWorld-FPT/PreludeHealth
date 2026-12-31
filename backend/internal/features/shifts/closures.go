@@ -12,13 +12,9 @@ import (
 	"github.com/google/uuid"
 
 	"preludehealth/backend/ent"
-	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/clinicclosure"
 	"preludehealth/backend/ent/notification"
 	"preludehealth/backend/ent/openinghours"
-	"preludehealth/backend/ent/shift"
-	"preludehealth/backend/ent/therapysession"
-	"preludehealth/backend/ent/visit"
 	"preludehealth/backend/internal/platform/audit"
 	"preludehealth/backend/internal/platform/care"
 	"preludehealth/backend/internal/platform/rbac"
@@ -168,7 +164,7 @@ func (f *Feature) addClosures(ctx context.Context, acc *ent.Account, in *ClinicC
 		return nil, rest.Invalid("to", fmt.Sprintf("Mỗi lần nhập nhiều nhất %d ngày.", maxClosureDays))
 	}
 	var out closuresAddedBody
-	err := f.InTx(ctx, func(db *ent.Client) error {
+	err := f.retryClosing(ctx, func(db *ent.Client) error {
 		if err := lockCalendar(ctx, db); err != nil {
 			return err
 		}
@@ -192,76 +188,14 @@ func (f *Feature) addClosures(ctx context.Context, acc *ent.Account, in *ClinicC
 			if err := audit.By(acc.ID, "clinic_closure.added").On("clinic_closure", c.ID).Record(ctx, db); err != nil {
 				return err
 			}
-			if err := f.closeDay(ctx, db, acc, day, half, &out); err != nil {
-				return err
-			}
 		}
-		return nil
+		out, err = f.closeDays(ctx, db, acc, daySpans(from, to, half))
+		return err
 	})
 	if err != nil {
 		return nil, err
 	}
 	return rest.OK(out)
-}
-
-// closeDay closes the shifts of that day or half, and has the reception phone every patient booked then. It cancels no
-// booking and looks for nobody to stand in.
-func (f *Feature) closeDay(
-	ctx context.Context, db *ent.Client, acc *ent.Account, day time.Time, half clinicclosure.Half, out *closuresAddedBody,
-) error {
-	start, end := care.StartOf(day), care.StartOf(day.AddDate(0, 0, 1))
-	switch half {
-	case clinicclosure.HalfMorning:
-		end = start.Add(12 * time.Hour)
-	case clinicclosure.HalfAfternoon:
-		start = start.Add(12 * time.Hour)
-	}
-	// Booking a slot locks the same rows, so nobody books one while it closes.
-	// shortcut: a shift over both halves closes whole when one is off, split it once the shifts page can add such shifts.
-	closing, err := db.Shift.Query().Where(
-		shift.CancelledAtIsNil(), shift.StartsAtLT(end), shift.EndsAtGT(start), shift.EndsAtGT(f.Now()),
-	).Order(ent.Asc(shift.FieldID)).ForUpdate().All(ctx)
-	if err != nil {
-		return err
-	}
-	ids := make([]uuid.UUID, len(closing))
-	for i, s := range closing {
-		ids[i] = s.ID
-		if err := s.Update().SetCancelledAt(f.Now()).Exec(ctx); err != nil {
-			return err
-		}
-		if err := audit.By(acc.ID, "shift.cancelled").On("shift", s.ID).Record(ctx, db); err != nil {
-			return err
-		}
-	}
-
-	visits, err := db.Visit.Query().Where(
-		visit.StatusEQ(visit.StatusBooked), visit.StartsAtGT(f.Now()),
-		visit.Or(visit.ShiftIDIn(ids...), visit.And(visit.StartsAtGTE(start), visit.StartsAtLT(end))),
-	).All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, v := range visits {
-		if err := f.AskToCall(ctx, db, v.PatientID, calltask.KindRebook, care.About{VisitID: v.ID}); err != nil {
-			return err
-		}
-	}
-	sessions, err := db.TherapySession.Query().Where(
-		therapysession.StatusEQ(therapysession.StatusBooked), therapysession.StartsAtGT(f.Now()),
-		therapysession.Or(therapysession.ShiftIDIn(ids...), therapysession.And(therapysession.StartsAtGTE(start), therapysession.StartsAtLT(end))),
-	).WithEpisode().All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, s := range sessions {
-		if err := f.AskToCall(ctx, db, s.Edges.Episode.PatientID, calltask.KindRebook, care.About{SessionID: s.ID}); err != nil {
-			return err
-		}
-	}
-	out.ClosedShifts += len(closing)
-	out.ToRebook += len(visits) + len(sessions)
-	return nil
 }
 
 func (f *Feature) removeClosure(ctx context.Context, acc *ent.Account, in *rest.ID) (*struct{}, error) {

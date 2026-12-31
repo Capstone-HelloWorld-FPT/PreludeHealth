@@ -9,6 +9,7 @@ import (
 	"preludehealth/backend/ent"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/patient"
+	"preludehealth/backend/ent/shift"
 	"preludehealth/backend/ent/slotwaitlistentry"
 	"preludehealth/backend/ent/treatmentepisode"
 	"preludehealth/backend/internal/platform/care"
@@ -132,13 +133,15 @@ func (f *Feature) leaveWaitlist(ctx context.Context, acc *ent.Account, in *rest.
 // offerSlot: a booking left its slot, so the reception phones whoever waits for that day with the same doctor or
 // therapist. Nobody is phoned when the slot went away with its shift.
 func (f *Feature) offerSlot(
-	ctx context.Context, db *ent.Client, kind slotwaitlistentry.Kind, staffID int64, startsAt time.Time, leftBy uuid.UUID,
+	ctx context.Context, db *ent.Client, kind slotwaitlistentry.Kind, shiftID uuid.UUID, staffID int64, startsAt time.Time, leftBy uuid.UUID,
 ) error {
 	if !startsAt.After(f.Now()) {
 		return nil
 	}
-	isWorking, err := f.Shifts.IsWorking(ctx, db, staffID, startsAt)
-	if err != nil || !isWorking {
+	isOpen, err := db.Shift.Query().Where(
+		shift.IDEQ(shiftID), shift.CancelledAtIsNil(), shift.HasAccountWith(care.WorksHere()),
+	).Exist(ctx)
+	if err != nil || !isOpen {
 		return err
 	}
 	treatedBy := care.TreatsAsDoctor(staffID)

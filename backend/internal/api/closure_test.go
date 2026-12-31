@@ -36,9 +36,11 @@ func TestAPatientWhoDoesNotComeIsPhoned(t *testing.T) {
 	p.put(desk, visitPath(visitID, "/absence"), nil).want(200).is("visit.status", "missed")
 	p.put(desk, path(first), nil).want(200).is("session.status", "missed")
 	p.check(p.openCalls(calltask.KindRebook) == 2, "nobody phones the patient")
-	p.check(p.hears(p.doctor, "session.cancelled_repeatedly") == 0, "told too early")
+	p.check(p.hears(p.doctor, "session.missed_repeatedly") == 0 && p.openCalls(calltask.KindAskWhyCancelled) == 0, "told too early")
 	p.put(desk, path(second), nil).want(200)
-	p.check(p.hears(p.doctor, "session.cancelled_repeatedly") == 1, "the doctor wasn't told")
+	p.check(p.hears(p.doctor, "session.missed_repeatedly") == 1, "the doctor wasn't told")
+	p.check(p.hears(p.doctor, "session.cancelled_repeatedly") == 0, "a missed session counted as a cancellation")
+	p.check(p.openCalls(calltask.KindAskWhyCancelled) == 1, "the reception was not asked to phone about the run")
 }
 
 func TestTheMainDoctorEndsTheTreatment(t *testing.T) {

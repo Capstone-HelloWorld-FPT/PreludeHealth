@@ -216,7 +216,7 @@ func (f *Feature) moveSession(ctx context.Context, acc *ent.Account, in *MoveInp
 		if err != nil {
 			return err
 		}
-		return f.offerSlot(ctx, db, waitsForSession, s.TherapistID, s.StartsAt, cs.Patient.ID)
+		return f.offerSlot(ctx, db, waitsForSession, s.ShiftID, s.TherapistID, s.StartsAt, cs.Patient.ID)
 	}, reception, decider)
 }
 
@@ -234,7 +234,7 @@ func (f *Feature) cancelSession(ctx context.Context, acc *ent.Account, in *Cance
 		if err := f.tellAboutSession(ctx, db, actor, cs, s, "Buổi tập đã hủy"); err != nil {
 			return err
 		}
-		return f.reportRepeatedAbsence(ctx, db, cs, s.ID)
+		return f.reportRepeatedSessions(ctx, db, cs, s.ID, therapysession.StatusCancelled)
 	}, reception, decider)
 }
 
@@ -254,7 +254,7 @@ func (f *Feature) endSession(
 	if err := f.FinishCalls(ctx, db, care.About{SessionID: s.ID}, actor.Account.ID); err != nil {
 		return err
 	}
-	return f.offerSlot(ctx, db, waitsForSession, s.TherapistID, s.StartsAt, cs.Patient.ID)
+	return f.offerSlot(ctx, db, waitsForSession, s.ShiftID, s.TherapistID, s.StartsAt, cs.Patient.ID)
 }
 
 // UpcomingSessions are the ones still booked for an order.
@@ -345,8 +345,9 @@ func (f *Feature) tellAboutSession(
 	return f.TellOrCall(ctx, db, cs.Patient, news, isSoon, calltask.KindTellChange, care.About{SessionID: s.ID})
 }
 
-// reportRepeatedAbsence tells the main doctor when this session completes a run that the patient cancelled or missed.
-func (f *Feature) reportRepeatedAbsence(ctx context.Context, db *ent.Client, cs *care.Case, sessionID uuid.UUID) error {
+func (f *Feature) reportRepeatedSessions(
+	ctx context.Context, db *ent.Client, cs *care.Case, sessionID uuid.UUID, status therapysession.Status,
+) error {
 	limit, isSet, err := settings.NumberIfSet(ctx, db, "missed_sessions_limit")
 	if err != nil || !isSet {
 		return err
@@ -363,7 +364,7 @@ func (f *Feature) reportRepeatedAbsence(ctx context.Context, db *ent.Client, cs 
 	}
 	run, isInRun := 0, false
 	for _, s := range sessions {
-		if s.Status == therapysession.StatusCancelled || s.Status == therapysession.StatusMissed {
+		if s.Status == status {
 			run++
 			isInRun = isInRun || s.ID == sessionID
 		} else if isInRun {
@@ -379,11 +380,17 @@ func (f *Feature) reportRepeatedAbsence(ctx context.Context, db *ent.Client, cs 
 	if err != nil {
 		return err
 	}
-	err = f.Tell(ctx, db, care.Notice{
-		Type: "session.cancelled_repeatedly", Title: "Người bệnh hủy hoặc vắng nhiều buổi liền",
-		Body: "Một người bệnh đã hủy hoặc vắng nhiều buổi tập liền nhau. Mở ứng dụng để xem.",
-	}, doctor)
-	if err != nil {
+	notice := care.Notice{
+		Type: "session.cancelled_repeatedly", Title: "Người bệnh hủy nhiều buổi tập liền",
+		Body: "Một người bệnh đã hủy nhiều buổi tập liền nhau. Mở ứng dụng để xem.",
+	}
+	if status == therapysession.StatusMissed {
+		notice = care.Notice{
+			Type: "session.missed_repeatedly", Title: "Người bệnh vắng nhiều buổi tập liền",
+			Body: "Một người bệnh đã vắng nhiều buổi tập liền nhau. Mở ứng dụng để xem.",
+		}
+	}
+	if err := f.Tell(ctx, db, notice, doctor); err != nil {
 		return err
 	}
 	return f.AskToCall(ctx, db, cs.Patient.ID, calltask.KindAskWhyCancelled, care.About{EpisodeID: cs.Episode.ID})

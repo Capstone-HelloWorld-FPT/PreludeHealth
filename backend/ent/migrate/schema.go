@@ -188,6 +188,8 @@ var (
 		{Name: "skill", Type: field.TypeEnum, Nullable: true, Enums: []string{"physical", "occupational", "speech"}},
 		{Name: "is_assessment_only", Type: field.TypeBool, Default: false},
 		{Name: "handover_note", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "change_requested_at", Type: field.TypeTime, Nullable: true},
+		{Name: "change_request_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "started_at", Type: field.TypeTime},
 		{Name: "ended_at", Type: field.TypeTime, Nullable: true},
 		{Name: "end_reason", Type: field.TypeString, Nullable: true, Size: 2147483647},
@@ -195,6 +197,7 @@ var (
 		{Name: "doctor_id", Type: field.TypeInt64, Nullable: true},
 		{Name: "therapist_id", Type: field.TypeInt64, Nullable: true},
 		{Name: "order_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "change_requested_by", Type: field.TypeInt64, Nullable: true},
 		{Name: "created_by", Type: field.TypeInt64},
 		{Name: "approved_by", Type: field.TypeInt64, Nullable: true},
 	}
@@ -206,37 +209,43 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "assignments_treatment_episodes_episode",
-				Columns:    []*schema.Column{AssignmentsColumns[7]},
+				Columns:    []*schema.Column{AssignmentsColumns[9]},
 				RefColumns: []*schema.Column{TreatmentEpisodesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "assignments_accounts_doctor",
-				Columns:    []*schema.Column{AssignmentsColumns[8]},
+				Columns:    []*schema.Column{AssignmentsColumns[10]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "assignments_accounts_therapist",
-				Columns:    []*schema.Column{AssignmentsColumns[9]},
-				RefColumns: []*schema.Column{AccountsColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-			{
-				Symbol:     "assignments_therapy_orders_order",
-				Columns:    []*schema.Column{AssignmentsColumns[10]},
-				RefColumns: []*schema.Column{TherapyOrdersColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-			{
-				Symbol:     "assignments_accounts_creator",
 				Columns:    []*schema.Column{AssignmentsColumns[11]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
-				Symbol:     "assignments_accounts_approver",
+				Symbol:     "assignments_therapy_orders_order",
 				Columns:    []*schema.Column{AssignmentsColumns[12]},
+				RefColumns: []*schema.Column{TherapyOrdersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "assignments_accounts_change_requester",
+				Columns:    []*schema.Column{AssignmentsColumns[13]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "assignments_accounts_creator",
+				Columns:    []*schema.Column{AssignmentsColumns[14]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "assignments_accounts_approver",
+				Columns:    []*schema.Column{AssignmentsColumns[15]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -245,22 +254,22 @@ var (
 			{
 				Name:    "assignment_episode_id",
 				Unique:  false,
-				Columns: []*schema.Column{AssignmentsColumns[7]},
+				Columns: []*schema.Column{AssignmentsColumns[9]},
 			},
 			{
 				Name:    "assignment_doctor_id",
 				Unique:  false,
-				Columns: []*schema.Column{AssignmentsColumns[8]},
+				Columns: []*schema.Column{AssignmentsColumns[10]},
 			},
 			{
 				Name:    "assignment_therapist_id",
 				Unique:  false,
-				Columns: []*schema.Column{AssignmentsColumns[9]},
+				Columns: []*schema.Column{AssignmentsColumns[11]},
 			},
 			{
 				Name:    "assignments_one_main_doctor",
 				Unique:  true,
-				Columns: []*schema.Column{AssignmentsColumns[7]},
+				Columns: []*schema.Column{AssignmentsColumns[9]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "((ended_at IS NULL) AND (doctor_id IS NOT NULL))",
 				},
@@ -268,7 +277,7 @@ var (
 			{
 				Name:    "assignments_one_therapist_per_skill",
 				Unique:  true,
-				Columns: []*schema.Column{AssignmentsColumns[7], AssignmentsColumns[1]},
+				Columns: []*schema.Column{AssignmentsColumns[9], AssignmentsColumns[1]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "((ended_at IS NULL) AND (therapist_id IS NOT NULL) AND (NOT is_assessment_only))",
 				},
@@ -3185,10 +3194,12 @@ func init() {
 	AssignmentsTable.ForeignKeys[3].RefTable = TherapyOrdersTable
 	AssignmentsTable.ForeignKeys[4].RefTable = AccountsTable
 	AssignmentsTable.ForeignKeys[5].RefTable = AccountsTable
+	AssignmentsTable.ForeignKeys[6].RefTable = AccountsTable
 	AssignmentsTable.Annotation = &entsql.Annotation{}
 	AssignmentsTable.Annotation.Checks = map[string]string{
-		"assignments_one_assignee_rule": "(doctor_id IS NULL) <> (therapist_id IS NULL)",
-		"assignments_skill_rule":        "(therapist_id IS NULL) = (skill IS NULL)",
+		"assignments_change_request_rule": "((change_requested_at IS NULL) = (change_request_reason IS NULL)) AND ((change_requested_at IS NULL) = (change_requested_by IS NULL)) AND ((change_requested_at IS NULL) OR (therapist_id IS NOT NULL))",
+		"assignments_one_assignee_rule":   "(doctor_id IS NULL) <> (therapist_id IS NULL)",
+		"assignments_skill_rule":          "(therapist_id IS NULL) = (skill IS NULL)",
 	}
 	CallTasksTable.ForeignKeys[0].RefTable = PatientsTable
 	CallTasksTable.ForeignKeys[1].RefTable = TreatmentEpisodesTable

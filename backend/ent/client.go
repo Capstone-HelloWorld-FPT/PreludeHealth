@@ -1589,6 +1589,22 @@ func (c *AssignmentClient) QueryOrder(_m *Assignment) *TherapyOrderQuery {
 	return query
 }
 
+// QueryChangeRequester queries the change_requester edge of a Assignment.
+func (c *AssignmentClient) QueryChangeRequester(_m *Assignment) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(assignment.Table, assignment.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, assignment.ChangeRequesterTable, assignment.ChangeRequesterColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryCreator queries the creator edge of a Assignment.
 func (c *AssignmentClient) QueryCreator(_m *Assignment) *AccountQuery {
 	query := (&AccountClient{config: c.config}).Query()

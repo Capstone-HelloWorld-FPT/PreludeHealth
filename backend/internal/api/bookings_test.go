@@ -232,6 +232,24 @@ func TestTheDoctorHearsAfterSeveralCancelledSessionsInARow(t *testing.T) {
 	// The clinic's own fault doesn't count, and doesn't break the run either.
 	p.check(cancel(0, p.account, "busy")+cancel(1, desk, "clinic_problem")+cancel(2, p.account, "busy") == 0, "told too early")
 	p.check(cancel(3, p.account, "transport") == 1 && p.openCalls(calltask.KindAskWhyCancelled) == 1, "the doctor wasn't told")
+	p.check(p.hears(p.doctor, "session.missed_repeatedly") == 0, "a cancellation counted as missed")
+}
+
+func TestCancelledAndMissedSessionsDoNotMakeOneRun(t *testing.T) {
+	p := treatWithNumbers(t)
+	p.set("missed_sessions_limit", "3")
+	desk, physio := p.person(deskMay...), p.therapist("physical")
+	p.assign(physio, "physical")
+	order := p.order("assessment")
+	for day := 2; day <= 3; day++ {
+		id := p.session(order, p.openSlot(physio, time.Duration(day)*24*hours))
+		p.put(p.account, "/api/therapy-sessions/"+id.String()+"/cancellation", M{"reason": "busy"}).want(200)
+	}
+	missed := p.session(order, p.openSlot(physio, 96*hours))
+	p.ahead = 97 * hours
+	p.put(desk, "/api/therapy-sessions/"+missed.String()+"/absence", nil).want(200)
+	p.check(p.hears(p.doctor, "session.cancelled_repeatedly") == 0 && p.hears(p.doctor, "session.missed_repeatedly") == 0, "mixed statuses alerted the doctor")
+	p.check(p.openCalls(calltask.KindAskWhyCancelled) == 0, "mixed statuses asked the reception to call")
 }
 
 func TestASessionMovesToASlotOfTheTherapist(t *testing.T) {

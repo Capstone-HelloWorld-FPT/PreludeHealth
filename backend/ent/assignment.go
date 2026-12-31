@@ -35,6 +35,12 @@ type Assignment struct {
 	IsAssessmentOnly bool `json:"is_assessment_only,omitempty"`
 	// HandoverNote holds the value of the "handover_note" field.
 	HandoverNote *string `json:"handover_note,omitempty"`
+	// ChangeRequestedAt holds the value of the "change_requested_at" field.
+	ChangeRequestedAt *time.Time `json:"change_requested_at,omitempty"`
+	// ChangeRequestReason holds the value of the "change_request_reason" field.
+	ChangeRequestReason *string `json:"change_request_reason,omitempty"`
+	// ChangeRequestedBy holds the value of the "change_requested_by" field.
+	ChangeRequestedBy *int64 `json:"change_requested_by,omitempty"`
 	// StartedAt holds the value of the "started_at" field.
 	StartedAt time.Time `json:"started_at,omitempty"`
 	// EndedAt holds the value of the "ended_at" field.
@@ -61,13 +67,15 @@ type AssignmentEdges struct {
 	Therapist *Account `json:"therapist,omitempty"`
 	// Order holds the value of the order edge.
 	Order *TherapyOrder `json:"order,omitempty"`
+	// ChangeRequester holds the value of the change_requester edge.
+	ChangeRequester *Account `json:"change_requester,omitempty"`
 	// Creator holds the value of the creator edge.
 	Creator *Account `json:"creator,omitempty"`
 	// Approver holds the value of the approver edge.
 	Approver *Account `json:"approver,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [6]bool
+	loadedTypes [7]bool
 }
 
 // EpisodeOrErr returns the Episode value or an error if the edge
@@ -114,12 +122,23 @@ func (e AssignmentEdges) OrderOrErr() (*TherapyOrder, error) {
 	return nil, &NotLoadedError{edge: "order"}
 }
 
+// ChangeRequesterOrErr returns the ChangeRequester value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e AssignmentEdges) ChangeRequesterOrErr() (*Account, error) {
+	if e.ChangeRequester != nil {
+		return e.ChangeRequester, nil
+	} else if e.loadedTypes[4] {
+		return nil, &NotFoundError{label: account.Label}
+	}
+	return nil, &NotLoadedError{edge: "change_requester"}
+}
+
 // CreatorOrErr returns the Creator value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
 func (e AssignmentEdges) CreatorOrErr() (*Account, error) {
 	if e.Creator != nil {
 		return e.Creator, nil
-	} else if e.loadedTypes[4] {
+	} else if e.loadedTypes[5] {
 		return nil, &NotFoundError{label: account.Label}
 	}
 	return nil, &NotLoadedError{edge: "creator"}
@@ -130,7 +149,7 @@ func (e AssignmentEdges) CreatorOrErr() (*Account, error) {
 func (e AssignmentEdges) ApproverOrErr() (*Account, error) {
 	if e.Approver != nil {
 		return e.Approver, nil
-	} else if e.loadedTypes[5] {
+	} else if e.loadedTypes[6] {
 		return nil, &NotFoundError{label: account.Label}
 	}
 	return nil, &NotLoadedError{edge: "approver"}
@@ -145,11 +164,11 @@ func (*Assignment) scanValues(columns []string) ([]any, error) {
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case assignment.FieldIsAssessmentOnly:
 			values[i] = new(sql.NullBool)
-		case assignment.FieldDoctorID, assignment.FieldTherapistID, assignment.FieldCreatedBy, assignment.FieldApprovedBy:
+		case assignment.FieldDoctorID, assignment.FieldTherapistID, assignment.FieldChangeRequestedBy, assignment.FieldCreatedBy, assignment.FieldApprovedBy:
 			values[i] = new(sql.NullInt64)
-		case assignment.FieldSkill, assignment.FieldHandoverNote, assignment.FieldEndReason:
+		case assignment.FieldSkill, assignment.FieldHandoverNote, assignment.FieldChangeRequestReason, assignment.FieldEndReason:
 			values[i] = new(sql.NullString)
-		case assignment.FieldStartedAt, assignment.FieldEndedAt:
+		case assignment.FieldChangeRequestedAt, assignment.FieldStartedAt, assignment.FieldEndedAt:
 			values[i] = new(sql.NullTime)
 		case assignment.FieldID, assignment.FieldEpisodeID:
 			values[i] = new(uuid.UUID)
@@ -221,6 +240,27 @@ func (_m *Assignment) assignValues(columns []string, values []any) error {
 				_m.HandoverNote = new(string)
 				*_m.HandoverNote = value.String
 			}
+		case assignment.FieldChangeRequestedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field change_requested_at", values[i])
+			} else if value.Valid {
+				_m.ChangeRequestedAt = new(time.Time)
+				*_m.ChangeRequestedAt = value.Time
+			}
+		case assignment.FieldChangeRequestReason:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field change_request_reason", values[i])
+			} else if value.Valid {
+				_m.ChangeRequestReason = new(string)
+				*_m.ChangeRequestReason = value.String
+			}
+		case assignment.FieldChangeRequestedBy:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field change_requested_by", values[i])
+			} else if value.Valid {
+				_m.ChangeRequestedBy = new(int64)
+				*_m.ChangeRequestedBy = value.Int64
+			}
 		case assignment.FieldStartedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field started_at", values[i])
@@ -287,6 +327,11 @@ func (_m *Assignment) QueryOrder() *TherapyOrderQuery {
 	return NewAssignmentClient(_m.config).QueryOrder(_m)
 }
 
+// QueryChangeRequester queries the "change_requester" edge of the Assignment entity.
+func (_m *Assignment) QueryChangeRequester() *AccountQuery {
+	return NewAssignmentClient(_m.config).QueryChangeRequester(_m)
+}
+
 // QueryCreator queries the "creator" edge of the Assignment entity.
 func (_m *Assignment) QueryCreator() *AccountQuery {
 	return NewAssignmentClient(_m.config).QueryCreator(_m)
@@ -349,6 +394,21 @@ func (_m *Assignment) String() string {
 	if v := _m.HandoverNote; v != nil {
 		builder.WriteString("handover_note=")
 		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.ChangeRequestedAt; v != nil {
+		builder.WriteString("change_requested_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.ChangeRequestReason; v != nil {
+		builder.WriteString("change_request_reason=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.ChangeRequestedBy; v != nil {
+		builder.WriteString("change_requested_by=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
 	builder.WriteString("started_at=")
