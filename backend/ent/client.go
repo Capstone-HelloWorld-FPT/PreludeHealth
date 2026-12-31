@@ -16,6 +16,7 @@ import (
 	"preludehealth/backend/ent/accountrole"
 	"preludehealth/backend/ent/alert"
 	"preludehealth/backend/ent/assignment"
+	"preludehealth/backend/ent/availability"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/capacityassessment"
 	"preludehealth/backend/ent/caregiverinvitation"
@@ -98,6 +99,8 @@ type Client struct {
 	Alert *AlertClient
 	// Assignment is the client for interacting with the Assignment builders.
 	Assignment *AssignmentClient
+	// Availability is the client for interacting with the Availability builders.
+	Availability *AvailabilityClient
 	// CallTask is the client for interacting with the CallTask builders.
 	CallTask *CallTaskClient
 	// CapacityAssessment is the client for interacting with the CapacityAssessment builders.
@@ -228,6 +231,7 @@ func (c *Client) init() {
 	c.AccountRole = NewAccountRoleClient(c.config)
 	c.Alert = NewAlertClient(c.config)
 	c.Assignment = NewAssignmentClient(c.config)
+	c.Availability = NewAvailabilityClient(c.config)
 	c.CallTask = NewCallTaskClient(c.config)
 	c.CapacityAssessment = NewCapacityAssessmentClient(c.config)
 	c.CaregiverInvitation = NewCaregiverInvitationClient(c.config)
@@ -382,6 +386,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		AccountRole:          NewAccountRoleClient(cfg),
 		Alert:                NewAlertClient(cfg),
 		Assignment:           NewAssignmentClient(cfg),
+		Availability:         NewAvailabilityClient(cfg),
 		CallTask:             NewCallTaskClient(cfg),
 		CapacityAssessment:   NewCapacityAssessmentClient(cfg),
 		CaregiverInvitation:  NewCaregiverInvitationClient(cfg),
@@ -463,6 +468,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		AccountRole:          NewAccountRoleClient(cfg),
 		Alert:                NewAlertClient(cfg),
 		Assignment:           NewAssignmentClient(cfg),
+		Availability:         NewAvailabilityClient(cfg),
 		CallTask:             NewCallTaskClient(cfg),
 		CapacityAssessment:   NewCapacityAssessmentClient(cfg),
 		CaregiverInvitation:  NewCaregiverInvitationClient(cfg),
@@ -549,10 +555,10 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.CallTask,
-		c.CapacityAssessment, c.CaregiverInvitation, c.ClientRequest, c.ClinicClosure,
-		c.ClinicSetting, c.ClinicalFinding, c.ClinicalRecord, c.Complaint,
-		c.DataBreach, c.DataRequest, c.Doctor, c.DoctorChange, c.Document,
+		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.Availability,
+		c.CallTask, c.CapacityAssessment, c.CaregiverInvitation, c.ClientRequest,
+		c.ClinicClosure, c.ClinicSetting, c.ClinicalFinding, c.ClinicalRecord,
+		c.Complaint, c.DataBreach, c.DataRequest, c.Doctor, c.DoctorChange, c.Document,
 		c.DocumentPage, c.EpisodeClosure, c.ExaminationView, c.ExerciseLock,
 		c.ExerciseResult, c.Guideline, c.GuidelineBlock, c.GuidelineBlockEdit,
 		c.GuidelineChunk, c.GuidelineFile, c.GuidelinePageClaim, c.GuidelineRelation,
@@ -573,10 +579,10 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.CallTask,
-		c.CapacityAssessment, c.CaregiverInvitation, c.ClientRequest, c.ClinicClosure,
-		c.ClinicSetting, c.ClinicalFinding, c.ClinicalRecord, c.Complaint,
-		c.DataBreach, c.DataRequest, c.Doctor, c.DoctorChange, c.Document,
+		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.Availability,
+		c.CallTask, c.CapacityAssessment, c.CaregiverInvitation, c.ClientRequest,
+		c.ClinicClosure, c.ClinicSetting, c.ClinicalFinding, c.ClinicalRecord,
+		c.Complaint, c.DataBreach, c.DataRequest, c.Doctor, c.DoctorChange, c.Document,
 		c.DocumentPage, c.EpisodeClosure, c.ExaminationView, c.ExerciseLock,
 		c.ExerciseResult, c.Guideline, c.GuidelineBlock, c.GuidelineBlockEdit,
 		c.GuidelineChunk, c.GuidelineFile, c.GuidelinePageClaim, c.GuidelineRelation,
@@ -606,6 +612,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Alert.mutate(ctx, m)
 	case *AssignmentMutation:
 		return c.Assignment.mutate(ctx, m)
+	case *AvailabilityMutation:
+		return c.Availability.mutate(ctx, m)
 	case *CallTaskMutation:
 		return c.CallTask.mutate(ctx, m)
 	case *CapacityAssessmentMutation:
@@ -1659,6 +1667,155 @@ func (c *AssignmentClient) mutate(ctx context.Context, m *AssignmentMutation) (V
 		return (&AssignmentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown Assignment mutation op: %q", m.Op())
+	}
+}
+
+// AvailabilityClient is a client for the Availability schema.
+type AvailabilityClient struct {
+	config
+}
+
+// NewAvailabilityClient returns a client for the Availability from the given config.
+func NewAvailabilityClient(c config) *AvailabilityClient {
+	return &AvailabilityClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `availability.Hooks(f(g(h())))`.
+func (c *AvailabilityClient) Use(hooks ...Hook) {
+	c.hooks.Availability = append(c.hooks.Availability, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `availability.Intercept(f(g(h())))`.
+func (c *AvailabilityClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Availability = append(c.inters.Availability, interceptors...)
+}
+
+// Create returns a builder for creating a Availability entity.
+func (c *AvailabilityClient) Create() *AvailabilityCreate {
+	mutation := newAvailabilityMutation(c.config, OpCreate)
+	return &AvailabilityCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Availability entities.
+func (c *AvailabilityClient) CreateBulk(builders ...*AvailabilityCreate) *AvailabilityCreateBulk {
+	return &AvailabilityCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AvailabilityClient) MapCreateBulk(slice any, setFunc func(*AvailabilityCreate, int)) *AvailabilityCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AvailabilityCreateBulk{err: fmt.Errorf("calling to AvailabilityClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AvailabilityCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AvailabilityCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Availability.
+func (c *AvailabilityClient) Update() *AvailabilityUpdate {
+	mutation := newAvailabilityMutation(c.config, OpUpdate)
+	return &AvailabilityUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AvailabilityClient) UpdateOne(_m *Availability) *AvailabilityUpdateOne {
+	mutation := newAvailabilityMutation(c.config, OpUpdateOne, withAvailability(_m))
+	return &AvailabilityUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AvailabilityClient) UpdateOneID(id uuid.UUID) *AvailabilityUpdateOne {
+	mutation := newAvailabilityMutation(c.config, OpUpdateOne, withAvailabilityID(id))
+	return &AvailabilityUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Availability.
+func (c *AvailabilityClient) Delete() *AvailabilityDelete {
+	mutation := newAvailabilityMutation(c.config, OpDelete)
+	return &AvailabilityDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AvailabilityClient) DeleteOne(_m *Availability) *AvailabilityDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AvailabilityClient) DeleteOneID(id uuid.UUID) *AvailabilityDeleteOne {
+	builder := c.Delete().Where(availability.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AvailabilityDeleteOne{builder}
+}
+
+// Query returns a query builder for Availability.
+func (c *AvailabilityClient) Query() *AvailabilityQuery {
+	return &AvailabilityQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAvailability},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Availability entity by its id.
+func (c *AvailabilityClient) Get(ctx context.Context, id uuid.UUID) (*Availability, error) {
+	return c.Query().Where(availability.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AvailabilityClient) GetX(ctx context.Context, id uuid.UUID) *Availability {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryAccount queries the account edge of a Availability.
+func (c *AvailabilityClient) QueryAccount(_m *Availability) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(availability.Table, availability.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, availability.AccountTable, availability.AccountColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *AvailabilityClient) Hooks() []Hook {
+	return c.hooks.Availability
+}
+
+// Interceptors returns the client interceptors.
+func (c *AvailabilityClient) Interceptors() []Interceptor {
+	return c.inters.Availability
+}
+
+func (c *AvailabilityClient) mutate(ctx context.Context, m *AvailabilityMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AvailabilityCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AvailabilityUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AvailabilityUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AvailabilityDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown Availability mutation op: %q", m.Op())
 	}
 }
 
@@ -12158,7 +12315,7 @@ func (c *VisitClient) mutate(ctx context.Context, m *VisitMutation) (Value, erro
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		AccessLog, Account, AccountRole, Alert, Assignment, CallTask,
+		AccessLog, Account, AccountRole, Alert, Assignment, Availability, CallTask,
 		CapacityAssessment, CaregiverInvitation, ClientRequest, ClinicClosure,
 		ClinicSetting, ClinicalFinding, ClinicalRecord, Complaint, DataBreach,
 		DataRequest, Doctor, DoctorChange, Document, DocumentPage, EpisodeClosure,
@@ -12173,7 +12330,7 @@ type (
 		VerificationCode, Visit []ent.Hook
 	}
 	inters struct {
-		AccessLog, Account, AccountRole, Alert, Assignment, CallTask,
+		AccessLog, Account, AccountRole, Alert, Assignment, Availability, CallTask,
 		CapacityAssessment, CaregiverInvitation, ClientRequest, ClinicClosure,
 		ClinicSetting, ClinicalFinding, ClinicalRecord, Complaint, DataBreach,
 		DataRequest, Doctor, DoctorChange, Document, DocumentPage, EpisodeClosure,

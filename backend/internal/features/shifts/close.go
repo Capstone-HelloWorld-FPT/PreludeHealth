@@ -3,6 +3,7 @@ package shifts
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -97,14 +98,23 @@ func readShiftBookings(ctx context.Context, db *ent.Client, s *ent.Shift) (shift
 	var rows shiftBookings
 	var err error
 	rows.visits, err = shiftVisits(db, s).Where(visit.StatusIn(visit.StatusBooked, visit.StatusCheckedIn)).
-		Select(visit.FieldID, visit.FieldEpisodeID, visit.FieldPatientID, visit.FieldStatus, visit.FieldEndsAt, visit.FieldCoveringDoctorID).All(ctx)
+		Select(visit.FieldID, visit.FieldEpisodeID, visit.FieldPatientID, visit.FieldStatus, visit.FieldStartsAt, visit.FieldEndsAt, visit.FieldCoveringDoctorID).All(ctx)
 	if err != nil {
 		return rows, err
 	}
 	rows.sessions, err = shiftSessions(db, s).Where(therapysession.StatusIn(therapysession.StatusBooked, therapysession.StatusCheckedIn)).
-		Select(therapysession.FieldID, therapysession.FieldEpisodeID, therapysession.FieldStatus, therapysession.FieldEndsAt, therapysession.FieldCoveringTherapistID).
+		Select(therapysession.FieldID, therapysession.FieldEpisodeID, therapysession.FieldStatus, therapysession.FieldStartsAt, therapysession.FieldEndsAt, therapysession.FieldCoveringTherapistID).
 		WithEpisode(func(q *ent.TreatmentEpisodeQuery) { q.Select(treatmentepisode.FieldPatientID) }).All(ctx)
 	return rows, err
+}
+
+// standsIn says whether this person covers for somebody else at a time that is lost.
+func (rows shiftBookings) standsIn(accountID int64, isLost func(at time.Time) bool) bool {
+	return slices.ContainsFunc(rows.visits, func(v *ent.Visit) bool {
+		return care.Or0(v.CoveringDoctorID) == accountID && isLost(*v.StartsAt)
+	}) || slices.ContainsFunc(rows.sessions, func(s *ent.TherapySession) bool {
+		return care.Or0(s.CoveringTherapistID) == accountID && isLost(s.StartsAt)
+	})
 }
 
 func (rows shiftBookings) lock(ctx context.Context, db *ent.Client) error {

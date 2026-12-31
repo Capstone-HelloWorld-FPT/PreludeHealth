@@ -8,7 +8,6 @@ import (
 
 	"preludehealth/backend/ent/practiceregistration"
 	"preludehealth/backend/ent/practicereport"
-	"preludehealth/backend/ent/schema"
 	"preludehealth/backend/ent/therapistskill"
 	"preludehealth/backend/internal/features/staffing"
 	"preludehealth/backend/internal/platform/care"
@@ -38,7 +37,7 @@ func TestNobodyGetsWorkBeforeTheirRegistrationIsCompleted(t *testing.T) {
 	// The licence runs out in between: today still counts, next week doesn't.
 	p.db.PracticeRegistration.Delete().ExecX(ctx)
 	p.db.PracticeRegistration.Create().SetAccountID(p.doctor.id).SetVersionNo(1).SetEmployment(practiceregistration.EmploymentPermanent).
-		SetLicenseNo("1").SetScope("1").SetHours([]schema.PracticeHours{}).SetCreatedBy(p.doctor.id).
+		SetLicenseNo("1").SetScope("1").SetHours(wholeWeek()).SetCreatedBy(p.doctor.id).
 		SetLicenseExpiresOn(p.clinic.Today().AddDate(0, 0, 3)).SetCompletedOn(p.clinic.Today()).ExecX(ctx)
 	p.post(manager, "/api/shifts", shift(p.doctor, 3)).want(201)
 	p.post(manager, "/api/shifts", shift(p.doctor, 4)).refused("not_registered")

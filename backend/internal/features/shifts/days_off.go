@@ -78,7 +78,7 @@ func openOn(day time.Time, hours []*ent.OpeningHours, closures []*ent.ClinicClos
 	return open
 }
 
-// requireOpen refuses a shift outside the opening hours. The calendar can't change until the transaction ends.
+// requireOpen refuses a shift that isn't within the opening hours of one morning or afternoon. The calendar can't change until the transaction ends.
 func requireOpen(ctx context.Context, db *ent.Client, from, to time.Time) error {
 	if _, err := db.ExecContext(ctx, "SELECT pg_advisory_xact_lock_shared(hashtext('clinic_calendar'))"); err != nil {
 		return err
@@ -97,8 +97,9 @@ func requireOpen(ctx context.Context, db *ent.Client, from, to time.Time) error 
 		return rest.Refuse("clinic_closed", "Phòng khám nghỉ ngày này.")
 	}
 	startsAt, endsAt := care.InClinicTime(from).Format("15:04"), care.InClinicTime(to).Format("15:04")
-	if startsAt < open[0].OpensAt || endsAt > open[len(open)-1].ClosesAt {
-		return rest.Refuse("clinic_closed", "Ca làm việc nằm ngoài giờ mở cửa của phòng khám.")
+	isInOneHalf := slices.ContainsFunc(open, func(h *ent.OpeningHours) bool { return startsAt >= h.OpensAt && endsAt <= h.ClosesAt })
+	if !isInOneHalf {
+		return rest.Refuse("clinic_closed", "Ca làm việc phải nằm trong giờ mở cửa của buổi sáng hoặc buổi chiều.")
 	}
 	return nil
 }

@@ -24,6 +24,8 @@ type Tx struct {
 	Alert *AlertClient
 	// Assignment is the client for interacting with the Assignment builders.
 	Assignment *AssignmentClient
+	// Availability is the client for interacting with the Availability builders.
+	Availability *AvailabilityClient
 	// CallTask is the client for interacting with the CallTask builders.
 	CallTask *CallTaskClient
 	// CapacityAssessment is the client for interacting with the CapacityAssessment builders.
@@ -274,6 +276,7 @@ func (tx *Tx) init() {
 	tx.AccountRole = NewAccountRoleClient(tx.config)
 	tx.Alert = NewAlertClient(tx.config)
 	tx.Assignment = NewAssignmentClient(tx.config)
+	tx.Availability = NewAvailabilityClient(tx.config)
 	tx.CallTask = NewCallTaskClient(tx.config)
 	tx.CapacityAssessment = NewCapacityAssessmentClient(tx.config)
 	tx.CaregiverInvitation = NewCaregiverInvitationClient(tx.config)

@@ -46,6 +46,8 @@ const areas: Array<Area> = [
       "clinic.shifts.manage",
       "appointments.manage",
       "appointments.covers.assign",
+      "patients.visits.manage",
+      "patients.therapy_sessions.record",
     ],
   },
   {

@@ -81,8 +81,17 @@ func (a *app) therapist(skill therapistskill.Skill) person {
 
 func (a *app) registerPractice(who person) {
 	a.db.PracticeRegistration.Create().SetAccountID(who.id).SetVersionNo(1).SetEmployment(practiceregistration.EmploymentPermanent).
-		SetLicenseNo("1").SetScope("Phục hồi chức năng").SetHours([]schema.PracticeHours{}).
+		SetLicenseNo("1").SetScope("Phục hồi chức năng").SetHours(wholeWeek()).
 		SetCompletedOn(a.clinic.Today()).SetCreatedBy(who.id).ExecX(ctx)
+}
+
+// wholeWeek is registered hours that never stand in the way of a shift.
+func wholeWeek() []schema.PracticeHours {
+	hours := make([]schema.PracticeHours, 7)
+	for i := range hours {
+		hours[i] = schema.PracticeHours{Place: "clinic", Weekday: i + 1, StartsAt: "00:00", EndsAt: "23:59"}
+	}
+	return hours
 }
 
 func (a *app) get(who person, path string) response {
@@ -214,7 +223,7 @@ func (a *app) openSlot(who person, in time.Duration) care.Slot {
 
 func (a *app) openSlotAt(who person, at time.Time) care.Slot {
 	shift := a.db.Shift.Create().SetAccountID(who.id).SetStartsAt(at).SetEndsAt(at.Add(30 * time.Minute)).
-		SetSlotMinutes(30).SetPlaces(1).SetCreatedBy(who.id).SaveX(ctx)
+		SetSlotMinutes(30).SetPlaces(1).SetConfirmedAt(a.clinic.Now()).SetCreatedBy(who.id).SaveX(ctx)
 	return care.Slot{ShiftID: shift.ID, AccountID: who.id, StartsAt: shift.StartsAt, EndsAt: shift.EndsAt, Places: 1}
 }
 

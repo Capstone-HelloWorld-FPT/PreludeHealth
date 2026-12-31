@@ -70,6 +70,10 @@ func (Shift) Fields() []ent.Field {
 		field.Time("ends_at"),
 		field.Int("slot_minutes").Positive(),
 		field.Int("places").Positive(),
+		// Nil while it is a draft: nobody is chosen for it or booked into it.
+		field.Time("confirmed_at").Optional().Nillable(),
+		// When a collaborator said that they don't work elsewhere then.
+		field.Time("no_conflict_at").Optional().Nillable(),
 		field.Time("cancelled_at").Optional().Nillable(),
 		field.Int64("created_by"),
 		createdAt(),
@@ -89,6 +93,33 @@ func (Shift) Indexes() []ent.Index {
 
 func (Shift) Annotations() []schema.Annotation {
 	return checks(map[string]string{"shifts_time_rule": `ends_at > starts_at`})
+}
+
+// Availability is when a collaborator can work at the clinic. Their shifts stay within it.
+type Availability struct {
+	ent.Schema
+}
+
+func (Availability) Fields() []ent.Field {
+	return []ent.Field{
+		recordID(),
+		field.Int64("account_id"),
+		field.Time("starts_at"),
+		field.Time("ends_at"),
+		createdAt(),
+	}
+}
+
+func (Availability) Edges() []ent.Edge {
+	return []ent.Edge{link("account", Account.Type, "account_id")}
+}
+
+func (Availability) Indexes() []ent.Index {
+	return []ent.Index{index.Fields("account_id", "starts_at"), index.Fields("starts_at")}
+}
+
+func (Availability) Annotations() []schema.Annotation {
+	return checks(map[string]string{"availabilities_time_rule": `ends_at > starts_at`})
 }
 
 // TherapyOrder is a doctor's order for therapy or an assessment.

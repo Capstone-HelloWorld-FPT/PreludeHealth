@@ -139,7 +139,7 @@ func (f *Feature) offerSlot(
 		return nil
 	}
 	isOpen, err := db.Shift.Query().Where(
-		shift.IDEQ(shiftID), shift.CancelledAtIsNil(), shift.HasAccountWith(care.WorksHere()),
+		shift.IDEQ(shiftID), shift.ConfirmedAtNotNil(), shift.CancelledAtIsNil(), shift.HasAccountWith(care.WorksHere()),
 	).Exist(ctx)
 	if err != nil || !isOpen {
 		return err

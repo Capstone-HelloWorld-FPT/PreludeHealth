@@ -55,6 +55,34 @@ func (_c *ShiftCreate) SetPlaces(v int) *ShiftCreate {
 	return _c
 }
 
+// SetConfirmedAt sets the "confirmed_at" field.
+func (_c *ShiftCreate) SetConfirmedAt(v time.Time) *ShiftCreate {
+	_c.mutation.SetConfirmedAt(v)
+	return _c
+}
+
+// SetNillableConfirmedAt sets the "confirmed_at" field if the given value is not nil.
+func (_c *ShiftCreate) SetNillableConfirmedAt(v *time.Time) *ShiftCreate {
+	if v != nil {
+		_c.SetConfirmedAt(*v)
+	}
+	return _c
+}
+
+// SetNoConflictAt sets the "no_conflict_at" field.
+func (_c *ShiftCreate) SetNoConflictAt(v time.Time) *ShiftCreate {
+	_c.mutation.SetNoConflictAt(v)
+	return _c
+}
+
+// SetNillableNoConflictAt sets the "no_conflict_at" field if the given value is not nil.
+func (_c *ShiftCreate) SetNillableNoConflictAt(v *time.Time) *ShiftCreate {
+	if v != nil {
+		_c.SetNoConflictAt(*v)
+	}
+	return _c
+}
+
 // SetCancelledAt sets the "cancelled_at" field.
 func (_c *ShiftCreate) SetCancelledAt(v time.Time) *ShiftCreate {
 	_c.mutation.SetCancelledAt(v)
@@ -255,6 +283,14 @@ func (_c *ShiftCreate) createSpec() (*Shift, *sqlgraph.CreateSpec) {
 		_spec.SetField(shift.FieldPlaces, field.TypeInt, value)
 		_node.Places = value
 	}
+	if value, ok := _c.mutation.ConfirmedAt(); ok {
+		_spec.SetField(shift.FieldConfirmedAt, field.TypeTime, value)
+		_node.ConfirmedAt = &value
+	}
+	if value, ok := _c.mutation.NoConflictAt(); ok {
+		_spec.SetField(shift.FieldNoConflictAt, field.TypeTime, value)
+		_node.NoConflictAt = &value
+	}
 	if value, ok := _c.mutation.CancelledAt(); ok {
 		_spec.SetField(shift.FieldCancelledAt, field.TypeTime, value)
 		_node.CancelledAt = &value
@@ -421,6 +457,42 @@ func (u *ShiftUpsert) AddPlaces(v int) *ShiftUpsert {
 	return u
 }
 
+// SetConfirmedAt sets the "confirmed_at" field.
+func (u *ShiftUpsert) SetConfirmedAt(v time.Time) *ShiftUpsert {
+	u.Set(shift.FieldConfirmedAt, v)
+	return u
+}
+
+// UpdateConfirmedAt sets the "confirmed_at" field to the value that was provided on create.
+func (u *ShiftUpsert) UpdateConfirmedAt() *ShiftUpsert {
+	u.SetExcluded(shift.FieldConfirmedAt)
+	return u
+}
+
+// ClearConfirmedAt clears the value of the "confirmed_at" field.
+func (u *ShiftUpsert) ClearConfirmedAt() *ShiftUpsert {
+	u.SetNull(shift.FieldConfirmedAt)
+	return u
+}
+
+// SetNoConflictAt sets the "no_conflict_at" field.
+func (u *ShiftUpsert) SetNoConflictAt(v time.Time) *ShiftUpsert {
+	u.Set(shift.FieldNoConflictAt, v)
+	return u
+}
+
+// UpdateNoConflictAt sets the "no_conflict_at" field to the value that was provided on create.
+func (u *ShiftUpsert) UpdateNoConflictAt() *ShiftUpsert {
+	u.SetExcluded(shift.FieldNoConflictAt)
+	return u
+}
+
+// ClearNoConflictAt clears the value of the "no_conflict_at" field.
+func (u *ShiftUpsert) ClearNoConflictAt() *ShiftUpsert {
+	u.SetNull(shift.FieldNoConflictAt)
+	return u
+}
+
 // SetCancelledAt sets the "cancelled_at" field.
 func (u *ShiftUpsert) SetCancelledAt(v time.Time) *ShiftUpsert {
 	u.Set(shift.FieldCancelledAt, v)
@@ -583,6 +655,48 @@ func (u *ShiftUpsertOne) AddPlaces(v int) *ShiftUpsertOne {
 func (u *ShiftUpsertOne) UpdatePlaces() *ShiftUpsertOne {
 	return u.Update(func(s *ShiftUpsert) {
 		s.UpdatePlaces()
+	})
+}
+
+// SetConfirmedAt sets the "confirmed_at" field.
+func (u *ShiftUpsertOne) SetConfirmedAt(v time.Time) *ShiftUpsertOne {
+	return u.Update(func(s *ShiftUpsert) {
+		s.SetConfirmedAt(v)
+	})
+}
+
+// UpdateConfirmedAt sets the "confirmed_at" field to the value that was provided on create.
+func (u *ShiftUpsertOne) UpdateConfirmedAt() *ShiftUpsertOne {
+	return u.Update(func(s *ShiftUpsert) {
+		s.UpdateConfirmedAt()
+	})
+}
+
+// ClearConfirmedAt clears the value of the "confirmed_at" field.
+func (u *ShiftUpsertOne) ClearConfirmedAt() *ShiftUpsertOne {
+	return u.Update(func(s *ShiftUpsert) {
+		s.ClearConfirmedAt()
+	})
+}
+
+// SetNoConflictAt sets the "no_conflict_at" field.
+func (u *ShiftUpsertOne) SetNoConflictAt(v time.Time) *ShiftUpsertOne {
+	return u.Update(func(s *ShiftUpsert) {
+		s.SetNoConflictAt(v)
+	})
+}
+
+// UpdateNoConflictAt sets the "no_conflict_at" field to the value that was provided on create.
+func (u *ShiftUpsertOne) UpdateNoConflictAt() *ShiftUpsertOne {
+	return u.Update(func(s *ShiftUpsert) {
+		s.UpdateNoConflictAt()
+	})
+}
+
+// ClearNoConflictAt clears the value of the "no_conflict_at" field.
+func (u *ShiftUpsertOne) ClearNoConflictAt() *ShiftUpsertOne {
+	return u.Update(func(s *ShiftUpsert) {
+		s.ClearNoConflictAt()
 	})
 }
 
@@ -920,6 +1034,48 @@ func (u *ShiftUpsertBulk) AddPlaces(v int) *ShiftUpsertBulk {
 func (u *ShiftUpsertBulk) UpdatePlaces() *ShiftUpsertBulk {
 	return u.Update(func(s *ShiftUpsert) {
 		s.UpdatePlaces()
+	})
+}
+
+// SetConfirmedAt sets the "confirmed_at" field.
+func (u *ShiftUpsertBulk) SetConfirmedAt(v time.Time) *ShiftUpsertBulk {
+	return u.Update(func(s *ShiftUpsert) {
+		s.SetConfirmedAt(v)
+	})
+}
+
+// UpdateConfirmedAt sets the "confirmed_at" field to the value that was provided on create.
+func (u *ShiftUpsertBulk) UpdateConfirmedAt() *ShiftUpsertBulk {
+	return u.Update(func(s *ShiftUpsert) {
+		s.UpdateConfirmedAt()
+	})
+}
+
+// ClearConfirmedAt clears the value of the "confirmed_at" field.
+func (u *ShiftUpsertBulk) ClearConfirmedAt() *ShiftUpsertBulk {
+	return u.Update(func(s *ShiftUpsert) {
+		s.ClearConfirmedAt()
+	})
+}
+
+// SetNoConflictAt sets the "no_conflict_at" field.
+func (u *ShiftUpsertBulk) SetNoConflictAt(v time.Time) *ShiftUpsertBulk {
+	return u.Update(func(s *ShiftUpsert) {
+		s.SetNoConflictAt(v)
+	})
+}
+
+// UpdateNoConflictAt sets the "no_conflict_at" field to the value that was provided on create.
+func (u *ShiftUpsertBulk) UpdateNoConflictAt() *ShiftUpsertBulk {
+	return u.Update(func(s *ShiftUpsert) {
+		s.UpdateNoConflictAt()
+	})
+}
+
+// ClearNoConflictAt clears the value of the "no_conflict_at" field.
+func (u *ShiftUpsertBulk) ClearNoConflictAt() *ShiftUpsertBulk {
+	return u.Update(func(s *ShiftUpsert) {
+		s.ClearNoConflictAt()
 	})
 }
 

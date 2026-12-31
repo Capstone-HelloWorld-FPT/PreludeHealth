@@ -25,6 +25,10 @@ const (
 	FieldSlotMinutes = "slot_minutes"
 	// FieldPlaces holds the string denoting the places field in the database.
 	FieldPlaces = "places"
+	// FieldConfirmedAt holds the string denoting the confirmed_at field in the database.
+	FieldConfirmedAt = "confirmed_at"
+	// FieldNoConflictAt holds the string denoting the no_conflict_at field in the database.
+	FieldNoConflictAt = "no_conflict_at"
 	// FieldCancelledAt holds the string denoting the cancelled_at field in the database.
 	FieldCancelledAt = "cancelled_at"
 	// FieldCreatedBy holds the string denoting the created_by field in the database.
@@ -61,6 +65,8 @@ var Columns = []string{
 	FieldEndsAt,
 	FieldSlotMinutes,
 	FieldPlaces,
+	FieldConfirmedAt,
+	FieldNoConflictAt,
 	FieldCancelledAt,
 	FieldCreatedBy,
 	FieldCreatedAt,
@@ -118,6 +124,16 @@ func BySlotMinutes(opts ...sql.OrderTermOption) OrderOption {
 // ByPlaces orders the results by the places field.
 func ByPlaces(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPlaces, opts...).ToFunc()
+}
+
+// ByConfirmedAt orders the results by the confirmed_at field.
+func ByConfirmedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldConfirmedAt, opts...).ToFunc()
+}
+
+// ByNoConflictAt orders the results by the no_conflict_at field.
+func ByNoConflictAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldNoConflictAt, opts...).ToFunc()
 }
 
 // ByCancelledAt orders the results by the cancelled_at field.

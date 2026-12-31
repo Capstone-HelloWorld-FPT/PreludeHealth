@@ -21,6 +21,9 @@ type Alert func(*sql.Selector)
 // Assignment is the predicate function for assignment builders.
 type Assignment func(*sql.Selector)
 
+// Availability is the predicate function for availability builders.
+type Availability func(*sql.Selector)
+
 // CallTask is the predicate function for calltask builders.
 type CallTask func(*sql.Selector)
 

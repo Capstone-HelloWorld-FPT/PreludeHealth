@@ -81,6 +81,16 @@ func Places(v int) predicate.Shift {
 	return predicate.Shift(sql.FieldEQ(FieldPlaces, v))
 }
 
+// ConfirmedAt applies equality check predicate on the "confirmed_at" field. It's identical to ConfirmedAtEQ.
+func ConfirmedAt(v time.Time) predicate.Shift {
+	return predicate.Shift(sql.FieldEQ(FieldConfirmedAt, v))
+}
+
+// NoConflictAt applies equality check predicate on the "no_conflict_at" field. It's identical to NoConflictAtEQ.
+func NoConflictAt(v time.Time) predicate.Shift {
+	return predicate.Shift(sql.FieldEQ(FieldNoConflictAt, v))
+}
+
 // CancelledAt applies equality check predicate on the "cancelled_at" field. It's identical to CancelledAtEQ.
 func CancelledAt(v time.Time) predicate.Shift {
 	return predicate.Shift(sql.FieldEQ(FieldCancelledAt, v))
@@ -274,6 +284,106 @@ func PlacesLT(v int) predicate.Shift {
 // PlacesLTE applies the LTE predicate on the "places" field.
 func PlacesLTE(v int) predicate.Shift {
 	return predicate.Shift(sql.FieldLTE(FieldPlaces, v))
+}
+
+// ConfirmedAtEQ applies the EQ predicate on the "confirmed_at" field.
+func ConfirmedAtEQ(v time.Time) predicate.Shift {
+	return predicate.Shift(sql.FieldEQ(FieldConfirmedAt, v))
+}
+
+// ConfirmedAtNEQ applies the NEQ predicate on the "confirmed_at" field.
+func ConfirmedAtNEQ(v time.Time) predicate.Shift {
+	return predicate.Shift(sql.FieldNEQ(FieldConfirmedAt, v))
+}
+
+// ConfirmedAtIn applies the In predicate on the "confirmed_at" field.
+func ConfirmedAtIn(vs ...time.Time) predicate.Shift {
+	return predicate.Shift(sql.FieldIn(FieldConfirmedAt, vs...))
+}
+
+// ConfirmedAtNotIn applies the NotIn predicate on the "confirmed_at" field.
+func ConfirmedAtNotIn(vs ...time.Time) predicate.Shift {
+	return predicate.Shift(sql.FieldNotIn(FieldConfirmedAt, vs...))
+}
+
+// ConfirmedAtGT applies the GT predicate on the "confirmed_at" field.
+func ConfirmedAtGT(v time.Time) predicate.Shift {
+	return predicate.Shift(sql.FieldGT(FieldConfirmedAt, v))
+}
+
+// ConfirmedAtGTE applies the GTE predicate on the "confirmed_at" field.
+func ConfirmedAtGTE(v time.Time) predicate.Shift {
+	return predicate.Shift(sql.FieldGTE(FieldConfirmedAt, v))
+}
+
+// ConfirmedAtLT applies the LT predicate on the "confirmed_at" field.
+func ConfirmedAtLT(v time.Time) predicate.Shift {
+	return predicate.Shift(sql.FieldLT(FieldConfirmedAt, v))
+}
+
+// ConfirmedAtLTE applies the LTE predicate on the "confirmed_at" field.
+func ConfirmedAtLTE(v time.Time) predicate.Shift {
+	return predicate.Shift(sql.FieldLTE(FieldConfirmedAt, v))
+}
+
+// ConfirmedAtIsNil applies the IsNil predicate on the "confirmed_at" field.
+func ConfirmedAtIsNil() predicate.Shift {
+	return predicate.Shift(sql.FieldIsNull(FieldConfirmedAt))
+}
+
+// ConfirmedAtNotNil applies the NotNil predicate on the "confirmed_at" field.
+func ConfirmedAtNotNil() predicate.Shift {
+	return predicate.Shift(sql.FieldNotNull(FieldConfirmedAt))
+}
+
+// NoConflictAtEQ applies the EQ predicate on the "no_conflict_at" field.
+func NoConflictAtEQ(v time.Time) predicate.Shift {
+	return predicate.Shift(sql.FieldEQ(FieldNoConflictAt, v))
+}
+
+// NoConflictAtNEQ applies the NEQ predicate on the "no_conflict_at" field.
+func NoConflictAtNEQ(v time.Time) predicate.Shift {
+	return predicate.Shift(sql.FieldNEQ(FieldNoConflictAt, v))
+}
+
+// NoConflictAtIn applies the In predicate on the "no_conflict_at" field.
+func NoConflictAtIn(vs ...time.Time) predicate.Shift {
+	return predicate.Shift(sql.FieldIn(FieldNoConflictAt, vs...))
+}
+
+// NoConflictAtNotIn applies the NotIn predicate on the "no_conflict_at" field.
+func NoConflictAtNotIn(vs ...time.Time) predicate.Shift {
+	return predicate.Shift(sql.FieldNotIn(FieldNoConflictAt, vs...))
+}
+
+// NoConflictAtGT applies the GT predicate on the "no_conflict_at" field.
+func NoConflictAtGT(v time.Time) predicate.Shift {
+	return predicate.Shift(sql.FieldGT(FieldNoConflictAt, v))
+}
+
+// NoConflictAtGTE applies the GTE predicate on the "no_conflict_at" field.
+func NoConflictAtGTE(v time.Time) predicate.Shift {
+	return predicate.Shift(sql.FieldGTE(FieldNoConflictAt, v))
+}
+
+// NoConflictAtLT applies the LT predicate on the "no_conflict_at" field.
+func NoConflictAtLT(v time.Time) predicate.Shift {
+	return predicate.Shift(sql.FieldLT(FieldNoConflictAt, v))
+}
+
+// NoConflictAtLTE applies the LTE predicate on the "no_conflict_at" field.
+func NoConflictAtLTE(v time.Time) predicate.Shift {
+	return predicate.Shift(sql.FieldLTE(FieldNoConflictAt, v))
+}
+
+// NoConflictAtIsNil applies the IsNil predicate on the "no_conflict_at" field.
+func NoConflictAtIsNil() predicate.Shift {
+	return predicate.Shift(sql.FieldIsNull(FieldNoConflictAt))
+}
+
+// NoConflictAtNotNil applies the NotNil predicate on the "no_conflict_at" field.
+func NoConflictAtNotNil() predicate.Shift {
+	return predicate.Shift(sql.FieldNotNull(FieldNoConflictAt))
 }
 
 // CancelledAtEQ applies the EQ predicate on the "cancelled_at" field.

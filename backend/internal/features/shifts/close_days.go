@@ -47,7 +47,7 @@ func (f *Feature) closeDays(ctx context.Context, db *ent.Client, acc *ent.Accoun
 	for i, s := range off {
 		during[i] = shift.And(shift.StartsAtLT(s.to), shift.EndsAtGT(s.from))
 	}
-	// shortcut: a shift over both halves closes whole when one is off, split it once the shifts page can add such shifts.
+	// An old shift over both halves closes whole when one is off. A new one is always within one half.
 	open := db.Shift.Query().Where(shift.CancelledAtIsNil(), shift.EndsAtGT(f.Now()), shift.Or(during...)).
 		Order(ent.Asc(shift.FieldID))
 	closing, err := open.Clone().All(ctx)

@@ -11,6 +11,23 @@ export type Shift = {
   ends_at: string
   /** How many bookings it has. */
   booked: number
+  /** A draft is never used to choose somebody or to book. */
+  is_confirmed: boolean
+  /** Whether a collaborator said that they don't work elsewhere then. */
+  has_no_conflict: boolean
+}
+
+/** When a collaborator can work. */
+export type Availability = {
+  id: string
+  staff_id: number
+  starts_at: string
+  ends_at: string
+}
+
+export type Confirmation = {
+  confirmed: Array<string>
+  refused: Array<{ shift_id: string; message: string }>
 }
 
 export type Staff = Person & {
@@ -18,6 +35,10 @@ export type Staff = Person & {
   skills: Array<"physical" | "occupational" | "speech">
   /** Without a completed practising registration nobody gets a new shift. */
   is_registered: boolean
+  /** Their shifts need their free time and their own confirmation. */
+  is_collaborator: boolean
+  /** When they are registered to practise at the clinic, from 1 for Monday. */
+  hours: Array<{ weekday: number; starts_at: string; ends_at: string }>
 }
 
 export const shiftsQuery = (from: string, to: string) =>
@@ -25,10 +46,25 @@ export const shiftsQuery = (from: string, to: string) =>
     retry,
     queryKey: [...homeKeys.all, "shifts", from, to],
     queryFn: () =>
-      apiFetch<{ shifts: Array<Shift>; staff: Array<Staff> }>(
-        `/api/shifts?from=${from}&to=${to}`
-      ),
+      apiFetch<{
+        shifts: Array<Shift>
+        staff: Array<Staff>
+        /** Empty for whoever doesn't manage the shifts. */
+        availabilities: Array<Availability>
+      }>(`/api/shifts?from=${from}&to=${to}`),
     placeholderData: keepPreviousData,
+  })
+
+export const ownShiftsQuery = (from: string, to: string) =>
+  queryOptions({
+    retry,
+    queryKey: [...homeKeys.all, "own-shifts", from, to],
+    queryFn: () =>
+      apiFetch<{
+        is_collaborator: boolean
+        shifts: Array<Shift>
+        availabilities: Array<Availability>
+      }>(`/api/me/shifts?from=${from}&to=${to}`),
   })
 
 export type Half = "morning" | "afternoon"

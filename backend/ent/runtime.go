@@ -8,6 +8,7 @@ import (
 	"preludehealth/backend/ent/accountrole"
 	"preludehealth/backend/ent/alert"
 	"preludehealth/backend/ent/assignment"
+	"preludehealth/backend/ent/availability"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/capacityassessment"
 	"preludehealth/backend/ent/caregiverinvitation"
@@ -260,6 +261,16 @@ func init() {
 	assignmentDescID := assignmentFields[0].Descriptor()
 	// assignment.DefaultID holds the default value on creation for the id field.
 	assignment.DefaultID = assignmentDescID.Default.(func() uuid.UUID)
+	availabilityFields := schema.Availability{}.Fields()
+	_ = availabilityFields
+	// availabilityDescCreatedAt is the schema descriptor for created_at field.
+	availabilityDescCreatedAt := availabilityFields[4].Descriptor()
+	// availability.DefaultCreatedAt holds the default value on creation for the created_at field.
+	availability.DefaultCreatedAt = availabilityDescCreatedAt.Default.(func() time.Time)
+	// availabilityDescID is the schema descriptor for id field.
+	availabilityDescID := availabilityFields[0].Descriptor()
+	// availability.DefaultID holds the default value on creation for the id field.
+	availability.DefaultID = availabilityDescID.Default.(func() uuid.UUID)
 	calltaskFields := schema.CallTask{}.Fields()
 	_ = calltaskFields
 	// calltaskDescCreatedAt is the schema descriptor for created_at field.
@@ -1301,7 +1312,7 @@ func init() {
 	// shift.PlacesValidator is a validator for the "places" field. It is called by the builders before save.
 	shift.PlacesValidator = shiftDescPlaces.Validators[0].(func(int) error)
 	// shiftDescCreatedAt is the schema descriptor for created_at field.
-	shiftDescCreatedAt := shiftFields[8].Descriptor()
+	shiftDescCreatedAt := shiftFields[10].Descriptor()
 	// shift.DefaultCreatedAt holds the default value on creation for the created_at field.
 	shift.DefaultCreatedAt = shiftDescCreatedAt.Default.(func() time.Time)
 	// shiftDescID is the schema descriptor for id field.
