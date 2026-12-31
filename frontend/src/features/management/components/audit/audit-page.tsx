@@ -46,6 +46,7 @@ const ACTION_LABELS: Partial<Record<string, string>> = {
   "head_delegation.created": "Ủy quyền trưởng khoa",
   "head_delegation.revoked": "Thu hồi ủy quyền trưởng khoa",
   "head_delegation.expired": "Hết hạn ủy quyền trưởng khoa",
+  "clinic.changed": "Đổi thông tin phòng khám",
   "opening_hours.changed": "Đổi giờ mở cửa",
   "clinic_closure.added": "Thêm ngày nghỉ",
   "clinic_closure.removed": "Xóa ngày nghỉ",

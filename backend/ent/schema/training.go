@@ -52,8 +52,9 @@ func (Alert) Fields() []ent.Field {
 	return []ent.Field{
 		recordID(),
 		field.UUID("episode_id", uuidType),
-		// By fixed rules, from the symptoms. Another report about the same episode only ever raises it.
-		field.Enum("level").Values("urgent", "attention"),
+		// By the clinic's table of signs, from the symptoms. Another report about the same episode only ever raises it.
+		// A note is only recorded: it is stored closed, by nobody.
+		field.Enum("level").Values("urgent", "attention", "note"),
 		field.JSON("symptoms", []string{}),
 		field.Text("note").Optional().Nillable(),
 		field.Int64("reported_by"),

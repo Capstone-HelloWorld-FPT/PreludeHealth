@@ -16,6 +16,7 @@ import type {
   Symptom,
   TherapyOrder,
   TimeStage,
+  UnwellAlert,
 } from "./types"
 
 export const statusLabels: Record<DayStatus, string> = {
@@ -100,7 +101,15 @@ export const symptomLabels: Record<Symptom, string> = {
   confusion: "Lú lẫn đột ngột hoặc khó đánh thức",
   fall: "Té ngã",
   pain: "Đau tăng",
+  dizziness: "Chóng mặt",
+  fatigue: "Mệt, mỏi hơn thường ngày",
   other: "Triệu chứng khác",
+}
+
+export const alertLevelLabels: Record<UnwellAlert["level"], string> = {
+  urgent: "Khẩn cấp",
+  attention: "Cần chú ý",
+  note: "Chỉ ghi nhận",
 }
 
 /** Each needs 113 at once. The API decides the same way. */

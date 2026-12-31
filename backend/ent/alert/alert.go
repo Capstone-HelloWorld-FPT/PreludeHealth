@@ -117,6 +117,7 @@ type Level string
 const (
 	LevelUrgent    Level = "urgent"
 	LevelAttention Level = "attention"
+	LevelNote      Level = "note"
 )
 
 func (l Level) String() string {
@@ -126,7 +127,7 @@ func (l Level) String() string {
 // LevelValidator is a validator for the "level" field enum values. It is called by the builders before save.
 func LevelValidator(l Level) error {
 	switch l {
-	case LevelUrgent, LevelAttention:
+	case LevelUrgent, LevelAttention, LevelNote:
 		return nil
 	default:
 		return fmt.Errorf("alert: invalid enum value for level field: %q", l)

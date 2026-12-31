@@ -27,6 +27,7 @@ import { ProposalDialog } from "./proposal-dialog"
 import { ExerciseRow } from "./exercise-row"
 import { ConsentDialog, OrderDialog, ReasonDialog } from "./forms"
 import { Orders } from "./orders"
+import { Reports } from "./reports"
 import { Scores } from "./scores"
 
 type Step =
@@ -242,6 +243,7 @@ export function RoadmapSection({
               }
             />
             <Results episodeId={episodeId} />
+            <Reports episodeId={episodeId} />
 
             {step === "approve" && shown?.draft && (
               <TaskDialog

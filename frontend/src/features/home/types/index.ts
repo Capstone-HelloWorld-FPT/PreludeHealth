@@ -260,6 +260,8 @@ export type Symptom =
   | "confusion"
   | "fall"
   | "pain"
+  | "dizziness"
+  | "fatigue"
   | "other"
 
 /** Somebody feels unwell. Until it is closed they may not exercise. */
@@ -268,7 +270,8 @@ export type UnwellAlert = {
   episode_id: string
   patient: Patient
   phone: string | null
-  level: "urgent" | "attention"
+  /** A note is only recorded, and stops no exercise. */
+  level: "urgent" | "attention" | "note"
   symptoms: Array<Symptom>
   note: string | null
   reported_by: Person
@@ -276,6 +279,16 @@ export type UnwellAlert = {
   source: "app" | "chatbot"
   /** Only the main doctor closes it. */
   may_close: boolean
+}
+
+/** Who the clinic is and how to reach it. */
+export type ClinicProfile = {
+  name: string
+  license_no: string
+  scope: string
+  phone: string
+  duty_phone: string
+  nearby_hospitals: Array<{ name: string; phone: string; address?: string }>
 }
 
 export type ExerciseResult = "done" | "partial" | "not_done"
