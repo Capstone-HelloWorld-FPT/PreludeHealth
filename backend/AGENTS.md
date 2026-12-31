@@ -46,7 +46,7 @@ Start at `<slice>/<slice>.go`: it lists every route and the method that serves i
 | `patients` | `patients.go` (find, show), `registration.go`, `accounts.go` (their accounts and links, invitation codes for relatives), `episodes.go` (start treatment, doctors with room), `wishes.go` (who uses the app and what they agreed to), `signing_codes.go` (emailed codes that sign a consent), `decision_maker.go` (who decides), `capacity.go` (assessing that), `representatives.go` and `representative_papers.go` (who represents them), `control.go` (what a change of it takes), `reminders.go` (turning 18) |
 | `shifts` | `shifts.go` (list, add, cancel), `calendar.go` (slots: how the other slices book them), `closures.go` (opening hours, days off and what they close, the yearly reminder), `days_off.go` (`care.DaysOff`, and whether a shift is within the opening hours) |
 | `notifications` | `notifications.go` (the caller's own notices; `care.Tell` writes them), `emails.go` (emails the unread ones) |
-| `clinicsettings` | Reading and changing the numbers in `platform/settings` |
+| `clinicsettings` | Reading and changing the numbers in `platform/settings`, `clinic.go` (who the clinic is and how to reach it) |
 | `delegations` | Another doctor stands in for an absent department head: `delegations.go` (list, create, revoke), `options.go` (what the form offers), `absence.go` (the 90-day rule, reminders). `platform/rbac/lent.go` gives the permissions |
 | `databreaches` | `databreaches.go`, `reminders.go` (the legal deadlines) |
 | `complaints` | `visibility.go` (who sees what), `responders.go` (who answers), `receive.go`, `list.go`, `handle.go` (acknowledge, reroute), `answer.go` (extend, answer), `reminders.go` |

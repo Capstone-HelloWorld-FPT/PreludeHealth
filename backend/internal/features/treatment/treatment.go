@@ -47,6 +47,7 @@ func (f *Feature) Register(grp *huma.Group) {
 	rest.Add(grp, training, "my-exercises", http.MethodGet, "/me/exercises", "Show the caller's exercises at home", 200, f.myExercises)
 	rest.Add(grp, training, "my-exercises-record", http.MethodPost, "/me/exercises/{id}/results", "Record an exercise done at home", 201, f.recordAtHome)
 	rest.Add(grp, alerts, "alerts-list", http.MethodGet, "/alerts", "List who feels unwell", 200, f.listAlerts)
+	rest.Add(grp, alerts, "episode-alerts-list", http.MethodGet, "/episodes/{id}/alerts", "List the newest reports about one treatment", 200, f.listEpisodeAlerts)
 	rest.Add(grp, alerts, "alerts-report", http.MethodPost, "/episodes/{id}/alerts", "Report that the patient feels unwell", 201, f.report)
 	rest.Add(grp, alerts, "chat-emergency-signs", http.MethodPost, "/chat/emergency-signs", "Raise an alert for an emergency sign told to the assistant", 200, f.reportEmergencySign)
 	rest.Add(grp, "Chat", "chat-context", http.MethodGet, "/patients/{id}/chat-context", "Show the de-identified data the assistant may use", 200, f.chatContext)
