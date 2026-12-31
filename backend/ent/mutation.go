@@ -29,6 +29,7 @@ import (
 	"preludehealth/backend/ent/doctorchange"
 	"preludehealth/backend/ent/document"
 	"preludehealth/backend/ent/documentpage"
+	"preludehealth/backend/ent/downtimepack"
 	"preludehealth/backend/ent/episodeclosure"
 	"preludehealth/backend/ent/examinationview"
 	"preludehealth/backend/ent/exerciselock"
@@ -115,6 +116,7 @@ const (
 	TypeDoctorChange           = "DoctorChange"
 	TypeDocument               = "Document"
 	TypeDocumentPage           = "DocumentPage"
+	TypeDowntimePack           = "DowntimePack"
 	TypeEpisodeClosure         = "EpisodeClosure"
 	TypeExaminationView        = "ExaminationView"
 	TypeExerciseLock           = "ExerciseLock"
@@ -29302,6 +29304,710 @@ func (m *DocumentPageMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown DocumentPage edge %s", name)
+}
+
+// DowntimePackMutation represents an operation that mutates the DowntimePack nodes in the graph.
+type DowntimePackMutation struct {
+	config
+	op                Op
+	typ               string
+	id                *uuid.UUID
+	kind              *downtimepack.Kind
+	day               *time.Time
+	patient_ids       *[]string
+	appendpatient_ids []string
+	openings          *[]schema.PackOpening
+	appendopenings    []schema.PackOpening
+	created_at        *time.Time
+	clearedFields     map[string]struct{}
+	creator           *int64
+	clearedcreator    bool
+	done              bool
+	oldValue          func(context.Context) (*DowntimePack, error)
+	predicates        []predicate.DowntimePack
+}
+
+var _ ent.Mutation = (*DowntimePackMutation)(nil)
+
+// downtimepackOption allows management of the mutation configuration using functional options.
+type downtimepackOption func(*DowntimePackMutation)
+
+// newDowntimePackMutation creates new mutation for the DowntimePack entity.
+func newDowntimePackMutation(c config, op Op, opts ...downtimepackOption) *DowntimePackMutation {
+	m := &DowntimePackMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeDowntimePack,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withDowntimePackID sets the ID field of the mutation.
+func withDowntimePackID(id uuid.UUID) downtimepackOption {
+	return func(m *DowntimePackMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *DowntimePack
+		)
+		m.oldValue = func(ctx context.Context) (*DowntimePack, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().DowntimePack.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withDowntimePack sets the old DowntimePack of the mutation.
+func withDowntimePack(node *DowntimePack) downtimepackOption {
+	return func(m *DowntimePackMutation) {
+		m.oldValue = func(context.Context) (*DowntimePack, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m DowntimePackMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m DowntimePackMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of DowntimePack entities.
+func (m *DowntimePackMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *DowntimePackMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *DowntimePackMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().DowntimePack.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetKind sets the "kind" field.
+func (m *DowntimePackMutation) SetKind(d downtimepack.Kind) {
+	m.kind = &d
+}
+
+// Kind returns the value of the "kind" field in the mutation.
+func (m *DowntimePackMutation) Kind() (r downtimepack.Kind, exists bool) {
+	v := m.kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKind returns the old "kind" field's value of the DowntimePack entity.
+// If the DowntimePack object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DowntimePackMutation) OldKind(ctx context.Context) (v downtimepack.Kind, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKind: %w", err)
+	}
+	return oldValue.Kind, nil
+}
+
+// ResetKind resets all changes to the "kind" field.
+func (m *DowntimePackMutation) ResetKind() {
+	m.kind = nil
+}
+
+// SetDay sets the "day" field.
+func (m *DowntimePackMutation) SetDay(t time.Time) {
+	m.day = &t
+}
+
+// Day returns the value of the "day" field in the mutation.
+func (m *DowntimePackMutation) Day() (r time.Time, exists bool) {
+	v := m.day
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDay returns the old "day" field's value of the DowntimePack entity.
+// If the DowntimePack object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DowntimePackMutation) OldDay(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDay is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDay requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDay: %w", err)
+	}
+	return oldValue.Day, nil
+}
+
+// ResetDay resets all changes to the "day" field.
+func (m *DowntimePackMutation) ResetDay() {
+	m.day = nil
+}
+
+// SetPatientIds sets the "patient_ids" field.
+func (m *DowntimePackMutation) SetPatientIds(s []string) {
+	m.patient_ids = &s
+	m.appendpatient_ids = nil
+}
+
+// PatientIds returns the value of the "patient_ids" field in the mutation.
+func (m *DowntimePackMutation) PatientIds() (r []string, exists bool) {
+	v := m.patient_ids
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPatientIds returns the old "patient_ids" field's value of the DowntimePack entity.
+// If the DowntimePack object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DowntimePackMutation) OldPatientIds(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPatientIds is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPatientIds requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPatientIds: %w", err)
+	}
+	return oldValue.PatientIds, nil
+}
+
+// AppendPatientIds adds s to the "patient_ids" field.
+func (m *DowntimePackMutation) AppendPatientIds(s []string) {
+	m.appendpatient_ids = append(m.appendpatient_ids, s...)
+}
+
+// AppendedPatientIds returns the list of values that were appended to the "patient_ids" field in this mutation.
+func (m *DowntimePackMutation) AppendedPatientIds() ([]string, bool) {
+	if len(m.appendpatient_ids) == 0 {
+		return nil, false
+	}
+	return m.appendpatient_ids, true
+}
+
+// ResetPatientIds resets all changes to the "patient_ids" field.
+func (m *DowntimePackMutation) ResetPatientIds() {
+	m.patient_ids = nil
+	m.appendpatient_ids = nil
+}
+
+// SetOpenings sets the "openings" field.
+func (m *DowntimePackMutation) SetOpenings(so []schema.PackOpening) {
+	m.openings = &so
+	m.appendopenings = nil
+}
+
+// Openings returns the value of the "openings" field in the mutation.
+func (m *DowntimePackMutation) Openings() (r []schema.PackOpening, exists bool) {
+	v := m.openings
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOpenings returns the old "openings" field's value of the DowntimePack entity.
+// If the DowntimePack object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DowntimePackMutation) OldOpenings(ctx context.Context) (v []schema.PackOpening, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOpenings is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOpenings requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOpenings: %w", err)
+	}
+	return oldValue.Openings, nil
+}
+
+// AppendOpenings adds so to the "openings" field.
+func (m *DowntimePackMutation) AppendOpenings(so []schema.PackOpening) {
+	m.appendopenings = append(m.appendopenings, so...)
+}
+
+// AppendedOpenings returns the list of values that were appended to the "openings" field in this mutation.
+func (m *DowntimePackMutation) AppendedOpenings() ([]schema.PackOpening, bool) {
+	if len(m.appendopenings) == 0 {
+		return nil, false
+	}
+	return m.appendopenings, true
+}
+
+// ResetOpenings resets all changes to the "openings" field.
+func (m *DowntimePackMutation) ResetOpenings() {
+	m.openings = nil
+	m.appendopenings = nil
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *DowntimePackMutation) SetCreatedBy(i int64) {
+	m.creator = &i
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *DowntimePackMutation) CreatedBy() (r int64, exists bool) {
+	v := m.creator
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the DowntimePack entity.
+// If the DowntimePack object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DowntimePackMutation) OldCreatedBy(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *DowntimePackMutation) ResetCreatedBy() {
+	m.creator = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *DowntimePackMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *DowntimePackMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the DowntimePack entity.
+// If the DowntimePack object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *DowntimePackMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *DowntimePackMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetCreatorID sets the "creator" edge to the Account entity by id.
+func (m *DowntimePackMutation) SetCreatorID(id int64) {
+	m.creator = &id
+}
+
+// ClearCreator clears the "creator" edge to the Account entity.
+func (m *DowntimePackMutation) ClearCreator() {
+	m.clearedcreator = true
+	m.clearedFields[downtimepack.FieldCreatedBy] = struct{}{}
+}
+
+// CreatorCleared reports if the "creator" edge to the Account entity was cleared.
+func (m *DowntimePackMutation) CreatorCleared() bool {
+	return m.clearedcreator
+}
+
+// CreatorID returns the "creator" edge ID in the mutation.
+func (m *DowntimePackMutation) CreatorID() (id int64, exists bool) {
+	if m.creator != nil {
+		return *m.creator, true
+	}
+	return
+}
+
+// CreatorIDs returns the "creator" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CreatorID instead. It exists only for internal usage by the builders.
+func (m *DowntimePackMutation) CreatorIDs() (ids []int64) {
+	if id := m.creator; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCreator resets all changes to the "creator" edge.
+func (m *DowntimePackMutation) ResetCreator() {
+	m.creator = nil
+	m.clearedcreator = false
+}
+
+// Where appends a list predicates to the DowntimePackMutation builder.
+func (m *DowntimePackMutation) Where(ps ...predicate.DowntimePack) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the DowntimePackMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *DowntimePackMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.DowntimePack, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *DowntimePackMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *DowntimePackMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (DowntimePack).
+func (m *DowntimePackMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *DowntimePackMutation) Fields() []string {
+	fields := make([]string, 0, 6)
+	if m.kind != nil {
+		fields = append(fields, downtimepack.FieldKind)
+	}
+	if m.day != nil {
+		fields = append(fields, downtimepack.FieldDay)
+	}
+	if m.patient_ids != nil {
+		fields = append(fields, downtimepack.FieldPatientIds)
+	}
+	if m.openings != nil {
+		fields = append(fields, downtimepack.FieldOpenings)
+	}
+	if m.creator != nil {
+		fields = append(fields, downtimepack.FieldCreatedBy)
+	}
+	if m.created_at != nil {
+		fields = append(fields, downtimepack.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *DowntimePackMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case downtimepack.FieldKind:
+		return m.Kind()
+	case downtimepack.FieldDay:
+		return m.Day()
+	case downtimepack.FieldPatientIds:
+		return m.PatientIds()
+	case downtimepack.FieldOpenings:
+		return m.Openings()
+	case downtimepack.FieldCreatedBy:
+		return m.CreatedBy()
+	case downtimepack.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *DowntimePackMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case downtimepack.FieldKind:
+		return m.OldKind(ctx)
+	case downtimepack.FieldDay:
+		return m.OldDay(ctx)
+	case downtimepack.FieldPatientIds:
+		return m.OldPatientIds(ctx)
+	case downtimepack.FieldOpenings:
+		return m.OldOpenings(ctx)
+	case downtimepack.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case downtimepack.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown DowntimePack field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *DowntimePackMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case downtimepack.FieldKind:
+		v, ok := value.(downtimepack.Kind)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKind(v)
+		return nil
+	case downtimepack.FieldDay:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDay(v)
+		return nil
+	case downtimepack.FieldPatientIds:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPatientIds(v)
+		return nil
+	case downtimepack.FieldOpenings:
+		v, ok := value.([]schema.PackOpening)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOpenings(v)
+		return nil
+	case downtimepack.FieldCreatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case downtimepack.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown DowntimePack field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *DowntimePackMutation) AddedFields() []string {
+	var fields []string
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *DowntimePackMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *DowntimePackMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown DowntimePack numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *DowntimePackMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *DowntimePackMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *DowntimePackMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown DowntimePack nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *DowntimePackMutation) ResetField(name string) error {
+	switch name {
+	case downtimepack.FieldKind:
+		m.ResetKind()
+		return nil
+	case downtimepack.FieldDay:
+		m.ResetDay()
+		return nil
+	case downtimepack.FieldPatientIds:
+		m.ResetPatientIds()
+		return nil
+	case downtimepack.FieldOpenings:
+		m.ResetOpenings()
+		return nil
+	case downtimepack.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case downtimepack.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown DowntimePack field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *DowntimePackMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.creator != nil {
+		edges = append(edges, downtimepack.EdgeCreator)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *DowntimePackMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case downtimepack.EdgeCreator:
+		if id := m.creator; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *DowntimePackMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *DowntimePackMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *DowntimePackMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedcreator {
+		edges = append(edges, downtimepack.EdgeCreator)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *DowntimePackMutation) EdgeCleared(name string) bool {
+	switch name {
+	case downtimepack.EdgeCreator:
+		return m.clearedcreator
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *DowntimePackMutation) ClearEdge(name string) error {
+	switch name {
+	case downtimepack.EdgeCreator:
+		m.ClearCreator()
+		return nil
+	}
+	return fmt.Errorf("unknown DowntimePack unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *DowntimePackMutation) ResetEdge(name string) error {
+	switch name {
+	case downtimepack.EdgeCreator:
+		m.ResetCreator()
+		return nil
+	}
+	return fmt.Errorf("unknown DowntimePack edge %s", name)
 }
 
 // EpisodeClosureMutation represents an operation that mutates the EpisodeClosure nodes in the graph.

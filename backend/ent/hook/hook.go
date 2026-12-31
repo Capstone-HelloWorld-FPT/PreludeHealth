@@ -272,6 +272,18 @@ func (f DocumentPageFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DocumentPageMutation", m)
 }
 
+// The DowntimePackFunc type is an adapter to allow the use of ordinary
+// function as DowntimePack mutator.
+type DowntimePackFunc func(context.Context, *ent.DowntimePackMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f DowntimePackFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.DowntimePackMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.DowntimePackMutation", m)
+}
+
 // The EpisodeClosureFunc type is an adapter to allow the use of ordinary
 // function as EpisodeClosure mutator.
 type EpisodeClosureFunc func(context.Context, *ent.EpisodeClosureMutation) (ent.Value, error)

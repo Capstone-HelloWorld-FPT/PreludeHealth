@@ -52,6 +52,7 @@ Start at `<slice>/<slice>.go`: it lists every route and the method that serves i
 | `caregivers` | `caregivers.go` (list), `invite.go` (code and redeem), `permissions.go` (approve, change, end), `links.go` (`care.Caregivers`), `access_history.go` |
 | `exercisevideos` | `videos.go` (upload and view), `probe.go` (type and length of the file), `cleanup.go` (delete after the treatment ends) |
 | `incidents` | `incidents.go` (list, show: the reporter and the head only), `report.go`, `review.go` (rank and prevention), `reminders.go` (the 60 days) |
+| `downtime` | `downtime.go` (make, list, record openings), `content.go` (what each file holds), `seal.go` (encrypted web page), `restore.go` (what to check after a restore) |
 | `outages` | `outages.go` (start, end, close once every paper sheet is in), `backfill.go` (type in paper, keep the lock, choose between versions) |
 | `complaints` | `visibility.go` (who sees what), `responders.go` (who answers), `receive.go`, `list.go`, `handle.go` (acknowledge, reroute), `answer.go` (extend, answer), `reminders.go` |
 | `datarequests` | `requester.go` (who may ask), `visibility.go` (who sees what), `handlers.go` (who handles), `deadlines.go`, `receive.go`, `list.go`, `options.go`, `present.go`, `actions.go` (what the caller may do), `handle.go` (acknowledge, reassign), `answer.go` (extend, answer), `erasure.go` (what an erasure keeps and removes), `reminders.go` |

@@ -58,6 +58,8 @@ type Tx struct {
 	Document *DocumentClient
 	// DocumentPage is the client for interacting with the DocumentPage builders.
 	DocumentPage *DocumentPageClient
+	// DowntimePack is the client for interacting with the DowntimePack builders.
+	DowntimePack *DowntimePackClient
 	// EpisodeClosure is the client for interacting with the EpisodeClosure builders.
 	EpisodeClosure *EpisodeClosureClient
 	// ExaminationView is the client for interacting with the ExaminationView builders.
@@ -299,6 +301,7 @@ func (tx *Tx) init() {
 	tx.DoctorChange = NewDoctorChangeClient(tx.config)
 	tx.Document = NewDocumentClient(tx.config)
 	tx.DocumentPage = NewDocumentPageClient(tx.config)
+	tx.DowntimePack = NewDowntimePackClient(tx.config)
 	tx.EpisodeClosure = NewEpisodeClosureClient(tx.config)
 	tx.ExaminationView = NewExaminationViewClient(tx.config)
 	tx.ExerciseLock = NewExerciseLockClient(tx.config)

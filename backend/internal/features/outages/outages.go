@@ -61,7 +61,7 @@ func toDTO(o *ent.Outage) OutageDTO {
 
 // Anybody who treats or receives patients needs to see the outages; only the head records them.
 func (f *Feature) requireStaff(ctx context.Context, acc *ent.Account) error {
-	return f.RequirePermission(ctx, acc, rbac.OutagesManage, rbac.AppointmentsManage, rbac.PatientsRecordsView, rbac.TherapySessionsRecord)
+	return f.RequirePermission(ctx, acc, rbac.OutagesManage, rbac.AppointmentsManage, rbac.RoadmapsView, rbac.TherapySessionsRecord)
 }
 
 func (f *Feature) list(ctx context.Context, acc *ent.Account, _ *struct{}) (*rest.Body[outagesBody], error) {

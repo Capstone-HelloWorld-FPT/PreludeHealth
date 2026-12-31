@@ -33,6 +33,7 @@ import (
 	"preludehealth/backend/ent/doctorchange"
 	"preludehealth/backend/ent/document"
 	"preludehealth/backend/ent/documentpage"
+	"preludehealth/backend/ent/downtimepack"
 	"preludehealth/backend/ent/episodeclosure"
 	"preludehealth/backend/ent/examinationview"
 	"preludehealth/backend/ent/exerciselock"
@@ -136,6 +137,8 @@ type Client struct {
 	Document *DocumentClient
 	// DocumentPage is the client for interacting with the DocumentPage builders.
 	DocumentPage *DocumentPageClient
+	// DowntimePack is the client for interacting with the DowntimePack builders.
+	DowntimePack *DowntimePackClient
 	// EpisodeClosure is the client for interacting with the EpisodeClosure builders.
 	EpisodeClosure *EpisodeClosureClient
 	// ExaminationView is the client for interacting with the ExaminationView builders.
@@ -257,6 +260,7 @@ func (c *Client) init() {
 	c.DoctorChange = NewDoctorChangeClient(c.config)
 	c.Document = NewDocumentClient(c.config)
 	c.DocumentPage = NewDocumentPageClient(c.config)
+	c.DowntimePack = NewDowntimePackClient(c.config)
 	c.EpisodeClosure = NewEpisodeClosureClient(c.config)
 	c.ExaminationView = NewExaminationViewClient(c.config)
 	c.ExerciseLock = NewExerciseLockClient(c.config)
@@ -415,6 +419,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		DoctorChange:           NewDoctorChangeClient(cfg),
 		Document:               NewDocumentClient(cfg),
 		DocumentPage:           NewDocumentPageClient(cfg),
+		DowntimePack:           NewDowntimePackClient(cfg),
 		EpisodeClosure:         NewEpisodeClosureClient(cfg),
 		ExaminationView:        NewExaminationViewClient(cfg),
 		ExerciseLock:           NewExerciseLockClient(cfg),
@@ -500,6 +505,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		DoctorChange:           NewDoctorChangeClient(cfg),
 		Document:               NewDocumentClient(cfg),
 		DocumentPage:           NewDocumentPageClient(cfg),
+		DowntimePack:           NewDowntimePackClient(cfg),
 		EpisodeClosure:         NewEpisodeClosureClient(cfg),
 		ExaminationView:        NewExaminationViewClient(cfg),
 		ExerciseLock:           NewExerciseLockClient(cfg),
@@ -577,7 +583,7 @@ func (c *Client) Use(hooks ...Hook) {
 		c.BackfillEntry, c.CallTask, c.CapacityAssessment, c.CaregiverLink,
 		c.ClientRequest, c.ClinicSetting, c.ClinicalFinding, c.ClinicalRecord,
 		c.Complaint, c.DataBreach, c.DataRequest, c.DeathReport, c.Doctor,
-		c.DoctorChange, c.Document, c.DocumentPage, c.EpisodeClosure,
+		c.DoctorChange, c.Document, c.DocumentPage, c.DowntimePack, c.EpisodeClosure,
 		c.ExaminationView, c.ExerciseLock, c.ExerciseResult, c.ExerciseVideo,
 		c.Guideline, c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk,
 		c.GuidelineFile, c.GuidelinePageClaim, c.GuidelineRelation,
@@ -602,7 +608,7 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.BackfillEntry, c.CallTask, c.CapacityAssessment, c.CaregiverLink,
 		c.ClientRequest, c.ClinicSetting, c.ClinicalFinding, c.ClinicalRecord,
 		c.Complaint, c.DataBreach, c.DataRequest, c.DeathReport, c.Doctor,
-		c.DoctorChange, c.Document, c.DocumentPage, c.EpisodeClosure,
+		c.DoctorChange, c.Document, c.DocumentPage, c.DowntimePack, c.EpisodeClosure,
 		c.ExaminationView, c.ExerciseLock, c.ExerciseResult, c.ExerciseVideo,
 		c.Guideline, c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk,
 		c.GuidelineFile, c.GuidelinePageClaim, c.GuidelineRelation,
@@ -666,6 +672,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Document.mutate(ctx, m)
 	case *DocumentPageMutation:
 		return c.DocumentPage.mutate(ctx, m)
+	case *DowntimePackMutation:
+		return c.DowntimePack.mutate(ctx, m)
 	case *EpisodeClosureMutation:
 		return c.EpisodeClosure.mutate(ctx, m)
 	case *ExaminationViewMutation:
@@ -4818,6 +4826,155 @@ func (c *DocumentPageClient) mutate(ctx context.Context, m *DocumentPageMutation
 		return (&DocumentPageDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown DocumentPage mutation op: %q", m.Op())
+	}
+}
+
+// DowntimePackClient is a client for the DowntimePack schema.
+type DowntimePackClient struct {
+	config
+}
+
+// NewDowntimePackClient returns a client for the DowntimePack from the given config.
+func NewDowntimePackClient(c config) *DowntimePackClient {
+	return &DowntimePackClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `downtimepack.Hooks(f(g(h())))`.
+func (c *DowntimePackClient) Use(hooks ...Hook) {
+	c.hooks.DowntimePack = append(c.hooks.DowntimePack, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `downtimepack.Intercept(f(g(h())))`.
+func (c *DowntimePackClient) Intercept(interceptors ...Interceptor) {
+	c.inters.DowntimePack = append(c.inters.DowntimePack, interceptors...)
+}
+
+// Create returns a builder for creating a DowntimePack entity.
+func (c *DowntimePackClient) Create() *DowntimePackCreate {
+	mutation := newDowntimePackMutation(c.config, OpCreate)
+	return &DowntimePackCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of DowntimePack entities.
+func (c *DowntimePackClient) CreateBulk(builders ...*DowntimePackCreate) *DowntimePackCreateBulk {
+	return &DowntimePackCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *DowntimePackClient) MapCreateBulk(slice any, setFunc func(*DowntimePackCreate, int)) *DowntimePackCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &DowntimePackCreateBulk{err: fmt.Errorf("calling to DowntimePackClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*DowntimePackCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &DowntimePackCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for DowntimePack.
+func (c *DowntimePackClient) Update() *DowntimePackUpdate {
+	mutation := newDowntimePackMutation(c.config, OpUpdate)
+	return &DowntimePackUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *DowntimePackClient) UpdateOne(_m *DowntimePack) *DowntimePackUpdateOne {
+	mutation := newDowntimePackMutation(c.config, OpUpdateOne, withDowntimePack(_m))
+	return &DowntimePackUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *DowntimePackClient) UpdateOneID(id uuid.UUID) *DowntimePackUpdateOne {
+	mutation := newDowntimePackMutation(c.config, OpUpdateOne, withDowntimePackID(id))
+	return &DowntimePackUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for DowntimePack.
+func (c *DowntimePackClient) Delete() *DowntimePackDelete {
+	mutation := newDowntimePackMutation(c.config, OpDelete)
+	return &DowntimePackDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *DowntimePackClient) DeleteOne(_m *DowntimePack) *DowntimePackDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *DowntimePackClient) DeleteOneID(id uuid.UUID) *DowntimePackDeleteOne {
+	builder := c.Delete().Where(downtimepack.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &DowntimePackDeleteOne{builder}
+}
+
+// Query returns a query builder for DowntimePack.
+func (c *DowntimePackClient) Query() *DowntimePackQuery {
+	return &DowntimePackQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeDowntimePack},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a DowntimePack entity by its id.
+func (c *DowntimePackClient) Get(ctx context.Context, id uuid.UUID) (*DowntimePack, error) {
+	return c.Query().Where(downtimepack.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *DowntimePackClient) GetX(ctx context.Context, id uuid.UUID) *DowntimePack {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryCreator queries the creator edge of a DowntimePack.
+func (c *DowntimePackClient) QueryCreator(_m *DowntimePack) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(downtimepack.Table, downtimepack.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, downtimepack.CreatorTable, downtimepack.CreatorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *DowntimePackClient) Hooks() []Hook {
+	return c.hooks.DowntimePack
+}
+
+// Interceptors returns the client interceptors.
+func (c *DowntimePackClient) Interceptors() []Interceptor {
+	return c.inters.DowntimePack
+}
+
+func (c *DowntimePackClient) mutate(ctx context.Context, m *DowntimePackMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&DowntimePackCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&DowntimePackUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&DowntimePackUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&DowntimePackDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown DowntimePack mutation op: %q", m.Op())
 	}
 }
 
@@ -13016,30 +13173,31 @@ type (
 		BackfillEntry, CallTask, CapacityAssessment, CaregiverLink, ClientRequest,
 		ClinicSetting, ClinicalFinding, ClinicalRecord, Complaint, DataBreach,
 		DataRequest, DeathReport, Doctor, DoctorChange, Document, DocumentPage,
-		EpisodeClosure, ExaminationView, ExerciseLock, ExerciseResult, ExerciseVideo,
-		Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk, GuidelineFile,
-		GuidelinePageClaim, GuidelineRelation, GuidelineRevision, HeadDelegation,
-		IncidentReport, Notification, Outage, Patient, PendingLogEntry, PermissionNode,
-		Proposal, RefreshToken, Representative, RoadmapCitation, RoadmapItem,
-		RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry, StaffLeave,
-		StageAssessment, StudioAuthorization, Technique, TherapistSkill, TherapyOrder,
-		TherapySession, TherapySessionRevision, TreatmentConsent, TreatmentEpisode,
-		TreatmentGoals, Upload, VerificationCode, Visit []ent.Hook
+		DowntimePack, EpisodeClosure, ExaminationView, ExerciseLock, ExerciseResult,
+		ExerciseVideo, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
+		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
+		HeadDelegation, IncidentReport, Notification, Outage, Patient, PendingLogEntry,
+		PermissionNode, Proposal, RefreshToken, Representative, RoadmapCitation,
+		RoadmapItem, RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry,
+		StaffLeave, StageAssessment, StudioAuthorization, Technique, TherapistSkill,
+		TherapyOrder, TherapySession, TherapySessionRevision, TreatmentConsent,
+		TreatmentEpisode, TreatmentGoals, Upload, VerificationCode, Visit []ent.Hook
 	}
 	inters struct {
 		AbsenceReview, AccessLog, Account, AccountRole, Alert, Assignment,
 		BackfillEntry, CallTask, CapacityAssessment, CaregiverLink, ClientRequest,
 		ClinicSetting, ClinicalFinding, ClinicalRecord, Complaint, DataBreach,
 		DataRequest, DeathReport, Doctor, DoctorChange, Document, DocumentPage,
-		EpisodeClosure, ExaminationView, ExerciseLock, ExerciseResult, ExerciseVideo,
-		Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk, GuidelineFile,
-		GuidelinePageClaim, GuidelineRelation, GuidelineRevision, HeadDelegation,
-		IncidentReport, Notification, Outage, Patient, PendingLogEntry, PermissionNode,
-		Proposal, RefreshToken, Representative, RoadmapCitation, RoadmapItem,
-		RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry, StaffLeave,
-		StageAssessment, StudioAuthorization, Technique, TherapistSkill, TherapyOrder,
-		TherapySession, TherapySessionRevision, TreatmentConsent, TreatmentEpisode,
-		TreatmentGoals, Upload, VerificationCode, Visit []ent.Interceptor
+		DowntimePack, EpisodeClosure, ExaminationView, ExerciseLock, ExerciseResult,
+		ExerciseVideo, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
+		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
+		HeadDelegation, IncidentReport, Notification, Outage, Patient, PendingLogEntry,
+		PermissionNode, Proposal, RefreshToken, Representative, RoadmapCitation,
+		RoadmapItem, RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry,
+		StaffLeave, StageAssessment, StudioAuthorization, Technique, TherapistSkill,
+		TherapyOrder, TherapySession, TherapySessionRevision, TreatmentConsent,
+		TreatmentEpisode, TreatmentGoals, Upload, VerificationCode,
+		Visit []ent.Interceptor
 	}
 )
 

@@ -426,3 +426,11 @@ Giấy của người đại diện: `POST /api/representative-paper-files` và 
 - Buổi tập trong lúc sự cố chưa đóng không tự thành vắng. Ngày máy chủ ngừng được cộng vào hạn đóng đợt đang chờ và không tính là bỏ tập.
 - Việc tự chạy bị lỡ: các job đều chạy lại an toàn nên tự bù ở lần chạy kế tiếp.
 - Chưa làm: nhập bù ghi thành văn bản kèm mã bản ghi, chưa tự tạo lần khám hay kết quả buổi tập; hủy buổi vì sự cố phòng khám.
+
+## 23. Gói dự phòng và kiểm sau khôi phục
+- `POST /api/downtime-packs` tạo tệp của người gọi cho một ngày (hôm nay đến 7 ngày tới): trang HTML mã hóa AES-GCM, mở bằng mật khẩu trong trình duyệt không cần mạng. Máy chủ không lưu tệp và mật khẩu.
+- `reception` (`appointments.manage`): giờ hẹn, tên, số điện thoại, bác sĩ, KTV; không có thông tin y khoa.
+- `clinical`: chỉ người bệnh mình phụ trách hoặc tập, khám thay trong ngày đó.
+- Ghi ai tạo, tạo cho ai; giờ mở được ghi bù ở `POST .../openings`. 6 giờ và 17 giờ nhắc tải gói.
+- `GET /api/restore-check` (`outages.manage`): bài đang khóa, lộ trình tạm dừng, đồng ý đã rút.
+- Chưa làm: sao lưu cơ sở dữ liệu mỗi giờ là việc của hạ tầng (Dokploy), không nằm trong mã; kiểm video và lịch sử hỏi đáp đã xóa.

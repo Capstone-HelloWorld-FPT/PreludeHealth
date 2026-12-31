@@ -25,6 +25,7 @@ import (
 	"preludehealth/backend/ent/doctorchange"
 	"preludehealth/backend/ent/document"
 	"preludehealth/backend/ent/documentpage"
+	"preludehealth/backend/ent/downtimepack"
 	"preludehealth/backend/ent/episodeclosure"
 	"preludehealth/backend/ent/examinationview"
 	"preludehealth/backend/ent/exerciselock"
@@ -620,6 +621,20 @@ func init() {
 	documentpageDescID := documentpageFields[0].Descriptor()
 	// documentpage.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	documentpage.IDValidator = documentpageDescID.Validators[0].(func(int64) error)
+	downtimepackFields := schema.DowntimePack{}.Fields()
+	_ = downtimepackFields
+	// downtimepackDescOpenings is the schema descriptor for openings field.
+	downtimepackDescOpenings := downtimepackFields[4].Descriptor()
+	// downtimepack.DefaultOpenings holds the default value on creation for the openings field.
+	downtimepack.DefaultOpenings = downtimepackDescOpenings.Default.([]schema.PackOpening)
+	// downtimepackDescCreatedAt is the schema descriptor for created_at field.
+	downtimepackDescCreatedAt := downtimepackFields[6].Descriptor()
+	// downtimepack.DefaultCreatedAt holds the default value on creation for the created_at field.
+	downtimepack.DefaultCreatedAt = downtimepackDescCreatedAt.Default.(func() time.Time)
+	// downtimepackDescID is the schema descriptor for id field.
+	downtimepackDescID := downtimepackFields[0].Descriptor()
+	// downtimepack.DefaultID holds the default value on creation for the id field.
+	downtimepack.DefaultID = downtimepackDescID.Default.(func() uuid.UUID)
 	episodeclosureFields := schema.EpisodeClosure{}.Fields()
 	_ = episodeclosureFields
 	// episodeclosureDescIsCommitmentSigned is the schema descriptor for is_commitment_signed field.

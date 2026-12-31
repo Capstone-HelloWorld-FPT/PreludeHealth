@@ -1204,6 +1204,30 @@ var (
 			},
 		},
 	}
+	// DowntimePacksColumns holds the columns for the "downtime_packs" table.
+	DowntimePacksColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"reception", "clinical"}},
+		{Name: "day", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "patient_ids", Type: field.TypeJSON},
+		{Name: "openings", Type: field.TypeJSON},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "created_by", Type: field.TypeInt64},
+	}
+	// DowntimePacksTable holds the schema information for the "downtime_packs" table.
+	DowntimePacksTable = &schema.Table{
+		Name:       "downtime_packs",
+		Columns:    DowntimePacksColumns,
+		PrimaryKey: []*schema.Column{DowntimePacksColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "downtime_packs_accounts_creator",
+				Columns:    []*schema.Column{DowntimePacksColumns[6]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+	}
 	// EpisodeClosuresColumns holds the columns for the "episode_closures" table.
 	EpisodeClosuresColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -3384,6 +3408,7 @@ var (
 		DoctorChangesTable,
 		DocumentsTable,
 		DocumentPagesTable,
+		DowntimePacksTable,
 		EpisodeClosuresTable,
 		ExaminationViewsTable,
 		ExerciseLocksTable,
@@ -3511,6 +3536,7 @@ func init() {
 	DoctorChangesTable.ForeignKeys[5].RefTable = AccountsTable
 	DocumentsTable.ForeignKeys[0].RefTable = AccountsTable
 	DocumentPagesTable.ForeignKeys[0].RefTable = DocumentsTable
+	DowntimePacksTable.ForeignKeys[0].RefTable = AccountsTable
 	EpisodeClosuresTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
 	EpisodeClosuresTable.ForeignKeys[1].RefTable = AccountsTable
 	EpisodeClosuresTable.ForeignKeys[2].RefTable = AccountsTable

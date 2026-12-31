@@ -72,6 +72,9 @@ type Document func(*sql.Selector)
 // DocumentPage is the predicate function for documentpage builders.
 type DocumentPage func(*sql.Selector)
 
+// DowntimePack is the predicate function for downtimepack builders.
+type DowntimePack func(*sql.Selector)
+
 // EpisodeClosure is the predicate function for episodeclosure builders.
 type EpisodeClosure func(*sql.Selector)
 

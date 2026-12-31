@@ -24,6 +24,7 @@ import (
 	"preludehealth/backend/internal/features/datarequests"
 	"preludehealth/backend/internal/features/delegations"
 	"preludehealth/backend/internal/features/documents"
+	"preludehealth/backend/internal/features/downtime"
 	"preludehealth/backend/internal/features/exercises"
 	"preludehealth/backend/internal/features/exercisevideos"
 	"preludehealth/backend/internal/features/guidelines"
@@ -118,6 +119,7 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 	(&databreaches.Feature{Clinic: clinic}).Register(authed)
 	(&incidents.Feature{Clinic: clinic}).Register(authed)
 	(&outages.Feature{Clinic: clinic}).Register(authed)
+	(&downtime.Feature{Clinic: clinic}).Register(authed)
 	(&caregivers.Feature{Clinic: clinic}).Register(authed)
 	(&complaints.Feature{Clinic: clinic}).Register(authed)
 	(&datarequests.Feature{Clinic: clinic, Avatars: s3}).Register(authed)
