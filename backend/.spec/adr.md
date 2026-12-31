@@ -93,3 +93,8 @@
 - **Bối cảnh**: Yêu cầu cũ đăng nhập bằng số điện thoại và SMS, còn code cho bất kỳ ai đăng ký bằng email.
 - **Quyết định**: Giữ đăng nhập bằng email (ADR-17). Lễ tân tạo tài khoản cho người bệnh, Quản trị tạo cho nhân viên; chỉ người nhà tự đăng ký, với mã mời của người bệnh. Quên mật khẩu: người bệnh, người nhà dùng OTP; nhân viên phải nhờ Quản trị gửi đường dẫn, để ai chiếm được hộp thư của nhân viên cũng không tự lấy được tài khoản.
 - **Hệ quả**: Lễ tân gõ sai email thì đường dẫn đến tay người khác, nên giao diện nhắc đọc lại email. Không gửi được email thì không tạo được tài khoản. Trang quên mật khẩu trả lời giống nhau cho mọi email, nên nhân viên chỉ biết qua lời nhắc trên trang.
+
+## ADR-21: Đổi email đăng nhập cần cả email mới và mật khẩu hiện tại
+- **Bối cảnh**: Lễ tân và Quản trị đổi email giúp người khác. Ai đổi được email của người khác sang địa chỉ của mình thì đặt lại được mật khẩu và có luôn các quyền của người đó, kể cả bệnh án mà Quản trị không được đọc (ADR-08).
+- **Quyết định**: Email chỉ đổi khi người mở đường dẫn ở hộp thư mới nhập đúng mật khẩu hiện tại. Email cũ được báo ngay khi có yêu cầu.
+- **Hệ quả**: Gõ sai email hoặc nhân viên lạm quyền đều không chiếm được tài khoản. Đổi lại, người vừa mất hộp thư cũ vừa quên mật khẩu chưa tự lấy lại được tài khoản.

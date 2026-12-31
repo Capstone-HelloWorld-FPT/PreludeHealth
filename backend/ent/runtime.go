@@ -1427,11 +1427,11 @@ func init() {
 	// verificationcode.CodeHashValidator is a validator for the "code_hash" field. It is called by the builders before save.
 	verificationcode.CodeHashValidator = verificationcodeDescCodeHash.Validators[0].(func(string) error)
 	// verificationcodeDescAttempts is the schema descriptor for attempts field.
-	verificationcodeDescAttempts := verificationcodeFields[4].Descriptor()
+	verificationcodeDescAttempts := verificationcodeFields[5].Descriptor()
 	// verificationcode.DefaultAttempts holds the default value on creation for the attempts field.
 	verificationcode.DefaultAttempts = verificationcodeDescAttempts.Default.(int16)
 	// verificationcodeDescCreatedAt is the schema descriptor for created_at field.
-	verificationcodeDescCreatedAt := verificationcodeFields[7].Descriptor()
+	verificationcodeDescCreatedAt := verificationcodeFields[8].Descriptor()
 	// verificationcode.DefaultCreatedAt holds the default value on creation for the created_at field.
 	verificationcode.DefaultCreatedAt = verificationcodeDescCreatedAt.Default.(func() time.Time)
 	// verificationcodeDescID is the schema descriptor for id field.

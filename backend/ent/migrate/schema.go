@@ -2917,6 +2917,7 @@ var (
 		{Name: "id", Type: field.TypeInt64, Increment: true},
 		{Name: "purpose", Type: field.TypeString, Size: 64, Default: "email_verification"},
 		{Name: "code_hash", Type: field.TypeString},
+		{Name: "new_email", Type: field.TypeString, Nullable: true},
 		{Name: "attempts", Type: field.TypeInt16, Default: 0},
 		{Name: "expires_at", Type: field.TypeTime},
 		{Name: "consumed_at", Type: field.TypeTime, Nullable: true},
@@ -2931,7 +2932,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "verification_codes_accounts_verification_codes",
-				Columns:    []*schema.Column{VerificationCodesColumns[7]},
+				Columns:    []*schema.Column{VerificationCodesColumns[8]},
 				RefColumns: []*schema.Column{AccountsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -2940,7 +2941,7 @@ var (
 			{
 				Name:    "verificationcode_account_id_purpose_consumed_at",
 				Unique:  false,
-				Columns: []*schema.Column{VerificationCodesColumns[7], VerificationCodesColumns[1], VerificationCodesColumns[5]},
+				Columns: []*schema.Column{VerificationCodesColumns[8], VerificationCodesColumns[1], VerificationCodesColumns[6]},
 			},
 			{
 				Name:    "verificationcode_code_hash",

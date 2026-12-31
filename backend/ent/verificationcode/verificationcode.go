@@ -20,6 +20,8 @@ const (
 	FieldPurpose = "purpose"
 	// FieldCodeHash holds the string denoting the code_hash field in the database.
 	FieldCodeHash = "code_hash"
+	// FieldNewEmail holds the string denoting the new_email field in the database.
+	FieldNewEmail = "new_email"
 	// FieldAttempts holds the string denoting the attempts field in the database.
 	FieldAttempts = "attempts"
 	// FieldExpiresAt holds the string denoting the expires_at field in the database.
@@ -47,6 +49,7 @@ var Columns = []string{
 	FieldAccountID,
 	FieldPurpose,
 	FieldCodeHash,
+	FieldNewEmail,
 	FieldAttempts,
 	FieldExpiresAt,
 	FieldConsumedAt,
@@ -99,6 +102,11 @@ func ByPurpose(opts ...sql.OrderTermOption) OrderOption {
 // ByCodeHash orders the results by the code_hash field.
 func ByCodeHash(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCodeHash, opts...).ToFunc()
+}
+
+// ByNewEmail orders the results by the new_email field.
+func ByNewEmail(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldNewEmail, opts...).ToFunc()
 }
 
 // ByAttempts orders the results by the attempts field.

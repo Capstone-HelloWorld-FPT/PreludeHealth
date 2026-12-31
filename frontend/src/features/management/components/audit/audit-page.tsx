@@ -26,6 +26,8 @@ const ACTION_LABELS: Partial<Record<string, string>> = {
   "account.activated": "Kích hoạt tài khoản",
   "account.password_link_sent": "Gửi đường dẫn đặt lại mật khẩu",
   "account.password_reset": "Đặt lại mật khẩu",
+  "account.email_change_requested": "Yêu cầu đổi email đăng nhập",
+  "account.email_changed": "Đổi email đăng nhập",
   "auth.session_unlocked": "Mở khóa màn hình",
   "account.password_changed": "Đổi mật khẩu",
   "caregiver.invited": "Tạo mã mời người nhà",

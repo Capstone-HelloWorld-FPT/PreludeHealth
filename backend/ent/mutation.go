@@ -70447,6 +70447,7 @@ type VerificationCodeMutation struct {
 	id             *int64
 	purpose        *string
 	code_hash      *string
+	new_email      *string
 	attempts       *int16
 	addattempts    *int16
 	expires_at     *time.Time
@@ -70670,6 +70671,55 @@ func (m *VerificationCodeMutation) OldCodeHash(ctx context.Context) (v string, e
 // ResetCodeHash resets all changes to the "code_hash" field.
 func (m *VerificationCodeMutation) ResetCodeHash() {
 	m.code_hash = nil
+}
+
+// SetNewEmail sets the "new_email" field.
+func (m *VerificationCodeMutation) SetNewEmail(s string) {
+	m.new_email = &s
+}
+
+// NewEmail returns the value of the "new_email" field in the mutation.
+func (m *VerificationCodeMutation) NewEmail() (r string, exists bool) {
+	v := m.new_email
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNewEmail returns the old "new_email" field's value of the VerificationCode entity.
+// If the VerificationCode object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VerificationCodeMutation) OldNewEmail(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNewEmail is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNewEmail requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNewEmail: %w", err)
+	}
+	return oldValue.NewEmail, nil
+}
+
+// ClearNewEmail clears the value of the "new_email" field.
+func (m *VerificationCodeMutation) ClearNewEmail() {
+	m.new_email = nil
+	m.clearedFields[verificationcode.FieldNewEmail] = struct{}{}
+}
+
+// NewEmailCleared returns if the "new_email" field was cleared in this mutation.
+func (m *VerificationCodeMutation) NewEmailCleared() bool {
+	_, ok := m.clearedFields[verificationcode.FieldNewEmail]
+	return ok
+}
+
+// ResetNewEmail resets all changes to the "new_email" field.
+func (m *VerificationCodeMutation) ResetNewEmail() {
+	m.new_email = nil
+	delete(m.clearedFields, verificationcode.FieldNewEmail)
 }
 
 // SetAttempts sets the "attempts" field.
@@ -70910,7 +70960,7 @@ func (m *VerificationCodeMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *VerificationCodeMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 8)
 	if m.account != nil {
 		fields = append(fields, verificationcode.FieldAccountID)
 	}
@@ -70919,6 +70969,9 @@ func (m *VerificationCodeMutation) Fields() []string {
 	}
 	if m.code_hash != nil {
 		fields = append(fields, verificationcode.FieldCodeHash)
+	}
+	if m.new_email != nil {
+		fields = append(fields, verificationcode.FieldNewEmail)
 	}
 	if m.attempts != nil {
 		fields = append(fields, verificationcode.FieldAttempts)
@@ -70946,6 +70999,8 @@ func (m *VerificationCodeMutation) Field(name string) (ent.Value, bool) {
 		return m.Purpose()
 	case verificationcode.FieldCodeHash:
 		return m.CodeHash()
+	case verificationcode.FieldNewEmail:
+		return m.NewEmail()
 	case verificationcode.FieldAttempts:
 		return m.Attempts()
 	case verificationcode.FieldExpiresAt:
@@ -70969,6 +71024,8 @@ func (m *VerificationCodeMutation) OldField(ctx context.Context, name string) (e
 		return m.OldPurpose(ctx)
 	case verificationcode.FieldCodeHash:
 		return m.OldCodeHash(ctx)
+	case verificationcode.FieldNewEmail:
+		return m.OldNewEmail(ctx)
 	case verificationcode.FieldAttempts:
 		return m.OldAttempts(ctx)
 	case verificationcode.FieldExpiresAt:
@@ -71006,6 +71063,13 @@ func (m *VerificationCodeMutation) SetField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetCodeHash(v)
+		return nil
+	case verificationcode.FieldNewEmail:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNewEmail(v)
 		return nil
 	case verificationcode.FieldAttempts:
 		v, ok := value.(int16)
@@ -71080,6 +71144,9 @@ func (m *VerificationCodeMutation) AddField(name string, value ent.Value) error 
 // mutation.
 func (m *VerificationCodeMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(verificationcode.FieldNewEmail) {
+		fields = append(fields, verificationcode.FieldNewEmail)
+	}
 	if m.FieldCleared(verificationcode.FieldConsumedAt) {
 		fields = append(fields, verificationcode.FieldConsumedAt)
 	}
@@ -71097,6 +71164,9 @@ func (m *VerificationCodeMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *VerificationCodeMutation) ClearField(name string) error {
 	switch name {
+	case verificationcode.FieldNewEmail:
+		m.ClearNewEmail()
+		return nil
 	case verificationcode.FieldConsumedAt:
 		m.ClearConsumedAt()
 		return nil
@@ -71116,6 +71186,9 @@ func (m *VerificationCodeMutation) ResetField(name string) error {
 		return nil
 	case verificationcode.FieldCodeHash:
 		m.ResetCodeHash()
+		return nil
+	case verificationcode.FieldNewEmail:
+		m.ResetNewEmail()
 		return nil
 	case verificationcode.FieldAttempts:
 		m.ResetAttempts()

@@ -24,6 +24,8 @@ type VerificationCode struct {
 	Purpose string `json:"purpose,omitempty"`
 	// CodeHash holds the value of the "code_hash" field.
 	CodeHash string `json:"-"`
+	// What the account's email becomes, for a change of it
+	NewEmail *string `json:"new_email,omitempty"`
 	// Attempts holds the value of the "attempts" field.
 	Attempts int16 `json:"attempts,omitempty"`
 	// ExpiresAt holds the value of the "expires_at" field.
@@ -65,7 +67,7 @@ func (*VerificationCode) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case verificationcode.FieldID, verificationcode.FieldAccountID, verificationcode.FieldAttempts:
 			values[i] = new(sql.NullInt64)
-		case verificationcode.FieldPurpose, verificationcode.FieldCodeHash:
+		case verificationcode.FieldPurpose, verificationcode.FieldCodeHash, verificationcode.FieldNewEmail:
 			values[i] = new(sql.NullString)
 		case verificationcode.FieldExpiresAt, verificationcode.FieldConsumedAt, verificationcode.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -107,6 +109,13 @@ func (_m *VerificationCode) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field code_hash", values[i])
 			} else if value.Valid {
 				_m.CodeHash = value.String
+			}
+		case verificationcode.FieldNewEmail:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field new_email", values[i])
+			} else if value.Valid {
+				_m.NewEmail = new(string)
+				*_m.NewEmail = value.String
 			}
 		case verificationcode.FieldAttempts:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -181,6 +190,11 @@ func (_m *VerificationCode) String() string {
 	builder.WriteString(_m.Purpose)
 	builder.WriteString(", ")
 	builder.WriteString("code_hash=<sensitive>")
+	builder.WriteString(", ")
+	if v := _m.NewEmail; v != nil {
+		builder.WriteString("new_email=")
+		builder.WriteString(*v)
+	}
 	builder.WriteString(", ")
 	builder.WriteString("attempts=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Attempts))

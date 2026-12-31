@@ -74,6 +74,8 @@ export type Patient = {
   has_account: boolean
   /** Whether they still have to set the first password. Only in the detail. */
   is_awaiting_activation?: boolean
+  /** What they sign in with. Only in the detail. */
+  account_email?: string
   decision_maker?: DecisionMaker
   appointments?: {
     next: AppointmentNote | null

@@ -1,5 +1,6 @@
 import { useState } from "react"
 import {
+  AtSignIcon,
   CopyIcon,
   KeyRoundIcon,
   LockIcon,
@@ -29,6 +30,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
+import { ChangeEmailDialog } from "@/features/auth"
+
 import { sendPasswordLink, setWorkLock } from "../../api/management"
 import { useManagementMutation } from "../../hooks/use-management-mutation"
 import { StaffDialog } from "./staff-dialog"
@@ -38,6 +41,7 @@ import type { ManagedUser } from "../../types"
 export function UserRowMenu({ user }: { user: ManagedUser }) {
   const [accessOpen, setAccessOpen] = useState(false)
   const [renaming, setRenaming] = useState(false)
+  const [changingEmail, setChangingEmail] = useState(false)
   const [locking, setLocking] = useState(false)
   const email = user.email
   const sendLink = useManagementMutation({
@@ -78,6 +82,12 @@ export function UserRowMenu({ user }: { user: ManagedUser }) {
               ? "Gửi lại email kích hoạt"
               : "Gửi đường dẫn đặt lại mật khẩu"}
           </DropdownMenuItem>
+          {!user.is_super_admin && (
+            <DropdownMenuItem onClick={() => setChangingEmail(true)}>
+              <AtSignIcon aria-hidden />
+              Đổi email đăng nhập
+            </DropdownMenuItem>
+          )}
           {email && (
             <DropdownMenuItem
               onClick={() =>
@@ -118,6 +128,13 @@ export function UserRowMenu({ user }: { user: ManagedUser }) {
         user={user}
         open={accessOpen}
         onOpenChange={setAccessOpen}
+      />
+      <ChangeEmailDialog
+        name={user.full_name}
+        path={`/api/accounts/${user.id}/email-changes`}
+        isAwaitingActivation={user.is_awaiting_activation}
+        open={changingEmail}
+        onOpenChange={setChangingEmail}
       />
       <StaffDialog user={user} open={renaming} onOpenChange={setRenaming} />
       <AlertDialog
