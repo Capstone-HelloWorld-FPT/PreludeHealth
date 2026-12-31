@@ -27,6 +27,9 @@ type CallTask func(*sql.Selector)
 // CapacityAssessment is the predicate function for capacityassessment builders.
 type CapacityAssessment func(*sql.Selector)
 
+// CaregiverLink is the predicate function for caregiverlink builders.
+type CaregiverLink func(*sql.Selector)
+
 // ClientRequest is the predicate function for clientrequest builders.
 type ClientRequest func(*sql.Selector)
 

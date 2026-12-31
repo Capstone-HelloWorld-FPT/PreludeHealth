@@ -14,6 +14,7 @@ import (
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/capacityassessment"
+	"preludehealth/backend/ent/caregiverlink"
 	"preludehealth/backend/ent/clientrequest"
 	"preludehealth/backend/ent/clinicalfinding"
 	"preludehealth/backend/ent/clinicalrecord"
@@ -93,6 +94,7 @@ const (
 	TypeAssignment             = "Assignment"
 	TypeCallTask               = "CallTask"
 	TypeCapacityAssessment     = "CapacityAssessment"
+	TypeCaregiverLink          = "CaregiverLink"
 	TypeClientRequest          = "ClientRequest"
 	TypeClinicSetting          = "ClinicSetting"
 	TypeClinicalFinding        = "ClinicalFinding"
@@ -8274,6 +8276,1340 @@ func (m *CapacityAssessmentMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown CapacityAssessment edge %s", name)
+}
+
+// CaregiverLinkMutation represents an operation that mutates the CaregiverLink nodes in the graph.
+type CaregiverLinkMutation struct {
+	config
+	op               Op
+	typ              string
+	id               *uuid.UUID
+	code_hash        *string
+	code_expires_at  *time.Time
+	status           *caregiverlink.Status
+	end_reason       *caregiverlink.EndReason
+	groups           *[]string
+	appendgroups     []string
+	ends_on          *time.Time
+	decided_at       *time.Time
+	ended_at         *time.Time
+	created_at       *time.Time
+	clearedFields    map[string]struct{}
+	patient          *uuid.UUID
+	clearedpatient   bool
+	caregiver        *int64
+	clearedcaregiver bool
+	creator          *int64
+	clearedcreator   bool
+	decider          *int64
+	cleareddecider   bool
+	done             bool
+	oldValue         func(context.Context) (*CaregiverLink, error)
+	predicates       []predicate.CaregiverLink
+}
+
+var _ ent.Mutation = (*CaregiverLinkMutation)(nil)
+
+// caregiverlinkOption allows management of the mutation configuration using functional options.
+type caregiverlinkOption func(*CaregiverLinkMutation)
+
+// newCaregiverLinkMutation creates new mutation for the CaregiverLink entity.
+func newCaregiverLinkMutation(c config, op Op, opts ...caregiverlinkOption) *CaregiverLinkMutation {
+	m := &CaregiverLinkMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCaregiverLink,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCaregiverLinkID sets the ID field of the mutation.
+func withCaregiverLinkID(id uuid.UUID) caregiverlinkOption {
+	return func(m *CaregiverLinkMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CaregiverLink
+		)
+		m.oldValue = func(ctx context.Context) (*CaregiverLink, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CaregiverLink.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCaregiverLink sets the old CaregiverLink of the mutation.
+func withCaregiverLink(node *CaregiverLink) caregiverlinkOption {
+	return func(m *CaregiverLinkMutation) {
+		m.oldValue = func(context.Context) (*CaregiverLink, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CaregiverLinkMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CaregiverLinkMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CaregiverLink entities.
+func (m *CaregiverLinkMutation) SetID(id uuid.UUID) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CaregiverLinkMutation) ID() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CaregiverLinkMutation) IDs(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CaregiverLink.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetPatientID sets the "patient_id" field.
+func (m *CaregiverLinkMutation) SetPatientID(u uuid.UUID) {
+	m.patient = &u
+}
+
+// PatientID returns the value of the "patient_id" field in the mutation.
+func (m *CaregiverLinkMutation) PatientID() (r uuid.UUID, exists bool) {
+	v := m.patient
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPatientID returns the old "patient_id" field's value of the CaregiverLink entity.
+// If the CaregiverLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaregiverLinkMutation) OldPatientID(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPatientID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPatientID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPatientID: %w", err)
+	}
+	return oldValue.PatientID, nil
+}
+
+// ResetPatientID resets all changes to the "patient_id" field.
+func (m *CaregiverLinkMutation) ResetPatientID() {
+	m.patient = nil
+}
+
+// SetCaregiverID sets the "caregiver_id" field.
+func (m *CaregiverLinkMutation) SetCaregiverID(i int64) {
+	m.caregiver = &i
+}
+
+// CaregiverID returns the value of the "caregiver_id" field in the mutation.
+func (m *CaregiverLinkMutation) CaregiverID() (r int64, exists bool) {
+	v := m.caregiver
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCaregiverID returns the old "caregiver_id" field's value of the CaregiverLink entity.
+// If the CaregiverLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaregiverLinkMutation) OldCaregiverID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCaregiverID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCaregiverID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCaregiverID: %w", err)
+	}
+	return oldValue.CaregiverID, nil
+}
+
+// ClearCaregiverID clears the value of the "caregiver_id" field.
+func (m *CaregiverLinkMutation) ClearCaregiverID() {
+	m.caregiver = nil
+	m.clearedFields[caregiverlink.FieldCaregiverID] = struct{}{}
+}
+
+// CaregiverIDCleared returns if the "caregiver_id" field was cleared in this mutation.
+func (m *CaregiverLinkMutation) CaregiverIDCleared() bool {
+	_, ok := m.clearedFields[caregiverlink.FieldCaregiverID]
+	return ok
+}
+
+// ResetCaregiverID resets all changes to the "caregiver_id" field.
+func (m *CaregiverLinkMutation) ResetCaregiverID() {
+	m.caregiver = nil
+	delete(m.clearedFields, caregiverlink.FieldCaregiverID)
+}
+
+// SetCodeHash sets the "code_hash" field.
+func (m *CaregiverLinkMutation) SetCodeHash(s string) {
+	m.code_hash = &s
+}
+
+// CodeHash returns the value of the "code_hash" field in the mutation.
+func (m *CaregiverLinkMutation) CodeHash() (r string, exists bool) {
+	v := m.code_hash
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCodeHash returns the old "code_hash" field's value of the CaregiverLink entity.
+// If the CaregiverLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaregiverLinkMutation) OldCodeHash(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCodeHash is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCodeHash requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCodeHash: %w", err)
+	}
+	return oldValue.CodeHash, nil
+}
+
+// ResetCodeHash resets all changes to the "code_hash" field.
+func (m *CaregiverLinkMutation) ResetCodeHash() {
+	m.code_hash = nil
+}
+
+// SetCodeExpiresAt sets the "code_expires_at" field.
+func (m *CaregiverLinkMutation) SetCodeExpiresAt(t time.Time) {
+	m.code_expires_at = &t
+}
+
+// CodeExpiresAt returns the value of the "code_expires_at" field in the mutation.
+func (m *CaregiverLinkMutation) CodeExpiresAt() (r time.Time, exists bool) {
+	v := m.code_expires_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCodeExpiresAt returns the old "code_expires_at" field's value of the CaregiverLink entity.
+// If the CaregiverLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaregiverLinkMutation) OldCodeExpiresAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCodeExpiresAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCodeExpiresAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCodeExpiresAt: %w", err)
+	}
+	return oldValue.CodeExpiresAt, nil
+}
+
+// ResetCodeExpiresAt resets all changes to the "code_expires_at" field.
+func (m *CaregiverLinkMutation) ResetCodeExpiresAt() {
+	m.code_expires_at = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *CaregiverLinkMutation) SetStatus(c caregiverlink.Status) {
+	m.status = &c
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *CaregiverLinkMutation) Status() (r caregiverlink.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the CaregiverLink entity.
+// If the CaregiverLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaregiverLinkMutation) OldStatus(ctx context.Context) (v caregiverlink.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *CaregiverLinkMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetEndReason sets the "end_reason" field.
+func (m *CaregiverLinkMutation) SetEndReason(cr caregiverlink.EndReason) {
+	m.end_reason = &cr
+}
+
+// EndReason returns the value of the "end_reason" field in the mutation.
+func (m *CaregiverLinkMutation) EndReason() (r caregiverlink.EndReason, exists bool) {
+	v := m.end_reason
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEndReason returns the old "end_reason" field's value of the CaregiverLink entity.
+// If the CaregiverLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaregiverLinkMutation) OldEndReason(ctx context.Context) (v *caregiverlink.EndReason, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEndReason is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEndReason requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEndReason: %w", err)
+	}
+	return oldValue.EndReason, nil
+}
+
+// ClearEndReason clears the value of the "end_reason" field.
+func (m *CaregiverLinkMutation) ClearEndReason() {
+	m.end_reason = nil
+	m.clearedFields[caregiverlink.FieldEndReason] = struct{}{}
+}
+
+// EndReasonCleared returns if the "end_reason" field was cleared in this mutation.
+func (m *CaregiverLinkMutation) EndReasonCleared() bool {
+	_, ok := m.clearedFields[caregiverlink.FieldEndReason]
+	return ok
+}
+
+// ResetEndReason resets all changes to the "end_reason" field.
+func (m *CaregiverLinkMutation) ResetEndReason() {
+	m.end_reason = nil
+	delete(m.clearedFields, caregiverlink.FieldEndReason)
+}
+
+// SetGroups sets the "groups" field.
+func (m *CaregiverLinkMutation) SetGroups(s []string) {
+	m.groups = &s
+	m.appendgroups = nil
+}
+
+// Groups returns the value of the "groups" field in the mutation.
+func (m *CaregiverLinkMutation) Groups() (r []string, exists bool) {
+	v := m.groups
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroups returns the old "groups" field's value of the CaregiverLink entity.
+// If the CaregiverLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaregiverLinkMutation) OldGroups(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroups is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroups requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroups: %w", err)
+	}
+	return oldValue.Groups, nil
+}
+
+// AppendGroups adds s to the "groups" field.
+func (m *CaregiverLinkMutation) AppendGroups(s []string) {
+	m.appendgroups = append(m.appendgroups, s...)
+}
+
+// AppendedGroups returns the list of values that were appended to the "groups" field in this mutation.
+func (m *CaregiverLinkMutation) AppendedGroups() ([]string, bool) {
+	if len(m.appendgroups) == 0 {
+		return nil, false
+	}
+	return m.appendgroups, true
+}
+
+// ResetGroups resets all changes to the "groups" field.
+func (m *CaregiverLinkMutation) ResetGroups() {
+	m.groups = nil
+	m.appendgroups = nil
+}
+
+// SetEndsOn sets the "ends_on" field.
+func (m *CaregiverLinkMutation) SetEndsOn(t time.Time) {
+	m.ends_on = &t
+}
+
+// EndsOn returns the value of the "ends_on" field in the mutation.
+func (m *CaregiverLinkMutation) EndsOn() (r time.Time, exists bool) {
+	v := m.ends_on
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEndsOn returns the old "ends_on" field's value of the CaregiverLink entity.
+// If the CaregiverLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaregiverLinkMutation) OldEndsOn(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEndsOn is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEndsOn requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEndsOn: %w", err)
+	}
+	return oldValue.EndsOn, nil
+}
+
+// ClearEndsOn clears the value of the "ends_on" field.
+func (m *CaregiverLinkMutation) ClearEndsOn() {
+	m.ends_on = nil
+	m.clearedFields[caregiverlink.FieldEndsOn] = struct{}{}
+}
+
+// EndsOnCleared returns if the "ends_on" field was cleared in this mutation.
+func (m *CaregiverLinkMutation) EndsOnCleared() bool {
+	_, ok := m.clearedFields[caregiverlink.FieldEndsOn]
+	return ok
+}
+
+// ResetEndsOn resets all changes to the "ends_on" field.
+func (m *CaregiverLinkMutation) ResetEndsOn() {
+	m.ends_on = nil
+	delete(m.clearedFields, caregiverlink.FieldEndsOn)
+}
+
+// SetCreatedBy sets the "created_by" field.
+func (m *CaregiverLinkMutation) SetCreatedBy(i int64) {
+	m.creator = &i
+}
+
+// CreatedBy returns the value of the "created_by" field in the mutation.
+func (m *CaregiverLinkMutation) CreatedBy() (r int64, exists bool) {
+	v := m.creator
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedBy returns the old "created_by" field's value of the CaregiverLink entity.
+// If the CaregiverLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaregiverLinkMutation) OldCreatedBy(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedBy: %w", err)
+	}
+	return oldValue.CreatedBy, nil
+}
+
+// ResetCreatedBy resets all changes to the "created_by" field.
+func (m *CaregiverLinkMutation) ResetCreatedBy() {
+	m.creator = nil
+}
+
+// SetDecidedBy sets the "decided_by" field.
+func (m *CaregiverLinkMutation) SetDecidedBy(i int64) {
+	m.decider = &i
+}
+
+// DecidedBy returns the value of the "decided_by" field in the mutation.
+func (m *CaregiverLinkMutation) DecidedBy() (r int64, exists bool) {
+	v := m.decider
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDecidedBy returns the old "decided_by" field's value of the CaregiverLink entity.
+// If the CaregiverLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaregiverLinkMutation) OldDecidedBy(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDecidedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDecidedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDecidedBy: %w", err)
+	}
+	return oldValue.DecidedBy, nil
+}
+
+// ClearDecidedBy clears the value of the "decided_by" field.
+func (m *CaregiverLinkMutation) ClearDecidedBy() {
+	m.decider = nil
+	m.clearedFields[caregiverlink.FieldDecidedBy] = struct{}{}
+}
+
+// DecidedByCleared returns if the "decided_by" field was cleared in this mutation.
+func (m *CaregiverLinkMutation) DecidedByCleared() bool {
+	_, ok := m.clearedFields[caregiverlink.FieldDecidedBy]
+	return ok
+}
+
+// ResetDecidedBy resets all changes to the "decided_by" field.
+func (m *CaregiverLinkMutation) ResetDecidedBy() {
+	m.decider = nil
+	delete(m.clearedFields, caregiverlink.FieldDecidedBy)
+}
+
+// SetDecidedAt sets the "decided_at" field.
+func (m *CaregiverLinkMutation) SetDecidedAt(t time.Time) {
+	m.decided_at = &t
+}
+
+// DecidedAt returns the value of the "decided_at" field in the mutation.
+func (m *CaregiverLinkMutation) DecidedAt() (r time.Time, exists bool) {
+	v := m.decided_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDecidedAt returns the old "decided_at" field's value of the CaregiverLink entity.
+// If the CaregiverLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaregiverLinkMutation) OldDecidedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDecidedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDecidedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDecidedAt: %w", err)
+	}
+	return oldValue.DecidedAt, nil
+}
+
+// ClearDecidedAt clears the value of the "decided_at" field.
+func (m *CaregiverLinkMutation) ClearDecidedAt() {
+	m.decided_at = nil
+	m.clearedFields[caregiverlink.FieldDecidedAt] = struct{}{}
+}
+
+// DecidedAtCleared returns if the "decided_at" field was cleared in this mutation.
+func (m *CaregiverLinkMutation) DecidedAtCleared() bool {
+	_, ok := m.clearedFields[caregiverlink.FieldDecidedAt]
+	return ok
+}
+
+// ResetDecidedAt resets all changes to the "decided_at" field.
+func (m *CaregiverLinkMutation) ResetDecidedAt() {
+	m.decided_at = nil
+	delete(m.clearedFields, caregiverlink.FieldDecidedAt)
+}
+
+// SetEndedAt sets the "ended_at" field.
+func (m *CaregiverLinkMutation) SetEndedAt(t time.Time) {
+	m.ended_at = &t
+}
+
+// EndedAt returns the value of the "ended_at" field in the mutation.
+func (m *CaregiverLinkMutation) EndedAt() (r time.Time, exists bool) {
+	v := m.ended_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEndedAt returns the old "ended_at" field's value of the CaregiverLink entity.
+// If the CaregiverLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaregiverLinkMutation) OldEndedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEndedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEndedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEndedAt: %w", err)
+	}
+	return oldValue.EndedAt, nil
+}
+
+// ClearEndedAt clears the value of the "ended_at" field.
+func (m *CaregiverLinkMutation) ClearEndedAt() {
+	m.ended_at = nil
+	m.clearedFields[caregiverlink.FieldEndedAt] = struct{}{}
+}
+
+// EndedAtCleared returns if the "ended_at" field was cleared in this mutation.
+func (m *CaregiverLinkMutation) EndedAtCleared() bool {
+	_, ok := m.clearedFields[caregiverlink.FieldEndedAt]
+	return ok
+}
+
+// ResetEndedAt resets all changes to the "ended_at" field.
+func (m *CaregiverLinkMutation) ResetEndedAt() {
+	m.ended_at = nil
+	delete(m.clearedFields, caregiverlink.FieldEndedAt)
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *CaregiverLinkMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *CaregiverLinkMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the CaregiverLink entity.
+// If the CaregiverLink object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CaregiverLinkMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *CaregiverLinkMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// ClearPatient clears the "patient" edge to the Patient entity.
+func (m *CaregiverLinkMutation) ClearPatient() {
+	m.clearedpatient = true
+	m.clearedFields[caregiverlink.FieldPatientID] = struct{}{}
+}
+
+// PatientCleared reports if the "patient" edge to the Patient entity was cleared.
+func (m *CaregiverLinkMutation) PatientCleared() bool {
+	return m.clearedpatient
+}
+
+// PatientIDs returns the "patient" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// PatientID instead. It exists only for internal usage by the builders.
+func (m *CaregiverLinkMutation) PatientIDs() (ids []uuid.UUID) {
+	if id := m.patient; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetPatient resets all changes to the "patient" edge.
+func (m *CaregiverLinkMutation) ResetPatient() {
+	m.patient = nil
+	m.clearedpatient = false
+}
+
+// ClearCaregiver clears the "caregiver" edge to the Account entity.
+func (m *CaregiverLinkMutation) ClearCaregiver() {
+	m.clearedcaregiver = true
+	m.clearedFields[caregiverlink.FieldCaregiverID] = struct{}{}
+}
+
+// CaregiverCleared reports if the "caregiver" edge to the Account entity was cleared.
+func (m *CaregiverLinkMutation) CaregiverCleared() bool {
+	return m.CaregiverIDCleared() || m.clearedcaregiver
+}
+
+// CaregiverIDs returns the "caregiver" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CaregiverID instead. It exists only for internal usage by the builders.
+func (m *CaregiverLinkMutation) CaregiverIDs() (ids []int64) {
+	if id := m.caregiver; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCaregiver resets all changes to the "caregiver" edge.
+func (m *CaregiverLinkMutation) ResetCaregiver() {
+	m.caregiver = nil
+	m.clearedcaregiver = false
+}
+
+// SetCreatorID sets the "creator" edge to the Account entity by id.
+func (m *CaregiverLinkMutation) SetCreatorID(id int64) {
+	m.creator = &id
+}
+
+// ClearCreator clears the "creator" edge to the Account entity.
+func (m *CaregiverLinkMutation) ClearCreator() {
+	m.clearedcreator = true
+	m.clearedFields[caregiverlink.FieldCreatedBy] = struct{}{}
+}
+
+// CreatorCleared reports if the "creator" edge to the Account entity was cleared.
+func (m *CaregiverLinkMutation) CreatorCleared() bool {
+	return m.clearedcreator
+}
+
+// CreatorID returns the "creator" edge ID in the mutation.
+func (m *CaregiverLinkMutation) CreatorID() (id int64, exists bool) {
+	if m.creator != nil {
+		return *m.creator, true
+	}
+	return
+}
+
+// CreatorIDs returns the "creator" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// CreatorID instead. It exists only for internal usage by the builders.
+func (m *CaregiverLinkMutation) CreatorIDs() (ids []int64) {
+	if id := m.creator; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetCreator resets all changes to the "creator" edge.
+func (m *CaregiverLinkMutation) ResetCreator() {
+	m.creator = nil
+	m.clearedcreator = false
+}
+
+// SetDeciderID sets the "decider" edge to the Account entity by id.
+func (m *CaregiverLinkMutation) SetDeciderID(id int64) {
+	m.decider = &id
+}
+
+// ClearDecider clears the "decider" edge to the Account entity.
+func (m *CaregiverLinkMutation) ClearDecider() {
+	m.cleareddecider = true
+	m.clearedFields[caregiverlink.FieldDecidedBy] = struct{}{}
+}
+
+// DeciderCleared reports if the "decider" edge to the Account entity was cleared.
+func (m *CaregiverLinkMutation) DeciderCleared() bool {
+	return m.DecidedByCleared() || m.cleareddecider
+}
+
+// DeciderID returns the "decider" edge ID in the mutation.
+func (m *CaregiverLinkMutation) DeciderID() (id int64, exists bool) {
+	if m.decider != nil {
+		return *m.decider, true
+	}
+	return
+}
+
+// DeciderIDs returns the "decider" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// DeciderID instead. It exists only for internal usage by the builders.
+func (m *CaregiverLinkMutation) DeciderIDs() (ids []int64) {
+	if id := m.decider; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetDecider resets all changes to the "decider" edge.
+func (m *CaregiverLinkMutation) ResetDecider() {
+	m.decider = nil
+	m.cleareddecider = false
+}
+
+// Where appends a list predicates to the CaregiverLinkMutation builder.
+func (m *CaregiverLinkMutation) Where(ps ...predicate.CaregiverLink) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CaregiverLinkMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CaregiverLinkMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CaregiverLink, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CaregiverLinkMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CaregiverLinkMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CaregiverLink).
+func (m *CaregiverLinkMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CaregiverLinkMutation) Fields() []string {
+	fields := make([]string, 0, 13)
+	if m.patient != nil {
+		fields = append(fields, caregiverlink.FieldPatientID)
+	}
+	if m.caregiver != nil {
+		fields = append(fields, caregiverlink.FieldCaregiverID)
+	}
+	if m.code_hash != nil {
+		fields = append(fields, caregiverlink.FieldCodeHash)
+	}
+	if m.code_expires_at != nil {
+		fields = append(fields, caregiverlink.FieldCodeExpiresAt)
+	}
+	if m.status != nil {
+		fields = append(fields, caregiverlink.FieldStatus)
+	}
+	if m.end_reason != nil {
+		fields = append(fields, caregiverlink.FieldEndReason)
+	}
+	if m.groups != nil {
+		fields = append(fields, caregiverlink.FieldGroups)
+	}
+	if m.ends_on != nil {
+		fields = append(fields, caregiverlink.FieldEndsOn)
+	}
+	if m.creator != nil {
+		fields = append(fields, caregiverlink.FieldCreatedBy)
+	}
+	if m.decider != nil {
+		fields = append(fields, caregiverlink.FieldDecidedBy)
+	}
+	if m.decided_at != nil {
+		fields = append(fields, caregiverlink.FieldDecidedAt)
+	}
+	if m.ended_at != nil {
+		fields = append(fields, caregiverlink.FieldEndedAt)
+	}
+	if m.created_at != nil {
+		fields = append(fields, caregiverlink.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CaregiverLinkMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case caregiverlink.FieldPatientID:
+		return m.PatientID()
+	case caregiverlink.FieldCaregiverID:
+		return m.CaregiverID()
+	case caregiverlink.FieldCodeHash:
+		return m.CodeHash()
+	case caregiverlink.FieldCodeExpiresAt:
+		return m.CodeExpiresAt()
+	case caregiverlink.FieldStatus:
+		return m.Status()
+	case caregiverlink.FieldEndReason:
+		return m.EndReason()
+	case caregiverlink.FieldGroups:
+		return m.Groups()
+	case caregiverlink.FieldEndsOn:
+		return m.EndsOn()
+	case caregiverlink.FieldCreatedBy:
+		return m.CreatedBy()
+	case caregiverlink.FieldDecidedBy:
+		return m.DecidedBy()
+	case caregiverlink.FieldDecidedAt:
+		return m.DecidedAt()
+	case caregiverlink.FieldEndedAt:
+		return m.EndedAt()
+	case caregiverlink.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CaregiverLinkMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case caregiverlink.FieldPatientID:
+		return m.OldPatientID(ctx)
+	case caregiverlink.FieldCaregiverID:
+		return m.OldCaregiverID(ctx)
+	case caregiverlink.FieldCodeHash:
+		return m.OldCodeHash(ctx)
+	case caregiverlink.FieldCodeExpiresAt:
+		return m.OldCodeExpiresAt(ctx)
+	case caregiverlink.FieldStatus:
+		return m.OldStatus(ctx)
+	case caregiverlink.FieldEndReason:
+		return m.OldEndReason(ctx)
+	case caregiverlink.FieldGroups:
+		return m.OldGroups(ctx)
+	case caregiverlink.FieldEndsOn:
+		return m.OldEndsOn(ctx)
+	case caregiverlink.FieldCreatedBy:
+		return m.OldCreatedBy(ctx)
+	case caregiverlink.FieldDecidedBy:
+		return m.OldDecidedBy(ctx)
+	case caregiverlink.FieldDecidedAt:
+		return m.OldDecidedAt(ctx)
+	case caregiverlink.FieldEndedAt:
+		return m.OldEndedAt(ctx)
+	case caregiverlink.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown CaregiverLink field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CaregiverLinkMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case caregiverlink.FieldPatientID:
+		v, ok := value.(uuid.UUID)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPatientID(v)
+		return nil
+	case caregiverlink.FieldCaregiverID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCaregiverID(v)
+		return nil
+	case caregiverlink.FieldCodeHash:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCodeHash(v)
+		return nil
+	case caregiverlink.FieldCodeExpiresAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCodeExpiresAt(v)
+		return nil
+	case caregiverlink.FieldStatus:
+		v, ok := value.(caregiverlink.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case caregiverlink.FieldEndReason:
+		v, ok := value.(caregiverlink.EndReason)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEndReason(v)
+		return nil
+	case caregiverlink.FieldGroups:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroups(v)
+		return nil
+	case caregiverlink.FieldEndsOn:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEndsOn(v)
+		return nil
+	case caregiverlink.FieldCreatedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedBy(v)
+		return nil
+	case caregiverlink.FieldDecidedBy:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDecidedBy(v)
+		return nil
+	case caregiverlink.FieldDecidedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDecidedAt(v)
+		return nil
+	case caregiverlink.FieldEndedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEndedAt(v)
+		return nil
+	case caregiverlink.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CaregiverLink field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CaregiverLinkMutation) AddedFields() []string {
+	var fields []string
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CaregiverLinkMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CaregiverLinkMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown CaregiverLink numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CaregiverLinkMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(caregiverlink.FieldCaregiverID) {
+		fields = append(fields, caregiverlink.FieldCaregiverID)
+	}
+	if m.FieldCleared(caregiverlink.FieldEndReason) {
+		fields = append(fields, caregiverlink.FieldEndReason)
+	}
+	if m.FieldCleared(caregiverlink.FieldEndsOn) {
+		fields = append(fields, caregiverlink.FieldEndsOn)
+	}
+	if m.FieldCleared(caregiverlink.FieldDecidedBy) {
+		fields = append(fields, caregiverlink.FieldDecidedBy)
+	}
+	if m.FieldCleared(caregiverlink.FieldDecidedAt) {
+		fields = append(fields, caregiverlink.FieldDecidedAt)
+	}
+	if m.FieldCleared(caregiverlink.FieldEndedAt) {
+		fields = append(fields, caregiverlink.FieldEndedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CaregiverLinkMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CaregiverLinkMutation) ClearField(name string) error {
+	switch name {
+	case caregiverlink.FieldCaregiverID:
+		m.ClearCaregiverID()
+		return nil
+	case caregiverlink.FieldEndReason:
+		m.ClearEndReason()
+		return nil
+	case caregiverlink.FieldEndsOn:
+		m.ClearEndsOn()
+		return nil
+	case caregiverlink.FieldDecidedBy:
+		m.ClearDecidedBy()
+		return nil
+	case caregiverlink.FieldDecidedAt:
+		m.ClearDecidedAt()
+		return nil
+	case caregiverlink.FieldEndedAt:
+		m.ClearEndedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown CaregiverLink nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CaregiverLinkMutation) ResetField(name string) error {
+	switch name {
+	case caregiverlink.FieldPatientID:
+		m.ResetPatientID()
+		return nil
+	case caregiverlink.FieldCaregiverID:
+		m.ResetCaregiverID()
+		return nil
+	case caregiverlink.FieldCodeHash:
+		m.ResetCodeHash()
+		return nil
+	case caregiverlink.FieldCodeExpiresAt:
+		m.ResetCodeExpiresAt()
+		return nil
+	case caregiverlink.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case caregiverlink.FieldEndReason:
+		m.ResetEndReason()
+		return nil
+	case caregiverlink.FieldGroups:
+		m.ResetGroups()
+		return nil
+	case caregiverlink.FieldEndsOn:
+		m.ResetEndsOn()
+		return nil
+	case caregiverlink.FieldCreatedBy:
+		m.ResetCreatedBy()
+		return nil
+	case caregiverlink.FieldDecidedBy:
+		m.ResetDecidedBy()
+		return nil
+	case caregiverlink.FieldDecidedAt:
+		m.ResetDecidedAt()
+		return nil
+	case caregiverlink.FieldEndedAt:
+		m.ResetEndedAt()
+		return nil
+	case caregiverlink.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown CaregiverLink field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CaregiverLinkMutation) AddedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.patient != nil {
+		edges = append(edges, caregiverlink.EdgePatient)
+	}
+	if m.caregiver != nil {
+		edges = append(edges, caregiverlink.EdgeCaregiver)
+	}
+	if m.creator != nil {
+		edges = append(edges, caregiverlink.EdgeCreator)
+	}
+	if m.decider != nil {
+		edges = append(edges, caregiverlink.EdgeDecider)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CaregiverLinkMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case caregiverlink.EdgePatient:
+		if id := m.patient; id != nil {
+			return []ent.Value{*id}
+		}
+	case caregiverlink.EdgeCaregiver:
+		if id := m.caregiver; id != nil {
+			return []ent.Value{*id}
+		}
+	case caregiverlink.EdgeCreator:
+		if id := m.creator; id != nil {
+			return []ent.Value{*id}
+		}
+	case caregiverlink.EdgeDecider:
+		if id := m.decider; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CaregiverLinkMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 4)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CaregiverLinkMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CaregiverLinkMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 4)
+	if m.clearedpatient {
+		edges = append(edges, caregiverlink.EdgePatient)
+	}
+	if m.clearedcaregiver {
+		edges = append(edges, caregiverlink.EdgeCaregiver)
+	}
+	if m.clearedcreator {
+		edges = append(edges, caregiverlink.EdgeCreator)
+	}
+	if m.cleareddecider {
+		edges = append(edges, caregiverlink.EdgeDecider)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CaregiverLinkMutation) EdgeCleared(name string) bool {
+	switch name {
+	case caregiverlink.EdgePatient:
+		return m.clearedpatient
+	case caregiverlink.EdgeCaregiver:
+		return m.clearedcaregiver
+	case caregiverlink.EdgeCreator:
+		return m.clearedcreator
+	case caregiverlink.EdgeDecider:
+		return m.cleareddecider
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CaregiverLinkMutation) ClearEdge(name string) error {
+	switch name {
+	case caregiverlink.EdgePatient:
+		m.ClearPatient()
+		return nil
+	case caregiverlink.EdgeCaregiver:
+		m.ClearCaregiver()
+		return nil
+	case caregiverlink.EdgeCreator:
+		m.ClearCreator()
+		return nil
+	case caregiverlink.EdgeDecider:
+		m.ClearDecider()
+		return nil
+	}
+	return fmt.Errorf("unknown CaregiverLink unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CaregiverLinkMutation) ResetEdge(name string) error {
+	switch name {
+	case caregiverlink.EdgePatient:
+		m.ResetPatient()
+		return nil
+	case caregiverlink.EdgeCaregiver:
+		m.ResetCaregiver()
+		return nil
+	case caregiverlink.EdgeCreator:
+		m.ResetCreator()
+		return nil
+	case caregiverlink.EdgeDecider:
+		m.ResetDecider()
+		return nil
+	}
+	return fmt.Errorf("unknown CaregiverLink edge %s", name)
 }
 
 // ClientRequestMutation represents an operation that mutates the ClientRequest nodes in the graph.

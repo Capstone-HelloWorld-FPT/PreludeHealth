@@ -10,6 +10,7 @@ import (
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/capacityassessment"
+	"preludehealth/backend/ent/caregiverlink"
 	"preludehealth/backend/ent/clientrequest"
 	"preludehealth/backend/ent/clinicalfinding"
 	"preludehealth/backend/ent/clinicalrecord"
@@ -273,6 +274,20 @@ func init() {
 	capacityassessmentDescID := capacityassessmentFields[0].Descriptor()
 	// capacityassessment.DefaultID holds the default value on creation for the id field.
 	capacityassessment.DefaultID = capacityassessmentDescID.Default.(func() uuid.UUID)
+	caregiverlinkFields := schema.CaregiverLink{}.Fields()
+	_ = caregiverlinkFields
+	// caregiverlinkDescCodeHash is the schema descriptor for code_hash field.
+	caregiverlinkDescCodeHash := caregiverlinkFields[3].Descriptor()
+	// caregiverlink.CodeHashValidator is a validator for the "code_hash" field. It is called by the builders before save.
+	caregiverlink.CodeHashValidator = caregiverlinkDescCodeHash.Validators[0].(func(string) error)
+	// caregiverlinkDescCreatedAt is the schema descriptor for created_at field.
+	caregiverlinkDescCreatedAt := caregiverlinkFields[13].Descriptor()
+	// caregiverlink.DefaultCreatedAt holds the default value on creation for the created_at field.
+	caregiverlink.DefaultCreatedAt = caregiverlinkDescCreatedAt.Default.(func() time.Time)
+	// caregiverlinkDescID is the schema descriptor for id field.
+	caregiverlinkDescID := caregiverlinkFields[0].Descriptor()
+	// caregiverlink.DefaultID holds the default value on creation for the id field.
+	caregiverlink.DefaultID = caregiverlinkDescID.Default.(func() uuid.UUID)
 	clientrequestFields := schema.ClientRequest{}.Fields()
 	_ = clientrequestFields
 	// clientrequestDescAction is the schema descriptor for action field.

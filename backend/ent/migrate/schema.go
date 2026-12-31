@@ -406,6 +406,67 @@ var (
 			},
 		},
 	}
+	// CaregiverLinksColumns holds the columns for the "caregiver_links" table.
+	CaregiverLinksColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "code_hash", Type: field.TypeString, Unique: true, Size: 64},
+		{Name: "code_expires_at", Type: field.TypeTime},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"invited", "pending", "active", "ended"}, Default: "invited"},
+		{Name: "end_reason", Type: field.TypeEnum, Nullable: true, Enums: []string{"rejected", "revoked", "left", "deceased"}},
+		{Name: "groups", Type: field.TypeJSON},
+		{Name: "ends_on", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "decided_at", Type: field.TypeTime, Nullable: true},
+		{Name: "ended_at", Type: field.TypeTime, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "patient_id", Type: field.TypeUUID},
+		{Name: "caregiver_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "created_by", Type: field.TypeInt64},
+		{Name: "decided_by", Type: field.TypeInt64, Nullable: true},
+	}
+	// CaregiverLinksTable holds the schema information for the "caregiver_links" table.
+	CaregiverLinksTable = &schema.Table{
+		Name:       "caregiver_links",
+		Columns:    CaregiverLinksColumns,
+		PrimaryKey: []*schema.Column{CaregiverLinksColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "caregiver_links_patients_patient",
+				Columns:    []*schema.Column{CaregiverLinksColumns[10]},
+				RefColumns: []*schema.Column{PatientsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "caregiver_links_accounts_caregiver",
+				Columns:    []*schema.Column{CaregiverLinksColumns[11]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "caregiver_links_accounts_creator",
+				Columns:    []*schema.Column{CaregiverLinksColumns[12]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "caregiver_links_accounts_decider",
+				Columns:    []*schema.Column{CaregiverLinksColumns[13]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "caregiverlink_patient_id",
+				Unique:  false,
+				Columns: []*schema.Column{CaregiverLinksColumns[10]},
+			},
+			{
+				Name:    "caregiverlink_caregiver_id",
+				Unique:  false,
+				Columns: []*schema.Column{CaregiverLinksColumns[11]},
+			},
+		},
+	}
 	// ClientRequestsColumns holds the columns for the "client_requests" table.
 	ClientRequestsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -3031,6 +3092,7 @@ var (
 		AssignmentsTable,
 		CallTasksTable,
 		CapacityAssessmentsTable,
+		CaregiverLinksTable,
 		ClientRequestsTable,
 		ClinicSettingsTable,
 		ClinicalFindingsTable,
@@ -3111,6 +3173,10 @@ func init() {
 	CapacityAssessmentsTable.ForeignKeys[0].RefTable = PatientsTable
 	CapacityAssessmentsTable.ForeignKeys[1].RefTable = AccountsTable
 	CapacityAssessmentsTable.ForeignKeys[2].RefTable = VisitsTable
+	CaregiverLinksTable.ForeignKeys[0].RefTable = PatientsTable
+	CaregiverLinksTable.ForeignKeys[1].RefTable = AccountsTable
+	CaregiverLinksTable.ForeignKeys[2].RefTable = AccountsTable
+	CaregiverLinksTable.ForeignKeys[3].RefTable = AccountsTable
 	ClientRequestsTable.ForeignKeys[0].RefTable = AccountsTable
 	ClinicSettingsTable.ForeignKeys[0].RefTable = AccountsTable
 	ClinicalFindingsTable.ForeignKeys[0].RefTable = ClinicalRecordsTable

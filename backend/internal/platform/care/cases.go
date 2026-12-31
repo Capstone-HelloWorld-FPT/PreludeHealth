@@ -111,7 +111,8 @@ func (c *Clinic) about(entry audit.Entry, cs *Case, entity string, id uuid.UUID)
 
 // LogView records that somebody who doesn't treat the patient opened the record. Call it before showing anything.
 func (c *Clinic) LogView(ctx context.Context, actor Actor, cs *Case, entity string, id uuid.UUID) error {
-	if !actor.IsOutsider {
+	// A caregiver's views are logged too: the patient may ask who saw what.
+	if !actor.IsOutsider && !actor.Is(Caregiver) {
 		return nil
 	}
 	return c.Log(ctx, c.DB, actor, cs, "record.viewed", entity, id)

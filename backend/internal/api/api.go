@@ -16,6 +16,7 @@ import (
 	"preludehealth/backend/internal/features/auditlogs"
 	"preludehealth/backend/internal/features/auth"
 	"preludehealth/backend/internal/features/bookings"
+	"preludehealth/backend/internal/features/caregivers"
 	"preludehealth/backend/internal/features/chat"
 	"preludehealth/backend/internal/features/clinicsettings"
 	"preludehealth/backend/internal/features/complaints"
@@ -114,6 +115,7 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 	(&notifications.Feature{DB: client, Now: clinic.Now}).Register(authed)
 	(&databreaches.Feature{Clinic: clinic}).Register(authed)
 	(&incidents.Feature{Clinic: clinic}).Register(authed)
+	(&caregivers.Feature{Clinic: clinic}).Register(authed)
 	(&complaints.Feature{Clinic: clinic}).Register(authed)
 	(&datarequests.Feature{Clinic: clinic, Avatars: s3}).Register(authed)
 	(&delegations.Feature{Clinic: clinic}).Register(authed)
@@ -153,14 +155,17 @@ func New(cfg config.Config, client *ent.Client, embedder *guidelines.Embedder, c
 func NewClinic(cfg config.Config, client *ent.Client) *care.Clinic {
 	ports := care.Unconnected()
 	ports.Shifts = shifts.Calendar{}
-	ports.Consents, ports.Caregivers = patients.Consents{}, patients.Caregivers{}
+	ports.Consents = patients.Consents{}
 	ports.DecisionMakers = patients.DecisionMakers{Clock: time.Now}
 	ports.ExerciseFits, ports.Files = exercises.Fits{}, uploads.Files{}
 	ports.DaysOff = care.WeeklyDaysOff{}
-	demo.Connect(cfg, &ports)
-	return &care.Clinic{
-		DB: client, Checker: &rbac.Checker{DB: client, SuperAdmins: cfg.SuperAdmins}, Clock: time.Now, Ports: ports,
+	clinic := &care.Clinic{
+		DB: client, Checker: &rbac.Checker{DB: client, SuperAdmins: cfg.SuperAdmins}, Clock: time.Now,
 	}
+	ports.Caregivers = caregivers.Links{Clinic: clinic}
+	demo.Connect(cfg, &ports)
+	clinic.Ports = ports
+	return clinic
 }
 
 // PrivateBucket is where guidelines' PDFs and avatars are stored.

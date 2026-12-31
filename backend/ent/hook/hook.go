@@ -92,6 +92,18 @@ func (f CapacityAssessmentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CapacityAssessmentMutation", m)
 }
 
+// The CaregiverLinkFunc type is an adapter to allow the use of ordinary
+// function as CaregiverLink mutator.
+type CaregiverLinkFunc func(context.Context, *ent.CaregiverLinkMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CaregiverLinkFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CaregiverLinkMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CaregiverLinkMutation", m)
+}
+
 // The ClientRequestFunc type is an adapter to allow the use of ordinary
 // function as ClientRequest mutator.
 type ClientRequestFunc func(context.Context, *ent.ClientRequestMutation) (ent.Value, error)

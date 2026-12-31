@@ -45,7 +45,9 @@ func toResultDTO(r *ent.ExerciseResult) ResultDTO {
 
 // results shows how the exercises went, at the clinic and at home.
 func (f *Feature) results(ctx context.Context, acc *ent.Account, in *rest.ID) (*rest.Body[resultsBody], error) {
-	actor, cs, err := f.openEpisode(ctx, acc, in.ID, viewers...)
+	actor, cs, err := f.openEpisode(ctx, acc, in.ID, append(slices.Clone(viewers),
+		care.Party{Relation: care.Decider}, care.Party{Relation: care.Patient},
+		care.Party{Relation: care.Caregiver, Group: care.ProgressGroup})...)
 	if err != nil {
 		return nil, err
 	}
@@ -505,6 +507,11 @@ func (f *Feature) myExercises(ctx context.Context, acc *ent.Account, _ *struct{}
 	if err != nil {
 		return nil, err
 	}
+	return f.exercisesOf(ctx, person, cs)
+}
+
+// exercisesOf is what the patient has to do at home; cs is nil while they aren't in treatment.
+func (f *Feature) exercisesOf(ctx context.Context, person *ent.Patient, cs *care.Case) (*rest.Body[myExercisesBody], error) {
 	out := myExercisesBody{Patient: care.ToPatientRef(person), State: "none", Exercises: []HomeExerciseDTO{}}
 	if cs == nil {
 		return rest.OK(out)
@@ -557,25 +564,33 @@ func (f *Feature) doneToday(ctx context.Context, db *ent.Client, itemID uuid.UUI
 	).Count(ctx)
 }
 
+type HomeResult struct {
+	ClientKey uuid.UUID `json:"client_key"`
+	Result    string    `json:"result" enum:"done,partial,not_done"`
+	Reason    string    `json:"reason,omitempty" maxLength:"500"`
+}
+
 type HomeResultInput struct {
 	rest.ID
-	Body struct {
-		ClientKey uuid.UUID `json:"client_key"`
-		Result    string    `json:"result" enum:"done,partial,not_done"`
-		Reason    string    `json:"reason,omitempty" maxLength:"500"`
-	}
+	Body HomeResult
 }
 
 // recordAtHome keeps one answer for each time of today.
 func (f *Feature) recordAtHome(ctx context.Context, acc *ent.Account, in *HomeResultInput) (*rest.Body[myExercisesBody], error) {
-	actor, _, cs, err := f.mine(ctx, acc)
+	actor, person, cs, err := f.mine(ctx, acc)
 	if err != nil {
 		return nil, err
 	}
+	return f.storeAtHome(ctx, acc, actor, person, cs, in.ID.ID, in.Body)
+}
+
+func (f *Feature) storeAtHome(
+	ctx context.Context, acc *ent.Account, actor care.Actor, person *ent.Patient, cs *care.Case, itemID uuid.UUID, said HomeResult,
+) (*rest.Body[myExercisesBody], error) {
 	if cs == nil {
 		return nil, rest.Refuse("no_roadmap", "Chưa có lộ trình nào được duyệt.")
 	}
-	_, err = f.Once(ctx, acc.ID, in.Body.ClientKey, "exercise.record", func(db *ent.Client) (uuid.UUID, error) {
+	_, err := f.Once(ctx, acc.ID, said.ClientKey, "exercise.record", func(db *ent.Client) (uuid.UUID, error) {
 		if err := cs.Lock(ctx, db); err != nil {
 			return uuid.Nil, err
 		}
@@ -591,19 +606,19 @@ func (f *Feature) recordAtHome(ctx context.Context, acc *ent.Account, in *HomeRe
 		if err != nil {
 			return uuid.Nil, err
 		}
-		at := slices.IndexFunc(items, func(it *ent.RoadmapItem) bool { return it.ID == in.ID.ID })
-		if at < 0 || !stopped.allowAtHome(items[at]) || stopped.locked[in.ID.ID] || !f.isHomeDay(items[at]) {
+		at := slices.IndexFunc(items, func(it *ent.RoadmapItem) bool { return it.ID == itemID })
+		if at < 0 || !stopped.allowAtHome(items[at]) || stopped.locked[itemID] || !f.isHomeDay(items[at]) {
 			return uuid.Nil, rest.Refuse("exercise_not_allowed", "Bài tập này không dành cho hôm nay.")
 		}
-		done, err := f.doneToday(ctx, db, in.ID.ID)
+		done, err := f.doneToday(ctx, db, itemID)
 		if err != nil {
 			return uuid.Nil, err
 		}
 		if done >= *items[at].HomeTimesPerDay {
 			return uuid.Nil, rest.Refuse("already_done", "Bạn đã tập đủ số lần cho hôm nay.")
 		}
-		stored, err := db.ExerciseResult.Create().SetEpisodeID(cs.Episode.ID).SetRoadmapItemID(in.ID.ID).
-			SetResult(exerciseresult.Result(in.Body.Result)).SetNillableReason(textOrNil(in.Body.Reason)).SetDoneOn(f.Today()).
+		stored, err := db.ExerciseResult.Create().SetEpisodeID(cs.Episode.ID).SetRoadmapItemID(itemID).
+			SetResult(exerciseresult.Result(said.Result)).SetNillableReason(textOrNil(said.Reason)).SetDoneOn(f.Today()).
 			SetRecordedBy(acc.ID).SetCreatedAt(f.Now()).Save(ctx)
 		if err != nil {
 			return uuid.Nil, err
@@ -613,5 +628,5 @@ func (f *Feature) recordAtHome(ctx context.Context, acc *ent.Account, in *HomeRe
 	if err != nil {
 		return nil, err
 	}
-	return f.myExercises(ctx, acc, nil)
+	return f.exercisesOf(ctx, person, cs)
 }

@@ -18,6 +18,7 @@ import (
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/calltask"
 	"preludehealth/backend/ent/capacityassessment"
+	"preludehealth/backend/ent/caregiverlink"
 	"preludehealth/backend/ent/clientrequest"
 	"preludehealth/backend/ent/clinicalfinding"
 	"preludehealth/backend/ent/clinicalrecord"
@@ -99,6 +100,8 @@ type Client struct {
 	CallTask *CallTaskClient
 	// CapacityAssessment is the client for interacting with the CapacityAssessment builders.
 	CapacityAssessment *CapacityAssessmentClient
+	// CaregiverLink is the client for interacting with the CaregiverLink builders.
+	CaregiverLink *CaregiverLinkClient
 	// ClientRequest is the client for interacting with the ClientRequest builders.
 	ClientRequest *ClientRequestClient
 	// ClinicSetting is the client for interacting with the ClinicSetting builders.
@@ -221,6 +224,7 @@ func (c *Client) init() {
 	c.Assignment = NewAssignmentClient(c.config)
 	c.CallTask = NewCallTaskClient(c.config)
 	c.CapacityAssessment = NewCapacityAssessmentClient(c.config)
+	c.CaregiverLink = NewCaregiverLinkClient(c.config)
 	c.ClientRequest = NewClientRequestClient(c.config)
 	c.ClinicSetting = NewClinicSettingClient(c.config)
 	c.ClinicalFinding = NewClinicalFindingClient(c.config)
@@ -372,6 +376,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Assignment:             NewAssignmentClient(cfg),
 		CallTask:               NewCallTaskClient(cfg),
 		CapacityAssessment:     NewCapacityAssessmentClient(cfg),
+		CaregiverLink:          NewCaregiverLinkClient(cfg),
 		ClientRequest:          NewClientRequestClient(cfg),
 		ClinicSetting:          NewClinicSettingClient(cfg),
 		ClinicalFinding:        NewClinicalFindingClient(cfg),
@@ -450,6 +455,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Assignment:             NewAssignmentClient(cfg),
 		CallTask:               NewCallTaskClient(cfg),
 		CapacityAssessment:     NewCapacityAssessmentClient(cfg),
+		CaregiverLink:          NewCaregiverLinkClient(cfg),
 		ClientRequest:          NewClientRequestClient(cfg),
 		ClinicSetting:          NewClinicSettingClient(cfg),
 		ClinicalFinding:        NewClinicalFindingClient(cfg),
@@ -532,9 +538,9 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.CallTask,
-		c.CapacityAssessment, c.ClientRequest, c.ClinicSetting, c.ClinicalFinding,
-		c.ClinicalRecord, c.Complaint, c.DataBreach, c.DataRequest, c.Doctor,
-		c.DoctorChange, c.Document, c.DocumentPage, c.EpisodeClosure,
+		c.CapacityAssessment, c.CaregiverLink, c.ClientRequest, c.ClinicSetting,
+		c.ClinicalFinding, c.ClinicalRecord, c.Complaint, c.DataBreach, c.DataRequest,
+		c.Doctor, c.DoctorChange, c.Document, c.DocumentPage, c.EpisodeClosure,
 		c.ExaminationView, c.ExerciseLock, c.ExerciseResult, c.Guideline,
 		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
 		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision,
@@ -555,9 +561,9 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.CallTask,
-		c.CapacityAssessment, c.ClientRequest, c.ClinicSetting, c.ClinicalFinding,
-		c.ClinicalRecord, c.Complaint, c.DataBreach, c.DataRequest, c.Doctor,
-		c.DoctorChange, c.Document, c.DocumentPage, c.EpisodeClosure,
+		c.CapacityAssessment, c.CaregiverLink, c.ClientRequest, c.ClinicSetting,
+		c.ClinicalFinding, c.ClinicalRecord, c.Complaint, c.DataBreach, c.DataRequest,
+		c.Doctor, c.DoctorChange, c.Document, c.DocumentPage, c.EpisodeClosure,
 		c.ExaminationView, c.ExerciseLock, c.ExerciseResult, c.Guideline,
 		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
 		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision,
@@ -590,6 +596,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.CallTask.mutate(ctx, m)
 	case *CapacityAssessmentMutation:
 		return c.CapacityAssessment.mutate(ctx, m)
+	case *CaregiverLinkMutation:
+		return c.CaregiverLink.mutate(ctx, m)
 	case *ClientRequestMutation:
 		return c.ClientRequest.mutate(ctx, m)
 	case *ClinicSettingMutation:
@@ -2011,6 +2019,203 @@ func (c *CapacityAssessmentClient) mutate(ctx context.Context, m *CapacityAssess
 		return (&CapacityAssessmentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown CapacityAssessment mutation op: %q", m.Op())
+	}
+}
+
+// CaregiverLinkClient is a client for the CaregiverLink schema.
+type CaregiverLinkClient struct {
+	config
+}
+
+// NewCaregiverLinkClient returns a client for the CaregiverLink from the given config.
+func NewCaregiverLinkClient(c config) *CaregiverLinkClient {
+	return &CaregiverLinkClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `caregiverlink.Hooks(f(g(h())))`.
+func (c *CaregiverLinkClient) Use(hooks ...Hook) {
+	c.hooks.CaregiverLink = append(c.hooks.CaregiverLink, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `caregiverlink.Intercept(f(g(h())))`.
+func (c *CaregiverLinkClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CaregiverLink = append(c.inters.CaregiverLink, interceptors...)
+}
+
+// Create returns a builder for creating a CaregiverLink entity.
+func (c *CaregiverLinkClient) Create() *CaregiverLinkCreate {
+	mutation := newCaregiverLinkMutation(c.config, OpCreate)
+	return &CaregiverLinkCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CaregiverLink entities.
+func (c *CaregiverLinkClient) CreateBulk(builders ...*CaregiverLinkCreate) *CaregiverLinkCreateBulk {
+	return &CaregiverLinkCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CaregiverLinkClient) MapCreateBulk(slice any, setFunc func(*CaregiverLinkCreate, int)) *CaregiverLinkCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CaregiverLinkCreateBulk{err: fmt.Errorf("calling to CaregiverLinkClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CaregiverLinkCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CaregiverLinkCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CaregiverLink.
+func (c *CaregiverLinkClient) Update() *CaregiverLinkUpdate {
+	mutation := newCaregiverLinkMutation(c.config, OpUpdate)
+	return &CaregiverLinkUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CaregiverLinkClient) UpdateOne(_m *CaregiverLink) *CaregiverLinkUpdateOne {
+	mutation := newCaregiverLinkMutation(c.config, OpUpdateOne, withCaregiverLink(_m))
+	return &CaregiverLinkUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CaregiverLinkClient) UpdateOneID(id uuid.UUID) *CaregiverLinkUpdateOne {
+	mutation := newCaregiverLinkMutation(c.config, OpUpdateOne, withCaregiverLinkID(id))
+	return &CaregiverLinkUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CaregiverLink.
+func (c *CaregiverLinkClient) Delete() *CaregiverLinkDelete {
+	mutation := newCaregiverLinkMutation(c.config, OpDelete)
+	return &CaregiverLinkDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CaregiverLinkClient) DeleteOne(_m *CaregiverLink) *CaregiverLinkDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CaregiverLinkClient) DeleteOneID(id uuid.UUID) *CaregiverLinkDeleteOne {
+	builder := c.Delete().Where(caregiverlink.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CaregiverLinkDeleteOne{builder}
+}
+
+// Query returns a query builder for CaregiverLink.
+func (c *CaregiverLinkClient) Query() *CaregiverLinkQuery {
+	return &CaregiverLinkQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCaregiverLink},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CaregiverLink entity by its id.
+func (c *CaregiverLinkClient) Get(ctx context.Context, id uuid.UUID) (*CaregiverLink, error) {
+	return c.Query().Where(caregiverlink.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CaregiverLinkClient) GetX(ctx context.Context, id uuid.UUID) *CaregiverLink {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryPatient queries the patient edge of a CaregiverLink.
+func (c *CaregiverLinkClient) QueryPatient(_m *CaregiverLink) *PatientQuery {
+	query := (&PatientClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(caregiverlink.Table, caregiverlink.FieldID, id),
+			sqlgraph.To(patient.Table, patient.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, caregiverlink.PatientTable, caregiverlink.PatientColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCaregiver queries the caregiver edge of a CaregiverLink.
+func (c *CaregiverLinkClient) QueryCaregiver(_m *CaregiverLink) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(caregiverlink.Table, caregiverlink.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, caregiverlink.CaregiverTable, caregiverlink.CaregiverColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryCreator queries the creator edge of a CaregiverLink.
+func (c *CaregiverLinkClient) QueryCreator(_m *CaregiverLink) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(caregiverlink.Table, caregiverlink.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, caregiverlink.CreatorTable, caregiverlink.CreatorColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryDecider queries the decider edge of a CaregiverLink.
+func (c *CaregiverLinkClient) QueryDecider(_m *CaregiverLink) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(caregiverlink.Table, caregiverlink.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, caregiverlink.DeciderTable, caregiverlink.DeciderColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CaregiverLinkClient) Hooks() []Hook {
+	return c.hooks.CaregiverLink
+}
+
+// Interceptors returns the client interceptors.
+func (c *CaregiverLinkClient) Interceptors() []Interceptor {
+	return c.inters.CaregiverLink
+}
+
+func (c *CaregiverLinkClient) mutate(ctx context.Context, m *CaregiverLinkMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CaregiverLinkCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CaregiverLinkUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CaregiverLinkUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CaregiverLinkDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CaregiverLink mutation op: %q", m.Op())
 	}
 }
 
@@ -11686,31 +11891,33 @@ func (c *VisitClient) mutate(ctx context.Context, m *VisitMutation) (Value, erro
 type (
 	hooks struct {
 		AccessLog, Account, AccountRole, Alert, Assignment, CallTask,
-		CapacityAssessment, ClientRequest, ClinicSetting, ClinicalFinding,
-		ClinicalRecord, Complaint, DataBreach, DataRequest, Doctor, DoctorChange,
-		Document, DocumentPage, EpisodeClosure, ExaminationView, ExerciseLock,
-		ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
-		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
-		HeadDelegation, IncidentReport, Notification, Patient, PendingLogEntry,
-		PermissionNode, Proposal, RefreshToken, Representative, RoadmapCitation,
-		RoadmapItem, RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry,
-		StageAssessment, StudioAuthorization, Technique, TherapistSkill, TherapyOrder,
-		TherapySession, TherapySessionRevision, TreatmentConsent, TreatmentEpisode,
-		TreatmentGoals, Upload, VerificationCode, Visit []ent.Hook
+		CapacityAssessment, CaregiverLink, ClientRequest, ClinicSetting,
+		ClinicalFinding, ClinicalRecord, Complaint, DataBreach, DataRequest, Doctor,
+		DoctorChange, Document, DocumentPage, EpisodeClosure, ExaminationView,
+		ExerciseLock, ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit,
+		GuidelineChunk, GuidelineFile, GuidelinePageClaim, GuidelineRelation,
+		GuidelineRevision, HeadDelegation, IncidentReport, Notification, Patient,
+		PendingLogEntry, PermissionNode, Proposal, RefreshToken, Representative,
+		RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent, Shift,
+		SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
+		TherapistSkill, TherapyOrder, TherapySession, TherapySessionRevision,
+		TreatmentConsent, TreatmentEpisode, TreatmentGoals, Upload, VerificationCode,
+		Visit []ent.Hook
 	}
 	inters struct {
 		AccessLog, Account, AccountRole, Alert, Assignment, CallTask,
-		CapacityAssessment, ClientRequest, ClinicSetting, ClinicalFinding,
-		ClinicalRecord, Complaint, DataBreach, DataRequest, Doctor, DoctorChange,
-		Document, DocumentPage, EpisodeClosure, ExaminationView, ExerciseLock,
-		ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit, GuidelineChunk,
-		GuidelineFile, GuidelinePageClaim, GuidelineRelation, GuidelineRevision,
-		HeadDelegation, IncidentReport, Notification, Patient, PendingLogEntry,
-		PermissionNode, Proposal, RefreshToken, Representative, RoadmapCitation,
-		RoadmapItem, RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry,
-		StageAssessment, StudioAuthorization, Technique, TherapistSkill, TherapyOrder,
-		TherapySession, TherapySessionRevision, TreatmentConsent, TreatmentEpisode,
-		TreatmentGoals, Upload, VerificationCode, Visit []ent.Interceptor
+		CapacityAssessment, CaregiverLink, ClientRequest, ClinicSetting,
+		ClinicalFinding, ClinicalRecord, Complaint, DataBreach, DataRequest, Doctor,
+		DoctorChange, Document, DocumentPage, EpisodeClosure, ExaminationView,
+		ExerciseLock, ExerciseResult, Guideline, GuidelineBlock, GuidelineBlockEdit,
+		GuidelineChunk, GuidelineFile, GuidelinePageClaim, GuidelineRelation,
+		GuidelineRevision, HeadDelegation, IncidentReport, Notification, Patient,
+		PendingLogEntry, PermissionNode, Proposal, RefreshToken, Representative,
+		RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent, Shift,
+		SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
+		TherapistSkill, TherapyOrder, TherapySession, TherapySessionRevision,
+		TreatmentConsent, TreatmentEpisode, TreatmentGoals, Upload, VerificationCode,
+		Visit []ent.Interceptor
 	}
 )
 
