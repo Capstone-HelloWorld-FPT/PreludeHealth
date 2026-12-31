@@ -47,7 +47,7 @@ func (c *Clinic) HolderIDs(ctx context.Context, db *ent.Client, anyOf ...rbac.Pe
 }
 
 // TellPatientSide tells whoever decides for the patient, and the caregivers who may see this group. It returns whether
-// the decider was reached; if not, somebody has to phone them.
+// the decider was reached; if not, somebody has to phone them. A locked account reaches nobody.
 func (c *Clinic) TellPatientSide(
 	ctx context.Context, db *ent.Client, patient *ent.Patient, group Group, n Notice,
 ) (bool, error) {
@@ -62,7 +62,11 @@ func (c *Clinic) TellPatientSide(
 	if err != nil {
 		return false, err
 	}
-	return decider != 0, c.Tell(ctx, db, n, slices.Concat(caregivers, []int64{decider})...)
+	isReached, err := IsActive(ctx, db, decider)
+	if err != nil {
+		return false, err
+	}
+	return isReached, c.Tell(ctx, db, n, slices.Concat(caregivers, []int64{decider})...)
 }
 
 // RemindersDue is how many reminders are due today for work that has waited since then: at most two. Without the

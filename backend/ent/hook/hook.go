@@ -44,6 +44,18 @@ func (f AccountRoleFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value,
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AccountRoleMutation", m)
 }
 
+// The AccountViolationFunc type is an adapter to allow the use of ordinary
+// function as AccountViolation mutator.
+type AccountViolationFunc func(context.Context, *ent.AccountViolationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f AccountViolationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AccountViolationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AccountViolationMutation", m)
+}
+
 // The AlertFunc type is an adapter to allow the use of ordinary
 // function as Alert mutator.
 type AlertFunc func(context.Context, *ent.AlertMutation) (ent.Value, error)

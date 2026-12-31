@@ -14,6 +14,7 @@ import (
 	"preludehealth/backend/ent/accesslog"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/accountrole"
+	"preludehealth/backend/ent/accountviolation"
 	"preludehealth/backend/ent/alert"
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/availability"
@@ -95,6 +96,8 @@ type Client struct {
 	Account *AccountClient
 	// AccountRole is the client for interacting with the AccountRole builders.
 	AccountRole *AccountRoleClient
+	// AccountViolation is the client for interacting with the AccountViolation builders.
+	AccountViolation *AccountViolationClient
 	// Alert is the client for interacting with the Alert builders.
 	Alert *AlertClient
 	// Assignment is the client for interacting with the Assignment builders.
@@ -229,6 +232,7 @@ func (c *Client) init() {
 	c.AccessLog = NewAccessLogClient(c.config)
 	c.Account = NewAccountClient(c.config)
 	c.AccountRole = NewAccountRoleClient(c.config)
+	c.AccountViolation = NewAccountViolationClient(c.config)
 	c.Alert = NewAlertClient(c.config)
 	c.Assignment = NewAssignmentClient(c.config)
 	c.Availability = NewAvailabilityClient(c.config)
@@ -384,6 +388,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		AccessLog:            NewAccessLogClient(cfg),
 		Account:              NewAccountClient(cfg),
 		AccountRole:          NewAccountRoleClient(cfg),
+		AccountViolation:     NewAccountViolationClient(cfg),
 		Alert:                NewAlertClient(cfg),
 		Assignment:           NewAssignmentClient(cfg),
 		Availability:         NewAvailabilityClient(cfg),
@@ -466,6 +471,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		AccessLog:            NewAccessLogClient(cfg),
 		Account:              NewAccountClient(cfg),
 		AccountRole:          NewAccountRoleClient(cfg),
+		AccountViolation:     NewAccountViolationClient(cfg),
 		Alert:                NewAlertClient(cfg),
 		Assignment:           NewAssignmentClient(cfg),
 		Availability:         NewAvailabilityClient(cfg),
@@ -555,21 +561,21 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.Availability,
-		c.CallTask, c.CapacityAssessment, c.CaregiverInvitation, c.ClientRequest,
-		c.ClinicClosure, c.ClinicSetting, c.ClinicalFinding, c.ClinicalRecord,
-		c.Complaint, c.DataBreach, c.DataRequest, c.Doctor, c.DoctorChange, c.Document,
-		c.DocumentPage, c.EpisodeClosure, c.ExaminationView, c.ExerciseLock,
-		c.ExerciseResult, c.Guideline, c.GuidelineBlock, c.GuidelineBlockEdit,
-		c.GuidelineChunk, c.GuidelineFile, c.GuidelinePageClaim, c.GuidelineRelation,
-		c.GuidelineRevision, c.HeadDelegation, c.Notification, c.OpeningHours,
-		c.Patient, c.PendingLogEntry, c.PermissionNode, c.PracticeRegistration,
-		c.PracticeReport, c.Proposal, c.RefreshToken, c.Representative,
-		c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role, c.RoleParent,
-		c.Shift, c.SlotWaitlistEntry, c.StageAssessment, c.StudioAuthorization,
-		c.Technique, c.TherapistSkill, c.TherapyOrder, c.TherapySession,
-		c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals, c.Upload,
-		c.VerificationCode, c.Visit,
+		c.AccessLog, c.Account, c.AccountRole, c.AccountViolation, c.Alert,
+		c.Assignment, c.Availability, c.CallTask, c.CapacityAssessment,
+		c.CaregiverInvitation, c.ClientRequest, c.ClinicClosure, c.ClinicSetting,
+		c.ClinicalFinding, c.ClinicalRecord, c.Complaint, c.DataBreach, c.DataRequest,
+		c.Doctor, c.DoctorChange, c.Document, c.DocumentPage, c.EpisodeClosure,
+		c.ExaminationView, c.ExerciseLock, c.ExerciseResult, c.Guideline,
+		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
+		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision,
+		c.HeadDelegation, c.Notification, c.OpeningHours, c.Patient, c.PendingLogEntry,
+		c.PermissionNode, c.PracticeRegistration, c.PracticeReport, c.Proposal,
+		c.RefreshToken, c.Representative, c.RoadmapCitation, c.RoadmapItem,
+		c.RoadmapVersion, c.Role, c.RoleParent, c.Shift, c.SlotWaitlistEntry,
+		c.StageAssessment, c.StudioAuthorization, c.Technique, c.TherapistSkill,
+		c.TherapyOrder, c.TherapySession, c.TreatmentConsent, c.TreatmentEpisode,
+		c.TreatmentGoals, c.Upload, c.VerificationCode, c.Visit,
 	} {
 		n.Use(hooks...)
 	}
@@ -579,21 +585,21 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.AccessLog, c.Account, c.AccountRole, c.Alert, c.Assignment, c.Availability,
-		c.CallTask, c.CapacityAssessment, c.CaregiverInvitation, c.ClientRequest,
-		c.ClinicClosure, c.ClinicSetting, c.ClinicalFinding, c.ClinicalRecord,
-		c.Complaint, c.DataBreach, c.DataRequest, c.Doctor, c.DoctorChange, c.Document,
-		c.DocumentPage, c.EpisodeClosure, c.ExaminationView, c.ExerciseLock,
-		c.ExerciseResult, c.Guideline, c.GuidelineBlock, c.GuidelineBlockEdit,
-		c.GuidelineChunk, c.GuidelineFile, c.GuidelinePageClaim, c.GuidelineRelation,
-		c.GuidelineRevision, c.HeadDelegation, c.Notification, c.OpeningHours,
-		c.Patient, c.PendingLogEntry, c.PermissionNode, c.PracticeRegistration,
-		c.PracticeReport, c.Proposal, c.RefreshToken, c.Representative,
-		c.RoadmapCitation, c.RoadmapItem, c.RoadmapVersion, c.Role, c.RoleParent,
-		c.Shift, c.SlotWaitlistEntry, c.StageAssessment, c.StudioAuthorization,
-		c.Technique, c.TherapistSkill, c.TherapyOrder, c.TherapySession,
-		c.TreatmentConsent, c.TreatmentEpisode, c.TreatmentGoals, c.Upload,
-		c.VerificationCode, c.Visit,
+		c.AccessLog, c.Account, c.AccountRole, c.AccountViolation, c.Alert,
+		c.Assignment, c.Availability, c.CallTask, c.CapacityAssessment,
+		c.CaregiverInvitation, c.ClientRequest, c.ClinicClosure, c.ClinicSetting,
+		c.ClinicalFinding, c.ClinicalRecord, c.Complaint, c.DataBreach, c.DataRequest,
+		c.Doctor, c.DoctorChange, c.Document, c.DocumentPage, c.EpisodeClosure,
+		c.ExaminationView, c.ExerciseLock, c.ExerciseResult, c.Guideline,
+		c.GuidelineBlock, c.GuidelineBlockEdit, c.GuidelineChunk, c.GuidelineFile,
+		c.GuidelinePageClaim, c.GuidelineRelation, c.GuidelineRevision,
+		c.HeadDelegation, c.Notification, c.OpeningHours, c.Patient, c.PendingLogEntry,
+		c.PermissionNode, c.PracticeRegistration, c.PracticeReport, c.Proposal,
+		c.RefreshToken, c.Representative, c.RoadmapCitation, c.RoadmapItem,
+		c.RoadmapVersion, c.Role, c.RoleParent, c.Shift, c.SlotWaitlistEntry,
+		c.StageAssessment, c.StudioAuthorization, c.Technique, c.TherapistSkill,
+		c.TherapyOrder, c.TherapySession, c.TreatmentConsent, c.TreatmentEpisode,
+		c.TreatmentGoals, c.Upload, c.VerificationCode, c.Visit,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -608,6 +614,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Account.mutate(ctx, m)
 	case *AccountRoleMutation:
 		return c.AccountRole.mutate(ctx, m)
+	case *AccountViolationMutation:
+		return c.AccountViolation.mutate(ctx, m)
 	case *AlertMutation:
 		return c.Alert.mutate(ctx, m)
 	case *AssignmentMutation:
@@ -1241,6 +1249,187 @@ func (c *AccountRoleClient) mutate(ctx context.Context, m *AccountRoleMutation) 
 		return (&AccountRoleDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown AccountRole mutation op: %q", m.Op())
+	}
+}
+
+// AccountViolationClient is a client for the AccountViolation schema.
+type AccountViolationClient struct {
+	config
+}
+
+// NewAccountViolationClient returns a client for the AccountViolation from the given config.
+func NewAccountViolationClient(c config) *AccountViolationClient {
+	return &AccountViolationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `accountviolation.Hooks(f(g(h())))`.
+func (c *AccountViolationClient) Use(hooks ...Hook) {
+	c.hooks.AccountViolation = append(c.hooks.AccountViolation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `accountviolation.Intercept(f(g(h())))`.
+func (c *AccountViolationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AccountViolation = append(c.inters.AccountViolation, interceptors...)
+}
+
+// Create returns a builder for creating a AccountViolation entity.
+func (c *AccountViolationClient) Create() *AccountViolationCreate {
+	mutation := newAccountViolationMutation(c.config, OpCreate)
+	return &AccountViolationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of AccountViolation entities.
+func (c *AccountViolationClient) CreateBulk(builders ...*AccountViolationCreate) *AccountViolationCreateBulk {
+	return &AccountViolationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *AccountViolationClient) MapCreateBulk(slice any, setFunc func(*AccountViolationCreate, int)) *AccountViolationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &AccountViolationCreateBulk{err: fmt.Errorf("calling to AccountViolationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*AccountViolationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &AccountViolationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for AccountViolation.
+func (c *AccountViolationClient) Update() *AccountViolationUpdate {
+	mutation := newAccountViolationMutation(c.config, OpUpdate)
+	return &AccountViolationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *AccountViolationClient) UpdateOne(_m *AccountViolation) *AccountViolationUpdateOne {
+	mutation := newAccountViolationMutation(c.config, OpUpdateOne, withAccountViolation(_m))
+	return &AccountViolationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *AccountViolationClient) UpdateOneID(id uuid.UUID) *AccountViolationUpdateOne {
+	mutation := newAccountViolationMutation(c.config, OpUpdateOne, withAccountViolationID(id))
+	return &AccountViolationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for AccountViolation.
+func (c *AccountViolationClient) Delete() *AccountViolationDelete {
+	mutation := newAccountViolationMutation(c.config, OpDelete)
+	return &AccountViolationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *AccountViolationClient) DeleteOne(_m *AccountViolation) *AccountViolationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *AccountViolationClient) DeleteOneID(id uuid.UUID) *AccountViolationDeleteOne {
+	builder := c.Delete().Where(accountviolation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &AccountViolationDeleteOne{builder}
+}
+
+// Query returns a query builder for AccountViolation.
+func (c *AccountViolationClient) Query() *AccountViolationQuery {
+	return &AccountViolationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeAccountViolation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a AccountViolation entity by its id.
+func (c *AccountViolationClient) Get(ctx context.Context, id uuid.UUID) (*AccountViolation, error) {
+	return c.Query().Where(accountviolation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *AccountViolationClient) GetX(ctx context.Context, id uuid.UUID) *AccountViolation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryAccount queries the account edge of a AccountViolation.
+func (c *AccountViolationClient) QueryAccount(_m *AccountViolation) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(accountviolation.Table, accountviolation.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, accountviolation.AccountTable, accountviolation.AccountColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRecorder queries the recorder edge of a AccountViolation.
+func (c *AccountViolationClient) QueryRecorder(_m *AccountViolation) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(accountviolation.Table, accountviolation.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, accountviolation.RecorderTable, accountviolation.RecorderColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryUnlocker queries the unlocker edge of a AccountViolation.
+func (c *AccountViolationClient) QueryUnlocker(_m *AccountViolation) *AccountQuery {
+	query := (&AccountClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(accountviolation.Table, accountviolation.FieldID, id),
+			sqlgraph.To(account.Table, account.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, accountviolation.UnlockerTable, accountviolation.UnlockerColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *AccountViolationClient) Hooks() []Hook {
+	return c.hooks.AccountViolation
+}
+
+// Interceptors returns the client interceptors.
+func (c *AccountViolationClient) Interceptors() []Interceptor {
+	return c.inters.AccountViolation
+}
+
+func (c *AccountViolationClient) mutate(ctx context.Context, m *AccountViolationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&AccountViolationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&AccountViolationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&AccountViolationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&AccountViolationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown AccountViolation mutation op: %q", m.Op())
 	}
 }
 
@@ -12315,34 +12504,35 @@ func (c *VisitClient) mutate(ctx context.Context, m *VisitMutation) (Value, erro
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		AccessLog, Account, AccountRole, Alert, Assignment, Availability, CallTask,
-		CapacityAssessment, CaregiverInvitation, ClientRequest, ClinicClosure,
-		ClinicSetting, ClinicalFinding, ClinicalRecord, Complaint, DataBreach,
-		DataRequest, Doctor, DoctorChange, Document, DocumentPage, EpisodeClosure,
-		ExaminationView, ExerciseLock, ExerciseResult, Guideline, GuidelineBlock,
-		GuidelineBlockEdit, GuidelineChunk, GuidelineFile, GuidelinePageClaim,
-		GuidelineRelation, GuidelineRevision, HeadDelegation, Notification,
-		OpeningHours, Patient, PendingLogEntry, PermissionNode, PracticeRegistration,
-		PracticeReport, Proposal, RefreshToken, Representative, RoadmapCitation,
-		RoadmapItem, RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry,
-		StageAssessment, StudioAuthorization, Technique, TherapistSkill, TherapyOrder,
-		TherapySession, TreatmentConsent, TreatmentEpisode, TreatmentGoals, Upload,
-		VerificationCode, Visit []ent.Hook
+		AccessLog, Account, AccountRole, AccountViolation, Alert, Assignment,
+		Availability, CallTask, CapacityAssessment, CaregiverInvitation, ClientRequest,
+		ClinicClosure, ClinicSetting, ClinicalFinding, ClinicalRecord, Complaint,
+		DataBreach, DataRequest, Doctor, DoctorChange, Document, DocumentPage,
+		EpisodeClosure, ExaminationView, ExerciseLock, ExerciseResult, Guideline,
+		GuidelineBlock, GuidelineBlockEdit, GuidelineChunk, GuidelineFile,
+		GuidelinePageClaim, GuidelineRelation, GuidelineRevision, HeadDelegation,
+		Notification, OpeningHours, Patient, PendingLogEntry, PermissionNode,
+		PracticeRegistration, PracticeReport, Proposal, RefreshToken, Representative,
+		RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent, Shift,
+		SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
+		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
+		TreatmentEpisode, TreatmentGoals, Upload, VerificationCode, Visit []ent.Hook
 	}
 	inters struct {
-		AccessLog, Account, AccountRole, Alert, Assignment, Availability, CallTask,
-		CapacityAssessment, CaregiverInvitation, ClientRequest, ClinicClosure,
-		ClinicSetting, ClinicalFinding, ClinicalRecord, Complaint, DataBreach,
-		DataRequest, Doctor, DoctorChange, Document, DocumentPage, EpisodeClosure,
-		ExaminationView, ExerciseLock, ExerciseResult, Guideline, GuidelineBlock,
-		GuidelineBlockEdit, GuidelineChunk, GuidelineFile, GuidelinePageClaim,
-		GuidelineRelation, GuidelineRevision, HeadDelegation, Notification,
-		OpeningHours, Patient, PendingLogEntry, PermissionNode, PracticeRegistration,
-		PracticeReport, Proposal, RefreshToken, Representative, RoadmapCitation,
-		RoadmapItem, RoadmapVersion, Role, RoleParent, Shift, SlotWaitlistEntry,
-		StageAssessment, StudioAuthorization, Technique, TherapistSkill, TherapyOrder,
-		TherapySession, TreatmentConsent, TreatmentEpisode, TreatmentGoals, Upload,
-		VerificationCode, Visit []ent.Interceptor
+		AccessLog, Account, AccountRole, AccountViolation, Alert, Assignment,
+		Availability, CallTask, CapacityAssessment, CaregiverInvitation, ClientRequest,
+		ClinicClosure, ClinicSetting, ClinicalFinding, ClinicalRecord, Complaint,
+		DataBreach, DataRequest, Doctor, DoctorChange, Document, DocumentPage,
+		EpisodeClosure, ExaminationView, ExerciseLock, ExerciseResult, Guideline,
+		GuidelineBlock, GuidelineBlockEdit, GuidelineChunk, GuidelineFile,
+		GuidelinePageClaim, GuidelineRelation, GuidelineRevision, HeadDelegation,
+		Notification, OpeningHours, Patient, PendingLogEntry, PermissionNode,
+		PracticeRegistration, PracticeReport, Proposal, RefreshToken, Representative,
+		RoadmapCitation, RoadmapItem, RoadmapVersion, Role, RoleParent, Shift,
+		SlotWaitlistEntry, StageAssessment, StudioAuthorization, Technique,
+		TherapistSkill, TherapyOrder, TherapySession, TreatmentConsent,
+		TreatmentEpisode, TreatmentGoals, Upload, VerificationCode,
+		Visit []ent.Interceptor
 	}
 )
 

@@ -12,13 +12,15 @@ import { UserRowMenu } from "./user-row-menu"
 import type { DataTableFeatures } from "../data-table/features"
 import type { ManagedUser } from "../../types"
 
-export type AccountStatus = "verified" | "pending" | "invited" | "locked"
+export type AccountStatus =
+  "verified" | "pending" | "invited" | "locked" | "suspended"
 
 export const STATUS_LABELS: Record<AccountStatus, string> = {
   verified: "Đã xác minh",
   pending: "Chờ xác minh email",
   invited: "Chờ kích hoạt",
   locked: "Đã khóa làm việc",
+  suspended: "Đã khóa vì vi phạm",
 }
 
 const MAX_ROLE_BADGES = 2
@@ -26,6 +28,7 @@ const MAX_ROLE_BADGES = 2
 const SUPER_ADMIN = "Quản trị viên cấp cao"
 
 function statusOf(user: ManagedUser): AccountStatus {
+  if (user.status === "suspended") return "suspended"
   if (user.is_work_locked) return "locked"
   if (user.is_awaiting_activation) return "invited"
   return user.email_verified_at ? "verified" : "pending"
