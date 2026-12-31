@@ -86,6 +86,21 @@ export type PracticeReport = {
   created_at: string
 }
 
+/** One time somebody broke the terms of use. */
+export type Violation = {
+  id: string
+  category: "terms" | "unshared_data" | "others_account"
+  outcome: "warned" | "locked"
+  reason: string
+  evidence: string
+  created_at: string
+  /** Whether the email about the lock was sent. */
+  is_emailed: boolean
+  unlock_ground: "complaint_upheld" | "promised" | null
+  unlock_note: string | null
+  unlocked_at: string | null
+}
+
 export const managementQueries = {
   users: () =>
     queryOptions({
@@ -118,6 +133,19 @@ export const managementQueries = {
             practice_registrations: Array<PracticeRegistration>
           }>(`/api/accounts/${userId}/practice-registration`)
         ).practice_registrations,
+    }),
+  /** Newest first. */
+  violations: (userId: number) =>
+    queryOptions({
+      queryKey: [...managementKeys.all, "violations", userId],
+      queryFn: async () =>
+        (
+          await apiFetch<{ violations: Array<Violation> }>(
+            `/api/accounts/${userId}/violations`
+          )
+        ).violations,
+      // Refused to whoever may only look.
+      retry: false,
     }),
   practiceReports: () =>
     queryOptions({
@@ -315,6 +343,23 @@ export const setWorkLock = (userId: number, isLocked: boolean) =>
   apiFetch<void>(
     `/api/accounts/${userId}/work-lock`,
     json(isLocked ? "PUT" : "DELETE")
+  )
+
+export const recordViolation = (
+  userId: number,
+  payload: Pick<Violation, "category" | "reason" | "evidence"> & {
+    client_key: string
+  }
+) => apiFetch(`/api/accounts/${userId}/violations`, json("POST", payload))
+
+export const unlockAccount = (
+  userId: number,
+  violationId: string,
+  payload: { ground: string; note: string }
+) =>
+  apiFetch(
+    `/api/accounts/${userId}/violations/${violationId}/unlock`,
+    json("PUT", payload)
   )
 
 export const setClinicRole = (userId: number, payload: ClinicRole) =>

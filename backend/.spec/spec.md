@@ -109,6 +109,14 @@ Khi kiểm tra `(account, permission, checkScope, now)`:
 - `accounts.work_locked_at`: tài khoản chỉ còn quyền của vai trò mặc định `account` và các lệnh chặn; mất quyền từ vai trò, quyền trực tiếp và quyền được ủy quyền, và không cho mượn vai trò được. Có hiệu lực ở request kế tiếp; vẫn đăng nhập và xem hồ sơ của chính mình. Mở khóa thì mọi thứ trở lại.
 - Người bị khóa không còn được chọn làm bác sĩ, KTV, không xếp ca hay đặt lịch mới được, và không tính là đang trong ca (`care.WorksHere`). Người bệnh và lịch hẹn đã có giữ nguyên cho tới khi bàn giao; người duyệt đổi bác sĩ viết bàn giao thay.
 
+### 3.6 Khóa tài khoản vi phạm
+- Chỉ dùng cho người bệnh, người đại diện, người nhà; cần `accounts.update`. Nhân viên thì `staff_account`: phải khóa phần làm việc (3.5) trước. Khác với tạm khóa vì sai mật khẩu (2.1): tạm khóa tự mở và không dừng phiên đang chạy.
+- `POST /api/accounts/{account}/violations` (`client_key`, `category`, `reason`, `evidence`): `terms` lần đầu thì nhắc trong ứng dụng, lần sau thì khóa; `unshared_data` (cố xem dữ liệu chưa được chia sẻ) và `others_account` (dùng tài khoản của người khác) thì khóa ngay. Lần khóa đã mở vì khiếu nại đúng không được tính. `GET` cùng đường dẫn trả các lần đã ghi, mới nhất trước.
+- Khóa là `accounts.status = suspended`, mọi phiên bị thu hồi. Lý do và cách khiếu nại gửi qua email; gửi lỗi hoặc email chưa xác minh thì tài khoản vẫn bị khóa, `is_emailed` là `false` và phòng khám báo bằng giấy. Bằng chứng chỉ phòng khám xem được.
+- Việc khám, tập, đồng ý và hồ sơ không đổi. Người quyết định bị khóa thì không tính là đã báo qua ứng dụng, nên lễ tân gọi điện; tài khoản bị khóa không nhận email thông báo.
+- `PUT /api/accounts/{account}/violations/{id}/unlock` (`ground`: `complaint_upheld` hoặc `promised`, `note`): mở lại, phiên cũ không sống lại.
+- Nhật ký: `account.warned`, `account.locked`, `account.unlocked`, không ghi lý do hay bằng chứng.
+
 ## 4. Hồ sơ & Avatar (Private S3 + Imgproxy)
 - `PATCH /api/profile`: cập nhật thông tin cơ bản (`first_name`, `middle_name`, `last_name`, `biological_sex`, `date_of_birth`).
 - `POST /api/profile/avatar-uploads`: cấp S3 presigned `PUT` URL (AWS SDK v2) tới bucket riêng (`prelude-private`) và `object_key` tạm.

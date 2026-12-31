@@ -9,6 +9,7 @@ import (
 	"preludehealth/backend/ent/accesslog"
 	"preludehealth/backend/ent/account"
 	"preludehealth/backend/ent/accountrole"
+	"preludehealth/backend/ent/accountviolation"
 	"preludehealth/backend/ent/alert"
 	"preludehealth/backend/ent/assignment"
 	"preludehealth/backend/ent/availability"
@@ -138,6 +139,7 @@ func checkColumn(t, c string) error {
 			accesslog.Table:            accesslog.ValidColumn,
 			account.Table:              account.ValidColumn,
 			accountrole.Table:          accountrole.ValidColumn,
+			accountviolation.Table:     accountviolation.ValidColumn,
 			alert.Table:                alert.ValidColumn,
 			assignment.Table:           assignment.ValidColumn,
 			availability.Table:         availability.ValidColumn,

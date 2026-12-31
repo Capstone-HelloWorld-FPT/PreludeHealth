@@ -20,6 +20,8 @@ type Tx struct {
 	Account *AccountClient
 	// AccountRole is the client for interacting with the AccountRole builders.
 	AccountRole *AccountRoleClient
+	// AccountViolation is the client for interacting with the AccountViolation builders.
+	AccountViolation *AccountViolationClient
 	// Alert is the client for interacting with the Alert builders.
 	Alert *AlertClient
 	// Assignment is the client for interacting with the Assignment builders.
@@ -274,6 +276,7 @@ func (tx *Tx) init() {
 	tx.AccessLog = NewAccessLogClient(tx.config)
 	tx.Account = NewAccountClient(tx.config)
 	tx.AccountRole = NewAccountRoleClient(tx.config)
+	tx.AccountViolation = NewAccountViolationClient(tx.config)
 	tx.Alert = NewAlertClient(tx.config)
 	tx.Assignment = NewAssignmentClient(tx.config)
 	tx.Availability = NewAvailabilityClient(tx.config)

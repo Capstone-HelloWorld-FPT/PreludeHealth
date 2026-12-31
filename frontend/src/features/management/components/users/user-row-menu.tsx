@@ -1,6 +1,7 @@
 import { useState } from "react"
 import {
   AtSignIcon,
+  BanIcon,
   CopyIcon,
   KeyRoundIcon,
   LockIcon,
@@ -36,6 +37,7 @@ import { sendPasswordLink, setWorkLock } from "../../api/management"
 import { useManagementMutation } from "../../hooks/use-management-mutation"
 import { StaffDialog } from "./staff-dialog"
 import { UserAccessSheet } from "./user-access-sheet"
+import { ViolationsSheet } from "./violations-sheet"
 import type { ManagedUser } from "../../types"
 
 export function UserRowMenu({ user }: { user: ManagedUser }) {
@@ -43,6 +45,13 @@ export function UserRowMenu({ user }: { user: ManagedUser }) {
   const [renaming, setRenaming] = useState(false)
   const [changingEmail, setChangingEmail] = useState(false)
   const [locking, setLocking] = useState(false)
+  const [violationsOpen, setViolationsOpen] = useState(false)
+  // Staff lose their work instead, and only then count like anybody else.
+  const mayBeSuspended =
+    !user.is_super_admin &&
+    (user.roles.length === 0 ||
+      user.is_work_locked ||
+      user.status === "suspended")
   const email = user.email
   const sendLink = useManagementMutation({
     mutationFn: () => sendPasswordLink(user.id),
@@ -100,6 +109,12 @@ export function UserRowMenu({ user }: { user: ManagedUser }) {
               Sao chép email
             </DropdownMenuItem>
           )}
+          {mayBeSuspended && (
+            <DropdownMenuItem onClick={() => setViolationsOpen(true)}>
+              <BanIcon aria-hidden />
+              Vi phạm điều khoản
+            </DropdownMenuItem>
+          )}
           {!user.is_super_admin && (
             <>
               <DropdownMenuSeparator />
@@ -128,6 +143,11 @@ export function UserRowMenu({ user }: { user: ManagedUser }) {
         user={user}
         open={accessOpen}
         onOpenChange={setAccessOpen}
+      />
+      <ViolationsSheet
+        user={user}
+        open={violationsOpen}
+        onOpenChange={setViolationsOpen}
       />
       <ChangeEmailDialog
         name={user.full_name}
