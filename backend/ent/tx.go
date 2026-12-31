@@ -84,6 +84,8 @@ type Tx struct {
 	PendingLogEntry *PendingLogEntryClient
 	// PermissionNode is the client for interacting with the PermissionNode builders.
 	PermissionNode *PermissionNodeClient
+	// PracticeRegistration is the client for interacting with the PracticeRegistration builders.
+	PracticeRegistration *PracticeRegistrationClient
 	// Proposal is the client for interacting with the Proposal builders.
 	Proposal *ProposalClient
 	// RefreshToken is the client for interacting with the RefreshToken builders.
@@ -294,6 +296,7 @@ func (tx *Tx) init() {
 	tx.Patient = NewPatientClient(tx.config)
 	tx.PendingLogEntry = NewPendingLogEntryClient(tx.config)
 	tx.PermissionNode = NewPermissionNodeClient(tx.config)
+	tx.PracticeRegistration = NewPracticeRegistrationClient(tx.config)
 	tx.Proposal = NewProposalClient(tx.config)
 	tx.RefreshToken = NewRefreshTokenClient(tx.config)
 	tx.Representative = NewRepresentativeClient(tx.config)

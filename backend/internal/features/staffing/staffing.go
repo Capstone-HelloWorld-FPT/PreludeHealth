@@ -42,6 +42,9 @@ func (f *Feature) Register(grp *huma.Group) {
 
 	rest.Add(grp, "Accounts", "clinic-role-get", http.MethodGet, "/accounts/{account}/clinic-role", "Show whether somebody is a doctor or therapist", 200, f.showClinicRole)
 	rest.Add(grp, "Accounts", "clinic-role-set", http.MethodPut, "/accounts/{account}/clinic-role", "Make somebody a doctor or therapist", 200, f.setClinicRole)
+	rest.Add(grp, "Accounts", "practice-registrations-list", http.MethodGet, "/accounts/{account}/practice-registration", "List the versions of somebody's practising registration", 200, f.listPracticeRegistrations)
+	rest.Add(grp, "Accounts", "practice-registrations-set", http.MethodPut, "/accounts/{account}/practice-registration", "Register what somebody practises, as a new version", 200, f.registerPractice)
+	rest.Add(grp, "Accounts", "practice-registrations-complete", http.MethodPut, "/accounts/{account}/practice-registration/completion", "Record that the health authority completed the newest version", 200, f.completePractice)
 
 	rest.Add(grp, changes, "doctor-changes-list", http.MethodGet, "/assignment-requests", "List requests to change a main doctor", 200, f.listChanges)
 	rest.Add(grp, changes, "doctor-changes-request", http.MethodPost, "/episodes/{id}/doctor-change-requests", "Ask for another main doctor", 201, f.requestChange)

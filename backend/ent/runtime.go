@@ -38,6 +38,7 @@ import (
 	"preludehealth/backend/ent/patient"
 	"preludehealth/backend/ent/pendinglogentry"
 	"preludehealth/backend/ent/permissionnode"
+	"preludehealth/backend/ent/practiceregistration"
 	"preludehealth/backend/ent/proposal"
 	"preludehealth/backend/ent/refreshtoken"
 	"preludehealth/backend/ent/representative"
@@ -983,6 +984,28 @@ func init() {
 	permissionnodeDescID := permissionnodeFields[0].Descriptor()
 	// permissionnode.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	permissionnode.IDValidator = permissionnodeDescID.Validators[0].(func(int64) error)
+	practiceregistrationFields := schema.PracticeRegistration{}.Fields()
+	_ = practiceregistrationFields
+	// practiceregistrationDescVersionNo is the schema descriptor for version_no field.
+	practiceregistrationDescVersionNo := practiceregistrationFields[2].Descriptor()
+	// practiceregistration.VersionNoValidator is a validator for the "version_no" field. It is called by the builders before save.
+	practiceregistration.VersionNoValidator = practiceregistrationDescVersionNo.Validators[0].(func(int) error)
+	// practiceregistrationDescLicenseNo is the schema descriptor for license_no field.
+	practiceregistrationDescLicenseNo := practiceregistrationFields[4].Descriptor()
+	// practiceregistration.LicenseNoValidator is a validator for the "license_no" field. It is called by the builders before save.
+	practiceregistration.LicenseNoValidator = practiceregistrationDescLicenseNo.Validators[0].(func(string) error)
+	// practiceregistrationDescOtherWorkplace is the schema descriptor for other_workplace field.
+	practiceregistrationDescOtherWorkplace := practiceregistrationFields[8].Descriptor()
+	// practiceregistration.OtherWorkplaceValidator is a validator for the "other_workplace" field. It is called by the builders before save.
+	practiceregistration.OtherWorkplaceValidator = practiceregistrationDescOtherWorkplace.Validators[0].(func(string) error)
+	// practiceregistrationDescCreatedAt is the schema descriptor for created_at field.
+	practiceregistrationDescCreatedAt := practiceregistrationFields[12].Descriptor()
+	// practiceregistration.DefaultCreatedAt holds the default value on creation for the created_at field.
+	practiceregistration.DefaultCreatedAt = practiceregistrationDescCreatedAt.Default.(func() time.Time)
+	// practiceregistrationDescID is the schema descriptor for id field.
+	practiceregistrationDescID := practiceregistrationFields[0].Descriptor()
+	// practiceregistration.DefaultID holds the default value on creation for the id field.
+	practiceregistration.DefaultID = practiceregistrationDescID.Default.(func() uuid.UUID)
 	proposalFields := schema.Proposal{}.Fields()
 	_ = proposalFields
 	// proposalDescRemindersSent is the schema descriptor for reminders_sent field.

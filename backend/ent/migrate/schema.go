@@ -1771,6 +1771,49 @@ var (
 			},
 		},
 	}
+	// PracticeRegistrationsColumns holds the columns for the "practice_registrations" table.
+	PracticeRegistrationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "version_no", Type: field.TypeInt},
+		{Name: "employment", Type: field.TypeEnum, Enums: []string{"permanent", "collaborator"}},
+		{Name: "license_no", Type: field.TypeString, Size: 50},
+		{Name: "scope", Type: field.TypeString, Size: 2147483647},
+		{Name: "practising_since", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "license_expires_on", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "other_workplace", Type: field.TypeString, Nullable: true, Size: 500},
+		{Name: "hours", Type: field.TypeJSON},
+		{Name: "completed_on", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"postgres": "date"}},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "account_id", Type: field.TypeInt64},
+		{Name: "created_by", Type: field.TypeInt64},
+	}
+	// PracticeRegistrationsTable holds the schema information for the "practice_registrations" table.
+	PracticeRegistrationsTable = &schema.Table{
+		Name:       "practice_registrations",
+		Columns:    PracticeRegistrationsColumns,
+		PrimaryKey: []*schema.Column{PracticeRegistrationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "practice_registrations_accounts_account",
+				Columns:    []*schema.Column{PracticeRegistrationsColumns[11]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "practice_registrations_accounts_creator",
+				Columns:    []*schema.Column{PracticeRegistrationsColumns[12]},
+				RefColumns: []*schema.Column{AccountsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "practiceregistration_account_id_version_no",
+				Unique:  true,
+				Columns: []*schema.Column{PracticeRegistrationsColumns[11], PracticeRegistrationsColumns[1]},
+			},
+		},
+	}
 	// ProposalsColumns holds the columns for the "proposals" table.
 	ProposalsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -2969,6 +3012,7 @@ var (
 		PatientsTable,
 		PendingLogEntriesTable,
 		PermissionNodesTable,
+		PracticeRegistrationsTable,
 		ProposalsTable,
 		RefreshTokensTable,
 		RepresentativesTable,
@@ -3136,6 +3180,12 @@ func init() {
 	PatientsTable.ForeignKeys[0].RefTable = AccountsTable
 	PatientsTable.ForeignKeys[1].RefTable = AccountsTable
 	PatientsTable.ForeignKeys[2].RefTable = AccountsTable
+	PracticeRegistrationsTable.ForeignKeys[0].RefTable = AccountsTable
+	PracticeRegistrationsTable.ForeignKeys[1].RefTable = AccountsTable
+	PracticeRegistrationsTable.Annotation = &entsql.Annotation{}
+	PracticeRegistrationsTable.Annotation.Checks = map[string]string{
+		"practice_registrations_dates_rule": "license_expires_on >= practising_since",
+	}
 	ProposalsTable.ForeignKeys[0].RefTable = TreatmentEpisodesTable
 	ProposalsTable.ForeignKeys[1].RefTable = AccountsTable
 	ProposalsTable.ForeignKeys[2].RefTable = AccountsTable

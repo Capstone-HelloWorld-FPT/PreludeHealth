@@ -111,6 +111,9 @@ type PendingLogEntry func(*sql.Selector)
 // PermissionNode is the predicate function for permissionnode builders.
 type PermissionNode func(*sql.Selector)
 
+// PracticeRegistration is the predicate function for practiceregistration builders.
+type PracticeRegistration func(*sql.Selector)
+
 // Proposal is the predicate function for proposal builders.
 type Proposal func(*sql.Selector)
 

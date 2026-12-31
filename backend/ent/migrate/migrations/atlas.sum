@@ -1,4 +1,4 @@
-h1:sPsFjQ7Hv75ALatnE2nFuM3EO6DpEsF+Mj9MBn4eWOI=
+h1:yZ7aV2TApOOissORZ6yqZpxq9P12RSGkfm1ZZFdY6ig=
 20261228095104_create_tables.sql h1:pBZWKATmoWpqKFLfaiM1xbs0DCtgyL2Z0Mt9WYlIL+I=
 20261228095206_protect_access_logs.sql h1:ICWA4ypO2PI2ImdmZ0tb3Xdz2ERytZNrTtczz1VAXGU=
 20261228104213_create_guidelines.sql h1:MH8g0UZIRMuTyixUb7AjjiSg1TvddjRylWd/flQRYnA=
@@ -32,3 +32,4 @@ h1:sPsFjQ7Hv75ALatnE2nFuM3EO6DpEsF+Mj9MBn4eWOI=
 20261230175311_examination_views_and_version_names.sql h1:nLtDHj/f1jD+vrfBP+N8JMJGmXAze8VvKY87cP7A/eU=
 20261231082712_notification_emails.sql h1:tfnHFfB5BfJ4CL7AdwqsfkxIYPLkftrrmUcyi7XZu2M=
 20261231100221_staff_accounts.sql h1:4bOGui4NtaxOYZSm30xdSU2PZiwXe1w5d4i5ISU3NMI=
+20261231111509_practice_registrations.sql h1:61lC/4oAC781/k90+0rvoVzYIuK3vwLZh+XDsveeGqM=

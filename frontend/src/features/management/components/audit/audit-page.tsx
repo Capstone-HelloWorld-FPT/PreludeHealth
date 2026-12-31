@@ -27,6 +27,8 @@ const ACTION_LABELS: Partial<Record<string, string>> = {
   "account.renamed": "Sửa họ tên người dùng",
   "account.work_locked": "Khóa phần làm việc",
   "account.work_unlocked": "Mở khóa phần làm việc",
+  "account.practice_registered": "Lưu đăng ký hành nghề",
+  "account.practice_completed": "Ghi hoàn tất đăng ký hành nghề",
   "account.email_verified": "Xác minh email",
   "account.permission_set": "Cập nhật quyền người dùng",
   "account.permission_removed": "Xóa quyền người dùng",
