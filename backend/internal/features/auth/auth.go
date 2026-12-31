@@ -22,6 +22,7 @@ type Feature struct {
 	Limiter *ratelimit.Limiter
 	Mailer  *mailer.Sender
 	OTPTTL  time.Duration
+	Now     func() time.Time
 }
 
 func (f *Feature) RegisterPublic(grp *huma.Group) {

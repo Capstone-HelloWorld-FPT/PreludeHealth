@@ -124,6 +124,8 @@ type Tx struct {
 	StudioAuthorization *StudioAuthorizationClient
 	// Technique is the client for interacting with the Technique builders.
 	Technique *TechniqueClient
+	// TermsVersion is the client for interacting with the TermsVersion builders.
+	TermsVersion *TermsVersionClient
 	// TherapistSkill is the client for interacting with the TherapistSkill builders.
 	TherapistSkill *TherapistSkillClient
 	// TherapyOrder is the client for interacting with the TherapyOrder builders.
@@ -328,6 +330,7 @@ func (tx *Tx) init() {
 	tx.StageAssessment = NewStageAssessmentClient(tx.config)
 	tx.StudioAuthorization = NewStudioAuthorizationClient(tx.config)
 	tx.Technique = NewTechniqueClient(tx.config)
+	tx.TermsVersion = NewTermsVersionClient(tx.config)
 	tx.TherapistSkill = NewTherapistSkillClient(tx.config)
 	tx.TherapyOrder = NewTherapyOrderClient(tx.config)
 	tx.TherapySession = NewTherapySessionClient(tx.config)

@@ -2,7 +2,9 @@ package authn
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -41,10 +43,20 @@ type Authenticator struct {
 	Checker *rbac.Checker
 	// IdleMinutes is how long a staff member may do nothing before their session locks.
 	IdleMinutes func(ctx context.Context) (int, error)
+	// OwesTerms is whether the account still has to accept the terms of use in force.
+	OwesTerms func(ctx context.Context, acc *ent.Account) (bool, error)
+}
+
+// ErrTermsNotAccepted: they may only sign in and out, and read and accept the terms.
+var ErrTermsNotAccepted = errors.New("authn: the terms of use in force aren't accepted")
+
+// answersWithoutTerms: signing in and out, and the terms themselves.
+func answersWithoutTerms(path string) bool {
+	return strings.HasPrefix(path, "/api/auth/") || strings.HasPrefix(path, "/api/terms/")
 }
 
 // authenticate checks the bearer token, that its session isn't revoked, and that its account isn't suspended. With
-// ErrLocked it returns the principal too.
+// ErrLocked and ErrTermsNotAccepted it returns the principal too.
 func (a *Authenticator) authenticate(ctx context.Context, authorization string, isBackground bool) (*Principal, error) {
 	token, ok := strings.CutPrefix(authorization, "Bearer ")
 	if !ok {
@@ -74,21 +86,29 @@ func (a *Authenticator) authenticate(ctx context.Context, authorization string, 
 		return nil, ErrUnauthenticated
 	}
 	p := &Principal{Account: session.Edges.Account, SessionID: session.ID}
-	return p, a.notice(ctx, session, isBackground)
+	if err := a.notice(ctx, session, isBackground); err != nil {
+		return p, err
+	}
+	owes, err := a.OwesTerms(ctx, p.Account)
+	if err == nil && owes {
+		err = ErrTermsNotAccepted
+	}
+	return p, err
 }
 
 // Middleware protects Huma operations.
 func (a *Authenticator) Middleware(api huma.API) func(huma.Context, func(huma.Context)) {
 	return func(ctx huma.Context, next func(huma.Context)) {
 		p, err := a.authenticate(ctx.Context(), ctx.Header("Authorization"), ctx.Header(BackgroundHeader) != "")
-		if errors.Is(err, ErrLocked) {
-			if ctx.Operation().Metadata[WhileLocked] != true {
-				ctx.SetHeader("Content-Type", "application/problem+json")
-				ctx.SetStatus(http.StatusForbidden)
-				writeLocked(ctx.BodyWriter())
-				return
-			}
+		if errors.Is(err, ErrLocked) && ctx.Operation().Metadata[WhileLocked] == true ||
+			errors.Is(err, ErrTermsNotAccepted) && answersWithoutTerms(ctx.Operation().Path) {
 			err = nil
+		}
+		if refusal, ok := refusalFor(err); ok {
+			ctx.SetHeader("Content-Type", "application/problem+json")
+			ctx.SetStatus(http.StatusForbidden)
+			refusal.write(ctx.BodyWriter())
+			return
 		}
 		if err != nil {
 			status, message := failure(err)
@@ -109,10 +129,10 @@ func (a *Authenticator) Handler(next http.HandlerFunc) http.HandlerFunc {
 			}
 		}()
 		p, err := a.authenticate(r.Context(), r.Header.Get("Authorization"), r.Header.Get(BackgroundHeader) != "")
-		if errors.Is(err, ErrLocked) {
+		if refusal, ok := refusalFor(err); ok {
 			w.Header().Set("Content-Type", "application/problem+json")
 			w.WriteHeader(http.StatusForbidden)
-			writeLocked(w)
+			refusal.write(w)
 			return
 		}
 		if err != nil {
@@ -122,6 +142,27 @@ func (a *Authenticator) Handler(next http.HandlerFunc) http.HandlerFunc {
 		}
 		next(w, r.WithContext(WithPrincipal(r.Context(), p)))
 	}
+}
+
+// refusal is a 403 whose code tells the page what to ask for.
+type refusal struct{ code, detail string }
+
+func refusalFor(err error) (refusal, bool) {
+	switch {
+	case errors.Is(err, ErrLocked):
+		return refusal{"session_locked", "Màn hình đã khóa. Hãy nhập mật khẩu để tiếp tục."}, true
+	case errors.Is(err, ErrTermsNotAccepted):
+		return refusal{"terms_not_accepted", "Điều khoản sử dụng đã đổi. Hãy tải lại trang, đọc và đồng ý để tiếp tục."}, true
+	default:
+		return refusal{}, false
+	}
+}
+
+func (r refusal) write(w io.Writer) {
+	_ = json.NewEncoder(w).Encode(struct {
+		huma.ErrorModel
+		Code string `json:"code"`
+	}{huma.ErrorModel{Title: http.StatusText(http.StatusForbidden), Status: http.StatusForbidden, Detail: r.detail}, r.code})
 }
 
 func failure(err error) (int, string) {

@@ -157,7 +157,7 @@ func (a *app) signUp(email string) (int64, string) {
 	}
 	acc := a.db.Account.Create().SetFirstName("An").SetLastName("Nguyen").SetEmail(email).SetPassword(hash).
 		SetBiologicalSex(account.BiologicalSexFemale).SetDateOfBirth(time.Date(1990, 1, 31, 0, 0, 0, 0, time.UTC)).
-		SetEmailVerifiedAt(time.Now()).SaveX(context.Background())
+		SetEmailVerifiedAt(time.Now()).SetTermsVersion("1").SetTermsAcceptedAt(time.Now()).SaveX(context.Background())
 	res := a.send("POST", "/api/auth/session", "", M{"email": email, "password": password}).want(200)
 	return acc.ID, res.get("access_token").(string)
 }

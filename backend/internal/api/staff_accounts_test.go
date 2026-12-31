@@ -1,6 +1,7 @@
 package api_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -11,6 +12,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 
+	"preludehealth/backend/ent"
 	"preludehealth/backend/internal/features/accounts"
 	"preludehealth/backend/internal/features/auth"
 	"preludehealth/backend/internal/features/shifts"
@@ -25,7 +27,9 @@ func invitingBy(a *app) (*inbox, func()) {
 	mux, whole := http.NewServeMux(), a.handler
 	humaAPI := humago.New(mux, huma.DefaultConfig("Test", "1"))
 	grp := huma.NewGroup(humaAPI, "/api")
-	grp.UseMiddleware((&authn.Authenticator{DB: a.db, Tokens: tokens}).Middleware(humaAPI))
+	grp.UseMiddleware((&authn.Authenticator{
+		DB: a.db, Tokens: tokens, OwesTerms: func(context.Context, *ent.Account) (bool, error) { return false, nil },
+	}).Middleware(humaAPI))
 	feature := &accounts.Feature{
 		DB: a.db, Checker: a.clinic.Checker, Clinic: a.clinic, Passwords: &auth.PasswordLinks{
 			DB: a.db, Limiter: ratelimit.New(), Mailer: mail.mailer(), WebURL: "https://web.example.test/",
